@@ -116,7 +116,7 @@ case "${1:-}" in
   status)
     ssh_ "echo '#mem'; free -g | awk '/Mem:/ {print \$2, \$3}'; echo '#temp'; nvidia-smi --query-gpu=temperature.gpu --format=csv,noheader,nounits 2>/dev/null; \
       echo '#jobs'; cd $R/logs 2>/dev/null || exit 0; for f in *.limit; do [ -f \"\$f\" ] || continue; n=\${f%.limit}; a=dead; \
-      systemctl --user is-active --quiet fwsp-\$n.scope && a=alive; w=\$(grep -h '^\[worker\]' ../runs/\$n/logs/*.log 2>/dev/null | tail -1 | cut -c1-160 | tr '\t' ' '); \
+      systemctl --user is-active --quiet fwsp-\$n.scope && a=alive; w=''; for lf in \$(ls -t ../runs/\$n/logs/*.log 2>/dev/null); do w=\$(grep -h '^\[worker\]' \$lf 2>/dev/null | tail -1); [ -n \"\$w\" ] && break; done; w=\$(printf '%s' \"\$w\" | cut -c1-160 | tr '\t' ' '); \
       echo \"\$n	\$a	\$(stat -c %Y \$n.out 2>/dev/null || echo 0)	\${w:-\$(tail -c 300 \$n.out 2>/dev/null | tr '\r\n' '  ' | cut -c1-160)}\"; done"
     ;;
   syncruns)                                                 # small run files only (record, progress, stamps) into the repo's runs/

@@ -185,7 +185,7 @@ EOF3
     ;;
   mstatus)       # for the dashboard, without touching the queue: each run folder's state, newest [worker] line, log age
     ssh_ "cd $R 2>/dev/null || exit 0; for d in runs/*/; do v=\$(basename \$d); [ -f runs/\$v/started ] || continue; \
-      st=running; [ -f runs/\$v/finished ] && ! [ runs/\$v/started -nt runs/\$v/finished ] && st=done; [ runs/\$v/failed -nt runs/\$v/started ] && st=failed; w=\$(grep -h '^\[worker\]' runs/\$v/logs/*.log 2>/dev/null | tail -1 | cut -c1-160 | tr '\t' ' '); \
+      st=running; [ -f runs/\$v/finished ] && ! [ runs/\$v/started -nt runs/\$v/finished ] && st=done; [ runs/\$v/failed -nt runs/\$v/started ] && st=failed; w=''; for lf in \$(ls -t runs/\$v/logs/*.log 2>/dev/null); do w=\$(grep -h '^\[worker\]' \$lf 2>/dev/null | tail -1); [ -n \"\$w\" ] && break; done; w=\$(printf '%s' \"\$w\" | cut -c1-160 | tr '\t' ' '); \
       m=\$(stat -c %Y logs/\$v.out 2>/dev/null || echo 0); [ -n \"\$w\" ] || w=\$(tail -c 2000 logs/\$v.out 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | tr '\r' '\n' | grep -a -v '^\s*\$' | tail -1 | cut -c1-160 | tr '\t' ' '); echo \"\$v	\$st	\$m	\$w\"; done"
     ;;
   *) echo "usage: $0 $SERVER {status|mstatus|run|cpu|put|push|nb|cancel|get|syncruns}" >&2; exit 64 ;;
