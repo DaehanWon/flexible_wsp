@@ -14,6 +14,12 @@ open:
     ask: >-
       git push가 Claude Code의 자동 권한 판정에서 막혀, 커밋이 이 Mac에만 쌓여 있다.
       push를 허용하려면 Claude Code 설정에 'git push origin main' 허용 규칙을 넣어 주세요.
+  - title: "판정 모델 API (여러 벤치마크)"
+    since: "12-01 03:58"
+    ask: >-
+      과제를 여러 벤치마크로 넓힌다. 프로그램으로 채점되는 것(IWIBench 여러 과제군, IFEval을 바꾼 '지시 없이도 형식 지키기', CounterFact 사실 넣기)은 지금 있는 것으로 바로 한다.
+      LLM이 채점해야 하는 것(AxBench 개념 넣기, persona 성향 넣기)까지 넣으려면 판정용 API 키가 필요하다(예: OpenAI gpt-4.1-mini, 과제당 수천 번 호출).
+      쓸 수 있는 키나 예산이 있으면 알려 주세요. 없으면 프로그램 채점 과제만으로 간다.
   - title: "말씀 하나 확인"
     since: "12-01 03:53"
     ask: >-
