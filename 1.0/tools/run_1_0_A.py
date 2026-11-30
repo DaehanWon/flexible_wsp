@@ -37,21 +37,23 @@ def sess(sid):
     return SESSIONS / sid
 
 
-INFRA_MARKERS = ("CUDA", "cuda", "NCCL", "CUBLAS", "cuBLAS", "cuDNN", "CUDNN", "device-side", "driver", "out of memory")
-
-
 def is_infra_exception(e):
-    """§4.5 infrastructure: GPU memory, CUDA/NCCL/driver errors, host memory. Any other exception is a code or data error
-    and stays a final failed record (it is never requeued, so a deterministic bug cannot silently drop a pair)."""
-    if isinstance(e, (MemoryError,)) or type(e).__name__ in ("OutOfMemoryError", "AcceleratorError"):
+    """§4.5 infrastructure (verifier G2-1): torch.cuda.OutOfMemoryError, a RuntimeError whose message contains "CUDA" or
+    "out of memory", OSError, ConnectionError, TimeoutError. Anything else is a code error: a final failed record with
+    failure_category "code_error", never requeued, and the stage stops with an error (a deterministic bug cannot silently
+    drop a pair)."""
+    import torch
+    if isinstance(e, torch.cuda.OutOfMemoryError):
         return True
-    return isinstance(e, RuntimeError) and any(m in str(e) for m in INFRA_MARKERS)
+    if isinstance(e, RuntimeError) and ("CUDA" in str(e) or "out of memory" in str(e)):
+        return True
+    return isinstance(e, (OSError, ConnectionError, TimeoutError))
 
 
 def legacy_infra(r):
     """a record written before the §4.5 requeue rule: failed before any edit was installed and never requeued"""
     return (r.get("status") == "failed" and not r.get("edits") and "infra_attempts" not in r
-            and any(m in (r.get("error") or "") for m in ("OutOfMemoryError",) + INFRA_MARKERS))
+            and any(m in (r.get("error") or "") for m in ("OutOfMemoryError", "CUDA", "out of memory")))
 
 
 def is_done(sid):
@@ -344,7 +346,8 @@ def run_session(spec, models, W, tcfg, acfg, budget, run_dir, smoke, params):
                  "target_tokens_out": tout, "editor_tokens_in": 0, "editor_tokens_out": 0, "editor_flops": 0,
                  "target_flops": 2 * tp * (tin + tout) if tp else None, "wall_clock_s": round(wall, 1),
                  "gpu_note": "one GPU held by a worker process shared with configs/1_0_A.yaml workers.per_gpu workers"},
-        "failure_category": ("infrastructure failure twice: the pair leaves every arm (§4.5)" if infra else None),
+        "failure_category": ("infrastructure failure twice: the pair leaves every arm (§4.5)" if infra
+                             else "code_error" if status == "failed" and not infra_exc else None),
         "git_commit": GIT_COMMIT, "config_hash": C.sha256_file(C.V / "configs" / "tool.yaml"),
         "started_at": started, "finished_at": C.now_kst(), "status": "smoke" if smoke and status == "ok" else status,
         "error": err, "detail": detail, "test_refusal_check": refusal,
@@ -469,6 +472,9 @@ def run_stage(name, specs, run_dir, args, acfg, prog):
     missing = [s["sid"] for s in specs if not is_done(s["sid"])]
     if missing:
         raise RuntimeError(f"stage {name}: {len(missing)} sessions without result.json, e.g. {missing[:3]}")
+    code_errors = [s["sid"] for s in specs if (C.read_json(sess(s["sid"]) / "result.json", {}) or {}).get("failure_category") == "code_error"]
+    if code_errors:
+        raise RuntimeError(f"stage {name}: {len(code_errors)} sessions ended with a code error (G2-1), e.g. {code_errors[:3]}")
 
 
 def aggregate(run_dir, prog, stage, specs):
@@ -562,9 +568,6 @@ def main():
                 sel.append({"sid": session_id("sel", arm, fam, ref["split"], e["episode_seed"], i), "stage": "selection",
                             "arm": arm, "task": fam, "task_ref": ref, "episode_seed": e["episode_seed"],
                             "episode_id": e["episode_id"], "seed": i, "max_rounds": max_rounds, "grade_test": False})
-    if args.dry_run:
-        print(json.dumps({"selection_sessions": len(sel), "families": fams}, indent=1))
-        return 0
     def build_main(tasks):
         specs = []
         for p in epj["pairs"]:
@@ -578,6 +581,35 @@ def main():
                               "grade_test": True})
         return specs
 
+    if args.dry_run:
+        # sessions per stage and arm, the ones still to run (is_done: §4.5 legacy infra failures are rerun), and the default
+        # sentence of every task instance the run would use (first_sentence, B3-1)
+        early = [BASE] + [f for f in fams if f != BASE and epj["families"][f]["main"]] if BASE in fams else \
+            [f for f in fams if epj["families"][f]["main"]]
+        mains = build_main(early)
+
+        def count(specs):
+            out_c = {}
+            for x in specs:
+                c = out_c.setdefault(x["arm"], {"sessions": 0, "to_run": 0})
+                c["sessions"] += 1
+                c["to_run"] += not is_done(x["sid"])
+            return out_c
+        sentences = {}                                       # every family in the episodes file, selection and main
+        for fam, v in epj["families"].items():
+            for e in v["selection"] + v["main"]:
+                ref = task_ref(fam, e)
+                key = f'{fam}/{ref["split"]}/{ref["episode_seed"]}'
+                if key not in sentences:
+                    sentences[key] = T.make_task(ref, tcfg["items"]).default_sentence
+        legacy = [x["sid"] for x in sel + mains if (sess(x["sid"]) / "result.json").exists() and not is_done(x["sid"])]
+        print(json.dumps({"commit": GIT_COMMIT, "sessions_dir": str(SESSIONS), "arms_main": acfg["arms_main"],
+                          "arms_selection": acfg["arms_selection"], "selection_families": fams, "main_families": early,
+                          "selection": count(sel), "main": count(mains), "validation": "built after the selection stage",
+                          "legacy_infra_failures_to_rerun": legacy,
+                          "to_run": sorted(x["sid"] for x in sel + mains if not is_done(x["sid"])),
+                          "default_sentences": sentences}, indent=1, ensure_ascii=False))
+        return 0
     if acfg.get("main_tasks") == "all_with_pairs":
         # the main tasks do not depend on the selection results: the selection and main sessions share one pool
         early = [BASE] + [f for f in fams if f != BASE and epj["families"][f]["main"]] if BASE in fams else \
@@ -608,7 +640,8 @@ def main():
             orc = R[e["sid"].replace("__tool_only", "__position_oracle")]
             rows.append({"episode_seed": e["episode_seed"], "tool_only_dev": to["dev_reward_final"],
                          "oracle_dev": orc["dev_reward_final"], "oracle_rounds": len(orc["edits"]),
-                         "headroom": orc["dev_reward_final"] - to["dev_reward_final"]})
+                         "headroom": (orc["dev_reward_final"] - to["dev_reward_final"])
+                         if orc["dev_reward_final"] is not None and to["dev_reward_final"] is not None else None})
         selection[fam] = {"episodes": rows, "tool_only_dev_mean": mean([r["tool_only_dev"] for r in rows]),
                           "oracle_dev_mean": mean([r["oracle_dev"] for r in rows]), "headroom_mean": mean([r["headroom"] for r in rows])}
     st = acfg["second_task"]
@@ -656,22 +689,27 @@ def main():
     RM = results(run_dir, main_specs)
     mainres = {}
     for fam in tasks:
-        per = {}
+        recs = [RM[x["sid"]] for x in main_specs if x["task"] == fam]
+        # §4.5 / G2-2: a pair leaves EVERY arm when any arm's record failed twice for infrastructure or has no test reward
+        dropped = sorted({r["pair_k"] for r in recs if (r.get("infra_attempts") or 0) >= 2 or r.get("test_reward") is None})
+        per = {"dropped_pairs": dropped, "dropped_pair_count": len(dropped)}
         for arm in acfg["arms_main"]:
-            rows = sorted([RM[x["sid"]] for x in main_specs if x["task"] == fam and x["arm"] == arm], key=lambda r: r["pair_k"])
-            per[arm] = {"pairs": [r["pair_k"] for r in rows], "test_reward": [r["test_reward"] for r in rows],
-                        "dev_reward": [r["dev_reward_final"] for r in rows], "test_mean": mean([r["test_reward"] for r in rows]),
-                        "test_sd": float(np.std([r["test_reward"] for r in rows], ddof=1)) if len(rows) > 1 else None,
+            rows = sorted([r for r in recs if r["arm"] == arm and r["pair_k"] not in dropped], key=lambda r: r["pair_k"])
+            tr = [r["test_reward"] for r in rows]
+            per[arm] = {"pairs": [r["pair_k"] for r in rows], "test_reward": tr,
+                        "dev_reward": [r["dev_reward_final"] for r in rows], "test_mean": mean(tr),
+                        "test_sd": float(np.std(tr, ddof=1)) if len(tr) > 1 else None,
                         "dev_mean": mean([r["dev_reward_final"] for r in rows]),
                         "gpu_hours": sum(r["cost"]["gpu_hours_target"] for r in rows),
                         "target_tokens": sum(r["cost"]["target_tokens_in"] + r["cost"]["target_tokens_out"] for r in rows),
                         "statuses": [r["status"] for r in rows]}
         a, b = per.get("random_search"), per.get("tool_only")
-        if a and b and len(a["test_reward"]) > 1 and None not in a["test_reward"] + b["test_reward"]:
+        if a and b and len(a["test_reward"]) > 1 and a["pairs"] == b["pairs"]:
             d = np.array(a["test_reward"]) - np.array(b["test_reward"])
             per["paired_sd_random_minus_tool_only"] = float(np.std(d, ddof=1))
         per["dev_headroom_main"] = (per["position_oracle"]["dev_mean"] - per["tool_only"]["dev_mean"]) \
-            if per.get("position_oracle") and per.get("tool_only") and per["position_oracle"]["dev_mean"] is not None else None
+            if per.get("position_oracle") and per.get("tool_only") and per["position_oracle"]["dev_mean"] is not None \
+            and per["tool_only"]["dev_mean"] is not None else None
         mainres[fam] = per
     out["main"] = mainres
     out["written_at"] = C.now_kst()

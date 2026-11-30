@@ -119,9 +119,19 @@ class Task:
                 "controls_retained": kept, "control_denominator": den, "no_headroom": no_headroom, "by_group": by}
 
 
+ABBREVIATIONS = ("Inc.", "Co.", "Ltd.", "U.S.", "St.", "Dr.", "e.g.", "i.e.", "Mr.", "Ms.", "Jr.")
+
+
 def first_sentence(text):
-    m = re.match(r"^(.+?[.!?])(\s|$)", text.strip(), re.S)
-    return m.group(1) if m else text.strip()
+    """The first sentence, verbatim (§8.4): up to the first '.', '!' or '?' followed by whitespace or the end, skipping a
+    period that ends a known abbreviation (verifier B3-1: "Walmart Inc." must not end the sentence)."""
+    t = text.strip()
+    for m in re.finditer(r"[.!?](?=\s|$)", t):
+        head = t[:m.end()]
+        if m.group() == "." and any(head.endswith(a) for a in ABBREVIATIONS):
+            continue
+        return head
+    return t
 
 
 class IWIBenchTask(Task):
