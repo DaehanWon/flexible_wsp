@@ -220,7 +220,13 @@ def calibrate_ifeval(run_dir, cfg, prog, gen, split, behaviours, args, log):
         prog.update(stage=f"calibrate ifeval {split}", last_progress_at=C.now_kst())
         for b in behaviours:
             C.write_json(run_dir / "calibration" / f"{b}.{split}.json", {**recs[b], "note": PRIVATE_NOTE, "answers": priv[b]})
+            C.write_json(run_dir / "calibration" / f"{b}.{split}.counts.json", recs[b])      # counts only (mergeable)
     return recs
+
+
+def cf_test_filter_id(cfg):
+    """the id of the CounterFact test filter a record was built under (sha256 of adapters.yaml counterfact.test_filter)"""
+    return C.sha256_bytes(cfg["counterfact"]["test_filter"].encode())[:16]
 
 
 def calibrate_counterfact(run_dir, cfg, prog, gen, split, families, args, log):
@@ -285,9 +291,12 @@ def calibrate_counterfact(run_dir, cfg, prog, gen, split, families, args, log):
             for (s, it, _), t in zip(nb, tn):
                 next(p for p in priv if p["seed"] == s).setdefault("nearby", {})[it["id"]] = t
         rec["measured"] = len(rec["episodes"])
+        if split == "test":
+            rec["test_filter_id"] = cf_test_filter_id(cfg)      # merge refuses a CounterFact test record without it
         recs[fam] = rec
         if gen is not None:
             C.write_json(run_dir / "calibration" / f"{fam}.{split}.json", {**rec, "note": PRIVATE_NOTE, "answers": priv})
+            C.write_json(run_dir / "calibration" / f"{fam}.{split}.counts.json", rec)      # counts only (mergeable)
             log(f"[counterfact {split}] {fam}: {len(rec['eligible_seeds'])} eligible of {rec['measured']} measured "
                 f"({n_rec} records)")
             prog.update(stage=f"calibrate counterfact {split}", last_progress_at=C.now_kst())
@@ -400,6 +409,8 @@ def stage_calibrate(run_dir, cfg, prog, args, log):
     if args.reuse:                       # every (family, split) not measured here comes from an earlier run's records
         rdir = C.ROOT / args.reuse / "calibration"
         for f in sorted(rdir.glob("*.json")):
+            if f.name.endswith(".counts.json"):
+                continue                   # the same record as <family>.<split>.json, counts only
             fam, split = f.stem.rsplit(".", 1)
             src = "ifeval_default" if fam in cfg["ifeval_default"]["behaviours"] else "counterfact"
             if src == "counterfact" and split == "test":
@@ -436,6 +447,92 @@ def stage_calibrate(run_dir, cfg, prog, args, log):
     C.write_json(run_dir / ("episodes_adapters.smoke.json" if args.smoke else "episodes_adapters.json"), epf)
     log(f"[calibrate] usable: {usable}")
     return {"usable": usable, "families": len(fams)}
+
+
+# ---------------------------------------------------------------- merge records of several runs (no model)
+
+def stage_merge(run_dir, cfg, prog, args, log):
+    """--merge 'SOURCE:SPLIT[+SPLIT]=RUNDIR[,RUNDIR];...' e.g.
+         ifeval_default:development+test=1.0/runs/1.0_A_adapters_cal;
+         counterfact:development=1.0/runs/1.0_A_adapters_cal;
+         counterfact:test=1.0/runs/1.0_A_adapters_cf_test_bengio_s0,1.0/runs/1.0_A_adapters_cf_test_bengio_s1
+    Each (source, split) is read ONLY from the run dirs named for it. Rules (any break stops the merge, nothing written):
+      - every family of that source has exactly one record per named split across its dirs (no duplicate, none missing);
+      - a CounterFact test record must carry test_filter_id == this config's (records from before the test filter
+        have none, so an old-mapping test record can never enter);
+      - an IFEval record's source must equal this run's IFEval source (--variant), so variants never mix.
+    Records are read from <dir>/calibration/<family>.<split>.counts.json, or from <family>.<split>.json with its private
+    answers dropped. Output: calibration_summary.json, episodes_adapters.json, merge_manifest.json (file -> sha256)."""
+    want_ife = T.ifeval_source(args.variant)
+    fid = cf_test_filter_id(cfg)
+    ife_fams = list(cfg["ifeval_default"]["behaviours"])
+    cf_fams = [f"counterfact_{r}" for r in sorted({r["requested_rewrite"]["relation_id"] for r in T.cf_records("test")})]
+    ife, cf, manifest, errors = {}, {}, [], []
+    plan = [p.strip() for p in args.merge.split(";") if p.strip()]
+    covered = set()
+    for part in plan:
+        head, _, dirs = part.partition("=")
+        source, _, splits = head.partition(":")
+        if source not in ("ifeval_default", "counterfact") or not splits or not dirs:
+            raise ValueError(f"bad --merge entry {part!r}")
+        fams = ife_fams if source == "ifeval_default" else cf_fams
+        tgt = ife if source == "ifeval_default" else cf
+        for split in splits.split("+"):
+            split = T.SPLITS[split]
+            if (source, split) in covered:
+                raise ValueError(f"{source}:{split} named twice in --merge")
+            covered.add((source, split))
+            for d in dirs.split(","):
+                cdir = C.ROOT / d.strip() / "calibration"
+                for fam in fams:
+                    f = cdir / f"{fam}.{split}.counts.json"
+                    if not f.exists():
+                        f = cdir / f"{fam}.{split}.json"
+                    if not f.exists():
+                        continue
+                    r = C.read_json(f)
+                    r.pop("answers", None)
+                    r.pop("note", None)
+                    if fam in tgt.get(split, {}):
+                        errors.append(f"duplicate record {fam}.{split} (second one in {d})")
+                        continue
+                    if source == "counterfact" and split == "test" and r.get("test_filter_id") != fid:
+                        errors.append(f"{f.relative_to(C.ROOT)}: CounterFact test record without the current test filter "
+                                      f"(test_filter_id {r.get('test_filter_id')} != {fid})")
+                        continue
+                    if source == "ifeval_default" and (r.get("source") or "ifeval_default") != want_ife:
+                        errors.append(f"{f.relative_to(C.ROOT)}: IFEval source {r.get('source')} != {want_ife}")
+                        continue
+                    tgt.setdefault(split, {})[fam] = r
+                    manifest.append({"file": str(f.relative_to(C.ROOT)), "sha256": C.sha256_file(f), "family": fam,
+                                     "split": split})
+            missing = [fam for fam in fams if fam not in tgt.get(split, {})]
+            if missing:
+                errors.append(f"{source}:{split} has no record for {missing}")
+    if errors:
+        for e in errors:
+            log(f"[merge] ERROR {e}")
+        raise RuntimeError(f"merge refused: {len(errors)} problem(s)")
+    fams, usable = summarize(cfg, ife, cf, args)
+    pool_file = T.variant_cfg(args.variant).get("pool_file") or cfg["ifeval_default"]["items"]["pool_file"]
+    summ = {"written_at": C.now_kst(), "run_id": os.environ.get("RUN_ID"), "merged": True, "merge_spec": args.merge,
+            "variant": args.variant, "ifeval_source": want_ife, "pool_file": pool_file,
+            "pool_sha256": C.sha256_file(C.ROOT / pool_file) if (C.ROOT / pool_file).exists() else None,
+            "adapters_yaml_sha256": C.sha256_file(C.V / "configs" / "adapters.yaml"), "counterfact_test_filter_id": fid,
+            "rule": cfg["calibration"]["rule"], "extra_measures": cfg["calibration"]["extra_measures"],
+            "eligible_needed": cfg["calibration"]["eligible_needed"], "instructed_bar": cfg["calibration"]["instructed_bar"],
+            "instructed_bar_on": cfg["calibration"].get("instructed_bar_on", "success"),
+            "instructed_bar_rule": cfg["calibration"].get("instructed_bar_rule"),
+            "families": fams, "usable": usable, "counterfact_test_overlap": T.counterfact_test_overlap()}
+    if args.dry_run:
+        return {"would_merge": len(manifest), "usable": usable}
+    run_dir.mkdir(parents=True, exist_ok=True)
+    C.write_json(run_dir / "merge_manifest.json", {"spec": args.merge, "files": manifest})
+    C.write_json(run_dir / "calibration_summary.json", summ)
+    C.write_json(run_dir / "episodes_adapters.json", episodes_file(cfg, fams, usable, args))
+    log(f"[merge] {len(manifest)} records; usable: {usable}; episodes_adapters.json sha256 "
+        f"{C.sha256_file(run_dir / 'episodes_adapters.json')}")
+    return {"records": len(manifest), "usable": usable}
 
 
 # ---------------------------------------------------------------- smoke through the real write tool
@@ -621,7 +718,8 @@ def main():
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--stage", required=True, choices=["screen", "calibrate", "screen+calibrate", "smoke"])
+    ap.add_argument("--stage", required=True, choices=["screen", "calibrate", "screen+calibrate", "smoke", "merge"])
+    ap.add_argument("--merge", help="merge: 'SOURCE:SPLIT[+SPLIT]=RUNDIR[,RUNDIR];...' (see stage_merge)")
     ap.add_argument("--pool", help="calibrate: repo-relative IFEval pool file (default configs/adapters_nq_pool.json)")
     ap.add_argument("--families", help="comma-separated family subset")
     ap.add_argument("--sources", help="calibrate: ifeval_default,counterfact (default both)")
@@ -679,6 +777,8 @@ def main():
             res["calibrate"] = stage_calibrate(run_dir, cfg, prog, args, log)
         if args.stage == "smoke":
             res["smoke"] = stage_smoke(run_dir, cfg, prog, args, log)
+        if args.stage == "merge":
+            res["merge"] = stage_merge(run_dir, cfg, prog, args, log)
     except Exception as e:
         log(f"FAILED: {type(e).__name__}: {e}\n{traceback.format_exc()[-3000:]}")
         if not args.dry_run:
