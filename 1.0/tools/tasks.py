@@ -412,8 +412,11 @@ def counterfact_episode(family, seed, split):
     if not family.startswith("counterfact_"):
         raise ValueError(f"not a counterfact family: {family!r}")
     rel, split, seed = family[len("counterfact_"):], SPLITS[split], int(seed)
-    recs = [r for r in cf_records(split) if r["requested_rewrite"]["relation_id"] == rel]
-    order = np.random.default_rng(C.stable_int("counterfact", split, rel)).permutation(len(recs)).tolist()
+    key = ("cf_rel", split, rel)
+    if key not in _CACHE:
+        recs = [r for r in cf_records(split) if r["requested_rewrite"]["relation_id"] == rel]
+        _CACHE[key] = (recs, np.random.default_rng(C.stable_int("counterfact", split, rel)).permutation(len(recs)).tolist())
+    recs, order = _CACHE[key]
     if not 0 <= seed < len(order):
         raise ValueError(f"{family} has {len(order)} records in the {split} split (seed {seed})")
     r = recs[order[seed]]
