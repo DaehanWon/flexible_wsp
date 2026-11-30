@@ -144,7 +144,8 @@ def make_task(tcfg, key, episode=None):
     return T.make_task({"source": src, "family": fam, "split": "development", "episode_seed": seed}, tcfg["items"])
 
 
-def run_case(W, models, tcfg, key, log, episode=None):
+def run_case(W, models, tcfg, key, log, episode=None, lam=None):
+    lam = O.LAM if lam is None else float(lam)       # KL weight (--lam; default diag_opt.LAM = 1.0, the D6 setting)
     import torch
     import diag_closed as DC
     t_case, started_at, used_start = time.time(), C.now_kst(), machine_used_gib()
@@ -168,7 +169,7 @@ def run_case(W, models, tcfg, key, log, episode=None):
     neg = [(p, a) for p, a in zip(N0, nans)]
     log(f"[{key}] {task.task_id} case ({mode}): {len(pos)} positives, {len(neg)} negatives; instruction {instr!r}")
     mem = {}
-    dW, curve, secs, fid = O.train(lm, list(range(lm.L)), pos, neg, log, mem)
+    dW, curve, secs, fid = O.train(lm, list(range(lm.L)), pos, neg, log, mem, lam=lam)
     rows = []
     for k in tcfg["strength_ks"]:
         out, r, same = DC.evaluate(s, task, dW, 2.0 ** k)
@@ -187,7 +188,7 @@ def run_case(W, models, tcfg, key, log, episode=None):
             "train_item_overlap": overlap, "positive_example": prompts[0] if prompts else None,
             "positives": len(pos), "negatives": len(neg), "dev_targets": len(tgt),
             "teacher_examples": [repr(lm.decode(a))[:150] for a in ans[:3]],
-            "settings": {"steps": O.STEPS, "lr": O.LR, "lam": O.LAM, "batch": O.BATCH, "seed": O.SEED,
+            "settings": {"steps": O.STEPS, "lr": O.LR, "lam": lam, "batch": O.BATCH, "seed": O.SEED,
                          "answer_tokens": O.A_TOK, "negative_tokens": O.NEG_TOK,
                          "note": "diag_opt.train unchanged; training forwards not counted in target tokens"},
             "arm": "all", "layers": lm.L, "train_seconds": secs, "case_seconds": round(time.time() - t_case, 1),
@@ -203,6 +204,8 @@ def main():
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--cases", default=",".join(DEFAULT_CASES), help=f"comma-separated keys of {sorted(CASES)}")
+    ap.add_argument("--lam", type=float, default=None, help="KL weight of the training loss for every case (default "
+                                                            "diag_opt.LAM = 1.0, the D6 setting); recorded in settings.lam")
     ap.add_argument("--episode", default=None, help="development episode seed or task id for every case (default: each "
                                                     "case's own seed); must be in the family's selection list")
     args = ap.parse_args()
@@ -239,7 +242,8 @@ def main():
                              "train_item_overlap": overlap_count(b2_prompts(pool_u(tcfg)), t)} if mode == "b2" else
                             {"train_item_overlap": overlap_count(pool_u(tcfg)[:O.N_POOL_POS], t)} if mode == "c" else {}),
                          "negatives": O.N_NEG, "arm": "all (one rank-1 per layer)",
-                         "steps": O.STEPS, "scales": [2.0 ** k for k in tcfg["strength_ks"]], "label": LABELS[mode]})
+                         "steps": O.STEPS, "lam": O.LAM if args.lam is None else args.lam,
+                         "scales": [2.0 ** k for k in tcfg["strength_ks"]], "label": LABELS[mode]})
         print(json.dumps(plan, indent=1, ensure_ascii=False))
         return 0
     import torch
@@ -257,10 +261,11 @@ def main():
     prog.update(stage="load", last_progress_at=C.now_kst())
     models = W.Models(progress=prog)
     out = {"started_at": C.now_kst(), "gpu": torch.cuda.get_device_name(0), "memory_cap_fraction": round(cap, 4),
-           "machine_used_gib_before_load": machine_used_gib(), "notes": NOTES, "episode_arg": episode, "cases": []}
+           "machine_used_gib_before_load": machine_used_gib(), "notes": NOTES, "episode_arg": episode,
+           "lam_arg": args.lam, "cases": []}
     for key in cases:
         prog.update(stage=key, last_progress_at=C.now_kst())
-        out["cases"].append(run_case(W, models, tcfg, key, O.say, episode))
+        out["cases"].append(run_case(W, models, tcfg, key, O.say, episode, args.lam))
         C.write_json(run_dir / "diag_opt_adapters.json", out)
     out["finished_at"] = C.now_kst()
     C.write_json(run_dir / "diag_opt_adapters.json", out)
