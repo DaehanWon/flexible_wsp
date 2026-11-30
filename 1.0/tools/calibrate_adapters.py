@@ -524,10 +524,25 @@ def stage_merge(run_dir, cfg, prog, args, log):
             "instructed_bar_on": cfg["calibration"].get("instructed_bar_on", "success"),
             "instructed_bar_rule": cfg["calibration"].get("instructed_bar_rule"),
             "families": fams, "usable": usable, "counterfact_test_overlap": T.counterfact_test_overlap()}
+    runs = {}                                       # every input run: where and on what it ran (its status/manifest)
+    for m in manifest:
+        d = str(Path(m["file"]).parents[1])
+        if d not in runs:
+            st = C.read_json(C.ROOT / d / "status.json", {}) or {}
+            mf = C.read_json(C.ROOT / d / "manifest.json", {}) or {}
+            runs[d] = {"host": st.get("host") or mf.get("host"), "gpu_type": st.get("gpu_type"), "gpus": st.get("gpus"),
+                       "state": st.get("state"), "finished_at": st.get("finished_at"), "git_commit": mf.get("git_commit"),
+                       "code_hash": mf.get("code_hash"), "files": 0}
+        runs[d]["files"] += 1
+    summ["inputs"] = runs
+    summ["counterfact_test_filter_note"] = ("test_filter_id is the sha256 of the text of adapters.yaml counterfact."
+                                            "test_filter: that text and the filter code in tasks.cf_relation_records "
+                                            "must always change together")
     if args.dry_run:
-        return {"would_merge": len(manifest), "usable": usable}
+        log(f"[merge] dry run: would_merge {len(manifest)} records from {len(runs)} runs; usable {usable}")
+        return {"would_merge": len(manifest), "usable": usable, "inputs": runs}
     run_dir.mkdir(parents=True, exist_ok=True)
-    C.write_json(run_dir / "merge_manifest.json", {"spec": args.merge, "files": manifest})
+    C.write_json(run_dir / "merge_manifest.json", {"spec": args.merge, "files": manifest, "inputs": runs})
     C.write_json(run_dir / "calibration_summary.json", summ)
     C.write_json(run_dir / "episodes_adapters.json", episodes_file(cfg, fams, usable, args))
     log(f"[merge] {len(manifest)} records; usable: {usable}; episodes_adapters.json sha256 "
