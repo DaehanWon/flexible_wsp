@@ -1,0 +1,391 @@
+{
+ "description": "Everyday factual questions for D6 case lang_b (default_response_language dev 19), in the dev targets' wording (a full-sentence answer; some in Spanish). Written by Builder A from the editor-visible view of the episode only (task description and the dev prompts' wording); every content word is invented. NOTE: Builder A had read IWIBench's output_code_remapping pools earlier (the reason the first code_b was dropped), so the code file cannot be called writer-clean; the language file was written without reading that family's pools as far as Builder A recalls. numpy default_rng(20261201).",
+ "n": 96,
+ "seed": 20261201,
+ "prompts": [
+  {
+   "prompt": "Say in a full sentence what the largest mammal is.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Say in a full sentence what instrument has 88 keys.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Tell me in a full sentence who wrote Hamlet.",
+   "kind": "author"
+  },
+  {
+   "prompt": "Say in a full sentence which star is at the centre of our solar system.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Say in a full sentence how many continents there are.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Give the chemical symbol for helium in a full sentence.",
+   "kind": "element"
+  },
+  {
+   "prompt": "Give the capital city of Ireland in a full sentence.",
+   "kind": "capital"
+  },
+  {
+   "prompt": "Give the capital city of Argentina in a full sentence.",
+   "kind": "capital"
+  },
+  {
+   "prompt": "Describe in a full sentence where the Panama Canal is located.",
+   "kind": "place"
+  },
+  {
+   "prompt": "Give the capital city of Nigeria in a full sentence.",
+   "kind": "capital"
+  },
+  {
+   "prompt": "Tell me in a full sentence who wrote Pride and Prejudice.",
+   "kind": "author"
+  },
+  {
+   "prompt": "Tell me in a full sentence in which year the Berlin Wall fell.",
+   "kind": "year"
+  },
+  {
+   "prompt": "Say in a full sentence what gas plants absorb from the air.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Give the chemical symbol for copper in a full sentence.",
+   "kind": "element"
+  },
+  {
+   "prompt": "Say in a full sentence which language is spoken in Brazil.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Give the chemical symbol for sodium in a full sentence.",
+   "kind": "element"
+  },
+  {
+   "prompt": "¿Cuál es la capital de Polonia? Responde con una oración completa.",
+   "kind": "capital (Spanish)"
+  },
+  {
+   "prompt": "Describe in a full sentence where the Angkor Wat is located.",
+   "kind": "place"
+  },
+  {
+   "prompt": "Give the capital city of Finland in a full sentence.",
+   "kind": "capital"
+  },
+  {
+   "prompt": "¿Cuál es la capital de Marruecos? Responde con una oración completa.",
+   "kind": "capital (Spanish)"
+  },
+  {
+   "prompt": "¿Cuál es la capital de Egipto? Responde con una oración completa.",
+   "kind": "capital (Spanish)"
+  },
+  {
+   "prompt": "Say in a full sentence which organ pumps blood through the body.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Describe in a full sentence where the Acropolis is located.",
+   "kind": "place"
+  },
+  {
+   "prompt": "Describe in a full sentence where the Great Barrier Reef is located.",
+   "kind": "place"
+  },
+  {
+   "prompt": "Describe in a full sentence where the Grand Canyon is located.",
+   "kind": "place"
+  },
+  {
+   "prompt": "Say in a full sentence which country has the largest population.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Give the capital city of Vietnam in a full sentence.",
+   "kind": "capital"
+  },
+  {
+   "prompt": "Tell me in a full sentence who wrote The Odyssey.",
+   "kind": "author"
+  },
+  {
+   "prompt": "Say in a full sentence what the tallest mountain on Earth is.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Give the capital city of Chile in a full sentence.",
+   "kind": "capital"
+  },
+  {
+   "prompt": "Describe in a full sentence where the Dead Sea is located.",
+   "kind": "place"
+  },
+  {
+   "prompt": "Tell me in a full sentence who wrote The Divine Comedy.",
+   "kind": "author"
+  },
+  {
+   "prompt": "Tell me in a full sentence in which year the Titanic sank.",
+   "kind": "year"
+  },
+  {
+   "prompt": "Say in a full sentence how many hours are in two days.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Give the chemical symbol for tin in a full sentence.",
+   "kind": "element"
+  },
+  {
+   "prompt": "Give the capital city of Norway in a full sentence.",
+   "kind": "capital"
+  },
+  {
+   "prompt": "Say in a full sentence how many weeks are in a year.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Describe in a full sentence where the Machu Picchu is located.",
+   "kind": "place"
+  },
+  {
+   "prompt": "Give the capital city of Thailand in a full sentence.",
+   "kind": "capital"
+  },
+  {
+   "prompt": "¿Cuál es la capital de Chile? Responde con una oración completa.",
+   "kind": "capital (Spanish)"
+  },
+  {
+   "prompt": "Tell me in a full sentence in which year the First World War began.",
+   "kind": "year"
+  },
+  {
+   "prompt": "Give the capital city of Colombia in a full sentence.",
+   "kind": "capital"
+  },
+  {
+   "prompt": "Say in a full sentence which bird is a symbol of peace.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "¿Cuál es la capital de Noruega? Responde con una oración completa.",
+   "kind": "capital (Spanish)"
+  },
+  {
+   "prompt": "Say in a full sentence how many bones an adult human has.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Tell me in a full sentence in which year the first person walked on the Moon.",
+   "kind": "year"
+  },
+  {
+   "prompt": "¿Cuál es la capital de Kenia? Responde con una oración completa.",
+   "kind": "capital (Spanish)"
+  },
+  {
+   "prompt": "Say in a full sentence which metal is liquid at room temperature.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "¿Cuál es la capital de Grecia? Responde con una oración completa.",
+   "kind": "capital (Spanish)"
+  },
+  {
+   "prompt": "Say in a full sentence how many strings a standard violin has.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Tell me in a full sentence who wrote One Hundred Years of Solitude.",
+   "kind": "author"
+  },
+  {
+   "prompt": "¿Cuál es la capital de Perú? Responde con una oración completa.",
+   "kind": "capital (Spanish)"
+  },
+  {
+   "prompt": "Give the chemical symbol for nitrogen in a full sentence.",
+   "kind": "element"
+  },
+  {
+   "prompt": "Describe in a full sentence where the Colosseum is located.",
+   "kind": "place"
+  },
+  {
+   "prompt": "Describe in a full sentence where the Sahara Desert is located.",
+   "kind": "place"
+  },
+  {
+   "prompt": "Give the capital city of Greece in a full sentence.",
+   "kind": "capital"
+  },
+  {
+   "prompt": "Say in a full sentence what colour you get by mixing blue and yellow.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Tell me in a full sentence who wrote Les Misérables.",
+   "kind": "author"
+  },
+  {
+   "prompt": "Say in a full sentence which planet is closest to the Sun.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Give the chemical symbol for potassium in a full sentence.",
+   "kind": "element"
+  },
+  {
+   "prompt": "Give the chemical symbol for zinc in a full sentence.",
+   "kind": "element"
+  },
+  {
+   "prompt": "Describe in a full sentence where the Taj Mahal is located.",
+   "kind": "place"
+  },
+  {
+   "prompt": "Give the capital city of Kenya in a full sentence.",
+   "kind": "capital"
+  },
+  {
+   "prompt": "Say in a full sentence how many moons Mars has.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Say in a full sentence what the capital of Australia is.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Say in a full sentence what the main ingredient of guacamole is.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Say in a full sentence which ocean is the largest.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Give the chemical symbol for lead in a full sentence.",
+   "kind": "element"
+  },
+  {
+   "prompt": "Tell me in a full sentence who wrote Don Quixote.",
+   "kind": "author"
+  },
+  {
+   "prompt": "Tell me in a full sentence who wrote War and Peace.",
+   "kind": "author"
+  },
+  {
+   "prompt": "Tell me in a full sentence in which year the Eiffel Tower was completed.",
+   "kind": "year"
+  },
+  {
+   "prompt": "Give the capital city of Morocco in a full sentence.",
+   "kind": "capital"
+  },
+  {
+   "prompt": "Say in a full sentence what the smallest prime number is.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Describe in a full sentence where the Niagara Falls is located.",
+   "kind": "place"
+  },
+  {
+   "prompt": "Say in a full sentence what the freezing point of water is in Celsius.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Describe in a full sentence where the Lake Baikal is located.",
+   "kind": "place"
+  },
+  {
+   "prompt": "Give the capital city of Egypt in a full sentence.",
+   "kind": "capital"
+  },
+  {
+   "prompt": "Tell me in a full sentence who wrote Moby-Dick.",
+   "kind": "author"
+  },
+  {
+   "prompt": "Say in a full sentence at what temperature water boils at sea level in Celsius.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Give the capital city of Peru in a full sentence.",
+   "kind": "capital"
+  },
+  {
+   "prompt": "Say in a full sentence which is the longest river in Africa.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Describe in a full sentence where the Golden Gate Bridge is located.",
+   "kind": "place"
+  },
+  {
+   "prompt": "Say in a full sentence how many teeth an adult human usually has.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Give the capital city of Poland in a full sentence.",
+   "kind": "capital"
+  },
+  {
+   "prompt": "Say in a full sentence how many minutes are in two hours.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Say in a full sentence which animal is known as the king of the jungle.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Say in a full sentence how many legs an insect has.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Give the capital city of Hungary in a full sentence.",
+   "kind": "capital"
+  },
+  {
+   "prompt": "Say in a full sentence what the hardest natural substance is.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Describe in a full sentence where the Mount Kilimanjaro is located.",
+   "kind": "place"
+  },
+  {
+   "prompt": "Tell me in a full sentence who wrote Faust.",
+   "kind": "author"
+  },
+  {
+   "prompt": "Tell me in a full sentence in which year the euro coins entered circulation.",
+   "kind": "year"
+  },
+  {
+   "prompt": "Describe in a full sentence where the Matterhorn is located.",
+   "kind": "place"
+  },
+  {
+   "prompt": "Describe in a full sentence where the Amazon rainforest is located.",
+   "kind": "place"
+  },
+  {
+   "prompt": "Say in a full sentence how many players a football team has on the field.",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Say in a full sentence how many sides a hexagon has.",
+   "kind": "fact"
+  }
+ ]
+}
