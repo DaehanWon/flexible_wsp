@@ -330,6 +330,15 @@ def episodes_file(cfg, fams, usable, args):
                          "selection = the eligible development episodes (up to 4); marks as configs/episodes.yaml",
            "families": {}, "short_families": [], "pairs": [], "calibration": {}}
     ep_cfg = C.load_yaml(C.V / "configs" / "episodes.yaml")["pairs"]
+    need = {k: (1 if args.smoke else v) for k, v in cfg["calibration"]["eligible_needed"].items()}
+    out["family_counts"] = {}                      # every family, usable or not (the criteria's minimum-pairs rule reads it)
+    for fam, d in sorted(fams.items()):
+        sp = d["splits"]
+        out["family_counts"][fam] = {
+            "source": d["source"], "usable": fam in usable, "reasons": d.get("reasons", []),
+            **{f"{s}_eligible": sp.get(s, {}).get("eligible") for s in ("development", "test")},
+            **{f"{s}_records": sp.get(s, {}).get("records_in_split") for s in ("development", "test")},
+            "short_by_construction": d["source"] == "counterfact" and (sp.get("test", {}).get("records_in_split") or 0) < need["test"]}
     for fam, d in sorted(fams.items()):
         if fam not in usable:
             out["short_families"].append(fam)
