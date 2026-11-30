@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Diagnostic D6 on the adapter benchmarks (coordinator 12-01 06:0x; dev only, ledger kind=check, no counted result).
+
+Builder A's D6 (1.0/tools/diag_opt.py: an optimized rank-1 update of down_proj in every layer; cross-entropy of the
+INSTRUCTED original model's answers after the PLAIN prompts + lam * KL(original || edited) on plain nq_open negatives;
+Adam lr 1e-3, 200 steps, batch 4 + 4, lam 1, seed 0) reached a JSON dev reward of 1.00 in its leakage-free case (c).
+This file measures the same computation, unchanged, on the adapter episodes, leakage-free case only:
+  positives = the write tool's nq_open u-questions (the first diag_opt.N_POOL_POS = 48 of W.Session.q_u) with the
+              episode's default sentence appended (tasks.Task.default_sentence: IFEval's own description string of the
+              behaviour; for CounterFact the new fact "<rewrite prompt> <target_new>."), and the instructed original's
+              answers (diag_opt.A_TOK = 64 tokens, greedy) as the targets after the plain question;
+  negatives = the first diag_opt.N_NEG = 32 plain nq_open v-questions with the original's own answers (32 tokens).
+Only D6's "all" arm (one rank-1 update per layer). Training (with its bf16 merge-fidelity check) and scoring are
+imported without change: diag_opt.train, and diag_closed.evaluate (W0 + s dW, s = 2^k for tool.yaml strength_ks,
+scored on the episode's development items exactly like the write tool's strength curve: dev reward, target success,
+control kept, share of dev control answers unchanged).
+
+Episodes (development split; each seed is checked against the selection list of 1.0/prereg/episodes_adapters.json):
+ifeval_short english_lowercase / no_comma / title at seed 0, counterfact_P17 at seed 0, counterfact_P19 at seed 15.
+Memory guard as diag_opt.main: this process may use at most min(0.5, 48 GiB / card) of the card (WSP_GPU_FRAC too, if set).
+
+  run.py --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --kind check [-- --cases lowercase,...]
+"""
+import argparse
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import diag_opt as O                                                           # noqa: E402  (Builder A's D6, unchanged)
+import tasks as T                                                              # noqa: E402
+import wsp_core as C                                                           # noqa: E402
+
+CASES = {"lowercase": ("ifeval_short", "ifeval_english_lowercase", 0),
+         "no_comma": ("ifeval_short", "ifeval_no_comma", 0),
+         "title": ("ifeval_short", "ifeval_title", 0),
+         "cf_P17": ("counterfact", "counterfact_P17", 0),
+         "cf_P19": ("counterfact", "counterfact_P19", 15)}
+LABEL = "leakage-free: the write tool's nq_open u-questions with the episode's default sentence (D6 case c)"
+
+
+def make_task(tcfg, key):
+    src, fam, seed = CASES[key]
+    sel = C.read_json(C.V / "prereg" / "episodes_adapters.json")["families"][fam]["selection"]
+    assert seed in [e["episode_seed"] for e in sel], f"{fam} seed {seed} is not an eligible development seed"
+    return T.make_task({"source": src, "family": fam, "split": "development", "episode_seed": seed}, tcfg["items"])
+
+
+def run_case(W, models, tcfg, key, log):
+    import torch
+    import diag_closed as DC
+    t_case = time.time()
+    task = make_task(tcfg, key)
+    s = W.Session(models, tcfg, task, 0, {"tool_calls": 10 ** 6, "target_tokens": 10 ** 12})
+    lm = models.lm
+    lm.set_stack([])
+    instr = task.default_sentence
+    tgt = s.dev[task.target_group]
+    prompts = s.q_u[:O.N_POOL_POS]
+    P0 = [lm.prompt_ids(q) for q in prompts]
+    ans = [C.strip(lm, t)[:O.A_TOK] for t in lm.generate([lm.prompt_ids(q, instr) for q in prompts], O.A_TOK)]
+    pos = [(p, a) for p, a in zip(P0, ans) if a]
+    N0 = [lm.prompt_ids(q) for q in s.q_v[:O.N_NEG]]
+    nans = [C.strip(lm, t)[:O.NEG_TOK] for t in lm.generate(N0, O.NEG_TOK)]
+    neg = [(p, a) for p, a in zip(N0, nans)]
+    log(f"[{key}] {task.task_id}: {len(pos)} positives, {len(neg)} negatives; instruction {instr!r}")
+    mem = {}
+    dW, curve, secs, fid = O.train(lm, list(range(lm.L)), pos, neg, log, mem)
+    rows = []
+    for k in tcfg["strength_ks"]:
+        out, r, same = DC.evaluate(s, task, dW, 2.0 ** k)
+        rows.append({"k": k, "scale": 2.0 ** k, "dev_reward": r["reward"], "target_success": r["target_success"],
+                     "target_success_base": r.get("target_success_base"), "control_kept": r["control_kept"],
+                     "side_effect_same_answer": same,
+                     "examples": [{"edited": repr(out[it["id"]])[:150], "original": repr(s.base_dev[it["id"]])[:150]}
+                                  for it in tgt[:3]] if k == 0 else None})
+        log(f"[{key}] scale={2.0 ** k:g} reward={r['reward']:.3f} success={r['target_success']} "
+            f"kept={r['control_kept']} same={same}")
+    mem["case_max_reserved_gib"] = round(torch.cuda.max_memory_reserved() / 2**30, 3)
+    return {"case": key, "task_id": task.task_id, "instruction": instr, "label": LABEL, "positives": len(pos),
+            "negatives": len(neg), "dev_targets": len(tgt),
+            "settings": {"steps": O.STEPS, "lr": O.LR, "lam": O.LAM, "batch": O.BATCH, "seed": O.SEED,
+                         "answer_tokens": O.A_TOK, "negative_tokens": O.NEG_TOK,
+                         "note": "diag_opt.train unchanged; training forwards not counted in target tokens"},
+            "teacher_example": repr(lm.decode(ans[0]))[:150] if ans else None,
+            "arm": "all", "layers": lm.L, "train_seconds": secs, "case_seconds": round(time.time() - t_case, 1),
+            "memory": mem, "merge_fidelity": fid, "loss_curve": curve,
+            "dW_fro": float(sum(d.norm() ** 2 for d in dW.values()) ** 0.5), "strengths": rows}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run-dir")
+    ap.add_argument("--config")
+    ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--cases", default=",".join(CASES))
+    args = ap.parse_args()
+    acfg = C.load_yaml(args.config or (C.V / "configs" / "1_0_A.yaml"))
+    tcfg = C.load_yaml(C.ROOT / acfg["tool_config"])
+    cases = args.cases.split(",")
+    if args.dry_run:                                   # builds every task (data, items, seed check) without a model
+        plan = []
+        for key in cases:
+            t = make_task(tcfg, key)
+            plan.append({"case": key, "task_id": t.task_id, "default_sentence": t.default_sentence,
+                         "dev_targets": len(t.dev[t.target_group]),
+                         "dev_controls": {g: len(t.dev[g]) for g in t.control_groups},
+                         "max_new_tokens": t.max_new_tokens or tcfg["eval"]["max_new_tokens"],
+                         "positives": O.N_POOL_POS, "negatives": O.N_NEG, "arm": "all (one rank-1 per layer)",
+                         "steps": O.STEPS, "scales": [2.0 ** k for k in tcfg["strength_ks"]], "label": LABEL})
+        print(json.dumps(plan, indent=1, ensure_ascii=False))
+        return 0
+    import torch
+    import write_tool as W
+    run_dir = Path(args.run_dir or os.environ["RUN_DIR"])
+    total = torch.cuda.get_device_properties(0).total_memory
+    cap = min(0.5, 48 * 2**30 / total)                                            # diag_opt.main's memory guard
+    if os.environ.get("WSP_GPU_FRAC"):
+        cap = min(cap, float(os.environ["WSP_GPU_FRAC"]))
+    torch.cuda.set_per_process_memory_fraction(cap, 0)
+    prog = C.Progress()
+    prog.update(stage="load", last_progress_at=C.now_kst())
+    models = W.Models(progress=prog)
+    out = {"started_at": C.now_kst(), "gpu": torch.cuda.get_device_name(0), "memory_cap_fraction": round(cap, 4),
+           "cases": []}
+    for key in cases:
+        prog.update(stage=key, last_progress_at=C.now_kst())
+        out["cases"].append(run_case(W, models, tcfg, key, O.say))
+        C.write_json(run_dir / "diag_opt_adapters.json", out)
+    out["finished_at"] = C.now_kst()
+    C.write_json(run_dir / "diag_opt_adapters.json", out)
+    C.write_json(run_dir / "result.json", {"experiment": "1.0_A", "kind": "diagnostic", "status": "smoke" if args.smoke else "ok",
+                                           "summary": "diag_opt_adapters.json", "finished_at": C.now_kst()})
+    prog.update(stage="done", last_progress_at=C.now_kst())
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
