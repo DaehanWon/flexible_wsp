@@ -299,7 +299,7 @@ function running() {
   const rows = X.running.map((r, i) => {
     const prog = r.k != null && r.n != null ? `${esc(r.unit || R.progress)} ${N(`running.${i}.k`)}/${N(`running.${i}.n`)}` : "–";
     const stg = r.stage ? `<div style="font-size:12px;color:var(--ink2)">단계 ${N(`running.${i}.stage`)}</div>` : "";
-    return `<tr data-run="${esc(r.run_id)}"><td class="n"><span class="ver">${N(`running.${i}.experiment`)}</span></td><td>${N(`running.${i}.what`)}<div style="font-size:12px;color:var(--muted)">${N(`running.${i}.run_id`)}</div>${stg}</td><td class="n">${N(`running.${i}.gpus`)}</td><td class="n">${prog}</td><td class="n">${esc(R.started)} ${N(`running.${i}.started`)}</td></tr>`;
+    return `<tr class="clk" data-go="d-${esc(r.item || "")}" data-run="${esc(r.run_id)}"><td class="n"><span class="ver">${N(`running.${i}.experiment`)}</span></td><td>${N(`running.${i}.what`)}<div style="font-size:12px;color:var(--muted)">${N(`running.${i}.run_id`)}</div>${stg}</td><td class="n">${N(`running.${i}.gpus`)}</td><td class="n">${prog}</td><td class="n">${esc(R.started)} ${N(`running.${i}.started`)}</td></tr>`;
   }).join("");
   return card(R.h2, R.sub, `<div class="tw"><table><tbody>${rows}</tbody></table></div>`);
 }
@@ -312,15 +312,17 @@ function nextList() {
   return card(Nx.h2, Nx.sub, `<ol class="next">${Nx.items.map((x) => `<li>${x}</li>`).join("")}</ol>`);
 }
 function overview() {
-  return intro() + findings() + X.tasks.map(coreTable).join("") + jobs() + running() + glossary() + nextList();
+  return intro() + findings() + candCard() + X.tasks.map(coreTable).join("") + jobs() + running() + glossary() + nextList();
 }
 
 /* ---------------- 기존 방법과 비교 ---------------- */
 function compare() {
   const C = T.compare;
-  if (!X.tasks.length) return card(C.empty_h2, C.empty_sub, `<p class="empty">${C.empty}</p>`);
+  const ext = (X.external && X.external.groups) || [];
+  if (!X.tasks.length && !ext.length) return card(C.empty_h2, C.empty_sub, `<p class="empty">${C.empty}</p>`);
+  const tasks = X.tasks.length ? X.tasks : ["structured_response_default"];
   const cols = [];
-  X.tasks.forEach((t) => { cols.push([t, "test_reward"]); cols.push([t, "control_kept"]); });
+  tasks.forEach((t) => { cols.push([t, "test_reward"]); cols.push([t, "control_kept"]); });
   const best = cols.map(([t, k]) => Math.max(...Object.keys(X.core).map((c) => cell(t, c) && cell(t, c)[k] ? cell(t, c)[k].mean : -Infinity)));
   const name = (c) => C.col_names[c] || T.overview.core.cols[c] || c;
   const row = (c) => `<tr><td${SMALL.includes(c) ? ' class="us"' : ""} style="font-weight:700">${esc(name(c))}</td><td${SMALL.includes(c) ? ' class="us"' : ""} style="color:var(--ink2);font-size:12px">${esc(C.col_conds[c] || "")}</td>${cols.map(([t, k], i) => {
@@ -334,7 +336,12 @@ function compare() {
   const dirs = {test_reward: "높을수록 좋다", control_kept: "떨어지면 나쁘다"};
   const lab = {test_reward: T.overview.core.rows[0].name, control_kept: T.overview.core.rows[1].name};
   const head = cols.map(([t, k]) => `<th class="wr" style="text-align:right">${esc(lab[k])}<span class="sm">${esc((T.task_names || {})[t] || t)}</span><span class="dir">${dirs[k]}</span></th>`).join("");
-  return card(C.h2, C.sub, `<div class="tw"><table class="cmp"><thead><tr><th>${esc(C.col_method)}</th><th>${esc(C.col_note)}</th>${head}</tr></thead><tbody>${grp(C.groups.rerun)}${grp(C.groups.ours)}${lit}</tbody></table></div>${para(C.careful, true)}`);
+  const extRows = ext.map((g, gi) => `<tr class="grp"><td colspan="${2 + cols.length}">${esc(g.name)} <span class="gn">· ${esc(g.note)}</span></td></tr>` +
+    (g.rows || []).map((r, ri) => `<tr><td style="font-weight:700">${esc(r.name)}</td><td style="color:var(--ink2);font-size:12px;min-width:240px">${esc(r.cond)}</td>${cols.map(([t, k]) => {
+      const p = `external.groups.${gi}.rows.${ri}.values.${t}.${k}`;
+      return has(p) ? `<td class="n" style="text-align:right">${N(p)}</td>` : `<td class="n" style="text-align:right;color:var(--muted);font-weight:400">–</td>`; }).join("")}</tr>`).join("")).join("");
+  const sub = X.tasks.length ? C.sub : "1.0의 결과가 아직 없어서, 지금은 다른 연구와 0.x에서 잰 참조 값만 있다. 1.0의 값이 생기면 같은 표에 들어간다. " + C.sub;
+  return card(C.h2, sub, `<div class="tw"><table class="cmp"><thead><tr><th>${esc(C.col_method)}</th><th>${esc(C.col_note)}</th>${head}</tr></thead><tbody>${extRows}${grp(C.groups.rerun)}${grp(C.groups.ours)}${lit}</tbody></table></div>${para(C.careful, true)}`);
 }
 
 /* ---------------- 실험 목록 ---------------- */
@@ -357,7 +364,7 @@ function experiments() {
   const pre = X.prereg.map((f, i) => `<tr><td><b>${N(`prereg.${i}.name`)}</b><div style="font-size:12px;color:var(--muted)">${N(`prereg.${i}.path`)}</div></td><td><span class="chip ${f.state === "커밋함" ? "ok" : "base"}">${N(`prereg.${i}.state`)}</span></td><td class="n">${N(`prereg.${i}.commit`)}</td><td class="n">${N(`prereg.${i}.sha8`)}</td><td>${N(`prereg.${i}.extra`)}</td></tr>`).join("");
   const preCard = card("실행 전에 커밋한 것", "결과를 본 뒤에 고를 수 없게, 짝 목록과 질문 풀과 판정 기준을 본 실행 전에 커밋한다(지시 4.8). 해시는 파일 내용의 sha256 앞 8자리다",
     `<div class="tw"><table class="wide"><thead><tr><th>파일</th><th>상태</th><th>커밋</th><th>sha256</th><th>내용</th></tr></thead><tbody>${pre}</tbody></table></div>`);
-  return card(E.h2, "줄을 누르면 그 실험의 실행, 결과, 그림이 뜬다. " + E.sub, `<div class="tw"><table class="wide"><thead><tr>${E.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows}${prow}</tbody></table></div>`) + preCard;
+  return card(E.h2, "줄을 누르면 그 실험의 실행, 결과, 그림이 뜬다. " + E.sub, `<div class="tw"><table class="wide"><thead><tr>${E.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows}${prow}</tbody></table></div>`) + candCard("실험 안의 후보") + preCard;
 }
 
 /* ---------------- 상세 보기 (theo 12-01: 0.x 대시보드의 아이디어 상세 보기처럼, 그림은 상호작용 그래프) ---------------- */
@@ -397,6 +404,36 @@ function narrative(key) {
   if (D.analysis && D.analysis.length) o += card("분석: 그래서 무엇을 아나", "된 것, 한계, 다음 순서", `<ul class="notes">${D.analysis.map((x) => `<li>${v(x)}</li>`).join("")}</ul>`);
   if (D.metrics && D.metrics.length) o += card("지표 읽는 법", "지표마다 뜻, 어느 정도면 좋은지(기준과 비교 값), 지금 값", `<div class="tw"><table class="wide"><thead><tr><th>지표</th><th style="min-width:200px">뜻</th><th style="min-width:260px">어느 정도면 좋은가</th><th style="min-width:180px">지금</th></tr></thead><tbody>${D.metrics.map((r) => `<tr><td><b>${v(r[0])}</b></td><td>${v(r[1])}</td><td>${v(r[2])}</td><td>${v(r[3])}</td></tr>`).join("")}</tbody></table></div>`);
   return o;
+}
+function candCard(title, sub) {
+  const its = (X.items || []).filter((x) => x.kind === "후보");
+  if (!its.length) return "";
+  const SC = {"도는 중": "part", "점검 중": "base", "끝남": "ok", "진행 중": "part", "대기": "base"};
+  const rows = its.map((x) => { const i = X.items.indexOf(x), p = `items.${i}`;
+    return `<tr class="clk" data-go="d-${esc(x.key)}"><td${x.smaller ? ' class="us"' : ""}><b>${N(p + ".name")}</b><div style="font-size:12px;color:var(--ink2)">${N(p + ".what")}</div><div class="more">자세히 보기</div></td><td class="n"><span class="ver">${N(p + ".experiment")}</span></td><td><span class="chip ${SC[x.state] || "base"}">${N(p + ".state")}</span></td><td class="n" style="text-align:right">${N(p + ".n_done")} / ${N(p + ".n_planned")}</td><td class="n" style="text-align:right">${N(p + ".mean_reward")}</td><td class="n" style="text-align:right">${N(p + ".n_running")}</td></tr>`; }).join("");
+  return card(title || "후보", sub || "이 연구에서 견주는 방법 하나하나다. 줄을 누르면 그 후보의 결과, 그림, 세션, 실행이 뜬다. 실험 목록과 '지금 도는 것'도 같은 목록에서 만든다",
+    `<div class="tw"><table class="wide"><thead><tr><th>후보</th><th>실험</th><th>상태</th><th style="text-align:right">끝난 세션 / 계획<span class="dir">계획만큼 채운다</span></th><th style="text-align:right">지금까지 평균 시험 보상<span class="dir">높을수록 좋다</span></th><th style="text-align:right">도는 실행</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+}
+function detailCand(key) {
+  const it = (X.items || []).find((x) => x.key === key);
+  if (!it) return card("없는 후보", "후보 목록에서 다시 고른다", "");
+  const i = X.items.indexOf(it), p = `items.${i}`, c = it.col;
+  const head = card(esc(it.name), `${esc(it.experiment)} 후보. 지금 상태: ${esc(it.state)}`, para(`${N(p + ".what")}. 계획한 세션 ${N(p + ".n_planned")}개 가운데 ${N(p + ".n_done")}개가 끝났고, 지금 이 후보에 붙은 실행은 ${N(p + ".n_running")}개다. 세션 하나는 짝 하나(과제, episode, seed)다. 최종 편집을 시험 문항으로 한 번 잰다.`));
+  const ss = X.sessions.filter((s) => s.col === c);
+  let res = "", fig = "", lst = "";
+  if (ss.length) {
+    const tk = [...new Set(ss.map((s) => s.task))];
+    const rows = tk.map((t) => { const q = `core.${c}.${t}`;
+      return `<tr><td><b>${esc((T.task_names || {})[t] || t)}</b></td><td class="n" style="text-align:right">${N(q + ".n")}</td><td class="n" style="text-align:right">${N(q + ".test_reward.mean")}${has(q + ".test_reward.lo") ? `<span class="ci">${N(q + ".test_reward.lo")}~${N(q + ".test_reward.hi")}</span>` : ""}</td><td class="n" style="text-align:right">${N(q + ".control_kept.mean")}</td></tr>`; }).join("");
+    res = card("과제마다 결과", "시험 보상 = 목표 성공 × 대조 문항 유지율, 0에서 1. 괄호는 episode를 다시 뽑은 95% 구간이다. 비교 값: 지시문을 프롬프트에 넣은 원래 모델 0.344, 공개 편집자 최고 0.000, LoRA rank 1 학습 1.00 (모두 JSON 과제, 기존 방법과 비교 탭)",
+      `<div class="tw"><table class="wide"><thead><tr><th>과제</th><th style="text-align:right">세션</th><th style="text-align:right">시험 보상<span class="dir">높을수록 좋다</span></th><th style="text-align:right">대조 문항 유지율<span class="dir">떨어지면 나쁘다</span></th></tr></thead><tbody>${rows}</tbody></table></div>`);
+    fig = card("그림: 세션마다 시험 보상", "점 하나가 세션 하나다. 상자는 사분위다", plot("pl_" + key, tk.map((t) => ({type: "box", boxpoints: "all", jitter: 0.4, pointpos: 0, name: (T.task_names || {})[t] || t, y: ss.filter((s) => s.task === t).map((s) => s.test_reward)})), {yaxis: {title: "시험 보상", range: [-0.05, 1.05]}, showlegend: false}));
+    lst = card("세션", "끝난 세션 하나하나다", `<div class="tw"><table class="wide"><thead><tr><th>과제</th><th>episode</th><th>seed</th><th style="text-align:right">개발 보상</th><th style="text-align:right">시험 보상</th><th style="text-align:right">대조 유지</th><th>끝</th></tr></thead><tbody>${ss.map((s) => `<tr><td>${esc((T.task_names || {})[s.task] || s.task)}</td><td style="font-size:12px">${esc(String(s.episode))}</td><td class="n">${esc(String(s.seed))}</td><td class="n" style="text-align:right">${s.dev_reward == null ? "–" : s.dev_reward.toFixed(3)}</td><td class="n" style="text-align:right">${s.test_reward == null ? "–" : s.test_reward.toFixed(3)}</td><td class="n" style="text-align:right">${s.test_control_kept == null ? "–" : s.test_control_kept.toFixed(3)}</td><td class="n">${esc(String(s.finished_at || "").slice(5, 16).replace("T", " "))}</td></tr>`).join("")}</tbody></table></div>`);
+  } else {
+    res = card("결과", "아직 끝난 세션이 없다", para("세션이 끝나면 과제마다 결과 표, 세션마다 시험 보상 그림, 세션 목록이 여기에 뜬다.", true));
+  }
+  const exp = it.experiment === "1.0_A" ? "exp_A" : null;
+  return narrative(key) + head + res + fig + lst + runsCard((r) => r.item === key || (exp && r.item === exp), "이 후보의 실행");
 }
 function detailCalib() {
   const C = X.prep.calibration;
@@ -451,6 +488,7 @@ function detailView(key) {
   if (key === "prep_calib") return back + narrative("prep_calib") + detailCalib();
   if (key === "prep_toolcall") return back + narrative("prep_toolcall") + detailToolcall();
   if (key.startsWith("exp_")) return back + narrative(key) + detailExp(key.slice(4));
+  if (key.startsWith("cand_")) return back + detailCand(key);
   return back + card("없는 항목", "실험 목록에서 다시 고른다", "");
 }
 

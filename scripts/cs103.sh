@@ -200,6 +200,10 @@ case "${1:-}" in
     H=$(git rev-parse HEAD)
     C=$(python3 1.0/tools/run.py --code-hash)
     "$REPO/scripts/cs103.sh" push10
+    # what code the server now runs (Builder B's queue follows it with --follow-pushes); only for a clean tree
+    if [ "$DIRTY" = 0 ]; then
+      ssh_ "mkdir -p $R/1.0/ops && printf '{\"commit\": \"%s\", \"code_hash\": \"%s\", \"at\": \"%s\"}\n' '$H' '$C' \"\$(TZ=Asia/Seoul date '+%Y-%m-%dT%H:%M:%S+09:00')\" > $R/1.0/ops/pushed.json.part && mv -f $R/1.0/ops/pushed.json.part $R/1.0/ops/pushed.json" || true
+    fi
     A=""; for a in "$@"; do A="$A $(q "$a")"; done
     D=""; [ "$DIRTY" = 1 ] && D=" --git-dirty"
     CMD=".venv/bin/python 1.0/tools/run.py --git-commit $H --expect-code-hash $C$D$A"

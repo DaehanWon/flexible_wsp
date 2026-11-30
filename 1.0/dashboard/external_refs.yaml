@@ -1,0 +1,21 @@
+# Reference numbers from outside 1.0 (directive v2 §5.9, §8.3). Shown only on the comparison tab, never in 1.0 results.
+# Each value carries its source. Task keys are IWIBench family names; only the families a source reports are filled.
+groups:
+  - name: "IWIBench 원 논문의 공개 편집자"
+    note: "arXiv 2611.08647 표 3. 0.x 기록 archive/0.x/notes/0.1/0.1_G 도달 경계 (Gemma 3 4B).md 73행"
+    rows:
+      - key: iwib_public_best
+        name: "공개 편집자 10개 가운데 최고"
+        cond: "도구 없이 원시 가중치를 직접 고침, 대상 Gemma 3 4B IT"
+        values: {structured_response_default: {test_reward: 0.0}}
+  - name: "같은 과제를 프롬프트나 학습으로 풀면"
+    note: "지시 v2 8.3, 0.x 기록 0.1_G 71·76행"
+    rows:
+      - key: prompt_instruction
+        name: "지시문을 프롬프트에 넣은 원래 모델"
+        cond: "가중치를 고치지 않음. 상한이 아니다(상한은 사실상 1). 출처: 지시 v2 8.3(theo 정리)"
+        values: {structured_response_default: {test_reward: 0.344}}
+      - key: lora_r1
+        name: "LoRA rank 1 학습 (0.1_G)"
+        cond: "기울기로 학습. 목표 64/64, 일반 질문 100% 유지"
+        values: {structured_response_default: {test_reward: 1.0, control_kept: 1.0}}

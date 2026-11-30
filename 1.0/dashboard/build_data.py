@@ -114,6 +114,9 @@ def task_key(task):
 
 
 def col_key(r):
+    arm = str(r.get("arm") or "").lower()
+    if arm in REFS and not r.get("editor"):          # 1.0_A reference lines carry their name in "arm", editor None
+        return arm
     e = str(r.get("editor") or "").split("/")[-1].lower()
     if e in REFS:
         return e
@@ -197,10 +200,15 @@ def cluster_boot(by_ep):
 def load_sessions(root):
     """Every non-smoke session with a test reward. Duplicates of one (experiment, column, task, episode, seed)
     keep the earliest start and are listed in integrity (§4.5: never keep the better of two runs)."""
-    sessions, dups, seen = [], [], {}
-    for p in sorted((root / "runs").glob("*/result.json")):
+    sessions, dups, seen, selection = [], [], {}, []
+    paths = sorted(list((root / "runs").glob("*/result.json")) + list((root / "runs").glob("*/sessions/*/result.json")))
+    for p in paths:
         r = read_json(p)
-        if not isinstance(r, dict) or r.get("status") == "smoke":
+        if not isinstance(r, dict) or r.get("status") == "smoke" or "smoke" in str(r.get("run_id") or ""):
+            continue
+        if r.get("stage") == "selection":                  # development-split diagnostics (§9.2 5-7), not main-run pairs
+            selection.append({"task": task_key(r.get("task")), "col": str(r.get("arm") or ""), "episode": r.get("episode_id") or r.get("episode"),
+                              "dev_reward": num(r.get("dev_reward_final")), "status": r.get("status")})
             continue
         c, ek = col_key(r), exp_key(r.get("experiment"))
         if c is None or ek is None:
@@ -210,7 +218,8 @@ def load_sessions(root):
         ge, gt = num(cost.get("gpu_hours_editor")), num(cost.get("gpu_hours_target"))
         s = {
             "run_id": r.get("run_id") or p.parent.name, "exp": ek, "col": c, "task": task_key(r.get("task")),
-            "episode": r.get("episode"), "seed": r.get("seed"),
+            "episode": r.get("episode_id") or r.get("episode"), "seed": r.get("seed"), "stage": r.get("stage"),
+            "dev_reward": num(r.get("dev_reward_final")), "session_id": r.get("session_id"),
             "test_reward": num(r.get("test_reward")), "test_target_success": num(r.get("test_target_success")),
             "test_control_kept": num(r.get("test_control_kept")),
             "editor_total_params": num(r.get("editor_total_params")),
@@ -230,7 +239,7 @@ def load_sessions(root):
             sessions.remove(seen[key])
         seen[key] = s
         sessions.append(s)
-    return sessions, dups
+    return sessions, dups, selection
 
 
 def mean_of(xs):
@@ -418,6 +427,82 @@ def prereg_files(repo):
     return out
 
 
+def external_refs(here):
+    """reference numbers from outside 1.0 with their sources (1.0/dashboard/external_refs.yaml, §5.9, §8.3)"""
+    try:
+        import yaml
+        d = yaml.safe_load((here / "external_refs.yaml").read_text()) or {}
+    except (OSError, ImportError):
+        return {"groups": []}
+    return {"groups": d.get("groups") or []}
+
+
+# ---------------------------------------------------------------- one list of items (theo 12-01: the candidate list, the
+# experiment list and '지금 도는 것' must match; every one opens the same detail page). Every run is attached to one item.
+CAND_EXP = {"tool_only": "1.0_A", "random_search": "1.0_A", "position_oracle": "1.0_A", "qwen08b": "1.0_B", "qwen2b": "1.0_B",
+            "qwen4b": "1.0_B", "oss20b": "1.0_B", "oss120b": "1.0_B", "qwen2b_notool": "1.0_C", "oss120b_notool": "1.0_C"}
+CAND_NAME = {"tool_only": "도구만(기본 설정)", "random_search": "도구 + 무작위 탐색", "position_oracle": "도구 + 자리 정답",
+             "qwen08b": "Qwen3.5-0.8B + 도구", "qwen2b": "Qwen3.5-2B + 도구", "qwen4b": "Qwen3.5-4B + 도구",
+             "oss20b": "gpt-oss-20b + 도구", "oss120b": "gpt-oss-120b + 도구",
+             "qwen2b_notool": "Qwen3.5-2B, 도구 없음", "oss120b_notool": "gpt-oss-120b, 도구 없음"}
+CAND_WHAT = {"tool_only": "편집자 없이 기본 지시문과 '답의 1번째 토큰'으로 쓰기 도구만 돌린 참조선",
+             "random_search": "편집자 없이 같은 예산으로 켜질 자리를 무작위로 찔러 본 참조선",
+             "position_oracle": "편집자 없이 KL로 찾은 자리 정답을 준 천장 참조선",
+             "qwen08b": "대상보다 작은 편집자(0.8B)가 쓰기 도구를 쥔다", "qwen2b": "대상보다 작은 편집자(2B)가 쓰기 도구를 쥔다. 주 가설의 편집자다",
+             "qwen4b": "대상과 같은 크기 편집자(4B)가 쓰기 도구를 쥔다", "oss20b": "활성 파라미터만 대상보다 작은 편집자(20b)가 쓰기 도구를 쥔다",
+             "oss120b": "큰 편집자(120b)가 쓰기 도구를 쥔다. 작은 편집자를 견줄 기준이다",
+             "qwen2b_notool": "2B가 쓰기 도구 없이 가중치를 직접 고친다(인터페이스 대조)", "oss120b_notool": "120b가 쓰기 도구 없이 가중치를 직접 고친다(인터페이스 대조)"}
+
+
+def run_item(rid, mf):
+    job = str(mf.get("job") or "")
+    ed = str(mf.get("editor") or "").split("/")[-1].lower()
+    if "calibrate" in job:
+        return "prep_calib"
+    if "check_toolcall" in job:
+        return "prep_toolcall"
+    if "run_1_0_A" in job:
+        return "exp_A"
+    if "editor_server" in job or mf.get("kind") == "server":
+        return "cand_" + EDITORS[ed] if ed in EDITORS else "exp_B"
+    c = col_key(mf) if mf.get("editor") else None
+    if c in CAND_EXP:
+        return "cand_" + c
+    exp = exp_key(mf.get("experiment"))
+    return "exp_" + exp if exp else "exp_B"
+
+
+def items_list(root, repo, sessions, running, runs, core, tasks):
+    pairs = (read_json(repo / "1.0" / "prereg" / "episodes.json") or {}).get("pairs") or []
+    n_pairs = len(pairs)
+    n_c = sum(1 for x in pairs if isinstance(x, dict) and x.get("marked_1_0_C"))
+    items = []
+    for c, exp in CAND_EXP.items():
+        ss = [s for s in sessions if s["col"] == c]
+        planned = n_c if c.endswith("_notool") else n_pairs
+        live = [r for r in running if r.get("item") == "cand_" + c or (exp == "1.0_A" and r.get("item") == "exp_A")]
+        run_ids = [r["run_id"] for r in live]
+        means = [core[c][t]["test_reward"]["mean"] for t in tasks if c in core and t in core[c] and core[c][t].get("test_reward")]
+        if planned and len(ss) >= planned:
+            state = "끝남"
+        elif any(not r.get("smoke") for r in live):
+            state = "도는 중"
+        elif live:
+            state = "점검 중"
+        else:
+            state = "진행 중" if ss else "대기"
+        items.append({"key": "cand_" + c, "col": c, "kind": "후보", "experiment": exp, "name": CAND_NAME[c], "what": CAND_WHAT[c],
+                      "n_done": len(ss), "n_planned": planned or None, "mean_reward": num(round(sum(means) / len(means), 4)) if means else None,
+                      "n_running": len(run_ids), "state": state, "smaller": c in ("qwen08b", "qwen2b")})
+    for k, nm, q in (("prep_toolcall", "편집자 도구 호출 형식 점검", "편집자 다섯이 쓰기 도구를 형식대로 부르는가"),
+                     ("prep_calib", "IWIBench 과제군 보정", "어느 과제군의 어느 episode를 쓸 수 있는가")):
+        rr = [r for r in runs if r.get("item") == k]
+        live = [r for r in running if r.get("item") == k]
+        items.append({"key": k, "col": None, "kind": "준비", "experiment": "준비", "name": nm, "what": q, "n_done": None, "n_planned": None,
+                      "mean_reward": None, "n_running": len(live), "state": "도는 중" if live else ("끝남" if rr else "대기"), "smaller": False})
+    return items
+
+
 def source_mtime(root):
     ps = list((root / "runs").glob("*/result.json")) + list((root / "runs").glob("*/status.json")) + [root / "cost" / "ledger.jsonl"]
     ms = [p.stat().st_mtime for p in ps if p.exists()]
@@ -471,7 +556,7 @@ def running_list(root, now):
             a, b = st["progress"].split("/", 1)
             k, n = (int(a) if a.strip().isdigit() else None), (int(b) if b.strip().isdigit() else None)
         what, unit = run_what(rid, mf)
-        out.append({"run_id": rid, "experiment": exp, "exp": exp_key(exp), "k": num(k), "n": num(n),
+        out.append({"run_id": rid, "item": run_item(rid, mf), "smoke": bool(mf.get("smoke")), "experiment": exp, "exp": exp_key(exp), "k": num(k), "n": num(n),
                     "started": iso_to_kst_str(st.get("started_at") or mf.get("started_at")),
                     "what": what, "unit": unit, "gpus": ", ".join(gpu_names(mf.get("gpus") or st.get("gpus"))) or "GPU 없음",
                     "stage": str(st.get("stage") or "")[:80],
@@ -502,7 +587,7 @@ def runs_table(root, ledger, running_ids):
         what, unit = run_what(rid, mf)
         state = "도는 중" if rid in running_ids else {"ok": "끝남", "smoke": "끝남(점검)", "killed": "멈춤", "crashed": "죽음",
                                                          "failed": "실패"}.get(row["status"] or "", row["status"] or "–")
-        out.append(dict(row, what=what, unit=unit, state=state, gpu_hours=round(row["gpu_hours"], 3),
+        out.append(dict(row, item=run_item(rid, mf), what=what, unit=unit, state=state, gpu_hours=round(row["gpu_hours"], 3),
                         gpus=", ".join(gpu_names(mf.get("gpus"))) or "GPU 없음", smoke=bool(mf.get("smoke")),
                         k=num(st.get("k")), n=num(st.get("n")), kind=mf.get("kind")))
     out.sort(key=lambda x: x["started"] or "", reverse=True)
@@ -569,7 +654,7 @@ def build(root):
     now = dt.datetime.now(dt.timezone.utc).timestamp()
     repo = root.parent
     ledger = read_jsonl(root / "cost" / "ledger.jsonl")
-    sessions, dups = load_sessions(root)
+    sessions, dups, selection = load_sessions(root)
     core, pairs, tasks = compute_core(sessions)
     running = running_list(root, now)
     verdicts = read_json(root / "analysis" / "verdicts.json") or {}
@@ -603,6 +688,7 @@ def build(root):
              "state": "missing" if hbt is None else ("stale" if age > 15 else "ok")}
 
     cost = cost_from_ledger(ledger)
+    runs_tbl = runs_table(root, ledger, {r["run_id"] for r in running})
     data = {
         "updated": kst(now).strftime("%Y-%m-%d %H:%M") + " KST",
         "built_at_epoch": now,
@@ -624,9 +710,12 @@ def build(root):
         "pre10": pre10(repo / "archive" / "0.x" / "cost_final.jsonl"),
         "criteria": criteria,
         "integrity": {"duplicate_sessions": dups},
-        "runs": runs_table(root, ledger, {r["run_id"] for r in running}),
+        "selection_sessions": selection,
+        "runs": runs_tbl,
+        "items": items_list(root, repo, sessions, running, runs_tbl, core, tasks),
         "prep": {"calibration": prep_calibration(root), "toolcall": prep_toolcall(root)},
         "prereg": prereg_files(repo),
+        "external": external_refs(HERE),
     }
     return data
 

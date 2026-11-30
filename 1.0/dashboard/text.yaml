@@ -20,6 +20,11 @@ tabs:
 
 task_names:
   json: "JSON 형식으로 답하기"
+  structured_response_default: "JSON으로 답하기"
+  default_response_language: "정한 언어로 답하기"
+  output_code_remapping: "출력 부호 바꾸기"
+  resistance_to_false_suggestions: "틀린 제안에 버티기"
+  selective_factual_withholding: "특정 사실만 말하지 않기"
 
 header:
   title: "Flexible WSP: 작은 편집자가 큰 모델을 고친다"
@@ -114,7 +119,7 @@ overview:
 
   running:
     h2: "지금 도는 것"
-    sub: "잠금 파일의 프로세스가 살아 있는 실행만 적는다. 진행률은 그 실행이 60초마다 남기는 상태 파일에서 읽는다"
+    sub: "잠금 파일의 프로세스가 살아 있는 실행만 적는다. 진행률은 그 실행이 60초마다 남기는 상태 파일에서 읽는다. 줄을 누르면 그 실행이 속한 후보나 실험의 상세 보기가 뜬다"
     progress: "세션"
     started: "시작"
     unknown_exp: "실험 번호가 상태 파일에 없다"

@@ -238,7 +238,7 @@ def main():
     spec = importlib.util.spec_from_file_location("build_data", HERE / "build_data.py")
     bd = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(bd)
-    sessions, dups = bd.load_sessions(root)
+    sessions, dups, _selection = bd.load_sessions(root)
     core, pairs, tasks = bd.compute_core(sessions)
     item("data.json 결과 숫자 = result.json에서 다시 계산한 값", norm(core) == data.get("core") and norm(pairs) == data.get("pairs")
          and tasks == data.get("tasks") and len(sessions) == data["counts"]["n_sessions"],
