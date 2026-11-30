@@ -69,3 +69,4 @@ time,kind,title,content,version
 2026-11-30 23:05,incident,"0.1_D FVU 분산 계산 의심 (float32 한 번 계산)","BOS 뺀 뒤에도 10·11층 FVU 52.8, 144.0인데 끼운 손실 변화 −0.009, +0.048 nat. var=Σ||y||²−||Σy||²/n를 float32로 계산해 상쇄 오차 의심. 전 층 FVU가 부풀었을 수 있어 중앙값 0.345도 재측정. float64 두 번 계산으로 품질 단계만 다시(v3), 원인 위치 top-5 기록. 기준은 그대로.",0.1_D
 2026-11-30 23:07,verify,"0.1_D v3 검토","0.1_D v3 quality diff: checked by coordinator, PASS",0.1_D
 2026-11-30 23:07,experiment,"0.1_D v3 시작","품질 단계만 다시: FVU를 float64 두 번 훑기(가운데 맞춘 분산)로, float32 한 번 훑기 값과 오차가 큰 자리 5개를 함께 기록. 인과 결과는 v2 것을 다시 씀(causal.json). v2 기록은 record_v2_float32.json",0.1_D
+2026-11-30 23:15,result,"0.1_D 재측정: float32 가설 틀림, 값 유지","float64 두 번 계산 FVU가 전 층에서 float32와 소수 셋째 자리까지 같음(중앙값 0.345). 10·11층 52.8·144.0의 원인은 문장 둘째 자리(첫 실제 token)의 큰 값을 transcoder가 재현 못 함(top-5 오차 자리 모두 자리 1, 각 1.2~1.5%). 판정 그대로 일부 통과. 앞쪽 k자리 빼는 정의는 새 지표로 다음 판에서.",0.1_D
