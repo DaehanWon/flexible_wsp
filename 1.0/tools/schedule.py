@@ -1,0 +1,390 @@
+#!/usr/bin/env python3
+"""The 1.0_B + 1.0_C session queue on cs103 (directive v2 §9.1, §9.3, §9.4, §4.3, §4.5). Itself a run.py job:
+
+  run.py --run-id 1.0_BC_queue --job 1.0/tools/schedule.py --config 1.0/configs/schedule.yaml --kind sweep --gpus none
+         [--smoke] [-- --only-editors a,b] [--dry-run]
+
+1. Session list: the cross product of configs/schedule.yaml `experiments` (arm, editors, which pairs) with every pair
+   of episodes.json (Builder A; every task in it, nothing hard-coded). 1.0_C uses the pairs marked marked_1_0_C.
+   --smoke: n = 2 per editor and arm, one pair on each of schedule.yaml smoke.tasks (§4.4), status=smoke.
+2. Order: shuffled with numpy default_rng(order_seed) (§9.1). In --smoke the order is grouped by editor (not a result;
+   only a few cards are free) and servers come up group by group.
+3. Placement (§4.3): editor servers on the cards of `placement.servers`, started when the first session needs them,
+   each only if the card's memory.free >= gpu_memory_utilization x card memory; sessions on `placement.session_cards`,
+   on the card with the most memory.free >= session_need_gib, one launch per card at a time (launch_settle_s).
+   Sessions launch strictly in queue order (no skipping ahead).
+4. Every session and server is its own run.py run (own ledger lines), started detached with this run's git commit and
+   code hash. The queue never kills a session; watch.py handles stalls (§4.5).
+5. Failures (§4.5): a session whose result.json says infra_failed is requeued ONCE as <run id>_rq (--requeued);
+   a run that ended without result.json and has abort.json (crash after an edit was installed) is resumed once with
+   run.py --resume (it only grades); a run that ended without result.json and without abort.json counts as an
+   infrastructure failure before any edit and is requeued once. A second infrastructure failure drops the pair.
+6. A server is stopped (stop file) when no session of its editor is pending or running.
+State: <run dir>/queue.json (rewritten every poll); --resume rebuilds it from the run folders.
+"""
+import argparse
+import datetime as dt
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+V = ROOT / "1.0"
+RUNS = V / "runs"
+KST = dt.timezone(dt.timedelta(hours=9))
+
+
+def now_kst():
+    return dt.datetime.now(KST).isoformat(timespec="seconds")
+
+
+def write_json(path, obj):
+    path = Path(path)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=1) + "\n")
+    os.replace(tmp, path)
+
+
+def read_json(path, default=None):
+    try:
+        return json.loads(Path(path).read_text())
+    except (OSError, ValueError):
+        return default
+
+
+def free_mib(uuid):
+    out = subprocess.run(["nvidia-smi", f"--id={uuid}", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
+                         capture_output=True, text=True, timeout=30).stdout.strip()
+    return float(out.splitlines()[0])
+
+
+def lock_alive(rid):
+    try:
+        pid = int((RUNS / rid / ".lock").read_text().split()[0])
+    except (OSError, ValueError, IndexError):
+        return False
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        pass
+    cmd = Path(f"/proc/{pid}/cmdline")
+    return (not cmd.exists()) or b"run.py" in cmd.read_bytes()
+
+
+def safe(s):
+    return "".join(ch if ch.isalnum() or ch in "._-" else "-" for ch in str(s))
+
+
+# ---------------------------------------------------------------- the session list
+
+def session_list(cfg, epj, smoke):
+    pairs = epj["pairs"]
+    out = []
+    if smoke:
+        sm = cfg["smoke"]
+        chosen = []
+        for task in sm["tasks"]:
+            ps = [p for p in pairs if p["task"] == task][:sm["pairs_per_task"]]
+            if len(ps) < sm["pairs_per_task"]:                   # smoke only: a short family takes its eligible seeds
+                el = (epj.get("calibration", {}).get(task, {}) or {}).get("eligible", [])
+                ps += [{"task": task, "k": k, "episode_seed": e["seed"], "episode_id": e["episode_id"], "seed": k,
+                        "smoke_fallback": True} for k, e in enumerate(el[:sm["pairs_per_task"] - len(ps)])]
+            chosen += ps
+        for exp, ex in cfg["experiments"].items():
+            for ed in ex["editors"]:
+                for p in chosen:
+                    out.append(spec(exp, ex["arm"], ed, p, smoke=True))
+        return out
+    for exp, ex in cfg["experiments"].items():
+        sel = pairs if ex["pairs"] == "all" else [p for p in pairs if p.get(ex["pairs"])]
+        for ed in ex["editors"]:
+            for p in sel:
+                out.append(spec(exp, ex["arm"], ed, p, smoke=False))
+    return out
+
+
+def spec(exp, arm, editor, p, smoke):
+    ep = p.get("episode_seed", p.get("episode"))
+    rid = f"{exp}_{arm}_{safe(editor)}_{safe(p['task'])}_ep{ep}_s{p['seed']}"
+    if p.get("split"):
+        rid += f"_{safe(p['split'])[:4]}"
+    return {"run_id": ("1.0_smoke_" + rid[4:]) if smoke else rid, "experiment": exp, "arm": arm, "editor": editor,
+            "task": p["task"], "episode": ep, "episode_id": p.get("episode_id"), "seed": p["seed"], "pair_k": p.get("k"),
+            "split": p.get("split"), "smoke": smoke, "state": "pending", "attempts": []}
+
+
+# ---------------------------------------------------------------- the queue
+
+class Queue:
+    def __init__(self, a, cfg, run_dir, man):
+        self.a, self.cfg, self.run_dir, self.man = a, cfg, run_dir, man
+        self.ecfg = yaml.safe_load((ROOT / cfg["editors_config"]).read_text())
+        self.place = cfg["smoke"]["placement"] if a.smoke else cfg["placement"]
+        self.cards = cfg["cards"]
+        self.total = cfg["card_total_mib"]
+        self.launch_dir = run_dir / "launch"
+        self.launch_dir.mkdir(parents=True, exist_ok=True)
+        self.servers = {}                 # editor -> {run_id, card, state}
+        self.last_launch = {}             # card -> (run_id, time)
+        self.prog = Path(os.environ.get("RUN_PROGRESS") or run_dir / "progress.json")
+
+    def log(self, msg):
+        print(f"[queue {now_kst()}] {msg}", flush=True)
+
+    def run_py(self, args, rid):
+        cmd = [sys.executable, str(ROOT / "1.0" / "tools" / "run.py"), "--git-commit", self.man["git_commit"],
+               "--expect-code-hash", self.man["code_hash"]] + args
+        if self.a.dry_run:
+            self.log("DRY " + " ".join(cmd))
+            return None
+        out = open(self.launch_dir / f"{rid}.out", "ab")
+        p = subprocess.Popen(cmd, cwd=str(ROOT), stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                             start_new_session=True, env=dict(os.environ, CUDA_VISIBLE_DEVICES=""))
+        self.log(f"launched {rid} (pid {p.pid})")
+        return p.pid
+
+    # ---- servers
+    def server_ready(self, editor):
+        s = self.servers.get(editor)
+        if not s:
+            return False
+        info = read_json(RUNS / s["run_id"] / "server.json", {}) or {}
+        s["state"] = info.get("state")
+        return info.get("state") == "ready" and lock_alive(s["run_id"])
+
+    def ensure_server(self, editor):
+        s = self.servers.get(editor)
+        if s:
+            info = read_json(RUNS / s["run_id"] / "server.json", {}) or {}
+            alive = lock_alive(s["run_id"])
+            if alive or (time.time() - s["launched"] < 120 and not info.get("state") in ("failed", "stopped")):
+                return
+            self.log(f"server {s['run_id']} is gone (state {info.get('state')})")
+            s["failures"] = s.get("failures", 0) + 1
+            if s["failures"] > 2:
+                raise RuntimeError(f"editor server for {editor} failed 3 times")
+        card = self.place["servers"][editor]
+        need = self.ecfg["editors"][editor]["gpu_memory_utilization"] * self.total
+        free = free_mib(self.cards[card])
+        if free < need:
+            return
+        if not self.card_settled(card):
+            return
+        n = 1
+        base = f"{'1.0_smoke' if self.a.smoke else '1.0_BC'}_server_{safe(editor)}"
+        rid = base
+        while (RUNS / rid / "manifest.json").exists():
+            n += 1
+            rid = f"{base}_{n}"
+        args = ["--run-id", rid, "--job", "1.0/tools/editor_server.py", "--config", self.cfg["editors_config"],
+                "--kind", "server", "--editor", editor, "--experiment", self.cfg["experiment"],
+                "--gpus", self.cards[card]] + (["--smoke"] if self.a.smoke else [])
+        self.run_py(args, rid)
+        self.servers[editor] = {"run_id": rid, "card": card, "launched": time.time(), "state": "launched",
+                                "failures": (s or {}).get("failures", 0)}
+        self.last_launch[card] = (rid, time.time())
+        self.log(f"server {rid} on {card} (free {free:.0f} MiB >= need {need:.0f} MiB)")
+
+    def stop_server(self, editor):
+        s = self.servers.get(editor)
+        if s and not (RUNS / s["run_id"] / "stop").exists():
+            (RUNS / s["run_id"]).mkdir(parents=True, exist_ok=True)
+            (RUNS / s["run_id"] / "stop").write_text(now_kst() + "\n")
+            self.log(f"stop {s['run_id']} (no session of {editor} left)")
+
+    # ---- sessions
+    def card_settled(self, card):
+        last = self.last_launch.get(card)
+        if not last:
+            return True
+        rid, t = last
+        if time.time() - t > self.cfg["launch_settle_s"]:
+            return True
+        st = read_json(RUNS / rid / "status.json", {}) or {}
+        stage = str(st.get("stage") or "")
+        return st.get("state") not in (None, "running") or (stage not in ("", "starting", "load", "start"))
+
+    def pick_card(self):
+        best = None
+        need = self.cfg["session_need_gib"] * 1024
+        for card in self.place["session_cards"]:
+            if not self.card_settled(card):
+                continue
+            free = free_mib(self.cards[card])
+            cap_left = self.cfg["card_cap_fraction"] * self.total - (self.total - free)
+            if free >= need and cap_left >= need and (best is None or free > best[1]):
+                best = (card, free)
+        return best
+
+    def launch_session(self, sp, card, resume=False):
+        rid = sp["run_id"]
+        if resume:
+            args = ["--resume", "--run-id", rid]
+        else:
+            args = ["--run-id", rid, "--job", "1.0/tools/session.py", "--config", self.cfg["session_config"],
+                    "--kind", "session", "--experiment", sp["experiment"], "--arm", sp["arm"], "--editor", sp["editor"],
+                    "--target", self.cfg["target"], "--task", sp["task"], "--episode", str(sp["episode"]),
+                    "--seed", str(sp["seed"]), "--gpus", self.cards[card]] + (["--smoke"] if sp["smoke"] else [])
+            args += ["--", "--server-run", self.servers[sp["editor"]]["run_id"]]
+            if sp.get("pair_k") is not None:
+                args += ["--pair", str(sp["pair_k"])]
+            if sp.get("split"):
+                args += ["--split", sp["split"]]
+            if sp.get("requeued"):
+                args += ["--requeued"]
+        self.run_py(args, rid)
+        sp["state"] = "running"
+        sp["card"] = card
+        sp["attempts"].append({"at": now_kst(), "card": card, "resume": resume})
+        self.last_launch[card] = (rid, time.time())
+
+    def check_session(self, sp, queue):
+        rid = sp["run_id"]
+        res = read_json(RUNS / rid / "result.json")
+        if res:
+            if res.get("status") == "infra_failed":
+                if sp.get("requeued"):
+                    sp["state"] = "dropped"                     # §4.5: the pair leaves every arm
+                    self.log(f"{rid}: second infrastructure failure; pair dropped")
+                else:
+                    sp["state"] = "infra_failed"
+                    self.requeue(sp, queue)
+            else:
+                sp["state"] = "done"
+            return
+        if lock_alive(rid) or (time.time() - (sp.get("launched_t") or 0) < 60):
+            return
+        st = read_json(RUNS / rid / "status.json", {}) or {}
+        if st.get("state") in (None, "running"):
+            return                                              # not started yet, or watch.py is on it
+        if (RUNS / rid / "abort.json").exists() and not sp.get("resumed"):
+            sp["resumed"] = True
+            sp["state"] = "pending_resume"
+            self.log(f"{rid}: ended after an edit was installed ({st.get('state')}); resume to grade")
+            return
+        if sp.get("requeued"):
+            sp["state"] = "dropped"
+            self.log(f"{rid}: ended without result twice; pair dropped")
+            return
+        sp["state"] = "infra_failed"
+        self.log(f"{rid}: ended without result.json ({st.get('state')}, {st.get('reason')}); requeue once")
+        self.requeue(sp, queue)
+
+    def requeue(self, sp, queue):
+        new = dict(sp, run_id=sp["run_id"] + "_rq", state="pending", requeued=True, attempts=[], resumed=False)
+        queue.insert(queue.index(sp) + 1, new)
+
+    # ---- loop
+    def run(self, queue):
+        while True:
+            for sp in queue:
+                if sp["state"] == "running":
+                    self.check_session(sp, queue)
+            open_eds = {sp["editor"] for sp in queue if sp["state"] in ("pending", "running", "pending_resume")}
+            for ed in list(self.servers):
+                if ed not in open_eds:
+                    self.stop_server(ed)
+            nxt = next((sp for sp in queue if sp["state"] in ("pending", "pending_resume")), None)
+            if nxt is not None:
+                if nxt["state"] == "pending_resume":
+                    pc = self.pick_card()
+                    if pc:
+                        self.launch_session(nxt, pc[0], resume=True)
+                        nxt["launched_t"] = time.time()
+                else:
+                    self.ensure_server(nxt["editor"])
+                    if self.a.smoke:                            # bring up the next group's server early if it fits
+                        later = next((sp for sp in queue if sp["state"] == "pending" and sp["editor"] != nxt["editor"]),
+                                     None)
+                        if later is not None:
+                            self.ensure_server(later["editor"])
+                    if self.server_ready(nxt["editor"]):
+                        pc = self.pick_card()
+                        if pc:
+                            self.launch_session(nxt, pc[0])
+                            nxt["launched_t"] = time.time()
+            done = sum(sp["state"] in ("done", "dropped", "infra_failed") for sp in queue)
+            write_json(self.run_dir / "queue.json", {"updated_at": now_kst(), "smoke": self.a.smoke, "sessions": queue,
+                                                     "servers": self.servers})
+            p = {"stage": "queue", "k": done, "n": len(queue), "last_progress_at": now_kst(), "errors": 0}
+            write_json(self.prog, p)
+            if all(sp["state"] in ("done", "dropped", "infra_failed") for sp in queue):
+                for ed in list(self.servers):
+                    self.stop_server(ed)
+                if all(not lock_alive(s["run_id"]) for s in self.servers.values()):
+                    break
+            if self.a.dry_run:
+                break
+            time.sleep(self.cfg["poll_s"])
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run-dir", required=True)
+    ap.add_argument("--config", required=True)
+    ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--episodes", default=None, help="repo-relative episodes file (default: schedule.yaml episodes)")
+    ap.add_argument("--only-editors", default=None)
+    a = ap.parse_args()
+    run_dir = Path(a.run_dir)
+    cfg = yaml.safe_load(Path(a.config).read_text())
+    man = read_json(run_dir / "manifest.json", {}) or {}
+    if not a.dry_run and not (man.get("git_commit") and man.get("code_hash")):
+        sys.exit("start through run.py (the queue passes its git commit and code hash to every run it starts)")
+    man.setdefault("git_commit", "DRY")
+    man.setdefault("code_hash", "DRY")
+    epj = read_json(ROOT / (a.episodes or cfg["episodes"]))
+    if not epj:
+        sys.exit(f"episodes file {a.episodes or cfg['episodes']} missing")
+    old = read_json(run_dir / "queue.json") if a.resume else None
+    if old:
+        queue = old["sessions"]
+        for sp in queue:
+            if sp["state"] == "running" and not lock_alive(sp["run_id"]) and not (RUNS / sp["run_id"] / "result.json").exists():
+                pass                                            # check_session decides
+    else:
+        queue = session_list(cfg, epj, a.smoke)
+        if a.only_editors:
+            keep = set(a.only_editors.split(","))
+            queue = [sp for sp in queue if sp["editor"] in keep]
+        rng = np.random.default_rng(cfg["order_seed"])
+        order = rng.permutation(len(queue)).tolist()
+        queue = [queue[i] for i in order]
+        if a.smoke and cfg["smoke"].get("group_by_editor"):
+            eds = list(cfg["experiments"]["1.0_B"]["editors"])
+            queue.sort(key=lambda sp: (eds.index(sp["editor"]), sp["arm"]))
+        for sp in queue:
+            if (RUNS / sp["run_id"] / "result.json").exists():
+                sp["state"] = "done"
+    Q = Queue(a, cfg, run_dir, man)
+    if old:
+        Q.servers = old.get("servers", {})
+        for s in Q.servers.values():
+            s.setdefault("launched", 0)
+    print(json.dumps({"sessions": len(queue), "by_editor_arm": count(queue), "first": [sp["run_id"] for sp in queue[:6]]},
+                     indent=1), flush=True)
+    Q.run(queue)
+    print("[queue] QUEUE DONE", flush=True)
+    return 0
+
+
+def count(queue):
+    c = {}
+    for sp in queue:
+        k = f"{sp['experiment']} {sp['arm']} {sp['editor']}"
+        c[k] = c.get(k, 0) + 1
+    return c
+
+
+if __name__ == "__main__":
+    sys.exit(main())

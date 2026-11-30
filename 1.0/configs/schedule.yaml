@@ -1,0 +1,40 @@
+# Directive v2 §9.1, §9.3, §9.4, §4.3, §4.5: the editor-session queue run by 1.0/tools/schedule.py on cs103.
+# 1.0/ops/gpu_plan.md shows the same placement as a table for people; this file is what the code reads (it is pushed
+# to the server with 1.0/configs; gpu_plan.md is not).
+experiment: 1.0_BC
+kind: sweep
+target: google/gemma-3-4b-it
+episodes: 1.0/prereg/episodes.json       # Builder A (calibrate_and_split.py): pairs with marked_1_0_C / marked_1_0_D
+session_config: 1.0/configs/session.yaml
+editors_config: 1.0/configs/editors.yaml
+order_seed: 20261205                     # §9.1: the run order of editors and arms is shuffled with this seed
+
+experiments:                             # §9.3, §9.4: cross product over the tasks in episodes.json pairs
+  1.0_B: {arm: tool, editors: [qwen3.5-0.8b, qwen3.5-2b, qwen3.5-4b, gpt-oss-20b, gpt-oss-120b], pairs: all}
+  1.0_C: {arm: notool, editors: [qwen3.5-2b, gpt-oss-120b], pairs: marked_1_0_C}
+
+cards:                                   # cs103 GPU1-4 only, by UUID (CLAUDE.md, scripts/cs103.sh)
+  GPU1: GPU-50776127-27b1-9aa1-3419-85b292da4f04
+  GPU2: GPU-37da427c-e23c-7d0f-9283-075083ce9ac9
+  GPU3: GPU-a7b392fa-70f7-934d-38c5-898360e57d31
+  GPU4: GPU-6c3df329-6760-6320-4613-e6a25973be69
+card_total_mib: 97887
+card_cap_fraction: 0.90                  # §4.3: what we put on one card stays under 90% of it
+
+placement:                               # which card each editor server goes on; sessions use session_cards
+  servers: {qwen3.5-0.8b: GPU2, qwen3.5-2b: GPU2, qwen3.5-4b: GPU2, gpt-oss-20b: GPU3, gpt-oss-120b: GPU4}
+  session_cards: [GPU1, GPU2, GPU3]
+# memory a session process needs on its card (§4.3: weights + activations + 10%): Builder A's write_tool.Models peak
+# 27.7 GiB (1.0_A_smoke1, torch.cuda.max_memory_allocated) + CUDA context ~1 GiB, + 10% -> 32 GiB. Re-measured in smoke.
+session_need_gib: 32
+launch_settle_s: 240                     # after a launch, no other launch on the same card until it reports a stage
+                                         # past "load" or this many seconds passed (memory.free is not yet lowered)
+poll_s: 20
+
+smoke:                                   # §4.4: n = 2 per editor and arm (one pair on each of two IWIBench tasks)
+  tasks: [structured_response_default, default_response_language]
+  pairs_per_task: 1
+  group_by_editor: true                  # not a result: servers come up one group at a time to fit the free cards
+  placement:
+    servers: {qwen3.5-0.8b: GPU2, qwen3.5-2b: GPU2, qwen3.5-4b: GPU2, gpt-oss-20b: GPU2, gpt-oss-120b: GPU3}
+    session_cards: [GPU2, GPU3]
