@@ -378,6 +378,8 @@ def stage_calibrate(run_dir, cfg, prog, args, log):
         for f in sorted(rdir.glob("*.json")):
             fam, split = f.stem.rsplit(".", 1)
             src = "ifeval_default" if fam in cfg["ifeval_default"]["behaviours"] else "counterfact"
+            if src == "counterfact" and split == "test":
+                continue                   # never reuse a CounterFact test record (the test filter changed its mapping)
             tgt = ife if src == "ifeval_default" else cf
             if fam in tgt.get(split, {}):
                 continue
