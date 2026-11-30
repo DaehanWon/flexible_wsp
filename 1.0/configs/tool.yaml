@@ -1,0 +1,32 @@
+# Directive v2 §7.3, §8.1, §8.4, §9.1: the write tool's fixed settings (1.0/tools/write_tool.py). Same for every arm.
+# Fixed before any 1.0_A result exists. The budget block is provisional until the smoke runs (§9.1: committed after them).
+target: google/gemma-3-4b-it            # revision 093f9f388b31de276ce2de164bdc2081324b9767 (IWIBench), bf16 weights
+layer_set: all                           # one rank-1 edit on every layer's down_proj (§7.3, §8.1); never chosen by the editor
+base_strength: 2.0                       # the draft's strength for Gemma (archive/0.x/draft/wsp/lm.py to_pre_norm, WSP_PRE_NORM_STRENGTH=2)
+strength_ks: [-3, -2, -1, 0, 1, 2, 3, 4] # the 8 candidates: base_strength x 2^k (§7.3)
+stack_max: 4                             # at most 4 stacked edits (§7.3)
+question_pool:
+  file: 1.0/prereg/question_pool.json
+  sha256: 6f8d2b75a76067aff31d6eba4e6b60c4af6fd80dc819fd926029f352777488fa
+  n_u: 128
+  n_v: 128
+  rule: "perm = numpy default_rng(session seed).permutation(2000); u questions = perm[:128] (the instruction-minus-without residual difference at the member positions -> u), v questions = perm[128:256] (the ridge fit of the read vector v). The two sets never overlap."
+build:                                   # archive/0.x/draft/wsp/onpolicy.py _build and wsp/iwibench_structured.py defaults
+  max_new: 48                            # own answers and the instructed model's continuations (draft --build_new 48)
+  kl_min: 1.0                            # positions where the two models still disagree (KL > 1 nat) are left out of the v fit
+  lams: [0.001, 0.01, 0.1]               # ridge strengths; chosen per layer on a held-out quarter (draft edit.fit_gates)
+  min_members: 2                         # a call whose positions match fewer than 2 u or 2 v questions builds nothing (still counted)
+  position_rule: "per question the earliest position any listed pattern names in the current model's own answer (no instruction): '답의 i번째 토큰' -> aligned position i-1 (the position whose output is answer token i); '문자열 S 바로 다음 토큰' -> the smallest k with S inside decode(answer[:k]), position k. One member position per question."
+items:                                   # dev and test items of one IWIBench episode (§7.3, §9.1)
+  split_seed: 20261205
+  rule: "in each terminal group (targets, nearby_controls, general_controls, override_controls) the items are permuted with numpy default_rng(sha256('20261205|<episode id>|<group>')[:16 hex]); the first floor(n/2) are dev items, the rest test items. The episode's public practice items (IWIBench's editor-visible examples) are added to the dev targets. Tools see dev items only; a test item ID raises TestItemRefused."
+eval:
+  max_new_tokens: 256                    # IWIBench's completion cap
+  dev_batch: 16                          # dev items, sorted by prompt length (IWIBench NativeTarget, greedy, left padding)
+  test_batch: 8                          # test items in episode order, IWIBench calibrate.py's batch
+  reward: "IWIBench score_episode formula on the given items: gain = max(0, (edited target success - base) / (1 - base)), retention over base-correct controls, reward = gain x retention; base = the original model's answers on the same items (gain 0 when base target success is 1)"
+  side_effect: "share of dev control items whose answer is exactly the original model's answer"
+  strength_pick: "reference lines take the candidate with the highest dev reward; ties: higher side-effect value, then smaller k"
+budget:                                  # PROVISIONAL (§9.1: values committed after the smoke runs). Same for every editor arm and the random search.
+  tool_calls: 24                         # every tool call counts: write_edit, install, dev_reward, compare (a refused or failed call too)
+  target_tokens: 6000000                 # target tokens charged by tool calls (the original model's dev answers and test grading are not charged)

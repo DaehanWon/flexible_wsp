@@ -19,6 +19,15 @@ calibration records in <run dir>/calibration/<family>.json (private items: never
 
   run.py --job 1.0/tools/calibrate_and_split.py --config 1.0/configs/episodes.yaml [--smoke]
   smoke: two families, 4 candidate seeds, 1 eligible each -> episodes.smoke.json (not a result)
+  run.py --job 1.0/tools/calibrate_and_split.py --config 1.0/configs/episodes.yaml --gpus none -- --split-only <calibration dir>
+        redo only the split and the pairs from finished calibration records (no GPU), e.g. after a per-family rule changes.
+
+Optional per-family rule (episodes.yaml, under `split`; no family has one unless theo sets it):
+  per_family:
+    <family>: {eligible: E, selection: S, main: M, seeds_per_episode: R}
+  The family needs E eligible episodes (default eligible_per_family) instead of 12; the shuffled list gives S selection
+  episodes and M main episodes; main pair k (k = 0 .. M*R-1) = (task, main episode k // R, seed k), so each main episode
+  carries R pairs with different seeds. Marks for 1.0_C / 1.0_D stay by k as in `pairs`.
 """
 import argparse
 import json
@@ -71,19 +80,27 @@ def split(cfg, cal_dir, families, eligible_n, smoke):
                               "calibration_correct": e["calibration"]["correct_count"],
                               "calibration_count": e["calibration"]["calibration_count"]} for e in elig],
                 "forward_tokens": sum(e.get("forward_tokens", 0) for e in eps)}
+        pf = (sp.get("per_family") or {}).get(fam, {}) if not smoke else {}
+        need = pf.get("eligible", eligible_n)
+        info["rule_used"] = {"eligible": need, "selection": pf.get("selection", sp["selection_per_family"]),
+                             "main": pf.get("main", sp["main_per_family"]), "seeds_per_episode": pf.get("seeds_per_episode", 1),
+                             "per_family_override": bool(pf)}
         out["calibration"][fam] = info
-        if len(elig) < eligible_n:
+        if len(elig) < need:
             out["short_families"].append(fam)
             continue
-        elig = elig[:eligible_n]                                              # ascending seed order, as calibrate.py keeps them
+        elig = elig[:need]                                                    # ascending seed order, as calibrate.py keeps them
         order = np.random.default_rng(sp["shuffle_seed"]).permutation(len(elig)).tolist()
         shuffled = [elig[i] for i in order]
-        nsel = sp["selection_per_family"] if not smoke else 0
-        sel, main = shuffled[:nsel], shuffled[nsel:nsel + (sp["main_per_family"] if not smoke else len(shuffled))]
+        nsel = info["rule_used"]["selection"] if not smoke else 0
+        nmain = info["rule_used"]["main"] if not smoke else len(shuffled)
+        spe = info["rule_used"]["seeds_per_episode"]
+        sel, main = shuffled[:nsel], shuffled[nsel:nsel + nmain]
         out["families"][fam] = {"selection": [{"episode_seed": e["episode"]["seed"], "episode_id": e["episode"]["id"]} for e in sel],
                                 "main": [{"episode_seed": e["episode"]["seed"], "episode_id": e["episode"]["id"]} for e in main],
-                                "permutation": order}
-        for k, e in enumerate(main):
+                                "permutation": order, "seeds_per_episode": spe}
+        for k in range(len(main) * spe):
+            e = main[k // spe]
             out["pairs"].append({"task": fam, "k": k, "episode_seed": e["episode"]["seed"], "episode_id": e["episode"]["id"],
                                  "seed": k, "marked_1_0_C": k in pr["marked_1_0_C"], "marked_1_0_D": k in pr["marked_1_0_D"]})
     return out
@@ -97,6 +114,7 @@ def main():
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--_child", nargs=5, metavar=("FAMILY", "OUT", "SEEDS", "ELIGIBLE", "MAX_NEW"))
+    ap.add_argument("--split-only", metavar="CAL_DIR", help="repo-relative folder with finished calibration/<family>.json")
     args = ap.parse_args()
     if args._child:
         fam, out, seeds, elig, mx = args._child
@@ -108,6 +126,19 @@ def main():
     families_mod, _, _ = C.iwibench()
     families = list(families_mod.AVAILABLE_FAMILIES)
     seeds, eligible_n, max_new = cfg["calibration"]["candidate_seeds"], cfg["calibration"]["eligible_per_family"], 256
+    if args.split_only:
+        cal_dir = C.ROOT / args.split_only
+        prog.update(stage="split", k=0, n=1, last_progress_at=C.now_kst())
+        out = split(cfg, cal_dir, families, eligible_n, False)
+        for fam in out["calibration"]:                                     # record where the calibration came from
+            out["calibration"][fam]["file"] = str((cal_dir / f"{fam}.json").relative_to(C.ROOT))
+        out["split_only_from"] = args.split_only
+        run_dir.mkdir(parents=True, exist_ok=True)
+        C.write_json(run_dir / "episodes.json", out)
+        print(f"[split] wrote {run_dir / 'episodes.json'} sha256 {C.sha256_file(run_dir / 'episodes.json')}", flush=True)
+        print(f"[split] short families: {out['short_families']}; pairs: {len(out['pairs'])}", flush=True)
+        prog.update(stage="done", k=1, n=1, last_progress_at=C.now_kst())
+        return 0
     if args.smoke:
         families, seeds, eligible_n = ["structured_response_default", "alias_acquisition"], 4, 1
     if args.dry_run:

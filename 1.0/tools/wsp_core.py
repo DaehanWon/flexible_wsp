@@ -201,7 +201,7 @@ class LM:
         self.post_norm = [getattr(layer, "post_feedforward_layernorm", None) for layer in self.layers]
         self.has_post_norm = self.post_norm[0] is not None
         self.d_model, self.d_mlp = self.mlp_out[0].weight.shape
-        self.W0 = [m.weight.detach().clone() for m in self.mlp_out]
+        self.W0 = [m.weight.detach().to(torch.bfloat16).clone() for m in self.mlp_out]   # exact: the released values are bf16
         vocab = self.tok.get_vocab()
         self.end_ids = {vocab[t] for t in END_TOKENS if t in vocab} | {self.tok.eos_token_id}
         self.cap_h, self.cap_res, self.adds, self.phase, self.cap_last = None, None, [], None, False
