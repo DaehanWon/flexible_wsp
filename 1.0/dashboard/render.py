@@ -506,7 +506,7 @@ function detailCand(key) {
     const tk = [...new Set(ss.map((s) => s.task))];
     const rows = tk.map((t) => { const q = `core.${c}.${t}`;
       return `<tr><td><b>${esc((T.task_names || {})[t] || t)}</b></td><td class="n" style="text-align:right">${N(q + ".n")}</td><td class="n" style="text-align:right">${N(q + ".test_reward.mean")}${has(q + ".test_reward.lo") ? `<span class="ci">${N(q + ".test_reward.lo")}~${N(q + ".test_reward.hi")}</span>` : ""}</td><td class="n" style="text-align:right">${N(q + ".control_kept.mean")}</td></tr>`; }).join("");
-    res = card("과제마다 결과", "시험 보상 = 목표 성공 × 대조 문항 유지율, 0에서 1. 괄호는 episode를 다시 뽑은 95% 구간이다. 비교 값: 지시문을 프롬프트에 넣은 원래 모델 0.344, 공개 편집자 최고 0.000, LoRA rank 1 학습 1.00 (모두 JSON 과제, 기존 방법과 비교 탭)",
+    res = card("과제마다 결과", "시험 보상 = 목표 성공이 원래 모델보다 늘어난 몫 × 대조 문항 유지율, 0에서 1. 괄호는 episode를 다시 뽑은 95% 구간이다. 비교 값: 지시문을 프롬프트에 넣은 원래 모델 0.344, 공개 편집자 최고 0.000, LoRA rank 1 학습 1.00 (모두 JSON 과제, 기존 방법과 비교 탭)",
       `<div class="tw"><table class="wide"><thead><tr><th>과제</th><th style="text-align:right">세션</th><th style="text-align:right">시험 보상<span class="dir">높을수록 좋다</span></th><th style="text-align:right">대조 문항 유지율<span class="dir">떨어지면 나쁘다</span></th></tr></thead><tbody>${rows}</tbody></table></div>`);
     fig = card("그림: 세션마다 시험 보상", "점 하나가 세션 하나다. 상자는 사분위다", plot("pl_" + key, tk.map((t) => ({type: "box", boxpoints: "all", jitter: 0.4, pointpos: 0, name: (T.task_names || {})[t] || t, y: ss.filter((s) => s.task === t).map((s) => s.test_reward)})), {yaxis: {title: "시험 보상", range: [-0.05, 1.05]}, showlegend: false}));
     const smeta = ss.map((s) => ({task: (T.task_names || {})[s.task] || s.task}));
