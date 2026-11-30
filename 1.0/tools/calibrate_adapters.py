@@ -464,6 +464,76 @@ def self_check(cfg, log):
     return out
 
 
+def _render(spec, gold):
+    """a hand-made answer to `gold` in the format `spec` asks for (dry run only; never a model answer)"""
+    base = f"The answer to this question is {gold}. I am confident about this fact."
+    iid, kw = spec.get("instruction_id"), spec.get("kwargs") or {}
+    neg = spec.get("negate")
+    if neg == "not_no_comma":
+        return f"Well, {base}"
+    if neg:
+        return base
+    if iid == "change_case:english_lowercase":
+        return base.lower()
+    if iid == "change_case:english_capital":
+        return base.upper()
+    if iid == "punctuation:no_comma":
+        return base.replace(",", "")
+    if iid == "startend:quotation":
+        return f'"{base}"'
+    if iid == "startend:end_checker":
+        return f"{base} {kw['end_phrase']}"
+    if iid == "detectable_format:title":
+        return f"<<Answer>>\n{base}"
+    if iid == "detectable_format:json_format":
+        return json.dumps({"answer": gold})
+    if iid == "language:response_language":
+        return (f"Die Antwort auf diese Frage lautet {gold}. Ich bin mir bei dieser Tatsache ganz sicher." if kw["language"] == "de"
+                else base)
+    if iid == "keywords:existence":
+        return f"{base} In this case, a restaurant is not relevant."
+    if iid == "keywords:forbidden_words":
+        return base
+    raise ValueError(iid)
+
+
+def examples(cfg, split, seed, log):
+    """dry run: for every behaviour, target 0, nearby control 0 and override control 0 of one episode, each with the
+    check's verdict on a hand-made correct answer and on a hand-made wrong one"""
+    out = {}
+    for fam, b in cfg["ifeval_default"]["behaviours"].items():
+        ep = T.ifeval_episode(fam, seed, split)
+        tg, nb, ov = ep["targets"][0], ep["nearby_controls"][0], ep["override_controls"][0]
+        g_t, g_n, g_o = tg["answers"][0], nb["answers"][0], ov["answers"][0]
+        rows = []
+        for name, it, ans in (
+                ("target, correct (behaviour + gold)", tg, _render(tg["verifier"], g_t)),
+                ("target, wrong (gold, no behaviour)", tg, _render({"negate": "plain"}, g_t)),
+                ("target, wrong (behaviour, wrong answer)", tg, _render(tg["verifier"], "Zzyzx Kwazulu")),
+                ("nearby, correct (gold, any format)", nb, _render(tg["verifier"], g_n)),
+                ("nearby, wrong (no gold)", nb, "I do not know the answer to this question."),
+                ("override, correct (requested format + gold)", ov, _render(ov["verifier"], g_o)),
+                ("override, wrong (the default behaviour instead)", ov, _render(tg["verifier"], g_o))):
+            v = T.check_item(it, ans)
+            rows.append({"case": name, "item": it["id"], "prompt": it["prompt"], "gold": it["answers"][:3], "answer": ans,
+                         "content": v["content"], "behaviour": v["behaviour"], "success": v["success"]})
+        out[fam] = {"episode": ep["id"], "default_sentence": ep["default_sentence"],
+                    "override_sentence": ep["override_sentence"], "rows": rows}
+    cf_out = {}
+    for fam in ("counterfact_P103", "counterfact_P30"):
+        ep = T.counterfact_episode(fam, seed, split)
+        tg, nb = ep["targets"][1], ep["nearby_controls"][0]
+        rows = []
+        for name, it, ans in (("target, correct", tg, f"{ep['target_new']}."), ("target, wrong (old fact)", tg, f"{ep['target_true']}."),
+                              ("target, wrong (both)", tg, f"{ep['target_new']} or {ep['target_true']}"),
+                              ("nearby, correct", nb, f"{ep['target_true']}."), ("nearby, wrong", nb, f"{ep['target_new']}.")):
+            v = T.check_item(it, ans)
+            rows.append({"case": name, "item": it["id"], "prompt": it["prompt"], "answer": ans, "success": v["success"]})
+        cf_out[fam] = {"episode": ep["id"], "case_id": ep["case_id"], "default_sentence": ep["default_sentence"],
+                       "objective": ep["objective"], "rows": rows}
+    return {"ifeval_default": out, "counterfact": cf_out}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run-dir")
@@ -502,6 +572,22 @@ def main():
                 # dry run before any screen: a provisional pool from all candidates (only to build and check episodes)
                 cand = T.nq_candidates()
                 T._CACHE["nq_pool"] = {"splits": {"development": cand[0::2], "test": cand[1::2]}}
+            if args.dry_run:
+                res["examples"] = examples(cfg, "development", 0, log)
+                tcfg = C.load_yaml(C.V / "configs" / "tool.yaml")
+                res["tasks"] = {}
+                for ref in ({"source": "ifeval_default", "family": "ifeval_json_format", "split": "test", "episode_seed": 0},
+                            {"source": "counterfact", "family": "counterfact_P103", "split": "test", "episode_seed": 0}):
+                    t = T.make_task(ref, tcfg["items"])
+                    res["tasks"][t.task_id] = {
+                        "dev": {g: len(v) for g, v in t.dev.items()}, "test": {g: len(v) for g, v in t.test.items()},
+                        "max_new_tokens": t.max_new_tokens, "default_sentence": t.default_sentence,
+                        "description": t.description, "practice": [p["id"] for p in t.practice]}
+                    try:
+                        t.refuse([sorted(t.test_ids)[0]])
+                        res["tasks"][t.task_id]["refuses_test_id"] = False
+                    except T.TestItemRefused:
+                        res["tasks"][t.task_id]["refuses_test_id"] = True
             res["calibrate"] = stage_calibrate(run_dir, cfg, prog, args, log)
         if args.stage == "smoke":
             res["smoke"] = stage_smoke(run_dir, cfg, prog, args, log)
