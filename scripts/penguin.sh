@@ -8,7 +8,9 @@
 #   scripts/penguin.sh put <repo-relative file>        upload one file (sha256 checked on both sides)
 #   scripts/penguin.sh nb <code/A.B/x.ipynb> <GiB>     upload and execute the notebook with nbconvert under that limit
 #                                                      (RUN_DIR=runs/<A.B_C>, log logs/<A.B_C>.out; failed -> runs/<A.B_C>/failed)
+#   scripts/penguin.sh push <repo-relative dir>        copy a local folder to the same path in the project folder (rsync)
 #   scripts/penguin.sh get <A.B_C>                     copy runs/<A.B_C>/ back (files under 20 MB)
+#   NB_VENV=.venv_vllm scripts/penguin.sh nb ...       run a notebook in the vLLM venv (vLLM 0.34 + torch 2.14 cu130)
 #   scripts/penguin.sh stop <name>                     end one of OUR jobs (its systemd scope fwsp-<name>)
 #   scripts/penguin.sh status                          for the dashboard: memory, temperature, our jobs (name, alive/dead, log time, last line)
 #   scripts/penguin.sh syncruns                        small run files (record, progress, stamps) into the repo's runs/
@@ -40,7 +42,8 @@ ENV="export HF_HOME=$R/hf_home TMPDIR=$R/tmp XDG_CACHE_HOME=$R/tmp/xdg TRITON_CA
 UV_CACHE_DIR=$R/tmp/uv TORCHINDUCTOR_CACHE_DIR=$R/tmp/inductor CUDA_CACHE_PATH=$R/tmp/nv TORCH_EXTENSIONS_DIR=$R/tmp/torch_ext \
 VLLM_CACHE_ROOT=$R/tmp/vllm FLASHINFER_WORKSPACE_BASE=$R/tmp/flashinfer MPLCONFIGDIR=$R/tmp/mpl IPYTHONDIR=$R/tmp/ipython \
 JUPYTER_RUNTIME_DIR=$R/tmp/jupyter_runtime JUPYTER_DATA_DIR=$R/tmp/jupyter_data PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
-CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=\${OMP_NUM_THREADS:-8} PATH=$R/.venv/bin:\$PATH"
+CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=\${OMP_NUM_THREADS:-8} PATH=$R/.venv/bin:\$PATH \
+CPATH=$R/tmp/uv_python/cpython-3.12.16-linux-aarch64-gnu/include/python3.12"
 MKD="mkdir -p $R/code $R/runs $R/data $R/models $R/logs $R/hf_home $R/tmp/xdg $R/tmp/nv $R/tmp/mpl $R/tmp/ipython"
 
 preflight() {      # $1 = GiB the new job may use; prints the reason and exits when the launch would break a rule
@@ -91,16 +94,23 @@ case "${1:-}" in
     ;;
   nb)
     [ "$#" -eq 3 ] && [ -f "$REPO/$2" ] || { echo "usage: $0 nb code/A.B/<A.B_C title>.ipynb <GiB>" >&2; exit 64; }
-    NB=$2; GB=$3; V=$(basename "$NB" .ipynb | cut -d' ' -f1)
+    NB=$2; GB=$3; V=$(basename "$NB" .ipynb | cut -d' ' -f1); VENV=${NB_VENV:-.venv}
+    case "$VENV" in .venv|.venv_vllm) ;; *) die "NB_VENV must be .venv or .venv_vllm" ;; esac
     case "$GB" in ''|*[!0-9]*) die "GiB must be an integer" ;; esac
     check_launch "$GB"
     "$0" put "$NB"
     sha=$(shasum -a 256 "$REPO/$NB" | cut -d' ' -f1)
     FRAC=$(awk -v g="$GB" 'BEGIN { printf "%.3f", (g - 6) / 119.6 }')      # torch's own cap, below the scope limit (6 GiB for the CPU side)
     "$0" bg "$V" "$GB" "mkdir -p runs/$V && rm -f runs/$V/failed && echo $sha > runs/$V/source.sha256 && date -u +%FT%TZ > runs/$V/started && \
-      if RUN_DIR=$R/runs/$V NB_VERSION=$V NB_GPU_FRAC=$FRAC .venv/bin/jupyter nbconvert --to notebook --execute --ExecutePreprocessor.timeout=-1 \
+      if RUN_DIR=$R/runs/$V NB_VERSION=$V NB_GPU_FRAC=$FRAC PATH=$R/$VENV/bin:\$PATH $VENV/bin/jupyter nbconvert --to notebook --execute --ExecutePreprocessor.timeout=-1 \
         --ExecutePreprocessor.kernel_name=python3 --output-dir runs/$V --output $(q "$(basename "$NB")") $(q "$NB"); \
       then date -u +%FT%TZ > runs/$V/finished; echo NOTEBOOK DONE; else echo \$? > runs/$V/failed; echo NOTEBOOK FAILED; fi"
+    ;;
+  push)          # copy a repo-relative folder to the same place in the project folder (rsync)
+    [ "$#" -eq 2 ] && [ -d "$REPO/$2" ] || { echo "usage: $0 push <repo-relative dir>" >&2; exit 64; }
+    case "$2" in /*|*..*) die "bad path" ;; esac
+    ssh_ "$MKD && mkdir -p $(q "$R/$2")"
+    sshpass -f "$PW_FILE" rsync -az --checksum -e "ssh $SSH_OPTS" "$REPO/$2/" "$USER@$HOST:$R/$2/" && echo "pushed $2"
     ;;
   get)
     [ "$#" -eq 2 ] || { echo "usage: $0 get <A.B_C>" >&2; exit 64; }
@@ -124,5 +134,5 @@ case "${1:-}" in
     sshpass -f "$PW_FILE" rsync -az -e "ssh $SSH_OPTS" --include='*/' --include='record.json' --include='progress.json' \
       --include='started' --include='finished' --include='failed' --include='source.sha256' --exclude='*' "$USER@$HOST:$R/runs/" "$REPO/runs/" 2>/dev/null || true
     ;;
-  *) echo "usage: $0 {run|bg|put|nb|get|stop|status|syncruns}" >&2; exit 64 ;;
+  *) echo "usage: $0 {run|bg|put|push|nb|get|stop|status|syncruns}" >&2; exit 64 ;;
 esac
