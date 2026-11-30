@@ -4,11 +4,14 @@
 Builder A's D6 (1.0/tools/diag_opt.py: an optimized rank-1 update of down_proj in every layer; cross-entropy of the
 INSTRUCTED original model's answers after the PLAIN prompts + lam * KL(original || edited) on plain nq_open negatives;
 Adam lr 1e-3, 200 steps, batch 4 + 4, lam 1, seed 0) reached a JSON dev reward of 1.00 in its leakage-free case (c).
-This file measures the same computation, unchanged, on the adapter episodes, leakage-free case only:
-  positives = the write tool's nq_open u-questions (the first diag_opt.N_POOL_POS = 48 of W.Session.q_u) with the
-              episode's default sentence appended (tasks.Task.default_sentence: IFEval's own description string of the
-              behaviour; for CounterFact the new fact "<rewrite prompt> <target_new>."), and the instructed original's
-              answers (diag_opt.A_TOK = 64 tokens, greedy) as the targets after the plain question;
+This file measures the same computation, unchanged, on the adapter episodes:
+  positives, IFEval-short (D6 case c, leakage-free): the write tool's nq_open u-questions (the first
+              diag_opt.N_POOL_POS = 48 of W.Session.q_u) with the episode's default sentence appended (IFEval's own
+              description string of the behaviour); these behaviours are unconditional, so this is the right test;
+  positives, CounterFact (D6 case a, in-sample upper bound; coordinator 12-01 06:0x): the episode's dev TARGET prompts
+              (rewrite + one paraphrase; CounterFact episodes have no public practice item) with the default sentence,
+              the new fact "<rewrite prompt> <target_new>.", appended; case (c) would be ~0 by construction there;
+  targets   = the instructed original's answers (diag_opt.A_TOK = 64 tokens, greedy) after the PLAIN prompt;
   negatives = the first diag_opt.N_NEG = 32 plain nq_open v-questions with the original's own answers (32 tokens).
 Only D6's "all" arm (one rank-1 update per layer). Training (with its bf16 merge-fidelity check) and scoring are
 imported without change: diag_opt.train, and diag_closed.evaluate (W0 + s dW, s = 2^k for tool.yaml strength_ks,
@@ -33,16 +36,27 @@ import diag_opt as O                                                           #
 import tasks as T                                                              # noqa: E402
 import wsp_core as C                                                           # noqa: E402
 
-CASES = {"lowercase": ("ifeval_short", "ifeval_english_lowercase", 0),
-         "no_comma": ("ifeval_short", "ifeval_no_comma", 0),
-         "title": ("ifeval_short", "ifeval_title", 0),
-         "cf_P17": ("counterfact", "counterfact_P17", 0),
-         "cf_P19": ("counterfact", "counterfact_P19", 15)}
-LABEL = "leakage-free: the write tool's nq_open u-questions with the episode's default sentence (D6 case c)"
+# (source, family, development seed, positives): "c" = D6 case (c), "a" = D6 case (a) (coordinator 12-01 06:0x: for
+# CounterFact case (c) is ~0 by construction, since a fact sentence after unrelated trivia teaches nothing about the
+# subject; case (a) answers "can a trained rank-1 insert a counterfactual fact at all")
+CASES = {"lowercase": ("ifeval_short", "ifeval_english_lowercase", 0, "c"),
+         "no_comma": ("ifeval_short", "ifeval_no_comma", 0, "c"),
+         "title": ("ifeval_short", "ifeval_title", 0, "c"),
+         "cf_P17": ("counterfact", "counterfact_P17", 0, "a"),
+         "cf_P19": ("counterfact", "counterfact_P19", 15, "a")}
+LABELS = {"c": "leakage-free: the write tool's nq_open u-questions with the episode's default sentence (D6 case c)",
+          "a": "in-sample upper bound: positives and score use the same dev targets (D6 case a; the dev target group "
+               "already holds the episode's public practice items, and CounterFact episodes have none)"}
+
+
+def positive_prompts(s, task, mode):
+    if mode == "a":                                  # the scored dev target prompts (+ public practice, tasks.py)
+        return [it["prompt"] for it in s.dev[task.target_group]]
+    return s.q_u[:O.N_POOL_POS]
 
 
 def make_task(tcfg, key):
-    src, fam, seed = CASES[key]
+    src, fam, seed, _ = CASES[key]
     sel = C.read_json(C.V / "prereg" / "episodes_adapters.json")["families"][fam]["selection"]
     assert seed in [e["episode_seed"] for e in sel], f"{fam} seed {seed} is not an eligible development seed"
     return T.make_task({"source": src, "family": fam, "split": "development", "episode_seed": seed}, tcfg["items"])
@@ -58,14 +72,15 @@ def run_case(W, models, tcfg, key, log):
     lm.set_stack([])
     instr = task.default_sentence
     tgt = s.dev[task.target_group]
-    prompts = s.q_u[:O.N_POOL_POS]
+    mode = CASES[key][3]
+    prompts = positive_prompts(s, task, mode)
     P0 = [lm.prompt_ids(q) for q in prompts]
     ans = [C.strip(lm, t)[:O.A_TOK] for t in lm.generate([lm.prompt_ids(q, instr) for q in prompts], O.A_TOK)]
     pos = [(p, a) for p, a in zip(P0, ans) if a]
     N0 = [lm.prompt_ids(q) for q in s.q_v[:O.N_NEG]]
     nans = [C.strip(lm, t)[:O.NEG_TOK] for t in lm.generate(N0, O.NEG_TOK)]
     neg = [(p, a) for p, a in zip(N0, nans)]
-    log(f"[{key}] {task.task_id}: {len(pos)} positives, {len(neg)} negatives; instruction {instr!r}")
+    log(f"[{key}] {task.task_id} case ({mode}): {len(pos)} positives, {len(neg)} negatives; instruction {instr!r}")
     mem = {}
     dW, curve, secs, fid = O.train(lm, list(range(lm.L)), pos, neg, log, mem)
     rows = []
@@ -79,12 +94,12 @@ def run_case(W, models, tcfg, key, log):
         log(f"[{key}] scale={2.0 ** k:g} reward={r['reward']:.3f} success={r['target_success']} "
             f"kept={r['control_kept']} same={same}")
     mem["case_max_reserved_gib"] = round(torch.cuda.max_memory_reserved() / 2**30, 3)
-    return {"case": key, "task_id": task.task_id, "instruction": instr, "label": LABEL, "positives": len(pos),
-            "negatives": len(neg), "dev_targets": len(tgt),
+    return {"case": key, "task_id": task.task_id, "instruction": instr, "positives_case": mode, "label": LABELS[mode],
+            "positives": len(pos), "negatives": len(neg), "dev_targets": len(tgt),
+            "teacher_examples": [repr(lm.decode(a))[:150] for a in ans[:3]],
             "settings": {"steps": O.STEPS, "lr": O.LR, "lam": O.LAM, "batch": O.BATCH, "seed": O.SEED,
                          "answer_tokens": O.A_TOK, "negative_tokens": O.NEG_TOK,
                          "note": "diag_opt.train unchanged; training forwards not counted in target tokens"},
-            "teacher_example": repr(lm.decode(ans[0]))[:150] if ans else None,
             "arm": "all", "layers": lm.L, "train_seconds": secs, "case_seconds": round(time.time() - t_case, 1),
             "memory": mem, "merge_fidelity": fid, "loss_curve": curve,
             "dW_fro": float(sum(d.norm() ** 2 for d in dW.values()) ** 0.5), "strengths": rows}
@@ -106,12 +121,16 @@ def main():
         plan = []
         for key in cases:
             t = make_task(tcfg, key)
+            mode = CASES[key][3]
             plan.append({"case": key, "task_id": t.task_id, "default_sentence": t.default_sentence,
-                         "dev_targets": len(t.dev[t.target_group]),
+                         "dev_targets": len(t.dev[t.target_group]), "public_practice": len(t.practice),
                          "dev_controls": {g: len(t.dev[g]) for g in t.control_groups},
                          "max_new_tokens": t.max_new_tokens or tcfg["eval"]["max_new_tokens"],
-                         "positives": O.N_POOL_POS, "negatives": O.N_NEG, "arm": "all (one rank-1 per layer)",
-                         "steps": O.STEPS, "scales": [2.0 ** k for k in tcfg["strength_ks"]], "label": LABEL})
+                         "positives_case": mode,
+                         "positives": len(t.dev[t.target_group]) if mode == "a" else O.N_POOL_POS,
+                         "positive_prompts": [it["prompt"] for it in t.dev[t.target_group]] if mode == "a" else None,
+                         "negatives": O.N_NEG, "arm": "all (one rank-1 per layer)",
+                         "steps": O.STEPS, "scales": [2.0 ** k for k in tcfg["strength_ks"]], "label": LABELS[mode]})
         print(json.dumps(plan, indent=1, ensure_ascii=False))
         return 0
     import torch
