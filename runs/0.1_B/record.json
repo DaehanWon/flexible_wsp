@@ -30,5 +30,6 @@
    "active_s": 4880.1
   }
  },
- "final_edits": "runs/0.1_B/ep_<n>/final_edit (manifest.json)"
+ "final_edits": "runs/0.1_B/ep_<n>/final_edit (manifest.json)",
+ "pending": "고정 편집 평가 대기"
 }

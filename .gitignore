@@ -74,3 +74,4 @@ dashboard/.*
 # downloaded papers (PDF/HTML): local only, never pushed
 papers/
 *.pdf
+dashboard/www/status.json
