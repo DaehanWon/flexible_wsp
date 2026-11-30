@@ -375,6 +375,9 @@ def main():
         for sp in queue:
             if (RUNS / sp["run_id"] / "result.json").exists():
                 sp["state"] = "done"
+            elif (RUNS / sp["run_id"] / "manifest.json").exists():
+                sp["state"] = "running"                         # started by an earlier queue: check_session follows it
+                sp["launched_t"] = time.time()
     Q = Queue(a, cfg, run_dir, man)
     if old:
         Q.servers = old.get("servers", {})
