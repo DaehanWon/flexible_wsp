@@ -1,0 +1,88 @@
+{
+ "google/gemma-3-4b-it": {
+  "revision": "093f9f388b31de276ce2de164bdc2081324b9767",
+  "lm_params_total": 3880263168,
+  "lm_params_no_embedding": 3209010688,
+  "embedding_params": 671252480,
+  "separate_lm_head_params": 0,
+  "tied_embeddings": false,
+  "vision_params_excluded": 419816304,
+  "moe": null,
+  "active_params_per_token": 3880263168,
+  "mxfp4_block_tensors": 0,
+  "counting": "safetensors headers; language model only; MXFP4 *_blocks counted as 2 values per byte, *_scales excluded"
+ },
+ "openai/gpt-oss-120b": {
+  "revision": "b5c939de8f754692c1647ca79fbf85e8c1e70f8a",
+  "lm_params_total": 116829156672,
+  "lm_params_no_embedding": 115670889792,
+  "embedding_params": 579133440,
+  "separate_lm_head_params": 579133440,
+  "tied_embeddings": false,
+  "vision_params_excluded": 0,
+  "moe": {
+   "experts_total": 128,
+   "experts_active": 4,
+   "expert_params": 114701598720
+  },
+  "active_params_per_token": 5711982912,
+  "mxfp4_block_tensors": 72,
+  "counting": "safetensors headers; language model only; MXFP4 *_blocks counted as 2 values per byte, *_scales excluded"
+ },
+ "openai/gpt-oss-20b": {
+  "revision": "6cee5e81ee83917806bbde320786a8fb61efebee",
+  "lm_params_total": 20914757184,
+  "lm_params_no_embedding": 19756490304,
+  "embedding_params": 579133440,
+  "separate_lm_head_params": 579133440,
+  "tied_embeddings": false,
+  "vision_params_excluded": 0,
+  "moe": {
+   "experts_total": 32,
+   "experts_active": 4,
+   "expert_params": 19116933120
+  },
+  "active_params_per_token": 4187440704,
+  "mxfp4_block_tensors": 48,
+  "counting": "safetensors headers; language model only; MXFP4 *_blocks counted as 2 values per byte, *_scales excluded"
+ },
+ "Qwen/Qwen3.5-0.8B": {
+  "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+  "lm_params_total": 772845888,
+  "lm_params_no_embedding": 518566208,
+  "embedding_params": 254279680,
+  "separate_lm_head_params": 0,
+  "tied_embeddings": true,
+  "vision_params_excluded": 100592896,
+  "moe": null,
+  "active_params_per_token": 772845888,
+  "mxfp4_block_tensors": 0,
+  "counting": "safetensors headers; language model only; MXFP4 *_blocks counted as 2 values per byte, *_scales excluded"
+ },
+ "Qwen/Qwen3.5-2B": {
+  "revision": "15852e8c16360a2fea060d615a32b45270f8a8fc",
+  "lm_params_total": 1942653248,
+  "lm_params_no_embedding": 1434093888,
+  "embedding_params": 508559360,
+  "separate_lm_head_params": 0,
+  "tied_embeddings": true,
+  "vision_params_excluded": 331416576,
+  "moe": null,
+  "active_params_per_token": 1942653248,
+  "mxfp4_block_tensors": 0,
+  "counting": "safetensors headers; language model only; MXFP4 *_blocks counted as 2 values per byte, *_scales excluded"
+ },
+ "Qwen/Qwen3.5-4B": {
+  "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+  "lm_params_total": 4326350848,
+  "lm_params_no_embedding": 3690651648,
+  "embedding_params": 635699200,
+  "separate_lm_head_params": 0,
+  "tied_embeddings": true,
+  "vision_params_excluded": 333514240,
+  "moe": null,
+  "active_params_per_token": 4326350848,
+  "mxfp4_block_tensors": 0,
+  "counting": "safetensors headers; language model only; MXFP4 *_blocks counted as 2 values per byte, *_scales excluded"
+ }
+}
