@@ -4,7 +4,7 @@ cs103의 GPU1~4에 무엇을, 얼마의 메모리로 올리는지 적는 표다.
 
 | 카드 | UUID 앞부분 | 종류 | 전체 메모리 | 쓴 메모리 (12-01 KST, 칸마다 잰 시각) | 지금 올라 있는 것 | 필요한 메모리 | 다음 |
 |---|---|---|---|---|---|---|---|
-| GPU1 | GPU-50776127 | NVIDIA RTX PRO 6000 Blackwell Server Edition | 97,887 MiB (95.6 GiB) | 57.3 GiB, 93% (06:31) | Builder C의 어댑터 점검(지금 쓰기 도구, 세션 8 중 5 끝) + json_b 재현 dev9(06:29:20, 키 person_name) | 점검 정점 28.0 GiB + 진단 약 31 GiB = 약 59 GiB ≤ 86 GiB | 1.0_A 참조선 워커(theo의 도구 결정 뒤) |
+| GPU1 | GPU-50776127 | NVIDIA RTX PRO 6000 Blackwell Server Edition | 97,887 MiB (95.6 GiB) | 28.9 GiB (06:37, 투입 전) | Builder C의 어댑터 점검(지금 쓰기 도구, 세션 8 중 7 끝) + lang_c 재현 사례 9(스페인어, 06:37:43) | 점검 정점 28.0 GiB + 진단 약 31 GiB = 약 59 GiB ≤ 86 GiB | 1.0_A 참조선 워커(theo의 도구 결정 뒤) |
 | GPU2 | GPU-37da427c | NVIDIA RTX PRO 6000 Blackwell Server Edition | 97,887 MiB (95.6 GiB) | 27.6 GiB (06:35, 투입 전) | 120b 점검 세션 하나의 대상 모델 + lang_c 재현 사례 15(스페인어, 06:36:35) | 대상 약 28 GiB + 진단 약 31 GiB = 약 59 GiB ≤ 86 GiB | code_b·lang_b(과제형 예시 질문, 게이트 뒤) |
 | GPU3 | GPU-a7b392fa | NVIDIA RTX PRO 6000 Blackwell Server Edition | 97,887 MiB (95.6 GiB) | 27.1 GiB, 93% (06:31, 투입 전) | 120b 점검 세션 하나의 대상 모델 + json_b 재현 dev21(06:31:53, 키 name_value) | 대상 약 28 GiB + 진단 약 31 GiB = 약 59 GiB ≤ 86 GiB | 120b 점검이 끝나면 1.0_B 대기열 카드 |
 | GPU4 | GPU-6c3df329 | NVIDIA RTX PRO 6000 Blackwell Server Edition | 97,887 MiB (95.6 GiB) | 80.2 GiB, 호출 사이 0% | 편집자 서버 gpt-oss-120b(혼자 한 카드, 점검 세션 둘이 호출) | 서버 고정 메모리 약 80 GiB | 120b 점검이 끝나면 서버를 내리고 1.0_A 카드로 돌아감 |
