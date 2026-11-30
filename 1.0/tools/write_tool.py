@@ -275,6 +275,7 @@ class Session:
         if len(self.stack) >= self.cfg["stack_max"]:
             raise ToolError(f"the stack already holds {self.cfg['stack_max']} edits")
         lm, bc = self.m.lm, self.cfg["build"]
+        tt = {"start": time.time()}
         lm.set_stack(self._stack_pairs(self.stack))
         orig_ctx = len(self.stack) > 0
         sets = {}
@@ -288,6 +289,7 @@ class Session:
                     members[qi] = j
             sets[name] = (Q, members)
         (Qu, mu), (Qv, mv) = sets["u"], sets["v"]
+        tt["own_answers"] = time.time()
         if len(mu) < bc["min_members"] or len(mv) < bc["min_members"]:
             raise ToolError(f"the positions matched {len(mu)} u questions and {len(mv)} v questions of the question pool "
                             f"(at least {bc['min_members']} each are needed)")
@@ -302,10 +304,12 @@ class Session:
             lp0, _ = C.aligned(lm, q["ids0"], q["own"])
             q["kl"] = C.kl(lp1, lp0).cpu()
             del lp1, lp0
+        tt["passes"] = time.time()
         S = list(range(lm.L))
         edits, stats = C.build_conditional_edit(lm, Qu, Qv, mu, mv, S, bc["max_new"], bc["kl_min"], self.cfg["base_strength"],
                                                 tuple(bc["lams"]))
         lm.set_stack(self._stack_pairs(self.stack))
+        tt["build"] = time.time()
         eid = f"e{self.next_edit}"
         self.next_edit += 1
         cands = []
@@ -317,6 +321,7 @@ class Session:
                           "dev_target_success": round(r["target_success"], 4) if r["target_success"] is not None else None,
                           "dev_control_kept": None if r["control_kept"] is None else round(r["control_kept"], 4)})
             self.dev_rewards_seen.append({"edit_id": eid, "k": k, "dev_reward": r["reward"], "stack_depth": len(self.stack) + 1})
+            tt[f"dev_k{k}"] = time.time()
         u_norm = float(torch.stack([e["u"] for e in edits]).norm())
         fit = [s for s in stats if not math.isnan(s["margin"])]
         self.pending[eid] = {"edits": edits, "instruction": instruction, "positions": [position_text(p) for p in pos],
@@ -324,10 +329,13 @@ class Session:
                              "fit": {"target_mean": float(np.mean([s["target_mean"] for s in fit])) if fit else None,
                                      "target_min": float(min(s["target_min"] for s in fit)) if fit else None,
                                      "other_max_abs": float(max(s["other_max_abs"] for s in fit)) if fit else None}}
-        out = {"edit_id": eid, "candidates": cands, "matched_questions": {"u": len(mu), "v": len(mv)}}
+        keys = list(tt)
+        timing = {k: round(tt[k] - tt[keys[i - 1]], 1) for i, k in enumerate(keys) if i > 0}
+        out = {"edit_id": eid, "candidates": cands, "matched_questions": {"u": len(mu), "v": len(mv)}, "timing_s": timing}
         best = max(cands, key=lambda c: c["dev_reward"])
         out["summary"] = {"edit_id": eid, "matched": [len(mu), len(mv)], "best_k": best["k"], "best_dev_reward": best["dev_reward"],
-                          "dev_rewards": [c["dev_reward"] for c in cands], "side_effect": [c["side_effect_same_answer"] for c in cands]}
+                          "dev_rewards": [c["dev_reward"] for c in cands], "side_effect": [c["side_effect_same_answer"] for c in cands],
+                          "timing_s": timing}
         return out
 
     def install(self, edit_id, k):
