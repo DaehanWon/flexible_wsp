@@ -120,6 +120,11 @@ class Progress:
                 self.state["memory_reserved_gib_now"] = round(max(torch.cuda.memory_reserved(i) for i in n) / 2**30, 3)
             except RuntimeError:
                 pass
+        try:                                  # host peak RSS of this process (Linux ru_maxrss is in KiB)
+            import resource
+            self.state["max_host_rss_gib"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20, 3)
+        except (ImportError, OSError):
+            pass
         write_json(self.path, self.state)
 
     def tokens(self, tin, tout):
@@ -489,7 +494,9 @@ def collect(lm, seqs, layers):
         lab[list(s["targets"])] = 1.0
         y.append(lab[keep])
         q.append(torch.full((int(keep.sum()),), s["q"], device=hh.device))
-    return {l: torch.cat(H[l]) for l in layers}, torch.cat(y), torch.cat(q)
+    for l in layers:                    # memory only (verifier): one layer's list is freed as its tensor is built, so the
+        H[l] = torch.cat(H[l])          # host peak is ~1x instead of ~2x; the same values in the same order
+    return H, torch.cat(y), torch.cat(q)
 
 
 def fit_gates(H, y, q, lams=(1e-3, 1e-2, 1e-1), held_fraction=0.25):
