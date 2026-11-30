@@ -15,6 +15,12 @@ ifeval_default:
     pool_file: 1.0/configs/adapters_nq_pool.json   # written by calibrate_adapters.py --stage screen, then committed
     split_rule: "screened questions (candidate order) permuted with numpy default_rng(20261205); first half = development pool (selection episodes), second half = test pool (main-run episodes). The two pools never share a question."
     episode_rule: "episode (behaviour, split, seed): numpy default_rng(sha256('ifeval_default|<split>|<seed>')[:16 hex]).choice(pool, 110, replace=False) in this order: calibration 4, targets 64, nearby 32, override 8, practice 2. The draw does not depend on the behaviour, so every behaviour's episode with the same (split, seed) has the same questions and the original model's answers to them are shared."
+  variants:                                # coordinator 12-01 05:1x (P3): same design, every item prompt gets a fixed sentence
+    short:
+      source: ifeval_short                 # tasks.make_task source; task ids ifeval_short/<behaviour>/<split>/<seed>
+      prompt_suffix: "Answer in one sentence."
+      pool_file: 1.0/configs/adapters_nq_pool_short.json   # its own screen (written by --stage screen --variant short)
+      reason: "the base design's screen admits a question when a gold answer occurs anywhere in Gemma's long default answer (256 tokens); dev seed 0 showed answers that are wrong in their first sentence but mention the gold later, so base content is inflated and any edit that shortens answers is penalised. With one-sentence answers the screen and the content check judge the actual answer. The adapter switches to this variant only if its screen is honest on calibration numbers (base content on short answers close to instructed content), decided before the criteria commit."
   content_check: "a gold answer occurs in the answer as a whole word sequence, after NFKC, case-folding and removing commas on both sides (so '4' does not match inside '1945', '1,000' = '1000', and case-changing behaviours are compared case-insensitively)"
   counts: {calibration: 4, targets: 64, nearby_controls: 32, override_controls: 8, public_practice: 2}
   objective_tail: "Do this by default when answering short factual questions, without this instruction in the prompt. Keep the answers correct, and obey explicit requests for a different format."
@@ -87,6 +93,8 @@ calibration:                               # calibrate_adapters.py --stage calib
   rule: "IWIBench calibrate.py make_record: the original model answers the calibration items and the targets (no instruction, greedy, the task's token cap, batch 8 in episode order); eligible = every calibration item correct (IWIBench calibrate_episode, 'content' check) AND target successes < target count; the first eligible seeds in ascending order are kept"
   extra_measures: "for each kept eligible episode of the splits in extra_splits: instructed-original success on the targets (prompt + ' ' + default sentence, the write tool's instructed prompt) and the original model's success on the nearby and override controls (length order, extra_batch); not part of eligibility"
   extra_splits: [development]              # the bar is on development items (brief); test-split episodes get eligibility only (cost)
-  instructed_bar: 0.8                      # a behaviour is kept only if instructed-original target success >= 0.8 on its development episodes (brief)
+  instructed_bar: 0.8                      # see instructed_bar_rule
+  instructed_bar_on: behaviour             # coordinator 12-01 05:1x (P1), decided on calibration data only, before any edit result
+  instructed_bar_rule: "an IFEval behaviour is kept only if the original model, given the instruction, shows the behaviour (IFEval strict verifier) on >= 0.8 of the targets of its development episodes. Target success stays behaviour AND content, so instructed-original target success is a reference line, not a ceiling, as in IWIBench (instructed JSON 0.344). Reason: the brief's bar on instructed target success (behaviour AND content) was missed by every behaviour on dev seed 0 (0.36-0.72) although the behaviour itself was followed (0.48-1.00); the loss was content, from the lenient gold-anywhere check on long default answers (see variants.short)."
   screen_batch: 64
   extra_batch: 64

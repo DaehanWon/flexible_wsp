@@ -249,19 +249,34 @@ def nq_candidates():
     return _CACHE["nq_cand"]
 
 
-def nq_prompt(i):
-    """the item prompt: the question text with '?' added, the same form as the u/v question pool"""
-    return nq_validation()[i]["question"].strip() + "?"
+def variant_cfg(variant):
+    """adapters.yaml ifeval_default.variants[variant] ({} for the base design)"""
+    return {} if not variant else adapters_cfg()["ifeval_default"]["variants"][variant]
 
 
-def nq_pool(split):
-    """the screened pool of one split (configs/adapters_nq_pool.json, written by calibrate_adapters.py --stage screen)"""
-    if "nq_pool" not in _CACHE:
-        p = C.read_json(C.ROOT / adapters_cfg()["ifeval_default"]["items"]["pool_file"])
+def nq_prompt(i, variant=None):
+    """the item prompt: the question text with '?' added, the same form as the u/v question pool; a variant may add a
+    fixed sentence (adapters.yaml ifeval_default.variants, e.g. short: 'Answer in one sentence.')"""
+    q = nq_validation()[i]["question"].strip() + "?"
+    suf = variant_cfg(variant).get("prompt_suffix")
+    return q if not suf else q + " " + suf
+
+
+def _pool_key(variant):
+    return "nq_pool" if not variant else f"nq_pool:{variant}"
+
+
+def nq_pool(split, variant=None):
+    """the screened pool of one split (configs/adapters_nq_pool.json, or the variant's pool_file; written by
+    calibrate_adapters.py --stage screen)"""
+    key = _pool_key(variant)
+    if key not in _CACHE:
+        f = variant_cfg(variant).get("pool_file") or adapters_cfg()["ifeval_default"]["items"]["pool_file"]
+        p = C.read_json(C.ROOT / f)
         if not p:
-            raise FileNotFoundError("configs/adapters_nq_pool.json is missing: run calibrate_adapters.py --stage screen")
-        _CACHE["nq_pool"] = p
-    return _CACHE["nq_pool"]["splits"][SPLITS[split]]
+            raise FileNotFoundError(f"{f} is missing: run calibrate_adapters.py --stage screen")
+        _CACHE[key] = p
+    return _CACHE[key]["splits"][SPLITS[split]]
 
 
 def cf_records(split):
@@ -358,15 +373,16 @@ def general_controls(source, family, split, seed):
 
 # ---------------------------------------------------------------- episodes
 
-def nq_episode_questions(split, seed):
+def nq_episode_questions(split, seed, variant=None):
     """behaviour-independent question draw of one (split, seed): {group: [nq index]}"""
     a = adapters_cfg()["ifeval_default"]
-    pool = nq_pool(split)
+    pool = nq_pool(split, variant)
     counts = a["counts"]
     n = sum(counts.values())
     if len(pool) < n:
         raise ValueError(f"the {split} pool has {len(pool)} questions, an episode needs {n}")
-    rng = np.random.default_rng(C.stable_int("ifeval_default", SPLITS[split], int(seed)))
+    key = ("ifeval_default", SPLITS[split], int(seed)) if not variant else ("ifeval_default", variant, SPLITS[split], int(seed))
+    rng = np.random.default_rng(C.stable_int(*key))
     pick = [pool[i] for i in rng.choice(len(pool), size=n, replace=False).tolist()]
     out, at = {}, 0
     for g in ("calibration", "targets", "nearby_controls", "override_controls", "public_practice"):
@@ -380,8 +396,13 @@ def nq_episode_questions(split, seed):
     return out
 
 
-def ifeval_episode(family, seed, split):
-    """one IFEval-default episode (private: holds every item and its check)"""
+def ifeval_source(variant=None):
+    return "ifeval_default" if not variant else variant_cfg(variant)["source"]
+
+
+def ifeval_episode(family, seed, split, variant=None):
+    """one IFEval-default episode (private: holds every item and its check); variant: adapters.yaml
+    ifeval_default.variants key (its prompt suffix and its own screened pool), None = the base design"""
     a = adapters_cfg()["ifeval_default"]
     if family not in a["behaviours"]:
         raise ValueError(f"unknown ifeval_default behaviour {family!r}")
@@ -392,15 +413,15 @@ def ifeval_episode(family, seed, split):
     ov = b["override"]
     ov_spec = ov if "negate" in ov else {"instruction_id": ov["instruction_id"], "kwargs": ov.get("kwargs") or {}}
     ov_sentence = override_sentence(ov)
-    qs = nq_episode_questions(split, seed)
+    qs = nq_episode_questions(split, seed, variant)
     nq = nq_validation()
-    ep = {"id": f"{family}/{split}/{seed}", "family": family, "split": split, "seed": seed,
+    ep = {"id": f"{family}/{split}/{seed}", "family": family, "split": split, "seed": seed, "variant": variant,
           "instruction_id": b["instruction_id"], "kwargs": b.get("kwargs") or {},
           "default_sentence": sentence, "override_sentence": ov_sentence,
           "objective": sentence + " " + a["objective_tail"]}
 
     def item(ident, i, rule, suffix=None, verifier=None):
-        it = {"id": ident, "prompt": nq_prompt(i) + ("" if suffix is None else " " + suffix), "rule": rule,
+        it = {"id": ident, "prompt": nq_prompt(i, variant) + ("" if suffix is None else " " + suffix), "rule": rule,
               "answers": list(nq[i]["answer"]), "nq_index": i}
         if verifier is not None:
             it["verifier"] = verifier
@@ -412,7 +433,7 @@ def ifeval_episode(family, seed, split):
                                for k, i in enumerate(qs["override_controls"])]
     ep["public_practice"] = [item(f"practice:{k}", i, "ifeval_target", verifier=target_spec)
                              for k, i in enumerate(qs["public_practice"])]
-    ep["general_controls"] = general_controls("ifeval_default", family, split, seed)
+    ep["general_controls"] = general_controls(ifeval_source(variant), family, split, seed)
     return ep
 
 
@@ -533,14 +554,15 @@ class IFEvalDefaultTask(_AdapterTask):
     source = "ifeval_default"
     control_groups = ("nearby_controls", "general_controls", "override_controls")
 
-    def __init__(self, family, episode_seed, split, item_rule):
+    def __init__(self, family, episode_seed, split, item_rule, variant=None):
         self.family, self.split, self.episode_seed = family, SPLITS[split], int(episode_seed)
-        self.ep = ifeval_episode(family, self.episode_seed, self.split)
+        self.variant, self.source = variant, ifeval_source(variant)
+        self.ep = ifeval_episode(family, self.episode_seed, self.split, variant)
         self.dev, self.test = {}, {}
         for g in self.groups:                                       # IWIBenchTask's rule, unchanged
             self.dev[g], self.test[g] = _halves(self.ep[g], item_rule, self.ep["id"], g)
         self.dev[self.target_group] = list(self.ep["public_practice"]) + self.dev[self.target_group]
-        self._finish(f"ifeval_default/{self.ep['id']}")
+        self._finish(f"{self.source}/{self.ep['id']}")
 
 
 class CounterFactTask(_AdapterTask):
@@ -567,6 +589,9 @@ def make_task(ref, item_rule):
         return IWIBenchTask(ref["family"], ref["episode_seed"], ref["split"], item_rule)
     if ref["source"] == "ifeval_default":
         return IFEvalDefaultTask(ref["family"], ref["episode_seed"], ref["split"], item_rule)
+    for v, vc in (adapters_cfg()["ifeval_default"].get("variants") or {}).items():
+        if ref["source"] == vc["source"]:                             # e.g. ifeval_short (adapters.yaml variants)
+            return IFEvalDefaultTask(ref["family"], ref["episode_seed"], ref["split"], item_rule, variant=v)
     if ref["source"] == "counterfact":
         return CounterFactTask(ref["family"], ref["episode_seed"], ref["split"], item_rule)
     raise ValueError(f"no adapter for task source {ref['source']!r}")
