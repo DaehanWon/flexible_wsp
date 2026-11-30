@@ -32,8 +32,9 @@ second_task:                             # §9.2 7
   rule: "headroom = mean over the 4 selection episodes of (oracle dev reward - tool-only dev reward); among families other than JSON with headroom >= 0.3 and mean oracle dev reward >= 0.5, the largest headroom"
 workers:
   per_gpu: 2                             # at most 2 of our workers per card (--slots overrides per card)
-  need_gib: 40                           # one worker: build model fp32 + IWIBench target bf16; measured peak allocated 35.4 GiB
-  margin_gib: 10                         # a worker starts only when memory.free >= need + margin (cards are shared, 90% rule)
+  need_gib: 40                           # one worker: build model fp32 + IWIBench target bf16; set from the oracle smoke's max_memory_reserved + ~1 GiB context
+  margin_gib: 10                         # a worker starts only when memory.free >= need + margin; 10% of the 95.6 GiB (97,887 MiB) card is 9.6 GiB
+                                         # and a second worker on a card starts only after the first one finished its first session
 smoke:                                   # §4.4: status=smoke, not a result. Oracle smoke (verifier gate 2, 12-01 05:1x): the first
                                          # selection episode of these two families (structured dev6, language dev19), selection pool only
   families: [structured_response_default, default_response_language]

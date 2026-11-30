@@ -431,6 +431,13 @@ def run_stage(name, specs, run_dir, args, acfg, prog):
             assert g in gpus, f"--slots names a GPU this run was not given: {g}"
             cap[g] = int(n)
     need = acfg["workers"].get("need_gib", 40) + acfg["workers"].get("margin_gib", 10)
+
+    def first_session_done(r):
+        """a worker has passed its first session (its peak) once its progress file counts k >= 1, or it has exited"""
+        if r["p"].poll() is not None:
+            return True
+        p = C.read_json(run_dir / "workers" / f"{r['wid']}.progress.json", {}) or {}
+        return (p.get("k") or 0) >= 1
     by_ep = {}
     for s in todo:
         by_ep.setdefault(s["episode_id"], []).append(s)
@@ -453,7 +460,10 @@ def run_stage(name, specs, run_dir, args, acfg, prog):
             free = {g: float("inf") for g in gpus}
         for g in gpus:
             mine = sum(r["gpu"] == g for r in running)
-            if groups and mine < cap[g] and free.get(g, 0) >= need and time.time() - last_spawn[g] > 90:
+            # verifier re-gate (2b): one spawn per card until every worker already there has finished its first session,
+            # so memory.free is read only after the earlier worker reached its peak (the 04:35 OOM mechanism)
+            settled = all(first_session_done(r) for r in running if r["gpu"] == g)
+            if groups and mine < cap[g] and settled and free.get(g, 0) >= need and time.time() - last_spawn[g] > 90:
                 grp = groups.pop(0)
                 wid = f"{name}_w{n}"
                 n += 1

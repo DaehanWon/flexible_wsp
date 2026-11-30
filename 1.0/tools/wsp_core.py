@@ -111,8 +111,13 @@ class Progress:
         self.state.update(kw)
         if torch.cuda.is_available():
             try:
-                m = max(torch.cuda.max_memory_allocated(i) for i in range(torch.cuda.device_count())) / 2**30
+                n = range(torch.cuda.device_count())
+                m = max(torch.cuda.max_memory_allocated(i) for i in n) / 2**30
+                r = max(torch.cuda.max_memory_reserved(i) for i in n) / 2**30
                 self.state["max_memory_allocated_gib"] = round(max(m, self.state.get("max_memory_allocated_gib") or 0), 3)
+                # reserved (what the card loses besides the CUDA context; verifier re-gate) - peak and now
+                self.state["max_memory_reserved_gib"] = round(max(r, self.state.get("max_memory_reserved_gib") or 0), 3)
+                self.state["memory_reserved_gib_now"] = round(max(torch.cuda.memory_reserved(i) for i in n) / 2**30, 3)
             except RuntimeError:
                 pass
         write_json(self.path, self.state)
