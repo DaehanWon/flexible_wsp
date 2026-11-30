@@ -1,6 +1,6 @@
 {
  "version": "0.1_D",
- "status": "superseded",
+ "status": "done",
  "split": "held-out text",
  "rows": [
   {
@@ -9,11 +9,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 0,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.2950518278934761,
+   "metric": 0.03374725743635971,
    "baseline": null,
    "success": null,
-   "l0": 13.811297129341929,
-   "delta_ce_nats": 0.02391187846660614
+   "l0": 13.662868351001729,
+   "delta_ce_nats": 0.02391187846660614,
+   "fvu_nospecial": 0.03374725743635971,
+   "fvu_all_positions": 0.29505182688159437,
+   "fvu_old32": 0.03374725686670775,
+   "top5_sse_positions": [
+    {
+     "seq": 54,
+     "pos": 2,
+     "token": "<start_of_turn>",
+     "share": 0.0012297996055935273
+    },
+    {
+     "seq": 52,
+     "pos": 2,
+     "token": "<start_of_turn>",
+     "share": 0.0012297996055935273
+    },
+    {
+     "seq": 55,
+     "pos": 2,
+     "token": "<start_of_turn>",
+     "share": 0.0012297996055935273
+    },
+    {
+     "seq": 58,
+     "pos": 2,
+     "token": "<start_of_turn>",
+     "share": 0.0012297996055935273
+    },
+    {
+     "seq": 56,
+     "pos": 2,
+     "token": "<start_of_turn>",
+     "share": 0.0012297996055935273
+    }
+   ]
   },
   {
    "interface": "d",
@@ -21,11 +56,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 1,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.6937192612111116,
+   "metric": 0.24150477557526204,
    "baseline": null,
    "success": null,
-   "l0": 15.602328061957984,
-   "delta_ce_nats": 0.4176812231540681
+   "l0": 15.480455797879793,
+   "delta_ce_nats": 0.4176812231540681,
+   "fvu_nospecial": 0.24150477557526204,
+   "fvu_all_positions": 0.6937192577532902,
+   "fvu_old32": 0.2415048010258054,
+   "top5_sse_positions": [
+    {
+     "seq": 42,
+     "pos": 144,
+     "token": "▁@",
+     "share": 0.0008143391742887255
+    },
+    {
+     "seq": 42,
+     "pos": 118,
+     "token": "al",
+     "share": 0.0007417710200690297
+    },
+    {
+     "seq": 42,
+     "pos": 235,
+     "token": "al",
+     "share": 0.0006133273563183793
+    },
+    {
+     "seq": 32,
+     "pos": 199,
+     "token": "▁@",
+     "share": 0.0005859593837393081
+    },
+    {
+     "seq": 9,
+     "pos": 56,
+     "token": "▁@",
+     "share": 0.0005816942294947315
+    }
+   ]
   },
   {
    "interface": "d",
@@ -33,11 +103,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 2,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.4224281226251042,
+   "metric": 0.1506000067792433,
    "baseline": null,
    "success": null,
-   "l0": 15.165097620924731,
-   "delta_ce_nats": 0.025416392087936668
+   "l0": 14.633913977490309,
+   "delta_ce_nats": 0.025416392087936668,
+   "fvu_nospecial": 0.1506000067792433,
+   "fvu_all_positions": 0.4224281436829479,
+   "fvu_old32": 0.15060004036219043,
+   "top5_sse_positions": [
+    {
+     "seq": 29,
+     "pos": 49,
+     "token": "asa",
+     "share": 0.0010648262575983832
+    },
+    {
+     "seq": 25,
+     "pos": 173,
+     "token": "▁Wright",
+     "share": 0.001060708518836382
+    },
+    {
+     "seq": 40,
+     "pos": 8,
+     "token": "äl",
+     "share": 0.0009954830941270323
+    },
+    {
+     "seq": 6,
+     "pos": 56,
+     "token": "▁Emergency",
+     "share": 0.0009518113549145466
+    },
+    {
+     "seq": 77,
+     "pos": 3,
+     "token": "user",
+     "share": 0.0009487638481902488
+    }
+   ]
   },
   {
    "interface": "d",
@@ -45,11 +150,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 3,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.8585765752149263,
+   "metric": 0.1323534223199452,
    "baseline": null,
    "success": null,
-   "l0": 16.53656726800538,
-   "delta_ce_nats": 0.012105920910835177
+   "l0": 15.33783215803484,
+   "delta_ce_nats": 0.012105920910835177,
+   "fvu_nospecial": 0.1323534223199452,
+   "fvu_all_positions": 0.8585765085954488,
+   "fvu_old32": 0.13235354057117493,
+   "top5_sse_positions": [
+    {
+     "seq": 48,
+     "pos": 1,
+     "token": "▁Scientology",
+     "share": 0.0014806708661192663
+    },
+    {
+     "seq": 44,
+     "pos": 2,
+     "token": "▁I",
+     "share": 0.0012924369777660826
+    },
+    {
+     "seq": 39,
+     "pos": 1,
+     "token": "▁Rhodesia",
+     "share": 0.001276635592017602
+    },
+    {
+     "seq": 23,
+     "pos": 80,
+     "token": "otry",
+     "share": 0.001205615300085461
+    },
+    {
+     "seq": 27,
+     "pos": 78,
+     "token": "ken",
+     "share": 0.0011523101865399921
+    }
+   ]
   },
   {
    "interface": "d",
@@ -57,11 +197,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 4,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 1.378527685837548,
+   "metric": 0.13528635988213095,
    "baseline": null,
    "success": null,
-   "l0": 15.935213096507907,
-   "delta_ce_nats": 0.04341302216053
+   "l0": 15.535469107551487,
+   "delta_ce_nats": 0.04341302216053,
+   "fvu_nospecial": 0.13528635988213095,
+   "fvu_all_positions": 1.378527608586098,
+   "fvu_old32": 0.13528632901554996,
+   "top5_sse_positions": [
+    {
+     "seq": 16,
+     "pos": 2,
+     "token": "▁Vineyard",
+     "share": 0.001303924906573408
+    },
+    {
+     "seq": 12,
+     "pos": 1,
+     "token": "▁\"",
+     "share": 0.0012325477507165357
+    },
+    {
+     "seq": 55,
+     "pos": 3,
+     "token": "user",
+     "share": 0.0012188856097800516
+    },
+    {
+     "seq": 54,
+     "pos": 3,
+     "token": "user",
+     "share": 0.0012188856097800516
+    },
+    {
+     "seq": 52,
+     "pos": 3,
+     "token": "user",
+     "share": 0.0012188856097800516
+    }
+   ]
   },
   {
    "interface": "d",
@@ -69,11 +244,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 5,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 1.3789180822529588,
+   "metric": 0.130322669246417,
    "baseline": null,
    "success": null,
-   "l0": 19.970041274405233,
-   "delta_ce_nats": 0.07870871424674997
+   "l0": 15.575958529865035,
+   "delta_ce_nats": 0.07870871424674997,
+   "fvu_nospecial": 0.130322669246417,
+   "fvu_all_positions": 1.378918025195195,
+   "fvu_old32": 0.13032286481250577,
+   "top5_sse_positions": [
+    {
+     "seq": 3,
+     "pos": 140,
+     "token": "▁The",
+     "share": 0.0019160537467767407
+    },
+    {
+     "seq": 3,
+     "pos": 55,
+     "token": "▁re",
+     "share": 0.001446378175107768
+    },
+    {
+     "seq": 79,
+     "pos": 3,
+     "token": "user",
+     "share": 0.0013483680493182797
+    },
+    {
+     "seq": 76,
+     "pos": 3,
+     "token": "user",
+     "share": 0.0013483680493182797
+    },
+    {
+     "seq": 75,
+     "pos": 3,
+     "token": "user",
+     "share": 0.0013483680493182797
+    }
+   ]
   },
   {
    "interface": "d",
@@ -81,11 +291,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 6,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 1.5521763570823468,
+   "metric": 0.173217460341385,
    "baseline": null,
    "success": null,
-   "l0": 22.775355933775447,
-   "delta_ce_nats": 0.05185267627239254
+   "l0": 19.713631905851585,
+   "delta_ce_nats": 0.05185267627239254,
+   "fvu_nospecial": 0.173217460341385,
+   "fvu_all_positions": 1.5521763346291217,
+   "fvu_old32": 0.17321746206828115,
+   "top5_sse_positions": [
+    {
+     "seq": 33,
+     "pos": 11,
+     "token": "1",
+     "share": 0.002170016459953122
+    },
+    {
+     "seq": 35,
+     "pos": 11,
+     "token": "1",
+     "share": 0.0009473702469475273
+    },
+    {
+     "seq": 6,
+     "pos": 161,
+     "token": "@",
+     "share": 0.0007746045168476802
+    },
+    {
+     "seq": 13,
+     "pos": 7,
+     "token": "kee",
+     "share": 0.0007257561808046529
+    },
+    {
+     "seq": 16,
+     "pos": 2,
+     "token": "▁Vineyard",
+     "share": 0.0006783941746644221
+    }
+   ]
   },
   {
    "interface": "d",
@@ -93,11 +338,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 7,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.11073428418781327,
+   "metric": 0.10009747186237813,
    "baseline": null,
    "success": null,
-   "l0": 21.028845707925612,
-   "delta_ce_nats": -0.009401533007621588
+   "l0": 20.237472563396068,
+   "delta_ce_nats": -0.009401533007621588,
+   "fvu_nospecial": 0.10009747186237813,
+   "fvu_all_positions": 0.11073428301355999,
+   "fvu_old32": 0.10009747270785581,
+   "top5_sse_positions": [
+    {
+     "seq": 26,
+     "pos": 178,
+     "token": "▁@",
+     "share": 0.0024280493632793587
+    },
+    {
+     "seq": 58,
+     "pos": 80,
+     "token": "▁",
+     "share": 0.0010808060759091179
+    },
+    {
+     "seq": 12,
+     "pos": 120,
+     "token": "aland",
+     "share": 0.0009411626958859155
+    },
+    {
+     "seq": 37,
+     "pos": 122,
+     "token": "rho",
+     "share": 0.0008396546806757044
+    },
+    {
+     "seq": 42,
+     "pos": 67,
+     "token": "▁age",
+     "share": 0.0006064626452184836
+    }
+   ]
   },
   {
    "interface": "d",
@@ -105,11 +385,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 8,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 1.0711782700973653,
+   "metric": 0.13995214997908123,
    "baseline": null,
    "success": null,
-   "l0": 21.137689560821777,
-   "delta_ce_nats": 0.04081153869628906
+   "l0": 19.653574931116612,
+   "delta_ce_nats": 0.04081153869628906,
+   "fvu_nospecial": 0.13995214997908123,
+   "fvu_all_positions": 1.07117830772502,
+   "fvu_old32": 0.13995214832385436,
+   "top5_sse_positions": [
+    {
+     "seq": 36,
+     "pos": 1,
+     "token": "▁ZIP",
+     "share": 0.0036858637535817983
+    },
+    {
+     "seq": 23,
+     "pos": 1,
+     "token": "▁Heading",
+     "share": 0.0032200434875240373
+    },
+    {
+     "seq": 9,
+     "pos": 1,
+     "token": "▁Amtrak",
+     "share": 0.0031464842385503728
+    },
+    {
+     "seq": 45,
+     "pos": 1,
+     "token": "▁Burial",
+     "share": 0.0030818188172354664
+    },
+    {
+     "seq": 17,
+     "pos": 1,
+     "token": "▁Richmond",
+     "share": 0.002865501751540298
+    }
+   ]
   },
   {
    "interface": "d",
@@ -117,11 +432,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 9,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.14338031870809995,
+   "metric": 0.1145623548333939,
    "baseline": null,
    "success": null,
-   "l0": 22.61781755785373,
-   "delta_ce_nats": -0.01853950321674347
+   "l0": 21.76691729323308,
+   "delta_ce_nats": -0.01853950321674347,
+   "fvu_nospecial": 0.1145623548333939,
+   "fvu_all_positions": 0.14338031530326328,
+   "fvu_old32": 0.11456235498034237,
+   "top5_sse_positions": [
+    {
+     "seq": 99,
+     "pos": 54,
+     "token": "▁together",
+     "share": 0.0022618921680157256
+    },
+    {
+     "seq": 23,
+     "pos": 109,
+     "token": "▁Week",
+     "share": 0.0018913359007022878
+    },
+    {
+     "seq": 86,
+     "pos": 75,
+     "token": "▁pseud",
+     "share": 0.0006660311227549359
+    },
+    {
+     "seq": 24,
+     "pos": 70,
+     "token": "rote",
+     "share": 0.0006252407848485482
+    },
+    {
+     "seq": 32,
+     "pos": 200,
+     "token": ",@",
+     "share": 0.000587124333055876
+    }
+   ]
   },
   {
    "interface": "d",
@@ -129,11 +479,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 10,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 26.414217100203224,
+   "metric": 52.78492372298957,
    "baseline": null,
    "success": null,
-   "l0": 23.233733710522653,
-   "delta_ce_nats": -0.008898726105690091
+   "l0": 21.308971185728296,
+   "delta_ce_nats": -0.008898726105690091,
+   "fvu_nospecial": 52.78492372298957,
+   "fvu_all_positions": 26.414194572140126,
+   "fvu_old32": 52.78503721223627,
+   "top5_sse_positions": [
+    {
+     "seq": 6,
+     "pos": 1,
+     "token": "▁The",
+     "share": 0.014860131271285697
+    },
+    {
+     "seq": 46,
+     "pos": 1,
+     "token": "▁The",
+     "share": 0.014829696463575964
+    },
+    {
+     "seq": 10,
+     "pos": 1,
+     "token": "▁The",
+     "share": 0.014829696463575964
+    },
+    {
+     "seq": 21,
+     "pos": 1,
+     "token": "▁The",
+     "share": 0.014829685841077344
+    },
+    {
+     "seq": 7,
+     "pos": 1,
+     "token": "▁The",
+     "share": 0.014829685841077344
+    }
+   ]
   },
   {
    "interface": "d",
@@ -141,11 +526,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 11,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 91.459908978871,
+   "metric": 144.02324591916664,
    "baseline": null,
    "success": null,
-   "l0": 23.320456337244355,
-   "delta_ce_nats": 0.047751489281654624
+   "l0": 20.945266893942932,
+   "delta_ce_nats": 0.047751489281654624,
+   "fvu_nospecial": 144.02324591916664,
+   "fvu_all_positions": 91.45980837716938,
+   "fvu_old32": 144.02329106284895,
+   "top5_sse_positions": [
+    {
+     "seq": 12,
+     "pos": 1,
+     "token": "▁\"",
+     "share": 0.012068772911870645
+    },
+    {
+     "seq": 36,
+     "pos": 1,
+     "token": "▁ZIP",
+     "share": 0.011559348047915974
+    },
+    {
+     "seq": 31,
+     "pos": 1,
+     "token": "▁By",
+     "share": 0.011538157966422555
+    },
+    {
+     "seq": 2,
+     "pos": 1,
+     "token": "▁Head",
+     "share": 0.011534121858135743
+    },
+    {
+     "seq": 0,
+     "pos": 1,
+     "token": "▁Head",
+     "share": 0.011534121858135743
+    }
+   ]
   },
   {
    "interface": "d",
@@ -153,11 +573,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 12,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.08161861739716861,
+   "metric": 0.2059555858979143,
    "baseline": null,
    "success": null,
-   "l0": 23.721467328293837,
-   "delta_ce_nats": -0.04267219305038461
+   "l0": 22.92794097043852,
+   "delta_ce_nats": -0.04267219305038461,
+   "fvu_nospecial": 0.2059555858979143,
+   "fvu_all_positions": 0.08161865192906097,
+   "fvu_old32": 0.20595546620338406,
+   "top5_sse_positions": [
+    {
+     "seq": 15,
+     "pos": 1,
+     "token": "▁Most",
+     "share": 0.00080693005896607
+    },
+    {
+     "seq": 40,
+     "pos": 1,
+     "token": "▁T",
+     "share": 0.0007477685918059151
+    },
+    {
+     "seq": 55,
+     "pos": 2,
+     "token": "<start_of_turn>",
+     "share": 0.0007117087336648354
+    },
+    {
+     "seq": 54,
+     "pos": 2,
+     "token": "<start_of_turn>",
+     "share": 0.0007117087336648354
+    },
+    {
+     "seq": 52,
+     "pos": 2,
+     "token": "<start_of_turn>",
+     "share": 0.0007117087336648354
+    }
+   ]
   },
   {
    "interface": "d",
@@ -165,11 +620,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 13,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.08208881283121666,
+   "metric": 0.14161721149526646,
    "baseline": null,
    "success": null,
-   "l0": 25.039094745629086,
-   "delta_ce_nats": -0.037693974375724526
+   "l0": 24.68210899920609,
+   "delta_ce_nats": -0.037693974375724526,
+   "fvu_nospecial": 0.14161721149526646,
+   "fvu_all_positions": 0.08208881564901306,
+   "fvu_old32": 0.14161722620337658,
+   "top5_sse_positions": [
+    {
+     "seq": 6,
+     "pos": 1,
+     "token": "▁The",
+     "share": 0.0005686744992562927
+    },
+    {
+     "seq": 30,
+     "pos": 1,
+     "token": "▁The",
+     "share": 0.0005455074207791675
+    },
+    {
+     "seq": 19,
+     "pos": 1,
+     "token": "▁The",
+     "share": 0.0005455074207791675
+    },
+    {
+     "seq": 41,
+     "pos": 1,
+     "token": "▁The",
+     "share": 0.0005455074207791675
+    },
+    {
+     "seq": 22,
+     "pos": 1,
+     "token": "▁The",
+     "share": 0.0005455074207791675
+    }
+   ]
   },
   {
    "interface": "d",
@@ -177,11 +667,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 14,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.08192822927955973,
+   "metric": 0.17900241289398885,
    "baseline": null,
    "success": null,
-   "l0": 25.193479571488197,
-   "delta_ce_nats": 0.021654549241066245
+   "l0": 25.04072292532574,
+   "delta_ce_nats": 0.021654549241066245,
+   "fvu_nospecial": 0.17900241289398885,
+   "fvu_all_positions": 0.0819282254741397,
+   "fvu_old32": 0.1790024187438242,
+   "top5_sse_positions": [
+    {
+     "seq": 54,
+     "pos": 2,
+     "token": "<start_of_turn>",
+     "share": 0.0005123173600429006
+    },
+    {
+     "seq": 52,
+     "pos": 2,
+     "token": "<start_of_turn>",
+     "share": 0.0005123173600429006
+    },
+    {
+     "seq": 55,
+     "pos": 2,
+     "token": "<start_of_turn>",
+     "share": 0.0005123173600429006
+    },
+    {
+     "seq": 58,
+     "pos": 2,
+     "token": "<start_of_turn>",
+     "share": 0.0005123173600429006
+    },
+    {
+     "seq": 56,
+     "pos": 2,
+     "token": "<start_of_turn>",
+     "share": 0.0005123173600429006
+    }
+   ]
   },
   {
    "interface": "d",
@@ -189,11 +714,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 15,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.27553907857880555,
+   "metric": 0.34055338534491275,
    "baseline": null,
    "success": null,
-   "l0": 24.617492927700226,
-   "delta_ce_nats": 0.0090650975704194
+   "l0": 24.48872180451128,
+   "delta_ce_nats": 0.0090650975704194,
+   "fvu_nospecial": 0.34055338534491275,
+   "fvu_all_positions": 0.2755389867713744,
+   "fvu_old32": 0.340553488388533,
+   "top5_sse_positions": [
+    {
+     "seq": 17,
+     "pos": 1,
+     "token": "▁Richmond",
+     "share": 0.0008797425342789321
+    },
+    {
+     "seq": 18,
+     "pos": 1,
+     "token": "▁Richmond",
+     "share": 0.0008797425342789321
+    },
+    {
+     "seq": 16,
+     "pos": 1,
+     "token": "▁Jennifer",
+     "share": 0.0008747570429757757
+    },
+    {
+     "seq": 13,
+     "pos": 1,
+     "token": "▁McC",
+     "share": 0.0008004302414679628
+    },
+    {
+     "seq": 9,
+     "pos": 1,
+     "token": "▁Amtrak",
+     "share": 0.0007800304319928815
+    }
+   ]
   },
   {
    "interface": "d",
@@ -201,11 +761,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 16,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.35392503586202634,
+   "metric": 0.37176290211709406,
    "baseline": null,
    "success": null,
-   "l0": 24.390947456290867,
-   "delta_ce_nats": 0.03931454718112937
+   "l0": 24.288609723065427,
+   "delta_ce_nats": 0.03931454718112937,
+   "fvu_nospecial": 0.37176290211709406,
+   "fvu_all_positions": 0.3539250849597975,
+   "fvu_old32": 0.3717628527488393,
+   "top5_sse_positions": [
+    {
+     "seq": 12,
+     "pos": 1,
+     "token": "▁\"",
+     "share": 0.0004897246164129814
+    },
+    {
+     "seq": 48,
+     "pos": 1,
+     "token": "▁Scientology",
+     "share": 0.0004576462625323484
+    },
+    {
+     "seq": 4,
+     "pos": 1,
+     "token": "▁Several",
+     "share": 0.00043121699186194734
+    },
+    {
+     "seq": 20,
+     "pos": 1,
+     "token": "▁Animals",
+     "share": 0.00042512747402853043
+    },
+    {
+     "seq": 15,
+     "pos": 1,
+     "token": "▁Most",
+     "share": 0.00041921535480772987
+    }
+   ]
   },
   {
    "interface": "d",
@@ -213,11 +808,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 17,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.20911897342400793,
+   "metric": 0.27043124256470275,
    "baseline": null,
    "success": null,
-   "l0": 24.591337012475073,
-   "delta_ce_nats": -0.01184031367301941
+   "l0": 24.350254518283286,
+   "delta_ce_nats": -0.01184031367301941,
+   "fvu_nospecial": 0.27043124256470275,
+   "fvu_all_positions": 0.20911896811490005,
+   "fvu_old32": 0.27043125471769863,
+   "top5_sse_positions": [
+    {
+     "seq": 16,
+     "pos": 1,
+     "token": "▁Jennifer",
+     "share": 0.0016962997254201982
+    },
+    {
+     "seq": 20,
+     "pos": 1,
+     "token": "▁Animals",
+     "share": 0.0016852409971662562
+    },
+    {
+     "seq": 18,
+     "pos": 1,
+     "token": "▁Richmond",
+     "share": 0.0016718965868151273
+    },
+    {
+     "seq": 17,
+     "pos": 1,
+     "token": "▁Richmond",
+     "share": 0.0016718965868151273
+    },
+    {
+     "seq": 15,
+     "pos": 1,
+     "token": "▁Most",
+     "share": 0.0015581648874378878
+    }
+   ]
   },
   {
    "interface": "d",
@@ -225,11 +855,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 18,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.4155352256670268,
+   "metric": 0.42501424103806135,
    "baseline": null,
    "success": null,
-   "l0": 26.06014932987061,
-   "delta_ce_nats": -0.00020543932914707241
+   "l0": 26.14463176574978,
+   "delta_ce_nats": -0.00020543932914707241,
+   "fvu_nospecial": 0.42501424103806135,
+   "fvu_all_positions": 0.4155352603597635,
+   "fvu_old32": 0.4250142072275907,
+   "top5_sse_positions": [
+    {
+     "seq": 14,
+     "pos": 255,
+     "token": "▁storm",
+     "share": 0.000167278045341028
+    },
+    {
+     "seq": 96,
+     "pos": 157,
+     "token": "▁without",
+     "share": 0.00014537159721826956
+    },
+    {
+     "seq": 27,
+     "pos": 147,
+     "token": "▁(",
+     "share": 0.00014457802968276205
+    },
+    {
+     "seq": 10,
+     "pos": 45,
+     "token": "▁from",
+     "share": 0.00013501308712707784
+    },
+    {
+     "seq": 14,
+     "pos": 156,
+     "token": "▁of",
+     "share": 0.0001343725865438312
+    }
+   ]
   },
   {
    "interface": "d",
@@ -237,11 +902,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 19,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.44758286497692185,
+   "metric": 0.44863691811051964,
    "baseline": null,
    "success": null,
-   "l0": 26.89458795158373,
-   "delta_ce_nats": -0.03884094953536987
+   "l0": 26.977910615046934,
+   "delta_ce_nats": -0.03884094953536987,
+   "fvu_nospecial": 0.44863691811051964,
+   "fvu_all_positions": 0.44758287913024775,
+   "fvu_old32": 0.4486369070106923,
+   "top5_sse_positions": [
+    {
+     "seq": 14,
+     "pos": 255,
+     "token": "▁storm",
+     "share": 0.00016050936752089979
+    },
+    {
+     "seq": 14,
+     "pos": 156,
+     "token": "▁of",
+     "share": 0.00014728851670253913
+    },
+    {
+     "seq": 34,
+     "pos": 138,
+     "token": "▁turned",
+     "share": 0.0001463020267773708
+    },
+    {
+     "seq": 10,
+     "pos": 45,
+     "token": "▁from",
+     "share": 0.00014301074670991507
+    },
+    {
+     "seq": 67,
+     "pos": 35,
+     "token": "▁",
+     "share": 0.0001420126956393593
+    }
+   ]
   },
   {
    "interface": "d",
@@ -249,11 +949,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 20,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.4330318047800424,
+   "metric": 0.4341367833176053,
    "baseline": null,
    "success": null,
-   "l0": 28.271854565691232,
-   "delta_ce_nats": -0.02604418098926553
+   "l0": 28.308784383318546,
+   "delta_ce_nats": -0.02604418098926553,
+   "fvu_nospecial": 0.4341367833176053,
+   "fvu_all_positions": 0.4330317982453843,
+   "fvu_old32": 0.43413679070533995,
+   "top5_sse_positions": [
+    {
+     "seq": 54,
+     "pos": 3,
+     "token": "user",
+     "share": 0.00017953438295586685
+    },
+    {
+     "seq": 52,
+     "pos": 3,
+     "token": "user",
+     "share": 0.00017953438295586685
+    },
+    {
+     "seq": 55,
+     "pos": 3,
+     "token": "user",
+     "share": 0.00017953438295586685
+    },
+    {
+     "seq": 58,
+     "pos": 3,
+     "token": "user",
+     "share": 0.00017953438295586685
+    },
+    {
+     "seq": 56,
+     "pos": 3,
+     "token": "user",
+     "share": 0.00017953438295586685
+    }
+   ]
   },
   {
    "interface": "d",
@@ -261,11 +996,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 21,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.3872870403012011,
+   "metric": 0.3871371752229859,
    "baseline": null,
    "success": null,
-   "l0": 27.83759217177573,
-   "delta_ce_nats": -0.028112703561782748
+   "l0": 27.787418857703265,
+   "delta_ce_nats": -0.028112703561782748,
+   "fvu_nospecial": 0.3871371752229859,
+   "fvu_all_positions": 0.3872870337703822,
+   "fvu_old32": 0.3871371810561707,
+   "top5_sse_positions": [
+    {
+     "seq": 54,
+     "pos": 3,
+     "token": "user",
+     "share": 0.00015773185898624822
+    },
+    {
+     "seq": 52,
+     "pos": 3,
+     "token": "user",
+     "share": 0.00015773185898624822
+    },
+    {
+     "seq": 55,
+     "pos": 3,
+     "token": "user",
+     "share": 0.00015773185898624822
+    },
+    {
+     "seq": 58,
+     "pos": 3,
+     "token": "user",
+     "share": 0.00015773185898624822
+    },
+    {
+     "seq": 56,
+     "pos": 3,
+     "token": "user",
+     "share": 0.00015773185898624822
+    }
+   ]
   },
   {
    "interface": "d",
@@ -273,11 +1043,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 22,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.3562604540031462,
+   "metric": 0.3543392534140102,
    "baseline": null,
    "success": null,
-   "l0": 26.883179520474886,
-   "delta_ce_nats": 0.013089305162429898
+   "l0": 26.57413720636996,
+   "delta_ce_nats": 0.013089305162429898,
+   "fvu_nospecial": 0.3543392534140102,
+   "fvu_all_positions": 0.356260443125522,
+   "fvu_old32": 0.3543392576198076,
+   "top5_sse_positions": [
+    {
+     "seq": 39,
+     "pos": 1,
+     "token": "▁Rhodesia",
+     "share": 0.00023476832988168872
+    },
+    {
+     "seq": 48,
+     "pos": 1,
+     "token": "▁Scientology",
+     "share": 0.00022982129753796232
+    },
+    {
+     "seq": 13,
+     "pos": 1,
+     "token": "▁McC",
+     "share": 0.00022497718244232433
+    },
+    {
+     "seq": 54,
+     "pos": 2,
+     "token": "<start_of_turn>",
+     "share": 0.00022233691266347906
+    },
+    {
+     "seq": 52,
+     "pos": 2,
+     "token": "<start_of_turn>",
+     "share": 0.00022233691266347906
+    }
+   ]
   },
   {
    "interface": "d",
@@ -285,11 +1090,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 23,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.3124572184813743,
+   "metric": 0.32764658410695036,
    "baseline": null,
    "success": null,
-   "l0": 27.019987942308585,
-   "delta_ce_nats": 0.05551658570766449
+   "l0": 26.788959977583712,
+   "delta_ce_nats": 0.05551658570766449,
+   "fvu_nospecial": 0.32764658410695036,
+   "fvu_all_positions": 0.31245722064807036,
+   "fvu_old32": 0.32764658324508084,
+   "top5_sse_positions": [
+    {
+     "seq": 18,
+     "pos": 1,
+     "token": "▁Richmond",
+     "share": 0.0002942375154532891
+    },
+    {
+     "seq": 17,
+     "pos": 1,
+     "token": "▁Richmond",
+     "share": 0.0002942375154532891
+    },
+    {
+     "seq": 20,
+     "pos": 1,
+     "token": "▁Animals",
+     "share": 0.000293492163052228
+    },
+    {
+     "seq": 48,
+     "pos": 1,
+     "token": "▁Scientology",
+     "share": 0.00029146949387474225
+    },
+    {
+     "seq": 24,
+     "pos": 1,
+     "token": "▁Radcliffe",
+     "share": 0.0002695165299782509
+    }
+   ]
   },
   {
    "interface": "d",
@@ -297,11 +1137,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 24,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.4405537454118255,
+   "metric": 0.42390181423126844,
    "baseline": null,
    "success": null,
-   "l0": 28.125863748087,
-   "delta_ce_nats": 0.007294240593910484
+   "l0": 27.74141876430206,
+   "delta_ce_nats": 0.007294240593910484,
+   "fvu_nospecial": 0.42390181423126844,
+   "fvu_all_positions": 0.44055374176924506,
+   "fvu_old32": 0.42390181327382315,
+   "top5_sse_positions": [
+    {
+     "seq": 43,
+     "pos": 10,
+     "token": "▁",
+     "share": 0.0002907832705274685
+    },
+    {
+     "seq": 48,
+     "pos": 62,
+     "token": "▁",
+     "share": 0.0002790197839189213
+    },
+    {
+     "seq": 43,
+     "pos": 148,
+     "token": "▁",
+     "share": 0.00026495946042539507
+    },
+    {
+     "seq": 41,
+     "pos": 98,
+     "token": "▁",
+     "share": 0.00025954955682638733
+    },
+    {
+     "seq": 14,
+     "pos": 139,
+     "token": "▁",
+     "share": 0.00023361845407252882
+    }
+   ]
   },
   {
    "interface": "d",
@@ -309,11 +1184,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 25,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.43417691860124813,
+   "metric": 0.43430295540071195,
    "baseline": null,
    "success": null,
-   "l0": 27.861753930343646,
-   "delta_ce_nats": 0.01715159714221981
+   "l0": 27.888805865595668,
+   "delta_ce_nats": 0.01715159714221981,
+   "fvu_nospecial": 0.43430295540071195,
+   "fvu_all_positions": 0.4341769140059173,
+   "fvu_old32": 0.43430296716994266,
+   "top5_sse_positions": [
+    {
+     "seq": 48,
+     "pos": 62,
+     "token": "▁",
+     "share": 0.0003024924820399038
+    },
+    {
+     "seq": 29,
+     "pos": 98,
+     "token": "8",
+     "share": 0.0002768127865257307
+    },
+    {
+     "seq": 29,
+     "pos": 58,
+     "token": "7",
+     "share": 0.00027177847464544017
+    },
+    {
+     "seq": 43,
+     "pos": 10,
+     "token": "▁",
+     "share": 0.00026995227164777893
+    },
+    {
+     "seq": 43,
+     "pos": 148,
+     "token": "▁",
+     "share": 0.00026755426268988263
+    }
+   ]
   },
   {
    "interface": "d",
@@ -321,11 +1231,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 26,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.4665754417764726,
+   "metric": 0.46562804090583665,
    "baseline": null,
    "success": null,
-   "l0": 27.251263738811854,
-   "delta_ce_nats": 0.02699061334133157
+   "l0": 27.140942418157195,
+   "delta_ce_nats": 0.02699061334133157,
+   "fvu_nospecial": 0.46562804090583665,
+   "fvu_all_positions": 0.46657543110568395,
+   "fvu_old32": 0.4656280481053397,
+   "top5_sse_positions": [
+    {
+     "seq": 3,
+     "pos": 179,
+     "token": "1",
+     "share": 0.00029300177962586694
+    },
+    {
+     "seq": 42,
+     "pos": 167,
+     "token": "5",
+     "share": 0.00028985924318047126
+    },
+    {
+     "seq": 29,
+     "pos": 98,
+     "token": "8",
+     "share": 0.00028935369454698395
+    },
+    {
+     "seq": 42,
+     "pos": 74,
+     "token": "3",
+     "share": 0.00028368539562661946
+    },
+    {
+     "seq": 3,
+     "pos": 178,
+     "token": "▁",
+     "share": 0.0002796451360310521
+    }
+   ]
   },
   {
    "interface": "d",
@@ -333,11 +1278,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 27,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.5087414430431001,
+   "metric": 0.5085805451907974,
    "baseline": null,
    "success": null,
-   "l0": 27.008208505310023,
-   "delta_ce_nats": -0.013524931669234963
+   "l0": 26.96899079998132,
+   "delta_ce_nats": -0.013524931669234963,
+   "fvu_nospecial": 0.5085805451907974,
+   "fvu_all_positions": 0.5087414312849751,
+   "fvu_old32": 0.5085805593739332,
+   "top5_sse_positions": [
+    {
+     "seq": 30,
+     "pos": 206,
+     "token": "0",
+     "share": 0.0003001262190218757
+    },
+    {
+     "seq": 26,
+     "pos": 47,
+     "token": "2",
+     "share": 0.000296630849436238
+    },
+    {
+     "seq": 29,
+     "pos": 98,
+     "token": "8",
+     "share": 0.0002879455403468839
+    },
+    {
+     "seq": 39,
+     "pos": 50,
+     "token": "7",
+     "share": 0.00028396753905309273
+    },
+    {
+     "seq": 26,
+     "pos": 36,
+     "token": "2",
+     "share": 0.00028185852945223624
+    }
+   ]
   },
   {
    "interface": "d",
@@ -345,11 +1325,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 28,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.4582306677021759,
+   "metric": 0.4432316211043728,
    "baseline": null,
    "success": null,
-   "l0": 25.297500347818023,
-   "delta_ce_nats": 0.10604965090751639
+   "l0": 24.858216970998924,
+   "delta_ce_nats": 0.10604965090751639,
+   "fvu_nospecial": 0.4432316211043728,
+   "fvu_all_positions": 0.45823064934203095,
+   "fvu_old32": 0.4432316256613047,
+   "top5_sse_positions": [
+    {
+     "seq": 27,
+     "pos": 143,
+     "token": "▁",
+     "share": 0.00025483864611616775
+    },
+    {
+     "seq": 42,
+     "pos": 74,
+     "token": "3",
+     "share": 0.0002545561784478186
+    },
+    {
+     "seq": 17,
+     "pos": 11,
+     "token": "8",
+     "share": 0.00023729416550228544
+    },
+    {
+     "seq": 42,
+     "pos": 167,
+     "token": "5",
+     "share": 0.00023684587854749407
+    },
+    {
+     "seq": 49,
+     "pos": 111,
+     "token": "9",
+     "share": 0.00023612428378489236
+    }
+   ]
   },
   {
    "interface": "d",
@@ -357,11 +1372,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 29,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.6839470694773976,
+   "metric": 0.6676908592840431,
    "baseline": null,
    "success": null,
-   "l0": 25.73422065575291,
-   "delta_ce_nats": 0.024697721004486084
+   "l0": 24.688506981740066,
+   "delta_ce_nats": 0.024697721004486084,
+   "fvu_nospecial": 0.6676908592840431,
+   "fvu_all_positions": 0.6839470527968372,
+   "fvu_old32": 0.6676908612026333,
+   "top5_sse_positions": [
+    {
+     "seq": 3,
+     "pos": 134,
+     "token": "▁to",
+     "share": 0.0002879103308839905
+    },
+    {
+     "seq": 3,
+     "pos": 81,
+     "token": "▁of",
+     "share": 0.000285153524354113
+    },
+    {
+     "seq": 26,
+     "pos": 196,
+     "token": "▁",
+     "share": 0.00028118294548552634
+    },
+    {
+     "seq": 27,
+     "pos": 122,
+     "token": "▁",
+     "share": 0.00028072745534611117
+    },
+    {
+     "seq": 0,
+     "pos": 186,
+     "token": "▁Deputy",
+     "share": 0.0002784530848703662
+    }
+   ]
   },
   {
    "interface": "d",
@@ -369,11 +1419,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 30,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.4760176301783419,
+   "metric": 0.39942365696488535,
    "baseline": null,
    "success": null,
-   "l0": 24.855214951537356,
-   "delta_ce_nats": -0.026182484626769753
+   "l0": 24.352215943585673,
+   "delta_ce_nats": -0.026182484626769753,
+   "fvu_nospecial": 0.39942365696488535,
+   "fvu_all_positions": 0.47601761816969373,
+   "fvu_old32": 0.3994236725865492,
+   "top5_sse_positions": [
+    {
+     "seq": 13,
+     "pos": 108,
+     "token": "▁",
+     "share": 0.0002718576365868067
+    },
+    {
+     "seq": 26,
+     "pos": 196,
+     "token": "▁",
+     "share": 0.0002699135129020179
+    },
+    {
+     "seq": 16,
+     "pos": 192,
+     "token": "▁You",
+     "share": 0.0002688341247331915
+    },
+    {
+     "seq": 26,
+     "pos": 46,
+     "token": "▁",
+     "share": 0.00026472064721053785
+    },
+    {
+     "seq": 26,
+     "pos": 191,
+     "token": "2",
+     "share": 0.0002621600262264021
+    }
+   ]
   },
   {
    "interface": "d",
@@ -381,11 +1466,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 31,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.31032452239596436,
+   "metric": 0.4101596540013298,
    "baseline": null,
    "success": null,
-   "l0": 30.890182256643325,
-   "delta_ce_nats": 0.007155174016952426
+   "l0": 27.5398122635782,
+   "delta_ce_nats": 0.007155174016952426,
+   "fvu_nospecial": 0.4101596540013298,
+   "fvu_all_positions": 0.3103245163835396,
+   "fvu_old32": 0.41015965819846395,
+   "top5_sse_positions": [
+    {
+     "seq": 7,
+     "pos": 146,
+     "token": "9",
+     "share": 0.0003585985303685128
+    },
+    {
+     "seq": 27,
+     "pos": 123,
+     "token": "2",
+     "share": 0.0003575795711537962
+    },
+    {
+     "seq": 14,
+     "pos": 10,
+     "token": "1",
+     "share": 0.0003565212111799662
+    },
+    {
+     "seq": 31,
+     "pos": 218,
+     "token": "▁Tokyo",
+     "share": 0.00033742404324024327
+    },
+    {
+     "seq": 42,
+     "pos": 172,
+     "token": "un",
+     "share": 0.00033602397632072036
+    }
+   ]
   },
   {
    "interface": "d",
@@ -393,11 +1513,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 32,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.3540045475737536,
+   "metric": 0.3485855925428088,
    "baseline": null,
    "success": null,
-   "l0": 30.00231878681074,
-   "delta_ce_nats": -0.002390623092651367
+   "l0": 28.55928641479475,
+   "delta_ce_nats": -0.002390623092651367,
+   "fvu_nospecial": 0.3485855925428088,
+   "fvu_all_positions": 0.3540045299287187,
+   "fvu_old32": 0.34858561901634455,
+   "top5_sse_positions": [
+    {
+     "seq": 14,
+     "pos": 10,
+     "token": "1",
+     "share": 0.00087742100914742
+    },
+    {
+     "seq": 55,
+     "pos": 2,
+     "token": "<start_of_turn>",
+     "share": 0.00039870936962049114
+    },
+    {
+     "seq": 52,
+     "pos": 2,
+     "token": "<start_of_turn>",
+     "share": 0.00039870936962049114
+    },
+    {
+     "seq": 56,
+     "pos": 2,
+     "token": "<start_of_turn>",
+     "share": 0.00039870936962049114
+    },
+    {
+     "seq": 54,
+     "pos": 2,
+     "token": "<start_of_turn>",
+     "share": 0.00039870936962049114
+    }
+   ]
   },
   {
    "interface": "d",
@@ -405,11 +1560,46 @@
    "editor": "transcoder 16k (Gemma Scope 2)",
    "episode": 33,
    "metric_name": "FVU (MLP 출력)",
-   "metric": 0.08776383778821416,
+   "metric": 0.07047191422151505,
    "baseline": null,
    "success": null,
-   "l0": 34.438343458702406,
-   "delta_ce_nats": 0.05675295591354379
+   "l0": 33.03283052351375,
+   "delta_ce_nats": 0.05675295591354379,
+   "fvu_nospecial": 0.07047191422151505,
+   "fvu_all_positions": 0.08776383229979419,
+   "fvu_old32": 0.07047191305962144,
+   "top5_sse_positions": [
+    {
+     "seq": 48,
+     "pos": 68,
+     "token": "0",
+     "share": 0.002473074895105781
+    },
+    {
+     "seq": 48,
+     "pos": 67,
+     "token": "0",
+     "share": 0.0017050724398162732
+    },
+    {
+     "seq": 40,
+     "pos": 45,
+     "token": "pper",
+     "share": 0.0015305677639308826
+    },
+    {
+     "seq": 51,
+     "pos": 2,
+     "token": "<start_of_turn>",
+     "share": 0.0012291566840674979
+    },
+    {
+     "seq": 50,
+     "pos": 2,
+     "token": "<start_of_turn>",
+     "share": 0.0012291566840674979
+    }
+   ]
   },
   {
    "interface": "d",
@@ -454,7 +1644,7 @@
  ],
  "criterion_pass": false,
  "ce0": 2.454980546236038,
- "headline": "첫 실행(대체됨): FVU를 BOS까지 넣어 재서 틀림. BOS를 뺀 고친 판으로 다시 잰다. FVU 중앙값 0.428, 끼운 손실 증가 중앙값 0.013 nats, 인과 손잡이 71% (꺼진 문항 출력 동일: True) → 기준 미달",
+ "headline": "FVU 중앙값 0.345 (float64 두 번 훑기, BOS 뺌; float32 한 번 훑기는 0.345; 특수 token도 빼면 0.345), 끼운 손실 증가 중앙값 0.013 nats, 인과 손잡이 71% (꺼진 문항 출력 동일: True) → 기준 미달",
  "causal": [
   {
    "layer": 8,
@@ -1177,7 +2367,7 @@
    "off_exact": true
   }
  ],
- "peak_gpu_gib": 9.327816486358643,
+ "peak_gpu_gib": 9.14499807357788,
  "config": {
   "version": "0.1_D",
   "model_id": "google/gemma-3-4b-it",
