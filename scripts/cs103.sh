@@ -14,6 +14,7 @@
 #   scripts/cs103.sh bg <name> '<cmd>'      detached (setsid nohup); logs/<name>.out, logs/<name>.pid
 #   scripts/cs103.sh put <repo-relative file> upload one file, sha256 checked on both sides
 #   scripts/cs103.sh nb <code/A.B/x.ipynb>  upload the notebook and execute it in the background with nbconvert
+#                                           (NB_GPU_FRAC set by the caller, 0 < f <= 0.95, is passed to the kernel)
 #                                           (output notebook -> runs/<A.B_C>/, log -> logs/<A.B_C>.out)
 #   scripts/cs103.sh get <A.B_C>            copy runs/<A.B_C>/ back to the repo (files under 20 MB)
 #   scripts/cs103.sh pull <remote> <local>  rsync from inside the project folder only
@@ -91,9 +92,14 @@ case "${1:-}" in
   nb)
     [ "$#" -eq 2 ] && [ -f "$REPO/$2" ] || { echo "usage: $0 nb code/A.B/<A.B_C title>.ipynb" >&2; exit 64; }
     V=$(basename "$2" .ipynb | cut -d' ' -f1)                # A.B_C
+    FR=""                                                    # NB_GPU_FRAC from the caller's environment goes to the kernel
+    if [ -n "${NB_GPU_FRAC:-}" ]; then
+      awk -v f="$NB_GPU_FRAC" 'BEGIN { exit !(f + 0 > 0 && f + 0 <= 0.95) }' || { echo "bad NB_GPU_FRAC=$NB_GPU_FRAC" >&2; exit 64; }
+      FR="NB_GPU_FRAC=$NB_GPU_FRAC "
+    fi
     "$0" put "$2"
     sha=$(shasum -a 256 "$REPO/$2" | cut -d' ' -f1)
-    "$0" bg "$V" "mkdir -p runs/$V && echo $sha > runs/$V/source.sha256 && date -u +%FT%TZ > runs/$V/started && RUN_DIR=$R/runs/$V NB_VERSION=$V .venv/bin/jupyter nbconvert --to notebook --execute --ExecutePreprocessor.timeout=-1 --ExecutePreprocessor.kernel_name=python3 --output-dir runs/$V --output $(q "$(basename "$2")") $(q "$2") && date -u +%FT%TZ > runs/$V/finished && echo NOTEBOOK DONE"
+    "$0" bg "$V" "mkdir -p runs/$V && echo $sha > runs/$V/source.sha256 && date -u +%FT%TZ > runs/$V/started && ${FR}RUN_DIR=$R/runs/$V NB_VERSION=$V .venv/bin/jupyter nbconvert --to notebook --execute --ExecutePreprocessor.timeout=-1 --ExecutePreprocessor.kernel_name=python3 --output-dir runs/$V --output $(q "$(basename "$2")") $(q "$2") && date -u +%FT%TZ > runs/$V/finished && echo NOTEBOOK DONE"
     ;;
   get)
     [ "$#" -eq 2 ] || { echo "usage: $0 get <A.B_C>" >&2; exit 64; }
