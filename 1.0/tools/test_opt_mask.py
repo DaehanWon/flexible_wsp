@@ -129,6 +129,10 @@ def check_examples():
             "classify the sentiment of this review: the parcel was wrapped with impressive care"),
         ("question_key keeps a suffix-like phrase inside a word", lambda: K("Who can't give only the answers?") ==
             "who can't give only the answers"),
+        ("question_key keeps a suffix phrase in the middle of a sentence", lambda: K("How do I give only the answer?") ==
+            "how do i give only the answer"),
+        ("question_key drops a suffix sentence after '?' too", lambda: K("What is 2 + 2? Give only the integer.") ==
+            "what is 2 + 2"),
         ("MF2: a 256-token instruction passes", lambda: W.Session._check_instruction_opt(S(), " ".join(["w"] * 256)) is None),
         ("MF2: a 257-token instruction is refused", lambda: _raises(
             lambda: W.Session._check_instruction_opt(S(), " ".join(["w"] * 257)), W.ToolError)),

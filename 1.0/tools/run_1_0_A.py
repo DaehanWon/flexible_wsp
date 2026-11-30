@@ -293,6 +293,7 @@ def run_session(spec, models, W, tcfg, acfg, budget, run_dir, smoke, params):
     if smoke:                                                    # §4.4: ask for a test item on purpose; it must be refused
         tid = sorted(s.test_ids)[0]
         refusal = {}
+        n0 = len(s.calls)
         checks = [("dev_reward", lambda: s.dev_reward([tid])), ("compare", lambda: s.compare(tid, "x"))]
         ex_fn = s.smoke_examples_check(tid)
         if ex_fn is not None:                                    # computation opt: the examples path too (verifier e)
@@ -305,6 +306,8 @@ def run_session(spec, models, W, tcfg, acfg, budget, run_dir, smoke, params):
                 refusal[name] = f"refused: {e}"
             except Exception as e:                               # recorded, not raised: the check must not end the smoke
                 refusal[name] = f"other error: {e!r}"
+        del s.calls[n0:]                                         # the deliberate calls leave no call record (the examples check
+                                                                 # carried a test prompt as an argument), as in session.py
         s.calls.append({"t": 0, "name": "_smoke_test_refusal_check", "args": {"item_id": tid}, "target_tokens": 0,
                         "returned_summary": refusal})
         # these deliberate calls are not part of the arm's budget

@@ -115,12 +115,13 @@ def question_key(text, suffixes):
     """computation "opt", examples: the form in which an example is compared with the dev prompts, the test prompts and
     the other examples (verifier a, b). NFKC, case-folded, whitespace collapsed (tasks.norm_question's idea); then, until
     nothing changes, final punctuation and a final answer-format sentence (tool.yaml opt.examples.compare_suffixes,
-    regexes matched as a whole trailing sentence) are dropped."""
+    regexes) are dropped. A suffix is dropped only as a whole sentence: at the start of the text or right after . ? !
+    (and spaces), so "How do I give only the answer?" keeps its words."""
     t = re.sub(r"\s+", " ", unicodedata.normalize("NFKC", text).casefold()).strip()
     while True:
         u = t.rstrip(" .?!。？！")
         for p in suffixes:
-            u = re.sub(r"(?:^|(?<=[\s.?!]))(?:" + p + r")$", "", u).strip()
+            u = re.sub(r"(^|[.?!。？！]\s*)(?:" + p + r")$", r"\1", u).strip()
         if u == t:
             return t
         t = u
