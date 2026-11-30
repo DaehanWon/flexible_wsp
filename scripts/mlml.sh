@@ -184,7 +184,7 @@ EOF3
     ;;
   syncruns)
     mkdir -p "$REPO/runs"
-    sshpass -f "$PW_FILE" rsync -az -e "ssh $SSH_OPTS" --include='*/' --include='record.json' --include='progress.json' \
+    sshpass -f "$PW_FILE" rsync -azu -e "ssh $SSH_OPTS" --include='*/' --include='record.json' --include='progress.json' \
       --include='started' --include='finished' --include='source.sha256' --exclude='*' "$USER@$HOST:$R/runs/" "$REPO/runs/" 2>/dev/null || true
     ;;
   mstatus)       # for the dashboard, without touching the queue: each run folder's state, newest [worker] line, log age

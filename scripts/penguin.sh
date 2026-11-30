@@ -131,7 +131,7 @@ case "${1:-}" in
     ;;
   syncruns)                                                 # small run files only (record, progress, stamps) into the repo's runs/
     mkdir -p "$REPO/runs"
-    sshpass -f "$PW_FILE" rsync -az -e "ssh $SSH_OPTS" --include='*/' --include='record.json' --include='progress.json' \
+    sshpass -f "$PW_FILE" rsync -azu -e "ssh $SSH_OPTS" --include='*/' --include='record.json' --include='progress.json' \
       --include='started' --include='finished' --include='failed' --include='source.sha256' --exclude='*' "$USER@$HOST:$R/runs/" "$REPO/runs/" 2>/dev/null || true
     ;;
   *) echo "usage: $0 {run|bg|put|push|nb|get|stop|status|syncruns}" >&2; exit 64 ;;
