@@ -25,8 +25,8 @@ placement:                               # which card each editor server goes on
   servers: {qwen3.5-0.8b: GPU2, qwen3.5-2b: GPU2, qwen3.5-4b: GPU2, gpt-oss-20b: GPU3, gpt-oss-120b: GPU4}
   session_cards: [GPU1, GPU2, GPU3]
 # memory a session process needs on its card (§4.3: weights + activations + 10%): Builder A's write_tool.Models peak
-# 27.7 GiB (1.0_A_smoke1, torch.cuda.max_memory_allocated) + CUDA context ~1 GiB, + 10% -> 32 GiB. Re-measured in smoke.
-session_need_gib: 32
+# 35.4 GiB (1.0_A_smoke1 oracle session, torch.cuda.max_memory_allocated) + 10% -> 40 GiB, as Builder A plans per worker.
+session_need_gib: 40
 launch_settle_s: 240                     # after a launch, no other launch on the same card until it reports a stage
                                          # past "load" or this many seconds passed (memory.free is not yet lowered)
 poll_s: 20
