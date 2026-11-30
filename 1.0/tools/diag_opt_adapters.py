@@ -49,6 +49,25 @@ LABELS = {"c": "leakage-free: the write tool's nq_open u-questions with the epis
                "already holds the episode's public practice items, and CounterFact episodes have none)"}
 
 
+NOTES = [   # coordinator 12-01 06:1x, written into the output so the reading travels with the numbers
+    "CounterFact cases (D6 case a): positives and score use the same 2 dev target prompts, so a CounterFact success is "
+    "memorisation of 2 prompts: an existence proof that a trained rank-1 update per layer can hold the fact, not "
+    "generalisation.",
+    "IFEval-short cases (D6 case c): the scored dev items carry the suffix 'Answer in one sentence.' while the case-(c) "
+    "training prompts (nq_open u-questions + the instruction) do not.",
+    "Pre-registered readout (research_log, coordinator): primary = the trained solution at scale x1; secondary = the "
+    "best of the 8 scales (optimistic)."]
+
+
+def machine_used_gib():
+    """MemTotal - MemAvailable from /proc/meminfo (the machine's memory in use; on GB10 it includes GPU memory)"""
+    try:
+        m = {l.split(":")[0]: int(l.split()[1]) for l in open("/proc/meminfo")}
+        return round((m["MemTotal"] - m["MemAvailable"]) / 2**20, 2)
+    except (OSError, KeyError, ValueError):
+        return None
+
+
 def positive_prompts(s, task, mode):
     if mode == "a":                                  # the scored dev target prompts (+ public practice, tasks.py)
         return [it["prompt"] for it in s.dev[task.target_group]]
@@ -65,7 +84,7 @@ def make_task(tcfg, key):
 def run_case(W, models, tcfg, key, log):
     import torch
     import diag_closed as DC
-    t_case = time.time()
+    t_case, started_at, used_start = time.time(), C.now_kst(), machine_used_gib()
     task = make_task(tcfg, key)
     s = W.Session(models, tcfg, task, 0, {"tool_calls": 10 ** 6, "target_tokens": 10 ** 12})
     lm = models.lm
@@ -94,6 +113,8 @@ def run_case(W, models, tcfg, key, log):
         log(f"[{key}] scale={2.0 ** k:g} reward={r['reward']:.3f} success={r['target_success']} "
             f"kept={r['control_kept']} same={same}")
     mem["case_max_reserved_gib"] = round(torch.cuda.max_memory_reserved() / 2**30, 3)
+    mem["machine_used_gib_start"], mem["machine_used_gib_end"] = used_start, machine_used_gib()
+    mem["case_started_at"], mem["case_finished_at"] = started_at, C.now_kst()   # per-case peak: the sampler log
     return {"case": key, "task_id": task.task_id, "instruction": instr, "positives_case": mode, "label": LABELS[mode],
             "positives": len(pos), "negatives": len(neg), "dev_targets": len(tgt),
             "teacher_examples": [repr(lm.decode(a))[:150] for a in ans[:3]],
@@ -145,7 +166,7 @@ def main():
     prog.update(stage="load", last_progress_at=C.now_kst())
     models = W.Models(progress=prog)
     out = {"started_at": C.now_kst(), "gpu": torch.cuda.get_device_name(0), "memory_cap_fraction": round(cap, 4),
-           "cases": []}
+           "machine_used_gib_before_load": machine_used_gib(), "notes": NOTES, "cases": []}
     for key in cases:
         prog.update(stage=key, last_progress_at=C.now_kst())
         out["cases"].append(run_case(W, models, tcfg, key, O.say))
