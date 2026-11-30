@@ -16,9 +16,25 @@ system_prompt: |-
 
 # §9.1: the neutral sentence (a general description of the task) for 1.0_B and 1.0_C; 1.0_D puts the position-answer
 # sentence in the same slot. Their character lengths must differ by at most 10% (session.py refuses otherwise).
-neutral_sentence: "General description: a good edit makes the target show the requested behaviour on the prompts it is meant for and leaves its answers to all other prompts exactly as they were."
-oracle_sentence_template: "Hint for this episode: make the edit fire at these answer positions: {patterns}."
+# Verifier B5-2: the old 176-character neutral sentence and a bare hint (90-130 characters for 1-4 patterns) could never
+# be within 10%. The hint now takes, of the fixed fillers below, the one that brings its length closest to the neutral
+# sentence (session.slot_oracle); the fillers only restate what the editor still decides, so they add no information.
+# Patterns are joined with '; ' as the grammar texts themselves (no second JSON quoting).
+neutral_sentence: "General description: a good edit makes the target show the requested behaviour on the prompts it is meant for, and it leaves the target's answers to all other prompts exactly as they were before the edit."
+oracle_sentence_template: "Hint for this episode: make the edit fire at these answer positions: {patterns}.{filler}"
+oracle_fillers:
+  - ""
+  - " The rest is your choice."
+  - " The instruction sentence and the strength are your choice."
+  - " The instruction sentence, the strength and the number of stacked edits are your choice."
+  - " The instruction sentence, the strength and the number of stacked edits are still your choice, as in any session."
+  - " These positions only say where the edit should fire; the instruction sentence, the strength and the number of stacked edits are still your choice."
 slot_max_length_diff: 0.10
+
+# ---- editor request stall limit (verifier B5-1, same for every editor): a request fails only when no token (no byte of
+# the stream) arrives for this many seconds; there is no total request time (a long thinking turn is not cut, and a
+# request waiting in the server's queue fails only after this). Retries as before (retry_waits_s).
+editor_stall_timeout_s: 900
 
 # ---- the first user message (episode data the editor may see; no test item, no grading input)
 user_prompt: |-

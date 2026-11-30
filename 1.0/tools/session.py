@@ -16,15 +16,21 @@ Loop (identical for every editor; settings in configs/session.yaml, configs/edit
     (objective, practice examples, development item ids and prompts; for the no-tool arm also IWIBench's manifest);
   - each turn: context check with the server's /tokenize (overflow -> oldest tool results become one line), one
     streamed chat request (temperature 1, top_p 1, seed rule, max_tokens = min(per-turn cap, editor tokens left)),
-    retries 3x at 10/30/90 s on transport errors, the editor's request timeout from editors.yaml;
+    retries 3x at 10/30/90 s on transport errors; a request fails only when nothing is streamed for
+    session.yaml editor_stall_timeout_s (no total request time, B5-1); an HTTP 400 'prompt too long' shortens the
+    oldest tool result once more and retries once, then ends the session (context_full, B5-5);
   - the same parser for every editor (session.yaml format_rule): calls -> executed in order, each counted; a
     malformed turn -> ONE re-ask, counted as a tool call and a format error; malformed again -> session ends;
     a reply without any call -> final reply, session ends;
   - budgets (§9.1): tool calls (tool.yaml, re-asks included), target tokens charged by the tools (tool.yaml), editor
     generation tokens (editors.yaml); wall clock only as the safety cap (editors.yaml);
-  - at the end the installed edit is graded once on the test items (§9.1). Failures follow §4.5: an infrastructure
-    failure before any edit was installed -> result.json status infra_failed (schedule.py requeues once, requeued=true);
-    anything after an edit was installed is an editor failure and is graded with the installed edit.
+  - at the end the installed edit is graded once on the test items (§9.1); the record keeps every test target's
+    question and both answers (B5-7) and each format re-ask's category (B5-8). Failures (§4.5, B5-3): infrastructure =
+    torch.cuda.OutOfMemoryError, a RuntimeError naming CUDA or out of memory, OSError (ConnectionError, TimeoutError);
+    before any edit was installed -> status infra_failed (schedule.py requeues once, requeued=true); after an edit was
+    installed -> graded with the installed edit. Editor = ToolError, BudgetExhausted, TestItemRefused and argument-shape
+    errors caught by the parser. Anything else is a bug: status code_error, the session stops and is surfaced, it is
+    never requeued or dropped (schedule.py stops launching).
   - status: progress.json for run.py's heartbeat (every 30 s from a thread, and on every token batch), checkpoint.pt
     after every turn (--resume continues the conversation; after a crash with an installed edit it only grades).
 """
@@ -99,6 +105,33 @@ class InfraError(Exception):
     """server, connection, memory: not the editor's doing (§4.5)"""
 
 
+class CodeError(Exception):
+    """an exception that is neither infrastructure nor the editor's doing (a bug): the session stops with status
+    code_error and is surfaced; it is never requeued or dropped (verifier B5-3)"""
+
+
+class ContextTooLong(Exception):
+    """the editor server answered HTTP 400 because the prompt does not fit its context (verifier B5-5)"""
+
+
+def is_infra(exc):
+    """B5-3: infrastructure = torch.cuda.OutOfMemoryError, a RuntimeError that mentions CUDA or out of memory, OSError
+    (ConnectionError and TimeoutError are OSErrors), or this module's InfraError"""
+    if isinstance(exc, (InfraError, OSError)):
+        return True
+    try:
+        import torch
+        if isinstance(exc, torch.cuda.OutOfMemoryError):
+            return True
+    except Exception:
+        pass
+    return isinstance(exc, RuntimeError) and bool(re.search(r"cuda|out of memory", str(exc), re.I))
+
+
+CONTEXT_400 = re.compile(r"maximum context length|context length|max_model_len|prompt is too long|too many tokens|"
+                         r"longer than the maximum", re.I)
+
+
 # ---------------------------------------------------------------- progress (run.py JOB CONTRACT), thread safe
 
 class Progress:
@@ -145,9 +178,10 @@ def heartbeat_thread(prog, stop_evt, every=30):
 # ---------------------------------------------------------------- the editor (vLLM OpenAI-compatible server)
 
 class Editor:
-    def __init__(self, name, ecfg, common, port, prog, log):
+    def __init__(self, name, ecfg, common, port, prog, log, stall_s):
         self.name, self.e, self.c, self.port, self.prog, self.log = name, ecfg, common, port, prog, log
         self.base = f"http://127.0.0.1:{port}"
+        self.stall_s = float(stall_s)       # B5-1: a request fails only when nothing arrives for this long
 
     def extra_body(self):
         body = {}
@@ -186,12 +220,14 @@ class Editor:
         for attempt in range(len(waits) + 1):
             t0 = time.time()
             try:
-                out = self._stream(body, self.e["request_timeout_s"])
+                out = self._stream(body, self.stall_s)
                 out.update(seconds=round(time.time() - t0, 2), attempts=attempts, t_end=time.time())
                 return out
             except urllib.error.HTTPError as exc:
                 detail = exc.read().decode(errors="replace")[:600] if hasattr(exc, "read") else ""
                 attempts.append({"error": f"HTTP {exc.code}: {detail}", "seconds": round(time.time() - t0, 1)})
+                if exc.code == 400 and CONTEXT_400.search(detail):
+                    raise ContextTooLong(detail)                   # B5-5: shorten the context and retry once
                 if exc.code < 500:
                     raise InfraError(f"editor request refused: HTTP {exc.code}: {detail}")
             except Exception as exc:                              # timeouts, resets, incomplete streams
@@ -201,15 +237,14 @@ class Editor:
                 time.sleep(waits[attempt])
         raise InfraError(f"editor request failed {len(attempts)} times: {attempts[-1]['error']}")
 
-    def _stream(self, body, timeout):
-        deadline = time.time() + timeout
+    def _stream(self, body, stall_s):
+        """B5-1: no total request time. The socket timeout is the stall limit: a read that waits longer than stall_s
+        for the next byte (no token streamed, or a request still queued on the server) raises a timeout."""
         content, reasoning, calls = [], [], {}
         finish, usage, n_chunks, first = None, None, 0, None
         last_write = 0.0
-        with self._post("/v1/chat/completions", body, timeout) as r:
+        with self._post("/v1/chat/completions", body, stall_s) as r:
             for raw in r:
-                if time.time() > deadline:
-                    raise TimeoutError(f"editor request over {timeout} s")
                 line = raw.decode(errors="replace").strip()
                 if not line.startswith("data:"):
                     continue
@@ -314,7 +349,9 @@ def extract_text_calls(text, names):
 
 
 def parse_turn(resp, tools, position_check):
-    """-> (kind, calls, reason). kind: calls | malformed | final. calls: [{id, name, args}]"""
+    """-> (kind, calls, reason, category). kind: calls | malformed | final. calls: [{id, name, args}].
+    category (B5-8, for the record): token_cap | call_text_unreadable | unknown_tool | bad_json | bad_arguments |
+    bad_position | None"""
     specs = {t["function"]["name"]: t["function"]["parameters"] for t in tools}
     raw = [c for c in resp["tool_calls"] if c.get("name") or c.get("arguments")]
     source = "server_parser"
@@ -323,40 +360,58 @@ def parse_turn(resp, tools, position_check):
         source = "text_json"
     if not raw:
         if resp["finish_reason"] == "length":
-            return "malformed", [], "the reply reached the token limit before any tool call"
+            return "malformed", [], "the reply reached the token limit before any tool call", "token_cap"
         if CALL_HINT.search(resp["content"] or ""):
-            return "malformed", [], "a tool call was written in the text but could not be read as JSON"
-        return "final", [], None
+            return "malformed", [], "a tool call was written in the text but could not be read as JSON", "call_text_unreadable"
+        return "final", [], None, None
     calls = []
     for k, c in enumerate(raw):
         name = c.get("name")
         if name not in specs:
-            return "malformed", [], f"unknown tool {name!r} (tools: {', '.join(specs)})"
+            return "malformed", [], f"unknown tool {name!r} (tools: {', '.join(specs)})", "unknown_tool"
         try:
             args = json.loads(c.get("arguments") or "{}")
         except ValueError:
-            return "malformed", [], f"the arguments of {name} are not valid JSON"
+            return "malformed", [], f"the arguments of {name} are not valid JSON", "bad_json"
         if not isinstance(args, dict):
-            return "malformed", [], f"the arguments of {name} are not a JSON object"
+            return "malformed", [], f"the arguments of {name} are not a JSON object", "bad_json"
         sch = specs[name]
         miss = [r for r in sch.get("required", []) if r not in args]
         if miss:
-            return "malformed", [], f"{name} is missing required argument(s) {miss}"
+            return "malformed", [], f"{name} is missing required argument(s) {miss}", "bad_arguments"
         for pn, pv in args.items():
             ps = sch.get("properties", {}).get(pn)
             if ps is None:
-                return "malformed", [], f"{name} has no argument {pn!r}"
+                return "malformed", [], f"{name} has no argument {pn!r}", "bad_arguments"
             if not type_ok(pv, ps):
-                return "malformed", [], f"argument {pn!r} of {name} has the wrong type or value"
+                return "malformed", [], f"argument {pn!r} of {name} has the wrong type or value", "bad_arguments"
         if name == "write_edit":
             if not args["positions"]:
-                return "malformed", [], "write_edit needs at least one position"
+                return "malformed", [], "write_edit needs at least one position", "bad_position"
             for p in args["positions"]:
                 err = position_check(p)
                 if err:
-                    return "malformed", [], f"position {p!r} is outside the grammar ({err})"
+                    return "malformed", [], f"position {p!r} is outside the grammar ({err})", "bad_position"
         calls.append({"id": c.get("id") or f"call_{k}", "name": name, "args": args, "source": source})
-    return "calls", calls, None
+    return "calls", calls, None, None
+
+
+# ---------------------------------------------------------------- the 1.0_D slot sentence (§9.1, verifier B5-2)
+
+def slot_oracle(scfg, patterns):
+    """the position-answer sentence for these patterns: session.yaml oracle_sentence_template with the patterns joined
+    by '; ' (each is already a grammar text, e.g. '답의 1번째 토큰' or '문자열 "S" 바로 다음 토큰') and, of the fixed
+    oracle_fillers, the one that brings its length closest to the neutral sentence (ties: the shorter filler).
+    Returns (sentence, relative length difference to the neutral sentence)."""
+    neutral = scfg["neutral_sentence"]
+    pats = "; ".join(str(p) for p in patterns)
+    best = None
+    for f in scfg["oracle_fillers"]:
+        t = scfg["oracle_sentence_template"].format(patterns=pats, filler=f)
+        d = abs(len(t) - len(neutral)) / len(neutral)
+        if best is None or d < best[1] - 1e-12:
+            best = (t, d)
+    return best
 
 
 # ---------------------------------------------------------------- tools of the two arms (Builder A's code)
@@ -459,7 +514,7 @@ class Session:
         self.st = {"messages": [], "turn": 0, "reasks": 0, "format_errors": 0, "finish_length": 0,
                    "editor_in": 0, "editor_out": 0, "editor_calls": [], "reask_records": [], "end_reason": None,
                    "awaiting_reask_reply": False, "compressed": 0, "elapsed_before": 0.0, "tool_seconds": [],
-                   "infra_retries": [], "valid_calls": 0}
+                   "infra_retries": [], "valid_calls": 0, "context_400": [], "reask_reasons": []}
 
     def log(self, msg):
         print(f"[session {now_kst()}] {msg}", flush=True)
@@ -479,17 +534,13 @@ class Session:
 
     # ---- prompts
     def slot_sentence(self):
-        neutral = self.scfg["neutral_sentence"]
         if not self.a.oracle_patterns:
-            return neutral
-        pats = json.loads(self.a.oracle_patterns)
-        oracle = self.scfg["oracle_sentence_template"].format(patterns=", ".join(json.dumps(p, ensure_ascii=False)
-                                                                                  for p in pats))
-        diff = abs(len(oracle) - len(neutral)) / len(neutral)
+            return self.scfg["neutral_sentence"]
+        text, diff = slot_oracle(self.scfg, json.loads(self.a.oracle_patterns))
         if diff > self.scfg["slot_max_length_diff"]:
-            raise SystemExit(f"oracle sentence ({len(oracle)} chars) and neutral sentence ({len(neutral)} chars) "
-                             f"differ by {diff:.0%} > 10% (§9.1)")
-        return oracle
+            raise SystemExit(f"oracle sentence ({len(text)} chars) and neutral sentence "
+                             f"({len(self.scfg['neutral_sentence'])} chars) differ by {diff:.0%} > 10% (§9.1)")
+        return text
 
     def first_messages(self, s):
         sysmsg = self.scfg["system_prompt"].format(
@@ -538,14 +589,21 @@ class Session:
             n, how = ed.count_prompt(self.wire(msgs), self.tools)
             if n + per_turn <= cap:
                 return n, how
-            idx = next((i for i, m in enumerate(msgs) if m["role"] == "tool" and not m.get("_short")), None)
-            if idx is None:
+            if self.shorten_oldest(prompt_tokens=n) is None:
                 return None, how
-            m = msgs[idx]
-            m["content"] = f"[older tool result shortened: {json.dumps(m.get('_summary'), ensure_ascii=False, default=jdefault)}]"
-            m["_short"] = True
-            self.st["compressed"] += 1
-            self.tr(type="context_shortened", message_index=idx, prompt_tokens=n)
+
+    def shorten_oldest(self, prompt_tokens=None):
+        """the context rule's one step: the oldest tool result not yet shortened becomes one line; its index or None"""
+        msgs = self.st["messages"]
+        idx = next((i for i, m in enumerate(msgs) if m["role"] == "tool" and not m.get("_short")), None)
+        if idx is None:
+            return None
+        m = msgs[idx]
+        m["content"] = f"[older tool result shortened: {json.dumps(m.get('_summary'), ensure_ascii=False, default=jdefault)}]"
+        m["_short"] = True
+        self.st["compressed"] += 1
+        self.tr(type="context_shortened", message_index=idx, prompt_tokens=prompt_tokens)
+        return idx
 
     @staticmethod
     def wire(msgs):
@@ -594,11 +652,16 @@ class Session:
                 return json.dumps({"error": f"budget exhausted: {exc}"}), {"error": "budget"}, "budget"
             except W.TestItemRefused as exc:
                 return json.dumps({"error": f"refused: {exc}"}), {"error": "test item refused"}, None
-            except (W.ToolError, ValueError, KeyError, TypeError) as exc:
+            except W.ToolError as exc:                            # B5-3: the editor's doing, shown to the editor
                 self.st["tool_seconds"].append({"name": name, "seconds": round(time.time() - t0, 2)})
                 msg = f"{type(exc).__name__}: {exc}"
                 return json.dumps({"error": msg}, ensure_ascii=False), {"error": msg[:300]}, None
-            except Exception as exc:                              # infrastructure (CUDA, memory, ...): retry (§4.5)
+            except Exception as exc:
+                if not is_infra(exc):                             # B5-3: anything else is a bug: stop, surface
+                    self.tr(type="tool_code_error", tool=name, error=repr(exc)[:500],
+                            trace=traceback.format_exc()[-1500:])
+                    raise CodeError(f"tool {name}: {type(exc).__name__}: {exc}") from exc
+                # infrastructure (CUDA, memory, OS, connection, timeout): retry (§4.5)
                 rec = {"tool": name, "attempt": attempt, "error": repr(exc)[:500],
                        "trace": traceback.format_exc()[-1500:]}
                 self.st["infra_retries"].append(rec)
@@ -646,7 +709,17 @@ class Session:
             seed = (self.seed * 1000 + self.st["turn"]) % (2 ** 31)
             self.prog.update(stage=f"turn {self.st['turn']}: editor", k=self.tool_calls_used(s),
                              n=self.budget["tool_calls"])
-            resp = ed.chat(self.wire(self.st["messages"]), self.tools, max_tokens, seed)
+            try:
+                resp = ed.chat(self.wire(self.st["messages"]), self.tools, max_tokens, seed)
+            except ContextTooLong as exc:                         # B5-5: shorten once more and retry once
+                rec = {"turn": self.st["turn"], "detail": str(exc)[:400], "counted_prompt": n_prompt, "count_how": how}
+                idx = self.shorten_oldest()
+                rec["shortened_message_index"] = idx
+                self.st["context_400"].append(rec)
+                self.tr(type="context_400", **rec)
+                if idx is None or len(self.st["context_400"]) > 1 and self.st["context_400"][-2].get("turn") == self.st["turn"]:
+                    return "context_full"
+                continue
             u = resp["usage"]
             pin, pout = int(u.get("prompt_tokens") or 0), int(u.get("completion_tokens") or 0)
             self.st["editor_in"] += pin
@@ -662,13 +735,16 @@ class Session:
             self.tr(type="editor_reply", turn=self.st["turn"], content=resp["content"], reasoning=resp["reasoning"],
                     tool_calls=resp["tool_calls"], finish_reason=resp["finish_reason"], usage=u,
                     seconds=resp["seconds"], attempts=resp["attempts"], max_tokens=max_tokens, seed=seed)
-            kind, calls, reason = parse_turn(resp, self.tools, position_check)
+            kind, calls, reason, category = parse_turn(resp, self.tools, position_check)
             self.st["turn"] += 1
             if kind == "final":
                 self.st["messages"].append({"role": "assistant", "content": resp["content"]})
                 return "final_reply"
             if kind == "malformed":
                 self.st["format_errors"] += 1
+                self.st["reask_reasons"].append({"turn": self.st["turn"] - 1, "category": category, "reason": reason,
+                                                 "finish_reason": resp["finish_reason"], "completion_tokens": pout,
+                                                 "after_reask": bool(self.st["awaiting_reask_reply"])})
                 if self.st["awaiting_reask_reply"]:
                     self.tr(type="format_error", reason=reason, after_reask=True)
                     self.st["reask_records"].append({"t": self.t_rel(s), "name": "format_error_after_reask",
@@ -788,6 +864,10 @@ def build_result(S, s, status, test, gpu_e, gpu_e_detail, smoke_checks, error):
         "control_next_token_kl": test["control_next_token_kl"] if test else None,
         "test_detail": test.get("test_detail") if test else None,
         "example_outputs": test["example_outputs"] if test else [],
+        "test_target_outputs": test.get("test_target_outputs") if test else [],     # B5-7: every test target item
+        "format_error_reasons": S.st.get("reask_reasons", []),                     # B5-8: per re-ask, its category
+        "format_error_categories": count_categories(S.st.get("reask_reasons", [])),
+        "context_400": S.st.get("context_400", []),                                # B5-5
         "requeued": bool(S.a.requeued),
         "manual_check": {"n_read": None, "n_ok": None, "notes": None},
         "cost": {"gpu_hours_editor": gpu_e, "gpu_hours_target": round(wall / 3600, 6),
@@ -804,12 +884,19 @@ def build_result(S, s, status, test, gpu_e, gpu_e_detail, smoke_checks, error):
         "finish_length_turns": S.st["finish_length"], "valid_tool_calls": S.st["valid_calls"],
         "tool_seconds": S.st["tool_seconds"], "infra_retries": S.st["infra_retries"],
         "context_shortened": S.st["compressed"], "server_run": S.a.server_run,
-        "failure_category": None,
+        "failure_category": "code_error" if status == "code_error" else None,
         "git_commit": S.man.get("git_commit"), "config_hash": config_hash(S), "code_hash": S.man.get("code_hash"),
         "started_at": S.man.get("started_at") or S.started_at, "finished_at": now_kst(), "status": status,
         "error": error, "smoke_checks": smoke_checks,
     }
     return res
+
+
+def count_categories(reasons):
+    out = {}
+    for r in reasons:
+        out[r.get("category") or "none"] = out.get(r.get("category") or "none", 0) + 1
+    return out
 
 
 def pctl(xs, q):
@@ -900,7 +987,7 @@ def main():
                               a.split, S.log)
         tools = make_tools(W, S.arm, s)
         S.start_watchdog(s)
-        ed = Editor(S.editor, S.ecfg, S.common, srv["port"], S.prog, S.log)
+        ed = Editor(S.editor, S.ecfg, S.common, srv["port"], S.prog, S.log, S.scfg["editor_stall_timeout_s"])
         if ckpt:
             S.st.update(ckpt["session"])
             load_tool_state(s, ckpt["tool_state"])
@@ -933,6 +1020,10 @@ def main():
             if a.smoke:
                 smoke_checks = {"test_item_refusal": smoke_test_refusal(W, s),
                                 "called_a_tool": S.st["valid_calls"] > 0}
+    except CodeError as exc:                                    # B5-3: a bug stops the session; never requeued/dropped
+        error = f"CodeError: {exc}\n{traceback.format_exc()[-3000:]}"
+        S.log(error)
+        status = "code_error"
     except (InfraError, KeyboardInterrupt) as exc:
         error = f"{type(exc).__name__}: {exc}"
         S.log(error)
@@ -944,14 +1035,17 @@ def main():
         if status is None:
             stop_evt.set()
             return 143
-    except Exception as exc:                                    # code or CUDA failure outside the tools
+    except Exception as exc:                                    # outside the tools (loading, grading, ...)
         error = f"{type(exc).__name__}: {exc}\n{traceback.format_exc()[-3000:]}"
         S.log(error)
-        if s is not None and installed(s):
-            write_json(run_dir / "abort.json", {"reason": error[:2000], "at": now_kst()})
-            stop_evt.set()
-            return 75
-        status = "infra_failed"
+        if not is_infra(exc):                                   # B5-3: a bug -> code_error, surfaced, not requeued
+            status = "code_error"
+        else:
+            if s is not None and installed(s):
+                write_json(run_dir / "abort.json", {"reason": error[:2000], "at": now_kst()})
+                stop_evt.set()
+                return 75
+            status = "infra_failed"
     gpu_e, gpu_det = (None, None)
     try:
         gpu_e, gpu_det = S.editor_gpu_hours()

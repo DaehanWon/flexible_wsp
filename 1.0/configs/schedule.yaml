@@ -27,6 +27,13 @@ placement:                               # which card each editor server goes on
 # memory a session process needs on its card (§4.3: weights + activations + 10%): Builder A's write_tool.Models peak
 # 35.4 GiB (1.0_A_smoke1 oracle session, torch.cuda.max_memory_allocated) + 10% -> 40 GiB, as Builder A plans per worker.
 session_need_gib: 40
+# Verifier B5-1: at most this many sessions of one editor at the same time. The live cap is the smaller of this and the
+# whole number of full-context (131,072-token) sequences its server's KV cache holds, read from the server's vLLM log
+# ("Maximum concurrency for 131,072 tokens per request: X x"). Measured in the 12-01 smoke servers: gpt-oss-120b 1.77x
+# (0.82 of the card) -> 1; gpt-oss-20b 2.61x -> 2; qwen3.5-2b 3.33x-5.00x -> 3; qwen3.5-0.8b 1.55x-5.11x -> 1 (the
+# value depends on the card's free memory when the server starts, so the live reading decides); qwen3.5-4b not yet
+# measured -> 1. A session waiting for its editor's cap lets the next session in queue order start (the only skip).
+max_concurrent_sessions: {qwen3.5-0.8b: 1, qwen3.5-2b: 3, qwen3.5-4b: 1, gpt-oss-20b: 2, gpt-oss-120b: 1}
 launch_settle_s: 240                     # after a launch, no other launch on the same card until it reports a stage
                                          # past "load" or this many seconds passed (memory.free is not yet lowered)
 poll_s: 20
