@@ -215,8 +215,7 @@ def dashboard(state):
         if state["dashboard_failures"] == ALERT_AFTER:
             alert(f"대시보드 게시가 {ALERT_AFTER}번 연속 실패했다: {out.strip()[-150:]}")
         return "failed:publish"
-    if (DASH / "out" / "index.html").exists():
-        shutil.copyfile(DASH / "out" / "index.html", DASH / "last_good.html")
+    # publish.py writes last_good.html itself from the checked bytes (atomic); no copy of out/index.html here
     state["dashboard_failures"] = 0
     return "published"
 
