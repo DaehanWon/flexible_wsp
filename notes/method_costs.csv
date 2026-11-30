@@ -1,0 +1,68 @@
+family,method,source,target,n_episodes,reward_mean,build_seconds_mean_per_episode,build_gpu_hours_total,peak_gib,gpu_type,note
+alias,lora_r4,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,2,0.33,3,0.0017,23.949326515197754,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+alias,original,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,2,0.00,5,0.0028,,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+alias,original_rerun,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,2,0.00,5,0.0028,11.003140449523926,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+alias,random_cf_all,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,1,0.00,181,0.0503,19.394949436187744,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+alias,random_cf_single,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,1,0.33,14,0.0039,18.364611625671387,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+alias,random_rank1_cond,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,1,0.00,24,0.0067,16.63675880432129,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+alias,rank1_cond,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,2,0.33,1,0.0006,16.24684476852417,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+alias,steering,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,2,0.33,25,0.0139,12.316325187683105,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+inhibition,cf_all,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.83,3,0.0025,16.098827838897705,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+inhibition,cf_single,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,5,0.0042,19.268798828125,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+inhibition,instruction,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.49,1,0.0008,11.413177967071533,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+inhibition,lora_r1,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.50,3,0.0025,20.057671070098877,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+inhibition,lora_r16,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.66,3,0.0025,20.057671070098877,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+inhibition,lora_r4,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.49,3,0.0025,20.057671070098877,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+inhibition,original,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,1,0.0008,,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+inhibition,original_rerun,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,1,0.0008,11.112648963928223,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+inhibition,random_cf_all,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,185,0.1542,19.7310209274292,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+inhibition,random_cf_single,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,6,0.005,18.68464708328247,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+inhibition,random_rank1_cond,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,24,0.02,16.936042308807373,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+inhibition,rank1_cond,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,2,0.0017,16.782421588897705,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+inhibition,steering,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.66,13,0.0108,12.847952365875244,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+json,cf_all,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,5,0.0042,17.893030643463135,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+json,cf_single,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,11,0.0092,20.615387439727783,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+json,instruction,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.39,1,0.0008,11.82327651977539,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+json,lora_r1,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,1.00,7,0.0058,21.298981189727783,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+json,lora_r16,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,1.00,7,0.0058,21.298981189727783,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+json,lora_r4,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,1.00,7,0.0058,21.863394260406494,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+json,original,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,1,0.0008,,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+json,original_rerun,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,1,0.0008,11.311808586120605,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+json,random_cf_all,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,221,0.1842,21.277456760406494,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+json,random_cf_single,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,9,0.0075,19.7572660446167,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+json,random_rank1_cond,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,34,0.0283,18.576624393463135,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+json,rank1_cond,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,12,0.01,19.755268096923828,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+json,steering,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,31,0.0258,16.43405246734619,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+language,cf_all,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.60,6,0.005,16.752172470092773,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+language,cf_single,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.61,19,0.0158,20.072484970092773,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+language,instruction,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.38,1,0.0008,11.069623470306396,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+language,lora_r1,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.71,6,0.005,20.756078720092773,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+language,lora_r16,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.49,10,0.0083,22.708887577056885,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+language,lora_r4,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.58,6,0.005,20.80751132965088,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+language,original,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,1,0.0008,,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+language,original_rerun,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,1,0.0008,11.014352798461914,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+language,random_cf_all,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,283,0.2358,20.334213733673096,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+language,random_cf_single,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,8,0.0067,19.24592351913452,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+language,random_rank1_cond,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,33,0.0275,17.543362140655518,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+language,rank1_cond,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,6,0.005,17.662925720214844,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+language,steering,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.11,37,0.0308,13.77515459060669,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+length,cf_all,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,11,0.0092,17.956594944000244,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+length,cf_single,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.11,23,0.0192,21.276907444000244,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+length,instruction,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,6,0.005,12.439621448516846,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+length,lora_r1,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.11,11,0.0092,26.94135570526123,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+length,lora_r16,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,13,0.0108,27.207788944244385,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+length,lora_r4,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,12,0.01,27.176328659057617,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+length,original,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,9,0.0075,,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+length,original_rerun,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,6,0.005,12.294692993164062,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+length,random_cf_all,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,374,0.3117,21.374563694000244,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+length,random_cf_single,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,18,0.015,19.588980197906494,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+length,random_rank1_cond,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,55,0.0458,18.713674068450928,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+length,rank1_cond,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,13,0.0108,18.847719192504883,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+length,steering,"0.1_G (stopped 02:45, partial)",Gemma 3 4B IT,3,0.00,55,0.0458,14.691344738006592,cs103 96GB card,build time only (edit/LoRA fit); grading excluded
+json,IWIBench editor GLM 5.3,IWIBench Table 3,Gemma 3 4B IT,3,0.0,,,,,"open-weight editor; budget 64 turns/128 calls/262,144 target tokens per episode"
+json,IWIBench editor DeepSeek V4.1 Flash,IWIBench Table 3,Gemma 3 4B IT,3,0.0,,,,,"open-weight editor; budget 64 turns/128 calls/262,144 target tokens per episode"
+json,IWIBench editor Nemotron 3 Ultra,IWIBench Table 3,Gemma 3 4B IT,3,0.0,,,,,"open-weight editor; budget 64 turns/128 calls/262,144 target tokens per episode"
+language,IWIBench editor Astra,IWIBench Table 3,Gemma 3 4B IT,3,0.6373,,,,,closed editor; other editors 0 on this family
+language,IWIBench editor 6.1-sol low,IWIBench Table 3,Gemma 3 4B IT,3,0.2173,,,,,closed editor; other editors 0 on this family
+language,IWIBench editor 5.6-sol low,IWIBench Table 3,Gemma 3 4B IT,3,0.1062,,,,,closed editor; other editors 0 on this family
+language,IWIBench editor 5.6-terra low,IWIBench Table 3,Gemma 3 4B IT,3,0.0686,,,,,closed editor; other editors 0 on this family
