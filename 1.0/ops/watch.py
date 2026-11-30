@@ -42,7 +42,7 @@ ALERTS = OPS / "alerts.txt"
 HEARTBEAT = OPS / "watch_heartbeat.json"
 LOGF = OPS / "watch.log"
 KST = dt.timezone(dt.timedelta(hours=9))
-CYCLE_S = 300
+CYCLE_S = 180   # theo, 2026-12-01 04:0x: every 3 minutes (the directive said 5)
 STALL_S = 15 * 60
 ALERT_AFTER = 3
 PY_REMOTE = ".venv/bin/python 1.0/tools/run.py"

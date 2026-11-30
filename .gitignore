@@ -91,3 +91,6 @@ dashboard/www/status.json
 1.0/ops/.watch_loop.pid
 1.0/dashboard/publish/
 1.0/dashboard/shots/
+1.0/ops/requests_events.jsonl
+1.0/ops/dash_server.log
+1.0/ops/.dashboard_http.pid

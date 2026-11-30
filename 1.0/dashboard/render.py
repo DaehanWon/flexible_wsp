@@ -471,33 +471,93 @@ const D = {D};
 """
 
 
+ASKS_JS = r"""
+(function(){
+  const box = document.getElementById("asks");
+  const live = location.protocol === "http:" || location.protocol === "https:";   // the file:// check run has no server
+  const ttl = (s) => { const d = document.createElement("span"); d.style.fontWeight = "800"; d.textContent = s; return d; };
+  const el = (tag, css, text) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text != null) e.textContent = text; return e; };
+  const btnCss = "border:1px solid #b3261e;background:#fff;color:#b3261e;border-radius:8px;padding:4px 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;margin:6px 6px 0 0";
+  function send(id, a, t, row) {
+    const st = row.querySelector(".ask-st");
+    st.textContent = "보내는 중";
+    fetch("api/req?id=" + encodeURIComponent(id) + "&a=" + a + "&t=" + encodeURIComponent(t || ""), {cache: "no-store"})
+      .then((r) => r.json()).then((j) => { st.textContent = j.ok ? "보냄 " + j.at.slice(11, 16) + " KST, Claude가 받아서 처리한다" : "보내지 못했다: " + j.error; if (j.ok) load(); })
+      .catch(() => { st.textContent = "보내지 못했다(서버 연결 실패)"; });
+  }
+  function draw(d) {
+    const items = (d && d.open) || [];
+    box.innerHTML = "";
+    if (!items.length) { box.hidden = true; return; }
+    box.hidden = false;
+    box.appendChild(el("div", "font-weight:800;font-size:16px;color:#b3261e", "theo에게 요청: 답이 필요한 것 " + items.length + "개"));
+    const ul = el("ul", "margin:8px 0 0;padding-left:20px");
+    for (const i of items) {
+      const li = el("li", "margin:10px 0");
+      if (i.title) { li.appendChild(ttl(i.title + ". ")); }
+      if (i.urgency) li.appendChild(el("span", "display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:1px 6px;margin-right:6px;" + (i.urgency === "지금 필요" ? "background:#b3261e;color:#fff" : "background:#fff;color:#7a1c1c;border:1px solid #e0a3a0"), i.urgency));
+      li.appendChild(el("span", "", i.ask));
+      if (i.since) li.appendChild(el("span", "color:#7a1c1c;font-size:12px", " (" + i.since + " KST)"));
+      if (i.reply) { const r = el("div", "margin-top:4px;color:#3b0a0a;font-size:13px"); r.appendChild(el("span", "font-weight:800", "Claude 답: ")); r.appendChild(el("span", "", i.reply)); li.appendChild(r); }
+      const ev = i.last_event;
+      const row = el("div", "");
+      if (ev) {
+        row.appendChild(el("div", "margin-top:6px;font-size:13px;color:#0b5c2e;font-weight:700",
+          "theo 응답 받음 " + ev.at.slice(11, 16) + " KST" + (ev.text ? ": " + ev.text : " (해결했음)") + ". Claude가 처리 중이다"));
+      } else {
+        for (const o of (i.options || [])) { const b = el("button", btnCss, o); b.type = "button"; b.onclick = () => send(i.id, "answer", o, li); row.appendChild(b); }
+        const b = el("button", btnCss, i.done_label || "해결했음, 다시 시도해 줘"); b.type = "button"; b.onclick = () => send(i.id, "done", "", li); row.appendChild(b);
+        const wrap = el("div", "display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;max-width:640px");
+        const inp = el("input", "flex:1;min-width:180px;border:1px solid #e0a3a0;border-radius:8px;padding:5px 8px;font:inherit;font-size:13px");
+        inp.placeholder = "답을 적어 보내기";
+        const s = el("button", btnCss + ";margin-top:0", "보내기"); s.type = "button";
+        s.onclick = () => { if (inp.value.trim()) send(i.id, "answer", inp.value.trim(), li); };
+        wrap.appendChild(inp); wrap.appendChild(s); row.appendChild(wrap);
+      }
+      row.appendChild(el("div", "font-size:12px;color:#7a1c1c;margin-top:4px", "")).className = "ask-st";
+      li.appendChild(row);
+      ul.appendChild(li);
+    }
+    box.appendChild(ul);
+  }
+  function load() { if (!live) return; fetch("api/requests", {cache: "no-store"}).then((r) => r.ok ? r.json() : null).then((d) => { if (d) draw(d); }).catch(() => {}); }
+  draw(window.ASKS0);
+  load();
+  setInterval(load, 30000);
+  // reload by itself when a new build is published (theo, 12-01); keep the scroll position, never while typing
+  let ver = null;
+  try { const y = sessionStorage.getItem("wsp_scroll"); if (y) { sessionStorage.removeItem("wsp_scroll"); setTimeout(() => window.scrollTo(0, +y), 50); } } catch (_) {}
+  function check() {
+    if (!live) return;
+    fetch("api/version", {cache: "no-store"}).then((r) => r.ok ? r.json() : null).then((j) => {
+      if (!j || !j.v) return;
+      if (ver === null) { ver = j.v; return; }
+      const a = document.activeElement;
+      const typing = a && a.tagName === "INPUT" && a.value;
+      if (j.v !== ver && !typing) { try { sessionStorage.setItem("wsp_scroll", String(window.scrollY)); } catch (_) {} location.reload(); }
+    }).catch(() => {});
+  }
+  check();
+  setInterval(check, 30000);
+})();
+"""
+
+
 def asks_box(root):
-    """Open requests to theo (1.0/ops/requests.yaml, written by the coordinator), as a red box at the very top.
-    theo asked for this on 2026-12-01: requests in chat get lost, the top of the dashboard is the sure place."""
+    """Open requests to theo (1.0/ops/requests.yaml) as a red box at the very top, with a button or an answer field per
+    item (theo, 2026-12-01). The page draws the box from the copy embedded at build time, then reads the live list from
+    the local server (1.0/ops/dash_server.py, /api/requests) on load and every 30 s, so a new request shows at once.
+    A click calls /api/req, which appends to 1.0/ops/requests_events.jsonl; the coordinator watches that file."""
     p = root / "ops" / "requests.yaml"
     try:
         items = (yaml.safe_load(p.read_text()) or {}).get("open") or []
     except FileNotFoundError:
         items = []
     items = [i for i in items if isinstance(i, dict) and i.get("ask")]
-    if not items:
-        return ""
-    li = ""
-    for i in items:
-        title = html.escape(str(i.get("title") or ""))
-        ask = html.escape(str(i["ask"]))
-        since = html.escape(str(i.get("since") or ""))
-        li += '<li style="margin:6px 0">'
-        if title:
-            li += f'<span style="font-weight:800">{title}.</span> '
-        li += ask
-        if since:
-            li += f' <span style="color:#7a1c1c;font-size:12px">({since} KST)</span>'
-        li += "</li>"
-    return ('<section id="asks" style="background:#fdecea;border:2px solid #d93025;border-radius:12px;padding:14px 18px;'
-            'margin:0 0 18px;color:#5c0b0b;word-break:keep-all;overflow-wrap:anywhere">'
-            f'<div style="font-weight:800;font-size:16px;color:#b3261e">theo에게 요청: 답이 필요한 것 {len(items)}개</div>'
-            f'<ul style="margin:8px 0 0;padding-left:20px">{li}</ul></section>')
+    init = json.dumps({"open": items}, ensure_ascii=False).replace("</", "<\\/")
+    return ('<section id="asks" hidden style="background:#fdecea;border:2px solid #d93025;border-radius:12px;'
+            'padding:14px 18px;margin:0 0 18px;color:#5c0b0b;word-break:keep-all;overflow-wrap:anywhere"></section>'
+            f'<script>window.ASKS0 = {init};</script><script>{ASKS_JS}</script>')
 
 
 def render(root):
