@@ -15,7 +15,7 @@ Every 5 minutes, by itself:
      in stalls/) is not resumed; its attempt stays `killed` in the ledger.
   3. crashed: `run.py --reap` on the server writes `status=crashed` finished lines for attempts whose wrapper
      is gone without a finished line (end time = last heartbeat), and clears their dead locks.
-  4. dashboard: 1.0/dashboard/build_data.py -> render.py -> check_dashboard.py -> publish (publish.py or
+  4. dashboard (with 1.0/dashboard/.venv/bin/python when it exists): 1.0/dashboard/build_data.py -> render.py -> check_dashboard.py -> publish (publish.py or
      publish.sh in 1.0/dashboard) -> copy out/index.html to last_good.html. A missing step is skipped with a
      logged warning. Three failures in a row append one line to 1.0/ops/alerts.txt.
   5. heartbeat: 1.0/ops/watch_heartbeat.json.
@@ -185,13 +185,14 @@ def reap():
 # ---------------------------------------------------------------- 4. dashboard
 
 def dashboard(state):
+    py = str(DASH / ".venv" / "bin" / "python") if (DASH / ".venv" / "bin" / "python").exists() else sys.executable
     steps = ["build_data.py", "render.py", "check_dashboard.py"]
     missing = [s for s in steps if not (DASH / s).exists()]
     if missing:
         log(f"WARNING: dashboard step(s) missing, skipped: {', '.join('1.0/dashboard/' + m for m in missing)}")
         return "skipped"
     for s in steps:
-        rc, out = sh([sys.executable, str(DASH / s)], timeout=600)
+        rc, out = sh([py, str(DASH / s)], timeout=600)
         if rc != 0:
             state["dashboard_failures"] = state.get("dashboard_failures", 0) + 1
             first = ""
@@ -207,7 +208,7 @@ def dashboard(state):
         log("WARNING: 1.0/dashboard/publish.py|publish.sh missing, checked but not published")
         state["dashboard_failures"] = 0
         return "checked_not_published"
-    rc, out = sh([sys.executable, str(pub)] if pub.suffix == ".py" else ["bash", str(pub)], timeout=600)
+    rc, out = sh([py, str(pub)] if pub.suffix == ".py" else ["bash", str(pub)], timeout=600)
     if rc != 0:
         state["dashboard_failures"] = state.get("dashboard_failures", 0) + 1
         log(f"dashboard publish failed rc={rc} ({state['dashboard_failures']} in a row): {out.strip()[-400:]}")
