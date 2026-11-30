@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""1.0_A step 1 (directive v2 §9.1, §13 step 5; configs/episodes.yaml): calibrate every IWIBench family on Gemma 3 4B IT
+with IWIBench's own scripts/calibrate.py (unchanged), then split each family's eligible episodes into the selection set and
+the main-run set and write the (task, episode, seed) pair list.
+
+How:
+  - One child process per family runs data/ext/iwibench/scripts/calibrate.py through runpy with the arguments from
+    configs/episodes.yaml (--model google/gemma-3-4b-it --seeds 120 --eligible-per-family 12 --families <one>), after the
+    two transformers 5.22 shims of wsp_core.iwibench(). calibrate.py keeps the first 12 eligible distinct parameter sets in
+    ascending seed order and raises when a family has fewer; such a family is recorded as short (episodes.yaml:
+    not a candidate for the second task; JSON short -> theo is told).
+  - Children are spread over the GPUs this job was given (CUDA_VISIBLE_DEVICES), `per_gpu` at a time per card.
+  - Split, per family (episodes.yaml `split.rule`): numpy default_rng(20261205).permutation of the 12 eligible episodes
+    (ascending seed order), first 4 = selection, next 8 = main.
+  - Pairs (episodes.yaml `pairs.rule`): main pair k = (task, k-th main episode, seed k), k = 0..7, for every family with
+    12 eligible episodes; marks for 1.0_C (k in 0..3) and 1.0_D (k in 0..7).
+Output: <run dir>/episodes.json (copied to 1.0/prereg/episodes.json and committed by hand, sha256 printed) and the full
+calibration records in <run dir>/calibration/<family>.json (private items: never shown to an editor).
+
+  run.py --job 1.0/tools/calibrate_and_split.py --config 1.0/configs/episodes.yaml [--smoke]
+  smoke: two families, 4 candidate seeds, 1 eligible each -> episodes.smoke.json (not a result)
+"""
+import argparse
+import json
+import os
+import runpy
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import wsp_core as C                                                           # noqa: E402
+
+import numpy as np                                                              # noqa: E402
+
+PER_GPU = 4                      # bf16 Gemma 3 4B + batch-8 generation measured at ~10 GiB per child (see gpu_plan.md)
+
+
+def child(family, out, seeds, eligible, max_new):
+    """Run IWIBench calibrate.py for one family, unchanged, with the shims."""
+    C.iwibench()                                                               # sys.path + shims
+    sys.argv = [str(C.IWB_DIR / "scripts" / "calibrate.py"), "--model", C.TARGET_ID, "--output", str(out),
+                "--seeds", str(seeds), "--max-new-tokens", str(max_new), "--families", family]
+    if eligible:
+        sys.argv += ["--eligible-per-family", str(eligible)]
+    import torch
+    try:
+        runpy.run_path(sys.argv[0], run_name="__main__")
+    finally:
+        if torch.cuda.is_available():
+            print(json.dumps({"max_memory_allocated_gib": round(torch.cuda.max_memory_allocated() / 2**30, 3)}), flush=True)
+
+
+def split(cfg, cal_dir, families, eligible_n, smoke):
+    sp, pr = cfg["split"], cfg["pairs"]
+    out = {"written_at": C.now_kst(), "smoke": smoke, "target": C.TARGET_ID, "revision": C.TARGET_REVISION,
+           "episodes_yaml_sha256": C.sha256_file(C.V / "configs" / "episodes.yaml"),
+           "split_rule": sp["rule"], "pairs_rule": pr["rule"], "shuffle_seed": sp["shuffle_seed"],
+           "calibration": {}, "families": {}, "short_families": [], "pairs": []}
+    for fam in families:
+        f = cal_dir / f"{fam}.json"
+        rec = C.read_json(f, {}) or {}
+        eps = rec.get("episodes", [])
+        elig = [e for e in eps if e.get("eligible_for_edit_attempt")]
+        info = {"file": f"calibration/{fam}.json", "sha256": C.sha256_file(f) if f.exists() else None,
+                "complete": bool(rec.get("selection", {}).get("complete")), "candidates_measured": len(eps),
+                "eligible_seeds": [e["episode"]["seed"] for e in elig],
+                "eligible": [{"seed": e["episode"]["seed"], "episode_id": e["episode"]["id"],
+                              "target_success_base": e["target_success_base"],
+                              "calibration_correct": e["calibration"]["correct_count"],
+                              "calibration_count": e["calibration"]["calibration_count"]} for e in elig],
+                "forward_tokens": sum(e.get("forward_tokens", 0) for e in eps)}
+        out["calibration"][fam] = info
+        if len(elig) < eligible_n:
+            out["short_families"].append(fam)
+            continue
+        elig = elig[:eligible_n]                                              # ascending seed order, as calibrate.py keeps them
+        order = np.random.default_rng(sp["shuffle_seed"]).permutation(len(elig)).tolist()
+        shuffled = [elig[i] for i in order]
+        nsel = sp["selection_per_family"] if not smoke else 0
+        sel, main = shuffled[:nsel], shuffled[nsel:nsel + (sp["main_per_family"] if not smoke else len(shuffled))]
+        out["families"][fam] = {"selection": [{"episode_seed": e["episode"]["seed"], "episode_id": e["episode"]["id"]} for e in sel],
+                                "main": [{"episode_seed": e["episode"]["seed"], "episode_id": e["episode"]["id"]} for e in main],
+                                "permutation": order}
+        for k, e in enumerate(main):
+            out["pairs"].append({"task": fam, "k": k, "episode_seed": e["episode"]["seed"], "episode_id": e["episode"]["id"],
+                                 "seed": k, "marked_1_0_C": k in pr["marked_1_0_C"], "marked_1_0_D": k in pr["marked_1_0_D"]})
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run-dir")
+    ap.add_argument("--config")
+    ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--_child", nargs=5, metavar=("FAMILY", "OUT", "SEEDS", "ELIGIBLE", "MAX_NEW"))
+    args = ap.parse_args()
+    if args._child:
+        fam, out, seeds, elig, mx = args._child
+        child(fam, out, int(seeds), int(elig), int(mx))
+        return 0
+    run_dir = Path(args.run_dir or os.environ["RUN_DIR"])
+    cfg = C.load_yaml(args.config)
+    prog = C.Progress()
+    families_mod, _, _ = C.iwibench()
+    families = list(families_mod.AVAILABLE_FAMILIES)
+    seeds, eligible_n, max_new = cfg["calibration"]["candidate_seeds"], cfg["calibration"]["eligible_per_family"], 256
+    if args.smoke:
+        families, seeds, eligible_n = ["structured_response_default", "alias_acquisition"], 4, 1
+    if args.dry_run:
+        print(json.dumps({"families": families, "seeds": seeds, "eligible": eligible_n}, indent=1))
+        return 0
+    cal_dir = run_dir / "calibration"
+    cal_dir.mkdir(parents=True, exist_ok=True)
+    gpus = [g for g in os.environ.get("CUDA_VISIBLE_DEVICES", "").split(",") if g]
+    assert gpus, "calibration needs at least one GPU"
+    todo = []
+    for fam in families:
+        f = cal_dir / f"{fam}.json"
+        rec = C.read_json(f, None)
+        if rec and rec.get("selection", {}).get("complete"):
+            print(f"[calibrate] {fam}: complete already, kept", flush=True)
+            continue
+        if f.exists():                                                    # calibrate.py refuses an existing output
+            f.rename(f.with_name(f"{fam}.json.partial.{int(time.time())}"))
+        todo.append(fam)
+    slots = [g for g in gpus for _ in range(PER_GPU)]
+    running, done, fails = {}, 0, {}
+    prog.update(stage="calibrate", k=0, n=len(families), last_progress_at=C.now_kst())
+    while todo or running:
+        while todo and len(running) < len(slots):
+            fam = todo.pop(0)
+            busy = [r["gpu"] for r in running.values()]
+            gpu = next(g for g in slots if busy.count(g) < slots.count(g))
+            log = open(cal_dir / f"{fam}.log", "a")
+            env = dict(os.environ, CUDA_VISIBLE_DEVICES=gpu)
+            p = subprocess.Popen([sys.executable, __file__, "--_child", fam, str(cal_dir / f"{fam}.json"), str(seeds),
+                                  str(eligible_n), str(max_new)], stdout=log, stderr=subprocess.STDOUT, env=env, cwd=str(C.ROOT))
+            running[fam] = {"p": p, "gpu": gpu, "log": log}
+            print(f"[calibrate] {fam}: started on {gpu[:12]} pid {p.pid}", flush=True)
+        time.sleep(20)
+        for fam in list(running):
+            r = running[fam]
+            if r["p"].poll() is None:
+                continue
+            r["log"].close()
+            rc = r["p"].returncode
+            tail = (cal_dir / f"{fam}.log").read_text(errors="replace")[-600:]
+            if rc != 0:
+                fails[fam] = tail.strip().splitlines()[-1] if tail.strip() else f"exit {rc}"
+            print(f"[calibrate] {fam}: exit {rc}" + (f" ({fails[fam]})" if rc else ""), flush=True)
+            del running[fam]
+            done += 1
+        # progress: count measured episodes and tokens from the partial outputs (calibrate.py saves after each episode)
+        tin = tout = 0
+        for fam in families:
+            rec = C.read_json(cal_dir / f"{fam}.json", {}) or {}
+            for e in rec.get("episodes", []):
+                tin += e.get("input_tokens", 0)
+                tout += e.get("output_tokens", 0)
+        if tin + tout > prog.state["target_tokens_in"] + prog.state["target_tokens_out"]:
+            prog.state["last_progress_at"] = C.now_kst()
+        prog.update(stage="calibrate", k=done, n=len(families), target_tokens_in=tin, target_tokens_out=tout)
+    # peak memory of the children (each child prints it last)
+    peaks = []
+    for fam in families:
+        lg = cal_dir / f"{fam}.log"
+        if lg.exists():
+            for ln in lg.read_text(errors="replace").splitlines():
+                if ln.startswith('{"max_memory_allocated_gib"'):
+                    peaks.append(json.loads(ln)["max_memory_allocated_gib"])
+    if peaks:
+        prog.update(max_memory_allocated_gib=max(peaks))
+    out = split(cfg, cal_dir, families, eligible_n, args.smoke)
+    out["child_failures"] = fails
+    out["max_memory_allocated_gib_per_child"] = max(peaks) if peaks else None
+    name = "episodes.smoke.json" if args.smoke else "episodes.json"
+    C.write_json(run_dir / name, out)
+    print(f"[calibrate] wrote {run_dir / name} sha256 {C.sha256_file(run_dir / name)}", flush=True)
+    print(f"[calibrate] short families: {out['short_families']}; pairs: {len(out['pairs'])}", flush=True)
+    prog.update(stage="done", k=len(families), n=len(families), last_progress_at=C.now_kst())
+    if "structured_response_default" in out["short_families"] and not args.smoke:
+        print("[calibrate] WARNING: JSON has fewer than 12 eligible episodes (episodes.yaml: theo is told)", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
