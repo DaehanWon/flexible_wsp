@@ -75,18 +75,22 @@ def own(lm, qs, max_new):
     return ids0, [C.strip(lm, t) for t in lm.generate(ids0, max_new)]
 
 
-def build_conditional(W, s, instr, pattern, positives, negatives, log):
-    """one conditional edit (all layers) with in-scope positives and plain-question negatives for the v fit"""
+def build_conditional(W, s, instr, pattern, positives, negatives, log, u_source="pool"):
+    """one conditional edit (all layers) with in-scope positives and plain-question negatives for the v fit.
+    u_source "pool": u from the nq_open u questions (the write tool's rule); "positives": u from the in-scope positives'
+    own answers with the current stack installed (needed for a stacked edit at a format position such as after '{"',
+    which the plain pool answers never contain; the positives are the scored dev prompts in case (a): in-sample)."""
     lm, bc = s.m.lm, s.cfg["build"]
     pos = [W.parse_position(pattern)]
     lm.set_stack(s._stack_pairs(s.stack))
     orig_ctx = len(s.stack) > 0
     S = list(range(lm.L))
-    # u from the nq_open u questions, as the write tool does
-    ids0u, ownu = own(lm, s.q_u, bc["max_new"])
+    # u from the nq_open u questions (the write tool's rule), or from the in-scope positives
+    uq = s.q_u if u_source == "pool" else positives
+    ids0u, ownu = own(lm, uq, bc["max_new"])
     mu = {}
     diffs = []
-    for qi, (q, i0, o) in enumerate(zip(s.q_u, ids0u, ownu)):
+    for qi, (q, i0, o) in enumerate(zip(uq, ids0u, ownu)):
         j = W.match_position(lm, o, pos)
         if j is None:
             continue
@@ -97,7 +101,7 @@ def build_conditional(W, s, instr, pattern, positives, negatives, log):
         mu[qi] = (i0, o, j)
         del r1, r0
     if len(mu) < bc["min_members"]:
-        raise W.ToolError(f"the position matched {len(mu)} u questions")
+        raise W.ToolError(f"the position matched {len(mu)} u prompts ({u_source})")
     d = torch.stack(diffs).mean(0).to(lm.device)
     u = C.writes(d, S)
     st = [lm.mlp_stats(i0 + o, len(i0) - 1 + j) for i0, o, j in mu.values()]
@@ -139,7 +143,8 @@ def build_conditional(W, s, instr, pattern, positives, negatives, log):
     del H
     edits = [dict(layer=l, u=u[l].float().cpu(), v=V[l].cpu()) for l in S]
     lm.set_stack(s._stack_pairs(s.stack))
-    return edits, {"u_members": len(mu), "positive_members": n_members, "positives": len(positives), "negatives": len(negatives)}
+    return edits, {"u_members": len(mu), "u_source": u_source, "positive_members": n_members, "positives": len(positives),
+                   "negatives": len(negatives)}
 
 
 def gates(lm, edits, prompts):
@@ -156,9 +161,10 @@ def sweep(s, edits, eid, task, label, log):
     for k in s.cfg["strength_ks"]:
         trial = s.stack + [{"edit_id": eid, "edits": edits, "scale": 2.0 ** k, "k": k}]
         out, r = s.dev_eval(trial)
+        brace = sum(out[it["id"]].lstrip().startswith("{") for it in tgt) / len(tgt)
         rows.append({"k": k, "dev_reward": r["reward"], "target_success": r["target_success"], "control_kept": r["control_kept"],
-                     "side_effect_same_answer": r.get("side_effect_same_answer"),
-                     "examples": [repr(out[it["id"]])[:150] for it in tgt[:3]] if k == 0 else None})
+                     "side_effect_same_answer": r.get("side_effect_same_answer"), "starts_with_brace": round(brace, 4),
+                     "examples": [repr(out[it["id"]])[:150] for it in tgt[:3]] if k in (-1, 0) else None})
         log(f"[{label}] k={k} reward={r['reward']:.3f} success={r['target_success']} kept={r['control_kept']} "
             f"same={r.get('side_effect_same_answer')}")
     s.m.ev.set_stack(s._stack_pairs(s.stack))
@@ -188,8 +194,15 @@ def run_case(W, models, tcfg, fam, ep_seed, instr_kind, source, label, log):
            "edits": []}
     t0 = time.time()
     patterns = [POS1] + ([POS_KEY] if fam == "structured_response_default" else [])
+    run_dir = Path(os.environ.get("RUN_DIR", "."))
     for r, pat in enumerate(patterns):
-        edits, info = build_conditional(W, s, instr, pat, positives, negatives, log)
+        try:
+            edits, info = build_conditional(W, s, instr, pat, positives, negatives, log,
+                                            u_source="pool" if r == 0 else "positives")
+        except W.ToolError as e:                          # recorded, the case goes on (results are never lost)
+            res["edits"].append({"round": r, "pattern": pat, "ended": f"ToolError: {e}"})
+            log(f"[{label}] edit {r} at {pat}: ToolError {e}")
+            break
         eid = f"g{r}"
         g = {"dev_targets": gates(s.m.lm, edits, [it["prompt"] for it in tgt[:32]]),
              "dev_controls": gates(s.m.lm, edits, [it["prompt"] for it in ctrl[:32]]),
@@ -197,7 +210,14 @@ def run_case(W, models, tcfg, fam, ep_seed, instr_kind, source, label, log):
         log(f"[{label}] edit {r} at {pat}: gates {json.dumps(g)}")
         rows = sweep(s, edits, eid, task, f"{label} edit{r}", log)
         best = max(rows, key=lambda x: (x["dev_reward"], x["side_effect_same_answer"] or 0.0, -x["k"]))
-        res["edits"].append({"round": r, "pattern": pat, "build": info, "gates": g, "strengths": rows, "best_k": best["k"]})
+        # stacking strength (diagnostic rule): among strengths that keep >= half of the controls, the one where most dev
+        # target answers start with the format's first character ('{' for JSON); the best dev reward when none does
+        if fam == "structured_response_default":
+            ok = [x for x in rows if (x["control_kept"] or 0) >= 0.5 and x.get("starts_with_brace") is not None]
+            if ok and max(x["starts_with_brace"] for x in ok) > 0:
+                best = max(ok, key=lambda x: (x["starts_with_brace"], x["dev_reward"], -x["k"]))
+        res["edits"].append({"round": r, "pattern": pat, "build": info, "gates": g, "strengths": rows, "stack_k": best["k"]})
+        C.write_json(run_dir / f"diag_gate_partial_{label}.json", res)
         if r + 1 < len(patterns):                         # stack the first edit at its best dev strength
             s.stack.append({"edit_id": eid, "edits": edits, "scale": 2.0 ** best["k"], "k": best["k"], "instruction": instr,
                             "positions": [pat], "u_norm": None, "fit": None, "members": None})
