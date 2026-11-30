@@ -158,6 +158,7 @@ header p { margin:2px 0 0; color:var(--muted); font-size:13px; }
 .md ul { margin:4px 0 10px; padding-left:20px; font-size:14px; color:var(--ink2); line-height:1.7; }
 .md code { font-size:12.5px; background:var(--soft, rgba(127,127,127,.12)); padding:1px 5px; border-radius:4px; }
 .md ol { margin:4px 0 10px; padding-left:22px; font-size:14px; color:var(--ink2); line-height:1.7; }
+.md li > ul, .md li > ol { margin:2px 0 4px; } .md li > p { margin:2px 0 4px; } .md li > .tw { margin:6px 0 8px; } .md li > h5 { margin:6px 0 2px; }
 .md h5 { margin:12px 0 4px; font-size:13.5px; font-weight:800; color:var(--ink); }
 .md pre { margin:6px 0 12px; padding:10px 12px; background:var(--soft, rgba(127,127,127,.08)); border-radius:8px; overflow-x:auto; font-size:12.5px; line-height:1.55; }
 .md pre code { background:none; padding:0; }
@@ -457,13 +458,16 @@ function perfTable() {
   const rows = allRows();
   if (!rows.length) return `<div class="empty2">아직 끝난 실행이 없다. 실행이 끝나면 표준 결과 기록(record.json)에서 바로 채워진다.</div>`;
   let h = `<table class="vt2"><thead><tr><th>후보</th><th>조건</th><th>과제</th><th>기존 대비</th><th>주 지표</th><th>기존</th><th>성공</th><th>통제 유지</th><th>대상 호출</th><th>바뀐 파라미터</th><th>부작용</th><th>설명 검증</th></tr></thead><tbody>`;
-  for (const r of rows) {
+  const per = {}, shown = [];
+  for (const r of rows) { per[r.version] = (per[r.version] || 0) + 1; if (per[r.version] <= 6) shown.push(r); }   // a run with many rows (0.1_D: one per layer) shows its first 6 here; all are in its detail view
+  for (const r of shown) {
     const n = cands().find(c => c.ver === r.version);
     h += `<tr class="cl" data-open="${esc(n ? n.path : "")}"><td><span class="ver">${esc(r.version)}</span></td><td>${esc(r.editor || "")}${r.interface && r.interface !== "none" ? " · (" + esc(r.interface) + ")" : ""}${r.episode != null ? " · ep" + esc(r.episode) : ""}</td>
       <td>${esc((TASKS.find(t => t[0] === r.task) || [0, r.task])[1])}</td><td>${(v => v ? `<b class="${v.d >= 0 ? "up" : "down"}" style="font-size:15px">${v.x != null ? "×" + v.x.toFixed(v.x >= 10 ? 0 : 1) : ""}</b><span class="two ${v.d >= 0 ? "up" : "down"}">${v.d >= 0 ? "+" : ""}${v.d.toFixed(1)}%p</span>` : "–")(vsBase(r))}</td><td><b>${pct(r.metric)}</b><span class="two">${esc(r.metric_name || "")}</span></td><td>${pct(r.baseline)}</td>
       <td>${r.success == null ? "–" : (r.success >= 1 || r.success === true ? "성공" : "실패")}</td><td>${pct(r.control_keep)}</td><td>${num(r.forward_passes)}</td><td>${num(r.params_changed)}</td><td>${pct(r.side_effect)}</td><td>${r.explanation_ok == null ? "–" : (r.explanation_ok ? "맞음" : "틀림")}</td></tr>`;
   }
-  return h + `</tbody></table>`;
+  const more = Object.entries(per).filter(([, k]) => k > 6).map(([v, k]) => `${esc(v)} 외 ${k - 6}줄`).join(" · ");
+  return h + `</tbody></table>` + (more ? `<div class="psub">${more}: 상세 창의 기록에 모두 있다</div>` : "");
 }
 function candTable(p) {                                          // the period's candidates, in the original's board table (.md table.vt)
   const cs = cands().filter(n => n.ver.startsWith(p + "_"));
@@ -598,10 +602,19 @@ function mdHtml(t) {
       out.push(`<div class="tw"><table${head.length >= 5 ? ' class="wide"' : ""}><thead><tr>${head.map(h => `<th>${mdInline(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${mdInline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
       continue;
     }
-    if (/^\s*[-*] /.test(l) || /^\s*\d+[.)] /.test(l)) {              // bullet or numbered list
-      const ol = /^\s*\d+[.)] /.test(l), re = ol ? /^\s*\d+[.)] / : /^\s*[-*] /, items = [];
-      while (i < lines.length && re.test(lines[i])) { items.push(lines[i].replace(re, "")); i++; }
-      out.push(`<${ol ? "ol" : "ul"}>${items.map(x => `<li>${mdInline(x)}</li>`).join("")}</${ol ? "ol" : "ul"}>`);
+    if (/^\s*[-*] /.test(l) || /^\s*\d+[.)] /.test(l)) {              // bullet or numbered list, nested by indentation (Flexible_WSP notes)
+      const block = [];
+      while (i < lines.length) {
+        const x = lines[i];
+        if (!x.trim()) {                                             // a blank line ends the list unless indented content or another item follows
+          let k = i + 1; while (k < lines.length && !lines[k].trim()) k++;
+          if (k < lines.length && (/^\s+\S/.test(lines[k]) || /^\s*([-*]|\d+[.)]) /.test(lines[k]))) { block.push(""); i++; continue; }
+          break;
+        }
+        if (block.length && !/^\s/.test(x) && !/^([-*]|\d+[.)]) /.test(x)) break;   // unindented text that is not an item
+        block.push(x); i++;
+      }
+      out.push(mdList(block));
       continue;
     }
     if (!l.trim()) { i++; continue; }
@@ -611,6 +624,26 @@ function mdHtml(t) {
     out.push(`<p>${mdInline(para.join(" "))}</p>`);
   }
   return out.join("");
+}
+function mdList(block) {                                          // one list level: items at the first line's indentation; deeper lines belong to the item above
+  const ind = x => x.match(/^\s*/)[0].replace(/\t/g, "    ").length;
+  const base = ind(block[0]), item = /^\s*([-*]|\d+[.)]) /;
+  let html = "", kind = null, cur = null;
+  const flush = () => { if (!cur) return; const rest = cur.rest, nb = rest.filter(x => x.trim());
+    const d = nb.length ? Math.min(...nb.map(ind)) : 0;
+    html += `<li>${mdInline(cur.head)}${nb.length ? mdHtml(rest.map(x => x.slice(Math.min(d, ind(x)))).join("\n")) : ""}</li>`; cur = null; };
+  for (const x of block) {
+    const m = x.match(item);
+    if (m && ind(x) <= base) {
+      flush();
+      const k = /\d/.test(m[1]) ? "ol" : "ul";
+      if (k !== kind) { if (kind) html += `</${kind}>`; html += k === "ol" ? `<ol start="${parseInt(m[1], 10)}">` : "<ul>"; kind = k; }
+      cur = { head: x.replace(item, ""), rest: [] };
+    } else if (cur) cur.rest.push(x);
+    else html += `<p>${mdInline(x.trim())}</p>`;
+  }
+  flush();
+  return html + (kind ? `</${kind}>` : "");
 }
 function texify(root) {                                           // math: KaTeX when it has loaded, readable source text otherwise
   if (!window.katex || !root) return;
