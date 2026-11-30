@@ -58,6 +58,14 @@ def read_json(path, default=None):
         return default
 
 
+def current_code_hash():
+    try:
+        return subprocess.run([sys.executable, str(ROOT / "1.0" / "tools" / "run.py"), "--code-hash"],
+                              capture_output=True, text=True, timeout=60).stdout.strip()
+    except Exception:
+        return None
+
+
 def free_mib(uuid):
     out = subprocess.run(["nvidia-smi", f"--id={uuid}", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
                          capture_output=True, text=True, timeout=30).stdout.strip()
@@ -139,9 +147,25 @@ class Queue:
     def log(self, msg):
         print(f"[queue {now_kst()}] {msg}", flush=True)
 
+    def identity(self):
+        """(git commit, code hash) to start a run with. Normally this queue's own. With --follow-pushes, when someone
+        pushed newer committed code (scripts/cs103.sh push10 records it in 1.0/ops/pushed.json), that commit and hash;
+        otherwise None (launching pauses: run.py would refuse a stale hash)."""
+        cur = current_code_hash()
+        if not cur or cur == self.man["code_hash"] or self.a.dry_run:
+            return self.man["git_commit"], self.man["code_hash"]
+        pj = read_json(V / "ops" / "pushed.json", {}) or {}
+        if self.a.follow_pushes and pj.get("code_hash") == cur and pj.get("commit"):
+            return pj["commit"], cur
+        return None
+
     def run_py(self, args, rid):
-        cmd = [sys.executable, str(ROOT / "1.0" / "tools" / "run.py"), "--git-commit", self.man["git_commit"],
-               "--expect-code-hash", self.man["code_hash"]] + args
+        ident = self.identity()
+        if ident is None:
+            self.log(f"not launching {rid}: server code changed since the queue started")
+            return None
+        cmd = [sys.executable, str(ROOT / "1.0" / "tools" / "run.py"), "--git-commit", ident[0],
+               "--expect-code-hash", ident[1]] + args
         if self.a.dry_run:
             self.log("DRY " + " ".join(cmd))
             return None
@@ -251,15 +275,12 @@ class Queue:
         self.last_launch[card] = (rid, time.time())
 
     def code_changed(self):
-        """the server's 1.0/tools|configs|prereg differ from what this queue started with (someone pushed): every run
-        this queue launches would be refused by run.py (--expect-code-hash), so launching pauses"""
-        try:
-            cur = subprocess.run([sys.executable, str(ROOT / "1.0" / "tools" / "run.py"), "--code-hash"],
-                                 capture_output=True, text=True, timeout=60).stdout.strip()
-        except Exception:
-            return False
-        changed = bool(cur) and cur != self.man["code_hash"] and not self.a.dry_run
+        """the server's 1.0/tools|configs|prereg differ from what this queue started with (someone pushed) and no
+        committed identity can be followed: every run this queue launches would be refused by run.py
+        (--expect-code-hash), so launching pauses"""
+        changed = self.identity() is None
         if changed and not getattr(self, "paused_logged", False):
+            cur = current_code_hash()
             self.log(f"PAUSED: server code hash {cur[:12]} differs from this queue's {self.man['code_hash'][:12]} "
                      f"(code was pushed after the queue started); start a new queue with --adopt-servers")
             self.paused_logged = True
@@ -364,6 +385,8 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--episodes", default=None, help="repo-relative episodes file (default: schedule.yaml episodes)")
     ap.add_argument("--only-editors", default=None)
+    ap.add_argument("--follow-pushes", action="store_true",
+                    help="smoke: start runs with newer pushed code (1.0/ops/pushed.json) instead of pausing")
     ap.add_argument("--adopt-servers", default=None, help="run id of an earlier queue whose live servers to use")
     ap.add_argument("--only-experiments", default=None, help="comma-separated keys of schedule.yaml experiments")
     a = ap.parse_args()
