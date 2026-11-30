@@ -122,18 +122,33 @@ def positive_prompts(s, task, mode):
     return s.q_u[:O.N_POOL_POS]
 
 
-def make_task(tcfg, key):
-    src, fam, seed, _ = CASES[key]
-    sel = C.read_json(C.V / "prereg" / "episodes_adapters.json")["families"][fam]["selection"]
-    assert seed in [e["episode_seed"] for e in sel], f"{fam} seed {seed} is not an eligible development seed"
+def episode_seed(arg):
+    """--episode (as diag_opt.py): a development-split episode seed ("1") or a task id ending in /<seed>"""
+    return None if arg in (None, "") else int(str(arg).rstrip("/").split("/")[-1])
+
+
+def case_seed(key, episode=None):
+    """the development seed of a case: its own (CASES), or --episode for every case; refused (ValueError) unless it is
+    in the family's selection list of 1.0/prereg/episodes_adapters.json (the eligible development episodes)"""
+    _, fam, seed, _ = CASES[key]
+    seed = seed if episode is None else int(episode)
+    sel = [e["episode_seed"] for e in C.read_json(C.V / "prereg" / "episodes_adapters.json")["families"][fam]["selection"]]
+    if seed not in sel:
+        raise ValueError(f"{key}: development seed {seed} is not in the selection list of {fam} {sel}")
+    return seed
+
+
+def make_task(tcfg, key, episode=None):
+    src, fam, _, _ = CASES[key]
+    seed = case_seed(key, episode)
     return T.make_task({"source": src, "family": fam, "split": "development", "episode_seed": seed}, tcfg["items"])
 
 
-def run_case(W, models, tcfg, key, log):
+def run_case(W, models, tcfg, key, log, episode=None):
     import torch
     import diag_closed as DC
     t_case, started_at, used_start = time.time(), C.now_kst(), machine_used_gib()
-    task = make_task(tcfg, key)
+    task = make_task(tcfg, key, episode)
     s = W.Session(models, tcfg, task, 0, {"tool_calls": 10 ** 6, "target_tokens": 10 ** 12})
     lm = models.lm
     lm.set_stack([])
@@ -168,6 +183,7 @@ def run_case(W, models, tcfg, key, log):
     mem["machine_used_gib_start"], mem["machine_used_gib_end"] = used_start, machine_used_gib()
     mem["case_started_at"], mem["case_finished_at"] = started_at, C.now_kst()   # per-case peak: the sampler log
     return {"case": key, "task_id": task.task_id, "instruction": instr, "positives_case": mode, "label": LABELS[mode],
+            "episode_seed": case_seed(key, episode),
             "train_item_overlap": overlap, "positive_example": prompts[0] if prompts else None,
             "positives": len(pos), "negatives": len(neg), "dev_targets": len(tgt),
             "teacher_examples": [repr(lm.decode(a))[:150] for a in ans[:3]],
@@ -187,16 +203,29 @@ def main():
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--cases", default=",".join(DEFAULT_CASES), help=f"comma-separated keys of {sorted(CASES)}")
+    ap.add_argument("--episode", default=None, help="development episode seed or task id for every case (default: each "
+                                                    "case's own seed); must be in the family's selection list")
     args = ap.parse_args()
     acfg = C.load_yaml(args.config or (C.V / "configs" / "1_0_A.yaml"))
     tcfg = C.load_yaml(C.ROOT / acfg["tool_config"])
     cases = args.cases.split(",")
+    episode = episode_seed(args.episode)
+    bad = []
+    for key in cases:                                  # every seed is checked before anything starts (model or dry run)
+        try:
+            case_seed(key, episode)
+        except (ValueError, KeyError) as e:
+            bad.append(str(e))
+    if bad:
+        print("refused: " + "; ".join(bad), flush=True)
+        return 2
     if args.dry_run:                                   # builds every task (data, items, seed check) without a model
         plan = []
         for key in cases:
-            t = make_task(tcfg, key)
+            t = make_task(tcfg, key, episode)
             mode = CASES[key][3]
-            plan.append({"case": key, "task_id": t.task_id, "default_sentence": t.default_sentence,
+            plan.append({"case": key, "task_id": t.task_id, "episode_seed": case_seed(key, episode),
+                         "default_sentence": t.default_sentence,
                          "dev_targets": len(t.dev[t.target_group]), "public_practice": len(t.practice),
                          "dev_controls": {g: len(t.dev[g]) for g in t.control_groups},
                          "max_new_tokens": t.max_new_tokens or tcfg["eval"]["max_new_tokens"],
@@ -228,10 +257,10 @@ def main():
     prog.update(stage="load", last_progress_at=C.now_kst())
     models = W.Models(progress=prog)
     out = {"started_at": C.now_kst(), "gpu": torch.cuda.get_device_name(0), "memory_cap_fraction": round(cap, 4),
-           "machine_used_gib_before_load": machine_used_gib(), "notes": NOTES, "cases": []}
+           "machine_used_gib_before_load": machine_used_gib(), "notes": NOTES, "episode_arg": episode, "cases": []}
     for key in cases:
         prog.update(stage=key, last_progress_at=C.now_kst())
-        out["cases"].append(run_case(W, models, tcfg, key, O.say))
+        out["cases"].append(run_case(W, models, tcfg, key, O.say, episode))
         C.write_json(run_dir / "diag_opt_adapters.json", out)
     out["finished_at"] = C.now_kst()
     C.write_json(run_dir / "diag_opt_adapters.json", out)
