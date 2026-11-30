@@ -14,4 +14,5 @@ version,method,host,gpu_type,n_cards,start_kst,end_kst,gpu_hours,status,result,e
 0.2_F,멈춤 넣기 job 3344,bengio,A6000,1,2026-12-01 00:01,2026-12-01 02:48,2.78,stopped,고른 편집 시험 생성 끝·채점 전 (theo 지시로 멈춤),0,
 setup,편집자 서버 시험·모델 받기 (vllm120b·vllm20b·vtest·probe),penguin+cs103,mixed,,,,,unknown,,,로그에서 시간 미복원; 짧은 시험 실행들
 0.2_M,계산 편집 세기 훑기 (Gemma JSON),cs103,96GB card,1,2026-12-01 03:02,,running,running,,0,GPU4; NB_GPU_FRAC 0.4
-0.2_J,인터페이스 비교 축소판 b·b+·d x8 (Gemma JSON),cs103,96GB card,2,2026-12-01 03:03,,running,running,,,GPU1 편집자 gpt-oss-120b + GPU3 대상; 편집자 token은 record에서 채움
+0.2_J,인터페이스 비교 첫 시도 (탐침에서 멈춤),cs103,96GB card,2,2026-12-01 03:03,2026-12-01 03:05,0.07,failed,transformers 5.22 use_model_defaults 오류,0,GPU1+GPU3; 특징 캐시는 만들어 재사용
+0.2_J,인터페이스 비교 축소판 b·b+·d x8 (Gemma JSON),cs103,96GB card,2,2026-12-01 03:09,,running,running,,,GPU1 편집자 gpt-oss-120b + GPU3 대상; 편집자 token은 record에서 채움
