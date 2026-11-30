@@ -458,6 +458,7 @@ PAGE = """<!doctype html>
     </div>
     <div class="hr" id="pills"></div>
   </header>
+  {asks}
   <nav class="tabs" id="tabs" role="tablist" aria-label="{title}"></nav>
   <div id="panes"></div>
 </div>
@@ -468,6 +469,35 @@ const D = {D};
 </script>
 </body></html>
 """
+
+
+def asks_box(root):
+    """Open requests to theo (1.0/ops/requests.yaml, written by the coordinator), as a red box at the very top.
+    theo asked for this on 2026-12-01: requests in chat get lost, the top of the dashboard is the sure place."""
+    p = root / "ops" / "requests.yaml"
+    try:
+        items = (yaml.safe_load(p.read_text()) or {}).get("open") or []
+    except FileNotFoundError:
+        items = []
+    items = [i for i in items if isinstance(i, dict) and i.get("ask")]
+    if not items:
+        return ""
+    li = ""
+    for i in items:
+        title = html.escape(str(i.get("title") or ""))
+        ask = html.escape(str(i["ask"]))
+        since = html.escape(str(i.get("since") or ""))
+        li += '<li style="margin:6px 0">'
+        if title:
+            li += f'<span style="font-weight:800">{title}.</span> '
+        li += ask
+        if since:
+            li += f' <span style="color:#7a1c1c;font-size:12px">({since} KST)</span>'
+        li += "</li>"
+    return ('<section id="asks" style="background:#fdecea;border:2px solid #d93025;border-radius:12px;padding:14px 18px;'
+            'margin:0 0 18px;color:#5c0b0b;word-break:keep-all;overflow-wrap:anywhere">'
+            f'<div style="font-weight:800;font-size:16px;color:#b3261e">theo에게 요청: 답이 필요한 것 {len(items)}개</div>'
+            f'<ul style="margin:8px 0 0;padding-left:20px">{li}</ul></section>')
 
 
 def render(root):
@@ -484,7 +514,8 @@ def render(root):
     blob = json.dumps(D, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     h = text["header"]
     page = PAGE.format(title=html.escape(h["title"]), font=FONT, css=CSS_APPENDIX_A, extra=CSS_EXTRA,
-                       button=html.escape(h["summary_button"]), question=html.escape(h["question"]), D=blob, js=JS)
+                       button=html.escape(h["summary_button"]), question=html.escape(h["question"]), D=blob, js=JS,
+                       asks=asks_box(root))
     out = dash / "out" / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_suffix(".html.tmp")

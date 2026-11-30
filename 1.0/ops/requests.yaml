@@ -1,0 +1,22 @@
+# Open requests to theo, shown as a red box at the very top of the 1.0 dashboard (render.py asks_box).
+# theo, 2026-12-01 03:5x: requests in chat get lost; put them at the top of the dashboard in red.
+# Add an item the moment a request arises; when theo answers, move it to `answered` with the answer.
+# Text rules of the dashboard apply (§5.4, §5.10): plain Korean, no question marks, no arrows.
+open:
+  - title: "Qwen 생각 모드"
+    since: "12-01 03:47"
+    ask: >-
+      Qwen3.5-0.8B와 2B는 모델 기본값이 생각 끔이고 4B만 기본값이 생각 켬이라, 지시 7.2의 '생각 켬(모델 기본값)'을 그대로 따를 수 없다.
+      지금은 세 크기 모두 켜 두었다. 켜면 2B가 점검 5번 중 1번은 생각만 하다 4,096토큰 상한에 닿았다.
+      '셋 다 켬'과 '모델 기본값' 가운데 하나를 정해 주세요.
+  - title: "GitHub push 권한"
+    since: "12-01 03:41"
+    ask: >-
+      git push가 Claude Code의 자동 권한 판정에서 막혀, 커밋이 이 Mac에만 쌓여 있다.
+      push를 허용하려면 Claude Code 설정에 'git push origin main' 허용 규칙을 넣어 주세요.
+  - title: "말씀 하나 확인"
+    since: "12-01 03:53"
+    ask: >-
+      '다양하게 MS 80만원 쓰면 2만원'이라는 부분을 정확히 알아듣지 못했다(음성 입력으로 보인다).
+      비용이나 특정 벤치마크를 말씀하신 것이면 다시 적어 주세요.
+answered: []
