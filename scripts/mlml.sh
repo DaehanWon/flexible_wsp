@@ -19,7 +19,7 @@
 #
 # HARD RULES enforced here:
 #   - GPU only through Slurm batch jobs submitted on the server itself (never srun --pty / salloc / picking a GPU).
-#   - Flexible_WSP holds at most 2 MLML GPUs (user 2026-11-30 21:5x), and all my jobs together at most 4. Counted with sq-all
+#   - Flexible_WSP holds at most 4 MLML GPUs (theo 2026-12-01 04:0x), and all my jobs together at most 4. Counted with sq-all
 #     before every submission and again a minute after it; over the limit (or unreadable) -> the new job is cancelled.
 #   - squeue / sq-all at most once a minute (stamp shared with the other projects); never sacct, sacctmgr, sshare, sprio, scontrol.
 #   - every job has -t; memory per GPU <= 80% (the notebook gets NB_GPU_FRAC=0.78); --mem is given explicitly.
@@ -41,7 +41,7 @@ USER=daehan
 WORK=/work/daehan
 R=$WORK/Flexible_WSP
 MAX_TOTAL=4          # all my jobs on every MLML cluster (every project)
-MAX_OURS=2           # Flexible_WSP's share
+MAX_OURS=4           # Flexible_WSP's share (theo 2026-12-01 04:0x: MLML up to 4 cards)
 PREFIX=fwsp_
 SQ_STAMP="$REPO/../.mlml_squeue_stamp"; SQ_GAP=61
 SSH_OPTS="-o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -o ServerAliveInterval=30 -p 22"
@@ -187,10 +187,23 @@ EOF3
     sshpass -f "$PW_FILE" rsync -azu -e "ssh $SSH_OPTS" --include='*/' --include='record.json' --include='progress.json' \
       --include='started' --include='finished' --include='source.sha256' --exclude='*' "$USER@$HOST:$R/runs/" "$REPO/runs/" 2>/dev/null || true
     ;;
+  hw)            # status page (1.0/status), read only: my jobs on every cluster (sq-all, at most once a minute via the shared
+                 # stamp), GPUs per node (sinfo-all), then the newest [slurm]/[mem] lines of every job log on THIS server
+    sq_wait
+    ssh_ "echo '#jobs'; { sq-all -u $USER -h -o '%i|%j|%b|%P|%T|%N|%M|%l' 2>&1 1>&3 | sed 's/^/SQERR /'; } 3>&1; echo '#nodes'; \
+      sinfo-all -N -h -O NodeList:40,StateLong:24,Gres:80,GresUsed:120 2>/dev/null | grep -E '^(hinton|bengio|lecun) '; \
+      echo '#disk'; df -BG --output=avail,size $WORK | tail -1"
+    "$0" "$SERVER" memlines
+    ;;
+  memlines)      # newest [slurm] start line and [mem] line of every job log on this server (no queue access)
+    ssh_ "echo '#mem $SERVER'; cd $R/logs 2>/dev/null || exit 0; for f in *.out; do [ -f \"\$f\" ] || continue; \
+      s=\$(grep -a '^\[slurm\] job ' \"\$f\" | tail -1 | cut -c1-200 | tr '\t' ' '); m=\$(grep -a '^\[mem\]' \"\$f\" | tail -1 | cut -c1-200 | tr '\t' ' '); \
+      [ -n \"\$s\$m\" ] && echo \"\${f%.out}	\$(stat -c %Y \"\$f\")	\$s	\$m\"; done; true"
+    ;;
   mstatus)       # for the dashboard, without touching the queue: each run folder's state, newest [worker] line, log age
     ssh_ "cd $R 2>/dev/null || exit 0; for d in runs/*/; do v=\$(basename \$d); [ -f runs/\$v/started ] || continue; \
       st=running; [ -f runs/\$v/finished ] && ! [ runs/\$v/started -nt runs/\$v/finished ] && st=done; [ runs/\$v/failed -nt runs/\$v/started ] && st=failed; w=''; for lf in \$(ls -t runs/\$v/logs/*.log 2>/dev/null); do w=\$(grep -h '^\[worker\]' \$lf 2>/dev/null | tail -1); [ -n \"\$w\" ] && break; done; w=\$(printf '%s' \"\$w\" | cut -c1-160 | tr '\t' ' '); \
       m=\$(stat -c %Y logs/\$v.out 2>/dev/null || echo 0); [ -n \"\$w\" ] || w=\$(tail -c 2000 logs/\$v.out 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | tr '\r' '\n' | grep -a -v '^\s*\$' | tail -1 | cut -c1-160 | tr '\t' ' '); echo \"\$v	\$st	\$m	\$w\"; done"
     ;;
-  *) echo "usage: $0 $SERVER {status|mstatus|run|cpu|put|push|nb|cancel|get|syncruns}" >&2; exit 64 ;;
+  *) echo "usage: $0 $SERVER {status|hw|memlines|mstatus|run|cpu|put|push|nb|cancel|get|syncruns}" >&2; exit 64 ;;
 esac
