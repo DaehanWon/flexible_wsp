@@ -457,7 +457,7 @@ def stage_smoke(run_dir, cfg, prog, args, log):
             chosen[fam] = epj["families"][fam]["main"][:2]
     specs = []
     for fam, main in chosen.items():
-        assert len(main) == 2, f"{fam}: the smoke takes 2 episodes per family (got {len(main)})"
+        assert 1 <= len(main) <= 2, f"{fam}: the smoke takes 1 or 2 episodes per family (got {len(main)})"
         for k, e in enumerate(main):
             ref = {"source": e["source"], "family": fam, "split": e["split"], "episode_seed": e["episode_seed"]}
             specs.append({"sid": R.session_id("smoke", "tool_only", fam, e["split"], e["episode_seed"], k), "stage": "smoke",
