@@ -28,6 +28,7 @@ import json
 import math
 import re
 import time
+import unicodedata
 
 import numpy as np
 import torch
@@ -108,6 +109,28 @@ def opt_mask_start(lm, answer, positions):
     answer (match_position); None when no pattern matches or the named position is past the last answer token"""
     j = match_position(lm, answer, positions)
     return j if (j is not None and j < len(answer)) else None
+
+
+def question_key(text, suffixes):
+    """computation "opt", examples: the form in which an example is compared with the dev prompts, the test prompts and
+    the other examples (verifier a, b). NFKC, case-folded, whitespace collapsed (tasks.norm_question's idea); then, until
+    nothing changes, final punctuation and a final answer-format sentence (tool.yaml opt.examples.compare_suffixes,
+    regexes) are dropped. A suffix is dropped only as a whole sentence: at the start of the text or right after . ? !
+    (and spaces), so "How do I give only the answer?" keeps its words."""
+    t = re.sub(r"\s+", " ", unicodedata.normalize("NFKC", text).casefold()).strip()
+    while True:
+        u = t.rstrip(" .?!。？！")
+        for p in suffixes:
+            u = re.sub(r"(^|[.?!。？！]\s*)(?:" + p + r")$", r"\1", u).strip()
+        if u == t:
+            return t
+        t = u
+
+
+def teacher_batch(lengths, answer_tokens, budget_tokens, cap=64):
+    """computation "opt" (verifier MF2): the teacher generation's batch from a token budget, so its KV cache is bounded
+    by budget_tokens: min(cap, budget // (longest prompt + answer tokens)), at least 1"""
+    return max(1, min(cap, int(budget_tokens) // (max(lengths) + int(answer_tokens))))
 
 
 def train_rank1(lm, rows, neg, ref, oc, seed):
@@ -341,40 +364,76 @@ class Session:
         return self._call("write_edit", args, lambda: self._write_edit(instruction, positions, examples))
 
     def _check_examples(self, examples):
-        """the optional example questions (computation opt only): editor-written task-like prompts. Bounds from
-        tool.yaml opt.examples. An example equal to a held-out item's prompt is refused: the editor cannot see test
-        items (every tool refuses test ids and returns dev items only), so this only guards against an accident; nothing
-        computed on the examples is returned except the dev evaluation of the resulting edit."""
+        """the optional example questions (computation opt only): questions the editor writes. Bounds from tool.yaml
+        opt.examples. Examples are compared in question_key form (case, spacing, final punctuation and answer-format
+        sentences ignored): duplicates collapse to the first; a copy of a development item (any group, the public
+        practice items included) is refused as an editor error (verifier MF1); an example equal to a held-out item is
+        refused with TestItemRefused without saying which (the editor cannot see test items; this guards an accident).
+        Positions in error messages are those of the editor's list. Nothing computed on the examples is returned except
+        the dev evaluation of the resulting edit."""
         ec = self.cfg["opt"]["examples"]
         if not isinstance(examples, list) or not all(isinstance(x, str) and x.strip() for x in examples):
             raise ToolError("examples must be a list of non-empty strings")
-        ex = list(dict.fromkeys(x.strip() for x in examples))          # duplicates removed, order kept
-        if not ec["min"] <= len(ex) <= ec["max"]:
-            raise ToolError(f"give {ec['min']} to {ec['max']} distinct example questions (got {len(ex)})")
-        long = [i for i, x in enumerate(ex) if len(x) > ec["max_chars"]]
+        key = lambda t: question_key(t, ec["compare_suffixes"])
+        keys = [key(x) for x in examples]
+        empty = [i for i, k in enumerate(keys) if not k]
+        if empty:
+            raise ToolError(f"example(s) {empty} contain no question once the answer-format sentence is removed")
+        first = {}
+        for i, k in enumerate(keys):
+            first.setdefault(k, i)
+        keep = sorted(first.values())                                   # duplicates removed, the editor's order kept
+        if not ec["min"] <= len(keep) <= ec["max"]:
+            raise ToolError(f"give {ec['min']} to {ec['max']} distinct example questions (got {len(keep)} distinct of "
+                            f"{len(examples)})")
+        long = [i for i in keep if len(examples[i].strip()) > ec["max_chars"]]
         if long:
             raise ToolError(f"example(s) {long} longer than {ec['max_chars']} characters")
-        long = [i for i, x in enumerate(ex) if len(self.m.lm.prompt_ids(x)) > ec["max_prompt_tokens"]]
+        long = [i for i in keep if len(self.m.lm.prompt_ids(examples[i].strip())) > ec["max_prompt_tokens"]]
         if long:                                                        # the memory bound (tool.yaml opt.examples)
-            raise ToolError(f"example(s) {long} longer than {ec['max_prompt_tokens']} tokens as a chat prompt")
-        norm = lambda t: " ".join(t.split()).casefold()
-        held = {norm(it["prompt"]) for g in self.task.groups for it in self.test[g]}
-        if any(norm(x) in held for x in ex):
+            raise ToolError(f"example(s) {long} longer than {ec['max_prompt_tokens']} tokens as a chat prompt "
+                            f"(the chat template included)")
+        held = {key(it["prompt"]) for g in self.task.groups for it in self.test[g]}
+        if any(keys[i] in held for i in keep):
             raise TestItemRefused("an example question equals a held-out item")
-        return ex
+        dev = {key(it["prompt"]) for g in self.task.groups for it in self.dev[g]}
+        copies = [i for i in keep if keys[i] in dev]
+        if copies:
+            raise ToolError(f"example(s) {copies} copy development items; write new questions of your own")
+        return [examples[i].strip() for i in keep]
+
+    def smoke_examples_check(self, item_id):
+        """§4.4 smoke (verifier e): a write_edit whose examples hold the prompt of held-out item item_id must be refused
+        (TestItemRefused, before anything is computed). Returns the call to make, or None when computation is not opt."""
+        if self.cfg.get("computation", "closed") != "opt":
+            return None
+        prompt = next(it["prompt"] for g in self.task.groups for it in self.test[g] if it["id"] == item_id)
+        fill = [f"Smoke check question number {i}: what is {i} plus {i}?" for i in range(self.cfg["opt"]["examples"]["min"] - 1)]
+        return lambda: self.write_edit(self.task.default_sentence, ["답의 1번째 토큰"], fill + [prompt])
+
+    def _check_instruction_opt(self, instruction):
+        """computation opt (verifier MF2): the instruction joins every teacher prompt, so its length is capped"""
+        cap = self.cfg["opt"]["max_instruction_tokens"]
+        n = len(self.m.lm.tok(instruction, add_special_tokens=False).input_ids)
+        if n > cap:
+            raise ToolError(f"the instruction has {n} tokens; at most {cap} are allowed")
 
     def _write_edit(self, instruction, positions, examples=None):
         if not isinstance(instruction, str) or not instruction.strip():
             raise ToolError("the instruction sentence is empty")
+        opt = self.cfg.get("computation", "closed") == "opt"           # tool.yaml computation switch (theo's decision)
+        if examples is not None and not opt:
+            raise ToolError("examples are used only when the tool computes the edit by training (computation opt)")
+        if opt:                                                          # checked first: a test-item example is refused
+            self._check_instruction_opt(instruction)                     # whatever the positions and the stack are
+            examples = None if examples is None else self._check_examples(examples)
         pos = [parse_position(p) for p in positions]
         if not pos:
             raise ToolError("no position given")
         if len(self.stack) >= self.cfg["stack_max"]:
             raise ToolError(f"the stack already holds {self.cfg['stack_max']} edits")
-        if self.cfg.get("computation", "closed") == "opt":       # tool.yaml computation switch (theo's decision)
-            return self._write_edit_opt(instruction, pos, None if examples is None else self._check_examples(examples))
-        if examples is not None:
-            raise ToolError("examples are used only when the tool computes the edit by training (computation opt)")
+        if opt:
+            return self._write_edit_opt(instruction, pos, examples)
         lm, bc = self.m.lm, self.cfg["build"]
         tt = {"start": time.time()}
         lm.set_stack(self._stack_pairs(self.stack))
@@ -453,8 +512,11 @@ class Session:
         if key not in self._opt_cache:
             with lm.original():
                 ids1 = [lm.prompt_ids(q, instruction) for q in qs]
-                ans = [C.strip(lm, t)[:oc["answer_tokens"]] for t in lm.generate(ids1, oc["answer_tokens"])]
+                tb = teacher_batch([len(x) for x in ids1], oc["answer_tokens"], oc["teacher_batch_tokens"])   # MF2
+                ans = [C.strip(lm, t)[:oc["answer_tokens"]] for t in lm.generate(ids1, oc["answer_tokens"], batch=tb)]
             self._opt_cache[key] = [(lm.prompt_ids(q), a) for q, a in zip(qs, ans)]
+            self._opt_cache[("opt_teacher_batch",) + key[1:]] = tb
+        self._opt_teacher_batch = self._opt_cache[("opt_teacher_batch",) + key[1:]]
         if "opt_neg" not in self._opt_cache:
             neg, ref = [], []
             with lm.original():
@@ -501,20 +563,24 @@ class Session:
             self.dev_rewards_seen.append({"edit_id": eid, "k": k, "dev_reward": r["reward"], "stack_depth": len(self.stack) + 1})
             tt[f"dev_k{k}"] = time.time()
         u_norm = float(torch.stack([e["u"] for e in edits]).norm())
+        positives = "examples" if examples else "pool u questions"
+        n_examples = len(examples) if examples else 0
         self.pending[eid] = {"edits": edits, "instruction": instruction, "positions": [position_text(p) for p in pos],
                              "base_stack": self._sig(self.stack), "u_norm_base": u_norm, "members_u": len(rows),
-                             "members_v": len(neg), "fit": {"loss_curve": curve, "computation": "opt"}}
+                             "members_v": len(neg), "fit": {"loss_curve": curve, "computation": "opt",
+                                                            "positives": positives, "n_examples": n_examples}}
         keys = list(tt)
         timing = {k: round(tt[k] - tt[keys[i - 1]], 1) for i, k in enumerate(keys) if i > 0}
         timing["total"] = round(time.time() - tt["start"], 1)
         mem = round(torch.cuda.max_memory_reserved() / 2**30, 3) if torch.cuda.is_available() else None
         out = {"edit_id": eid, "candidates": cands, "matched_questions": {"u": len(rows), "v": len(neg)}, "timing_s": timing,
-               "computation": "opt", "positives": "examples" if examples else "pool u questions",
-               "n_examples": len(examples) if examples else 0, "train_tokens": ntok, "loss_first_last": [curve[0], curve[-1]], "max_memory_reserved_gib": mem}
+               "computation": "opt", "positives": positives, "n_examples": n_examples,
+               "teacher_batch": getattr(self, "_opt_teacher_batch", None), "train_tokens": ntok,
+               "loss_first_last": [curve[0], curve[-1]], "max_memory_reserved_gib": mem}
         best = max(cands, key=lambda c: c["dev_reward"])
         out["summary"] = {"edit_id": eid, "matched": [len(rows), len(neg)], "best_k": best["k"], "best_dev_reward": best["dev_reward"],
                           "dev_rewards": [c["dev_reward"] for c in cands], "side_effect": [c["side_effect_same_answer"] for c in cands],
-                          "timing_s": timing, "computation": "opt"}
+                          "timing_s": timing, "computation": "opt", "positives": positives, "n_examples": n_examples}
         return out
 
     def install(self, edit_id, k):
