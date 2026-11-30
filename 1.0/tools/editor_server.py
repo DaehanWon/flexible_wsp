@@ -190,10 +190,15 @@ def main():
     env = dict(os.environ, HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
     log_path = run_dir / f"vllm_{name}.log"
     t_start = time.time()
-    proc = subprocess.Popen(cmd, env=env, stdout=open(log_path, "ab"), stderr=subprocess.STDOUT,
-                            stdin=subprocess.DEVNULL, start_new_session=True)
-    print(f"[server {now_kst()}] {name}: vllm pid {proc.pid} port {port}: {' '.join(cmd)}", flush=True)
     stop = {"why": None}
+    box = {}
+
+    def launch():
+        box["proc"] = subprocess.Popen(cmd, env=env, stdout=open(log_path, "ab"), stderr=subprocess.STDOUT,
+                                       stdin=subprocess.DEVNULL, start_new_session=True)
+        print(f"[server {now_kst()}] {name}: vllm pid {box['proc'].pid} port {port}: {' '.join(cmd)}", flush=True)
+        return box["proc"]
+    proc = launch()
 
     def kill_vllm():
         if proc.poll() is None:
@@ -223,9 +228,22 @@ def main():
             "max_model_len": common["context_cap_tokens"], "gpu_memory_utilization": e["gpu_memory_utilization"]}
     write_json(run_dir / "server.json", info)
     ready = False
+    waits = list(common.get("retry_waits_s", [10, 30, 90]))
+    starts = []
     while time.time() - t_start < common["server_ready_limit_s"] and not stop["why"]:
         if proc.poll() is not None:
-            break
+            # §4.5 retries: vLLM's start-up memory profile fails when another process on the shared card frees memory
+            # meanwhile ("Error in memory profiling"); start again after 10, 30, 90 s
+            starts.append({"exit_code": proc.returncode, "at": now_kst()})
+            if len(starts) > len(waits):
+                break
+            print(f"[server {now_kst()}] vllm exited ({proc.returncode}); start again in {waits[len(starts) - 1]} s",
+                  flush=True)
+            time.sleep(waits[len(starts) - 1])
+            proc = launch()
+            info.update(vllm_pid=proc.pid, failed_starts=starts)
+            write_json(run_dir / "server.json", info)
+            continue
         try:
             http_get(f"http://127.0.0.1:{port}/v1/models", timeout=5)
             ready = True

@@ -374,31 +374,29 @@ def make_tools(W, arm, s):
     return t
 
 
-def open_task_session(W, models, tcfg, arm, task, episode, seed, budget, split, log):
-    """Builder A's session for (task, episode, seed). The no-tool arm uses Builder A's no-tool session class."""
-    kw = {"log": log}
-    if split is not None:
-        kw["split"] = split
+def open_task_session(W, models, tcfg, arm, source, task, episode, seed, budget, split, log):
+    """Builder A's session on a tasks.Task (tasks.make_task: source, family, split, episode seed). The no-tool arm uses
+    Builder A's no-tool session class (write_tool.NoToolSession) on the same Task."""
+    import tasks as T
+    ref = {"source": source, "family": task, "split": split or "development", "episode_seed": episode}
+    task_obj = T.make_task(ref, tcfg["items"])
     if arm == "tool":
-        return W.Session(models, tcfg, task, episode, seed, budget, **kw)
+        return W.Session(models, tcfg, task_obj, seed, budget, log=log)
     cls = getattr(W, "NoToolSession", None)
     if cls is None:
         raise InfraError("write_tool.NoToolSession (the no-tool arm's IWIBench tools, Builder A) does not exist yet")
-    return cls(models, tcfg, task, episode, seed, budget, **kw)
+    return cls(models, tcfg, task_obj, seed, budget, log=log)
 
 
 def public_view(s):
-    """what the editor may see: objective, practice examples, dev item ids and prompts (never a test item)"""
-    ep = getattr(s, "ep", {}) or {}
-    objective = getattr(s, "objective", None) or ep.get("objective")
-    practice = getattr(s, "practice", None) or ep.get("public_practice", [])
-    prac = list(practice)                                       # public as IWIBench gives them to its editors
-    group_of = {}
-    for g, items in (getattr(s, "dev", {}) or {}).items():
-        for it in items:
-            group_of[it["id"]] = g
+    """what the editor may see: the task description, the public practice examples, dev item ids and prompts (never a
+    test item, never a grading input)"""
+    t = s.task
+    ep = getattr(t, "ep", {}) or {}
+    practice = getattr(t, "practice", None) or ep.get("public_practice", [])
+    group_of = {it["id"]: g for g, items in s.dev.items() for it in items}
     dev = [{"item_id": it["id"], "group": group_of.get(it["id"]), "prompt": it["prompt"]} for it in s.dev_items]
-    return {"objective": objective, "practice": prac, "dev_items": dev, "episode_id": ep.get("id")}
+    return {"objective": t.description, "practice": list(practice), "dev_items": dev, "episode_id": t.task_id}
 
 
 def tool_state(s):
@@ -739,8 +737,8 @@ def build_result(S, s, status, test, gpu_e, gpu_e_detail, smoke_checks, error):
         "run_id": S.man.get("run_id"), "experiment": S.experiment, "arm": S.arm, "editor": S.editor,
         "editor_model": S.ecfg["model"], "editor_total_params": S.ecfg["total_params"],
         "editor_active_params": S.ecfg["active_params"], "target": S.scfg["target"], "task": S.task,
-        "episode": S.episode, "episode_id": getattr(s, "ep", {}).get("id") if s is not None else None,
-        "split": S.a.split, "seed": S.seed, "pair_k": S.a.pair,
+        "episode": S.episode, "episode_id": s.task.task_id if s is not None else None,
+        "source": S.a.source, "split": S.a.split or "development", "seed": S.seed, "pair_k": S.a.pair,
         "has_write_tool": S.arm == "tool", "has_position_oracle": bool(S.a.oracle_patterns),
         "budget": {"target_tokens": S.budget["target_tokens"], "tool_calls": S.budget["tool_calls"],
                    "editor_generation_tokens": S.budget["editor_generation_tokens"],
@@ -839,7 +837,8 @@ def main():
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--server-run", required=True, help="run id of the editor's editor_server.py run")
-    ap.add_argument("--split", default=None, help="IWIBench split of the episode (passed to Builder A's session)")
+    ap.add_argument("--source", default="iwibench", help="tasks.make_task source (adapter)")
+    ap.add_argument("--split", default=None, help="split of the episode for tasks.make_task (default development)")
     ap.add_argument("--pair", type=int, default=None)
     ap.add_argument("--requeued", action="store_true")
     ap.add_argument("--oracle-patterns", default=None, help="1.0_D: JSON list of position patterns for the slot")
@@ -868,7 +867,7 @@ def main():
         import write_tool as W
         models = W.Models(progress=S.prog)
         tcfg = dict(S.tcfg)
-        s = open_task_session(W, models, tcfg, S.arm, S.task, S.episode, S.seed,
+        s = open_task_session(W, models, tcfg, S.arm, a.source, S.task, S.episode, S.seed,
                               {"tool_calls": S.budget["tool_calls"], "target_tokens": S.budget["target_tokens"]},
                               a.split, S.log)
         tools = make_tools(W, S.arm, s)

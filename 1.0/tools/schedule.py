@@ -117,7 +117,7 @@ def spec(exp, arm, editor, p, smoke):
     if p.get("split"):
         rid += f"_{safe(p['split'])[:4]}"
     return {"run_id": ("1.0_smoke_" + rid[4:]) if smoke else rid, "experiment": exp, "arm": arm, "editor": editor,
-            "task": p["task"], "episode": ep, "episode_id": p.get("episode_id"), "seed": p["seed"], "pair_k": p.get("k"),
+            "task": p["task"], "source": p.get("source"), "episode": ep, "episode_id": p.get("episode_id"), "seed": p["seed"], "pair_k": p.get("k"),
             "split": p.get("split"), "smoke": smoke, "state": "pending", "attempts": []}
 
 
@@ -238,6 +238,8 @@ class Queue:
                 args += ["--pair", str(sp["pair_k"])]
             if sp.get("split"):
                 args += ["--split", sp["split"]]
+            if sp.get("source"):
+                args += ["--source", sp["source"]]
             if sp.get("requeued"):
                 args += ["--requeued"]
         self.run_py(args, rid)
@@ -335,6 +337,7 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--episodes", default=None, help="repo-relative episodes file (default: schedule.yaml episodes)")
     ap.add_argument("--only-editors", default=None)
+    ap.add_argument("--adopt-servers", default=None, help="run id of an earlier queue whose live servers to use")
     ap.add_argument("--only-experiments", default=None, help="comma-separated keys of schedule.yaml experiments")
     a = ap.parse_args()
     run_dir = Path(a.run_dir)
@@ -375,6 +378,13 @@ def main():
         Q.servers = old.get("servers", {})
         for s in Q.servers.values():
             s.setdefault("launched", 0)
+    if a.adopt_servers and not old:
+        prev = read_json(RUNS / a.adopt_servers / "queue.json", {}) or {}
+        for ed, sv in (prev.get("servers") or {}).items():
+            if lock_alive(sv["run_id"]):
+                sv.setdefault("launched", time.time())
+                Q.servers[ed] = sv
+                Q.log(f"adopted server {sv['run_id']} ({ed})")
     print(json.dumps({"sessions": len(queue), "by_editor_arm": count(queue), "first": [sp["run_id"] for sp in queue[:6]]},
                      indent=1), flush=True)
     Q.run(queue)
