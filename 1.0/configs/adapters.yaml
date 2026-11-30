@@ -83,7 +83,8 @@ calibration:                               # calibrate_adapters.py --stage calib
   candidate_seeds: 120                     # seeds 0..119 ascending (calibrate.py --seeds 120)
   eligible_needed: {development: 4, test: 8}   # stop a family's split at this many eligible episodes; usable = both reached
   rule: "IWIBench calibrate.py make_record: the original model answers the calibration items and the targets (no instruction, greedy, the task's token cap, batch 8 in episode order); eligible = every calibration item correct (IWIBench calibrate_episode, 'content' check) AND target successes < target count; the first eligible seeds in ascending order are kept"
-  extra_measures: "for each eligible episode: instructed-original success on the targets (prompt + ' ' + default sentence, the write tool's instructed prompt) and the original model's success on the nearby and override controls (batch 32, length order); not part of eligibility"
+  extra_measures: "for each kept eligible episode of the splits in extra_splits: instructed-original success on the targets (prompt + ' ' + default sentence, the write tool's instructed prompt) and the original model's success on the nearby and override controls (length order, extra_batch); not part of eligibility"
+  extra_splits: [development]              # the bar is on development items (brief); test-split episodes get eligibility only (cost)
   instructed_bar: 0.8                      # a behaviour is kept only if instructed-original target success >= 0.8 on its development episodes (brief)
   screen_batch: 64
-  extra_batch: 32
+  extra_batch: 64

@@ -179,6 +179,7 @@ def calibrate_ifeval(run_dir, cfg, prog, gen, split, behaviours, args, log):
             pv = {"seed": seed, "base": {it["id"]: outputs[it["id"]] for it in items}}
             if elig:
                 recs[b]["eligible_seeds"].append(seed)
+            if elig and split in cfg["calibration"]["extra_splits"]:
                 instr = [it["prompt"] + " " + ep["default_sentence"] for it in ep["targets"]]
                 ti = gen.by_length(instr, 256, xb)
                 s_i = _success(ep["targets"], ti)
