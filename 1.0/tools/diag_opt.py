@@ -19,6 +19,16 @@ s = 2^k, k = -3..4 (s = 1 is the trained solution), scored on the dev items like
 Output: per case and arm the loss curve (every 10 steps), ||dW||_F, and per scale dev reward / target success / control
 kept / side effect, with 3 example answers at s = 1.
 
+Constants and where they come from: A_l ~ randn / sqrt(d_mlp) and B_l = 0 (archive/0.x/draft/wsp/lora.py); 64 answer
+tokens, 32 negative answer tokens, 32 negatives and 48 pool positives (0.2_M CONFIG cf.answer_tokens, neg_answer_tokens,
+n_neg, n_pos; 0.1_G used the same numbers and measured IWIBench JSON on other episodes); 200 steps and lam = 1 (the
+coordinator's brief: ~150-300 steps, lam e.g. 1); lr 1e-3, batch 4 + 4 and seed 0 (chosen here before any run, never
+tuned); single layer 17 (the middle of 34, fixed in advance).
+Guards (verifier): this process may use at most min(0.5, 48 GiB / card) of the card (an overrun fails inside D6);
+max_memory_reserved is logged after step 1 and at the end of the first training. bf16 merge fidelity: per arm at s = 1,
+fidelity_l = ||bf16(W0_l + dW_l) - W0_l||_F / ||dW_l||_F and its weighted mean, and the teacher-forced CE of 8 positives
+with the fp32 hook vs with the merged bf16 weights; a low fidelity reads "rounding-limited", not "method fails".
+
   run.py --job 1.0/tools/diag_opt.py --config 1.0/configs/1_0_A.yaml --kind check [-- --cases json_a,json_b,json_c,code_a,code_c,lang_a,lang_c]
 """
 import argparse
@@ -81,7 +91,30 @@ def batch_ids(lm, rows):
     return x
 
 
-def train(lm, layers, pos, neg, log):
+def ce_positives(lm, rows):
+    """mean teacher-forced CE of the answers after the prompts (whatever weights / hooks are active)"""
+    with torch.no_grad():
+        x = batch_ids(lm, rows)
+        lab = torch.full_like(x, -100)
+        for b, (p, y) in enumerate(rows):
+            lab[b, len(p):len(p) + len(y)] = torch.tensor(y, device=lm.device)
+        lg = lm.head(lm.body(input_ids=x).last_hidden_state).float()
+        return float(torch.nn.functional.cross_entropy(lg[:, :-1].reshape(-1, lg.shape[-1]), lab[:, 1:].reshape(-1), ignore_index=-100))
+
+
+def fidelity(lm, dW):
+    """per layer ||bf16(W0 + dW) - W0||_F / ||dW||_F at s = 1, and the weighted mean"""
+    per, num, den = {}, 0.0, 0.0
+    for l, d in dW.items():
+        w0 = lm.W0[l].float().cpu()
+        real = (w0 + d).to(torch.bfloat16).float() - w0
+        a, b = float(real.norm()), float(d.norm())
+        per[l] = round(a / b, 4) if b > 0 else None
+        num, den = num + a * a, den + b * b
+    return per, (num ** 0.5 / den ** 0.5) if den > 0 else None
+
+
+def train(lm, layers, pos, neg, log, mem_log=None):
     """pos: [(plain prompt ids, instructed answer ids)], neg: [(plain prompt ids, original answer ids)]"""
     r1 = Rank1(lm, layers)
     rng = np.random.default_rng(SEED)
@@ -116,14 +149,29 @@ def train(lm, layers, pos, neg, log):
             opt.zero_grad()
             loss.backward()
             opt.step()
+        if step == 0 and mem_log is not None:
+            mem_log["after_step_1_reserved_gib"] = round(torch.cuda.max_memory_reserved() / 2**30, 3)
         if step % 10 == 0 or step == STEPS - 1:
             curve.append({"step": step, "loss": round(float(loss), 4), "ce": round(float(ce), 4), "kl": round(float(kl), 5)})
     log(f"   trained {len(layers)} layer(s): {curve[0]} -> {curve[-1]}, {time.time() - t0:.0f} s")
+    if mem_log is not None:
+        mem_log["end_of_training_reserved_gib"] = round(torch.cuda.max_memory_reserved() / 2**30, 3)
     dW = r1.delta()
+    probe = pos[:8]                                  # bf16 merge fidelity: the same 8 positives, fp32 hook vs merged bf16
+    ce_hook = ce_positives(lm, probe)
     r1.remove()
+    import diag_closed as DC
+    DC.apply_dw(lm.mlp_out, lm.W0, dW, 1.0)
+    ce_merged = ce_positives(lm, probe)
+    lm.restore()
+    ce_orig = ce_positives(lm, probe)
+    per, mean_f = fidelity(lm, dW)
+    fid = {"per_layer": per, "weighted_mean": mean_f, "ce_8_positives": {"fp32_hook": round(ce_hook, 4),
+           "merged_bf16": round(ce_merged, 4), "original": round(ce_orig, 4)}}
+    log(f"   merge fidelity {mean_f}, CE hook {ce_hook:.3f} vs merged {ce_merged:.3f} (original {ce_orig:.3f})")
     del ref
     torch.cuda.empty_cache()
-    return dW, curve, round(time.time() - t0, 1)
+    return dW, curve, round(time.time() - t0, 1), fid
 
 
 def run_case(W, models, tcfg, key, log):
@@ -150,10 +198,12 @@ def run_case(W, models, tcfg, key, log):
     nans = [C.strip(lm, t)[:NEG_TOK] for t in lm.generate(N0, NEG_TOK)]
     neg = [(p, a) for p, a in zip(N0, nans)]
     res = {"case": key, "task_id": task.task_id, "instruction": instr, "label": LABELS[src], "positives": len(pos),
-           "negatives": len(neg), "settings": {"steps": STEPS, "lr": LR, "lam": LAM, "batch": BATCH, "seed": SEED},
+           "negatives": len(neg), "settings": {"steps": STEPS, "lr": LR, "lam": LAM, "batch": BATCH, "seed": SEED,
+                                               "note": "training forwards not counted in target tokens"},
            "teacher_example": repr(lm.decode(ans[0]))[:150] if ans else None, "arms": []}
     for arm, layers in (("all", list(range(lm.L))), ("single", [SINGLE_LAYER])):
-        dW, curve, secs = train(lm, layers, pos, neg, log)
+        mem = {}
+        dW, curve, secs, fid = train(lm, layers, pos, neg, log, mem)
         rows = []
         for k in tcfg["strength_ks"]:
             out, r, same = DC.evaluate(s, task, dW, 2.0 ** k)
@@ -161,8 +211,9 @@ def run_case(W, models, tcfg, key, log):
                          "control_kept": r["control_kept"], "side_effect_same_answer": same,
                          "examples": [repr(out[it["id"]])[:150] for it in tgt[:3]] if k == 0 else None})
             log(f"[{key}/{arm}] scale={2.0 ** k:g} reward={r['reward']:.3f} success={r['target_success']} kept={r['control_kept']} same={same}")
-        res["arms"].append({"arm": arm, "layers": "all" if arm == "all" else [SINGLE_LAYER], "train_seconds": secs,
-                            "loss_curve": curve, "dW_fro": float(sum(d.norm() ** 2 for d in dW.values()) ** 0.5),
+        res["arms"].append({"arm": arm, "layers": "all" if arm == "all" else [SINGLE_LAYER],
+                            "layer_note": None if arm == "all" else "single = layer 17, fixed in advance",
+                            "train_seconds": secs, "memory": mem, "merge_fidelity": fid, "loss_curve": curve, "dW_fro": float(sum(d.norm() ** 2 for d in dW.values()) ** 0.5),
                             "strengths": rows})
     return res
 
@@ -197,6 +248,8 @@ def main():
         print(json.dumps(plan, indent=1))
         return 0
     import write_tool as W
+    total = torch.cuda.get_device_properties(0).total_memory
+    torch.cuda.set_per_process_memory_fraction(min(0.5, 48 * 2**30 / total), 0)     # memory guard (verifier)
     prog = C.Progress()
     prog.update(stage="load", last_progress_at=C.now_kst())
     models = W.Models(progress=prog)
