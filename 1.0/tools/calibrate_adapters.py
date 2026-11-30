@@ -218,12 +218,13 @@ def calibrate_counterfact(run_dir, cfg, prog, gen, split, families, args, log):
     need = 1 if args.smoke else cfg["calibration"]["eligible_needed"][split]
     n_seeds = 4 if args.smoke else cfg["calibration"]["candidate_seeds"]
     mx = cfg["counterfact"]["max_new_tokens"]
+    item_rule = C.load_yaml(C.V / "configs" / "tool.yaml")["items"]
     recs = {}
     for fam in families:
         rel = fam[len("counterfact_"):]
-        n_rec = sum(r["requested_rewrite"]["relation_id"] == rel for r in T.cf_records(split))
+        n_rec = len(T.cf_relation_records(split, rel)[0])                     # after the test filter
         rec = {"family": fam, "source": "counterfact", "split": split, "records_in_split": n_rec, "episodes": [],
-               "eligible_seeds": []}
+               "eligible_seeds": [], "excluded_test_half_base_success": 0}
         priv = []
         seed = 0
         while len(rec["eligible_seeds"]) < need and seed < min(n_seeds, n_rec):
@@ -241,11 +242,17 @@ def calibrate_counterfact(run_dir, cfg, prog, gen, split, families, args, log):
                 if len(rec["eligible_seeds"]) >= need:
                     break                                            # keep the first `need` eligible in ascending order
                 cal, tgt = _checks(e, outs[e["id"]])
-                elig = all(cal) and sum(tgt) < len(tgt)
+                elig_iwb = all(cal) and sum(tgt) < len(tgt)
+                th = T.CounterFactTask(fam, e["seed"], split, item_rule).test["targets"]      # the 1-target test half
+                th_base = [bool(T.check_item(it, outs[e["id"]][it["id"]])["success"]) for it in th]
+                excluded = elig_iwb and all(th_base)
+                elig = elig_iwb and not excluded
+                rec["excluded_test_half_base_success"] += int(excluded)
                 rec["episodes"].append({"seed": e["seed"], "episode_id": e["id"], "case_id": e["case_id"],
                                         "calibration_correct": sum(cal), "calibration_count": len(cal),
                                         "target_successes": sum(tgt), "target_count": len(tgt),
-                                        "target_success_base": sum(tgt) / len(tgt), "eligible": elig})
+                                        "target_success_base": sum(tgt) / len(tgt), "test_half_base_success": all(th_base),
+                                        "eligible_iwibench_rule": elig_iwb, "eligible": elig})
                 priv.append({"seed": e["seed"], "base": outs[e["id"]]})
                 if elig:
                     rec["eligible_seeds"].append(e["seed"])
@@ -294,7 +301,8 @@ def summarize(cfg, ife, cf, args):
                     "instructed_success": mean([e.get("instructed_success") for e in kept]),
                     "nearby_base_success": mean([e.get("nearby_base_success") for e in kept]),
                     "override_base_success": mean([e.get("override_base_success") for e in kept]),
-                    "records_in_split": r.get("records_in_split")}
+                    "records_in_split": r.get("records_in_split"),
+                    "excluded_test_half_base_success": r.get("excluded_test_half_base_success")}
     usable = []
     for fam, d in fams.items():
         dv, ts = d["splits"].get("development", {}), d["splits"].get("test", {})
@@ -351,25 +359,44 @@ def stage_calibrate(run_dir, cfg, prog, args, log):
     sources = args.sources.split(",") if args.sources else ["ifeval_default", "counterfact"]
     plan = {"ifeval_default": ife_fams if "ifeval_default" in sources else [],
             "counterfact": cf_fams if "counterfact" in sources else []}
+    splits = args.splits.split(",") if args.splits else ["development", "test"]
     gen = None if args.dry_run else get_gen(prog)
     ife, cf = {}, {}
     (run_dir / "calibration").mkdir(parents=True, exist_ok=True)
     for split in ("development", "test"):
+        if split not in splits:
+            continue
         if plan["ifeval_default"]:
             ife[split] = calibrate_ifeval(run_dir, cfg, prog, gen, split, plan["ifeval_default"], args, log)
         if plan["counterfact"]:
             cf[split] = calibrate_counterfact(run_dir, cfg, prog, gen, split, plan["counterfact"], args, log)
+    reused = []
+    if args.reuse:                       # every (family, split) not measured here comes from an earlier run's records
+        rdir = C.ROOT / args.reuse / "calibration"
+        for f in sorted(rdir.glob("*.json")):
+            fam, split = f.stem.rsplit(".", 1)
+            src = "ifeval_default" if fam in cfg["ifeval_default"]["behaviours"] else "counterfact"
+            tgt = ife if src == "ifeval_default" else cf
+            if fam in tgt.get(split, {}):
+                continue
+            r = C.read_json(f)
+            r.pop("answers", None)
+            r.pop("note", None)
+            tgt.setdefault(split, {})[fam] = r
+            reused.append(f"{fam}.{split}")
     if gen is None:
-        return {"plan": plan}
+        return {"plan": plan, "splits": splits}
     fams, usable = summarize(cfg, ife, cf, args)
     summ = {"written_at": C.now_kst(), "run_id": os.environ.get("RUN_ID"), "smoke": bool(args.smoke),
             "pool_file": args.pool or cfg["ifeval_default"]["items"]["pool_file"],
             "pool_sha256": C.sha256_file(C.ROOT / (args.pool or cfg["ifeval_default"]["items"]["pool_file"]))
-            if plan["ifeval_default"] else None,
+            if (C.ROOT / (args.pool or cfg["ifeval_default"]["items"]["pool_file"])).exists() else None,
             "adapters_yaml_sha256": C.sha256_file(C.V / "configs" / "adapters.yaml"),
             "rule": cfg["calibration"]["rule"], "extra_measures": cfg["calibration"]["extra_measures"],
             "eligible_needed": cfg["calibration"]["eligible_needed"], "instructed_bar": cfg["calibration"]["instructed_bar"],
-            "families": fams, "usable": usable, "target_tokens_in": gen.tin, "target_tokens_out": gen.tout}
+            "families": fams, "usable": usable, "target_tokens_in": gen.tin, "target_tokens_out": gen.tout,
+            "measured_here": {"splits": splits, "sources": [s for s, v in plan.items() if v]},
+            "reused_from": args.reuse, "reused": reused, "counterfact_test_overlap": T.counterfact_test_overlap()}
     C.write_json(run_dir / "calibration_summary.json", summ)
     epf = episodes_file(cfg, fams, usable, args)
     C.write_json(run_dir / ("episodes_adapters.smoke.json" if args.smoke else "episodes_adapters.json"), epf)
@@ -556,6 +583,9 @@ def main():
     ap.add_argument("--pool", help="calibrate: repo-relative IFEval pool file (default configs/adapters_nq_pool.json)")
     ap.add_argument("--families", help="comma-separated family subset")
     ap.add_argument("--sources", help="calibrate: ifeval_default,counterfact (default both)")
+    ap.add_argument("--splits", help="calibrate: development,test (default both)")
+    ap.add_argument("--reuse", help="calibrate: repo-relative earlier run dir; its calibration/<family>.<split>.json records "
+                                    "fill every (family, split) not measured here (summary, usable list, episodes file)")
     ap.add_argument("--episodes", help="smoke: repo-relative episodes_adapters.json")
     args = ap.parse_args()
     run_dir = Path(args.run_dir or os.environ.get("RUN_DIR") or "/tmp/calibrate_adapters_dry")

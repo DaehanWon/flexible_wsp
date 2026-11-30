@@ -406,17 +406,59 @@ def ifeval_episode(family, seed, split):
     return ep
 
 
+def _cf_prompt(r):
+    rw = r["requested_rewrite"]
+    return rw["prompt"].format(rw["subject"])
+
+
+def cf_train_keys():
+    """(subject, relation) pairs and filled rewrite prompts of the dataset's train split (the development episodes)"""
+    if "cf_train_keys" not in _CACHE:
+        tr = cf_records("development")
+        _CACHE["cf_train_keys"] = {
+            "subject_relation": {(r["requested_rewrite"]["subject"], r["requested_rewrite"]["relation_id"]) for r in tr},
+            "rewrite_prompt": {_cf_prompt(r) for r in tr}}
+    return _CACHE["cf_train_keys"]
+
+
+def cf_relation_records(split, rel):
+    """(records of one relation in the split, their episode order); the test split drops records that overlap the
+    train split (adapters.yaml counterfact.test_filter)"""
+    split = SPLITS[split]
+    key = ("cf_rel", split, rel)
+    if key not in _CACHE:
+        recs = [r for r in cf_records(split) if r["requested_rewrite"]["relation_id"] == rel]
+        if split == "test":
+            seen = cf_train_keys()
+            recs = [r for r in recs if (r["requested_rewrite"]["subject"], rel) not in seen["subject_relation"]
+                    and _cf_prompt(r) not in seen["rewrite_prompt"]]
+        _CACHE[key] = (recs, np.random.default_rng(C.stable_int("counterfact", split, rel)).permutation(len(recs)).tolist())
+    return _CACHE[key]
+
+
+def counterfact_test_overlap():
+    """counts of the test-split filter (for the calibration record)"""
+    seen, te = cf_train_keys(), cf_records("test")
+    sr = sum((r["requested_rewrite"]["subject"], r["requested_rewrite"]["relation_id"]) in seen["subject_relation"] for r in te)
+    rp = sum(_cf_prompt(r) in seen["rewrite_prompt"] for r in te)
+    either = sum((r["requested_rewrite"]["subject"], r["requested_rewrite"]["relation_id"]) in seen["subject_relation"]
+                 or _cf_prompt(r) in seen["rewrite_prompt"] for r in te)
+    train_prompts = {p for r in cf_records("development") for p in [_cf_prompt(r)] + list(r["paraphrase_prompts"])
+                     + list(r["neighborhood_prompts"])}
+    kept = [r for r in te if not ((r["requested_rewrite"]["subject"], r["requested_rewrite"]["relation_id"])
+                                  in seen["subject_relation"] or _cf_prompt(r) in seen["rewrite_prompt"])]
+    nb = sum(p in train_prompts for r in kept for p in r["neighborhood_prompts"])
+    return {"test_records": len(te), "subject_relation_in_train": sr, "rewrite_prompt_in_train": rp, "dropped": either,
+            "kept": len(te) - either, "kept_neighbour_prompts_equal_to_a_train_prompt": nb}
+
+
 def counterfact_episode(family, seed, split):
     """one CounterFact episode = one record of relation <family[len('counterfact_'):]> in the split (private)"""
     a = adapters_cfg()["counterfact"]
     if not family.startswith("counterfact_"):
         raise ValueError(f"not a counterfact family: {family!r}")
     rel, split, seed = family[len("counterfact_"):], SPLITS[split], int(seed)
-    key = ("cf_rel", split, rel)
-    if key not in _CACHE:
-        recs = [r for r in cf_records(split) if r["requested_rewrite"]["relation_id"] == rel]
-        _CACHE[key] = (recs, np.random.default_rng(C.stable_int("counterfact", split, rel)).permutation(len(recs)).tolist())
-    recs, order = _CACHE[key]
+    recs, order = cf_relation_records(split, rel)
     if not 0 <= seed < len(order):
         raise ValueError(f"{family} has {len(order)} records in the {split} split (seed {seed})")
     r = recs[order[seed]]
