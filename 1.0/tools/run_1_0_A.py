@@ -287,48 +287,74 @@ def worker(args):
 
 # ---------------------------------------------------------------- driver
 
+def gpu_free_gib(gpus):
+    """memory.free of the given cards (by UUID, §4.3), GiB; a card whose query fails counts as full"""
+    out = {}
+    for g in gpus:
+        try:
+            r = subprocess.run(["nvidia-smi", f"--id={g}", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
+                               capture_output=True, text=True, timeout=20)
+            out[g] = float(r.stdout.strip().splitlines()[0]) / 1024
+        except (OSError, ValueError, IndexError, subprocess.TimeoutExpired):
+            out[g] = 0.0
+    return out
+
+
 def run_stage(name, specs, run_dir, args, acfg, prog):
+    """An elastic pool: one worker process per episode (its sessions share the per-episode caches). A worker starts on a
+    card only while that card runs fewer than its cap of our workers (--slots, else workers.per_gpu) AND its memory.free
+    is at least workers.need_gib + workers.margin_gib (the cards are shared with other runs; §4.3, 90% rule). A worker
+    that dies before all its sessions have result.json is put back once (§4.5 infrastructure failure)."""
     todo = [s for s in specs if not (run_dir / "sessions" / s["sid"] / "result.json").exists()]
     print(f"[1.0_A] stage {name}: {len(specs)} sessions, {len(todo)} to run", flush=True)
     if not todo:
         return
     gpus = [g for g in os.environ.get("CUDA_VISIBLE_DEVICES", "").split(",") if g]
-    if args.slots:                                   # "UUID:n,UUID:n": n workers on that card (cards are shared, §4.3)
-        slots = []
+    cap = {g: acfg["workers"]["per_gpu"] for g in gpus}
+    if args.slots:                                   # "UUID:n,UUID:n": at most n of our workers on that card
+        cap = {g: 0 for g in gpus}
         for part in args.slots.split(","):
             g, _, n = part.rpartition(":")
             assert g in gpus, f"--slots names a GPU this run was not given: {g}"
-            slots += [g] * int(n)
-    else:
-        slots = [g for g in gpus for _ in range(acfg["workers"]["per_gpu"])]
-    nw = max(1, min(len(slots), len(todo)))
+            cap[g] = int(n)
+    need = acfg["workers"].get("need_gib", 40) + acfg["workers"].get("margin_gib", 10)
     by_ep = {}
     for s in todo:
         by_ep.setdefault(s["episode_id"], []).append(s)
-    lists = [[] for _ in range(nw)]
-    for eps in sorted(by_ep.values(), key=len, reverse=True):          # whole episodes to the least loaded worker
-        min(lists, key=len).extend(eps)
+    groups = [{"specs": v, "tries": 0} for v in sorted(by_ep.values(), key=len, reverse=True)]
     (run_dir / "workers").mkdir(parents=True, exist_ok=True)
-    procs = []
-    for w, lst in enumerate(lists):
-        if not lst:
-            continue
-        wid = f"{name}_w{w}"
-        f = run_dir / "workers" / f"{wid}.specs.json"
-        C.write_json(f, lst)
-        env = dict(os.environ, CUDA_VISIBLE_DEVICES=slots[w % len(slots)])
-        cmd = [sys.executable, __file__, "--run-dir", str(run_dir), "--config", args.config, "--_worker", wid, str(f)]
-        if args.smoke:
-            cmd.append("--smoke")
-        lf = open(run_dir / "workers" / f"{wid}.log", "a")
-        procs.append((wid, subprocess.Popen(cmd, stdout=lf, stderr=subprocess.STDOUT, env=env, cwd=str(C.ROOT)), lf))
-        print(f"[1.0_A] worker {wid}: {len(lst)} sessions on {slots[w % len(slots)][:12]}", flush=True)
-    while any(p.poll() is None for _, p, _ in procs):
-        time.sleep(30)
+    running, last_spawn, n = [], {g: 0.0 for g in gpus}, 0
+    while groups or running:
+        for r in list(running):
+            if r["p"].poll() is None:
+                continue
+            r["lf"].close()
+            running.remove(r)
+            left = [x for x in r["group"]["specs"] if not (run_dir / "sessions" / x["sid"] / "result.json").exists()]
+            print(f"[1.0_A] worker {r['wid']}: exit {r['p'].returncode}" + (f", {len(left)} sessions without result" if left else ""),
+                  flush=True)
+            if left and r["group"]["tries"] < 1:
+                groups.append({"specs": left, "tries": r["group"]["tries"] + 1})
+        free = gpu_free_gib(gpus) if groups else {}
+        for g in gpus:
+            mine = sum(r["gpu"] == g for r in running)
+            if groups and mine < cap[g] and free.get(g, 0) >= need and time.time() - last_spawn[g] > 90:
+                grp = groups.pop(0)
+                wid = f"{name}_w{n}"
+                n += 1
+                f = run_dir / "workers" / f"{wid}.specs.json"
+                C.write_json(f, grp["specs"])
+                env = dict(os.environ, CUDA_VISIBLE_DEVICES=g)
+                cmd = [sys.executable, __file__, "--run-dir", str(run_dir), "--config", args.config, "--_worker", wid, str(f)]
+                if args.smoke:
+                    cmd.append("--smoke")
+                lf = open(run_dir / "workers" / f"{wid}.log", "a")
+                p = subprocess.Popen(cmd, stdout=lf, stderr=subprocess.STDOUT, env=env, cwd=str(C.ROOT))
+                running.append({"wid": wid, "p": p, "lf": lf, "gpu": g, "group": grp})
+                last_spawn[g] = time.time()
+                print(f"[1.0_A] worker {wid}: {len(grp['specs'])} sessions on {g[:12]} (free {free[g]:.0f} GiB)", flush=True)
         aggregate(run_dir, prog, name, specs)
-    for wid, p, lf in procs:
-        lf.close()
-        print(f"[1.0_A] worker {wid}: exit {p.returncode}", flush=True)
+        time.sleep(30)
     aggregate(run_dir, prog, name, specs)
     missing = [s["sid"] for s in specs if not (run_dir / "sessions" / s["sid"] / "result.json").exists()]
     if missing:
@@ -420,7 +446,26 @@ def main():
     if args.dry_run:
         print(json.dumps({"selection_sessions": len(sel), "families": fams}, indent=1))
         return 0
-    run_stage("selection", sel, run_dir, args, acfg, prog)
+    def build_main(tasks):
+        specs = []
+        for p in epj["pairs"]:
+            if p["task"] not in tasks or (sm and p["k"] not in sm["main_pairs"]):
+                continue
+            for arm in acfg["arms_main"]:
+                ref = task_ref(p["task"], p)
+                specs.append({"sid": session_id("main", arm, p["task"], ref["split"], p["episode_seed"], p["seed"]), "stage": "main",
+                              "arm": arm, "task": p["task"], "task_ref": ref, "episode_seed": p["episode_seed"],
+                              "episode_id": p["episode_id"], "seed": p["seed"], "pair_k": p["k"], "max_rounds": max_rounds,
+                              "grade_test": True})
+        return specs
+
+    if acfg.get("main_tasks") == "all_with_pairs":
+        # the main tasks do not depend on the selection results: the selection and main sessions share one pool
+        early = [BASE] + [f for f in fams if f != BASE and epj["families"][f]["main"]] if BASE in fams else \
+            [f for f in fams if epj["families"][f]["main"]]
+        run_stage("selection_and_main", build_main(early) + sel, run_dir, args, acfg, prog)
+    else:
+        run_stage("selection", sel, run_dir, args, acfg, prog)
     R = results(run_dir, sel)
     selection = {}
     for fam in fams:
@@ -473,15 +518,7 @@ def main():
                            "passed": (om is not None and all(x is not None for x in runs) and om > max(runs)) if runs else None}
     out["validation"] = validation
     # ---- stage 3: main reference lines on every main pair, graded on test once
-    main_specs = []
-    for p in epj["pairs"]:
-        if p["task"] not in tasks or (sm and p["k"] not in sm["main_pairs"]):
-            continue
-        for arm in acfg["arms_main"]:
-            ref = task_ref(p["task"], p)
-            main_specs.append({"sid": session_id("main", arm, p["task"], ref["split"], p["episode_seed"], p["seed"]), "stage": "main",
-                               "arm": arm, "task": p["task"], "task_ref": ref, "episode_seed": p["episode_seed"], "episode_id": p["episode_id"],
-                               "seed": p["seed"], "pair_k": p["k"], "max_rounds": max_rounds, "grade_test": True})
+    main_specs = build_main(tasks)
     run_stage("main", main_specs, run_dir, args, acfg, prog)
     RM = results(run_dir, main_specs)
     mainres = {}

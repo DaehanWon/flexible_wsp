@@ -31,7 +31,9 @@ second_task:                             # §9.2 7
   min_oracle_dev: 0.5
   rule: "headroom = mean over the 4 selection episodes of (oracle dev reward - tool-only dev reward); among families other than JSON with headroom >= 0.3 and mean oracle dev reward >= 0.5, the largest headroom"
 workers:
-  per_gpu: 2
+  per_gpu: 2                             # at most 2 of our workers per card (--slots overrides per card)
+  need_gib: 40                           # one worker: build model fp32 + IWIBench target bf16; measured peak allocated 35.4 GiB
+  margin_gib: 10                         # a worker starts only when memory.free >= need + margin (cards are shared, 90% rule)
 smoke:                                   # §4.4: n = 2 end to end, status=smoke, not a result
   families: [structured_response_default]
   selection_episodes: 1
