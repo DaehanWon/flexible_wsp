@@ -38,4 +38,6 @@ smoke:                                   # §4.4: n = 2 per editor and arm (one 
   skip_ahead: true                       # not a result: a session whose server is ready may start before earlier ones
   placement:                             # every card's planned sum <= 88 GB against memory.free (gpu_plan.md)
     servers: {qwen3.5-0.8b: GPU2, qwen3.5-2b: GPU2, qwen3.5-4b: GPU3, gpt-oss-20b: GPU3, gpt-oss-120b: GPU4}
-    session_cards: [GPU1, GPU2, GPU3, GPU4]
+    # 04:4x card split after the 04:35 OOM (two schedulers on one card): 1.0_A owns GPU1 and GPU4, this smoke GPU2-3.
+    # 120b's server needs ~80 GiB free on GPU4, so it starts only once 1.0_A leaves GPU4.
+    session_cards: [GPU2, GPU3]
