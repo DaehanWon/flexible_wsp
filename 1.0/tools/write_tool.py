@@ -547,7 +547,10 @@ class Session:
                             f"(at least {bc['min_members']} are needed)")
         seed = C.stable_int("opt_edit", self.task.task_id, self.seed, self.next_edit)
         edits, curve, ntok = train_rank1(lm, rows, neg, ref, oc, seed)
-        self._tokens(ntok, 0)                                  # training forward + backward tokens (charged: inside the call)
+        # training forward + backward tokens, through Models._count like every other target token: the session's used and
+        # charged counts (inside the call) AND the job's progress file, hence the ledger's target tokens and FLOPs
+        # (directive 3.1, 3.3; verifier 12-01). Training passes call lm.body directly, so the LM's own counter misses them.
+        self.m._count(ntok, 0)
         lm.set_stack(self._stack_pairs(self.stack))
         tt["train"] = time.time()
         eid = f"e{self.next_edit}"
