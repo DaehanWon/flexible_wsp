@@ -430,7 +430,16 @@ def run_stage(name, specs, run_dir, args, acfg, prog):
             g, _, n = part.rpartition(":")
             assert g in gpus, f"--slots names a GPU this run was not given: {g}"
             cap[g] = int(n)
-    need = acfg["workers"].get("need_gib", 40) + acfg["workers"].get("margin_gib", 10)
+    need_gib = acfg["workers"].get("need_gib", 40)
+    need = need_gib + acfg["workers"].get("margin_gib", 10)
+
+    def pending_gib(r):
+        """memory a running worker of ours may still take on its card: need_gib minus what it holds now (reserved)"""
+        if r["p"].poll() is not None:
+            return 0.0
+        p = C.read_json(run_dir / "workers" / f"{r['wid']}.progress.json", {}) or {}
+        now = p.get("memory_reserved_gib_now")
+        return max(0.0, need_gib - (now if isinstance(now, (int, float)) else 0.0))
 
     def first_session_done(r):
         """a worker has passed its first session (its peak) once its progress file counts k >= 1, or it has exited"""
@@ -463,7 +472,9 @@ def run_stage(name, specs, run_dir, args, acfg, prog):
             # verifier re-gate (2b): one spawn per card until every worker already there has finished its first session,
             # so memory.free is read only after the earlier worker reached its peak (the 04:35 OOM mechanism)
             settled = all(first_session_done(r) for r in running if r["gpu"] == g)
-            if groups and mine < cap[g] and settled and free.get(g, 0) >= need and time.time() - last_spawn[g] > 90:
+            # pending accounting (verifier should-fix): what our workers there may still allocate is subtracted
+            room = free.get(g, 0) - sum(pending_gib(r) for r in running if r["gpu"] == g)
+            if groups and mine < cap[g] and settled and room >= need and time.time() - last_spawn[g] > 90:
                 grp = groups.pop(0)
                 wid = f"{name}_w{n}"
                 n += 1
@@ -478,7 +489,8 @@ def run_stage(name, specs, run_dir, args, acfg, prog):
                 p = subprocess.Popen(cmd, stdout=lf, stderr=subprocess.STDOUT, env=env, cwd=str(C.ROOT))
                 running.append({"wid": wid, "p": p, "lf": lf, "gpu": g, "group": grp})
                 last_spawn[g] = time.time()
-                print(f"[1.0_A] worker {wid}: {len(grp['specs'])} sessions on {g[:12]} (free {free[g]:.0f} GiB)", flush=True)
+                print(f"[1.0_A] worker {wid}: {len(grp['specs'])} sessions on {g[:12]} (free {free[g]:.0f} GiB, room {room:.0f} GiB)",
+                      flush=True)
         aggregate(run_dir, prog, name, specs)
         time.sleep(30)
     aggregate(run_dir, prog, name, specs)
