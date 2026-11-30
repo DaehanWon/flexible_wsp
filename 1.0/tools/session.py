@@ -946,7 +946,11 @@ def smoke_test_refusal(W, s):
     saved_budget = dict(s.budget)                               # the check must not stop at an exhausted budget
     s.budget["tool_calls"] = s.used["tool_calls"] + 10
     s.budget["target_tokens"] = s.used.get("charged_target_tokens", 0) + 10 ** 9
-    for name, fn in (("dev_reward", lambda: s.dev_reward([tid])), ("compare", lambda: s.compare(tid, "x"))):
+    checks = [("dev_reward", lambda: s.dev_reward([tid])), ("compare", lambda: s.compare(tid, "x"))]
+    ex_fn = s.smoke_examples_check(tid) if hasattr(s, "smoke_examples_check") else None
+    if ex_fn is not None:                                       # computation opt: the examples path too (verifier e)
+        checks.append(("write_edit_examples", ex_fn))
+    for name, fn in checks:
         try:
             fn()
             out[name] = "NOT REFUSED"
@@ -960,7 +964,7 @@ def smoke_test_refusal(W, s):
     if extra:
         del s.calls[n_calls:]
         s.used["tool_calls"] -= extra
-    out["refused"] = all(str(out[k]).startswith("refused") for k in ("dev_reward", "compare"))
+    out["refused"] = all(str(out[k]).startswith("refused") for k, _ in checks)
     return out
 
 

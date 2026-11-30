@@ -65,8 +65,9 @@ format_rule: >-
 tools_write_opt:                         # used instead of the closed wording ONLY when tool.yaml computation: opt (identical for every editor)
   write_edit_description: >-
     Train one rank-1 edit of the target's MLP output matrix on every layer, on top of the edits already installed.
-    The edit is trained to reproduce, on public questions, the answer the original model gives when your instruction
-    sentence is added to the prompt; the positions mark where the trained continuation starts, and the edit is trained
+    The edit is trained to reproduce, on general questions from the tool's own question pool (or on your examples),
+    the answer the original model gives when your instruction sentence (at most 256 tokens) is added to the prompt;
+    the positions mark where the trained continuation starts, and the edit is trained
     to reproduce the instructed answer from there. Nothing is installed. Returns an edit_id and, for 8 strengths
     k = -3..4 (the learned change x 2^k; k = 0 is the change as trained), the dev reward and the side effect (share of
     dev control items answered exactly as the original model answers them). Strengths scale the learned change.
@@ -74,13 +75,13 @@ tools_write_opt:                         # used instead of the closed wording ON
     "문자열 S 바로 다음 토큰" (the token right after the string S in the answer; S has 1 to 8 characters). Write S
     as it is; put S in double quotes ONLY when it contains spaces. Inside the JSON arguments a quote character in
     S is escaped as usual, e.g. for S = {" the position is "문자열 {\" 바로 다음 토큰". If you list several
-    positions, each public question uses only one: the earliest point in its instructed answer that any of the listed
-    positions matches. Optional "examples": 8 to 128 questions of the kind the new behaviour is for, written by you
-    (for instance modelled on the development items you can see); if given, the edit is trained on them instead of
-    the public questions.
+    positions, each training question uses only one: the earliest point in its instructed answer that any of the
+    listed positions matches. Optional "examples": 8 to 128 questions of the kind the new behaviour is for; write new
+    questions of your own (copies of development items are rejected); if given, the edit is trained on them instead
+    of the pool questions.
   positions_description: 'Where the trained continuation starts, each "답의 i번째 토큰" or "문자열 S 바로 다음 토큰" (S in double quotes only if it contains spaces).'
   install_k_description: "Strength exponent: the learned change x 2^k (k = 0 is the change as trained)."
-  examples_description: "Optional: 8 to 128 task-like questions (each at most 500 characters and 128 tokens) to train the edit on instead of the public questions."
+  examples_description: "Optional: 8 to 128 task-like questions you write yourself (each at most 500 characters and 128 tokens counted with the chat template; copies of development items are rejected), to train the edit on instead of the pool questions."
 
 tools_write:                             # "+ 도구" arm (§7.3)
   - type: function
