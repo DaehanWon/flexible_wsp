@@ -250,8 +250,31 @@ class Queue:
         sp["attempts"].append({"at": now_kst(), "card": card, "resume": resume})
         self.last_launch[card] = (rid, time.time())
 
+    def code_changed(self):
+        """the server's 1.0/tools|configs|prereg differ from what this queue started with (someone pushed): every run
+        this queue launches would be refused by run.py (--expect-code-hash), so launching pauses"""
+        try:
+            cur = subprocess.run([sys.executable, str(ROOT / "1.0" / "tools" / "run.py"), "--code-hash"],
+                                 capture_output=True, text=True, timeout=60).stdout.strip()
+        except Exception:
+            return False
+        changed = bool(cur) and cur != self.man["code_hash"] and not self.a.dry_run
+        if changed and not getattr(self, "paused_logged", False):
+            self.log(f"PAUSED: server code hash {cur[:12]} differs from this queue's {self.man['code_hash'][:12]} "
+                     f"(code was pushed after the queue started); start a new queue with --adopt-servers")
+            self.paused_logged = True
+        return changed
+
     def check_session(self, sp, queue):
         rid = sp["run_id"]
+        if not (RUNS / rid / "manifest.json").exists() and time.time() - (sp.get("launched_t") or 0) > 90:
+            out = self.launch_dir / f"{rid}.out"
+            txt = out.read_text(errors="replace")[-600:] if out.exists() else ""
+            if "refused" in txt:                                # run.py refused the launch: back to the queue
+                sp["state"] = "pending"
+                sp.setdefault("refusals", []).append({"at": now_kst(), "text": txt[-300:]})
+                self.log(f"{rid}: launch refused ({txt.strip()[-200:]}); back to pending")
+                return
         res = read_json(RUNS / rid / "result.json")
         if res:
             if res.get("status") == "infra_failed":
@@ -300,6 +323,8 @@ class Queue:
                 self.ensure_server(ed)                          # every editor with work gets its server (memory allowing)
             waiting = [sp for sp in queue if sp["state"] in ("pending", "pending_resume")]
             nxt = waiting[0] if waiting else None
+            if nxt is not None and self.code_changed():
+                nxt = None
             if nxt is not None and self.a.smoke and self.cfg["smoke"].get("skip_ahead"):
                 nxt = next((sp for sp in waiting if sp["state"] == "pending_resume" or self.server_ready(sp["editor"])),
                            nxt)

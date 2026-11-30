@@ -159,5 +159,8 @@ tools_notool:                            # "도구 없음" arm (§7.4): IWIBench
   - *dev_reward
   - *compare
 
+# ---- target-side time limit per tool call (§4.5). PROVISIONAL: replaced by 3 x the p99 of the smoke call times per tool
+tool_timeout_s: {default: 3600}
+
 # ---- example outputs, result fields
 example_outputs: 10                      # §4.6, §12: 10 test answers read later by a person (manual_check stays empty)

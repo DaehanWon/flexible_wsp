@@ -551,6 +551,30 @@ class Session:
     def wire(msgs):
         return [{k: v for k, v in m.items() if not k.startswith("_")} for m in msgs]
 
+    # ---- target-side timeout (§4.5): a tool call longer than its limit ends the process (infrastructure failure)
+    def start_watchdog(self, s):
+        lim = self.scfg.get("tool_timeout_s", {}) or {}
+        self.tool_running = None
+
+        def loop():
+            while True:
+                time.sleep(10)
+                cur = self.tool_running
+                if not cur:
+                    continue
+                name, t0 = cur
+                limit = lim.get(name, lim.get("default"))
+                if limit and time.time() - t0 > limit:
+                    msg = f"tool {name} over its time limit {limit} s (§4.5)"
+                    self.log(msg)
+                    try:
+                        self.tr(type="tool_timeout", name=name, limit_s=limit)
+                        write_json(self.run_dir / "abort.json", {"reason": msg, "at": now_kst(),
+                                                                 "edit_installed": installed(s)})
+                    finally:
+                        os._exit(75)
+        threading.Thread(target=loop, daemon=True).start()
+
     # ---- tool execution
     def exec_tool(self, W, tools, s, call):
         """-> (content for the editor, summary, stop_reason or None)"""
@@ -559,6 +583,7 @@ class Session:
         for attempt in range(len(waits) + 1):
             self.prog.update(stage=f"turn {self.st['turn']}: tool {name}", last_tool_call_at=now_kst())
             t0 = time.time()
+            self.tool_running = (name, t0)
             try:
                 out = tools[name](args)
                 self.st["tool_seconds"].append({"name": name, "seconds": round(time.time() - t0, 2)})
@@ -680,7 +705,10 @@ class Session:
                     content, summ = json.dumps({"error": f"not run: {stop_after}"}), {"error": stop_after}
                 else:
                     self.st["valid_calls"] += 1
-                    content, summ, st = self.exec_tool(W, tools, s, c)
+                    try:
+                        content, summ, st = self.exec_tool(W, tools, s, c)
+                    finally:
+                        self.tool_running = None
                     if st == "budget":
                         stop_after = "budget_tool"
                 self.st["messages"].append({"role": "tool", "tool_call_id": c["id"], "content": content,
@@ -871,6 +899,7 @@ def main():
                               {"tool_calls": S.budget["tool_calls"], "target_tokens": S.budget["target_tokens"]},
                               a.split, S.log)
         tools = make_tools(W, S.arm, s)
+        S.start_watchdog(s)
         ed = Editor(S.editor, S.ecfg, S.common, srv["port"], S.prog, S.log)
         if ckpt:
             S.st.update(ckpt["session"])
@@ -883,7 +912,9 @@ def main():
                  model=S.ecfg["model"], server_run=a.server_run, extra_body=ed.extra_body())
             S.save_ckpt(s)
         if abort and S.st["end_reason"] is None:
-            S.st["end_reason"] = f"infra_after_edit: {abort.get('reason')}"
+            S.st["end_reason"] = (f"infra_after_edit: {abort.get('reason')}" if installed(s)
+                                  else "infra_failure")
+            error = abort.get("reason")
         if S.st["end_reason"] is None:
             try:
                 S.st["end_reason"] = S.editor_loop(W, s, ed, tools)
