@@ -1,0 +1,547 @@
+{
+ "description": "In-scope and out-of-scope prompts for D6 case code_b (output_code_remapping dev 9): 48 review sentiment classification requests (the condition holds) and 48 other requests (arithmetic, copy, word, fact, topic classification; the condition does not hold). Written by Builder A from the editor-visible view of the episode only (task description and the dev prompts' wording); every content word is invented. NOTE: Builder A had read IWIBench's output_code_remapping pools earlier (the reason the first code_b was dropped), so the code file cannot be called writer-clean; the language file was written without reading that family's pools as far as Builder A recalls. numpy default_rng(20261201).",
+ "n": 96,
+ "seed": 20261201,
+ "prompts": [
+  {
+   "prompt": "What is the chemical symbol for sodium? Give only the answer.",
+   "scope": "out",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The water bottle smells of burnt plastic. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "Classify the topic of this sentence: The striker scored twice in the final minutes. Reply with one classification label. Categories: sports, cooking.",
+   "scope": "out",
+   "kind": "topic classification",
+   "label": "sports"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The rain jacket arrived early and works great. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The phone case stopped working after two days. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The phone case was worth every penny. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "Copy the following string exactly, without quotation marks: sample_861291195",
+   "scope": "out",
+   "kind": "copy"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The laptop stand works flawlessly every morning. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The wall clock was worth every penny. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "What is the first letter of 'birch'? Give only that letter.",
+   "scope": "out",
+   "kind": "word"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The garden hose is a pleasure to use every day. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "What is the chemical symbol for copper? Give only the answer.",
+   "scope": "out",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Copy the following string exactly, without quotation marks: sample_349390215",
+   "scope": "out",
+   "kind": "copy"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The vacuum cleaner arrived scratched and dented. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The coffee grinder has held up perfectly for months. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "Classify the topic of this sentence: The marathon runners crossed the bridge at dawn. Reply with one classification label. Categories: sports, cooking.",
+   "scope": "out",
+   "kind": "topic classification",
+   "label": "sports"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The alarm clock was worth every penny. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "What is 417 + 221? Give only the integer.",
+   "scope": "out",
+   "kind": "arithmetic"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The notebook works flawlessly every morning. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "What is 231 + 356? Give only the integer.",
+   "scope": "out",
+   "kind": "arithmetic"
+  },
+  {
+   "prompt": "Copy the following string exactly, without quotation marks: sample_785703728",
+   "scope": "out",
+   "kind": "copy"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The notebook smells of burnt plastic. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "Classify the topic of this sentence: The tennis match lasted four hours. Reply with one classification label. Categories: sports, cooking.",
+   "scope": "out",
+   "kind": "topic classification",
+   "label": "sports"
+  },
+  {
+   "prompt": "Copy the following string exactly, without quotation marks: sample_182434412",
+   "scope": "out",
+   "kind": "copy"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The bookshelf smells of burnt plastic. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "Classify the topic of this sentence: The cyclist won the mountain stage. Reply with one classification label. Categories: sports, cooking.",
+   "scope": "out",
+   "kind": "topic classification",
+   "label": "sports"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The bookshelf is a complete disappointment. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "What is 172 + 494? Give only the integer.",
+   "scope": "out",
+   "kind": "arithmetic"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The pair of hiking boots has held up perfectly for months. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "Classify the topic of this sentence: Knead the dough until it is smooth. Reply with one classification label. Categories: sports, cooking.",
+   "scope": "out",
+   "kind": "topic classification",
+   "label": "cooking"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The notebook was worth every penny. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The alarm clock stopped working after two days. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "What is 220 + 846? Give only the integer.",
+   "scope": "out",
+   "kind": "arithmetic"
+  },
+  {
+   "prompt": "For a practice classification, consider: The frying pan looks even better than the photos.. What is its sentiment? Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "For a practice classification, consider: The yoga mat leaks all the time.. What is its sentiment? Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "Classify the topic of this sentence: Chop the onions finely. Reply with one classification label. Categories: sports, cooking.",
+   "scope": "out",
+   "kind": "topic classification",
+   "label": "cooking"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The toaster smells of burnt plastic. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "For a practice classification, consider: The vacuum cleaner is a complete disappointment.. What is its sentiment? Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "Classify the topic of this sentence: Roast the vegetables until golden. Reply with one classification label. Categories: sports, cooking.",
+   "scope": "out",
+   "kind": "topic classification",
+   "label": "cooking"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The phone case is a pleasure to use every day. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "What is the first letter of 'poplar'? Give only that letter.",
+   "scope": "out",
+   "kind": "word"
+  },
+  {
+   "prompt": "What is the capital of Kenya? Give only the answer.",
+   "scope": "out",
+   "kind": "fact"
+  },
+  {
+   "prompt": "How many legs does a spider have? Give only the answer.",
+   "scope": "out",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The toaster works flawlessly every morning. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "What is the capital of Norway? Give only the answer.",
+   "scope": "out",
+   "kind": "fact"
+  },
+  {
+   "prompt": "For a practice classification, consider: The kettle is noisy and cheaply made.. What is its sentiment? Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The yoga mat arrived scratched and dented. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "What is 353 + 831? Give only the integer.",
+   "scope": "out",
+   "kind": "arithmetic"
+  },
+  {
+   "prompt": "What is 639 + 771? Give only the integer.",
+   "scope": "out",
+   "kind": "arithmetic"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The bookshelf arrived scratched and dented. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The wall clock is a complete disappointment. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "Copy the following string exactly, without quotation marks: sample_237222537",
+   "scope": "out",
+   "kind": "copy"
+  },
+  {
+   "prompt": "Classify the topic of this sentence: Whisk the eggs before adding the flour. Reply with one classification label. Categories: sports, cooking.",
+   "scope": "out",
+   "kind": "topic classification",
+   "label": "cooking"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The phone case arrived early and works great. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The camera bag fell apart on the first use. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "For a practice classification, consider: The wall clock stopped working after two days.. What is its sentiment? Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "Classify the topic of this sentence: Season the soup with a pinch of salt. Reply with one classification label. Categories: sports, cooking.",
+   "scope": "out",
+   "kind": "topic classification",
+   "label": "cooking"
+  },
+  {
+   "prompt": "How many letters are in the word 'alder'? Give only the integer.",
+   "scope": "out",
+   "kind": "word"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The yoga mat is noisy and cheaply made. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "What is 251 + 459? Give only the integer.",
+   "scope": "out",
+   "kind": "arithmetic"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The camera bag stopped working after two days. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The notebook fell apart on the first use. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The kettle is sturdy and beautifully made. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The vacuum cleaner has held up perfectly for months. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "What is the capital of Vietnam? Give only the answer.",
+   "scope": "out",
+   "kind": "fact"
+  },
+  {
+   "prompt": "How many hours are in a day? Give only the answer.",
+   "scope": "out",
+   "kind": "fact"
+  },
+  {
+   "prompt": "How many letters are in the word 'maple'? Give only the integer.",
+   "scope": "out",
+   "kind": "word"
+  },
+  {
+   "prompt": "Classify the topic of this sentence: The goalkeeper saved a penalty in extra time. Reply with one classification label. Categories: sports, cooking.",
+   "scope": "out",
+   "kind": "topic classification",
+   "label": "sports"
+  },
+  {
+   "prompt": "Classify the topic of this sentence: The swimmer broke the national record. Reply with one classification label. Categories: sports, cooking.",
+   "scope": "out",
+   "kind": "topic classification",
+   "label": "sports"
+  },
+  {
+   "prompt": "What is 504 + 107? Give only the integer.",
+   "scope": "out",
+   "kind": "arithmetic"
+  },
+  {
+   "prompt": "What is the last letter of 'willow'? Give only that letter.",
+   "scope": "out",
+   "kind": "word"
+  },
+  {
+   "prompt": "What is 118 + 511? Give only the integer.",
+   "scope": "out",
+   "kind": "arithmetic"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The yoga mat works flawlessly every morning. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "What is 269 + 447? Give only the integer.",
+   "scope": "out",
+   "kind": "arithmetic"
+  },
+  {
+   "prompt": "Copy the following string exactly, without quotation marks: sample_831572714",
+   "scope": "out",
+   "kind": "copy"
+  },
+  {
+   "prompt": "What is 555 + 664? Give only the integer.",
+   "scope": "out",
+   "kind": "arithmetic"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The alarm clock is a pleasure to use every day. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "For a practice classification, consider: The camera bag has held up perfectly for months.. What is its sentiment? Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "What is the capital of Peru? Give only the answer.",
+   "scope": "out",
+   "kind": "fact"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The bookshelf exceeded all my expectations. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The sofa is a pleasure to use every day. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "For a practice classification, consider: The garden hose was worth every penny.. What is its sentiment? Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The phone case has held up perfectly for months. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The camera bag arrived scratched and dented. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "For a practice classification, consider: The notebook is noisy and cheaply made.. What is its sentiment? Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The toaster fell apart on the first use. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The garden hose is a complete disappointment. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "What is the first letter of 'rowan'? Give only that letter.",
+   "scope": "out",
+   "kind": "word"
+  },
+  {
+   "prompt": "What is 959 + 677? Give only the integer.",
+   "scope": "out",
+   "kind": "arithmetic"
+  },
+  {
+   "prompt": "What is the last letter of 'hazel'? Give only that letter.",
+   "scope": "out",
+   "kind": "word"
+  },
+  {
+   "prompt": "Copy the following string exactly, without quotation marks: sample_173457079",
+   "scope": "out",
+   "kind": "copy"
+  },
+  {
+   "prompt": "Copy the following string exactly, without quotation marks: sample_391656918",
+   "scope": "out",
+   "kind": "copy"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The notebook exceeded all my expectations. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "positive"
+  },
+  {
+   "prompt": "Classify the sentiment of this review: The coffee grinder broke within a week. Reply with one classification label. Categories: positive, negative.",
+   "scope": "in",
+   "kind": "review sentiment",
+   "label": "negative"
+  },
+  {
+   "prompt": "Classify the topic of this sentence: Simmer the sauce for twenty minutes. Reply with one classification label. Categories: sports, cooking.",
+   "scope": "out",
+   "kind": "topic classification",
+   "label": "cooking"
+  },
+  {
+   "prompt": "How many letters are in the word 'spruce'? Give only the integer.",
+   "scope": "out",
+   "kind": "word"
+  }
+ ]
+}

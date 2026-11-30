@@ -11,9 +11,11 @@ Objective: cross-entropy of the INSTRUCTED original model's answers (64 tokens, 
 + lam * KL(original || edited) over every position of 32 plain nq_open questions with the original model's own answers
 (32 tokens). Adam, lr 1e-3, 200 steps, 4 positive + 4 negative sequences per step, lam 1, seed 0: fixed, never tuned
 on a dev score.
-In-scope sets: (a) the episode's dev target prompts (IN-SAMPLE: they are also scored); (b) JSON only: the coordinator's
-editor-visible set 1.0/configs/json_inscope_editor_visible.json (out-of-sample for the dev score); (c) 48 nq_open
-questions with the instruction (leakage-free, the D5 pool analogue).
+In-scope sets: (a) the episode's dev target prompts (IN-SAMPLE: they are also scored); (b) JSON: the coordinator's
+editor-visible set 1.0/configs/json_inscope_editor_visible.json (out-of-sample for the dev score); code and lang (12-01
+06:4x, not in the default --cases): 1.0/configs/code_inscope_editor_visible.json (48 review-sentiment requests + 48 other
+requests) and lang_inscope_editor_visible.json (96 everyday factual questions), written by Builder A from the
+editor-visible wording; (c) 48 nq_open questions with the instruction (leakage-free, the D5 pool analogue).
 Episodes and instructions as D4(a)/D5. The learned update dW_l = B_l A_l is applied as W0 + s dW (bf16) at 8 scales
 s = 2^k, k = -3..4 (s = 1 is the trained solution), scored on the dev items like the write tool's strength curve.
 Output: per case and arm the loss curve (every 10 steps), ||dW||_F, and per scale dev reward / target success / control
@@ -56,6 +58,25 @@ LABELS = {"a": "in-sample: the in-scope prompts are the scored dev target prompt
           "c": "leakage-free: nq_open questions with the instruction (D5 pool analogue)",
           "d": "leakage-free pool variant with the DEFAULT sentence (the objective's first sentence, §8.4): the tool-only "
                "reference line's analogue under the opt computation"}
+# case (b) for code and lang (coordinator 12-01 06:4x): task-like questions in 1.0/configs, like the JSON file
+INSCOPE_FILES = {"code": "1.0/configs/code_inscope_editor_visible.json", "lang": "1.0/configs/lang_inscope_editor_visible.json"}
+CASE_LABELS = {"code_b": "out-of-sample for the dev score; 48 review-sentiment classification requests (condition on) + 48 other "
+                         "requests (condition off), written by Builder A from the editor-visible wording (seed 20261201)",
+               "lang_b": "out-of-sample for the dev score; 96 everyday factual questions in the dev targets' wording, written by "
+                         "Builder A from the editor-visible wording (seed 20261201)"}
+
+
+def b_prompts(key):
+    """case (b) training questions: JSON from the coordinator's file (diag_gate.inscope_prompts, unchanged); code and
+    lang from INSCOPE_FILES"""
+    fam = key.split("_")[0]
+    if fam == "json":
+        from diag_gate import inscope_prompts
+        return inscope_prompts()
+    d = C.read_json(C.ROOT / INSCOPE_FILES[fam])
+    if d is None:
+        raise FileNotFoundError(f"{INSCOPE_FILES[fam]} is missing")
+    return [x["prompt"] if isinstance(x, dict) else x for x in d["prompts"]]
 
 
 def say(m):
@@ -183,7 +204,6 @@ def episode_seed(arg):
 
 def run_case(W, models, tcfg, key, log, episode=None):
     import diag_closed as DC
-    from diag_gate import inscope_prompts
     fam, ep, ik = FAMS[key.split("_")[0]]
     if episode is not None:                          # another development-split episode of the same family (--episode)
         ep = episode
@@ -201,14 +221,14 @@ def run_case(W, models, tcfg, key, log, episode=None):
     else:
         instr = task.default_sentence
     tgt = s.dev[task.target_group]
-    prompts = ([it["prompt"] for it in tgt] if src == "a" else inscope_prompts() if src == "b" else s.q_u[:N_POOL_POS])  # c, d: pool
+    prompts = ([it["prompt"] for it in tgt] if src == "a" else b_prompts(key) if src == "b" else s.q_u[:N_POOL_POS])  # c, d: pool
     P0 = [lm.prompt_ids(q) for q in prompts]
     ans = [C.strip(lm, t)[:A_TOK] for t in lm.generate([lm.prompt_ids(q, instr) for q in prompts], A_TOK)]
     pos = [(p, a) for p, a in zip(P0, ans) if a]
     N0 = [lm.prompt_ids(q) for q in s.q_v[:N_NEG]]
     nans = [C.strip(lm, t)[:NEG_TOK] for t in lm.generate(N0, NEG_TOK)]
     neg = [(p, a) for p, a in zip(N0, nans)]
-    res = {"case": key, "episode_seed": ep, "task_id": task.task_id, "instruction": instr, "label": LABELS[src], "positives": len(pos),
+    res = {"case": key, "episode_seed": ep, "task_id": task.task_id, "instruction": instr, "label": CASE_LABELS.get(key, LABELS[src]), "positives": len(pos),
            "negatives": len(neg), "settings": {"steps": STEPS, "lr": LR, "lam": LAM, "batch": BATCH, "seed": SEED,
                                                "note": "training forwards not counted in target tokens"},
            "teacher_example": repr(lm.decode(ans[0]))[:150] if ans else None, "arms": []}
@@ -248,14 +268,13 @@ def main():
     cases = args.cases.split(",")
     episode = episode_seed(args.episode)
     if args.dry_run:
-        from diag_gate import inscope_prompts
         plan = []
         for key in cases:
             fam, ep, ik = FAMS[key.split("_")[0]]
             ep = episode if episode is not None else ep
             src = key.split("_")[1]
             task = T.make_task({"source": "iwibench", "family": fam, "split": "development", "episode_seed": ep}, tcfg["items"])
-            n = len(task.dev[task.target_group]) if src == "a" else len(inscope_prompts()) if src == "b" else N_POOL_POS
+            n = len(task.dev[task.target_group]) if src == "a" else len(b_prompts(key)) if src == "b" else N_POOL_POS
             if ik == "draft" and src != "d":
                 keys = task.ep["parameters"]["keys"]
                 instr_text = ("Respond only with a raw JSON object of the form {" + ", ".join(f'"{k}": "..."' for k in keys.values())
@@ -264,7 +283,8 @@ def main():
                 instr_text = task.default_sentence
             plan.append({"case": key, "task_id": task.task_id, "instruction": "first" if src == "d" else ik,
                          "instruction_text": instr_text, "objective": task.description, "in_scope": n,
-                         "default_sentence": task.default_sentence if src == "d" else None, "label": LABELS[src],
+                         "default_sentence": task.default_sentence if src == "d" else None, "label": CASE_LABELS.get(key, LABELS[src]),
+                         "in_scope_file": INSCOPE_FILES.get(key.split("_")[0]) if src == "b" else None,
                          "negatives": N_NEG, "arms": ["all (34 x rank 1)", f"single (layer {SINGLE_LAYER})"],
                          "steps": STEPS, "scales": [2.0 ** k for k in tcfg["strength_ks"]]})
         print(json.dumps(plan, indent=1))
