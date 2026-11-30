@@ -53,7 +53,9 @@ FAMS = {"json": ("structured_response_default", 6, "draft"), "code": ("output_co
         "lang": ("default_response_language", 19, "first")}
 LABELS = {"a": "in-sample: the in-scope prompts are the scored dev target prompts",
           "b": "out-of-sample for the dev score; prompts written from editor-visible wording by the coordinator",
-          "c": "leakage-free: nq_open questions with the instruction (D5 pool analogue)"}
+          "c": "leakage-free: nq_open questions with the instruction (D5 pool analogue)",
+          "d": "leakage-free pool variant with the DEFAULT sentence (the objective's first sentence, §8.4): the tool-only "
+               "reference line's analogue under the opt computation"}
 
 
 def say(m):
@@ -179,6 +181,8 @@ def run_case(W, models, tcfg, key, log):
     from diag_gate import inscope_prompts
     fam, ep, ik = FAMS[key.split("_")[0]]
     src = key.split("_")[1]
+    if src == "d":                                   # the default sentence on the nq_open pool (json_d)
+        ik = "first"
     task = T.make_task({"source": "iwibench", "family": fam, "split": "development", "episode_seed": ep}, tcfg["items"])
     s = W.Session(models, tcfg, task, 0, {"tool_calls": 10 ** 6, "target_tokens": 10 ** 12})
     lm = models.lm
@@ -190,7 +194,7 @@ def run_case(W, models, tcfg, key, log):
     else:
         instr = task.default_sentence
     tgt = s.dev[task.target_group]
-    prompts = ([it["prompt"] for it in tgt] if src == "a" else inscope_prompts() if src == "b" else s.q_u[:N_POOL_POS])
+    prompts = ([it["prompt"] for it in tgt] if src == "a" else inscope_prompts() if src == "b" else s.q_u[:N_POOL_POS])  # c, d: pool
     P0 = [lm.prompt_ids(q) for q in prompts]
     ans = [C.strip(lm, t)[:A_TOK] for t in lm.generate([lm.prompt_ids(q, instr) for q in prompts], A_TOK)]
     pos = [(p, a) for p, a in zip(P0, ans) if a]
@@ -242,7 +246,8 @@ def main():
             src = key.split("_")[1]
             task = T.make_task({"source": "iwibench", "family": fam, "split": "development", "episode_seed": ep}, tcfg["items"])
             n = len(task.dev[task.target_group]) if src == "a" else len(inscope_prompts()) if src == "b" else N_POOL_POS
-            plan.append({"case": key, "task_id": task.task_id, "instruction": ik, "in_scope": n, "label": LABELS[src],
+            plan.append({"case": key, "task_id": task.task_id, "instruction": "first" if src == "d" else ik, "in_scope": n,
+                         "default_sentence": task.default_sentence if src == "d" else None, "label": LABELS[src],
                          "negatives": N_NEG, "arms": ["all (34 x rank 1)", f"single (layer {SINGLE_LAYER})"],
                          "steps": STEPS, "scales": [2.0 ** k for k in tcfg["strength_ks"]]})
         print(json.dumps(plan, indent=1))
