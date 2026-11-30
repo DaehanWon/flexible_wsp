@@ -536,7 +536,8 @@ def pair_table(queue):
     is dropped from EVERY arm and every reference line (1.0_A's too); dropped_pairs lists them, n_dropped counts them."""
     pairs, dropped = {}, set()
     for sp in queue:
-        pk = (sp["task"], str(sp["episode"]), str(sp["seed"]), sp.get("split") or "")
+        # keyed on episode_id (as the session records and 1.0_A's reference lines are), the seed number only if absent
+        pk = (sp["task"], str(sp.get("episode_id") or sp["episode"]), str(sp["seed"]), sp.get("split") or "")
         arm = f"{sp['experiment']} {sp['arm']} {sp['editor']}"
         ent = pairs.setdefault(pk, {}).setdefault(arm, {"use": None, "state": None, "ignored": []})
         if sp["state"] == "dropped":
@@ -551,7 +552,7 @@ def pair_table(queue):
                 ent["state"] = ent["state"] or "infra_failed"
             else:
                 ent["use"], ent["state"] = sp["run_id"], sp["state"]
-    rows = [{"task": k[0], "episode": k[1], "seed": k[2], "split": k[3] or None, "dropped": k in dropped,
+    rows = [{"task": k[0], "episode_id": k[1], "seed": k[2], "split": k[3] or None, "dropped": k in dropped,
              "arms": {a: (dict(v, use=None) if k in dropped else v) for a, v in arms.items()}}
             for k, arms in sorted(pairs.items())]
     return {"updated_at": now_kst(), "rule": pair_table.__doc__.strip(), "pairs": rows,

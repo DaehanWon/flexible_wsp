@@ -431,7 +431,10 @@ def make_tools(W, arm, s):
 
 def open_task_session(W, models, tcfg, arm, source, task, episode, seed, budget, split, log):
     """Builder A's session on a tasks.Task (tasks.make_task: source, family, split, episode seed). The no-tool arm uses
-    Builder A's no-tool session class (write_tool.NoToolSession) on the same Task."""
+    Builder A's no-tool session class (write_tool.NoToolSession) on the same Task.
+    NOTE for NoToolSession (verifier, B5-3): IWIBench's input-validation errors (ValueError/KeyError on a bad tensor
+    name, selection or shape) must be raised as write_tool.ToolError there; otherwise exec_tool counts them as a
+    code_error and the queue stops."""
     import tasks as T
     ref = {"source": source, "family": task, "split": split or "development", "episode_seed": episode}
     task_obj = T.make_task(ref, tcfg["items"])
