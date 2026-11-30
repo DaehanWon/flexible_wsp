@@ -644,7 +644,9 @@ def main():
                 if key not in sentences:
                     sentences[key] = T.make_task(ref, tcfg["items"]).default_sentence
         legacy = [x["sid"] for x in sel + mains if (sess(x["sid"]) / "result.json").exists() and not is_done(x["sid"])]
-        print(json.dumps({"commit": GIT_COMMIT, "computation": tcfg.get("computation", "closed"), "sessions_dir": str(SESSIONS),
+        print(json.dumps({"commit": GIT_COMMIT, "computation": tcfg.get("computation", "closed"),
+                          "opt_lam": (tcfg.get("opt") or {}).get("lam") if tcfg.get("computation") == "opt" else None,
+                          "sessions_dir": str(SESSIONS),
                           "arms_main": acfg["arms_main"],
                           "arms_selection": acfg["arms_selection"], "selection_families": fams, "main_families": early,
                           "selection": count(sel), "main": count(mains), "validation": "built after the selection stage",

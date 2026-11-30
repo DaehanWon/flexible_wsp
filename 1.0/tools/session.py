@@ -1125,7 +1125,8 @@ def main():
     if a.dry_run:
         plan = {"editor": S.editor, "arm": S.arm, "task": S.task, "episode": S.episode, "seed": S.seed,
                 "budget": S.budget, "server": srv, "tools": [t["function"]["name"] for t in S.tools],
-                "slot": S.slot_sentence(), "computation": S.tcfg.get("computation", "closed")}
+                "slot": S.slot_sentence(), "computation": S.tcfg.get("computation", "closed"),
+                "opt_lam": (S.tcfg.get("opt") or {}).get("lam") if S.tcfg.get("computation") == "opt" else None}
         if a.opt_examples_probe:                                # the probe's questions, counted with the target's tokenizer
             from transformers import AutoTokenizer
             import wsp_core as C

@@ -3,14 +3,16 @@
 target: google/gemma-3-4b-it            # revision 093f9f388b31de276ce2de164bdc2081324b9767 (IWIBench), bf16 weights
 computation: opt                         # closed = the draft's conditional rank-1 (u from the pool difference, v by ridge); opt = short
                                          # optimization (diagnostic D6): theo's decision switches this, the default stays closed until then
-opt:                                     # used only with computation: opt (diagnostic D6's fixed settings, never tuned on a dev score)
+opt:                                     # used only with computation: opt. lam: chosen 16 by the pre-set rule on development diagnostics only
+                                         # (research_log 12-01 08:0x, a6f5db8); the other opt settings are D6's fixed ones, never tuned on a dev score
   answer_tokens: 64                      # the instructed original answers of the u questions (CE targets)
   neg_answer_tokens: 32                  # the original model's own answers of the v questions (KL negatives)
   steps: 200
   lr: 0.001                              # Adam
   batch: 4                               # positives per step
   neg_batch: 4                           # negatives per step
-  lam: 1.0                               # weight of KL(original || edited) on the negatives
+  lam: 16.0                              # weight of KL(original || edited) on the negatives; 1.0 in D6. 16 by the pre-set rule on dev diagnostics
+                                         # (IFEval eight behaviours mean 0.536 -> 0.619, IWIBench three episodes 0.421 -> 0.495, none lower)
   max_instruction_tokens: 256            # the teacher prompt is question + " " + instruction: a longer instruction is refused, so the teacher's memory has a fixed worst case (verifier MF2)
   teacher_batch_tokens: 16384            # teacher batch = min(64, this // (longest teacher prompt + answer_tokens)): 64 at ordinary lengths (pool question + instruction <= ~190 tokens), 36 at the worst case (128 + 1 + 256 + 64 = 449 tokens); fp32 KV 272 KiB/token x 16384 tokens = 4.3 GiB (MF2)
   examples:                              # write_edit's optional "examples" (editor-written task-like questions; opt only)
