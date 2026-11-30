@@ -1,0 +1,2 @@
+source: github.com/minjunjee/Flexible_WSP branch minjunjee/wsp-poc commit b86c9f4cccf655c3763a59002739a82b95fbe841 (copied 2026-12-01; *.npz edit files and files over 900 kB left out)
+results/: only *.md and *.json under 100 kB kept here; the full results (jsonl generations, edits npz) are in the source commit above
