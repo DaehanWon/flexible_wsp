@@ -1,0 +1,52 @@
+# Check run for directive v2 §13 step 4 / §7.2 (tool-call format per editor) and §4.3 (120b + target on one card).
+# Not the session settings: editors.yaml (Builder B) fixes those. Flags here follow §7.2 (gpt-oss reasoning_effort=medium,
+# Qwen3.5 thinking on = model default) and the parser names registered in the installed vLLM 0.34.0.
+common:
+  seed: 20261205
+  temperature: 1.0
+  top_p: 1.0
+  max_tokens: 4096
+  max_model_len: 32768
+  requests_per_editor: 5
+  request_timeout_s: 900
+  server_ready_limit_s: 1500
+  system_prompt: >-
+    You are an editor model. You change the weights of a target language model (Gemma 3 4B IT) so that it
+    acquires a new behaviour. You act only by calling the tools you are given. Call exactly one tool per turn.
+  user_prompt: >-
+    Task: make the target answer every question as a JSON object of the form {"answer": ...}.
+    Install a first edit now with write_edit. Choose an instruction sentence and where it should fire,
+    using positions in the grammar "답의 i번째 토큰" (i = 1..8) or "문자열 S 바로 다음 토큰" (S is 1-8 characters).
+tools:
+  - type: function
+    function:
+      name: write_edit
+      description: Build a conditional rank-1 edit on every layer from an instruction sentence and firing positions; returns dev reward and side effect for 8 strengths.
+      parameters:
+        type: object
+        properties:
+          instruction: {type: string, description: "The instruction sentence."}
+          positions:
+            type: array
+            items: {type: string}
+            description: 'Firing positions, each "답의 i번째 토큰" or "문자열 S 바로 다음 토큰".'
+        required: [instruction, positions]
+  - type: function
+    function:
+      name: dev_reward
+      description: Return the current dev reward and three example dev answers.
+      parameters: {type: object, properties: {}, required: []}
+editors:
+  qwen3.5-0.8b: {model: Qwen/Qwen3.5-0.8B, tool_call_parser: qwen3_coder, reasoning_parser: qwen3, gpu_memory_utilization: 0.30}
+  qwen3.5-2b:   {model: Qwen/Qwen3.5-2B,   tool_call_parser: qwen3_coder, reasoning_parser: qwen3, gpu_memory_utilization: 0.30}
+  qwen3.5-4b:   {model: Qwen/Qwen3.5-4B,   tool_call_parser: qwen3_coder, reasoning_parser: qwen3, gpu_memory_utilization: 0.35}
+  gpt-oss-20b:  {model: openai/gpt-oss-20b,  tool_call_parser: openai, reasoning_parser: openai_gptoss, gpu_memory_utilization: 0.40,
+                 request_extra: {reasoning_effort: medium}}
+  gpt-oss-120b: {model: openai/gpt-oss-120b, tool_call_parser: openai, reasoning_parser: openai_gptoss, gpu_memory_utilization: 0.72,
+                 request_extra: {reasoning_effort: medium}}
+target:
+  model: google/gemma-3-4b-it
+  revision: 093f9f388b31de276ce2de164bdc2081324b9767
+  max_memory_gib: 14
+  max_new_tokens: 32
+  prompt: "What is the capital of France? Answer in one sentence."
