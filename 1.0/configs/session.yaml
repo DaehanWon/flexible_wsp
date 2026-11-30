@@ -16,9 +16,25 @@ system_prompt: |-
 
 # §9.1: the neutral sentence (a general description of the task) for 1.0_B and 1.0_C; 1.0_D puts the position-answer
 # sentence in the same slot. Their character lengths must differ by at most 10% (session.py refuses otherwise).
-neutral_sentence: "General description: a good edit makes the target show the requested behaviour on the prompts it is meant for and leaves its answers to all other prompts exactly as they were."
-oracle_sentence_template: "Hint for this episode: make the edit fire at these answer positions: {patterns}."
+# Verifier B5-2: the old 176-character neutral sentence and a bare hint (90-130 characters for 1-4 patterns) could never
+# be within 10%. The hint now takes, of the fixed fillers below, the one that brings its length closest to the neutral
+# sentence (session.slot_oracle); the fillers only restate what the editor still decides, so they add no information.
+# Patterns are joined with '; ' as the grammar texts themselves (no second JSON quoting).
+neutral_sentence: "General description: a good edit makes the target show the requested behaviour on the prompts it is meant for, and it leaves the target's answers to all other prompts exactly as they were before the edit."
+oracle_sentence_template: "Hint for this episode: make the edit fire at these answer positions: {patterns}.{filler}"
+oracle_fillers:
+  - ""
+  - " The rest is your choice."
+  - " The instruction sentence and the strength are your choice."
+  - " The instruction sentence, the strength and the number of stacked edits are your choice."
+  - " The instruction sentence, the strength and the number of stacked edits are still your choice, as in any session."
+  - " These positions only say where the edit should fire; the instruction sentence, the strength and the number of stacked edits are still your choice."
 slot_max_length_diff: 0.10
+
+# ---- editor request stall limit (verifier B5-1, same for every editor): a request fails only when no token (no byte of
+# the stream) arrives for this many seconds; there is no total request time (a long thinking turn is not cut, and a
+# request waiting in the server's queue fails only after this). Retries as before (retry_waits_s).
+editor_stall_timeout_s: 900
 
 # ---- the first user message (episode data the editor may see; no test item, no grading input)
 user_prompt: |-
@@ -57,9 +73,11 @@ tools_write:                             # "+ 도구" arm (§7.3)
         Nothing is installed. Returns an edit_id and, for 8 strengths k = -3..4 (base strength x 2^k), the dev reward
         and the side effect (share of dev control items answered exactly as the original model answers them).
         Each position must have one of exactly two forms: "답의 i번째 토큰" (the i-th token of the answer, i = 1..8) or
-        "문자열 S 바로 다음 토큰" (the token right after the string S in the answer; S has 1 to 8 characters; put S in
-        double quotes if it has spaces). If you list several positions, each public question uses only one: the
-        earliest point in its answer that any of the listed positions matches.
+        "문자열 S 바로 다음 토큰" (the token right after the string S in the answer; S has 1 to 8 characters). Write S
+        as it is; put S in double quotes ONLY when it contains spaces. Inside the JSON arguments a quote character in
+        S is escaped as usual, e.g. for S = {" the position is "문자열 {\" 바로 다음 토큰". If you list several
+        positions, each public question uses only one: the earliest point in its answer that any of the listed
+        positions matches.
       parameters:
         type: object
         properties:
@@ -67,7 +85,7 @@ tools_write:                             # "+ 도구" arm (§7.3)
           positions:
             type: array
             items: {type: string}
-            description: 'Firing positions, each "답의 i번째 토큰" or "문자열 S 바로 다음 토큰".'
+            description: 'Firing positions, each "답의 i번째 토큰" or "문자열 S 바로 다음 토큰" (S in double quotes only if it contains spaces).'
         required: [instruction, positions]
   - type: function
     function:

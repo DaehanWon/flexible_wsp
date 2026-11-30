@@ -424,8 +424,12 @@ class Session:
         examples = [{"item_id": test_items[i]["id"], "group": group_of[test_items[i]["id"]], "question": test_items[i]["prompt"],
                      "output": edited[test_items[i]["id"]], "original_output": base[test_items[i]["id"]],
                      "success": self.task.success(test_items[i], edited[test_items[i]["id"]])} for i in pick]
+        # verifier B5-7: every test TARGET item (they are few) with both answers, so a reward can always be read by hand
+        targets = [{"item_id": it["id"], "question": it["prompt"], "output": edited[it["id"]], "original_output": base[it["id"]],
+                    "success": self.task.success(it, edited[it["id"]]), "original_success": self.task.success(it, base[it["id"]])}
+                   for it in self.test[self.task.target_group]]
         return {"test_reward": r["reward"], "test_target_success": r["target_success"], "test_control_kept": r["control_kept"],
-                "control_next_token_kl": klv, "test_detail": r, "example_outputs": examples,
+                "control_next_token_kl": klv, "test_detail": r, "example_outputs": examples, "test_target_outputs": targets,
                 "test_items": len(test_items), "dev_items": len(self.dev_items)}
 
     # ---- the record pieces of §12 this session owns

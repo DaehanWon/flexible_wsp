@@ -12,13 +12,17 @@
 3. Placement (§4.3): editor servers on the cards of `placement.servers`, started when the first session needs them,
    each only if the card's memory.free >= gpu_memory_utilization x card memory; sessions on `placement.session_cards`,
    on the card with the most memory.free >= session_need_gib, one launch per card at a time (launch_settle_s).
-   Sessions launch strictly in queue order (no skipping ahead).
+   Sessions launch strictly in queue order, except that a session whose editor already runs its cap of concurrent
+   sessions (B5-1: schedule.yaml max_concurrent_sessions, lowered to the live server's KV capacity) lets the next one go.
 4. Every session and server is its own run.py run (own ledger lines), started detached with this run's git commit and
    code hash. The queue never kills a session; watch.py handles stalls (§4.5).
 5. Failures (§4.5): a session whose result.json says infra_failed is requeued ONCE as <run id>_rq (--requeued);
    a run that ended without result.json and has abort.json (crash after an edit was installed) is resumed once with
    run.py --resume (it only grades); a run that ended without result.json and without abort.json counts as an
    infrastructure failure before any edit and is requeued once. A second infrastructure failure drops the pair.
+   A result with status code_error (B5-3, a bug) is never requeued or dropped: the queue launches nothing more and
+   stops once the running sessions end. pairs.json (B5-6) names, per pair and arm, the run whose result counts (the
+   _rq run of a requeued pair) and lists the dropped pairs with their count.
 6. A server is stopped (stop file) when no session of its editor is pending or running.
 State: <run dir>/queue.json (rewritten every poll); --resume rebuilds it from the run folders.
 """
@@ -26,6 +30,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -143,6 +148,7 @@ class Queue:
         self.servers = {}                 # editor -> {run_id, card, state}
         self.reserved = {}                # card -> {editor, mib, until}: a session slot held while its server starts
         self.last_launch = {}             # card -> (run_id, time)
+        self.code_errors = []             # B5-3: sessions that ended with status code_error (launching stops)
         self.prog = Path(os.environ.get("RUN_PROGRESS") or run_dir / "progress.json")
 
     def log(self, msg):
@@ -196,6 +202,23 @@ class Queue:
 
     def server_need(self, editor):
         return self.ecfg["editors"][editor]["gpu_memory_utilization"] * self.total
+
+    def session_cap(self, editor):
+        """B5-1: at most this many concurrent sessions of one editor = min(schedule.yaml max_concurrent_sessions, the
+        whole number of full-context sequences the live server's KV cache holds, from its vLLM log line 'Maximum
+        concurrency for 131,072 tokens per request: X x'); never below 1"""
+        cap = int(self.cfg["max_concurrent_sessions"][editor])
+        s = self.servers.get(editor)
+        if s:
+            info = read_json(RUNS / s["run_id"] / "server.json", {}) or {}
+            for ln in info.get("kv_cache") or []:
+                m = re.search(r"Maximum concurrency for [\d,]+ tokens per request:\s*([\d.]+)x", ln)
+                if m:
+                    cap = min(cap, max(1, int(float(m.group(1)))))
+        return cap
+
+    def running_of(self, editor, queue):
+        return sum(sp["state"] == "running" and sp["editor"] == editor for sp in queue)
 
     def start_server(self, editor):
         """start the editor's server on its card if memory.free allows (§4.3); returns the run id or None"""
@@ -318,6 +341,12 @@ class Queue:
                 return
         res = read_json(RUNS / rid / "result.json")
         if res:
+            if res.get("status") == "code_error":              # B5-3: surfaced; never requeued or dropped
+                sp["state"] = "code_error"
+                self.code_errors.append({"run_id": rid, "at": now_kst(), "error": str(res.get("error") or "")[:500]})
+                self.log(f"{rid}: CODE ERROR - the queue launches nothing more until it is fixed: "
+                         f"{str(res.get('error') or '')[:200]}")
+                return
             if res.get("status") == "infra_failed":
                 if sp.get("requeued"):
                     sp["state"] = "dropped"                     # §4.5: the pair leaves every arm
@@ -396,17 +425,30 @@ class Queue:
                 if ed not in running_eds and ed not in reserved_eds and self.server_alive(ed):
                     self.stop_server(ed)
             waiting = [sp for sp in queue if sp["state"] in ("pending", "pending_resume")]
-            if waiting and not self.code_changed():
-                cands = waiting if (self.a.smoke and self.cfg["smoke"].get("skip_ahead")) else waiting[:1]
+            if waiting and not self.code_changed() and not self.code_errors:
+                # B5-1: a session whose editor already runs its cap of sessions waits; the next session in queue order
+                # may go first. That is the only skip: otherwise sessions still start strictly in queue order.
+                ready = [sp for sp in waiting if self.running_of(sp["editor"], queue) < self.session_cap(sp["editor"])]
+                cands = ready if (self.a.smoke and self.cfg["smoke"].get("skip_ahead")) else ready[:1]
                 for sp in cands:
                     if self.try_launch(sp):
                         break
-            done = sum(sp["state"] in ("done", "dropped", "infra_failed") for sp in queue)
+            final = ("done", "dropped", "infra_failed", "code_error")
+            done = sum(sp["state"] in final for sp in queue)
             write_json(self.run_dir / "queue.json", {"updated_at": now_kst(), "smoke": self.a.smoke, "sessions": queue,
-                                                     "servers": self.servers, "reserved": self.reserved})
-            p = {"stage": "queue", "k": done, "n": len(queue), "last_progress_at": now_kst(), "errors": 0}
+                                                     "servers": self.servers, "reserved": self.reserved,
+                                                     "code_errors": self.code_errors,
+                                                     "session_caps": {ed: self.session_cap(ed) for ed in self.servers}})
+            write_json(self.run_dir / "pairs.json", pair_table(queue))
+            p = {"stage": "queue" if not self.code_errors else "STOPPED: code_error", "k": done, "n": len(queue),
+                 "last_progress_at": now_kst(), "errors": len(self.code_errors)}
             write_json(self.prog, p)
-            if all(sp["state"] in ("done", "dropped", "infra_failed") for sp in queue):
+            if self.code_errors and not any(sp["state"] == "running" for sp in queue):
+                self.log("stopping: a session ended with a code error (B5-3); nothing more is launched")
+                for ed in list(self.servers):
+                    self.stop_server(ed)
+                break
+            if all(sp["state"] in final for sp in queue):
                 for ed in list(self.servers):
                     self.stop_server(ed)
                 if all(not lock_alive(s["run_id"]) for s in self.servers.values()):
@@ -478,11 +520,43 @@ def main():
                 sv.setdefault("launched", time.time())
                 Q.servers[ed] = sv
                 Q.log(f"adopted server {sv['run_id']} ({ed})")
-    print(json.dumps({"sessions": len(queue), "by_editor_arm": count(queue), "first": [sp["run_id"] for sp in queue[:6]]},
+    print(json.dumps({"sessions": len(queue), "by_editor_arm": count(queue), "first": [sp["run_id"] for sp in queue[:6]],
+                      "max_concurrent_sessions": cfg["max_concurrent_sessions"],
+                      "pairs": len({(sp["task"], str(sp["episode"]), str(sp["seed"]), sp.get("split")) for sp in queue})},
                      indent=1), flush=True)
     Q.run(queue)
     print("[queue] QUEUE DONE", flush=True)
     return 0
+
+
+def pair_table(queue):
+    """B5-6, for the analysis: per pair (task, episode, seed, split) and arm key (experiment, arm, editor) the run whose
+    result counts: the <id>_rq run when the original failed on infrastructure and was requeued (the infra_failed
+    original is ignored), else the original. A pair in which any session was dropped (second infrastructure failure)
+    is dropped from EVERY arm and every reference line (1.0_A's too); dropped_pairs lists them, n_dropped counts them."""
+    pairs, dropped = {}, set()
+    for sp in queue:
+        # keyed on episode_id (as the session records and 1.0_A's reference lines are), the seed number only if absent
+        pk = (sp["task"], str(sp.get("episode_id") or sp["episode"]), str(sp["seed"]), sp.get("split") or "")
+        arm = f"{sp['experiment']} {sp['arm']} {sp['editor']}"
+        ent = pairs.setdefault(pk, {}).setdefault(arm, {"use": None, "state": None, "ignored": []})
+        if sp["state"] == "dropped":
+            dropped.add(pk)
+        if sp.get("requeued"):
+            if ent["use"]:
+                ent["ignored"].append(ent["use"])
+            ent["use"], ent["state"] = sp["run_id"], sp["state"]
+        elif ent["use"] is None or not ent["use"].endswith("_rq"):
+            if sp["state"] == "infra_failed":
+                ent["ignored"].append(sp["run_id"])
+                ent["state"] = ent["state"] or "infra_failed"
+            else:
+                ent["use"], ent["state"] = sp["run_id"], sp["state"]
+    rows = [{"task": k[0], "episode_id": k[1], "seed": k[2], "split": k[3] or None, "dropped": k in dropped,
+             "arms": {a: (dict(v, use=None) if k in dropped else v) for a, v in arms.items()}}
+            for k, arms in sorted(pairs.items())]
+    return {"updated_at": now_kst(), "rule": pair_table.__doc__.strip(), "pairs": rows,
+            "dropped_pairs": [list(k) for k in sorted(dropped)], "n_dropped": len(dropped)}
 
 
 def count(queue):
