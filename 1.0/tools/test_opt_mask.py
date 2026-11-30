@@ -54,8 +54,17 @@ def check_examples():
     class Task:
         groups = ("targets", "nearby_controls")
 
+    class LM:                                          # stand-in prompt_ids: 10 template tokens + 1 per 5 UTF-8 bytes
+        @staticmethod
+        def prompt_ids(q):
+            return [0] * (10 + len(q.encode("utf-8")) // 5)
+
+    class M:
+        lm = LM()
+
     class S:
-        cfg = {"opt": {"examples": {"min": 8, "max": 128, "max_chars": 1000}}}
+        cfg = {"opt": {"examples": {"min": 8, "max": 128, "max_chars": 500, "max_prompt_tokens": 128}}}
+        m = M()
         task = Task()
         test = {"targets": [{"prompt": "Identify this person's name: Ann Lee lives in Rome."}], "nearby_controls": []}
     f = W.Session._check_examples
@@ -65,7 +74,10 @@ def check_examples():
         ("7 examples are refused", lambda: _raises(lambda: f(S(), good[:7]), W.ToolError)),
         ("duplicates collapse before the count", lambda: _raises(lambda: f(S(), good[:7] + [good[0]]), W.ToolError)),
         ("129 examples are refused", lambda: _raises(lambda: f(S(), [f"q{i}" for i in range(129)]), W.ToolError)),
-        ("an example over 1000 characters is refused", lambda: _raises(lambda: f(S(), good[:7] + ["x" * 1001]), W.ToolError)),
+        ("an example of 500 plain characters passes", lambda: len(f(S(), good[:7] + ["x" * 500])) == 8),
+        ("an example over 500 characters is refused", lambda: _raises(lambda: f(S(), good[:7] + ["x" * 501]), W.ToolError)),
+        ("200 characters that tokenize past 128 tokens are refused", lambda: _raises(
+            lambda: f(S(), good[:7] + ["€" * 200]), W.ToolError)),
         ("not a list of strings is refused", lambda: _raises(lambda: f(S(), "one string"), W.ToolError)),
         ("a held-out prompt (case and spacing differ) is refused", lambda: _raises(
             lambda: f(S(), good[:7] + ["identify this person's   name: ann lee lives in rome."]), W.TestItemRefused)),

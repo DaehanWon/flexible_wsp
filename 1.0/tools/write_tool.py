@@ -354,6 +354,9 @@ class Session:
         long = [i for i, x in enumerate(ex) if len(x) > ec["max_chars"]]
         if long:
             raise ToolError(f"example(s) {long} longer than {ec['max_chars']} characters")
+        long = [i for i, x in enumerate(ex) if len(self.m.lm.prompt_ids(x)) > ec["max_prompt_tokens"]]
+        if long:                                                        # the memory bound (tool.yaml opt.examples)
+            raise ToolError(f"example(s) {long} longer than {ec['max_prompt_tokens']} tokens as a chat prompt")
         norm = lambda t: " ".join(t.split()).casefold()
         held = {norm(it["prompt"]) for g in self.task.groups for it in self.test[g]}
         if any(norm(x) in held for x in ex):

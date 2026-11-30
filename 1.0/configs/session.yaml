@@ -80,7 +80,7 @@ tools_write_opt:                         # used instead of the closed wording ON
     the public questions.
   positions_description: 'Where the trained continuation starts, each "답의 i번째 토큰" or "문자열 S 바로 다음 토큰" (S in double quotes only if it contains spaces).'
   install_k_description: "Strength exponent: the learned change x 2^k (k = 0 is the change as trained)."
-  examples_description: "Optional: 8 to 128 task-like questions (each at most 1000 characters) to train the edit on instead of the public questions."
+  examples_description: "Optional: 8 to 128 task-like questions (each at most 500 characters and 128 tokens) to train the edit on instead of the public questions."
 
 tools_write:                             # "+ 도구" arm (§7.3)
   - type: function
