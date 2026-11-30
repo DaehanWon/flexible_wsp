@@ -599,6 +599,8 @@ def main():
         return 1
     res["wall_clock_s"] = round(time.time() - t0, 1)
     if args.dry_run:
+        run_dir.mkdir(parents=True, exist_ok=True)
+        C.write_json(run_dir / "dry_run.json", res)                  # the whole dry-run record (items are dataset text)
         print(json.dumps(res, indent=1, ensure_ascii=False, default=C._json_default)[:20000], flush=True)
         return 0
     C.write_json(run_dir / "result.json", {"experiment": "1.0_A", "stage": args.stage, "smoke": bool(args.smoke),
