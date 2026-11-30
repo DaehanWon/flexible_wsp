@@ -20,7 +20,9 @@ control kept, share of dev control answers unchanged).
 
 Episodes (development split; each seed is checked against the selection list of 1.0/prereg/episodes_adapters.json):
 ifeval_short english_lowercase / no_comma / title at seed 0, counterfact_P17 at seed 0, counterfact_P19 at seed 15.
-Memory guard as diag_opt.main: this process may use at most min(0.5, 48 GiB / card) of the card (WSP_GPU_FRAC too, if set).
+Memory guard as diag_opt.main: this process may use at most min(0.5, 48 GiB / card) of the card; on MLML (WSP_GPU_FRAC
+set by mlml.sh py) exactly that fraction instead (0.78 x 48 GiB = 37.4 GiB on an A6000; min(0.5, ...) would be 24 GiB).
+More IFEval-short behaviours (quotation, end_checker, json, german, keywords; case c) are selectable with --cases.
 
   run.py --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --kind check [-- --cases lowercase,...]
 """
@@ -43,7 +45,15 @@ CASES = {"lowercase": ("ifeval_short", "ifeval_english_lowercase", 0, "c"),
          "no_comma": ("ifeval_short", "ifeval_no_comma", 0, "c"),
          "title": ("ifeval_short", "ifeval_title", 0, "c"),
          "cf_P17": ("counterfact", "counterfact_P17", 0, "a"),
-         "cf_P19": ("counterfact", "counterfact_P19", 15, "a")}
+         "cf_P19": ("counterfact", "counterfact_P19", 15, "a"),
+         # coordinator 12-01 06:2x: the other usable IFEval-short behaviours, case (c), on MLML (selectable with --cases;
+         # not in the default list, so the GB10 run's default is unchanged)
+         "quotation": ("ifeval_short", "ifeval_quotation", 0, "c"),
+         "end_checker": ("ifeval_short", "ifeval_end_checker", 0, "c"),
+         "json": ("ifeval_short", "ifeval_json_format", 0, "c"),
+         "german": ("ifeval_short", "ifeval_response_language_de", 0, "c"),
+         "keywords": ("ifeval_short", "ifeval_keywords_existence", 0, "c")}
+DEFAULT_CASES = ["lowercase", "no_comma", "title", "cf_P17", "cf_P19"]   # the GB10 run 1.0_A_diag_opt_adapters
 LABELS = {"c": "leakage-free: the write tool's nq_open u-questions with the episode's default sentence (D6 case c)",
           "a": "in-sample upper bound: positives and score use the same dev targets (D6 case a; the dev target group "
                "already holds the episode's public practice items, and CounterFact episodes have none)"}
@@ -133,7 +143,7 @@ def main():
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--cases", default=",".join(CASES))
+    ap.add_argument("--cases", default=",".join(DEFAULT_CASES), help=f"comma-separated keys of {sorted(CASES)}")
     args = ap.parse_args()
     acfg = C.load_yaml(args.config or (C.V / "configs" / "1_0_A.yaml"))
     tcfg = C.load_yaml(C.ROOT / acfg["tool_config"])
@@ -158,9 +168,12 @@ def main():
     import write_tool as W
     run_dir = Path(args.run_dir or os.environ["RUN_DIR"])
     total = torch.cuda.get_device_properties(0).total_memory
-    cap = min(0.5, 48 * 2**30 / total)                                            # diag_opt.main's memory guard
     if os.environ.get("WSP_GPU_FRAC"):
-        cap = min(cap, float(os.environ["WSP_GPU_FRAC"]))
+        # MLML (mlml.sh py sets 0.78): the Slurm job holds the whole card, and the lab rule is <= 80% of it. The guard
+        # below would give 0.5 x 48 GiB = 24 GiB on an A6000, under the ~31 GiB a D6 training needs (OOM inside the job)
+        cap = float(os.environ["WSP_GPU_FRAC"])
+    else:
+        cap = min(0.5, 48 * 2**30 / total)                                        # diag_opt.main's memory guard
     torch.cuda.set_per_process_memory_fraction(cap, 0)
     prog = C.Progress()
     prog.update(stage="load", last_progress_at=C.now_kst())
