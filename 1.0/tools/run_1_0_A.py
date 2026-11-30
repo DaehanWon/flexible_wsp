@@ -37,9 +37,21 @@ def sess(sid):
     return SESSIONS / sid
 
 
+INFRA_MARKERS = ("CUDA", "cuda", "NCCL", "CUBLAS", "cuBLAS", "cuDNN", "CUDNN", "device-side", "driver", "out of memory")
+
+
+def is_infra_exception(e):
+    """§4.5 infrastructure: GPU memory, CUDA/NCCL/driver errors, host memory. Any other exception is a code or data error
+    and stays a final failed record (it is never requeued, so a deterministic bug cannot silently drop a pair)."""
+    if isinstance(e, (MemoryError,)) or type(e).__name__ in ("OutOfMemoryError", "AcceleratorError"):
+        return True
+    return isinstance(e, RuntimeError) and any(m in str(e) for m in INFRA_MARKERS)
+
+
 def legacy_infra(r):
     """a record written before the §4.5 requeue rule: failed before any edit was installed and never requeued"""
-    return r.get("status") == "failed" and not r.get("edits") and "infra_attempts" not in r
+    return (r.get("status") == "failed" and not r.get("edits") and "infra_attempts" not in r
+            and any(m in (r.get("error") or "") for m in ("OutOfMemoryError",) + INFRA_MARKERS))
 
 
 def is_done(sid):
@@ -277,7 +289,7 @@ def run_session(spec, models, W, tcfg, acfg, budget, run_dir, smoke, params):
                         "returned_summary": refusal})
         # these two deliberate calls are not part of the arm's budget
         s.used["tool_calls"] -= 2
-    arm, detail, status, err = spec["arm"], None, "ok", None
+    arm, detail, status, err, infra_exc = spec["arm"], None, "ok", None, False
     try:
         if arm == "tool_only":
             detail = arm_tool_only(s, W, acfg)
@@ -291,8 +303,9 @@ def run_session(spec, models, W, tcfg, acfg, budget, run_dir, smoke, params):
             raise ValueError(arm)
     except Exception as e:                                       # the session still gets a record (§4.5)
         status, err = "failed", f"{type(e).__name__}: {e}\n{traceback.format_exc()[-2000:]}"
+        infra_exc = is_infra_exception(e)
         log(f"FAILED: {err}")
-    infra = status == "failed" and not s.stack                  # §4.5: ended before any edit was installed
+    infra = status == "failed" and not s.stack and infra_exc     # §4.5: an infrastructure error before any install
     try:
         dev_final = s.dev_eval(s.stack)[1]
     except Exception as e:                                       # e.g. the same OOM again: the attempt is still recorded
