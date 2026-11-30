@@ -23,7 +23,8 @@ daehanwon(원대한, theo)의 연구 repo다. GitHub는 `github.com/DaehanWon/fl
 
 - **cs103의 GPU1·GPU2·GPU3·GPU4를 쓴다**(theo, 2026-12-01 02:4x). UUID는 `scripts/cs103.sh`에 있다. GPU0, 5·6·7, MIG는 쓰지도, 조회하지도, 말하지도 않는다.
 - penguin(GB10)도 쓴다. `scripts/penguin.sh`를 거치고 폴더는 `~/Flexible_WSP` 하나다. 우리 실행 합계 115 GiB, 95°C 열 관문.
-- MLML(hinton, bengio)은 이 프로젝트가 최대 2장까지 쓴다. **lecun은 쓰지 않는다.** Slurm 배치 job으로만, `scripts/mlml.sh`를 거친다. 폴더는 `/work/daehan/Flexible_WSP`다.
+- 쓸 수 있는 카드는 cs103 GPU1~4, penguin, MLML 최대 4장이다(theo, 2026-12-01 03:4x).
+- MLML(hinton, bengio)은 이 프로젝트가 최대 4장까지 쓴다. **lecun은 쓰지 않는다.** Slurm 배치 job으로만, `scripts/mlml.sh`를 거친다. 폴더는 `/work/daehan/Flexible_WSP`다.
 - 접속은 `scripts/cs103.sh`로만 한다. 서버 주소는 `../CREDENTIAL/CANREAD/CS103.md`에서 읽는다. 비밀번호 파일 `../CREDENTIAL/DONOTREAD/*`는 `sshpass -f`로 넘기기만 한다. 읽지도, 출력하지도, 보내지도 않는다.
 - 서버의 프로젝트 폴더는 `/data/daehan/Flexible_WSP` 하나다. 공유하는 것은 모델 캐시 `HF_HOME=/data/daehan/hf_home` 하나다.
 - 우리 프로세스의 메모리는 프로세스 안에서 잰다(`torch.cuda.max_memory_allocated()`). `scripts/cs103.sh`는 프로세스 목록 조회와 `--query-compute-apps`를 막는다(theo의 예전 지시). 카드에 올릴지는 `memory.free`로 정한다(지시 4.3).
