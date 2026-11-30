@@ -1,0 +1,26 @@
+{
+  "type": "generate",
+  "model": "both",
+  "problems": [
+    "math_train_200", "math_train_201", "math_train_202", "math_train_203", "math_train_204",
+    "math_train_205", "math_train_206", "math_train_207", "math_train_208", "math_train_209",
+    "math_train_210", "math_train_211", "math_train_212", "math_train_213", "math_train_214",
+    "math_train_215", "math_train_216", "math_train_217", "math_train_218", "math_train_219",
+    "math_train_220", "math_train_221", "math_train_222", "math_train_223", "math_train_224",
+    "math_train_225", "math_train_226", "math_train_227", "math_train_228", "math_train_229",
+    "math_train_230", "math_train_231", "math_train_232", "math_train_233", "math_train_234",
+    "math_train_235", "math_train_236", "math_train_237", "math_train_238", "math_train_239",
+    "math_train_240", "math_train_241", "math_train_242", "math_train_243", "math_train_244",
+    "math_train_245", "math_train_246", "math_train_247", "math_train_248", "math_train_249",
+    "math_train_250", "math_train_251", "math_train_252", "math_train_253", "math_train_254",
+    "math_train_255", "math_train_256", "math_train_257", "math_train_258", "math_train_259",
+    "math_train_260", "math_train_261", "math_train_262", "math_train_263", "math_train_264",
+    "math_train_265", "math_train_266", "math_train_267", "math_train_268", "math_train_269",
+    "math_train_270", "math_train_271", "math_train_272", "math_train_273", "math_train_274",
+    "math_train_275", "math_train_276", "math_train_277", "math_train_278", "math_train_279",
+    "math_train_280", "math_train_281", "math_train_282", "math_train_283", "math_train_284",
+    "math_train_285", "math_train_286", "math_train_287", "math_train_288", "math_train_289"
+  ],
+  "n": 2,
+  "max_tokens": 4096
+}

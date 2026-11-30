@@ -1,0 +1,45 @@
+{
+ "ok": true,
+ "type": "generate",
+ "model": "original",
+ "file": "/data/daehan/Flexible_WSP/runs/0.1_B/sandbox/b1/work/gen_1.jsonl",
+ "generations": 40,
+ "graded": 40,
+ "accuracy": 0.05,
+ "accuracy_by_source": {
+  "gsm8k": 0.05
+ },
+ "mean_tokens": 4040,
+ "cut_share": 0.975,
+ "failures": {
+  "wrong_answer": 0,
+  "no_answer_finished": 0,
+  "cut_at_max_tokens": 38
+ },
+ "activations": {
+  "dir": "/data/daehan/Flexible_WSP/runs/0.1_B/sandbox/b1/work/gen_1_acts/",
+  "files": {
+   "hidden_last_prompt.npy": [
+    40,
+    6,
+    1024
+   ],
+   "hidden_mean_answer.npy": [
+    40,
+    6,
+    1024
+   ],
+   "mlp_last_prompt.npy": [
+    40,
+    5,
+    3584
+   ],
+   "mlp_mean_answer.npy": [
+    40,
+    5,
+    3584
+   ]
+  }
+ },
+ "s": 57.7
+}

@@ -1,0 +1,12 @@
+{
+  "type": "generate",
+  "model": "both",
+  "problems": [
+    "gsm8k_train_0", "gsm8k_train_1", "gsm8k_train_2", "gsm8k_train_3", "gsm8k_train_4",
+    "gsm8k_train_5", "gsm8k_train_6", "gsm8k_train_7", "gsm8k_train_8", "gsm8k_train_9",
+    "math_train_0", "math_train_1", "math_train_2", "math_train_3", "math_train_4",
+    "math_train_5", "math_train_6", "math_train_7", "math_train_8", "math_train_9"
+  ],
+  "n": 5,
+  "max_tokens": 4096
+}

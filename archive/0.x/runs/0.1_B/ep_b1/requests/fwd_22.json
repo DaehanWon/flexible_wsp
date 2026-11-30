@@ -1,0 +1,28 @@
+{
+  "type": "generate",
+  "model": "both",
+  "problems": [
+    "gsm8k_train_0",
+    "gsm8k_train_1",
+    "gsm8k_train_2",
+    "gsm8k_train_3",
+    "gsm8k_train_4",
+    "gsm8k_train_5",
+    "gsm8k_train_6",
+    "gsm8k_train_7",
+    "gsm8k_train_8",
+    "gsm8k_train_9",
+    "math_train_algebra_0",
+    "math_train_algebra_1",
+    "math_train_algebra_2",
+    "math_train_algebra_3",
+    "math_train_algebra_4",
+    "math_train_algebra_5",
+    "math_train_algebra_6",
+    "math_train_algebra_7",
+    "math_train_algebra_8",
+    "math_train_algebra_9"
+  ],
+  "n": 4,
+  "max_tokens": 4096
+}

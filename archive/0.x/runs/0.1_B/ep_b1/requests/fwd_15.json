@@ -1,0 +1,28 @@
+{
+  "type": "generate",
+  "model": "both",
+  "problems": [
+    "math_train_algebra_300", "math_train_algebra_301", "math_train_algebra_302", "math_train_algebra_303", "math_train_algebra_304",
+    "math_train_algebra_305", "math_train_algebra_306", "math_train_algebra_307", "math_train_algebra_308", "math_train_algebra_309",
+    "math_train_algebra_310", "math_train_algebra_311", "math_train_algebra_312", "math_train_algebra_313", "math_train_algebra_314",
+    "math_train_algebra_315", "math_train_algebra_316", "math_train_algebra_317", "math_train_algebra_318", "math_train_algebra_319",
+    "math_train_algebra_320", "math_train_algebra_321", "math_train_algebra_322", "math_train_algebra_323", "math_train_algebra_324",
+    "math_train_algebra_325", "math_train_algebra_326", "math_train_algebra_327", "math_train_algebra_328", "math_train_algebra_329",
+    "math_train_algebra_330", "math_train_algebra_331", "math_train_algebra_332", "math_train_algebra_333", "math_train_algebra_334",
+    "math_train_algebra_335", "math_train_algebra_336", "math_train_algebra_337", "math_train_algebra_338", "math_train_algebra_339",
+    "math_train_algebra_340", "math_train_algebra_341", "math_train_algebra_342", "math_train_algebra_343", "math_train_algebra_344",
+    "math_train_algebra_345", "math_train_algebra_346", "math_train_algebra_347", "math_train_algebra_348", "math_train_algebra_349",
+    "math_train_algebra_350", "math_train_algebra_351", "math_train_algebra_352", "math_train_algebra_353", "math_train_algebra_354",
+    "math_train_algebra_355", "math_train_algebra_356", "math_train_algebra_357", "math_train_algebra_358", "math_train_algebra_359",
+    "math_train_algebra_360", "math_train_algebra_361", "math_train_algebra_362", "math_train_algebra_363", "math_train_algebra_364",
+    "math_train_algebra_365", "math_train_algebra_366", "math_train_algebra_367", "math_train_algebra_368", "math_train_algebra_369",
+    "math_train_algebra_370", "math_train_algebra_371", "math_train_algebra_372", "math_train_algebra_373", "math_train_algebra_374",
+    "math_train_algebra_375", "math_train_algebra_376", "math_train_algebra_377", "math_train_algebra_378", "math_train_algebra_379",
+    "math_train_algebra_380", "math_train_algebra_381", "math_train_algebra_382", "math_train_algebra_383", "math_train_algebra_384",
+    "math_train_algebra_385", "math_train_algebra_386", "math_train_algebra_387", "math_train_algebra_388", "math_train_algebra_389",
+    "math_train_algebra_390", "math_train_algebra_391", "math_train_algebra_392", "math_train_algebra_393", "math_train_algebra_394",
+    "math_train_algebra_395", "math_train_algebra_396", "math_train_algebra_397", "math_train_algebra_398", "math_train_algebra_399"
+  ],
+  "n": 2,
+  "max_tokens": 4096
+}

@@ -1,0 +1,19 @@
+{
+ "tensors": [
+  "model.language_model.layers.23.mlp.gate_proj.weight",
+  "model.language_model.layers.23.self_attn.v_proj.weight"
+ ],
+ "sha256": {
+  "model.language_model.layers.23.mlp.gate_proj.weight": "1ca71a8ed7a2a3c837172d1b73cc5925720ee8f2a8f7ecca7baffb3f303bae69",
+  "model.language_model.layers.23.self_attn.v_proj.weight": "019459846af67e8388ada71fbb915fe1173e7c181bb28f09f8bf418844c85c17"
+ },
+ "edit_hash": null,
+ "problem": null,
+ "frozen": "copied from WORK/edited after the 0.1_B process tree was stopped (12-01 01:16 KST, coordinator decision); read_edits checks run at evaluation",
+ "state_at_stop": {
+  "passes": 19,
+  "runs": 50,
+  "turns": 121,
+  "active_s": 5867.9
+ }
+}

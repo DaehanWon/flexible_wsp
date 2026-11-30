@@ -1,0 +1,28 @@
+{
+  "type": "generate",
+  "model": "both",
+  "problems": [
+    "gsm8k_train_700", "gsm8k_train_701", "gsm8k_train_702", "gsm8k_train_703", "gsm8k_train_704",
+    "gsm8k_train_705", "gsm8k_train_706", "gsm8k_train_707", "gsm8k_train_708", "gsm8k_train_709",
+    "gsm8k_train_710", "gsm8k_train_711", "gsm8k_train_712", "gsm8k_train_713", "gsm8k_train_714",
+    "gsm8k_train_715", "gsm8k_train_716", "gsm8k_train_717", "gsm8k_train_718", "gsm8k_train_719",
+    "gsm8k_train_720", "gsm8k_train_721", "gsm8k_train_722", "gsm8k_train_723", "gsm8k_train_724",
+    "gsm8k_train_725", "gsm8k_train_726", "gsm8k_train_727", "gsm8k_train_728", "gsm8k_train_729",
+    "gsm8k_train_730", "gsm8k_train_731", "gsm8k_train_732", "gsm8k_train_733", "gsm8k_train_734",
+    "gsm8k_train_735", "gsm8k_train_736", "gsm8k_train_737", "gsm8k_train_738", "gsm8k_train_739",
+    "gsm8k_train_740", "gsm8k_train_741", "gsm8k_train_742", "gsm8k_train_743", "gsm8k_train_744",
+    "gsm8k_train_745", "gsm8k_train_746", "gsm8k_train_747", "gsm8k_train_748", "gsm8k_train_749",
+    "gsm8k_train_750", "gsm8k_train_751", "gsm8k_train_752", "gsm8k_train_753", "gsm8k_train_754",
+    "gsm8k_train_755", "gsm8k_train_756", "gsm8k_train_757", "gsm8k_train_758", "gsm8k_train_759",
+    "gsm8k_train_760", "gsm8k_train_761", "gsm8k_train_762", "gsm8k_train_763", "gsm8k_train_764",
+    "gsm8k_train_765", "gsm8k_train_766", "gsm8k_train_767", "gsm8k_train_768", "gsm8k_train_769",
+    "gsm8k_train_770", "gsm8k_train_771", "gsm8k_train_772", "gsm8k_train_773", "gsm8k_train_774",
+    "gsm8k_train_775", "gsm8k_train_776", "gsm8k_train_777", "gsm8k_train_778", "gsm8k_train_779",
+    "gsm8k_train_780", "gsm8k_train_781", "gsm8k_train_782", "gsm8k_train_783", "gsm8k_train_784",
+    "gsm8k_train_785", "gsm8k_train_786", "gsm8k_train_787", "gsm8k_train_788", "gsm8k_train_789",
+    "gsm8k_train_790", "gsm8k_train_791", "gsm8k_train_792", "gsm8k_train_793", "gsm8k_train_794",
+    "gsm8k_train_795", "gsm8k_train_796", "gsm8k_train_797", "gsm8k_train_798", "gsm8k_train_799"
+  ],
+  "n": 2,
+  "max_tokens": 4096
+}

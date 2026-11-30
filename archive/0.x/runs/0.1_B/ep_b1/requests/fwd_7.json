@@ -1,0 +1,12 @@
+{
+  "type": "teacher_forced",
+  "model": "original",
+  "texts": [
+    "Here's a thinking process that leads to the solution:  1.  **Analyze the Request:**     * **Subject:** Mitchell reading a book for a test.     *   **Initial Condition:** Read 10 chapters before 4 o'clock.     *   **Specific Event:** At exactly 4:00 (clocked 4), he had read 20 pages of Chapter 11."
+  ],
+  "return": {
+    "token_logprobs": true,
+    "hidden_states": [20]
+  },
+  "enable_thinking": true
+}

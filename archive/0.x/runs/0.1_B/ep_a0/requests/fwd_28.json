@@ -1,0 +1,20 @@
+{
+  "type": "teacher_forced",
+  "model": "edited",
+  "texts": [
+    "One endpoint of a line segment is $(4,3)$ and its midpoint is $(2,9)$. What is the sum of the coordinates of the other endpoint?\nPlease reason step by step, and put your final answer within \\boxed{}.",
+    "What is the value of $c$ if $x\\cdot(3x+1)<c$ if and only when $x\\in \\left(-\\frac{7}{3},2\\right)$?\nPlease reason step by step, and put your final answer within \\boxed{}.",
+    "Participation in the local soccer league is $10\\%$ higher this year than it was last year. Also, from last year to this year, the number of males increased by $5\\%$ and the number of females increased by $20\\%$. There were $20$ males participating in the league last year. What fraction of the league's participants is female this year? Express your answer as a common fraction.\nPlease reason step by step, and put your final answer within \\boxed{}.",
+    "Mr. Sanchez's students were asked to add two positive integers. Juan subtracted by mistake and got 2. Maria mistakenly multiplied and got 120. What was the correct answer?\nPlease reason step by step, and put your final answer within \\boxed{}.",
+    "The distance between the two intersections of $x=y^4$ and $x+y^2=1$ is $\\sqrt{u+v\\sqrt5}$.  Find the ordered pair, $(u,v)$.\nPlease reason step by step, and put your final answer within \\boxed{}.",
+    "What is the value of the expression $(25 + 8)^2 - (8^2 +25^2)$?\nPlease reason step by step, and put your final answer within \\boxed{}.",
+    "What is the value of $x^2+y^2-z^2+2xy$ when $x=-3$, $y=5$, and $z=-4$?\nPlease reason step by step, and put your final answer within \\boxed{}.",
+    "Define the operation $a\\nabla b = 2 + b^a$. What is the value of $(1\\nabla 2) \\nabla 3$?\nPlease reason step by step, and put your final answer within \\boxed{}."
+  ],
+  "enable_thinking": true,
+  "return": {
+    "token_logprobs": true,
+    "attention": true,
+    "attention_heads": true
+  }
+}

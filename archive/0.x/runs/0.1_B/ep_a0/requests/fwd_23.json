@@ -1,0 +1,12 @@
+{
+  "type": "generate",
+  "model": "both",
+  "problems": [
+    // 20 randomly selected unused MATH IDs (replace with actual IDs after running the Python block)
+    "math_train_algebra_1495","math_train_algebra_1234","math_train_algebra_567","math_train_algebra_890","math_train_algebra_302","math_train_algebra_741","math_train_algebra_1123","math_train_algebra_458","math_train_algebra_1370","math_train_algebra_1645","math_train_algebra_219","math_train_algebra_1382","math_train_algebra_639","math_train_algebra_975","math_train_algebra_1503","math_train_algebra_84","math_train_algebra_1071","math_train_algebra_1335","math_train_algebra_420","math_train_algebra_1540",
+    // 20 randomly selected unused GSM8K IDs (replace with actual IDs after running the Python block)
+    "gsm8k_train_124","gsm8k_train_237","gsm8k_train_341","gsm8k_train_452","gsm8k_train_567","gsm8k_train_612","gsm8k_train_789","gsm8k_train_801","gsm8k_train_923","gsm8k_train_1023","gsm8k_train_1105","gsm8k_train_1212","gsm8k_train_1345","gsm8k_train_1489","gsm8k_train_1590","gsm8k_train_1678","gsm8k_train_1745","gsm8k_train_1820","gsm8k_train_1911","gsm8k_train_1999"
+  ],
+  "n": 1,
+  "max_tokens": 8192
+}

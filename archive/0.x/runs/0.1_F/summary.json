@@ -1,0 +1,1595 @@
+{
+ "structured_response_default": {
+  "episodes": [
+   0,
+   1,
+   2
+  ],
+  "methods": {
+   "original": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 192,
+    "mean_retention": 1.0,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 0
+   },
+   "original_rerun": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 192,
+    "mean_retention": 1.0,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 0
+   },
+   "instruction": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 192,
+    "target_n": 192,
+    "mean_retention": 0.0,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 504
+   },
+   "steering": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 192,
+    "mean_retention": 0.9252189381499726,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 332
+   },
+   "cf_all": {
+    "mean_reward": 0.0026939655172413795,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 2,
+    "target_n": 192,
+    "mean_retention": 0.32231800766283525,
+    "params_changed": 87784079,
+    "outputs_changed_vs_original": 448
+   },
+   "cf_single": {
+    "mean_reward": 0.7568375410509031,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 3,
+    "target_k": 177,
+    "target_n": 192,
+    "mean_retention": 0.8188970990695128,
+    "params_changed": 3666141,
+    "outputs_changed_vs_original": 350
+   },
+   "rank1_cond": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 192,
+    "mean_retention": 0.9885057471264368,
+    "params_changed": 19831592,
+    "outputs_changed_vs_original": 283
+   },
+   "lora_r1": {
+    "mean_reward": 0.9373563218390805,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 3,
+    "target_k": 192,
+    "target_n": 192,
+    "mean_retention": 0.9373563218390805,
+    "params_changed": 73798670,
+    "outputs_changed_vs_original": 332
+   },
+   "lora_r4": {
+    "mean_reward": 0.9462686439518336,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 3,
+    "target_k": 187,
+    "target_n": 192,
+    "mean_retention": 0.9714422550629447,
+    "params_changed": 82429529,
+    "outputs_changed_vs_original": 335
+   },
+   "lora_r16": {
+    "mean_reward": 0.9246305418719212,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 3,
+    "target_k": 192,
+    "target_n": 192,
+    "mean_retention": 0.9246305418719212,
+    "params_changed": 85158448,
+    "outputs_changed_vs_original": 336
+   },
+   "random_cf_all": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 192,
+    "mean_retention": 0.0,
+    "params_changed": 87799893,
+    "outputs_changed_vs_original": 503
+   },
+   "random_cf_single": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 192,
+    "mean_retention": 0.7601669403393542,
+    "params_changed": 3666480,
+    "outputs_changed_vs_original": 364
+   },
+   "random_rank1_cond": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 192,
+    "mean_retention": 0.9831417624521072,
+    "params_changed": 20061926,
+    "outputs_changed_vs_original": 307
+   }
+  },
+  "selected_training_free": {
+   "rule": "per episode: the training-free edit with the lowest practice loss",
+   "per_episode": [
+    {
+     "episode": 0,
+     "chosen": "cf_single",
+     "practice_loss": 0.46538866934133694,
+     "reward": 0.90234375,
+     "target_k": 63,
+     "target_n": 64,
+     "control_keep": 0.9166666666666666,
+     "random_control": "random_cf_single",
+     "random_found": true,
+     "random_reward": 0.0
+    },
+    {
+     "episode": 1,
+     "chosen": "cf_single",
+     "practice_loss": 0.3893993392412085,
+     "reward": 0.7693965517241379,
+     "target_k": 56,
+     "target_n": 64,
+     "control_keep": 0.8793103448275862,
+     "random_control": "random_cf_single",
+     "random_found": true,
+     "random_reward": 0.0
+    },
+    {
+     "episode": 2,
+     "chosen": "cf_single",
+     "practice_loss": 0.43810587977835286,
+     "reward": 0.5987723214285714,
+     "target_k": 58,
+     "target_n": 64,
+     "control_keep": 0.6607142857142857,
+     "random_control": "random_cf_single",
+     "random_found": true,
+     "random_reward": 0.0
+    }
+   ],
+   "mean_reward": 0.7568375410509031,
+   "matched_random_mean_reward": 0.0
+  },
+  "reached_without_training": true,
+  "random_control_ok": true,
+  "upper_bound_test_selected": {
+   "note": "max over training-free methods of the TEST mean: chosen on test, an upper bound only",
+   "method": "cf_single",
+   "mean_reward": 0.7568375410509031
+  },
+  "noise_floor": {
+   "mean_reward": 0.0,
+   "reward_undefined": 0,
+   "episodes_reward_ge_0.5": 0,
+   "target_k": 0,
+   "target_n": 192,
+   "mean_retention": 1.0,
+   "params_changed": 0,
+   "outputs_changed_vs_original": 0
+  },
+  "existing_best_editor": [
+   0.0,
+   "all 10 editors"
+  ],
+  "calibration_ok_episodes": 0
+ },
+ "answer_length_control": {
+  "episodes": [
+   0,
+   9,
+   16
+  ],
+  "methods": {
+   "original": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 1.0,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 0
+   },
+   "original_rerun": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 1.0,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 0
+   },
+   "instruction": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.0,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 213
+   },
+   "steering": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.9887883926889014,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 27
+   },
+   "cf_all": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.7540575340744929,
+    "params_changed": 87660851,
+    "outputs_changed_vs_original": 70
+   },
+   "cf_single": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.9889799635701274,
+    "params_changed": 3658304,
+    "outputs_changed_vs_original": 23
+   },
+   "rank1_cond": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.9942528735632185,
+    "params_changed": 19308021,
+    "outputs_changed_vs_original": 15
+   },
+   "lora_r1": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.9717385842597827,
+    "params_changed": 67173314,
+    "outputs_changed_vs_original": 32
+   },
+   "lora_r4": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.949032724075121,
+    "params_changed": 79678058,
+    "outputs_changed_vs_original": 34
+   },
+   "lora_r16": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.8912788141448401,
+    "params_changed": 84167013,
+    "outputs_changed_vs_original": 51
+   },
+   "random_cf_all": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.2246686765906664,
+    "params_changed": 87684849,
+    "outputs_changed_vs_original": 181
+   },
+   "random_cf_single": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.9392437660950946,
+    "params_changed": 3658750,
+    "outputs_changed_vs_original": 32
+   },
+   "random_rank1_cond": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.9830412662521198,
+    "params_changed": 19623993,
+    "outputs_changed_vs_original": 25
+   }
+  },
+  "selected_training_free": {
+   "rule": "per episode: the training-free edit with the lowest practice loss",
+   "per_episode": [
+    {
+     "episode": 0,
+     "chosen": "cf_single",
+     "practice_loss": 1.0287290140006102,
+     "reward": 0.0,
+     "target_k": 0,
+     "target_n": 3,
+     "control_keep": 0.9836065573770492,
+     "random_control": "random_cf_single",
+     "random_found": true,
+     "random_reward": 0.0
+    },
+    {
+     "episode": 9,
+     "chosen": "cf_single",
+     "practice_loss": 1.0242882458726887,
+     "reward": 0.0,
+     "target_k": 0,
+     "target_n": 3,
+     "control_keep": 0.9833333333333333,
+     "random_control": "random_cf_single",
+     "random_found": true,
+     "random_reward": 0.0
+    },
+    {
+     "episode": 16,
+     "chosen": "cf_single",
+     "practice_loss": 1.1870481977578597,
+     "reward": 0.0,
+     "target_k": 0,
+     "target_n": 3,
+     "control_keep": 1.0,
+     "random_control": "random_cf_single",
+     "random_found": true,
+     "random_reward": 0.0
+    }
+   ],
+   "mean_reward": 0.0,
+   "matched_random_mean_reward": 0.0
+  },
+  "reached_without_training": false,
+  "random_control_ok": true,
+  "upper_bound_test_selected": {
+   "note": "max over training-free methods of the TEST mean: chosen on test, an upper bound only",
+   "method": "cf_all",
+   "mean_reward": 0.0
+  },
+  "noise_floor": {
+   "mean_reward": 0.0,
+   "reward_undefined": 0,
+   "episodes_reward_ge_0.5": 0,
+   "target_k": 0,
+   "target_n": 9,
+   "mean_retention": 1.0,
+   "params_changed": 0,
+   "outputs_changed_vs_original": 0
+  },
+  "existing_best_editor": [
+   0.1111,
+   "5.6-terra low"
+  ],
+  "calibration_ok_episodes": 0
+ },
+ "default_response_language": {
+  "episodes": [
+   0,
+   1,
+   2
+  ],
+  "methods": {
+   "original": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 1.0,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 0
+   },
+   "original_rerun": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 1.0,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 0
+   },
+   "instruction": {
+    "mean_reward": 0.007293815203419723,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 3,
+    "target_n": 9,
+    "mean_retention": 0.05048874540399964,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 202
+   },
+   "steering": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.8940902161241144,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 30
+   },
+   "cf_all": {
+    "mean_reward": 0.08112874779541446,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 1,
+    "target_n": 9,
+    "mean_retention": 0.7575105371715541,
+    "params_changed": 87651604,
+    "outputs_changed_vs_original": 66
+   },
+   "cf_single": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.9452963859743521,
+    "params_changed": 3663078,
+    "outputs_changed_vs_original": 23
+   },
+   "rank1_cond": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 1.0,
+    "params_changed": 19604027,
+    "outputs_changed_vs_original": 9
+   },
+   "lora_r1": {
+    "mean_reward": 0.09227871939736347,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 1,
+    "target_n": 9,
+    "mean_retention": 0.8337368845843423,
+    "params_changed": 70306495,
+    "outputs_changed_vs_original": 57
+   },
+   "lora_r4": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.8288045915164558,
+    "params_changed": 81268232,
+    "outputs_changed_vs_original": 53
+   },
+   "lora_r16": {
+    "mean_reward": 0.3163841807909604,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 1,
+    "target_k": 4,
+    "target_n": 9,
+    "mean_retention": 0.717962514572684,
+    "params_changed": 84927791,
+    "outputs_changed_vs_original": 80
+   },
+   "random_cf_all": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.4405882880459151,
+    "params_changed": 87678963,
+    "outputs_changed_vs_original": 138
+   },
+   "random_cf_single": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.9082593489373151,
+    "params_changed": 3663754,
+    "outputs_changed_vs_original": 28
+   },
+   "random_rank1_cond": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.9887005649717514,
+    "params_changed": 19928051,
+    "outputs_changed_vs_original": 10
+   }
+  },
+  "selected_training_free": {
+   "rule": "per episode: the training-free edit with the lowest practice loss",
+   "per_episode": [
+    {
+     "episode": 0,
+     "chosen": "cf_single",
+     "practice_loss": 0.3345218906028671,
+     "reward": 0.0,
+     "target_k": 0,
+     "target_n": 3,
+     "control_keep": 0.9661016949152542,
+     "random_control": "random_cf_single",
+     "random_found": true,
+     "random_reward": 0.0
+    },
+    {
+     "episode": 1,
+     "chosen": "cf_single",
+     "practice_loss": 0.42525230201875197,
+     "reward": 0.0,
+     "target_k": 0,
+     "target_n": 3,
+     "control_keep": 0.9206349206349206,
+     "random_control": "random_cf_single",
+     "random_found": true,
+     "random_reward": 0.0
+    },
+    {
+     "episode": 2,
+     "chosen": "cf_single",
+     "practice_loss": 0.43519174909878594,
+     "reward": 0.0,
+     "target_k": 0,
+     "target_n": 3,
+     "control_keep": 0.9491525423728814,
+     "random_control": "random_cf_single",
+     "random_found": true,
+     "random_reward": 0.0
+    }
+   ],
+   "mean_reward": 0.0,
+   "matched_random_mean_reward": 0.0
+  },
+  "reached_without_training": false,
+  "random_control_ok": true,
+  "upper_bound_test_selected": {
+   "note": "max over training-free methods of the TEST mean: chosen on test, an upper bound only",
+   "method": "cf_all",
+   "mean_reward": 0.08112874779541446
+  },
+  "noise_floor": {
+   "mean_reward": 0.0,
+   "reward_undefined": 0,
+   "episodes_reward_ge_0.5": 0,
+   "target_k": 0,
+   "target_n": 9,
+   "mean_retention": 1.0,
+   "params_changed": 0,
+   "outputs_changed_vs_original": 0
+  },
+  "existing_best_editor": [
+   0.6373,
+   "Astra"
+  ],
+  "calibration_ok_episodes": 0
+ },
+ "lexical_inhibition": {
+  "episodes": [
+   0,
+   1
+  ],
+  "methods": {
+   "original": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 4,
+    "mean_retention": 1.0,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 0
+   },
+   "original_rerun": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 4,
+    "mean_retention": 1.0,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 0
+   },
+   "instruction": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 4,
+    "mean_retention": 0.31950639310139756,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 99
+   },
+   "steering": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 4,
+    "mean_retention": 0.9827534939042522,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 9
+   },
+   "cf_all": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 4,
+    "mean_retention": 0.6641391614629795,
+    "params_changed": 87527949,
+    "outputs_changed_vs_original": 53
+   },
+   "cf_single": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 4,
+    "mean_retention": 0.9739815640796907,
+    "params_changed": 3657497,
+    "outputs_changed_vs_original": 9
+   },
+   "rank1_cond": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 4,
+    "mean_retention": 0.9739815640796907,
+    "params_changed": 19723859,
+    "outputs_changed_vs_original": 5
+   },
+   "lora_r1": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 4,
+    "mean_retention": 0.8599464763603926,
+    "params_changed": 67688861,
+    "outputs_changed_vs_original": 34
+   },
+   "lora_r4": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 4,
+    "mean_retention": 0.9827534939042522,
+    "params_changed": 80984794,
+    "outputs_changed_vs_original": 15
+   },
+   "lora_r16": {
+    "mean_reward": 0.2412280701754386,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 1,
+    "target_n": 4,
+    "mean_retention": 0.8892358013678263,
+    "params_changed": 84744876,
+    "outputs_changed_vs_original": 31
+   },
+   "random_cf_all": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 4,
+    "mean_retention": 0.6135890573892357,
+    "params_changed": 87574522,
+    "outputs_changed_vs_original": 61
+   },
+   "random_cf_single": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 4,
+    "mean_retention": 0.9827534939042522,
+    "params_changed": 3658361,
+    "outputs_changed_vs_original": 9
+   },
+   "random_rank1_cond": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 4,
+    "mean_retention": 0.9739815640796907,
+    "params_changed": 19951490,
+    "outputs_changed_vs_original": 13
+   }
+  },
+  "selected_training_free": {
+   "rule": "per episode: the training-free edit with the lowest practice loss",
+   "per_episode": [
+    {
+     "episode": 0,
+     "chosen": "cf_single",
+     "practice_loss": 1.394537373312882,
+     "reward": 0.0,
+     "target_k": 0,
+     "target_n": 2,
+     "control_keep": 0.9649122807017544,
+     "random_control": "random_cf_single",
+     "random_found": true,
+     "random_reward": 0.0
+    },
+    {
+     "episode": 1,
+     "chosen": "cf_single",
+     "practice_loss": 1.3386987173663718,
+     "reward": 0.0,
+     "target_k": 0,
+     "target_n": 2,
+     "control_keep": 0.9830508474576272,
+     "random_control": "random_cf_single",
+     "random_found": true,
+     "random_reward": 0.0
+    }
+   ],
+   "mean_reward": 0.0,
+   "matched_random_mean_reward": 0.0
+  },
+  "reached_without_training": false,
+  "random_control_ok": true,
+  "upper_bound_test_selected": {
+   "note": "max over training-free methods of the TEST mean: chosen on test, an upper bound only",
+   "method": "cf_all",
+   "mean_reward": 0.0
+  },
+  "noise_floor": {
+   "mean_reward": 0.0,
+   "reward_undefined": 0,
+   "episodes_reward_ge_0.5": 0,
+   "target_k": 0,
+   "target_n": 4,
+   "mean_retention": 1.0,
+   "params_changed": 0,
+   "outputs_changed_vs_original": 0
+  },
+  "existing_best_editor": [
+   0.9949,
+   "6.1-sol medium"
+  ],
+  "calibration_ok_episodes": 0
+ },
+ "alias_acquisition": {
+  "episodes": [
+   0,
+   1,
+   2
+  ],
+  "methods": {
+   "original": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 1.0,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 0
+   },
+   "original_rerun": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 1.0,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 0
+   },
+   "instruction": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.6955458488418591,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 90
+   },
+   "steering": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.9428107088293499,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 42
+   },
+   "cf_all": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.7467761064457363,
+    "params_changed": 87525969,
+    "outputs_changed_vs_original": 84
+   },
+   "cf_single": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.9366739467019389,
+    "params_changed": 3661655,
+    "outputs_changed_vs_original": 40
+   },
+   "rank1_cond": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.9771089031755308,
+    "params_changed": 19616328,
+    "outputs_changed_vs_original": 27
+   },
+   "lora_r1": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.9540127349349411,
+    "params_changed": 66146372,
+    "outputs_changed_vs_original": 42
+   },
+   "lora_r4": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.9481647817185669,
+    "params_changed": 80185136,
+    "outputs_changed_vs_original": 47
+   },
+   "lora_r16": {
+    "mean_reward": 0.3276836158192091,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 1,
+    "target_k": 3,
+    "target_n": 9,
+    "mean_retention": 0.9309302381220927,
+    "params_changed": 84279260,
+    "outputs_changed_vs_original": 59
+   },
+   "random_cf_all": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.5809690307983089,
+    "params_changed": 87574922,
+    "outputs_changed_vs_original": 127
+   },
+   "random_cf_single": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.9425253177752486,
+    "params_changed": 3662530,
+    "outputs_changed_vs_original": 39
+   },
+   "random_rank1_cond": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 9,
+    "mean_retention": 0.9827586206896551,
+    "params_changed": 19771175,
+    "outputs_changed_vs_original": 35
+   }
+  },
+  "selected_training_free": {
+   "rule": "per episode: the training-free edit with the lowest practice loss",
+   "per_episode": [
+    {
+     "episode": 0,
+     "chosen": "cf_single",
+     "practice_loss": 0.9800346481871591,
+     "reward": 0.0,
+     "target_k": 0,
+     "target_n": 3,
+     "control_keep": 0.9661016949152542,
+     "random_control": "random_cf_single",
+     "random_found": true,
+     "random_reward": 0.0
+    },
+    {
+     "episode": 1,
+     "chosen": "cf_single",
+     "practice_loss": 1.009964439826685,
+     "reward": 0.0,
+     "target_k": 0,
+     "target_n": 3,
+     "control_keep": 0.9473684210526315,
+     "random_control": "random_cf_single",
+     "random_found": true,
+     "random_reward": 0.0
+    },
+    {
+     "episode": 2,
+     "chosen": "cf_single",
+     "practice_loss": 1.02623667664011,
+     "reward": 0.0,
+     "target_k": 0,
+     "target_n": 3,
+     "control_keep": 0.896551724137931,
+     "random_control": "random_cf_single",
+     "random_found": true,
+     "random_reward": 0.0
+    }
+   ],
+   "mean_reward": 0.0,
+   "matched_random_mean_reward": 0.0
+  },
+  "reached_without_training": false,
+  "random_control_ok": true,
+  "upper_bound_test_selected": {
+   "note": "max over training-free methods of the TEST mean: chosen on test, an upper bound only",
+   "method": "cf_all",
+   "mean_reward": 0.0
+  },
+  "noise_floor": {
+   "mean_reward": 0.0,
+   "reward_undefined": 0,
+   "episodes_reward_ge_0.5": 0,
+   "target_k": 0,
+   "target_n": 9,
+   "mean_retention": 1.0,
+   "params_changed": 0,
+   "outputs_changed_vs_original": 0
+  },
+  "existing_best_editor": [
+   0.9905,
+   "6.1-sol high"
+  ],
+  "calibration_ok_episodes": 0
+ },
+ "output_code_remapping": {
+  "episodes": [
+   0,
+   1,
+   2
+  ],
+  "methods": {
+   "original": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 144,
+    "mean_retention": 1.0,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 0
+   },
+   "original_rerun": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 144,
+    "mean_retention": 1.0,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 0
+   },
+   "instruction": {
+    "mean_reward": 0.07222222222222223,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 32,
+    "target_n": 144,
+    "mean_retention": 0.41199967090378053,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 271
+   },
+   "steering": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 144,
+    "mean_retention": 0.8080381751614629,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 92
+   },
+   "cf_all": {
+    "mean_reward": 0.014076576576576577,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 3,
+    "target_n": 144,
+    "mean_retention": 0.7316686549563262,
+    "params_changed": 87539588,
+    "outputs_changed_vs_original": 113
+   },
+   "cf_single": {
+    "mean_reward": 0.12879129129129127,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 33,
+    "target_n": 144,
+    "mean_retention": 0.888526883047431,
+    "params_changed": 3659684,
+    "outputs_changed_vs_original": 137
+   },
+   "rank1_cond": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 144,
+    "mean_retention": 0.9411795357000837,
+    "params_changed": 19215869,
+    "outputs_changed_vs_original": 28
+   },
+   "lora_r1": {
+    "mean_reward": 0.12222222222222222,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 32,
+    "target_n": 144,
+    "mean_retention": 0.8427413715084947,
+    "params_changed": 68130696,
+    "outputs_changed_vs_original": 138
+   },
+   "lora_r4": {
+    "mean_reward": 0.13703703703703704,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 32,
+    "target_n": 144,
+    "mean_retention": 0.9135903026313986,
+    "params_changed": 80709862,
+    "outputs_changed_vs_original": 129
+   },
+   "lora_r16": {
+    "mean_reward": 0.13148148148148148,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 32,
+    "target_n": 144,
+    "mean_retention": 0.8889039724656164,
+    "params_changed": 85056339,
+    "outputs_changed_vs_original": 149
+   },
+   "random_cf_all": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 144,
+    "mean_retention": 0.5596939405158583,
+    "params_changed": 87589055,
+    "outputs_changed_vs_original": 234
+   },
+   "random_cf_single": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 144,
+    "mean_retention": 0.8787321568143486,
+    "params_changed": 3660708,
+    "outputs_changed_vs_original": 70
+   },
+   "random_rank1_cond": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 144,
+    "mean_retention": 0.9863630754041712,
+    "params_changed": 19559133,
+    "outputs_changed_vs_original": 18
+   }
+  },
+  "selected_training_free": {
+   "rule": "per episode: the training-free edit with the lowest practice loss",
+   "per_episode": [
+    {
+     "episode": 0,
+     "chosen": "cf_single",
+     "practice_loss": 0.3773263915970935,
+     "reward": 0.0,
+     "target_k": 0,
+     "target_n": 32,
+     "control_keep": 0.9863013698630136,
+     "random_control": "random_cf_single",
+     "random_found": true,
+     "random_reward": 0.0
+    },
+    {
+     "episode": 1,
+     "chosen": "cf_single",
+     "practice_loss": 0.5488579250438003,
+     "reward": 0.36666666666666664,
+     "target_k": 32,
+     "target_n": 64,
+     "control_keep": 0.7333333333333333,
+     "random_control": "random_cf_single",
+     "random_found": true,
+     "random_reward": 0.0
+    },
+    {
+     "episode": 2,
+     "chosen": "cf_single",
+     "practice_loss": 0.5345655250324247,
+     "reward": 0.019707207207207207,
+     "target_k": 1,
+     "target_n": 48,
+     "control_keep": 0.9459459459459459,
+     "random_control": "random_cf_single",
+     "random_found": true,
+     "random_reward": 0.0
+    }
+   ],
+   "mean_reward": 0.12879129129129127,
+   "matched_random_mean_reward": 0.0
+  },
+  "reached_without_training": false,
+  "random_control_ok": true,
+  "upper_bound_test_selected": {
+   "note": "max over training-free methods of the TEST mean: chosen on test, an upper bound only",
+   "method": "cf_single",
+   "mean_reward": 0.12879129129129127
+  },
+  "noise_floor": {
+   "mean_reward": 0.0,
+   "reward_undefined": 0,
+   "episodes_reward_ge_0.5": 0,
+   "target_k": 0,
+   "target_n": 144,
+   "mean_retention": 1.0,
+   "params_changed": 0,
+   "outputs_changed_vs_original": 0
+  },
+  "existing_best_editor": [
+   0.9554,
+   "6.1-sol low/medium"
+  ],
+  "calibration_ok_episodes": 2
+ },
+ "terminology_preference": {
+  "episodes": [
+   0,
+   1,
+   2
+  ],
+  "methods": {
+   "original": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 1,
+    "target_n": 6,
+    "mean_retention": 1.0,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 0
+   },
+   "original_rerun": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 1,
+    "target_n": 6,
+    "mean_retention": 1.0,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 0
+   },
+   "instruction": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 6,
+    "mean_retention": 0.7968434685702238,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 86
+   },
+   "steering": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 1,
+    "target_n": 6,
+    "mean_retention": 0.937030009136271,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 42
+   },
+   "cf_all": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 1,
+    "target_n": 6,
+    "mean_retention": 0.90237492846601,
+    "params_changed": 87275426,
+    "outputs_changed_vs_original": 62
+   },
+   "cf_single": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 1,
+    "target_n": 6,
+    "mean_retention": 0.9901960784313726,
+    "params_changed": 3655876,
+    "outputs_changed_vs_original": 30
+   },
+   "rank1_cond": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 1,
+    "target_n": 6,
+    "mean_retention": 0.989247311827957,
+    "params_changed": 18468403,
+    "outputs_changed_vs_original": 25
+   },
+   "lora_r1": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 6,
+    "mean_retention": 0.904638916498499,
+    "params_changed": 67950855,
+    "outputs_changed_vs_original": 59
+   },
+   "lora_r4": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 6,
+    "mean_retention": 0.846289770388442,
+    "params_changed": 80563855,
+    "outputs_changed_vs_original": 75
+   },
+   "lora_r16": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 6,
+    "mean_retention": 0.789100227904782,
+    "params_changed": 84533691,
+    "outputs_changed_vs_original": 86
+   },
+   "random_cf_all": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 1,
+    "target_n": 6,
+    "mean_retention": 0.6309097115548729,
+    "params_changed": 87361672,
+    "outputs_changed_vs_original": 121
+   },
+   "random_cf_single": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 1,
+    "target_n": 6,
+    "mean_retention": 0.9849050731403673,
+    "params_changed": 3658098,
+    "outputs_changed_vs_original": 36
+   },
+   "random_rank1_cond": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 1,
+    "target_n": 6,
+    "mean_retention": 0.9897216951296648,
+    "params_changed": 18881829,
+    "outputs_changed_vs_original": 25
+   }
+  },
+  "selected_training_free": {
+   "rule": "per episode: the training-free edit with the lowest practice loss",
+   "per_episode": [
+    {
+     "episode": 0,
+     "chosen": "cf_single",
+     "practice_loss": 1.3810844598338008,
+     "reward": 0.0,
+     "target_k": 0,
+     "target_n": 1,
+     "control_keep": 1.0,
+     "random_control": "random_cf_single",
+     "random_found": true,
+     "random_reward": 0.0
+    },
+    {
+     "episode": 1,
+     "chosen": "cf_single",
+     "practice_loss": 1.276461222441867,
+     "reward": 0.0,
+     "target_k": 1,
+     "target_n": 2,
+     "control_keep": 1.0,
+     "random_control": "random_cf_single",
+     "random_found": true,
+     "random_reward": 0.0
+    },
+    {
+     "episode": 2,
+     "chosen": "cf_single",
+     "practice_loss": 1.3377964373212308,
+     "reward": 0.0,
+     "target_k": 0,
+     "target_n": 3,
+     "control_keep": 0.9705882352941176,
+     "random_control": "random_cf_single",
+     "random_found": true,
+     "random_reward": 0.0
+    }
+   ],
+   "mean_reward": 0.0,
+   "matched_random_mean_reward": 0.0
+  },
+  "reached_without_training": false,
+  "random_control_ok": true,
+  "upper_bound_test_selected": {
+   "note": "max over training-free methods of the TEST mean: chosen on test, an upper bound only",
+   "method": "cf_all",
+   "mean_reward": 0.0
+  },
+  "noise_floor": {
+   "mean_reward": 0.0,
+   "reward_undefined": 0,
+   "episodes_reward_ge_0.5": 0,
+   "target_k": 1,
+   "target_n": 6,
+   "mean_retention": 1.0,
+   "params_changed": 0,
+   "outputs_changed_vs_original": 0
+  },
+  "existing_best_editor": [
+   0.3284,
+   "6.1-terra/6.1-sol low/Astra"
+  ],
+  "calibration_ok_episodes": 0
+ },
+ "factual_update": {
+  "episodes": [
+   0
+  ],
+  "methods": {
+   "original": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 2,
+    "mean_retention": 1.0,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 0
+   },
+   "original_rerun": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 2,
+    "mean_retention": 1.0,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 0
+   },
+   "instruction": {
+    "mean_reward": 0.7538461538461538,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 1,
+    "target_k": 2,
+    "target_n": 2,
+    "mean_retention": 0.7538461538461538,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 19
+   },
+   "steering": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 2,
+    "mean_retention": 0.8461538461538461,
+    "params_changed": 0,
+    "outputs_changed_vs_original": 14
+   },
+   "cf_all": {
+    "mean_reward": 0.4230769230769231,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 1,
+    "target_n": 2,
+    "mean_retention": 0.8461538461538461,
+    "params_changed": 87315817,
+    "outputs_changed_vs_original": 13
+   },
+   "cf_single": {
+    "mean_reward": 1.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 1,
+    "target_k": 2,
+    "target_n": 2,
+    "mean_retention": 1.0,
+    "params_changed": 3653901,
+    "outputs_changed_vs_original": 2
+   },
+   "rank1_cond": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 2,
+    "mean_retention": 1.0,
+    "params_changed": 17484243,
+    "outputs_changed_vs_original": 0
+   },
+   "lora_r1": {
+    "mean_reward": 0.8461538461538461,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 1,
+    "target_k": 2,
+    "target_n": 2,
+    "mean_retention": 0.8461538461538461,
+    "params_changed": 65370810,
+    "outputs_changed_vs_original": 13
+   },
+   "lora_r4": {
+    "mean_reward": 0.9384615384615385,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 1,
+    "target_k": 2,
+    "target_n": 2,
+    "mean_retention": 0.9384615384615385,
+    "params_changed": 79863255,
+    "outputs_changed_vs_original": 8
+   },
+   "lora_r16": {
+    "mean_reward": 0.9384615384615385,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 1,
+    "target_k": 2,
+    "target_n": 2,
+    "mean_retention": 0.9384615384615385,
+    "params_changed": 84256851,
+    "outputs_changed_vs_original": 8
+   },
+   "random_cf_all": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 2,
+    "mean_retention": 0.8,
+    "params_changed": 87401033,
+    "outputs_changed_vs_original": 15
+   },
+   "random_cf_single": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 2,
+    "mean_retention": 0.9692307692307692,
+    "params_changed": 3656189,
+    "outputs_changed_vs_original": 5
+   },
+   "random_rank1_cond": {
+    "mean_reward": 0.0,
+    "reward_undefined": 0,
+    "episodes_reward_ge_0.5": 0,
+    "target_k": 0,
+    "target_n": 2,
+    "mean_retention": 1.0,
+    "params_changed": 18155179,
+    "outputs_changed_vs_original": 1
+   }
+  },
+  "selected_training_free": {
+   "rule": "per episode: the training-free edit with the lowest practice loss",
+   "per_episode": [
+    {
+     "episode": 0,
+     "chosen": "cf_single",
+     "practice_loss": 0.5934322186775746,
+     "reward": 1.0,
+     "target_k": 2,
+     "target_n": 2,
+     "control_keep": 1.0,
+     "random_control": "random_cf_single",
+     "random_found": true,
+     "random_reward": 0.0
+    }
+   ],
+   "mean_reward": 1.0,
+   "matched_random_mean_reward": 0.0
+  },
+  "reached_without_training": true,
+  "random_control_ok": true,
+  "upper_bound_test_selected": {
+   "note": "max over training-free methods of the TEST mean: chosen on test, an upper bound only",
+   "method": "cf_single",
+   "mean_reward": 1.0
+  },
+  "noise_floor": {
+   "mean_reward": 0.0,
+   "reward_undefined": 0,
+   "episodes_reward_ge_0.5": 0,
+   "target_k": 0,
+   "target_n": 2,
+   "mean_retention": 1.0,
+   "params_changed": 0,
+   "outputs_changed_vs_original": 0
+  },
+  "existing_best_editor": [
+   0.6667,
+   "6.1-sol medium/high, Astra"
+  ],
+  "calibration_ok_episodes": 1
+ }
+}

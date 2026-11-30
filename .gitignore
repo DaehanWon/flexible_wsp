@@ -75,3 +75,14 @@ dashboard/.*
 papers/
 *.pdf
 dashboard/www/status.json
+
+# 1.0 (directive v2 §4.1): run outputs, ledger, generated dashboard never go to git; snapshots keep only their hash list
+1.0/runs/
+1.0/cost/
+1.0/dashboard/data.json
+1.0/dashboard/out/
+1.0/dashboard/last_good.html
+1.0/dashboard/check_fail.txt
+1.0/ops/stalls/
+1.0/ops/watch_heartbeat.json
+1.0/snapshots/*.tar.gz

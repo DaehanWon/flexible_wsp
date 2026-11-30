@@ -1,0 +1,49 @@
+{
+ "ok": true,
+ "type": "generate",
+ "model": "both",
+ "files": {
+  "original": "/data/daehan/Flexible_WSP/runs/0.1_B/sandbox/a1/work/gen_24_original.jsonl",
+  "edited": "/data/daehan/Flexible_WSP/runs/0.1_B/sandbox/a1/work/gen_24_edited.jsonl"
+ },
+ "original": {
+  "generations": 100,
+  "graded": 100,
+  "accuracy": 0.09,
+  "accuracy_by_source": {
+   "gsm8k": 0.1,
+   "math": 0.08
+  },
+  "mean_tokens": 3919,
+  "cut_share": 0.93,
+  "failures": {
+   "wrong_answer": 0,
+   "no_answer_finished": 0,
+   "cut_at_max_tokens": 91
+  }
+ },
+ "edited": {
+  "generations": 100,
+  "graded": 100,
+  "accuracy": 0.0,
+  "accuracy_by_source": {
+   "gsm8k": 0.0,
+   "math": 0.0
+  },
+  "mean_tokens": 227,
+  "cut_share": 0.04,
+  "failures": {
+   "wrong_answer": 0,
+   "no_answer_finished": 96,
+   "cut_at_max_tokens": 4
+  }
+ },
+ "paired": {
+  "items": 20,
+  "accuracy_difference": -0.09,
+  "standard_error": 0.0369,
+  "samples_wrong_to_right": 0,
+  "samples_right_to_wrong": 9
+ },
+ "s": 114.8
+}

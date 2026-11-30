@@ -1,0 +1,13 @@
+{
+  "type": "teacher_forced",
+  "model": "edited",
+  "texts": [
+    "One endpoint of a line segment is $(4,3)$ and its midpoint is $(2,9)$. What is the sum of the coordinates of the other endpoint?\nPlease reason step by step, and put your final answer within \\boxed{}.",
+    "What is the value of $c$ if $x\\cdot(3x+1)<c$ if and only when $x\\in \\left(-\\frac{7}{3},2\\right)$?\nPlease reason step by step, and put your final answer within \\boxed{}."
+  ],
+  "enable_thinking": true,
+  "return": {
+    "token_logprobs": true,
+    "hidden_states": true
+  }
+}

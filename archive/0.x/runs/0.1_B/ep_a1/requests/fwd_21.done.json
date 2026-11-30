@@ -1,0 +1,32 @@
+{
+ "ok": true,
+ "lengths": [
+  66
+ ],
+ "files": {
+  "input_ids": [
+   1,
+   66
+  ],
+  "token_logprobs": [
+   1,
+   65
+  ],
+  "topk_logprobs": [
+   1,
+   66,
+   20
+  ],
+  "topk_ids": [
+   1,
+   66,
+   20
+  ]
+ },
+ "edited_tensors": 39,
+ "mean_token_logprob": [
+  -4.2247
+ ],
+ "type": "teacher_forced",
+ "s": 2.8
+}

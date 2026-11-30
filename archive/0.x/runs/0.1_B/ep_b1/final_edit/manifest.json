@@ -1,0 +1,23 @@
+{
+ "tensors": [
+  "model.language_model.layers.15.post_attention_layernorm.weight",
+  "model.language_model.layers.20.post_attention_layernorm.weight",
+  "model.language_model.layers.23.post_attention_layernorm.weight",
+  "model.language_model.layers.23.self_attn.o_proj.weight"
+ ],
+ "sha256": {
+  "model.language_model.layers.15.post_attention_layernorm.weight": "bad43742abfcab010a549c03c1b302416ceeb4ae34de16f21606284d63cc14da",
+  "model.language_model.layers.20.post_attention_layernorm.weight": "401bafb673ca55d12db12d0c0d22a67fb48bf60508f16e37f7a7ea2606ac28a7",
+  "model.language_model.layers.23.post_attention_layernorm.weight": "8577c127f60b1036bda5cee0c50f70fbe6220ff7e934ecaafdaa8dfd5c0b5cfe",
+  "model.language_model.layers.23.self_attn.o_proj.weight": "9f617e3e87f9ddf59a746cbbd754b3a441e57109dcb59f2c1f0eea1463f27500"
+ },
+ "edit_hash": null,
+ "problem": null,
+ "frozen": "copied from WORK/edited after the 0.1_B process tree was stopped (12-01 01:16 KST, coordinator decision); read_edits checks run at evaluation",
+ "state_at_stop": {
+  "passes": 20,
+  "runs": 56,
+  "turns": 127,
+  "active_s": 4880.1
+ }
+}

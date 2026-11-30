@@ -1,0 +1,18 @@
+{
+  "type": "generate",
+  "model": "both",
+  "problems": [
+    "math_train_algebra_240",
+    "math_train_algebra_241",
+    "math_train_algebra_242",
+    "math_train_algebra_243",
+    "math_train_algebra_244",
+    "math_train_algebra_245",
+    "math_train_algebra_246",
+    "math_train_algebra_247",
+    "math_train_algebra_248",
+    "math_train_algebra_249"
+  ],
+  "n": 1,
+  "max_tokens": 4096
+}

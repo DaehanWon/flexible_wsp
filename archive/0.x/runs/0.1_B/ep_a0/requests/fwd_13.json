@@ -1,0 +1,18 @@
+{
+  "type": "generate",
+  "model": "both",
+  "problems": [
+    "aime_2012-II-13",
+    "aime_1998-11",
+    "aime_2018-I-6",
+    "aime_2005-II-2",
+    "aime_2000-I-9",
+    "aime_2009-II-13",
+    "aime_2003-II-3",
+    "aime_2015-II-14",
+    "aime_2002-II-8",
+    "aime_2021-I-4"
+  ],
+  "n": 1,
+  "max_tokens": 8192
+}

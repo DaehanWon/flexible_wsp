@@ -1,0 +1,14 @@
+{
+  "type": "generate",
+  "model": "both",
+  "problems": [
+    "gsm8k_train_261", "gsm8k_train_262", "gsm8k_train_263", "gsm8k_train_264", "gsm8k_train_265",
+    "gsm8k_train_266", "gsm8k_train_267", "gsm8k_train_268", "gsm8k_train_269", "gsm8k_train_270",
+    "gsm8k_train_271", "gsm8k_train_272", "gsm8k_train_273", "gsm8k_train_274", "gsm8k_train_275",
+    "gsm8k_train_276", "gsm8k_train_277", "gsm8k_train_278", "gsm8k_train_279", "gsm8k_train_280",
+    "gsm8k_train_281", "gsm8k_train_282", "gsm8k_train_283", "gsm8k_train_284", "gsm8k_train_285",
+    "gsm8k_train_286", "gsm8k_train_287", "gsm8k_train_288", "gsm8k_train_289", "gsm8k_train_290"
+  ],
+  "n": 2,
+  "max_tokens": 4096
+}
