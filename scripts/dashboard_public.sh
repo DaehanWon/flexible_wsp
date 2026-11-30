@@ -3,7 +3,7 @@
 # On this Mac http://localhost:8767 stays open without a password. From outside, the tunnel reaches a small
 # password gate (127.0.0.1:8770) that forwards to the dashboard. Only a salted hash of the password is stored
 # (dashboard/.auth, not in git).
-#   scripts/dashboard_public.sh password     set or change the password (asks twice, shows nothing)
+#   scripts/dashboard_public.sh password     set or change the password (asks twice, shows nothing; restarts a running gate)
 #   scripts/dashboard_public.sh setup        once: Cloudflare login (browser), create the tunnel, point the domain at it
 #   scripts/dashboard_public.sh start        start the password gate and the tunnel in the background
 #   scripts/dashboard_public.sh stop         stop both
@@ -31,6 +31,8 @@ with open(sys.argv[1], "w") as f:
 os.chmod(sys.argv[1], 0o600)
 print("비밀번호를 저장했습니다. (해시만 저장됩니다)")
 PY
+  # a running gate holds the old hash in memory: restart it so the new password applies at once
+  if [ -f "$PIDS" ] && kill -0 "$(head -1 "$PIDS")" 2>/dev/null; then "$0" start; echo "관문을 다시 켜서 새 비밀번호를 적용했습니다."; fi
   ;;
 setup)
   command -v cloudflared >/dev/null || { echo "cloudflared가 없습니다: brew install cloudflared"; exit 1; }

@@ -114,7 +114,8 @@ case "${1:-}" in
     ssh_ "echo '#gpu'; nvidia-smi --id=$GPU3,$GPU4 --query-gpu=index,memory.used,memory.total,utilization.gpu --format=csv,noheader,nounits; \
       echo '#disk'; df -BG --output=avail,size $WORK | tail -1; echo '#jobs'; mkdir -p $R/logs; cd $R/logs && for f in *.pid; do [ -f \"\$f\" ] || continue; \
       n=\${f%.pid}; p=\$(cat \"\$f\"); a=dead; kill -0 \"\$p\" 2>/dev/null && a=alive; \
-      l=\$(tail -c 2000 \"\$n.out\" 2>/dev/null | tr '\r' '\n' | grep -v '^\s*\$' | tail -1 | cut -c1-160 | tr '\t' ' '); \
+      w=\$(grep -h '^\[worker\]' ../runs/\$n/logs/*.log 2>/dev/null | tail -1); \
+      l=\${w:-\$(tail -c 2000 \"\$n.out\" 2>/dev/null | tr '\r' '\n' | grep -v '^\s*\$' | grep -v -E 'IPKernelApp|NbConvertApp' | tail -1)}; l=\$(printf '%s' \"\$l\" | cut -c1-160 | tr '\t' ' '); \
       echo \"\$n	\$a	\$(stat -c %Y \"\$n.out\" 2>/dev/null || echo 0)	\$l\"; done"
     ;;
   syncruns)                                                 # small run files only (record, progress, stamps)

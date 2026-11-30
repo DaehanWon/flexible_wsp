@@ -368,7 +368,12 @@ function liveStatus(n) {   // the note is the source; a live or dead job on the 
 const chip = s => { const x = ST[s] || [s || "?", "gray"]; return `<span class="st ${x[1]}">${esc(x[0])}</span>`; };
 const pct = v => v == null || isNaN(v) ? "–" : (Math.abs(v) <= 1 ? (v * 100).toFixed(1) + "%" : (+v).toFixed(1));
 const num = v => v == null || isNaN(v) ? "–" : (+v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : +v >= 1e3 ? (v / 1e3).toFixed(1) + "k" : String(+v));
-function progText(v) { const p = PROG[v]; if (!p) return ""; return `${esc(p.stage || "")}${p.total ? ` · ${p.done}/${p.total}` : ""}`; }
+function progText(v) {   // the notebook's progress.json, plus the newest worker line while the job is alive
+  const p = PROG[v], j = job(v);
+  const a = p ? `${esc(p.stage || "")}${p.total ? ` · ${p.done}/${p.total}` : ""}` : "";
+  const b = j && j.state === "alive" && j.last ? esc(j.last.replace(/^\[worker\]\s*/, "").slice(0, 70)) : "";
+  return [a, b].filter(Boolean).join("<br>");
+}
 function progBar(v) { const p = PROG[v]; if (!p || !p.total) return ""; const f = Math.max(0, Math.min(1, p.done / p.total)); return `<div class="pr"><span>${esc(p.stage || "")}</span><div class="t"><i style="width:${(f * 100).toFixed(1)}%"></i></div><span>${p.done}/${p.total}</span></div>`; }
 function headline(v) { const r = RECS[v]; return r ? (r.headline || "") : ""; }
 
