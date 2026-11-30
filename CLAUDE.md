@@ -21,8 +21,8 @@ daehanwon(원대한, theo)의 연구 repo다. GitHub는 `github.com/DaehanWon/fl
 
 - **cs103의 GPU3(`GPU-a7b392fa-…`)과 GPU4(`GPU-6c3df329-…`)만 쓴다**(사용자 지시 2026-11-30 20:3x "너 3,4번 쓰면돼 / 저 두개만써").
   - 다른 카드는 쓰지도, 조회하지도, 말하지도 않는다. GPU0, 1·2(toy-neo), 5·6·7(넘긴 카드), MIG가 모두 해당한다.
-  - penguin은 쓰지 않는다.
-  - MLML(hinton, bengio, lecun)은 이 프로젝트가 **최대 2장**까지 쓴다(사용자 지시 2026-11-30 21:5x; 모든 프로젝트 합계 4장 상한도 지킨다). Slurm 배치 job으로만 쓰고 `scripts/mlml.sh`를 거친다. 서버 폴더는 `/work/daehan/Flexible_WSP`다.
+  - penguin도 쓴다(사용자 지시 2026-11-30 "너가 펭귄도 돌려"). `scripts/penguin.sh`를 거치고, 프로젝트 폴더 `~/Flexible_WSP` 하나만 쓴다. 우리 실행 합계 115 GiB, 95°C 열 관문.
+  - MLML(hinton, bengio)은 이 프로젝트가 **최대 2장**까지 쓴다. **lecun은 쓰지 않는다**(사용자 지시 2026-12-01 01:3x)(사용자 지시 2026-11-30 21:5x; 모든 프로젝트 합계 4장 상한도 지킨다). Slurm 배치 job으로만 쓰고 `scripts/mlml.sh`를 거친다. 서버 폴더는 `/work/daehan/Flexible_WSP`다.
 - 접속은 `scripts/cs103.sh`로만 한다.
   - 이 스크립트가 GPU3·4 밖의 장치, `--id` 없는 nvidia-smi, 프로세스 목록 조회, sudo와 kill 계열을 막는다.
   - 서버 주소는 `../CREDENTIAL/CANREAD/CS103.md`에서 읽는다. 비밀번호 파일 `../CREDENTIAL/DONOTREAD/*`는 `sshpass -f`로 넘기기만 한다. 읽지도, 출력하지도, 보내지도 않는다.
