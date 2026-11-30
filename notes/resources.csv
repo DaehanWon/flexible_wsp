@@ -2,7 +2,7 @@ version,method,host,gpu_type,n_cards,start_kst,end_kst,gpu_hours,status,result,e
 0.1_A,루프 제거 기준점 (원래·MIT p50c 평가),cs103,96GB card,1,2026-11-30 21:04,2026-12-01 01:13,4.15,done,GSM8K 14.0%→71.8%,0,GPU4; 21:34 재시작 포함
 0.1_B,편집자 세션 (a)(b) x2,cs103,96GB card,2,2026-11-30 21:58,2026-12-01 01:15,6.57,stopped,4 episode 모두 기준 미달,,GPU3 편집자 gpt-oss-120b + GPU4 대상(0.1_A와 공유); 편집자 token 미집계
 0.1_B,고정 편집 시험 평가,penguin,GB10,1,2026-12-01 01:39,,running,running,,0,끝 시각은 끝나면 채움
-0.1_C,Qwen3.5-0.8B SAE 학습,bengio,A6000,1,2026-11-30 22:25,,running,running,FVU 중앙값 0.165 (step 4400/4882),0,
+0.1_C,Qwen3.5-0.8B SAE 학습,bengio,A6000,1,2026-11-30 22:25,2026-12-01 03:08,4.72,done,FVU 중앙값 0.159·죽은 특징 0% (기준 통과),0,
 0.1_D,Gemma transcoder 품질·인과,cs103,96GB card,1,2026-11-30 22:29,2026-11-30 23:15,0.77,done,FVU 0.345 인과 71%,0,GPU4 공유(상한 0.15); v2·v3 포함
 0.1_E,심은 백도어 v2,bengio,A6000,1,2026-11-30 22:28,2026-11-30 22:35,0.12,done,기각,0,
 0.1_E,심은 백도어 v3,penguin,GB10,1,2026-11-30 22:54,2026-11-30 23:26,0.53,done,기각,0,
