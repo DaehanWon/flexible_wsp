@@ -110,6 +110,48 @@ def pull():
     return rc == 0
 
 
+def hosts():
+    """penguin and MLML bengio for the dashboard's situation panel (theo 12-01: every machine we use must be visible).
+    Read-only status commands; MLML via `mstatus`, which never touches the Slurm queue. Writes 1.0/runs/_hosts.json."""
+    out = {"checked_at": now().isoformat(timespec="seconds")}
+    rc, txt = sh([str(ROOT / "scripts" / "penguin.sh"), "status"], timeout=90)
+    pg = {"ok": rc == 0, "mem_total_gib": None, "mem_used_gib": None, "temp_c": None, "jobs": []}
+    sec = None
+    for line in txt.splitlines():
+        if line.startswith("#"):
+            sec = line[1:].strip()
+            continue
+        if sec == "mem" and len(line.split()) == 2:
+            try:
+                pg["mem_total_gib"], pg["mem_used_gib"] = (int(x) for x in line.split())
+            except ValueError:
+                pass
+        elif sec == "temp" and line.strip():
+            try:
+                pg["temp_c"] = int(float(line.strip()))
+            except ValueError:
+                pass
+        elif sec == "jobs" and "\t" in line:
+            f = line.split("\t")
+            if len(f) >= 2 and f[1] == "alive":
+                pg["jobs"].append({"name": f[0], "last": (f[3] if len(f) > 3 else "")[:120]})
+    out["penguin"] = pg
+    # 1.0 runs on bengio: run.py's status.json with state running, updated within 15 min (login node, no Slurm query)
+    cmd = ('for f in 1.0/runs/*/status.json; do [ -f "$f" ] || continue; grep -q \'"state": "running"\' "$f" || continue; '
+           'echo "RUN $(basename $(dirname $f)) $(( $(date +%s) - $(stat -c %Y $f) ))"; done')
+    rc, txt = sh([str(ROOT / "scripts" / "mlml.sh"), "bengio", "run", cmd], timeout=120)
+    bg = {"ok": rc == 0, "jobs": []}
+    for line in txt.splitlines():
+        f = line.split()
+        if len(f) == 3 and f[0] == "RUN" and f[2].isdigit() and int(f[2]) <= 900:
+            bg["jobs"].append({"name": f[1], "age_s": int(f[2])})
+    out["bengio"] = bg
+    tmp = RUNS / "_hosts.json.tmp"
+    tmp.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
+    os.replace(tmp, RUNS / "_hosts.json")
+    return out
+
+
 # ---------------------------------------------------------------- 2. stalls
 
 def alive_runs():
@@ -226,6 +268,10 @@ def cycle(n):
     prev = read_json(HEARTBEAT, {}) or {}
     state = {"dashboard_failures": prev.get("dashboard_failures", 0)}
     pulled = pull()
+    try:
+        hosts()
+    except Exception as e:                      # the other machines never block the cs103 cycle
+        log(f"hosts status failed: {e}")
     stalled = check_stalls() if pulled else []
     closed = reap()
     if stalled or closed:

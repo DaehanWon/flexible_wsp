@@ -635,7 +635,28 @@ def situation(root, ledger, running, runs_tbl, sessions, items, now):
                                    for i in items_a][:12]}
             except ValueError:
                 audit = None
-    return {"gpus": gp, "gpu_age_min": gpu_age, "kinds": kinds, "progress": progress, "fails": fails[:12],
+    # penguin and MLML bengio (written by watch.py every cycle; theo 12-01: every machine we use is visible)
+    hosts, hp = [], root / "runs" / "_hosts.json"
+    hd = read_json(hp) if hp.exists() else None
+    if isinstance(hd, dict):
+        age = round((now - hp.stat().st_mtime) / 60, 1)
+        pg = hd.get("penguin") or {}
+        jobs = [j.get("name") for j in pg.get("jobs") or []]
+        hosts.append({"name": "GB10 서버", "owner": "CPU와 GPU가 메모리를 함께 씀, 115 GiB 관문",
+                      "line": (f"메모리 {pg.get('mem_used_gib')} / {pg.get('mem_total_gib')} GiB · {pg.get('temp_c')}°C"
+                               if pg.get("ok") else "상태를 읽지 못함"),
+                      "used_gib": pg.get("mem_used_gib") or 0, "total_gib": pg.get("mem_total_gib") or 115,
+                      "jobs": ", ".join(jobs) if jobs else "없음", "n_jobs": len(jobs),
+                      "busy": "일함" if jobs else "놂", "age_min": age})
+        bg = hd.get("bengio") or {}
+        jobs = [j.get("name") for j in bg.get("jobs") or []]
+        hosts.append({"name": "MLML 서버", "owner": "A6000, 우리 몫 최대 4장",
+                      "line": f"우리 작업 {len(jobs)}개" if bg.get("ok") else "상태를 읽지 못함",
+                      "used_gib": len(jobs), "total_gib": 4,
+                      "jobs": ", ".join(jobs) if jobs else "없음", "n_jobs": len(jobs),
+                      "busy": "일함" if jobs else "놂", "age_min": age})
+    return {"gpus": gp, "gpu_age_min": gpu_age, "hosts": hosts, "n_idle_hosts": sum(1 for h in hosts if h["busy"] == "놂"),
+            "kinds": kinds, "progress": progress, "fails": fails[:12],
             "n_fails_hour": len(fails), "n_accidents_hour": sum(1 for f in fails if f["kind"] == "사고"),
             "n_stops_hour": sum(1 for f in fails if f["kind"] == "일부러 내림"), "audit": audit,
             "n_idle_cards": sum(1 for g in gp if g["busy"] == "놂")}

@@ -321,13 +321,15 @@ function situationCard() {
   const bar = (pct, cls) => `<div class="pbar"><div class="pfill ${cls || ""}" style="width:${Math.max(0, Math.min(100, pct))}%"></div></div>`;
   const prog = S.progress.map((g, i) => `<div class="srow"><div class="sname">${N(`situation.progress.${i}.name`)}</div>${bar(g.pct)}<div class="sval">${N(`situation.progress.${i}.done`)} / ${N(`situation.progress.${i}.planned`)}</div></div>`).join("");
   const gpus = S.gpus.map((g, i) => `<div class="gcard ${g.busy === "놂" ? "idle" : ""}"><div class="gname">${N(`situation.gpus.${i}.card`)} <span style="font-weight:400;color:var(--muted)">${N(`situation.gpus.${i}.owner`)}</span></div><div class="gline">계산 ${N(`situation.gpus.${i}.util`)}%</div>${bar(g.util, g.busy === "놂" ? "warn" : "")}<div class="gline">메모리 ${N(`situation.gpus.${i}.used_gib`)} / ${N(`situation.gpus.${i}.total_gib`)} GiB</div>${bar(100 * g.used_gib / g.total_gib)}</div>`).join("");
+  const hosts = (S.hosts || []).map((h, i) => `<div class="gcard ${h.busy === "놂" ? "idle" : ""}"><div class="gname">${N(`situation.hosts.${i}.name`)} <span style="font-weight:400;color:var(--muted)">${N(`situation.hosts.${i}.owner`)}</span></div><div class="gline">${N(`situation.hosts.${i}.line`)}</div>${bar(100 * h.used_gib / h.total_gib, h.busy === "놂" ? "warn" : "")}<div class="gline" style="font-size:12px">${h.busy === "놂" ? "우리 작업 없음" : "도는 것: " + N(`situation.hosts.${i}.jobs`)}</div></div>`).join("");
   const K = S.kinds;
   const kinds = Object.keys(K).filter((k) => K[k]).map((k) => `${esc(k)} ${K[k]}`).join(" · ");
   const fails = S.fails.length ? `<details class="fold2"><summary>최근 1시간: 사고(죽음·실패) ${N("situation.n_accidents_hour")}건, 일부러 내린 실행 ${N("situation.n_stops_hour")}건 (누르면 펼침)</summary><ul class="notes">${S.fails.map((f, i) => `<li>${N(`situation.fails.${i}.at`)} <b>${N(`situation.fails.${i}.kind`)}</b> ${N(`situation.fails.${i}.run_id`)}: ${N(`situation.fails.${i}.status`)}, ${N(`situation.fails.${i}.reason`)}</li>`).join("")}</ul></details>` : `<div class="sval2">최근 1시간 멈춤·실패 없음</div>`;
   const A = S.audit;
   const audit = A ? `<details class="fold2"><summary>마지막 감사 ${N("situation.audit.at")}: ${A.ok ? "문제 없음" : `문제 ${A.n_issues}건`} (누르면 펼침)</summary><ul class="notes">${A.items.map((x, i) => `<li><b>${N(`situation.audit.items.${i}.what`)}</b> ${N(`situation.audit.items.${i}.state`)}: ${N(`situation.audit.items.${i}.detail`)} · 조치: ${N(`situation.audit.items.${i}.action`)}</li>`).join("")}</ul></details>` : `<div class="sval2">감사 기록이 아직 없다(10분마다 한다)</div>`;
-  return card("지금 상황", `3분마다 갱신된다. GPU ${S.gpus.length}장 가운데 노는 카드 ${S.n_idle_cards}장. 도는 실행: ${kinds || "없음"}`,
-    `<div class="sgrid"><div>${prog}</div><div class="ggrid">${gpus}</div></div>${fails}${audit}`);
+  const hostSub = (S.hosts || []).map((h) => `${esc(h.name)} ${h.busy}`).join(", ");
+  return card("지금 상황", `3분마다 갱신된다. cs103 GPU ${S.gpus.length}장 가운데 노는 카드 ${S.n_idle_cards}장${hostSub ? `, ${hostSub}` : ""}. cs103에서 도는 실행: ${kinds || "없음"}`,
+    `<div class="sgrid"><div>${prog}</div><div class="ggrid">${gpus}${hosts}</div></div>${fails}${audit}`);
 }
 function versionCard() {
   const V = X.versions || [];
