@@ -135,10 +135,13 @@ def split(cfg, cal_dirs, families, eligible_n, smoke):
                 order = np.random.default_rng(sp["shuffle_seed"]).permutation(len(elig)).tolist()
                 perm[src[role]] = order
                 parts[role] = [elig[i] for i in order][:rule[role]]
-            if len(parts["selection"]) < rule["selection"] or len(parts["main"]) < rule["main"]:
+            if len(parts["selection"]) < rule["selection"]:
                 out["short_families"].append(fam)
                 continue
             sel, main = parts["selection"], parts["main"]
+            if len(main) < rule["main"]:                                      # selection set usable, no main pairs
+                out.setdefault("short_main_families", []).append(fam)
+                main = []
         ent = lambda e: {"episode_seed": e["episode"]["seed"], "episode_id": e["episode"]["id"], "split": e["episode"]["split"],
                          "source": "iwibench"}
         spe = rule["seeds_per_episode"]
@@ -161,6 +164,9 @@ def main():
     ap.add_argument("--_child", nargs=6, metavar=("FAMILY", "OUT", "SEEDS", "ELIGIBLE", "MAX_NEW", "SPLIT"))
     ap.add_argument("--split", default="development", choices=["development", "test"],
                     help="IWIBench split to calibrate (test: calibrate.py with episode() wrapped, see child())")
+    ap.add_argument("--sources", metavar="selection=SPLIT,main=SPLIT",
+                    help="with --split-only: take the selection set and the main set from these splits (overrides "
+                         "episodes.yaml split.sources; the output is then provisional until the rule is committed)")
     ap.add_argument("--split-only", metavar="SPLIT=CAL_DIR[,SPLIT=CAL_DIR]",
                     help="redo the split from finished calibration folders (repo-relative), e.g. "
                          "development=1.0/runs/1.0_A_calibrate/calibration,test=1.0/runs/1.0_A_calibrate_test/calibration")
@@ -181,8 +187,14 @@ def main():
             name, _, d = part.partition("=") if "=" in part else ("development", "", part)
             cal_dirs[name] = C.ROOT / d
         prog.update(stage="split", k=0, n=1, last_progress_at=C.now_kst())
-        out = split(cfg, cal_dirs, families, eligible_n, False)
+        cfg2 = cfg
+        if args.sources:
+            srcs = dict(x.split("=") for x in args.sources.split(","))
+            cfg2 = dict(cfg, split=dict(cfg["split"], sources=srcs))
+        out = split(cfg2, cal_dirs, families, eligible_n, False)
         out["split_only_from"] = args.split_only
+        out["sources_from_cli"] = args.sources
+        out["provisional"] = bool(args.sources)
         run_dir.mkdir(parents=True, exist_ok=True)
         C.write_json(run_dir / "episodes.json", out)
         print(f"[split] wrote {run_dir / 'episodes.json'} sha256 {C.sha256_file(run_dir / 'episodes.json')}", flush=True)

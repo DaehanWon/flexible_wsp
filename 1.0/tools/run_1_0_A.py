@@ -360,7 +360,8 @@ def main():
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--_worker", nargs=2)
-    ap.add_argument("--episodes", help="repo-relative episodes file instead of configs/1_0_A.yaml `episodes` (smoke only)")
+    ap.add_argument("--episodes", help="repo-relative episodes file instead of configs/1_0_A.yaml `episodes` (the smoke, or a "
+                                       "provisional pair list before 1.0/prereg/episodes.json is committed; recorded in the output)")
     args = ap.parse_args()
     run_dir = Path(args.run_dir or os.environ["RUN_DIR"])
     man = C.read_json(run_dir / "manifest.json", {}) or {}
@@ -369,8 +370,6 @@ def main():
         return worker(args)
     acfg = C.load_yaml(args.config)
     tcfg = C.load_yaml(C.ROOT / acfg["tool_config"])
-    if args.episodes and not args.smoke:
-        sys.exit("--episodes is for the smoke only; the main run reads configs/1_0_A.yaml `episodes`")
     ep_path = args.episodes or acfg["episodes"]
     epj = C.read_json(C.ROOT / ep_path)
     assert epj and not epj.get("smoke"), f"{ep_path} missing or a smoke file"

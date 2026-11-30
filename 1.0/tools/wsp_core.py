@@ -196,6 +196,8 @@ class LM:
         model = AutoModelForImageTextToText.from_pretrained(path, dtype=dtype).eval()
         if hasattr(model.model, "visual"):
             model.model.visual = None
+        if getattr(model.model, "vision_tower", None) is not None:        # text only: the image encoder is never called
+            model.model.vision_tower = None
         self.body = model.model.language_model
         self.model = model.to(device)
         self.head = model.lm_head
