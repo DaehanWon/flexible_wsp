@@ -11,6 +11,11 @@ opt:                                     # used only with computation: opt (diag
   batch: 4                               # positives per step
   neg_batch: 4                           # negatives per step
   lam: 1.0                               # weight of KL(original || edited) on the negatives
+  examples:                              # write_edit's optional "examples" (editor-written task-like questions; opt only)
+    min: 8                               # at least two batches of 4: a step never sees the whole set and one or two prompts cannot carry the fit
+    max: 128                             # the size of the u-question pool: teacher generation, training memory and cost stay those of the pool path
+    max_chars: 1000                      # ~250 tokens: a batch of 4 x (prompt + 64 answer tokens) stays near the measured D6 memory (28.7 GiB reserved)
+    cost: "the teacher answers for the examples (prompt + instruction in, <= 64 tokens out) and every training forward + backward are charged to the target-token budget inside the call"
   rule: "edit = B_l (A_l h) added to every layer's down_proj output (rank 1 per layer, layer_set all); A_l ~ randn/sqrt(d_mlp) seeded by (task, session seed, edit index), B_l = 0; CE on the instructed answers from the first position the patterns name in each answer onward (questions with no match are left out; build.min_members applies); trained on top of the installed stack; the learned u = B_l[:, 0], v = A_l[0] are installed as W + 2^k u v^T (k = strength_ks), so k = 0 is the trained edit. Training tokens (forward + backward) are charged to the target-token budget."
 layer_set: all                           # one rank-1 edit on every layer's down_proj (§7.3, §8.1); never chosen by the editor
 base_strength: 2.0                       # the draft's strength for Gemma (archive/0.x/draft/wsp/lm.py to_pre_norm, WSP_PRE_NORM_STRENGTH=2)

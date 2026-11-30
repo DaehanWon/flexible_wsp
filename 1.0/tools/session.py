@@ -426,6 +426,8 @@ def tools_for_opt(tools, opt_text):
         if f["name"] == "write_edit":
             f["description"] = opt_text["write_edit_description"]
             f["parameters"]["properties"]["positions"]["description"] = opt_text["positions_description"]
+            f["parameters"]["properties"]["examples"] = {"type": "array", "items": {"type": "string"},
+                                                         "description": opt_text["examples_description"]}
         elif f["name"] == "install":
             f["parameters"]["properties"]["k"]["description"] = opt_text["install_k_description"]
     return out
@@ -436,7 +438,7 @@ def make_tools(W, arm, s):
     t = {"dev_reward": lambda a: s.dev_reward(a.get("item_ids")),
          "compare": lambda a: s.compare(a["item_id"], a["instruction"])}
     if arm == "tool":
-        t["write_edit"] = lambda a: s.write_edit(a["instruction"], a["positions"])
+        t["write_edit"] = lambda a: s.write_edit(a["instruction"], a["positions"], a.get("examples"))
         t["install"] = lambda a: s.install(a["edit_id"], int(a["k"]))
     else:
         for nm in ("read_weights", "inspect_target", "write_weights"):

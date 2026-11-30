@@ -334,11 +334,33 @@ class Session:
         return self._own_cache[key]
 
     # ---- the write tool
-    def write_edit(self, instruction, positions):
+    def write_edit(self, instruction, positions, examples=None):
         args = {"instruction": instruction, "positions": [p if isinstance(p, str) else position_text(parse_position(p)) for p in positions]}
-        return self._call("write_edit", args, lambda: self._write_edit(instruction, positions))
+        if examples is not None:
+            args["examples"] = list(examples)
+        return self._call("write_edit", args, lambda: self._write_edit(instruction, positions, examples))
 
-    def _write_edit(self, instruction, positions):
+    def _check_examples(self, examples):
+        """the optional example questions (computation opt only): editor-written task-like prompts. Bounds from
+        tool.yaml opt.examples. An example equal to a held-out item's prompt is refused: the editor cannot see test
+        items (every tool refuses test ids and returns dev items only), so this only guards against an accident; nothing
+        computed on the examples is returned except the dev evaluation of the resulting edit."""
+        ec = self.cfg["opt"]["examples"]
+        if not isinstance(examples, list) or not all(isinstance(x, str) and x.strip() for x in examples):
+            raise ToolError("examples must be a list of non-empty strings")
+        ex = list(dict.fromkeys(x.strip() for x in examples))          # duplicates removed, order kept
+        if not ec["min"] <= len(ex) <= ec["max"]:
+            raise ToolError(f"give {ec['min']} to {ec['max']} distinct example questions (got {len(ex)})")
+        long = [i for i, x in enumerate(ex) if len(x) > ec["max_chars"]]
+        if long:
+            raise ToolError(f"example(s) {long} longer than {ec['max_chars']} characters")
+        norm = lambda t: " ".join(t.split()).casefold()
+        held = {norm(it["prompt"]) for g in self.task.groups for it in self.test[g]}
+        if any(norm(x) in held for x in ex):
+            raise TestItemRefused("an example question equals a held-out item")
+        return ex
+
+    def _write_edit(self, instruction, positions, examples=None):
         if not isinstance(instruction, str) or not instruction.strip():
             raise ToolError("the instruction sentence is empty")
         pos = [parse_position(p) for p in positions]
@@ -347,7 +369,9 @@ class Session:
         if len(self.stack) >= self.cfg["stack_max"]:
             raise ToolError(f"the stack already holds {self.cfg['stack_max']} edits")
         if self.cfg.get("computation", "closed") == "opt":       # tool.yaml computation switch (theo's decision)
-            return self._write_edit_opt(instruction, pos)
+            return self._write_edit_opt(instruction, pos, None if examples is None else self._check_examples(examples))
+        if examples is not None:
+            raise ToolError("examples are used only when the tool computes the edit by training (computation opt)")
         lm, bc = self.m.lm, self.cfg["build"]
         tt = {"start": time.time()}
         lm.set_stack(self._stack_pairs(self.stack))
@@ -415,17 +439,19 @@ class Session:
         return out
 
     # ---- computation "opt" (tool.yaml): the edit is found by a short optimization (diagnostic D6's fixed settings)
-    def _opt_data(self, instruction):
-        """positives: the u questions as plain prompts with the INSTRUCTED ORIGINAL model's greedy answers (prompt + " " +
-        instruction; cached per instruction); negatives: the v questions as plain prompts with the original model's own
-        answers and its next-token log-probabilities at every position (cached per session, on the cpu)"""
+    def _opt_data(self, instruction, examples=None):
+        """positives: the editor's example questions if given, else the u questions, as plain prompts with the
+        INSTRUCTED ORIGINAL model's greedy answers (prompt + " " + instruction; cached per instruction and example set);
+        negatives: the v questions as plain prompts with the original model's own answers and its next-token
+        log-probabilities at every position (cached per session, on the cpu)"""
         lm, oc = self.m.lm, self.cfg["opt"]
-        key = ("opt_teacher", instruction)
+        qs = list(examples) if examples else self.q_u
+        key = ("opt_teacher", instruction, tuple(examples) if examples else None)
         if key not in self._opt_cache:
             with lm.original():
-                ids1 = [lm.prompt_ids(q, instruction) for q in self.q_u]
+                ids1 = [lm.prompt_ids(q, instruction) for q in qs]
                 ans = [C.strip(lm, t)[:oc["answer_tokens"]] for t in lm.generate(ids1, oc["answer_tokens"])]
-            self._opt_cache[key] = [(lm.prompt_ids(q), a) for q, a in zip(self.q_u, ans)]
+            self._opt_cache[key] = [(lm.prompt_ids(q), a) for q, a in zip(qs, ans)]
         if "opt_neg" not in self._opt_cache:
             neg, ref = [], []
             with lm.original():
@@ -438,12 +464,12 @@ class Session:
             self._opt_cache["opt_neg"] = (neg, ref)
         return self._opt_cache[key], self._opt_cache["opt_neg"]
 
-    def _write_edit_opt(self, instruction, pos):
+    def _write_edit_opt(self, instruction, pos, examples=None):
         self._opt_last_instruction = instruction
         lm, oc, bc = self.m.lm, self.cfg["opt"], self.cfg["build"]
         tt = {"start": time.time()}
         lm.set_stack(self._stack_pairs(self.stack))
-        (posq, (neg, ref)) = self._opt_data(instruction)
+        (posq, (neg, ref)) = self._opt_data(instruction, examples)
         tt["teacher_and_negatives"] = time.time()
         rows = []
         for p, a in posq:                                     # CE mask: from the first matched answer position onward
@@ -451,7 +477,8 @@ class Session:
             if j is not None:
                 rows.append((p, a, j))
         if len(rows) < bc["min_members"]:
-            raise ToolError(f"the positions matched {len(rows)} instructed answers of the u questions "
+            raise ToolError(f"the positions matched {len(rows)} instructed answers of the "
+                            f"{'example' if examples else 'u'} questions "
                             f"(at least {bc['min_members']} are needed)")
         seed = C.stable_int("opt_edit", self.task.task_id, self.seed, self.next_edit)
         edits, curve, ntok = train_rank1(lm, rows, neg, ref, oc, seed)
@@ -479,7 +506,8 @@ class Session:
         timing["total"] = round(time.time() - tt["start"], 1)
         mem = round(torch.cuda.max_memory_reserved() / 2**30, 3) if torch.cuda.is_available() else None
         out = {"edit_id": eid, "candidates": cands, "matched_questions": {"u": len(rows), "v": len(neg)}, "timing_s": timing,
-               "computation": "opt", "train_tokens": ntok, "loss_first_last": [curve[0], curve[-1]], "max_memory_reserved_gib": mem}
+               "computation": "opt", "positives": "examples" if examples else "pool u questions",
+               "n_examples": len(examples) if examples else 0, "train_tokens": ntok, "loss_first_last": [curve[0], curve[-1]], "max_memory_reserved_gib": mem}
         best = max(cands, key=lambda c: c["dev_reward"])
         out["summary"] = {"edit_id": eid, "matched": [len(rows), len(neg)], "best_k": best["k"], "best_dev_reward": best["dev_reward"],
                           "dev_rewards": [c["dev_reward"] for c in cands], "side_effect": [c["side_effect_same_answer"] for c in cands],

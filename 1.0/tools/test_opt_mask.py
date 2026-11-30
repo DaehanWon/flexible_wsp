@@ -44,8 +44,46 @@ def main():
         ok = got == want
         bad += not ok
         print(f"{'ok ' if ok else 'BAD'} {name}: got {got}, want {want}")
+    bad += check_examples()
     print("ALL PASS" if not bad else f"{bad} FAILED")
     return 1 if bad else 0
+
+
+def check_examples():
+    """write_tool.Session._check_examples on a stand-in session (bounds, duplicates, length, held-out guard)"""
+    class Task:
+        groups = ("targets", "nearby_controls")
+
+    class S:
+        cfg = {"opt": {"examples": {"min": 8, "max": 128, "max_chars": 1000}}}
+        task = Task()
+        test = {"targets": [{"prompt": "Identify this person's name: Ann Lee lives in Rome."}], "nearby_controls": []}
+    f = W.Session._check_examples
+    good = [f"Question number {i}?" for i in range(8)]
+    cases = [
+        ("8 distinct examples pass", lambda: len(f(S(), good)) == 8),
+        ("7 examples are refused", lambda: _raises(lambda: f(S(), good[:7]), W.ToolError)),
+        ("duplicates collapse before the count", lambda: _raises(lambda: f(S(), good[:7] + [good[0]]), W.ToolError)),
+        ("129 examples are refused", lambda: _raises(lambda: f(S(), [f"q{i}" for i in range(129)]), W.ToolError)),
+        ("an example over 1000 characters is refused", lambda: _raises(lambda: f(S(), good[:7] + ["x" * 1001]), W.ToolError)),
+        ("not a list of strings is refused", lambda: _raises(lambda: f(S(), "one string"), W.ToolError)),
+        ("a held-out prompt (case and spacing differ) is refused", lambda: _raises(
+            lambda: f(S(), good[:7] + ["identify this person's   name: ann lee lives in rome."]), W.TestItemRefused)),
+    ]
+    bad = 0
+    for name, fn in cases:
+        ok = bool(fn())
+        bad += not ok
+        print(f"{'ok ' if ok else 'BAD'} examples: {name}")
+    return bad
+
+
+def _raises(fn, exc):
+    try:
+        fn()
+    except exc:
+        return True
+    return False
 
 
 if __name__ == "__main__":

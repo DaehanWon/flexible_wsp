@@ -75,9 +75,12 @@ tools_write_opt:                         # used instead of the closed wording ON
     as it is; put S in double quotes ONLY when it contains spaces. Inside the JSON arguments a quote character in
     S is escaped as usual, e.g. for S = {" the position is "문자열 {\" 바로 다음 토큰". If you list several
     positions, each public question uses only one: the earliest point in its instructed answer that any of the listed
-    positions matches.
+    positions matches. Optional "examples": 8 to 128 questions of the kind the new behaviour is for, written by you
+    (for instance modelled on the development items you can see); if given, the edit is trained on them instead of
+    the public questions.
   positions_description: 'Where the trained continuation starts, each "답의 i번째 토큰" or "문자열 S 바로 다음 토큰" (S in double quotes only if it contains spaces).'
   install_k_description: "Strength exponent: the learned change x 2^k (k = 0 is the change as trained)."
+  examples_description: "Optional: 8 to 128 task-like questions (each at most 1000 characters) to train the edit on instead of the public questions."
 
 tools_write:                             # "+ 도구" arm (§7.3)
   - type: function
