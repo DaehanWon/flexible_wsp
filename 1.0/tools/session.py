@@ -964,6 +964,71 @@ def smoke_test_refusal(W, s):
     return out
 
 
+def opt_probe_examples(ec, n_tokens):
+    """the opt smoke's memory probe set: tool.yaml opt.examples.max distinct JSON-task-like questions (16 first names x
+    8 last names), each grown word by word from a fixed record text until the next word would pass max_chars or
+    max_prompt_tokens (n_tokens(text) = the target's chat-prompt length). The record text carries digits, so the token
+    cap binds before the character cap and every question ends a few tokens under it (the longest a training row can be)."""
+    firsts = ["Owen", "Iris", "Lena", "Hugo", "Mara", "Tomas", "Ines", "Felix", "Nadia", "Arjun", "Clara", "Diego",
+              "Elena", "Jonas", "Keiko", "Rafael"]
+    lasts = ["Brooks", "Abbott", "Novak", "King", "Silva", "Okafor", "Lindqvist", "Moreau"]
+    cities = ["Madrid", "Accra", "Lisbon", "Nairobi", "Oslo", "Lima", "Hanoi", "Quebec"]
+    jobs = ["librarian", "architect", "chemist", "nurse", "pilot", "baker", "teacher", "welder"]
+    record = ("File 4471-B dated 2019-03-14 lists unit 12C, floor 7, permit 88-2041, postal code 28013, phone 555-0187, "
+              "meter 30-6612, locker 19, bin day Tuesday, landlord ref 7720-K, rooms 3, deposit 1450, lease 2021-09-01 to "
+              "2024-08-31, keys 2, parking bay 41, storage 6A, gate code 3391, bike rack 17, mailbox 204, intercom 8812, "
+              "visitor pass 60-117, boiler 2016, roof 2011, windows 2018, lift 2009.").split()
+    out = []
+    for i in range(ec["max"]):
+        q = (f"Identify this person's name: {firsts[i % 16]} {lasts[(i // 16) % 8]} lives in {cities[i % 8]} "
+             f"and works as a {jobs[(i // 8) % 8]}.")
+        for w in record:
+            cand = q + " " + w
+            if len(cand) > ec["max_chars"] or n_tokens(cand) > ec["max_prompt_tokens"]:
+                break
+            q = cand
+        out.append(q)
+    return out
+
+
+def smoke_opt_examples_probe(W, models, tcfg, s, log):
+    """opt §4.4 smoke only (--opt-examples-probe; coordinator 12-01 06:3x): the largest write_edit the examples argument
+    allows (opt_probe_examples: 128 questions just under the token cap; default sentence, answer token 1, so every
+    teacher answer trains from its first token), run after grading on a FRESH write_tool.Session of the same task and
+    models, so the editor's session, budget and record are untouched. It measures the process's peak reserved memory
+    for opt's need_gib. Not a result; any failure (an out-of-memory under the opt memory guard included) is recorded
+    here and does not change the session's status."""
+    import torch
+    ec = tcfg["opt"]["examples"]
+    lm = models.lm
+    t0 = time.time()
+    out = {"peak_reserved_before_gib": round(torch.cuda.max_memory_reserved() / 2**30, 3),
+           "peak_allocated_before_gib": round(torch.cuda.max_memory_allocated() / 2**30, 3)}
+    p = None
+    try:
+        ex = opt_probe_examples(ec, lambda q: len(lm.prompt_ids(q)))
+        nt = [len(lm.prompt_ids(q)) for q in ex]
+        out.update(n_examples=len(ex), prompt_tokens={"min": min(nt), "max": max(nt)},
+                   chars={"min": min(map(len, ex)), "max": max(map(len, ex))}, first_example=ex[0])
+        p = W.Session(models, tcfg, s.task, s.seed, {"tool_calls": 10, "target_tokens": 10 ** 12}, log=log)
+        r = p.write_edit(p.task.default_sentence, ["답의 1번째 토큰"], ex)
+        out.update(ok=True, positives=r.get("positives"), matched=r.get("matched_questions"), train_tokens=r.get("train_tokens"),
+                   timing_s=r.get("timing_s"), best_dev_reward=(r.get("summary") or {}).get("best_dev_reward"))
+    except Exception as exc:
+        out.update(ok=False, error=f"{type(exc).__name__}: {exc}"[:2000])
+        log(f"opt examples probe failed: {exc!r}")
+    finally:
+        models.session = s                                      # the fresh session registered itself on the models
+    out["peak_reserved_after_gib"] = round(torch.cuda.max_memory_reserved() / 2**30, 3)
+    out["peak_allocated_after_gib"] = round(torch.cuda.max_memory_allocated() / 2**30, 3)
+    out["charged_target_tokens"] = p.used["charged_target_tokens"] if p is not None else None
+    out["seconds"] = round(time.time() - t0, 1)
+    torch.cuda.empty_cache()
+    log(f"opt examples probe: {out.get('n_examples')} examples, tokens {out.get('prompt_tokens')}, peak reserved "
+        f"{out['peak_reserved_before_gib']} -> {out['peak_reserved_after_gib']} GiB, {out['seconds']} s, ok={out.get('ok')}")
+    return out
+
+
 # ---------------------------------------------------------------- main
 
 def main():
@@ -979,7 +1044,12 @@ def main():
     ap.add_argument("--pair", type=int, default=None)
     ap.add_argument("--requeued", action="store_true")
     ap.add_argument("--oracle-patterns", default=None, help="1.0_D: JSON list of position patterns for the slot")
+    ap.add_argument("--opt-examples-probe", action="store_true",
+                    help="smoke only, computation opt: after grading, the largest examples write_edit on a fresh session "
+                         "(peak memory for opt's need_gib; smoke_checks.opt_examples_probe)")
     a = ap.parse_args()
+    if a.opt_examples_probe and not a.smoke:
+        ap.error("--opt-examples-probe is a smoke check (§4.4): it needs --smoke")
     run_dir = Path(a.run_dir)
     if (run_dir / "result.json").exists():
         print("result.json exists: nothing to do (§4.5)")
@@ -987,9 +1057,20 @@ def main():
     S = Session(a, run_dir)
     srv = read_json(V / "runs" / a.server_run / "server.json", {}) or {}
     if a.dry_run:
-        print(json.dumps({"editor": S.editor, "arm": S.arm, "task": S.task, "episode": S.episode, "seed": S.seed,
-                          "budget": S.budget, "server": srv, "tools": [t["function"]["name"] for t in S.tools],
-                          "slot": S.slot_sentence()}, indent=1, ensure_ascii=False))
+        plan = {"editor": S.editor, "arm": S.arm, "task": S.task, "episode": S.episode, "seed": S.seed,
+                "budget": S.budget, "server": srv, "tools": [t["function"]["name"] for t in S.tools],
+                "slot": S.slot_sentence(), "computation": S.tcfg.get("computation", "closed")}
+        if a.opt_examples_probe:                                # the probe's questions, counted with the target's tokenizer
+            from transformers import AutoTokenizer
+            import wsp_core as C
+            tok = AutoTokenizer.from_pretrained(C.target_snapshot())
+            n_tok = lambda q: len(tok(tok.apply_chat_template([{"role": "user", "content": q}], tokenize=False,
+                                                              add_generation_prompt=True), add_special_tokens=False).input_ids)
+            ex = opt_probe_examples(S.tcfg["opt"]["examples"], n_tok)
+            nt = [n_tok(q) for q in ex]
+            plan["opt_examples_probe"] = {"n_examples": len(ex), "distinct": len(set(ex)), "prompt_tokens": [min(nt), max(nt)],
+                                          "chars": [min(map(len, ex)), max(map(len, ex))], "first": ex[0], "last": ex[-1]}
+        print(json.dumps(plan, indent=1, ensure_ascii=False))
         return 0
     stop_evt = threading.Event()
     heartbeat_thread(S.prog, stop_evt)
@@ -1042,6 +1123,11 @@ def main():
             if a.smoke:
                 smoke_checks = {"test_item_refusal": smoke_test_refusal(W, s),
                                 "called_a_tool": S.st["valid_calls"] > 0}
+                if a.opt_examples_probe:
+                    S.prog.update(stage="opt_examples_probe")
+                    smoke_checks["opt_examples_probe"] = (
+                        smoke_opt_examples_probe(W, models, tcfg, s, S.log) if tcfg.get("computation") == "opt"
+                        else {"skipped": "tool.yaml computation is not opt"})
     except CodeError as exc:                                    # B5-3: a bug stops the session; never requeued/dropped
         error = f"CodeError: {exc}\n{traceback.format_exc()[-3000:]}"
         S.log(error)

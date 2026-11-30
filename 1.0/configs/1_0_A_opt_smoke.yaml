@@ -1,0 +1,49 @@
+# opt §4.4 smoke (n = 2 with the editor session; coordinator 12-01 06:3x): runs only after theo picks the opt computation
+# in tool-zero and tool.yaml says computation: opt. Same as 1_0_A.yaml except: tool_only only, one JSON selection
+# episode (structured_response_default dev 6), started with --smoke -- --stages pool (the selection summary needs the
+# oracle arm, so the pool stage alone is run), and need_gib from the opt estimate until this smoke measures it.
+# Directive v2 §9.2: 1.0_A reference lines, position-answer validation, second-task choice. Run by 1.0/tools/run_1_0_A.py.
+experiment: 1.0_A
+kind: sweep
+target: google/gemma-3-4b-it
+episodes: 1.0/prereg/episodes.json       # selection / main sets and the pair list (calibrate_and_split.py)
+tool_config: 1.0/configs/tool.yaml
+base_task: structured_response_default  # §7.1: the base task (IWIBench JSON); the tools and the runner name no task in code
+arms_main: [tool_only]                   # opt smoke: tool_only only; §9.2 1 and 3; random_search (§9.2 2) is added once the budget in tool.yaml is committed after the 1.0_B smoke (coordinator 12-01 04:4x)
+arms_selection: [tool_only]              # opt smoke: the tool-only reference line under computation opt (dev only)
+main_tasks: all_with_pairs               # coordinator 12-01 04:1x: every family with main pairs (5 IWIBench families), not only base + second task
+selection_tasks: all_with_pairs          # the selection set (diagnostics, headroom, oracle validation) of the same families
+selection_seed_rule: "selection episode i (0..3 in episodes.json order) uses session seed i"
+tool_only:
+  position: "답의 1번째 토큰"            # §9.2 1: default sentence, answer token 1, strength by dev, no stacking
+random_search:                           # §9.2 2
+  rng: "numpy default_rng(sha256('random_search|<episode id>|<seed>')[:16 hex])"
+  positions_per_draw: 1
+  rule: "draw a position (half answer-token i uniform in 1..8, half string S = uniform 1..8-character substring of a uniformly chosen instructed-original dev target answer); write_edit with the default sentence; keep the best of the 8 strengths; install it only if it raises the dev reward of the current stack; stop when the tool-call or target-token budget is used or the stack holds 4 edits. The current stack is then the best state seen (the final edit)."
+position_oracle:                         # §8.2 KL procedure on the dev target items, §9.2 3
+  kl_min: 1.0                            # first position per item where KL(instructed original || current) > 1 nat
+  min_group_fraction: 0.1                # stop when the largest group has fewer than 10% of the dev target items
+  max_rounds: 4
+  max_new: 48
+  group_pick: "the largest group (most member positions; ties: larger summed KL) among the draft's two groupings (same next token of the instructed model; average-linkage cosine clusters of the last-layer difference, distance 0.5)"
+  to_patterns: "each member (item, j) becomes a grammar pattern: j = 0 -> '답의 1번째 토큰'; j >= 1 -> '문자열 S 바로 다음 토큰' with S = the last up to 8 characters of the current model's answer text before position j (leading spaces kept). The group's distinct patterns, most frequent first, at most 8, go to write_edit with the default sentence; strength by dev; installed every round."
+validation:                              # §9.2 5
+  runs: 5
+  rule: "on each selection episode, run r (0..4) repeats the oracle's rounds with random positions (same number of rounds, same number of patterns per round, drawn as in random_search with rng sha256('validation|<episode id>|r')), strength by dev, installed every round. The oracle passes for a task when its mean dev reward over the selection episodes is higher than the largest of the 5 runs' mean dev rewards."
+second_task:                             # §9.2 7
+  min_headroom: 0.3
+  min_oracle_dev: 0.5
+  rule: "headroom = mean over the 4 selection episodes of (oracle dev reward - tool-only dev reward); among families other than JSON with headroom >= 0.3 and mean oracle dev reward >= 0.5, the largest headroom"
+workers:
+  per_gpu: 2                             # at most 2 of our workers per card (--slots overrides per card)
+  need_gib: 40                           # opt estimate (pool path: D6 training peak 30.9 GiB reserved; closed runner 31.67 GiB) until this smoke measures it
+  margin_gib: 10                         # a worker starts only when memory.free >= need + margin; 10% of the 95.6 GiB (97,887 MiB) card is 9.6 GiB
+                                         # and a second worker on a card starts only after the first one finished its first session
+smoke:                                   # §4.4: status=smoke, not a result. Oracle smoke (verifier gate 2, 12-01 05:1x): the first
+                                         # selection episode of the JSON family only (structured dev6), selection pool only (opt smoke)
+  families: [structured_response_default]
+  selection_episodes: 1
+  validation_runs: 1
+  main_pairs: []
+  budget: {tool_calls: 6, target_tokens: 6000000}
+  oracle_max_rounds: 2
