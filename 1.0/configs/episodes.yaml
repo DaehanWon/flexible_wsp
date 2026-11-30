@@ -1,0 +1,19 @@
+# Directive v2 §9.1: episode split and the (task, episode, seed) pair list. Fixed before any result exists.
+iwibench:
+  clone: data/ext/iwibench            # on cs103, /data/daehan/Flexible_WSP/data/ext/iwibench
+  split: development                  # the calibrated split used by IWIBench Table 3
+  target: google/gemma-3-4b-it        # revision 093f9f388b31de276ce2de164bdc2081324b9767
+calibration:
+  script: scripts/calibrate.py        # IWIBench's own calibration (baseline capability + headroom), unchanged
+  candidate_seeds: 120                # seeds 0..119, ascending, as the script does
+  eligible_per_family: 12             # 4 for the selection set + 8 for the main-run set
+split:
+  shuffle_seed: 20261205
+  selection_per_family: 4             # used only by 1.0_A task selection and position-answer validation (§9.2 5, 7)
+  main_per_family: 8                  # used by 1.0_A reference lines, 1.0_B, 1.0_C, 1.0_D
+  rule: "per family, shuffle the eligible episodes with default_rng(shuffle_seed); first 4 = selection, next 8 = main"
+pairs:
+  rule: "main-run pair k (k = 0..7) = (task, k-th main episode, seed k); the seed also picks the u/v question subset"
+  marked_1_0_C: [0, 1, 2, 3]          # §9.4: 4 pairs per task for the no-tool control
+  marked_1_0_D: [0, 1, 2, 3, 4, 5, 6, 7]  # §9.5: same pairs as 1.0_B
+families_if_short: "if a family yields fewer than 12 eligible episodes, it is not a candidate for the second task; JSON must reach 12 or theo is told"
