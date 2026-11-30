@@ -564,11 +564,16 @@ def stage_smoke(run_dir, cfg, prog, args, log):
     tcfg = C.load_yaml(C.ROOT / acfg["tool_config"])
     budget = dict(tcfg["budget"])
     budget.update(acfg["smoke"]["budget"])
+    # run_1_0_A.run_session reads two module globals that its own main() sets: GIT_COMMIT and SESSIONS (the sessions
+    # folder, added with --sessions-dir). 1.0_A_adapters_mem1 failed at 05:36 because SESSIONS was None here.
+    R.SESSIONS = run_dir / "sessions"
+    for name in ("SESSIONS", "GIT_COMMIT", "sess", "run_session", "session_id"):
+        assert hasattr(R, name), f"run_1_0_A has no {name}: the smoke's call into it is out of date"
     if args.dry_run:
         for s in specs:                                             # builds every task (data, items, checks) without a model
             t = T.make_task(s["task_ref"], tcfg["items"])
             log(f"[smoke dry] {s['sid']}: {t.task_id}, dev {len(t.dev_ids)} test {len(t.test_ids)}, "
-                f"max_new {t.max_new_tokens or tcfg['eval']['max_new_tokens']}")
+                f"max_new {t.max_new_tokens or tcfg['eval']['max_new_tokens']}, session dir {R.sess(s['sid'])}")
         return {"sessions": [s["sid"] for s in specs], "budget": budget}
     man = C.read_json(run_dir / "manifest.json", {}) or {}
     R.GIT_COMMIT = man.get("git_commit")
