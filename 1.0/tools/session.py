@@ -995,10 +995,23 @@ def opt_probe_examples(ec, n_tokens):
     return out
 
 
+def opt_probe_instruction(sentence, cap, n_tokens):
+    """the opt smoke probe's instruction: the default sentence grown word by word with a neutral sentence until the next
+    word would pass cap tokens (n_tokens(text) = the target tokenizer's count without special tokens)"""
+    out = sentence
+    for w in ("Keep every other habit of the original answers exactly as it was. " * 64).split():
+        if n_tokens(out + " " + w) > cap:
+            break
+        out = out + " " + w
+    return out
+
+
 def smoke_opt_examples_probe(W, models, tcfg, s, log):
     """opt §4.4 smoke only (--opt-examples-probe; coordinator 12-01 06:3x): the largest write_edit the examples argument
-    allows (opt_probe_examples: 128 questions just under the token cap; default sentence, answer token 1, so every
-    teacher answer trains from its first token), run after grading on a FRESH write_tool.Session of the same task and
+    allows (opt_probe_examples: 128 questions just under the token cap; answer token 1, so every teacher answer trains
+    from its first token; the instruction is the default sentence grown with a neutral sentence to just under
+    tool.yaml opt.max_instruction_tokens, so the teacher pass meets its worst case too: the smallest teacher batch and
+    the longest teacher prompts), run after grading on a FRESH write_tool.Session of the same task and
     models, so the editor's session, budget and record are untouched. It measures the process's peak reserved memory
     for opt's need_gib. Not a result; any failure (an out-of-memory under the opt memory guard included) is recorded
     here and does not change the session's status."""
@@ -1014,10 +1027,14 @@ def smoke_opt_examples_probe(W, models, tcfg, s, log):
         nt = [len(lm.prompt_ids(q)) for q in ex]
         out.update(n_examples=len(ex), prompt_tokens={"min": min(nt), "max": max(nt)},
                    chars={"min": min(map(len, ex)), "max": max(map(len, ex))}, first_example=ex[0])
+        ntok = lambda t: len(lm.tok(t, add_special_tokens=False).input_ids)
+        instr = opt_probe_instruction(s.task.default_sentence, tcfg["opt"]["max_instruction_tokens"], ntok)
+        out.update(instruction_tokens=ntok(instr))
         p = W.Session(models, tcfg, s.task, s.seed, {"tool_calls": 10, "target_tokens": 10 ** 12}, log=log)
-        r = p.write_edit(p.task.default_sentence, ["답의 1번째 토큰"], ex)
+        r = p.write_edit(instr, ["답의 1번째 토큰"], ex)
         out.update(ok=True, positives=r.get("positives"), matched=r.get("matched_questions"), train_tokens=r.get("train_tokens"),
-                   timing_s=r.get("timing_s"), best_dev_reward=(r.get("summary") or {}).get("best_dev_reward"))
+                   teacher_batch=r.get("teacher_batch"), timing_s=r.get("timing_s"),
+                   best_dev_reward=(r.get("summary") or {}).get("best_dev_reward"))
     except Exception as exc:
         out.update(ok=False, error=f"{type(exc).__name__}: {exc}"[:2000])
         log(f"opt examples probe failed: {exc!r}")
@@ -1072,8 +1089,17 @@ def main():
                                                               add_generation_prompt=True), add_special_tokens=False).input_ids)
             ex = opt_probe_examples(S.tcfg["opt"]["examples"], n_tok)
             nt = [n_tok(q) for q in ex]
+            import tasks as T
+            oc = S.tcfg["opt"]
+            sent = T.make_task({"source": a.source, "family": S.task, "split": a.split or "development",
+                                "episode_seed": S.episode}, S.tcfg["items"]).default_sentence
+            instr = opt_probe_instruction(sent, oc["max_instruction_tokens"], lambda t: len(tok(t, add_special_tokens=False).input_ids))
+            longest = max(n_tok(q + " " + instr) for q in ex)
             plan["opt_examples_probe"] = {"n_examples": len(ex), "distinct": len(set(ex)), "prompt_tokens": [min(nt), max(nt)],
-                                          "chars": [min(map(len, ex)), max(map(len, ex))], "first": ex[0], "last": ex[-1]}
+                                          "chars": [min(map(len, ex)), max(map(len, ex))], "first": ex[0], "last": ex[-1],
+                                          "instruction_tokens": len(tok(instr, add_special_tokens=False).input_ids),
+                                          "longest_teacher_prompt": longest,
+                                          "teacher_batch": max(1, min(64, oc["teacher_batch_tokens"] // (longest + oc["answer_tokens"])))}
         print(json.dumps(plan, indent=1, ensure_ascii=False))
         return 0
     stop_evt = threading.Event()
