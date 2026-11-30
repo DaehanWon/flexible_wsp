@@ -12,6 +12,8 @@ common:
   top_p: 1.0
   seed_rule: "request seed = (pair seed x 1000 + editor turn index) mod 2^31; the vLLM server is started with --seed 20261205"
   server_seed: 20261205
+  server_extra_args: [--max-num-seqs, 64]  # same for every server: at most 64 concurrent requests (Qwen3.5's Mamba state
+                                          # cache needs one block per sequence; the default 1024 did not fit)
   # ---- thinking and reasoning effort (§7.2: fixed; thinking tokens count against the editor generation-token cap)
   gpt_oss_reasoning_effort: medium        # request body "reasoning_effort"
   # Qwen3.5: thinking ON for all three sizes (0.8B, 2B, 4B), passed as chat_template_kwargs {enable_thinking: true}
@@ -58,7 +60,7 @@ editors:
     active_params: 1942653248
     tool_call_parser: qwen3_coder
     reasoning_parser: qwen3
-    gpu_memory_utilization: 0.12
+    gpu_memory_utilization: 0.15
     request_timeout_s: 1800
   qwen3.5-4b:
     display_name: Qwen3.5-4B              # the model name in the system prompt (the only per-editor difference)
@@ -69,7 +71,7 @@ editors:
     active_params: 4326350848
     tool_call_parser: qwen3_coder
     reasoning_parser: qwen3
-    gpu_memory_utilization: 0.18
+    gpu_memory_utilization: 0.22          # 0.18 left 3.96 GiB KV < 4.17 GiB for one 131072-token sequence
     request_timeout_s: 1800
   gpt-oss-20b:
     display_name: gpt-oss-20b              # the model name in the system prompt (the only per-editor difference)
@@ -91,7 +93,8 @@ editors:
     active_params: 5711982912             # 4 of 128 experts
     tool_call_parser: openai
     reasoning_parser: openai_gptoss
-    gpu_memory_utilization: 0.79          # 0.72 failed (KV -1.83 GiB). 0.79 = 77.3 GiB of the card; the card's other 20 GiB
-                                          # cannot hold a session process (write_tool.Models peak 27.7 GiB), so 120b
-                                          # sessions run on another card (gpu_plan.md); KV cache size measured in smoke
+    gpu_memory_utilization: 0.82          # 0.72 failed (KV -1.83 GiB); 0.79 gave 4.82 GiB KV, about one 131072-token
+                                          # sequence (36.9 KB/token on 18 full-attention layers). 0.82 = 80.3 GiB; the card's
+                                          # other 17 GiB cannot hold a session process (write_tool.Models peak 27.7 GiB),
+                                          # so 120b sessions run on another card (gpu_plan.md)
     request_timeout_s: 1800

@@ -167,8 +167,10 @@ class Queue:
             alive = lock_alive(s["run_id"])
             if alive or (time.time() - s["launched"] < 120 and not info.get("state") in ("failed", "stopped")):
                 return
-            self.log(f"server {s['run_id']} is gone (state {info.get('state')})")
-            s["failures"] = s.get("failures", 0) + 1
+            if not s.get("counted"):
+                self.log(f"server {s['run_id']} is gone (state {info.get('state')})")
+                s["failures"] = s.get("failures", 0) + 1
+                s["counted"] = True
             if s["failures"] > 2:
                 raise RuntimeError(f"editor server for {editor} failed 3 times")
         card = self.place["servers"][editor]

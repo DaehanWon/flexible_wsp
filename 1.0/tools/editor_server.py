@@ -73,7 +73,7 @@ def free_port(lo=8920, hi=8999):
                 return p
             except OSError:
                 continue
-    raise RuntimeError("no free port in 8920-8998")
+    raise RuntimeError(f"no free port in {lo}-{hi - 1}")
 
 
 METRIC_RE = re.compile(r"^(vllm:[a-z_]+)(\{[^}]*\})?\s+([0-9.eE+-]+)$")
@@ -166,7 +166,10 @@ def main():
     if name not in cfg["editors"]:
         sys.exit(f"unknown editor {name!r}; keys: {list(cfg['editors'])}")
     e, common = cfg["editors"][name], cfg["common"]
-    port = a.port or free_port()
+    # a fixed port range per editor (5 ports from 8930 + 5 x its index in editors.yaml), so two servers started at the
+    # same moment never pick the same port
+    idx = list(cfg["editors"]).index(name)
+    port = a.port or free_port(8930 + 5 * idx, 8935 + 5 * idx)
     vllm_bin = str(Path(sys.executable).with_name("vllm"))
     cmd = [vllm_bin, "serve", e["model"], "--revision", e["revision"], "--served-model-name", name,
            "--host", "127.0.0.1", "--port", str(port),
@@ -174,7 +177,7 @@ def main():
            "--max-model-len", str(common["context_cap_tokens"]),
            "--enable-auto-tool-choice", "--tool-call-parser", e["tool_call_parser"],
            "--reasoning-parser", e["reasoning_parser"], "--seed", str(common["server_seed"])]
-    cmd += [str(x) for x in e.get("extra_args", [])]
+    cmd += [str(x) for x in common.get("server_extra_args", [])] + [str(x) for x in e.get("extra_args", [])]
     if a.dry_run:
         print(json.dumps({"editor": name, "cmd": cmd}, indent=1))
         return 0
