@@ -176,7 +176,7 @@ case "${1:-}" in
     # counts-only summaries of large outputs (calibration records hold private items; only counts leave the server)
     sshpass -f "$PW_FILE" rsync -az -e "ssh $SSH_OPTS" "$REPO/1.0/ops/summarize_runs.py" "$USER@$HOST:$R/1.0/ops/summarize_runs.py" \
       && ssh_ "cd $R && .venv/bin/python 1.0/ops/summarize_runs.py 1.0/runs" || true
-    sshpass -f "$PW_FILE" rsync -az --delete -e "ssh $SSH_OPTS" --include='*/' --include='status.json' \
+    sshpass -f "$PW_FILE" rsync -az --delete -e "ssh $SSH_OPTS" --exclude='/mlml_*/' --include='*/' --include='status.json' \
       --include='result.json' --include='manifest.json' --include='.lock' --include='_alive.json' \
       --include='calibration_summary.json' --include='progress.json' --include='_gpus.csv' --include='diag_opt*.json' --exclude='*' \
       "$USER@$HOST:$R/1.0/runs/" "$REPO/1.0/runs/"
