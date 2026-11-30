@@ -1,0 +1,421 @@
+#!/usr/bin/env python3
+"""Check the rendered dashboard before it is published (directive v2 §5.1 and the automatic items of §5.10).
+
+    1.0/dashboard/.venv/bin/python 1.0/dashboard/check_dashboard.py [--root X] [--shots DIR]
+
+Opens out/index.html in headless Chromium (Playwright), at 1280px and 390px, on every tab and in the
+three-line summary window, and checks the screen after the JS has drawn it.
+  The check runs on a snapshot (out/.checking.html), so a render landing mid-check is never published unchecked.
+  pass: keeps the snapshot as out/checked.html with its sha256 in out/check_pass.json, removes an old
+        check_fail.txt, then publish.py writes publish/index.html (served behind the public URL) and
+        last_good.html atomically from those exact bytes; exit 0
+  fail: writes check_fail.txt (what failed), publishes nothing, exit 1
+--shots DIR also saves full-page screenshots of every tab at both widths (for the human checklist).
+
+What this file expects (title, question, tab names, banned words, the no-value words, the CSS) is copied from
+the directive, not read from text.yaml, so a wrong text.yaml is caught. Totals, live locks and source times
+are recomputed here independently of build_data.py; the result statistics are recomputed from the result.json
+files with build_data.py's own functions and the fixed seed (§4.6), then compared with data.json.
+"""
+import argparse
+import datetime as dt
+import hashlib
+import importlib.util
+import json
+import os
+import sys
+import unicodedata
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+KST = dt.timezone(dt.timedelta(hours=9))
+TITLE = "Flexible WSP: 작은 편집자가 큰 모델을 고친다"                                                 # §5.2
+QUESTION = "대상 모델보다 작은 LLM이, 구조화된 쓰기 도구를 쥐고, 대상의 가중치를 고쳐 새 행동을 넣을 수 있는가"  # §5.2
+TABS = [("overview", "개요"), ("compare", "기존 방법과 비교"), ("experiments", "실험 목록"),
+        ("figures", "실험별 그림"), ("resources", "자원"), ("paper", "논문이 되려면")]                   # §5.2
+BANNED = ["유의미한", "유의미하게", "시사한다", "시사점", "흥미로운", "arm", "B+", "L+", "penguin"]        # §5.10, exactly
+NO_VALUE = ["미측정", "TBD", "N/A"]                                                                    # §5.1(6), §5.10
+FONT = "https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;800&display=swap"        # §5.1
+WIDTHS = [(1280, 900), (390, 844)]                                                                     # §5.10
+SUMMARY_HEADS = ["하려는 것.", "된 것.", "안 된 것."]                                                   # §5.6
+
+SUP = str.maketrans("0123456789-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻")
+
+
+def fmt(path, v):
+    """Same display rule as render.py, written again here on purpose."""
+    if v is None:
+        return "–"
+    if isinstance(v, bool):
+        return "예" if v else "아니오"
+    if isinstance(v, str):
+        return v
+    last, low = path.split(".")[-1], path.lower()
+    if "flops" in low:
+        if v == 0:
+            return "0"
+        m, e = f"{v:.1e}".split("e")
+        return f"{m}×10{str(int(e)).translate(SUP)}"
+    if "gpu_hours" in low:
+        return f"{v:.2f}"
+    if "tokens" in last:
+        return f"{int(round(v)):,}"
+    if last == "wall_clock_s":
+        return f"{v / 3600:.2f}"
+    if last == "strength_mult":
+        return f"{v:g}"
+    if last.endswith("_params"):
+        return f"{v / 1e9:.1f}B"
+    if last.endswith("_epoch") or last.endswith("mtime_max") or last == "age_min":
+        return f"{v:.0f}"
+    if isinstance(v, int):
+        return f"{v:,}"
+    return f"{v:.3f}"
+
+
+MISSING = object()
+
+
+def get(data, path):
+    cur = data
+    for k in path.split("."):
+        if isinstance(cur, dict) and k in cur:
+            cur = cur[k]
+        elif isinstance(cur, list) and k.isdigit() and int(k) < len(cur):
+            cur = cur[int(k)]
+        else:
+            return MISSING
+    return cur
+
+
+def is_boundary(ch):
+    return ch is None or ch.isspace() or unicodedata.category(ch).startswith("P")
+
+
+def standalone_hits(text, word):
+    """Occurrences of word whose neighbours are a space, a punctuation mark, or the edge of the text (§5.10)."""
+    hits, i = [], text.find(word)
+    while i >= 0:
+        before = text[i - 1] if i > 0 else None
+        after = text[i + len(word)] if i + len(word) < len(text) else None
+        if is_boundary(before) and is_boundary(after):
+            hits.append(text[max(0, i - 20):i + len(word) + 20].replace("\n", " "))
+        i = text.find(word, i + 1)
+    return hits
+
+
+def appendix_a_css(directive):
+    d = directive.read_text()
+    a = d[d.index("## 부록 A"):]
+    css = a[a.index("```css\n") + 7:]
+    return css[:css.index("\n```")]
+
+
+# ------------------------------------------------------------------ independent recomputation
+
+def ledger_total(path):
+    total = 0.0
+    if not path.exists():
+        return total
+    for line in path.read_text().splitlines():
+        try:
+            r = json.loads(line)
+        except Exception:
+            continue
+        if r.get("event") != "finished":
+            continue
+        if r.get("kind") == "server":
+            total += r.get("gpu_hours_idle") or 0.0
+        elif isinstance(r.get("gpu_hours"), (int, float)):
+            total += r["gpu_hours"]
+        else:
+            total += (r.get("gpu_hours_editor") or 0.0) + (r.get("gpu_hours_target") or 0.0)
+    return total
+
+
+def alive_locks(root):
+    """Locks whose wrapper is alive: runs/_alive.json (written on the run host) when present, else a local kill -0."""
+    try:
+        alive = json.loads((root / "runs" / "_alive.json").read_text())
+    except Exception:
+        alive = None
+    out = set()
+    for lk in (root / "runs").glob("*/.lock"):
+        rid = lk.parent.name
+        if isinstance(alive, dict):
+            if ((alive.get("locks") or {}).get(rid) or {}).get("alive") is True:
+                out.add(rid)
+            continue
+        try:
+            os.kill(int(lk.read_text().split()[0]), 0)
+            out.add(rid)
+        except PermissionError:
+            out.add(rid)
+        except Exception:
+            pass
+    return out
+
+
+def newest_source(root):
+    ps = list((root / "runs").glob("*/result.json")) + list((root / "runs").glob("*/status.json")) + [root / "cost" / "ledger.jsonl"]
+    ms = [p.stat().st_mtime for p in ps if p.exists()]
+    return max(ms) if ms else None
+
+
+def norm(x):
+    return json.loads(json.dumps(x))
+
+
+# ------------------------------------------------------------------ the page
+
+PAGE_JS = r"""() => {
+  const vis = (e) => e.getClientRects().length > 0;
+  const o = {};
+  o.tabs = [...document.querySelectorAll('#tabs button')].map((b) => [b.dataset.t, b.textContent, b.getAttribute('aria-selected')]);
+  o.dk = [...document.querySelectorAll('[data-k]')].filter((e) => !e.closest('#modal')).map((e) => [e.getAttribute('data-k'), e.textContent]);
+  const gl = [...document.querySelectorAll('dl.gl')]; gl.forEach((e) => e.style.display = 'none');
+  o.text_noglossary = document.body.innerText; gl.forEach((e) => e.style.display = '');
+  const qs = [...document.querySelectorAll('q')]; qs.forEach((e) => e.style.display = 'none');
+  o.text_noq = document.body.innerText; qs.forEach((e) => e.style.display = '');
+  o.text = document.body.innerText;
+  const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const ar = []; let n;
+  while ((n = tw.nextNode())) { const p = n.parentElement; if (n.nodeValue.includes('→') && !p.closest('td,th,script,style')) ar.push(n.nodeValue.slice(0, 80)); }
+  o.arrows = ar;
+  o.empty = [...document.querySelectorAll('td,th,dt,dd,li,.pill,.chip,.val,.sub,h2,.t,.d,.e,p,[data-k]')]
+    .filter((e) => vis(e) && e.textContent.trim() === '' && !e.querySelector('svg,img')).map((e) => e.outerHTML.slice(0, 120));
+  o.cards = [...document.querySelectorAll('.card')].map((c) => ({h2: !!(c.querySelector('h2') && c.querySelector('h2').textContent.trim()),
+    sub: !!(c.querySelector('.sub') && c.querySelector('.sub').textContent.trim()), head: c.textContent.slice(0, 60)}));
+  o.dirs = [...document.querySelectorAll('table.cmp')].map((t) => {
+    const rows = [...t.querySelectorAll('tbody tr')], numRows = rows.filter((r) => r.querySelector('td.n'));
+    const rowOK = numRows.length > 0 && numRows.every((r) => r.cells[0] && r.cells[0].querySelector('.dir'));
+    const cols = new Set();
+    rows.forEach((r) => { if ([...r.cells].some((c) => c.colSpan > 1)) return; [...r.cells].forEach((c, i) => { if (c.classList.contains('n')) cols.add(i); }); });
+    const hdr = t.tHead ? t.tHead.rows[t.tHead.rows.length - 1] : null;
+    const colOK = !!hdr && [...cols].every((i) => hdr.cells[i] && hdr.cells[i].querySelector('.dir'));
+    return {ok: rowOK || colOK, head: t.textContent.slice(0, 60)};
+  });
+  o.overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+  o.running = [...document.querySelectorAll('tr[data-run]')].map((e) => e.dataset.run);
+  o.pill_run = !!document.querySelector('#p-run');
+  o.h1 = document.querySelector('header h1').textContent;
+  o.q = document.querySelector('header p').textContent;
+  o.pills = [...document.querySelectorAll('#pills > *')].map((e) => e.textContent);
+  return o;
+}"""
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=str(HERE.parent), help="the 1.0/ folder (default: this repo's)")
+    ap.add_argument("--shots", default=None, help="folder for full-page screenshots (optional)")
+    a = ap.parse_args()
+    root = Path(a.root).resolve()
+    dash = root / "dashboard"
+    out_html, data_path = dash / "out" / "index.html", dash / "data.json"
+    res = []                                   # (item, ok, detail)
+
+    def item(name, ok, detail=""):
+        res.append((name, bool(ok), detail))
+
+    data = json.loads(data_path.read_text())
+    # check a snapshot, so a render that lands during the check cannot be published unchecked
+    snap_bytes = out_html.read_bytes()
+    snap = dash / "out" / f".checking-{os.getpid()}.html"
+    snap.write_bytes(snap_bytes)
+    page_src = snap_bytes.decode()
+
+    # ---- static: CSS of Appendix A verbatim, the three required rules, the font (§5.1, §5.3, §5.10)
+    directive = HERE.parent / "directive_v2.md"
+    css = appendix_a_css(directive)
+    item("CSS: 부록 A를 글자 그대로 담음", css in page_src)
+    for frag, label in [("font-variant-numeric:tabular-nums", "tabular-nums"), ("word-break:keep-all", "keep-all"),
+                        ("@media (max-width:860px)", "860px 미디어 쿼리")]:
+        item(f"CSS: {label} 있음", frag in page_src)
+    item("글꼴: Noto Sans KR 링크", f'<link href="{FONT}" rel="stylesheet">' in page_src)
+    item("const D = {...}가 박혀 있음", "const D = {" in page_src)
+
+    # ---- §5.1(2): data.json numbers = recomputed from result.json (fixed seed)
+    spec = importlib.util.spec_from_file_location("build_data", HERE / "build_data.py")
+    bd = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bd)
+    sessions, dups = bd.load_sessions(root)
+    core, pairs, tasks = bd.compute_core(sessions)
+    item("data.json 결과 숫자 = result.json에서 다시 계산한 값", norm(core) == data.get("core") and norm(pairs) == data.get("pairs")
+         and tasks == data.get("tasks") and len(sessions) == data["counts"]["n_sessions"],
+         f"세션 {len(sessions)}개, 과제 {tasks}")
+    item("중복 세션 없음", not dups, ", ".join(dups))
+
+    # ---- §5.1(3): updated = this build, not older than the newest source
+    newest = newest_source(root)
+    built = data.get("built_at_epoch")
+    item("갱신 시각이 이번 빌드 시각", data.get("updated") == dt.datetime.fromtimestamp(built, KST).strftime("%Y-%m-%d %H:%M") + " KST")
+    item("갱신 시각이 가장 최근의 result.json·ledger.jsonl·status.json보다 이르지 않음", newest is None or built >= newest,
+         f"빌드 {built}, 원본 {newest}")
+    # ---- §5.1(4), (5)
+    live = alive_locks(root)
+    item("data.json의 '지금 도는 것' = 살아 있는 잠금 파일", {r["run_id"] for r in data["running"]} == live and data["counts"]["n_running"] == len(live),
+         f"잠금 {sorted(live)}")
+    lt = ledger_total(root / "cost" / "ledger.jsonl")
+    item("data.json의 GPU-시간 합계 = ledger.jsonl 합계", fmt("cost.total.gpu_hours", lt) == fmt("cost.total.gpu_hours", data["cost"]["total"]["gpu_hours"]),
+         f"장부 {lt}")
+
+    # ---- the screen
+    from playwright.sync_api import sync_playwright
+    shots = Path(a.shots).resolve() if a.shots else None
+    if shots:
+        shots.mkdir(parents=True, exist_ok=True)
+    url = snap.resolve().as_uri()
+    errors, seen = [], {}
+    with sync_playwright() as p:
+        br = p.chromium.launch()
+        for w, h in WIDTHS:
+            ctx = br.new_context(viewport={"width": w, "height": h}, device_scale_factor=2 if shots else 1)
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(f"{w}px: {e}"))
+            page.on("console", lambda m: errors.append(f"{w}px console: {m.text}") if m.type == "error" else None)
+            page.goto(url, wait_until="load")
+            try:
+                page.wait_for_load_state("networkidle", timeout=8000)
+            except Exception:
+                pass
+            if w == WIDTHS[0][0]:
+                embedded = json.loads(page.evaluate("() => JSON.stringify(D.data)"))
+                item("HTML에 박힌 D.data = data.json", embedded == data)
+            for tid, tname in TABS:
+                page.goto(f"{url}#{tid}")
+                page.wait_for_timeout(150)
+                o = page.evaluate(PAGE_JS)
+                seen[(w, tid)] = o
+                if shots:
+                    page.screenshot(path=str(shots / f"{w}-{tid}.png"), full_page=True)
+            # tab state survives a reload (§5.2)
+            page.goto(f"{url}#resources")
+            page.reload()
+            page.wait_for_timeout(150)
+            sel = page.evaluate("() => [...document.querySelectorAll('#tabs button')].filter(b => b.getAttribute('aria-selected') === 'true').map(b => b.dataset.t)")
+            item(f"{w}px: 새로고침해도 같은 탭(# 뒤의 이름)", sel == ["resources"], str(sel))
+            # three-line summary window (§5.6)
+            page.goto(f"{url}#overview")
+            page.click("#sit")
+            page.wait_for_timeout(100)
+            m = page.evaluate("""() => ({vis: !document.querySelector('#modal').hidden,
+              ps: [...document.querySelectorAll('#mbody p')].map(p => [p.querySelector('b') ? p.querySelector('b').textContent : '', p.textContent]),
+              dk: [...document.querySelectorAll('#mbody [data-k]')].map(e => [e.getAttribute('data-k'), e.textContent]),
+              text: document.querySelector('#mbody').innerText})""")
+            if shots:
+                page.screenshot(path=str(shots / f"{w}-summary.png"), full_page=False)
+            seen[(w, "summary")] = m
+            page.click("#mx")
+            ctx.close()
+        br.close()
+
+    item("JS 오류 없음", not errors, " | ".join(errors[:5]))
+    for w, _ in WIDTHS:
+        o = seen[(w, "overview")]
+        item(f"{w}px: 제목", o["h1"] == TITLE, o["h1"])
+        item(f"{w}px: 연구 질문 한 문장", o["q"] == QUESTION, o["q"])
+        item(f"{w}px: 탭 여섯, 이 순서와 이름", [(t[0], t[1]) for t in o["tabs"]] == TABS, str(o["tabs"]))
+        sel_ok = all([t[0] for t in seen[(w, tid)]["tabs"] if t[2] == "true"] == [tid] for tid, _ in TABS)
+        item(f"{w}px: # 뒤의 이름으로 그 탭이 열림", sel_ok)
+        pills = o["pills"]
+        item(f"{w}px: 머리 알약 순서(도는 것, 실험 수, GPU-시간 합계, 갱신)",
+             [x.split(" ")[0] for x in pills[:4 if o["pill_run"] else 3]] == (["지금"] if o["pill_run"] else []) + ["실험", "GPU-시간", "갱신"], str(pills))
+
+    # every [data-k] = data.json value in the fixed format; banned and no-value words; arrows; empty cells; cards; directions
+    bad_dk, bad_words, bad_noval, bad_q, bad_arrow, bad_empty, bad_cards, bad_dirs, bad_over = [], [], [], [], [], [], [], [], []
+    n_dk = 0
+    for (w, tid), o in seen.items():
+        dks = o["dk"]
+        texts_ng = [o.get("text_noglossary", o.get("text", ""))]
+        if tid == "summary":
+            ps = o["ps"]
+            item(f"{w}px: 세 줄 요약이 정확히 세 단락, 머리말 순서", o["vis"] and [b for b, _ in ps] == SUMMARY_HEADS, str([b for b, _ in ps]))
+            texts_ng = [o["text"]]
+            o = {**o, "text_noq": o["text"], "arrows": [], "empty": [], "cards": [], "dirs": [], "overflow": 0}
+        for path, txt in dks:
+            n_dk += 1
+            v = get(data, path)
+            exp = "<data.json에 없는 경로>" if v is MISSING else fmt(path, v)
+            if txt != exp:
+                bad_dk.append(f"{w}px {tid} {path}: 화면 '{txt}' / data.json '{exp}'")
+        for t in texts_ng:
+            for wd in BANNED:
+                for hit in standalone_hits(t, wd):
+                    bad_words.append(f"{w}px {tid} '{wd}': …{hit}…")
+        full = o.get("text", "") if tid != "summary" else o["text"]
+        for wd in NO_VALUE:
+            if wd in full:
+                bad_noval.append(f"{w}px {tid} '{wd}'")
+        if "?" in o["text_noq"]:
+            i = o["text_noq"].index("?")
+            bad_q.append(f"{w}px {tid}: …{o['text_noq'][max(0, i - 30):i + 5]}…")
+        bad_arrow += [f"{w}px {tid}: {x}" for x in o["arrows"]]
+        bad_empty += [f"{w}px {tid}: {x}" for x in o["empty"]]
+        bad_cards += [f"{w}px {tid}: {c['head']}" for c in o["cards"] if not (c["h2"] and c["sub"])]
+        bad_dirs += [f"{w}px {tid}: {d['head']}" for d in o["dirs"] if not d["ok"]]
+        if o["overflow"] > 0:
+            bad_over.append(f"{w}px {tid}: {o['overflow']}px")
+    item(f"화면의 모든 [data-k] 숫자 = data.json ({n_dk}개)", not bad_dk, "\n    ".join(bad_dk[:20]))
+    item("'미측정', 'TBD', 'N/A' 없음", not bad_noval, "; ".join(bad_noval))
+    item("'?' 없음 (실제 모델 글을 인용한 <q> 안은 빼고)", not bad_q, "; ".join(bad_q))
+    item("빈 칸 없음", not bad_empty, "\n    ".join(bad_empty[:20]))
+    item("'→'가 표 칸 밖에 없음", not bad_arrow, "; ".join(bad_arrow))
+    item("금지 표현 없음 (독립된 낱말, 용어 표 밖)", not bad_words, "\n    ".join(bad_words[:20]))
+    item("모든 카드에 h2와 .sub", not bad_cards, "; ".join(bad_cards))
+    item("비교 표의 숫자 열(또는 행) 머리에 방향 표시", not bad_dirs, "; ".join(bad_dirs))
+    item("가로로 넘치지 않음 (두 폭, 모든 탭)", not bad_over, "; ".join(bad_over))
+
+    # §5.1(4) on screen: running card = live locks
+    scr = set(seen[(1280, "overview")]["running"])
+    item("화면의 '지금 도는 것' = 살아 있는 잠금 파일", scr == live and seen[(1280, "overview")]["pill_run"] == bool(live),
+         f"화면 {sorted(scr)}, 잠금 {sorted(live)}")
+    # §5.1(5) on screen: resource total = ledger
+    tot = [t for k, t in seen[(1280, "resources")]["dk"] if k == "cost.total.gpu_hours"]
+    item("자원 탭 합계 = ledger.jsonl 합계", tot == [fmt("cost.total.gpu_hours", lt)], f"화면 {tot}, 장부 {fmt('cost.total.gpu_hours', lt)}")
+    # §5.1(3) on screen
+    upd = [t for k, t in seen[(1280, "overview")]["dk"] if k == "updated"]
+    item("머리의 '갱신' = 이번 빌드 시각", upd == [data["updated"]], str(upd))
+
+    # ---- verdict
+    width = max(len(r[0]) for r in res)
+    lines = [f"{'PASS' if ok else 'FAIL'}  {name}" + (f"\n    {d}" if d and not ok else "") for name, ok, d in res]
+    print("\n".join(lines))
+    failed = [r for r in res if not r[1]]
+    fail_file = dash / "check_fail.txt"
+    snap.unlink(missing_ok=True)
+    if failed:
+        now = dt.datetime.now(KST).strftime("%Y-%m-%d %H:%M KST")
+        fail_file.write_text(f"check_dashboard.py {now}: {len(failed)}개 실패. 게시하지 않았다.\n\n" +
+                             "\n".join(f"FAIL  {n}\n    {d}" for n, _, d in failed) + "\n")
+        print(f"\n{len(failed)}/{len(res)} 실패. 게시하지 않음. {fail_file}")
+        return 1
+    if fail_file.exists():
+        fail_file.unlink()
+    # keep exactly the checked bytes, then publish them (publish.py, atomic)
+    spec = importlib.util.spec_from_file_location("publish", HERE / "publish.py")
+    pubm = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pubm)
+    pubm.atomic_write(dash / "out" / "checked.html", snap_bytes)
+    pubm.atomic_write(dash / "out" / "check_pass.json", json.dumps({
+        "sha256": hashlib.sha256(snap_bytes).hexdigest(), "updated": data["updated"],
+        "passed_at_epoch": dt.datetime.now(dt.timezone.utc).timestamp(), "n_items": len(res)}).encode())
+    print(f"\n{len(res)}개 모두 통과.")
+    return pubm.publish(dash)
+
+
+def run():
+    try:
+        return main()
+    except SystemExit:
+        raise
+    except BaseException as e:                     # a crash is a failed check: write why, publish nothing
+        import traceback
+        root = Path(sys.argv[sys.argv.index("--root") + 1]).resolve() if "--root" in sys.argv else HERE.parent
+        now = dt.datetime.now(KST).strftime("%Y-%m-%d %H:%M KST")
+        (root / "dashboard" / "check_fail.txt").write_text(f"check_dashboard.py {now}: 점검 도중 오류. 게시하지 않았다.\n\n{traceback.format_exc()}")
+        print(traceback.format_exc())
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(run())

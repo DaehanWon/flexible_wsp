@@ -89,3 +89,5 @@ dashboard/www/status.json
 1.0/ops/alerts.txt
 1.0/ops/.watch.lock
 1.0/ops/.watch_loop.pid
+1.0/dashboard/publish/
+1.0/dashboard/shots/

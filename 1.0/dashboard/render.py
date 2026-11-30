@@ -1,0 +1,503 @@
+#!/usr/bin/env python3
+"""Render 1.0/dashboard/out/index.html from data.json and text.yaml (directive v2 §5.1-§5.9).
+
+    1.0/dashboard/.venv/bin/python 1.0/dashboard/render.py [--root X]
+
+One HTML file. The CSS is Appendix A verbatim. The page embeds `const D = {data, F, T, TT}`:
+  data  data.json as built (never edited here)
+  F     every leaf of data formatted for display (path -> text); JS draws a number only as
+        <span data-k="path">F[path]</span>, so check_dashboard.py can compare each one with data.json
+  T     text.yaml with its {path} placeholders filled (HTML), alternatives resolved
+  TT    the same per task, for sentences that name a task ($task, $taskname)
+Charts are inline SVG. The open tab lives in the # fragment.
+"""
+import argparse
+import html
+import json
+import re
+import sys
+from pathlib import Path
+
+import yaml
+
+HERE = Path(__file__).resolve().parent
+FONT = '<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;800&display=swap" rel="stylesheet">'
+
+# Appendix A of 1.0/directive_v2.md, verbatim (check_dashboard.py compares it with the directive).
+CSS_APPENDIX_A = r""":root { --bg:#f5f6f8; --panel:#fff; --ink:#0f1115; --ink2:#454b55; --muted:#868c96; --faint:#b9bec6; --line:#e6e8ec; --soft:#f2f3f6;
+  --accent:#3b5bdb; --accent-bg:#edf1fd; --good:#12a26f; --good-bg:#e6f6ef; --bad:#d9483b; --bad-bg:#fcebe9; --warn:#c98208; --warn-bg:#fcf3e1;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --r:16px; color-scheme: light; }
+* { box-sizing:border-box; }
+body { word-break:keep-all; overflow-wrap:anywhere; margin:0; background:var(--bg); color:var(--ink); font:14px/1.55 "Noto Sans KR", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; -webkit-font-smoothing:antialiased; }
+.wrap { max-width:1280px; margin:0 auto; padding-block:28px 56px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); }
+header { display:flex; align-items:center; gap:20px; flex-wrap:wrap; margin-bottom:20px; }
+header h1 { font-size:22px; font-weight:800; letter-spacing:-.03em; margin:0; }
+header p { margin:2px 0 0; color:var(--muted); font-size:13px; }
+.hr { margin-left:auto; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.pill { display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; color:var(--ink2); background:var(--panel); border:1px solid var(--line); padding:5px 11px; border-radius:999px; }
+.pill .dot { width:7px; height:7px; border-radius:50%; background:var(--good); box-shadow:0 0 0 3px var(--good-bg); }
+.pb { font:inherit; font-size:12.5px; font-weight:700; color:var(--accent); background:var(--accent-bg); border:0; padding:5px 12px; border-radius:999px; cursor:pointer; }
+.pb:focus-visible, .tabs button:focus-visible, .mx:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:18px; }
+.tabs button { font:inherit; font-size:13.5px; font-weight:700; color:var(--ink2); background:transparent; border:0; padding:7px 14px; border-radius:10px; cursor:pointer; }
+.tabs button[aria-selected="true"] { background:var(--ink); color:var(--panel); }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); min-width:0; }
+.grid-top { display:grid; grid-template-columns:minmax(0, 360px) minmax(0, 1fr); gap:16px; margin-bottom:22px; }
+.hero { padding:22px 24px; }
+.eyebrow { font-size:12px; font-weight:700; color:var(--muted); }
+.big { font-size:56px; font-weight:800; letter-spacing:-.05em; line-height:1; margin:12px 0 6px; font-variant-numeric:tabular-nums; }
+.big small { font-size:18px; font-weight:700; margin-left:4px; }
+.who { font-size:14px; font-weight:700; } .note { font-size:12.5px; color:var(--muted); margin-top:2px; }
+.tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:18px; }
+.tile { background:var(--soft); border-radius:12px; padding:11px 13px; }
+.tile .k { font-size:11.5px; color:var(--muted); font-weight:600; }
+.tile .v { font-size:20px; font-weight:800; letter-spacing:-.02em; margin-top:2px; font-variant-numeric:tabular-nums; }
+.tile .v small { font-size:12px; color:var(--muted); font-weight:600; }
+.board { padding:20px 24px 18px; }
+h2 { font-size:15px; font-weight:800; margin:0; letter-spacing:-.01em; }
+.sub { font-size:12.5px; color:var(--muted); margin:3px 0 14px; }
+.st { display:grid; grid-template-columns:minmax(0, 130px) 92px minmax(0, 150px) minmax(0, 1fr); gap:6px 14px; align-items:baseline; padding:9px 0; border-top:1px solid var(--line); }
+.st:first-of-type { border-top:0; }
+.st .nm { font-weight:700; } .st .val { font-weight:800; font-variant-numeric:tabular-nums; } .st .ds { color:var(--ink2); font-size:12.5px; }
+.chip { display:inline-block; font-size:11.5px; font-weight:800; padding:1px 8px; border-radius:6px; white-space:nowrap; }
+.chip.ok { color:var(--good); background:var(--good-bg); } .chip.part { color:var(--warn); background:var(--warn-bg); } .chip.no { color:var(--bad); background:var(--bad-bg); } .chip.base { color:var(--ink2); background:var(--soft); }
+.sec { padding:20px 24px; margin-bottom:16px; }
+.two { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px; }
+.bars { display:grid; grid-template-columns:minmax(0, 220px) minmax(0, 1fr) 56px; gap:9px 12px; align-items:center; }
+.bars .nm { font-size:13px; font-weight:600; } .bars .v { font-size:13px; font-weight:800; text-align:right; font-variant-numeric:tabular-nums; }
+.bar { position:relative; height:12px; background:var(--soft); border-radius:6px; }
+.bar .f { position:absolute; inset:0 auto 0 0; border-radius:6px; background:var(--s1); }
+.bar .f.o { background:var(--s2); } .bar .f.g { background:var(--s3); }
+.bar .ref { position:absolute; top:-4px; bottom:-4px; width:0; border-left:2px dotted var(--ink2); }
+.legend { display:flex; gap:16px; flex-wrap:wrap; font-size:11.5px; color:var(--ink2); margin-top:12px; }
+.legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+.tw { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-size:13px; }
+th { text-align:left; font-size:11.5px; color:var(--muted); font-weight:700; padding:6px 10px; border-bottom:1px solid var(--line); white-space:nowrap; }
+td { padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+td.n { font-variant-numeric:tabular-nums; font-weight:700; white-space:nowrap; }
+td .ver { font-weight:800; color:var(--accent); background:var(--accent-bg); padding:1px 8px; border-radius:6px; font-variant-numeric:tabular-nums; }
+ol.next { margin:0; padding-left:20px; } ol.next li { margin:6px 0; }
+svg text { font-family:inherit; }
+.modal { position:fixed; inset:0; background:rgba(15,17,21,.45); display:flex; align-items:flex-start; justify-content:center; padding:6vh 16px; z-index:20; }
+.mbox { background:var(--panel); border-radius:var(--r); max-width:720px; width:100%; padding:26px 28px; position:relative; max-height:86vh; overflow:auto; }
+.mx { position:absolute; top:10px; right:12px; border:0; background:transparent; font-size:22px; cursor:pointer; color:var(--muted); }
+.mbox p { margin:10px 0; }
+@media (max-width:860px) { .grid-top, .two { grid-template-columns:minmax(0, 1fr); } .st { grid-template-columns:minmax(0, 1fr) auto; } .st .ds { grid-column:1 / -1; } .bars { grid-template-columns:minmax(0, 120px) minmax(0, 1fr) 50px; } .big { font-size:44px; } }
+.lead { font-size:14.5px; line-height:1.7; margin:0 0 14px; max-width:86ch; }
+.steps { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; }
+.step { background:var(--soft); border-radius:12px; padding:13px 15px; min-width:0; }
+.step .t { font-weight:800; font-size:13.5px; } .step .d { font-size:13px; color:var(--ink2); margin-top:4px; }
+.step .e { font-size:12.5px; margin-top:9px; padding-top:9px; border-top:1px dashed var(--faint); }
+.step .e q { quotes:none; font-style:italic; }
+.find { display:grid; grid-template-columns:58px minmax(0, 1fr); gap:2px 12px; padding:11px 0; border-top:1px solid var(--line); align-items:baseline; }
+.find:first-of-type { border-top:0; padding-top:2px; }
+.find .t { font-weight:800; font-size:14px; } .find .b { color:var(--ink2); font-size:13px; margin-top:2px; max-width:96ch; }
+.dir { display:block; font-size:11px; font-weight:600; color:var(--muted); }
+td.us, th.us { background:var(--accent-bg); }
+.job { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.2fr); gap:6px 28px; padding:14px 0; border-top:1px solid var(--line); }
+.job:first-of-type { border-top:0; }
+.job .nm { font-weight:800; font-size:14px; } .job .nm .chip { margin-left:8px; vertical-align:1px; }
+.job .wh { color:var(--ink2); font-size:13px; margin-top:4px; }
+.job .mv { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+.job .val { font-size:20px; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+.job .ms { font-size:12.5px; color:var(--muted); font-weight:600; } .job .rf { font-size:13px; color:var(--ink2); margin-top:4px; }
+dl.gl { display:grid; grid-template-columns:minmax(0, 170px) minmax(0, 1fr); gap:9px 18px; margin:0; font-size:13px; }
+dl.gl dt { font-weight:800; } dl.gl dd { margin:0; color:var(--ink2); }
+.exbox { background:var(--soft); border-radius:10px; padding:10px 14px; font-size:13px; line-height:1.7; margin-bottom:10px; }
+.exbox .m { color:var(--muted); }
+@media (max-width:860px) { .steps, .job { grid-template-columns:minmax(0, 1fr); } dl.gl { grid-template-columns:minmax(0, 1fr); gap:2px 0; } dl.gl dd { margin-bottom:9px; } .find { grid-template-columns:minmax(0, 1fr); } }"""
+
+# A few layout helpers on top of Appendix A. Only its colour variables; no new colours, shadows or gradients.
+CSS_EXTRA = """
+.para { font-size:13.5px; line-height:1.65; margin:14px 0 0; max-width:96ch; }
+.para.mut { font-size:13px; color:var(--ink2); margin-top:8px; }
+.para.mut b { color:var(--ink); }
+.empty { margin:0; font-size:13.5px; line-height:1.65; color:var(--ink2); max-width:86ch; }
+.ci { display:block; font-size:11px; font-weight:600; color:var(--muted); }
+th .sm { display:block; font-size:10.5px; font-weight:600; color:var(--muted); white-space:normal; }
+th.wr { white-space:normal; overflow-wrap:normal; }
+.tw > table.cmp { min-width:760px; }
+.tw > table.wide { min-width:640px; }
+.grp td { background:var(--bg); font-weight:800; font-size:12.5px; }
+.grp .gn { font-weight:400; color:var(--ink2); }
+.notes { margin:12px 0 0; padding-left:18px; font-size:13px; color:var(--ink2); max-width:96ch; }
+.notes li { margin:4px 0; }
+.hr .chip { font-size:12px; padding:4px 10px; border-radius:999px; }
+[hidden] { display:none !important; }
+"""
+
+# ------------------------------------------------------------------ formatting (check_dashboard.py has its own copy)
+
+SUP = str.maketrans("0123456789-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻")
+
+
+def fmt(path, v):
+    """Display text of the value at a data.json path. The rule depends on the path only."""
+    if v is None:
+        return "–"
+    if isinstance(v, bool):
+        return "예" if v else "아니오"
+    if isinstance(v, str):
+        return v
+    last = path.split(".")[-1]
+    low = path.lower()
+    if "flops" in low:
+        if v == 0:
+            return "0"
+        m, e = f"{v:.1e}".split("e")
+        return f"{m}×10{str(int(e)).translate(SUP)}"
+    if "gpu_hours" in low:
+        return f"{v:.2f}"
+    if "tokens" in last:
+        return f"{int(round(v)):,}"
+    if last == "wall_clock_s":
+        return f"{v / 3600:.2f}"
+    if last == "strength_mult":
+        return f"{v:g}"
+    if last.endswith("_params"):
+        return f"{v / 1e9:.1f}B"
+    if last.endswith("_epoch") or last.endswith("mtime_max") or last == "age_min":
+        return f"{v:.0f}"
+    if isinstance(v, int):
+        return f"{v:,}"
+    return f"{v:.3f}"
+
+
+def flatten(obj, prefix, out, skip=("sessions",)):
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if not prefix and k in skip:
+                continue
+            flatten(v, f"{prefix}.{k}" if prefix else str(k), out, skip)
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            flatten(v, f"{prefix}.{i}", out, skip)
+    else:
+        out[prefix] = fmt(prefix, obj)
+    return out
+
+
+def get(data, path):
+    cur = data
+    for k in path.split("."):
+        if isinstance(cur, dict):
+            if k not in cur:
+                return None
+            cur = cur[k]
+        elif isinstance(cur, list):
+            try:
+                cur = cur[int(k)]
+            except (ValueError, IndexError):
+                return None
+        else:
+            return None
+    return cur
+
+
+# ------------------------------------------------------------------ text.yaml -> HTML
+
+PH = re.compile(r"\{([A-Za-z0-9_.$]+)\}")
+
+
+def resolve_str(s, data, ctx):
+    for k in sorted(ctx, key=len, reverse=True):
+        s = s.replace(k, ctx[k])
+    spans, out, pos = [], [], 0
+    for m in PH.finditer(s):
+        path = m.group(1)
+        val = get(data, path)
+        if "$" in path or val is None or isinstance(val, (dict, list)):
+            return None
+        out.append(html.escape(s[pos:m.start()], quote=False))
+        out.append(f"\x00{len(spans)}\x00")
+        spans.append(f'<span data-k="{html.escape(path)}">{html.escape(fmt(path, val), quote=False)}</span>')
+        pos = m.end()
+    out.append(html.escape(s[pos:], quote=False))
+    h = "".join(out)
+    h = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", h)
+    h = re.sub(r"\[\[(.+?)\]\]", r"<q>\1</q>", h)
+    return re.sub(r"\x00(\d+)\x00", lambda m: spans[int(m.group(1))], h)
+
+
+def resolve(node, data, ctx):
+    if isinstance(node, dict):
+        if set(node) == {"alt"}:
+            for a in node["alt"]:
+                r = resolve(a, data, ctx)
+                if r is not None:
+                    return r
+            return None
+        return {k: resolve(v, data, ctx) for k, v in node.items()}
+    if isinstance(node, list):
+        return [resolve(v, data, ctx) for v in node]
+    if isinstance(node, str):
+        return resolve_str(node, data, ctx)
+    return node
+
+
+# ------------------------------------------------------------------ page
+
+JS = r"""
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const X = D.data, F = D.F, T = D.T, TT = D.TT;
+const N = (p) => `<span data-k="${esc(p)}">${esc(F[p] === undefined ? "–" : F[p])}</span>`;
+const has = (p) => F[p] !== undefined && F[p] !== "–";
+const VC = {"통과":"ok", "일부 통과":"part", "기준 미달":"no", "음성":"no", "기준선":"base", "진행 중":"base"};
+const SMALL = ["qwen08b", "qwen2b"];                       // smaller than the target: the only cells painted (§5.3)
+const CORE_COLS = ["tool_only", "random_search", "qwen08b", "qwen2b", "qwen4b", "oss20b", "oss120b", "position_oracle"];
+const EDS = ["qwen08b", "qwen2b", "qwen4b", "oss20b", "oss120b"];
+const SHORT = {qwen08b:"0.8B", qwen2b:"2B", qwen4b:"4B", oss20b:"20b", oss120b:"120b"};
+const FULL = {qwen08b:"Qwen3.5-0.8B", qwen2b:"Qwen3.5-2B", qwen4b:"Qwen3.5-4B", oss20b:"gpt-oss-20b", oss120b:"gpt-oss-120b"};
+const card = (h2, sub, body) => `<div class="card sec"><h2>${h2}</h2><div class="sub">${sub}</div>${body}</div>`;
+const para = (h, mut) => h ? `<p class="para${mut ? " mut" : ""}">${h}</p>` : "";
+const cell = (t, c) => X.core[c] && X.core[c][t] ? X.core[c][t] : null;
+
+/* ---------------- 개요 ---------------- */
+function intro() {
+  const I = T.overview.intro;
+  return card(I.h2, I.sub, `<p class="lead">${I.lead}</p><div class="steps">${I.steps.map((s) =>
+    `<div class="step"><div class="t">${s.t}</div><div class="d">${s.d}</div><div class="e">${s.e}</div></div>`).join("")}</div>`);
+}
+function findings() {
+  const F_ = T.overview.findings, it = (F_.items || []).filter((f) => f && f.t && f.b);
+  if (!it.length) return "";
+  return card(F_.h2, F_.sub, it.map((f) => `<div class="find"><div><span class="chip ${esc(f.state)}">${f.chip}</span></div><div><div class="t">${f.t}</div><div class="b">${f.b}</div></div></div>`).join(""));
+}
+function coreTable(t) {
+  const C = T.overview.core, cols = CORE_COLS.filter((c) => cell(t, c));
+  if (!cols.length) return "";
+  const base = `core.%c.${t}`;
+  const head = cols.map((c) => `<th class="wr${SMALL.includes(c) ? " us" : ""}" style="text-align:right">${esc(C.cols[c])}${SMALL.includes(c) ? `<span class="sm">${esc(C.smaller)}</span>` : ""}<span class="sm">${C.sessions.replace("%n%", N(base.replace("%c", c) + ".n"))}</span></th>`).join("");
+  const val = (c, key) => {
+    const p = base.replace("%c", c) + "." + key;
+    if (key === "test_reward" || key === "control_kept") {
+      const ci = has(p + ".lo") ? `<span class="ci">${N(p + ".lo")}~${N(p + ".hi")}</span>` : "";
+      return N(p + ".mean") + ci;
+    }
+    return N(p);
+  };
+  const rows = C.rows.map((r) => `<tr><td style="font-weight:700">${esc(r.name)}<span class="dir">${esc(r.dir)}</span></td>${cols.map((c) => `<td class="n${SMALL.includes(c) ? " us" : ""}" style="text-align:right">${val(c, r.key)}</td>`).join("")}</tr>`).join("");
+  const tt = TT[t].overview.core;
+  return card(C.h2, tt.sub || "", `<div class="tw"><table class="cmp"><thead><tr><th>${esc(C.first_col)}</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>${para(tt.read)}${para(tt.limits, true)}`);
+}
+function jobs() {
+  const J = T.overview.jobs;
+  if (!X.jobs || !Object.keys(X.jobs).length) return "";
+  const rows = Object.keys(J.items).filter((k) => X.jobs[k]).map((k) => {
+    const j = J.items[k], v = X.jobs[k];
+    return `<div class="job"><div><div class="nm">${j.name}<span class="chip ${esc(v.state || "base")}">${esc(v.chip || "")}</span></div><div class="wh">${j.what}</div></div><div><div class="mv"><span class="val">${N("jobs." + k + ".value")}</span><span class="ms">${j.ms}</span></div><div class="rf">${v.ref ? esc(v.ref) : ""}</div></div></div>`;
+  }).join("");
+  return rows ? card(J.h2, J.sub, rows) : "";
+}
+function running() {
+  const R = T.overview.running;
+  if (!X.running.length) return "";
+  const rows = X.running.map((r, i) => {
+    const ex = r.exp && T.experiments.items[r.exp] ? T.experiments.items[r.exp].doing : esc(R.unknown_exp);
+    const prog = r.k != null && r.n != null ? `${esc(R.progress)} ${N(`running.${i}.k`)}/${N(`running.${i}.n`)}` : "–";
+    return `<tr data-run="${esc(r.run_id)}"><td class="n"><span class="ver">${N(`running.${i}.experiment`)}</span></td><td>${ex}<div style="font-size:12px;color:var(--muted)">${N(`running.${i}.run_id`)}</div></td><td class="n">${prog}</td><td class="n">${esc(R.started)} ${N(`running.${i}.started`)}</td></tr>`;
+  }).join("");
+  return card(R.h2, R.sub, `<div class="tw"><table><tbody>${rows}</tbody></table></div>`);
+}
+function glossary() {
+  const G = T.overview.glossary;
+  return card(G.h2, G.sub, `<dl class="gl">${G.items.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`);
+}
+function nextList() {
+  const Nx = T.overview.next;
+  return card(Nx.h2, Nx.sub, `<ol class="next">${Nx.items.map((x) => `<li>${x}</li>`).join("")}</ol>`);
+}
+function overview() {
+  return intro() + findings() + X.tasks.map(coreTable).join("") + jobs() + running() + glossary() + nextList();
+}
+
+/* ---------------- 기존 방법과 비교 ---------------- */
+function compare() {
+  const C = T.compare;
+  if (!X.tasks.length) return card(C.empty_h2, C.empty_sub, `<p class="empty">${C.empty}</p>`);
+  const cols = [];
+  X.tasks.forEach((t) => { cols.push([t, "test_reward"]); cols.push([t, "control_kept"]); });
+  const best = cols.map(([t, k]) => Math.max(...Object.keys(X.core).map((c) => cell(t, c) && cell(t, c)[k] ? cell(t, c)[k].mean : -Infinity)));
+  const name = (c) => C.col_names[c] || T.overview.core.cols[c] || c;
+  const row = (c) => `<tr><td${SMALL.includes(c) ? ' class="us"' : ""} style="font-weight:700">${esc(name(c))}</td><td${SMALL.includes(c) ? ' class="us"' : ""} style="color:var(--ink2);font-size:12px">${esc(C.col_conds[c] || "")}</td>${cols.map(([t, k], i) => {
+    const v = cell(t, c) && cell(t, c)[k] ? cell(t, c)[k].mean : null;
+    const top = v != null && v === best[i] ? ";color:var(--accent)" : "";
+    return `<td class="n${SMALL.includes(c) ? " us" : ""}" style="text-align:right${top}">${N(`core.${c}.${t}.${k}.mean`)}</td>`;
+  }).join("")}</tr>`;
+  const grp = (g) => { const cs = g.cols.filter((c) => Object.keys(X.core).includes(c)); return cs.length ? `<tr class="grp"><td colspan="${2 + cols.length}">${esc(g.name)} <span class="gn">· ${esc(g.note)}</span></td></tr>` + cs.map(row).join("") : ""; };
+  const lit = `<tr class="grp"><td colspan="${2 + cols.length}">${esc(C.literature.name)} <span class="gn">· ${esc(C.literature.note)}</span></td></tr>` +
+    C.literature.rows.map(([n, d]) => `<tr><td style="font-weight:700">${n}</td><td style="color:var(--ink2);font-size:12px;min-width:240px">${d}</td>${cols.map(() => `<td class="n" style="text-align:right;color:var(--muted);font-weight:400">–</td>`).join("")}</tr>`).join("");
+  const dirs = {test_reward: "높을수록 좋다", control_kept: "떨어지면 나쁘다"};
+  const lab = {test_reward: T.overview.core.rows[0].name, control_kept: T.overview.core.rows[1].name};
+  const head = cols.map(([t, k]) => `<th class="wr" style="text-align:right">${esc(lab[k])}<span class="sm">${esc((T.task_names || {})[t] || t)}</span><span class="dir">${dirs[k]}</span></th>`).join("");
+  return card(C.h2, C.sub, `<div class="tw"><table class="cmp"><thead><tr><th>${esc(C.col_method)}</th><th>${esc(C.col_note)}</th>${head}</tr></thead><tbody>${grp(C.groups.rerun)}${grp(C.groups.ours)}${lit}</tbody></table></div>${para(C.careful, true)}`);
+}
+
+/* ---------------- 실험 목록 ---------------- */
+function experiments() {
+  const E = T.experiments;
+  if (!X.exp_order.length) return card(E.h2, E.empty_sub, `<p class="empty">${E.empty}</p>`);
+  const rows = X.exp_order.map((k) => {
+    const it = E.items[k] || {}, v = X.exps[k].verdict;
+    return `<tr><td class="n"><span class="ver">${N(`exps.${k}.id`)}</span></td><td>${it.asked || "–"}</td><td><span class="chip ${VC[v] || "base"}">${N(`exps.${k}.verdict`)}</span></td><td>${it.found || "–"}</td><td class="n" style="color:var(--muted);font-size:12px">${N(`exps.${k}.criteria_commit`)}</td></tr>`;
+  }).join("");
+  return card(E.h2, E.sub, `<div class="tw"><table class="wide"><thead><tr>${E.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`);
+}
+
+/* ---------------- 그림 (inline SVG, §5.8 and the line-chart rules of Appendix A) ---------------- */
+const SUPD = {"0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹","-":"⁻"};
+function chart(t, xkey, txt) {
+  const pts = EDS.map((c) => [c, cell(t, c)]).filter(([c, v]) => v && v.test_reward && v[xkey] > 0)
+    .map(([c, v]) => ({c, x: v[xkey], y: v.test_reward.mean, lo: v.test_reward.lo, hi: v.test_reward.hi, n: v.n})).sort((a, b) => a.x - b.x);
+  if (!pts.length) return "";
+  const refs = ["tool_only", "random_search", "position_oracle"].filter((r) => cell(t, r) && cell(t, r).test_reward).map((r) => ({r, y: cell(t, r).test_reward.mean}));
+  const W = 520, H = 250, L = 44, R = 118, TP = 16, B = 34;
+  const lx = pts.map((p) => Math.log10(p.x)), span = Math.max(...lx) - Math.min(...lx);
+  const pad = span > 0 ? span * 0.12 : 0.1;
+  let mn = Math.min(...lx) - pad, mx = Math.max(...lx) + pad;
+  const x = (v) => L + (W - L - R) * (Math.log10(v) - mn) / (mx - mn), y = (v) => TP + (H - TP - B) * (1 - Math.max(0, Math.min(1, v)));
+  let o = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(txt.h2.replace(/<[^>]+>/g, ""))}">`;
+  for (const v of [0, 0.25, 0.5, 0.75, 1]) o += `<line x1="${L}" y1="${y(v)}" x2="${W - R}" y2="${y(v)}" stroke="#e6e8ec" stroke-width="1"/><text x="${L - 8}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="#868c96">${v}</text>`;
+  if (Math.floor(mx) - Math.ceil(mn) >= 1) {
+    for (let k = Math.ceil(mn); k <= Math.floor(mx); k++) o += `<text x="${x(Math.pow(10, k))}" y="${H - 12}" font-size="11" text-anchor="middle" fill="#868c96">10${String(k).split("").map((d) => SUPD[d]).join("")}</text>`;
+  } else {                                  // less than a decade: label the two ends with the real values
+    const lab = (p) => F[`core.${p.c}.${t}.${xkey}`];
+    const ends = [pts[0], pts[pts.length - 1]].filter((p, i, a) => i === 0 || lab(p) !== lab(a[0]));
+    for (const [i, p] of ends.entries()) o += `<text x="${x(p.x)}" y="${H - 12}" font-size="11" text-anchor="${ends.length > 1 ? (i ? "end" : "start") : "middle"}" fill="#868c96">${esc(F[`core.${p.c}.${t}.${xkey}`])}</text>`;
+  }
+  for (const r of refs) o += `<line x1="${L}" y1="${y(r.y)}" x2="${W - R}" y2="${y(r.y)}" stroke="#454b55" stroke-width="1.5" stroke-dasharray="4 3"><title>${esc(T.figures.refs[r.r])}: ${esc(F[`core.${r.r}.${t}.test_reward.mean`])}</title></line>`;
+  if (pts.length > 1) o += `<polyline points="${pts.map((p) => x(p.x) + "," + y(p.y)).join(" ")}" fill="none" stroke="#2a78d6" stroke-width="2"/>`;
+  const placed = [];
+  for (const p of pts) {
+    if (p.lo != null) o += `<line x1="${x(p.x)}" y1="${y(p.lo)}" x2="${x(p.x)}" y2="${y(p.hi)}" stroke="#2a78d6" stroke-width="1.2"/>`;
+    const tip = T.figures.tip.replace("%name%", FULL[p.c]).replace("%n%", p.n).replace("%v%", F[`core.${p.c}.${t}.test_reward.mean`]);
+    o += `<circle cx="${x(p.x)}" cy="${y(p.y)}" r="4.5" fill="#2a78d6" stroke="#fff" stroke-width="2"><title>${esc(tip)}</title></circle>`;
+    const lx_ = x(p.x), ly_ = y(p.y) - 9;               // skip a name that would sit on another one; the tooltip still has it
+    if (!placed.some(([a, b]) => Math.abs(a - lx_) < 30 && Math.abs(b - ly_) < 12)) { placed.push([lx_, ly_]); o += `<text x="${lx_}" y="${ly_}" font-size="10.5" text-anchor="middle" fill="#454b55">${SHORT[p.c]}</text>`; }
+  }
+  const last = pts[pts.length - 1];
+  const ends = [[last.y, SHORT[last.c], `core.${last.c}.${t}.test_reward.mean`, "#0f1115"]].concat(refs.map((r) => [r.y, T.figures.refs[r.r], `core.${r.r}.${t}.test_reward.mean`, "#454b55"]));
+  ends.sort((a, b) => b[0] - a[0]);
+  let py = -99;
+  for (const [v, lab, p, col] of ends) { let yy = y(v) + 4; if (yy - py < 13) yy = py + 13; py = yy; o += `<text x="${W - R + 8}" y="${yy}" font-size="11.5" fill="${col}">${esc(lab)} <tspan data-k="${esc(p)}">${esc(F[p])}</tspan></text>`; }
+  o += "</svg>";
+  const leg = `<div class="legend"><span><i style="background:#2a78d6"></i>${esc(T.figures.legend_points)}</span>${refs.length ? `<span><i style="background:transparent;border-top:2px dashed #454b55;border-radius:0;height:0;width:14px;vertical-align:3px"></i>${esc(T.figures.legend_refs)}</span>` : ""}</div>`;
+  return card(txt.h2, txt.sub, o + leg);
+}
+function two(cards) {                       // charts two per row like the reference (.two collapses to one column at 860px)
+  const c = cards.filter(Boolean), out = [];
+  for (let i = 0; i < c.length; i += 2) out.push(`<div class="two" style="margin-bottom:16px">${c.slice(i, i + 2).map((x) => x.replace('class="card sec"', 'class="card sec" style="margin-bottom:0"')).join("")}</div>`);
+  return out.join("");
+}
+function figures() {
+  const G = T.figures;
+  const cards = X.tasks.map((t) => { const f = TT[t].figures; return two([chart(t, "editor_total_params", f.a1_total), chart(t, "editor_active_params", f.a1_active), chart(t, "editor_flops", f.a5_editor), chart(t, "total_flops", f.a5_total), chart(t, "gpu_hours", f.a5_gpu)]); }).join("");
+  return cards || card(G.empty_h2, G.empty_sub, `<p class="empty">${G.empty}</p>`);
+}
+
+/* ---------------- 자원 ---------------- */
+function resources() {
+  const Rz = T.resources, C = X.cost;
+  const head = Rz.cols.map((c, i) => `<th class="wr"${i >= 3 ? ` style="text-align:right;min-width:${i === 8 ? 150 : 96}px"` : ""}>${esc(c.name)}${c.dir ? `<span class="dir">${esc(c.dir)}</span>` : ""}</th>`).join("");
+  const runs = (p) => `${N(p + ".n_ok")} / ${N(p + ".n_failed")} / ${N(p + ".n_killed")} / ${N(p + ".n_smoke")}`;
+  const num = (p) => `<td class="n" style="text-align:right">${N(p)}</td>`;
+  const body = C.rows.length ? C.rows.map((r, i) => { const p = `cost.rows.${i}`; return `<tr><td><span class="ver">${N(p + ".experiment")}</span></td><td>${N(p + ".variant")}</td><td style="font-size:12px;color:var(--ink2);max-width:220px">${N(p + ".gpu_type")}</td>${num(p + ".gpu_hours")}${num(p + ".target_tokens")}${num(p + ".editor_tokens")}${num(p + ".editor_flops")}${num(p + ".wall_clock_s")}<td class="n" style="text-align:right">${runs(p)}</td></tr>`; }).join("")
+    : `<tr><td colspan="9" style="color:var(--ink2)">${esc(Rz.none)}</td></tr>`;
+  const tot = `<tr style="font-weight:800"><td colspan="3">${esc(Rz.total)}</td>${num("cost.total.gpu_hours")}${num("cost.total.target_tokens")}${num("cost.total.editor_tokens")}${num("cost.total.editor_flops")}${num("cost.total.wall_clock_s")}<td class="n" style="text-align:right">${runs("cost.total")}</td></tr>`;
+  const dash = `<td class="n" style="text-align:right;color:var(--muted);font-weight:400">–</td>`;
+  const pre = X.pre10.present ? `<tr style="color:var(--ink2)"><td colspan="2">${esc(Rz.pre10)}</td><td style="font-size:12px;max-width:220px">${N("pre10.gpu_types")}</td>${num("pre10.gpu_hours")}${dash}${dash}${dash}${dash}<td class="n" style="text-align:right">${runs("pre10")}</td></tr>` : "";
+  const notes = (Rz.notes || []).filter(Boolean);
+  const tbl = card(Rz.h2, Rz.sub, `<div class="tw"><table class="cmp" id="res"><thead><tr>${head}</tr></thead><tbody>${body}${tot}${pre}</tbody></table></div>${notes.length ? `<ul class="notes">${notes.map((x) => `<li>${x}</li>`).join("")}</ul>` : ""}`);
+  const ch = X.tasks.map((t) => { const f = TT[t].figures; return two([chart(t, "editor_flops", f.a5_editor), chart(t, "total_flops", f.a5_total), chart(t, "gpu_hours", f.a5_gpu)]); }).join("");
+  return tbl + ch;
+}
+
+/* ---------------- 논문이 되려면 ---------------- */
+function paper() {
+  const P = T.paper;
+  const rows = P.rows.map((r) => `<tr><td style="font-weight:700">${r.what}</td><td>${r.now || "–"}</td><td>${r.goal}</td><td style="color:var(--ink2)">${r.ref}</td></tr>`).join("");
+  return card(P.h2, P.sub, `<div class="tw"><table class="wide"><thead><tr>${P.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>${para(P.closing, true)}`);
+}
+
+/* ---------------- 머리, 탭, 세 줄 요약 ---------------- */
+const TABS = [["overview", overview], ["compare", compare], ["experiments", experiments], ["figures", figures], ["resources", resources], ["paper", paper]];
+function show(id) {
+  const t = TABS.find((x) => x[0] === id) || TABS[0];
+  $("#tabs").innerHTML = TABS.map((x) => `<button type="button" role="tab" aria-selected="${x[0] === t[0]}" data-t="${x[0]}">${esc(T.tabs[x[0]])}</button>`).join("");
+  $("#panes").innerHTML = t[1]();
+}
+$("#tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-t]"); if (b) { show(b.dataset.t); try { location.hash = b.dataset.t; } catch (_) {} } });
+window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+const H = T.header, w = X.watch.state;
+$("#pills").innerHTML = (X.counts.n_running > 0 ? `<span class="pill" id="p-run"><span class="dot"></span><span>${H.pill_running}</span></span>` : "") +
+  `<span class="pill"><span>${H.pill_exps}</span></span><span class="pill"><span>${H.pill_gpu}</span></span><span class="pill" id="p-upd"><span>${H.pill_updated}</span></span>` +
+  (w === "ok" ? `<span class="pill" id="p-watch"><span>${H.watch_ok}</span></span>` : `<span class="chip no" id="p-watch">${w === "stale" ? H.watch_stale : H.watch_missing}</span>`);
+const S = T.summary;
+$("#mbody").innerHTML = `<h2 style="font-size:18px">${S.title}</h2><p>${S.want}</p><p>${S.done}</p><p>${S.not_done}</p>`;
+$("#sit").addEventListener("click", () => { $("#modal").hidden = false; });
+$("#mx").addEventListener("click", () => { $("#modal").hidden = true; });
+$("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") $("#modal").hidden = true; });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#modal").hidden = true; });
+show(location.hash.slice(1));
+"""
+
+PAGE = """<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{title}</title>
+{font}
+<style>{css}</style>
+<style>{extra}</style>
+</head><body>
+<div class="wrap">
+  <header>
+    <div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h1>{title}</h1><button class="pb" id="sit" type="button">{button}</button></div>
+      <p>{question}</p>
+    </div>
+    <div class="hr" id="pills"></div>
+  </header>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="{title}"></nav>
+  <div id="panes"></div>
+</div>
+<div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-label="{button}"><button class="mx" id="mx" type="button" aria-label="닫기">×</button><div id="mbody"></div></div></div>
+<script>
+const D = {D};
+{js}
+</script>
+</body></html>
+"""
+
+
+def render(root):
+    dash = root / "dashboard"
+    data = json.loads((dash / "data.json").read_text())
+    text = yaml.safe_load((HERE / "text.yaml").read_text())
+    F = flatten(data, "", {})
+    T = resolve(text, data, {})
+    TT = {}
+    for t in data["tasks"]:
+        ctx = {"$taskname": (text.get("task_names") or {}).get(t, t), "$task": t}
+        TT[t] = {"overview": {"core": resolve(text["overview"]["core"], data, ctx)}, "figures": resolve(text["figures"], data, ctx)}
+    D = {"data": data, "F": F, "T": T, "TT": TT}
+    blob = json.dumps(D, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    h = text["header"]
+    page = PAGE.format(title=html.escape(h["title"]), font=FONT, css=CSS_APPENDIX_A, extra=CSS_EXTRA,
+                       button=html.escape(h["summary_button"]), question=html.escape(h["question"]), D=blob, js=JS)
+    out = dash / "out" / "index.html"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_suffix(".html.tmp")
+    tmp.write_text(page)
+    tmp.replace(out)
+    print(f"out/index.html: {len(page):,} bytes, {len(F)} values")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=str(HERE.parent), help="the 1.0/ folder (default: this repo's)")
+    render(Path(ap.parse_args().root).resolve())
+
+
+if __name__ == "__main__":
+    sys.exit(main())
