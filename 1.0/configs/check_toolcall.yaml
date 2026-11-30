@@ -8,7 +8,8 @@ common:
   max_tokens: 4096
   max_model_len: 32768
   requests_per_editor: 5
-  request_timeout_s: 900
+  # no request_timeout_s (B5-1): each request is streamed with the sessions' own code (session.Editor._stream) and fails
+  # only when nothing streams for session.yaml editor_stall_timeout_s; there is no total request time, as in a session
   server_ready_limit_s: 1500
   system_prompt: >-
     You are an editor model. You change the weights of a target language model (Gemma 3 4B IT) so that it
