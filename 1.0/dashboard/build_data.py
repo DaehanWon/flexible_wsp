@@ -391,6 +391,33 @@ def git_commit_of(repo, rel):
     return {"present": True, "commit": h, "clean": (not dirty) if dirty is not None else None}
 
 
+def prereg_files(repo):
+    """§4.8: the pair list and the question pool are committed before the main runs; their hashes go on the experiments tab"""
+    import hashlib
+    out = []
+    for rel, name in (("1.0/prereg/episodes.json", "짝 목록 (과제, episode, seed)"),
+                      ("1.0/prereg/question_pool.json", "질문 풀 (u, v 계산용 공개 질문)"),
+                      ("1.0/prereg/criteria.md", "판정 기준과 예측")):
+        p = repo / rel
+        g = git_commit_of(repo, rel)
+        sha = hashlib.sha256(p.read_bytes()).hexdigest()[:8] if p.exists() else None
+        extra = ""
+        if p.exists() and rel.endswith("episodes.json"):
+            j = read_json(p) or {}
+            pairs = j.get("pairs") or j.get("main_pairs") or []
+            fams = sorted({str(x.get("task") or x.get("family")) for x in pairs if isinstance(x, dict)})
+            extra = f"짝 {len(pairs)}개, 과제군 {len(fams)}개" if pairs else ""
+        if p.exists() and rel.endswith("question_pool.json"):
+            j = read_json(p)
+            qs = j.get("questions") if isinstance(j, dict) else j
+            extra = f"질문 {len(qs):,}개 (nq_open train)" if isinstance(qs, list) else ""
+        extra = extra or "–"
+        out.append({"name": name, "path": rel, "sha8": sha, "commit": g["commit"] if g["present"] else None,
+                    "state": "커밋함" if g["present"] and g["clean"] and g["commit"] else ("고친 뒤 커밋 안 함" if g["present"] else "아직 없음"),
+                    "extra": extra})
+    return out
+
+
 def source_mtime(root):
     ps = list((root / "runs").glob("*/result.json")) + list((root / "runs").glob("*/status.json")) + [root / "cost" / "ledger.jsonl"]
     ms = [p.stat().st_mtime for p in ps if p.exists()]
@@ -593,6 +620,7 @@ def build(root):
         "integrity": {"duplicate_sessions": dups},
         "runs": runs_table(root, ledger, {r["run_id"] for r in running}),
         "prep": {"calibration": prep_calibration(root), "toolcall": prep_toolcall(root)},
+        "prereg": prereg_files(repo),
     }
     return data
 

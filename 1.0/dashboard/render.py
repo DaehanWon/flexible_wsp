@@ -354,7 +354,10 @@ function experiments() {
     return `<tr class="clk" data-go="d-exp_${esc(k)}"><td class="n"><span class="ver">${N(`exps.${k}.id`)}</span></td><td>${it.asked || "–"}<div class="more">자세히 보기</div></td><td><span class="chip ${VC[v] || "base"}">${N(`exps.${k}.verdict`)}</span></td><td>${it.found || "–"}</td><td class="n" style="color:var(--muted);font-size:12px">${N(`exps.${k}.criteria_commit`)}</td></tr>`;
   }).join("");
   const prow = PREP.map(([k, nm, q]) => `<tr class="clk" data-go="d-${k}"><td class="n"><span class="ver">준비</span></td><td><b>${esc(nm)}</b><div style="color:var(--ink2);font-size:13px">${esc(q)}</div><div class="more">자세히 보기</div></td><td><span class="chip base">${esc(prepVerdict(k))}</span></td><td>–</td><td class="n" style="color:var(--muted);font-size:12px">–</td></tr>`).join("");
-  return card(E.h2, "줄을 누르면 그 실험의 실행, 결과, 그림이 뜬다. " + E.sub, `<div class="tw"><table class="wide"><thead><tr>${E.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows}${prow}</tbody></table></div>`);
+  const pre = X.prereg.map((f, i) => `<tr><td><b>${N(`prereg.${i}.name`)}</b><div style="font-size:12px;color:var(--muted)">${N(`prereg.${i}.path`)}</div></td><td><span class="chip ${f.state === "커밋함" ? "ok" : "base"}">${N(`prereg.${i}.state`)}</span></td><td class="n">${N(`prereg.${i}.commit`)}</td><td class="n">${N(`prereg.${i}.sha8`)}</td><td>${N(`prereg.${i}.extra`)}</td></tr>`).join("");
+  const preCard = card("실행 전에 커밋한 것", "결과를 본 뒤에 고를 수 없게, 짝 목록과 질문 풀과 판정 기준을 본 실행 전에 커밋한다(지시 4.8). 해시는 파일 내용의 sha256 앞 8자리다",
+    `<div class="tw"><table class="wide"><thead><tr><th>파일</th><th>상태</th><th>커밋</th><th>sha256</th><th>내용</th></tr></thead><tbody>${pre}</tbody></table></div>`);
+  return card(E.h2, "줄을 누르면 그 실험의 실행, 결과, 그림이 뜬다. " + E.sub, `<div class="tw"><table class="wide"><thead><tr>${E.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows}${prow}</tbody></table></div>`) + preCard;
 }
 
 /* ---------------- 상세 보기 (theo 12-01: 0.x 대시보드의 아이디어 상세 보기처럼, 그림은 상호작용 그래프) ---------------- */
