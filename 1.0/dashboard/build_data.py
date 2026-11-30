@@ -796,8 +796,11 @@ def prep_calibration(root):
     for p in sorted((root / "runs").glob("*/calibration_summary.json"), key=lambda q: q.stat().st_mtime):
         if "smoke" in p.parent.name:
             continue
-        for f in (read_json(p) or {}).get("families") or []:
-            if f.get("error") or not f.get("split"):
+        fams_raw = (read_json(p) or {}).get("families") or []
+        if isinstance(fams_raw, dict):                    # adapter merge summaries key families by name (other schema)
+            fams_raw = [dict(v, family=v.get("family") or k) for k, v in fams_raw.items() if isinstance(v, dict)]
+        for f in fams_raw:
+            if not isinstance(f, dict) or f.get("error") or not f.get("split"):
                 continue
             best[(f["family"], f["split"])] = dict(f, run_id=p.parent.name)
     fams = sorted({k[0] for k in best})
