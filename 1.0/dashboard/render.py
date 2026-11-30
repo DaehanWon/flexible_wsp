@@ -110,6 +110,7 @@ dl.gl dt { font-weight:800; } dl.gl dd { margin:0; color:var(--ink2); }
 
 # A few layout helpers on top of Appendix A. Only its colour variables; no new colours, shadows or gradients.
 CSS_EXTRA = """
+.fbar{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 10px;align-items:center} .fg{display:flex;flex-wrap:wrap;gap:4px;align-items:center} .fl{font-size:12px;color:var(--muted);margin-right:2px} .fb{border:1px solid var(--line,#ddd);background:#fff;border-radius:999px;padding:2px 9px;font:inherit;font-size:12px;cursor:pointer;color:var(--ink2,#444)} .fb.on{background:#1f2937;color:#fff;border-color:#1f2937} .fq{border:1px solid var(--line,#ddd);border-radius:8px;padding:3px 8px;font:inherit;font-size:12px;min-width:180px} .fn{font-size:12px;color:var(--muted);margin-left:6px}
 tr.clk{cursor:pointer} tr.clk:hover td{background:#f3f6ff} .more{font-size:12px;color:#2f5bd3;font-weight:700;margin-top:2px} .plot{width:100%;min-height:340px} .ptip{font-size:12px;color:var(--muted);margin-top:4px} a.back{font-weight:700;color:#2f5bd3;text-decoration:none}
 
 .para { font-size:13.5px; line-height:1.65; margin:14px 0 0; max-width:96ch; }
@@ -312,7 +313,7 @@ function nextList() {
   return card(Nx.h2, Nx.sub, `<ol class="next">${Nx.items.map((x) => `<li>${x}</li>`).join("")}</ol>`);
 }
 function overview() {
-  return intro() + findings() + candCard() + X.tasks.map(coreTable).join("") + jobs() + running() + glossary() + nextList();
+  return intro() + findings() + candCard(null, null, "t_cand_ov") + X.tasks.map(coreTable).join("") + jobs() + running() + glossary() + nextList();
 }
 
 /* ---------------- 기존 방법과 비교 ---------------- */
@@ -364,7 +365,7 @@ function experiments() {
   const pre = X.prereg.map((f, i) => `<tr><td><b>${N(`prereg.${i}.name`)}</b><div style="font-size:12px;color:var(--muted)">${N(`prereg.${i}.path`)}</div></td><td><span class="chip ${f.state === "커밋함" ? "ok" : "base"}">${N(`prereg.${i}.state`)}</span></td><td class="n">${N(`prereg.${i}.commit`)}</td><td class="n">${N(`prereg.${i}.sha8`)}</td><td>${N(`prereg.${i}.extra`)}</td></tr>`).join("");
   const preCard = card("실행 전에 커밋한 것", "결과를 본 뒤에 고를 수 없게, 짝 목록과 질문 풀과 판정 기준을 본 실행 전에 커밋한다(지시 4.8). 해시는 파일 내용의 sha256 앞 8자리다",
     `<div class="tw"><table class="wide"><thead><tr><th>파일</th><th>상태</th><th>커밋</th><th>sha256</th><th>내용</th></tr></thead><tbody>${pre}</tbody></table></div>`);
-  return card(E.h2, "줄을 누르면 그 실험의 실행, 결과, 그림이 뜬다. " + E.sub, `<div class="tw"><table class="wide"><thead><tr>${E.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows}${prow}</tbody></table></div>`) + candCard("실험 안의 후보") + preCard;
+  return card(E.h2, "줄을 누르면 그 실험의 실행, 결과, 그림이 뜬다. " + E.sub, `<div class="tw"><table class="wide"><thead><tr>${E.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows}${prow}</tbody></table></div>`) + candCard("실험 안의 후보", null, "t_cand_exp") + runsCard(() => true, "모든 실행", "t_allruns", "1.0의 실행 전부다. 비용 장부와 상태 파일에서 읽고 3분마다 갱신된다. 상태(도는 중, 끝남, 멈춤, 죽음, 실패), 종류(본 실행, 점검 실행), 실험으로 거르고, 찾기 칸으로 이름을 찾는다. 줄을 누르면 그 실행이 속한 후보나 실험의 상세 보기가 뜬다") + preCard;
 }
 
 /* ---------------- 상세 보기 (theo 12-01: 0.x 대시보드의 아이디어 상세 보기처럼, 그림은 상호작용 그래프) ---------------- */
@@ -386,12 +387,53 @@ function drawPlots() {
     Plotly.newPlot(el, tr, L, {responsive: true, displaylogo: false, scrollZoom: true});
   }
 }
-function runsCard(filter, title) {
+/* ---------------- 거르기 (theo 12-01: 도는 것, 결과가 나온 것, 끝난 것, 실패를 나눠 보고 걸러야 한다) ---------------- */
+const FILT = (() => { try { return JSON.parse(sessionStorage.getItem("wsp_filt") || "{}"); } catch (_) { return {}; } })();
+function saveFilt() { try { sessionStorage.setItem("wsp_filt", JSON.stringify(FILT)); } catch (_) {} }
+function frow(f, q) { return Object.entries(f).map(([k, v]) => ` data-f-${k}="${esc(String(v))}"`).join("") + ` data-q="${esc(String(q || "").toLowerCase())}"`; }
+function fbar(id, dims, rows) {
+  const cnt = (d, v) => rows.filter((r) => String(r[d]) === v).length;
+  let h = `<div class="fbar" data-fid="${id}">`;
+  for (const d of dims) {
+    const vals = d.values.filter((v) => cnt(d.key, v) > 0).concat([...new Set(rows.map((r) => String(r[d.key])))].filter((v) => !d.values.includes(v)));
+    if (vals.length < 2) continue;
+    h += `<div class="fg"><span class="fl">${esc(d.label)}</span><button type="button" class="fb" data-d="${d.key}" data-v="">전체 ${rows.length}</button>` + vals.map((v) => `<button type="button" class="fb" data-d="${d.key}" data-v="${esc(v)}">${esc(v)} ${cnt(d.key, v)}</button>`).join("") + `</div>`;
+  }
+  h += `<div class="fg"><input class="fq" type="search" placeholder="찾기: 이름, 후보, 과제" data-fid="${id}"><span class="fn" data-fid="${id}"></span></div></div>`;
+  return h;
+}
+function applyFilters() {
+  document.querySelectorAll(".fbar").forEach((bar) => {
+    const id = bar.dataset.fid, st = FILT[id] || (FILT[id] = {});
+    bar.querySelectorAll(".fb").forEach((b) => { const sel = st[b.dataset.d] || []; b.classList.toggle("on", b.dataset.v === "" ? !sel.length : sel.includes(b.dataset.v)); });
+    const q = bar.querySelector(".fq"); if (q && document.activeElement !== q) q.value = st.q || "";
+    const tbl = document.getElementById(id); if (!tbl) return;
+    let shown = 0, all = 0;
+    tbl.querySelectorAll("tbody tr[data-q]").forEach((tr) => {
+      all++;
+      let ok = true;
+      for (const [d, sel] of Object.entries(st)) { if (d === "q" || !sel.length) continue; if (!sel.includes(tr.getAttribute("data-f-" + d))) { ok = false; break; } }
+      if (ok && st.q) ok = tr.dataset.q.includes(st.q.toLowerCase());
+      tr.style.display = ok ? "" : "none"; if (ok) shown++;
+    });
+    const n = bar.querySelector(".fn"); if (n) n.textContent = `보이는 줄 ${shown} / ${all}`;
+  });
+}
+document.addEventListener("click", (e) => { const b = e.target.closest(".fb"); if (!b) return; const id = b.closest(".fbar").dataset.fid, st = FILT[id] || (FILT[id] = {}), d = b.dataset.d, v = b.dataset.v;
+  if (!v) st[d] = []; else { const set = new Set(st[d] || []); set.has(v) ? set.delete(v) : set.add(v); st[d] = [...set]; } saveFilt(); applyFilters(); });
+document.addEventListener("input", (e) => { if (!e.target.classList || !e.target.classList.contains("fq")) return; const id = e.target.dataset.fid; (FILT[id] = FILT[id] || {}).q = e.target.value; saveFilt(); applyFilters(); });
+const RUN_ST = ["도는 중", "끝남", "끝남(점검)", "멈춤", "죽음", "실패"];
+const CAND_ST = ["도는 중", "점검 중", "진행 중", "끝남", "대기"];
+
+function runsCard(filter, title, id, sub) {
   const rs = X.runs.map((r, i) => [r, i]).filter(([r]) => filter(r));
   if (!rs.length) return "";
-  const body = rs.map(([r, i]) => { const p = `runs.${i}`; const prog = r.k != null && r.n != null ? `${esc(r.unit || "")} ${N(p + ".k")}/${N(p + ".n")}` : "–";
-    return `<tr><td>${N(p + ".what")}<div style="font-size:12px;color:var(--muted)">${N(p + ".run_id")}</div></td><td><span class="chip ${r.state === "도는 중" ? "part" : r.state === "죽음" || r.state === "실패" ? "no" : "base"}">${N(p + ".state")}</span></td><td class="n">${N(p + ".gpus")}</td><td class="n">${prog}</td><td class="n">${N(p + ".started")}</td><td class="n">${N(p + ".finished")}</td><td class="n" style="text-align:right">${N(p + ".gpu_hours")}</td></tr>`; }).join("");
-  return card(title || "실행", "비용 장부(ledger.jsonl)와 실행 폴더의 상태 파일에서 읽는다. 점검 실행과 멈춘 실행도 빼지 않는다", `<div class="tw"><table class="wide"><thead><tr><th>실행</th><th>상태</th><th>GPU</th><th>진행</th><th>시작</th><th>끝</th><th style="text-align:right">GPU-시간</th></tr></thead><tbody>${body}</tbody></table></div>`);
+  id = id || ("t_runs_" + Math.random().toString(36).slice(2, 8));
+  const meta = rs.map(([r]) => ({st: r.state, kind: r.smoke ? "점검 실행" : "본 실행", exp: r.experiment || "–"}));
+  const body = rs.map(([r, i], j) => { const p = `runs.${i}`; const prog = r.k != null && r.n != null ? `${esc(r.unit || "")} ${N(p + ".k")}/${N(p + ".n")}` : "–";
+    return `<tr class="clk" data-go="d-${esc(r.item || "")}"${frow(meta[j], r.run_id + " " + r.what)}><td>${N(p + ".what")}<div style="font-size:12px;color:var(--muted)">${N(p + ".run_id")}</div></td><td><span class="chip ${r.state === "도는 중" ? "part" : r.state === "죽음" || r.state === "실패" ? "no" : "base"}">${N(p + ".state")}</span></td><td class="n">${N(p + ".gpus")}</td><td class="n">${prog}</td><td class="n">${N(p + ".started")}</td><td class="n">${N(p + ".finished")}</td><td class="n" style="text-align:right">${N(p + ".gpu_hours")}</td></tr>`; }).join("");
+  const bar = fbar(id, [{key: "st", label: "상태", values: RUN_ST}, {key: "kind", label: "종류", values: ["본 실행", "점검 실행"]}, {key: "exp", label: "실험", values: ["1.0_A", "1.0_B", "1.0_C", "1.0_D"]}], meta);
+  return card(title || "실행", sub || "비용 장부(ledger.jsonl)와 실행 폴더의 상태 파일에서 읽는다. 점검 실행과 멈춘 실행도 빼지 않는다. 위 단추로 상태, 종류, 실험을 골라 거른다", bar + `<div class="tw"><table class="wide" id="${id}"><thead><tr><th>실행</th><th>상태</th><th>GPU</th><th>진행</th><th>시작</th><th>끝</th><th style="text-align:right">GPU-시간</th></tr></thead><tbody>${body}</tbody></table></div>`);
 }
 function narrative(key) {
   const D = (T.details || {})[key];
@@ -405,14 +447,17 @@ function narrative(key) {
   if (D.metrics && D.metrics.length) o += card("지표 읽는 법", "지표마다 뜻, 어느 정도면 좋은지(기준과 비교 값), 지금 값", `<div class="tw"><table class="wide"><thead><tr><th>지표</th><th style="min-width:200px">뜻</th><th style="min-width:260px">어느 정도면 좋은가</th><th style="min-width:180px">지금</th></tr></thead><tbody>${D.metrics.map((r) => `<tr><td><b>${v(r[0])}</b></td><td>${v(r[1])}</td><td>${v(r[2])}</td><td>${v(r[3])}</td></tr>`).join("")}</tbody></table></div>`);
   return o;
 }
-function candCard(title, sub) {
+function candCard(title, sub, id) {
   const its = (X.items || []).filter((x) => x.kind === "후보");
   if (!its.length) return "";
+  id = id || "t_cand";
   const SC = {"도는 중": "part", "점검 중": "base", "끝남": "ok", "진행 중": "part", "대기": "base"};
-  const rows = its.map((x) => { const i = X.items.indexOf(x), p = `items.${i}`;
-    return `<tr class="clk" data-go="d-${esc(x.key)}"><td${x.smaller ? ' class="us"' : ""}><b>${N(p + ".name")}</b><div style="font-size:12px;color:var(--ink2)">${N(p + ".what")}</div><div class="more">자세히 보기</div></td><td class="n"><span class="ver">${N(p + ".experiment")}</span></td><td><span class="chip ${SC[x.state] || "base"}">${N(p + ".state")}</span></td><td class="n" style="text-align:right">${N(p + ".n_done")} / ${N(p + ".n_planned")}</td><td class="n" style="text-align:right">${N(p + ".mean_reward")}</td><td class="n" style="text-align:right">${N(p + ".n_running")}</td></tr>`; }).join("");
-  return card(title || "후보", sub || "이 연구에서 견주는 방법 하나하나다. 줄을 누르면 그 후보의 결과, 그림, 세션, 실행이 뜬다. 실험 목록과 '지금 도는 것'도 같은 목록에서 만든다",
-    `<div class="tw"><table class="wide"><thead><tr><th>후보</th><th>실험</th><th>상태</th><th style="text-align:right">끝난 세션 / 계획<span class="dir">계획만큼 채운다</span></th><th style="text-align:right">지금까지 평균 시험 보상<span class="dir">높을수록 좋다</span></th><th style="text-align:right">도는 실행</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+  const meta = its.map((x) => ({st: x.state, exp: x.experiment, res: x.n_done > 0 ? "결과 있음" : "결과 없음"}));
+  const rows = its.map((x, j) => { const i = X.items.indexOf(x), p = `items.${i}`;
+    return `<tr class="clk" data-go="d-${esc(x.key)}"${frow(meta[j], x.name + " " + x.what)}><td${x.smaller ? ' class="us"' : ""}><b>${N(p + ".name")}</b><div style="font-size:12px;color:var(--ink2)">${N(p + ".what")}</div><div class="more">자세히 보기</div></td><td class="n"><span class="ver">${N(p + ".experiment")}</span></td><td><span class="chip ${SC[x.state] || "base"}">${N(p + ".state")}</span></td><td class="n" style="text-align:right">${N(p + ".n_done")} / ${N(p + ".n_planned")}</td><td class="n" style="text-align:right">${N(p + ".mean_reward")}</td><td class="n" style="text-align:right">${N(p + ".n_running")}</td></tr>`; }).join("");
+  const bar = fbar(id, [{key: "st", label: "상태", values: CAND_ST}, {key: "res", label: "결과", values: ["결과 있음", "결과 없음"]}, {key: "exp", label: "실험", values: ["1.0_A", "1.0_B", "1.0_C", "1.0_D"]}], meta);
+  return card(title || "후보", sub || "이 연구에서 견주는 방법 하나하나다. 줄을 누르면 그 후보의 결과, 그림, 세션, 실행이 뜬다. 실험 목록과 '지금 도는 것'도 같은 목록에서 만든다. 위 단추로 상태, 결과 유무, 실험을 골라 거른다",
+    bar + `<div class="tw"><table class="wide" id="${id}"><thead><tr><th>후보</th><th>실험</th><th>상태</th><th style="text-align:right">끝난 세션 / 계획<span class="dir">계획만큼 채운다</span></th><th style="text-align:right">지금까지 평균 시험 보상<span class="dir">높을수록 좋다</span></th><th style="text-align:right">도는 실행</th></tr></thead><tbody>${rows}</tbody></table></div>`);
 }
 function detailCand(key) {
   const it = (X.items || []).find((x) => x.key === key);
@@ -428,7 +473,8 @@ function detailCand(key) {
     res = card("과제마다 결과", "시험 보상 = 목표 성공 × 대조 문항 유지율, 0에서 1. 괄호는 episode를 다시 뽑은 95% 구간이다. 비교 값: 지시문을 프롬프트에 넣은 원래 모델 0.344, 공개 편집자 최고 0.000, LoRA rank 1 학습 1.00 (모두 JSON 과제, 기존 방법과 비교 탭)",
       `<div class="tw"><table class="wide"><thead><tr><th>과제</th><th style="text-align:right">세션</th><th style="text-align:right">시험 보상<span class="dir">높을수록 좋다</span></th><th style="text-align:right">대조 문항 유지율<span class="dir">떨어지면 나쁘다</span></th></tr></thead><tbody>${rows}</tbody></table></div>`);
     fig = card("그림: 세션마다 시험 보상", "점 하나가 세션 하나다. 상자는 사분위다", plot("pl_" + key, tk.map((t) => ({type: "box", boxpoints: "all", jitter: 0.4, pointpos: 0, name: (T.task_names || {})[t] || t, y: ss.filter((s) => s.task === t).map((s) => s.test_reward)})), {yaxis: {title: "시험 보상", range: [-0.05, 1.05]}, showlegend: false}));
-    lst = card("세션", "끝난 세션 하나하나다", `<div class="tw"><table class="wide"><thead><tr><th>과제</th><th>episode</th><th>seed</th><th style="text-align:right">개발 보상</th><th style="text-align:right">시험 보상</th><th style="text-align:right">대조 유지</th><th>끝</th></tr></thead><tbody>${ss.map((s) => `<tr><td>${esc((T.task_names || {})[s.task] || s.task)}</td><td style="font-size:12px">${esc(String(s.episode))}</td><td class="n">${esc(String(s.seed))}</td><td class="n" style="text-align:right">${s.dev_reward == null ? "–" : s.dev_reward.toFixed(3)}</td><td class="n" style="text-align:right">${s.test_reward == null ? "–" : s.test_reward.toFixed(3)}</td><td class="n" style="text-align:right">${s.test_control_kept == null ? "–" : s.test_control_kept.toFixed(3)}</td><td class="n">${esc(String(s.finished_at || "").slice(5, 16).replace("T", " "))}</td></tr>`).join("")}</tbody></table></div>`);
+    const smeta = ss.map((s) => ({task: (T.task_names || {})[s.task] || s.task}));
+    lst = card("세션", "끝난 세션 하나하나다. 위 단추로 과제를 골라 거른다", fbar("t_sess_" + key, [{key: "task", label: "과제", values: []}], smeta) + `<div class="tw"><table class="wide" id="t_sess_${key}"><thead><tr><th>과제</th><th>episode</th><th>seed</th><th style="text-align:right">개발 보상</th><th style="text-align:right">시험 보상</th><th style="text-align:right">대조 유지</th><th>끝</th></tr></thead><tbody>${ss.map((s, j) => `<tr${frow(smeta[j], s.task + " " + s.episode)}><td>${esc((T.task_names || {})[s.task] || s.task)}</td><td style="font-size:12px">${esc(String(s.episode))}</td><td class="n">${esc(String(s.seed))}</td><td class="n" style="text-align:right">${s.dev_reward == null ? "–" : s.dev_reward.toFixed(3)}</td><td class="n" style="text-align:right">${s.test_reward == null ? "–" : s.test_reward.toFixed(3)}</td><td class="n" style="text-align:right">${s.test_control_kept == null ? "–" : s.test_control_kept.toFixed(3)}</td><td class="n">${esc(String(s.finished_at || "").slice(5, 16).replace("T", " "))}</td></tr>`).join("")}</tbody></table></div>`);
   } else {
     res = card("결과", "아직 끝난 세션이 없다", para("세션이 끝나면 과제마다 결과 표, 세션마다 시험 보상 그림, 세션 목록이 여기에 뜬다.", true));
   }
@@ -575,6 +621,7 @@ function show(id) {
   $("#tabs").innerHTML = TABS.map((x) => `<button type="button" role="tab" aria-selected="${x[0] === t[0]}" data-t="${x[0]}">${esc(T.tabs[x[0]])}</button>`).join("");
   $("#panes").innerHTML = det ? detailView(det) : t[1]();
   drawPlots();
+  applyFilters();
 }
 $("#panes").addEventListener("click", (e) => { const r = e.target.closest("[data-go]"); if (r) { try { location.hash = r.dataset.go; } catch (_) { show(r.dataset.go); } } });
 $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-t]"); if (b) { show(b.dataset.t); try { location.hash = b.dataset.t; } catch (_) {} } });
