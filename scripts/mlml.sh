@@ -1,0 +1,185 @@
+#!/bin/bash
+# Flexible_WSP on the MLML lab servers (hinton, bengio, lecun; user daehan), with the lab's rules enforced
+# (CREDENTIAL/CANREAD/MLML.md and each server's /etc/slurm/templates/gpu-agent-guide.md, which wins).
+# Passwords are passed with sshpass -f only; never read or print the credential files.
+#
+# ONE project folder per server: /work/daehan/Flexible_WSP/{code,runs/<A.B_C>,data,models,logs,tmp,.venv}
+#
+#   scripts/mlml.sh <server> status                 our jobs and all my jobs on every MLML cluster (sq-all), GPUs per node, /work
+#   scripts/mlml.sh <server> run '<cmd>'            short shell command, CPU only, in the project folder
+#   scripts/mlml.sh <server> cpu <name> '<cmd>'     long CPU-only command, detached, nice -n 10, threads <= 16; logs/<name>.out
+#   scripts/mlml.sh <server> put <repo-relative file>   upload one file (sha256 checked)
+#   scripts/mlml.sh <server> nb <code/A.B/x.ipynb> --mem <M> --time <T> [--cpus C]
+#                                                   one Slurm batch job, ONE GPU, executing the notebook with nbconvert
+#                                                   (RUN_DIR=runs/<A.B_C>, log logs/<A.B_C>.out, --requeue, TERM 10 min before the limit)
+#   scripts/mlml.sh <server> cancel <jobid>         cancels one of OUR jobs (mine on this server and named fwsp_*)
+#   scripts/mlml.sh <server> get <A.B_C>            copies runs/<A.B_C>/ back (files under 20 MB)
+#   scripts/mlml.sh <server> syncruns               small run files (record, progress, stamps) into the repo's runs/
+#
+# HARD RULES enforced here:
+#   - GPU only through Slurm batch jobs submitted on the server itself (never srun --pty / salloc / picking a GPU).
+#   - Flexible_WSP holds at most 2 MLML GPUs (user 2026-11-30 21:5x), and all my jobs together at most 4. Counted with sq-all
+#     before every submission and again a minute after it; over the limit (or unreadable) -> the new job is cancelled.
+#   - squeue / sq-all at most once a minute (stamp shared with the other projects); never sacct, sacctmgr, sshare, sprio, scontrol.
+#   - every job has -t; memory per GPU <= 80% (the notebook gets NB_GPU_FRAC=0.78); --mem is given explicitly.
+#   - files only under /work/daehan (never /data, the shared NFS); no sudo/systemctl/kill -9 -1/pkill/killall.
+set -eu
+REPO=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+CRED="$REPO/../CREDENTIAL"
+SERVER=${1:-}; shift || true
+case "$SERVER" in hinton|bengio|lecun) ;; *) echo "usage: $0 {hinton|bengio|lecun} <command> ..." >&2; exit 64 ;; esac
+HOST=$(awk -F'|' -v s="$SERVER" '{gsub(/ /, "", $2); gsub(/ /, "", $3)} $2 == s {print $3}' "$CRED/CANREAD/MLML.md" | head -1)
+[ -n "$HOST" ] || { echo "host of $SERVER not found in CREDENTIAL/CANREAD/MLML.md" >&2; exit 66; }
+PW_FILE="$CRED/DONOTREAD/MLML_$(printf '%s' "$SERVER" | tr '[:lower:]' '[:upper:]')"
+[ -f "$PW_FILE" ] || { echo "credential file missing for $SERVER" >&2; exit 66; }
+USER=daehan
+WORK=/work/daehan
+R=$WORK/Flexible_WSP
+MAX_TOTAL=4          # all my jobs on every MLML cluster (every project)
+MAX_OURS=2           # Flexible_WSP's share
+PREFIX=fwsp_
+SQ_STAMP="$REPO/../.mlml_squeue_stamp"; SQ_GAP=61
+SSH_OPTS="-o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -o ServerAliveInterval=30 -p 22"
+ssh_() { sshpass -f "$PW_FILE" ssh $SSH_OPTS "$USER@$HOST" "$@"; }
+q() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
+die() { echo "[mlml] $*" >&2; exit 65; }
+ENV="export TMPDIR=$R/tmp XDG_CACHE_HOME=$R/tmp/xdg HF_HOME=$WORK/hf_home TRITON_CACHE_DIR=$R/tmp/triton VLLM_CACHE_ROOT=$R/tmp/vllm \
+FLASHINFER_WORKSPACE_BASE=$R/tmp/flashinfer CUDA_CACHE_PATH=$R/tmp/nv TORCH_EXTENSIONS_DIR=$R/tmp/torch_ext UV_CACHE_DIR=$R/tmp/uv \
+PIP_CACHE_DIR=$R/tmp/pip MPLCONFIGDIR=$R/tmp/mpl IPYTHONDIR=$R/tmp/ipython JUPYTER_RUNTIME_DIR=$R/tmp/jupyter_runtime \
+JUPYTER_DATA_DIR=$R/tmp/jupyter_data PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True PATH=$R/.venv/bin:\$HOME/.local/bin:\$PATH"
+MKD="mkdir -p $R/code $R/runs $R/data $R/models $R/logs $R/tmp/xdg $R/tmp/flashinfer $R/tmp/nv $R/tmp/mpl $R/tmp/ipython"
+
+guard_cmd() {
+  case "$1" in
+    *sudo*|*systemctl*|*reboot*|*shutdown*|*"apt "*|*apt-get*|*dpkg*|*"kill -9 -1"*|*pkill*|*killall*|*"rm -rf /"*|*passwd*|\
+    *scontrol*|*sacct*|*sshare*|*sprio*|*srun*|*salloc*|*sbatch*|*scancel*|*squeue*|*sq-all*|*nvidia-smi*|*CUDA_VISIBLE_DEVICES*|\
+    *SLURM_CONF*|*docker*|*" /data/"*|*"=/data/"*|*"'/data/"*|*'"/data/'*)
+      die "blocked by HARD RULE (GPU only via 'nb'; queue via 'status'; never /data, Slurm admin or kill-all commands)" ;;
+  esac
+}
+sq_wait() {    # every squeue/sq-all: at most once a minute (servers' guide); the stamp is shared with the other projects
+  while :; do
+    now=$(date +%s); last=$(cat "$SQ_STAMP" 2>/dev/null || echo 0); case "$last" in ''|*[!0-9]*) last=0 ;; esac
+    left=$((last + SQ_GAP - now)); [ "$left" -gt 0 ] || break
+    echo "[mlml] the queue was read $((now - last)) s ago; waiting $left s" >&2; sleep "$left"
+  done
+  date +%s > "$SQ_STAMP"
+}
+my_jobs() {    # all my jobs on every cluster: 'id|name|gres|partition|state'; ERR when any cluster did not answer
+  sq_wait
+  out=$(ssh_ "{ sq-all -u $USER -h -o '%i|%j|%b|%P|%T' 2>&1 1>&3 | sed 's/^/SQERR /'; } 3>&1; echo SQUEUE_OK" 2>/dev/null) || { echo ERR; return 0; }
+  case "$out" in *SQUEUE_OK*) ;; *) echo ERR; return 0 ;; esac
+  printf '%s\n' "$out" | grep -q '^SQERR' && { echo ERR; return 0; }
+  printf '%s\n' "$out" | grep -v '^SQUEUE_OK$' | grep . || true
+}
+count_gpus() { awk -F'|' '{ n = 0; if (match($3, /gpu(:[A-Za-z0-9_.-]+)?[:=][0-9]+/)) { s = substr($3, RSTART, RLENGTH); sub(/.*[:=]/, "", s); n = s + 0 }
+                            if ($1 ~ /\[/) arr = 1; t += n } END { if (arr) print "ARRAY"; else print t + 0 }'; }
+counts() {     # prints "<all my GPUs> <ours>" or dies when unreadable
+  J=$(my_jobs); [ "$J" != ERR ] || die "cannot read the queues (sq-all); not submitting"
+  A=$(printf '%s\n' "$J" | grep . | count_gpus); O=$(printf '%s\n' "$J" | grep . | awk -F'|' -v p="$PREFIX" 'index($2, p) == 1' | count_gpus)
+  case "$A$O" in *ARRAY*|*[!0-9]*) die "job array or unreadable count ($A, $O)" ;; esac
+  echo "$A $O"
+}
+
+case "${1:-}" in
+  status)
+    J=$(my_jobs)
+    echo "my jobs on every MLML cluster (id|name|gres|partition|state):"; [ "$J" = ERR ] && echo "  (unreadable)" || printf '%s\n' "$J" | sed 's/^/  /'
+    if [ "$J" != ERR ]; then
+      echo "GPUs: all my jobs $(printf '%s\n' "$J" | grep . | count_gpus) / $MAX_TOTAL, Flexible_WSP $(printf '%s\n' "$J" | grep . | awk -F'|' -v p="$PREFIX" 'index($2, p) == 1' | count_gpus) / $MAX_OURS"
+    fi
+    ssh_ "sinfo-all -N -O NodeList:12,StateLong:12,Gres:26,GresUsed:34 2>/dev/null | grep -E '^(NODELIST|hinton|bengio|lecun) '; df -h $WORK | tail -1"
+    ;;
+  run)
+    [ "$#" -eq 2 ] || { echo "usage: $0 $SERVER run '<cmd>'" >&2; exit 64; }
+    guard_cmd "$2"
+    ssh_ "$MKD && cd $R && $ENV CUDA_VISIBLE_DEVICES=''; $2"
+    ;;
+  cpu)
+    [ "$#" -eq 3 ] || { echo "usage: $0 $SERVER cpu <name> '<cmd>'" >&2; exit 64; }
+    case "$2" in *[!A-Za-z0-9_.-]*|'') die "bad name" ;; esac
+    guard_cmd "$3"
+    ssh_ "$MKD && cd $R && $ENV CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=16 MKL_NUM_THREADS=16; setsid nohup nice -n 10 bash -c $(q "$3") > logs/$2.out 2>&1 < /dev/null & echo \$! > logs/$2.pid; echo started $2 pid \$(cat logs/$2.pid)"
+    ;;
+  put)
+    [ "$#" -eq 2 ] && [ -f "$REPO/$2" ] || { echo "usage: $0 $SERVER put <repo-relative file>" >&2; exit 64; }
+    want=$(shasum -a 256 "$REPO/$2" | cut -d' ' -f1)
+    ssh_ "$MKD && mkdir -p $(q "$R/$(dirname "$2")") && cat > $(q "$R/$2.part")" < "$REPO/$2"
+    got=$(ssh_ "sha256sum $(q "$R/$2.part") | cut -d' ' -f1")
+    [ "$want" = "$got" ] || { ssh_ "rm -f $(q "$R/$2.part")"; die "sha256 mismatch for $2"; }
+    ssh_ "mv -f $(q "$R/$2.part") $(q "$R/$2")"; echo "put $2 sha256 ${want:0:12}"
+    ;;
+  nb)
+    [ "$#" -ge 2 ] && [ -f "$REPO/$2" ] || { echo "usage: $0 $SERVER nb <code/A.B/x.ipynb> --mem <M> --time <T> [--cpus C]" >&2; exit 64; }
+    NB=$2; shift 2; MEM=""; TIME=""; CPUS=8
+    while [ "$#" -gt 0 ]; do case "$1" in --mem) MEM=$2; shift 2 ;; --time) TIME=$2; shift 2 ;; --cpus) CPUS=$2; shift 2 ;; *) die "unknown option $1" ;; esac; done
+    case "$MEM" in [0-9]*G) ;; *) die "--mem like 64G is required (measure first; no OOM)" ;; esac
+    case "$TIME" in [0-9]*:[0-9][0-9]:[0-9][0-9]|[0-9]*-[0-9]*:[0-9][0-9]:[0-9][0-9]) ;; *) die "--time [D-]HH:MM:SS is required (never infinite)" ;; esac
+    case "$CPUS" in *[!0-9]*|'') die "bad --cpus" ;; esac
+    V=$(basename "$NB" .ipynb | cut -d' ' -f1); NAME="$PREFIX$V"
+    read -r A O <<EOF2
+$(counts)
+EOF2
+    [ $((A + 1)) -le $MAX_TOTAL ] || die "HARD RULE: my MLML GPUs would be $((A + 1)) > $MAX_TOTAL"
+    [ $((O + 1)) -le $MAX_OURS ] || die "HARD RULE: Flexible_WSP MLML GPUs would be $((O + 1)) > $MAX_OURS"
+    "$0" "$SERVER" put "$NB"
+    sha=$(shasum -a 256 "$REPO/$NB" | cut -d' ' -f1)
+    BATCH="#!/bin/bash
+#SBATCH --job-name=$NAME
+#SBATCH --partition=$SERVER
+#SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=$CPUS
+#SBATCH --mem=$MEM
+#SBATCH --time=$TIME
+#SBATCH --requeue
+#SBATCH --open-mode=append
+#SBATCH --signal=B:TERM@600
+#SBATCH --output=$R/logs/$V.out
+cd $R
+$ENV NB_GPU_FRAC=0.78 RUN_DIR=$R/runs/$V NB_VERSION=$V OMP_NUM_THREADS=$CPUS
+mkdir -p runs/$V
+echo \"[slurm] job \$SLURM_JOB_ID on \$(hostname) gpu \$CUDA_VISIBLE_DEVICES start \$(TZ=Asia/Seoul date '+%F %T KST')\"
+( while :; do echo \"[mem] \$(TZ=Asia/Seoul date +%T) gpu \$(nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader,nounits 2>/dev/null | head -1) MiB, host RSS \$(ps -o rss= -u $USER | awk '{s+=\$1} END {printf \"%.1f\", s/1048576}') GiB\"; sleep 60; done ) &
+MEMPID=\$!
+echo $sha > runs/$V/source.sha256; date -u +%FT%TZ > runs/$V/started
+.venv/bin/jupyter nbconvert --to notebook --execute --ExecutePreprocessor.timeout=-1 --ExecutePreprocessor.kernel_name=python3 --output-dir runs/$V --output $(q "$(basename "$NB")") $(q "$NB") &
+NBPID=\$!
+trap 'echo \"[slurm] TERM: forwarding to the notebook\"; kill -TERM \$NBPID 2>/dev/null' TERM
+wait \$NBPID; rc=\$?; kill \$MEMPID 2>/dev/null
+[ \$rc -eq 0 ] && date -u +%FT%TZ > runs/$V/finished && echo NOTEBOOK DONE
+exit \$rc"
+    JID=$(ssh_ "$MKD && cat > $R/logs/$V.sbatch && cd $R && sbatch --parsable $R/logs/$V.sbatch" <<<"$BATCH") || die "sbatch failed"
+    echo "[mlml] submitted $NAME as job $JID on $SERVER; recounting in a minute"
+    sleep 61
+    read -r A2 O2 <<EOF3
+$(counts || echo "ERR ERR")
+EOF3
+    if [ "$A2" = ERR ] || [ "$A2" -gt $MAX_TOTAL ] || [ "$O2" -gt $MAX_OURS ]; then
+      ssh_ "squeue -u $USER -h -o %i | grep -qx '$JID' && scancel '$JID'" || true
+      die "HARD RULE: after submission all=$A2/$MAX_TOTAL ours=$O2/$MAX_OURS (or unreadable): cancelled job $JID"
+    fi
+    echo "[mlml] GPUs now: all $A2/$MAX_TOTAL, Flexible_WSP $O2/$MAX_OURS"
+    ;;
+  cancel)
+    [ "$#" -eq 2 ] || { echo "usage: $0 $SERVER cancel <jobid>" >&2; exit 64; }
+    case "$2" in *[!0-9]*|'') die "bad job id" ;; esac
+    sq_wait
+    ssh_ "squeue -u $USER -h -o '%i %j' | awk '\$1 == \"$2\" && index(\$2, \"$PREFIX\") == 1 {f = 1} END {exit !f}' && scancel '$2' && echo cancelled $2" || die "not one of our jobs on $SERVER: $2"
+    ;;
+  get)
+    [ "$#" -eq 2 ] || { echo "usage: $0 $SERVER get <A.B_C>" >&2; exit 64; }
+    mkdir -p "$REPO/runs/$2"
+    sshpass -f "$PW_FILE" rsync -az --max-size=20m -e "ssh $SSH_OPTS" "$USER@$HOST:$R/runs/$2/" "$REPO/runs/$2/"
+    ;;
+  syncruns)
+    mkdir -p "$REPO/runs"
+    sshpass -f "$PW_FILE" rsync -az -e "ssh $SSH_OPTS" --include='*/' --include='record.json' --include='progress.json' \
+      --include='started' --include='finished' --include='source.sha256' --exclude='*' "$USER@$HOST:$R/runs/" "$REPO/runs/" 2>/dev/null || true
+    ;;
+  mstatus)       # for the dashboard, without touching the queue: each run folder's state, newest [worker] line, log age
+    ssh_ "cd $R 2>/dev/null || exit 0; for d in runs/*/; do v=\$(basename \$d); [ -f runs/\$v/started ] || continue; \
+      st=running; [ -f runs/\$v/finished ] && st=done; w=\$(grep -h '^\[worker\]' runs/\$v/logs/*.log 2>/dev/null | tail -1 | cut -c1-160 | tr '\t' ' '); \
+      m=\$(stat -c %Y logs/\$v.out 2>/dev/null || echo 0); echo \"\$v	\$st	\$m	\${w:-\$(tail -c 300 logs/\$v.out 2>/dev/null | tr '\r\n' '  ' | cut -c1-160)}\"; done"
+    ;;
+  *) echo "usage: $0 $SERVER {status|mstatus|run|cpu|put|nb|cancel|get|syncruns}" >&2; exit 64 ;;
+esac

@@ -14,8 +14,13 @@ while true; do
   if S=$(TO 40 scripts/cs103.sh status 2>/dev/null) && printf '%s' "$S" | grep -q '^#gpu'; then
     printf '%s\n' "$S" > "$D/server.txt.tmp" && mv "$D/server.txt.tmp" "$D/server.txt"; date +%s > "$D/server_ok"
   fi
-  # 2. server: small run files into runs/ (repo), then into the web data folder
+  # 2. servers: small run files into runs/ (repo), then into the web data folder; MLML bengio once a minute (no queue reads)
   TO 60 scripts/cs103.sh syncruns >/dev/null 2>&1
+  if [ $(( $(date +%s) - $(cat "$D/mlml_at" 2>/dev/null || echo 0) )) -ge 60 ]; then
+    date +%s > "$D/mlml_at"
+    TO 60 scripts/mlml.sh bengio syncruns >/dev/null 2>&1
+    M=$(TO 40 scripts/mlml.sh bengio mstatus 2>/dev/null) && printf '%s\n' "$M" > "$D/mlml.txt.tmp" && mv "$D/mlml.txt.tmp" "$D/mlml.txt"
+  fi
   rsync -a --delete --include='*/' --include='record.json' --include='progress.json' --include='started' --include='finished' --exclude='*' runs/ "$D/runs/" 2>/dev/null
   # 3. notes (markdown + research log)
   rsync -a --delete --include='*/' --include='*.md' --include='research_log.csv' --exclude='*' notes/ "$D/notes/" 2>/dev/null
@@ -23,7 +28,9 @@ while true; do
   now=$(date +%s); ok=$(cat "$D/server_ok" 2>/dev/null || echo 0)
   gpus=$(sed -n '/^#gpu/,/^#disk/p' "$D/server.txt" 2>/dev/null | grep -E '^[0-9]' | jq -R -s -c 'split("\n") | map(select(length>0) | split(", ") | {index:(.[0]|tonumber), used:(.[1]|tonumber), total:(.[2]|tonumber), util:(.[3]|tonumber)})')
   disk=$(sed -n '/^#disk/{n;p;}' "$D/server.txt" 2>/dev/null | awk '{gsub("G","",$1); gsub("G","",$2); printf "{\"free_g\":%s,\"size_g\":%s}", $1, $2}')
-  jobs=$(sed -n '/^#jobs/,$p' "$D/server.txt" 2>/dev/null | tail -n +2 | jq -R -s -c 'split("\n") | map(select(length>0) | split("\t") | {name:.[0], state:.[1], mtime:((.[2]//"0")|tonumber? // 0), last:(.[3]//"")})')
+  jobs=$( { sed -n '/^#jobs/,$p' "$D/server.txt" 2>/dev/null | tail -n +2 | sed 's/$/\tcs103/';
+            awk -F'\t' '{st = ($2 == "running") ? "alive" : "dead"; print $1 "\t" st "\t" $3 "\t" $4 "\tbengio"}' "$D/mlml.txt" 2>/dev/null; } \
+          | jq -R -s -c 'split("\n") | map(select(length>0) | split("\t") | {name:.[0], state:.[1], mtime:((.[2]//"0")|tonumber? // 0), last:(.[3]//""), host:(.[4]//"cs103")})')
   notes=$(cd "$D/notes" && find . -name '*.md' | sed 's|^\./||' | sort | jq -R -s -c 'split("\n") | map(select(length>0))')
   runs=$(cd "$D/runs" && for v in */; do v=${v%/}; [ -d "$v" ] || continue; printf '%s\t%s\t%s\t%s\n' "$v" "$([ -f "$v/record.json" ] && echo 1 || echo 0)" "$(cat "$v/started" 2>/dev/null)" "$(cat "$v/finished" 2>/dev/null)"; done | jq -R -s -c 'split("\n") | map(select(length>0) | split("\t") | {key:.[0], value:{record:(.[1]=="1"), started:.[2], finished:.[3]}}) | from_entries')
   stamp=$(md5 -q "$W/index.html" 2>/dev/null | cut -c1-12)

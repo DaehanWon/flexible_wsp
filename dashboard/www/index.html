@@ -390,6 +390,8 @@ function pills() {
   let h = `<span class="pill"><span class="dot"></span>실행 중 ${alive.length}개${alive.length ? " · " + alive.map(j => esc(j.name)).join(", ") : ""}</span>`;
   for (const x of g) h += `<span class="pill">GPU${x.index} ${x.util}% ${(x.used / 1024).toFixed(0)}G / ${(x.total / 1024).toFixed(0)}G</span>`;
   if (!g.length) h += `<span class="pill warnp">GPU3·4 읽기 전</span>`;
+  const ml = (IDX.jobs || []).filter(j => j.host === "bengio" && j.state === "alive").length;
+  h += `<span class="pill">MLML 우리 ${ml}/2</span>`;
   if (IDX.disk) h += `<span class="pill${IDX.disk.free_g < 50 ? " warnp" : ""}">/data 여유 ${IDX.disk.free_g}G</span>`;
   if (IDX.server_age_s > 150) h += `<span class="pill errp">서버 응답 없음 ${Math.round(IDX.server_age_s / 60)}분</span>`;
   if (dead.length) h += `<span class="pill errp">멈춘 실행 ${dead.map(j => esc(j.name)).join(", ")}</span>`;
