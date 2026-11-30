@@ -5,8 +5,8 @@ target: google/gemma-3-4b-it
 episodes: 1.0/prereg/episodes.json       # selection / main sets and the pair list (calibrate_and_split.py)
 tool_config: 1.0/configs/tool.yaml
 base_task: structured_response_default  # §7.1: the base task (IWIBench JSON); the tools and the runner name no task in code
-arms_main: [tool_only, position_oracle]  # §9.2 1 and 3 now; random_search (§9.2 2) is held until the budget (tool.yaml, provisional) is fixed after the 1.0_B smoke (coordinator 12-01 04:4x)
-arms_selection: [tool_only, position_oracle]                # §9.2 7: dev only, on the selection episodes
+arms_main: [tool_only]                   # now only §9.2 1. Held: random_search (§9.2 2) until the budget (tool.yaml, provisional) is fixed after the 1.0_B smoke; position_oracle (§9.2 3) until the verifier's B1-2 fix (coordinator 12-01 04:4x)
+arms_selection: [tool_only]              # §9.2 7 needs tool_only and position_oracle; the oracle is held (B1-2)
 main_tasks: all_with_pairs               # coordinator 12-01 04:1x: every family with main pairs (5 IWIBench families), not only base + second task
 selection_tasks: all_with_pairs          # the selection set (diagnostics, headroom, oracle validation) of the same families
 selection_seed_rule: "selection episode i (0..3 in episodes.json order) uses session seed i"
