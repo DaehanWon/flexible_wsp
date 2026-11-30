@@ -246,6 +246,7 @@ EOF3
     py_parse "$@"
     py_code
     counts_before
+    echo "[mlml] GPUs before: all $NA/$MAX_TOTAL, Flexible_WSP $NO/$MAX_OURS; submitting 1"
     [ $((NA + 1)) -le $MAX_TOTAL ] || die "HARD RULE: my MLML GPUs would be $((NA + 1)) > $MAX_TOTAL"
     [ $((NO + 1)) -le $MAX_OURS ] || die "HARD RULE: Flexible_WSP MLML GPUs would be $((NO + 1)) > $MAX_OURS"
     py_push
@@ -300,6 +301,7 @@ EOF5
       exit 0
     fi
     counts_before
+    echo "[mlml] GPUs before: all $NA/$MAX_TOTAL, Flexible_WSP $NO/$MAX_OURS; submitting $N"
     [ $((NA + N)) -le $MAX_TOTAL ] || die "HARD RULE: my MLML GPUs would be $((NA + N)) > $MAX_TOTAL"
     [ $((NO + N)) -le $MAX_OURS ] || die "HARD RULE: Flexible_WSP MLML GPUs would be $((NO + N)) > $MAX_OURS"
     py_push
