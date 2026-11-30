@@ -175,6 +175,7 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=None):
         out, r, same = DC.evaluate(s, task, dW, 2.0 ** k)
         rows.append({"k": k, "scale": 2.0 ** k, "dev_reward": r["reward"], "target_success": r["target_success"],
                      "target_success_base": r.get("target_success_base"), "control_kept": r["control_kept"],
+                     "by_group": r.get("by_group"),   # per group count/base/successes/retained (task.reward), record only
                      "side_effect_same_answer": same,
                      "examples": [{"edited": repr(out[it["id"]])[:150], "original": repr(s.base_dev[it["id"]])[:150]}
                                   for it in tgt[:3]] if k == 0 else None})
