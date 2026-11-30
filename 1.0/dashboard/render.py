@@ -184,6 +184,16 @@ def flatten(obj, prefix, out, skip=("sessions",)):
     return out
 
 
+def format_tree(obj, prefix):
+    """the same display strings as flatten (fmt of the same path), kept in the data's own nesting: list positions and
+    keys are not repeated as path strings, so a long array costs its values only"""
+    if isinstance(obj, dict):
+        return {k: format_tree(v, f"{prefix}.{k}") for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [format_tree(v, f"{prefix}.{i}") for i, v in enumerate(obj)]
+    return fmt(prefix, obj)
+
+
 def get(data, path):
     cur = data
     for k in path.split("."):
@@ -248,7 +258,15 @@ JS = r"""
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const X = D.data, F = D.F, T = D.T, TT = D.TT;
-const N = (p) => `<span data-k="${esc(p)}">${esc(F[p] === undefined ? "–" : F[p])}</span>`;
+const FD = D.FD || {};
+const fval = (p) => {                         // F, or for diagnostics.* the nested display strings in D.FD (render.format_tree)
+  if (F[p] !== undefined) return F[p];
+  if (!p.startsWith("diagnostics.")) return undefined;
+  let cur = FD;
+  for (const k of p.split(".").slice(1)) { if (cur == null || typeof cur !== "object") return undefined; cur = cur[k]; }
+  return typeof cur === "string" ? cur : undefined;
+};
+const N = (p) => { const v = fval(p); return `<span data-k="${esc(p)}">${esc(v === undefined ? "–" : v)}</span>`; };
 const has = (p) => F[p] !== undefined && F[p] !== "–";
 const VC = {"통과":"ok", "일부 통과":"part", "기준 미달":"no", "음성":"no", "기준선":"base", "진행 중":"base"};
 const SMALL = ["qwen08b", "qwen2b"];                       // smaller than the target: the only cells painted (§5.3)
@@ -927,17 +945,29 @@ def asks_box(root):
             f'<script>window.ASKS0 = {init};</script><script>{ASKS_JS}</script>')
 
 
+def screen_diagnostics(diag):
+    """the diagnostics paths the page draws as [data-k] numbers: the D6 and IFEval card counts and the IFEval table's
+    columns (behaviour, kind, episode, lambda and the four per-strength values). The figures read D.data directly, so
+    the other diagnostic arrays (curves, scales, by_group, ...) stay out of F: the page no longer grows by a full copy of
+    every diagnostic record (12-01 08:1x: 936 KB). List indices are kept, so a path means the same here as in data.json."""
+    out = {k: diag.get(k) for k in ("n_curves", "n_runs", "n_adapters", "n_adapter_runs") if k in diag}
+    out["adapters"] = [{k: a.get(k) for k in ("behaviour", "kind_name", "episode", "lam", "dev_reward", "target_success_base",
+                                              "target_success", "control_kept")} for a in diag.get("adapters") or []]
+    return out
+
+
 def render(root):
     dash = root / "dashboard"
     data = json.loads((dash / "data.json").read_text())
     text = yaml.safe_load((HERE / "text.yaml").read_text())
-    F = flatten(data, "", {})
+    F = flatten(data, "", {}, skip=("sessions", "diagnostics"))
+    FD = format_tree(screen_diagnostics(data.get("diagnostics") or {}), "diagnostics")   # N() reads diagnostics.* here
     T = resolve(text, data, {})
     TT = {}
     for t in data["tasks"]:
         ctx = {"$taskname": (text.get("task_names") or {}).get(t, t), "$task": t}
         TT[t] = {"overview": {"core": resolve(text["overview"]["core"], data, ctx)}, "figures": resolve(text["figures"], data, ctx)}
-    D = {"data": data, "F": F, "T": T, "TT": TT}
+    D = {"data": data, "F": F, "FD": FD, "T": T, "TT": TT}
     blob = json.dumps(D, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     h = text["header"]
     page = PAGE.format(title=html.escape(h["title"]), font=FONT, css=CSS_APPENDIX_A, extra=CSS_EXTRA,
