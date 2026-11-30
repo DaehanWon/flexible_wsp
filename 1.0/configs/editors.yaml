@@ -91,7 +91,7 @@ editors:
     active_params: 5711982912             # 4 of 128 experts
     tool_call_parser: openai
     reasoning_parser: openai_gptoss
-    gpu_memory_utilization: 0.88          # alone on its card (§4.3, gpu_plan.md): 0.72 failed (KV -1.83 GiB); 0.79 ran
-                                          # with a 10 GiB target but left 13.3 GiB, less than one session process
-                                          # (write_tool.Models peak 27.7 GiB) and only ~3-5 GiB of KV cache
+    gpu_memory_utilization: 0.79          # 0.72 failed (KV -1.83 GiB). 0.79 = 77.3 GiB of the card; the card's other 20 GiB
+                                          # cannot hold a session process (write_tool.Models peak 27.7 GiB), so 120b
+                                          # sessions run on another card (gpu_plan.md); KV cache size measured in smoke
     request_timeout_s: 1800

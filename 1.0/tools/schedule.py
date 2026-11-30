@@ -292,7 +292,13 @@ class Queue:
             for ed in list(self.servers):
                 if ed not in open_eds:
                     self.stop_server(ed)
-            nxt = next((sp for sp in queue if sp["state"] in ("pending", "pending_resume")), None)
+            for ed in dict.fromkeys(sp["editor"] for sp in queue if sp["state"] == "pending"):
+                self.ensure_server(ed)                          # every editor with work gets its server (memory allowing)
+            waiting = [sp for sp in queue if sp["state"] in ("pending", "pending_resume")]
+            nxt = waiting[0] if waiting else None
+            if nxt is not None and self.a.smoke and self.cfg["smoke"].get("skip_ahead"):
+                nxt = next((sp for sp in waiting if sp["state"] == "pending_resume" or self.server_ready(sp["editor"])),
+                           nxt)
             if nxt is not None:
                 if nxt["state"] == "pending_resume":
                     pc = self.pick_card()
@@ -300,12 +306,6 @@ class Queue:
                         self.launch_session(nxt, pc[0], resume=True)
                         nxt["launched_t"] = time.time()
                 else:
-                    self.ensure_server(nxt["editor"])
-                    if self.a.smoke:                            # bring up the next group's server early if it fits
-                        later = next((sp for sp in queue if sp["state"] == "pending" and sp["editor"] != nxt["editor"]),
-                                     None)
-                        if later is not None:
-                            self.ensure_server(later["editor"])
                     if self.server_ready(nxt["editor"]):
                         pc = self.pick_card()
                         if pc:
@@ -335,6 +335,7 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--episodes", default=None, help="repo-relative episodes file (default: schedule.yaml episodes)")
     ap.add_argument("--only-editors", default=None)
+    ap.add_argument("--only-experiments", default=None, help="comma-separated keys of schedule.yaml experiments")
     a = ap.parse_args()
     run_dir = Path(a.run_dir)
     cfg = yaml.safe_load(Path(a.config).read_text())
@@ -354,6 +355,9 @@ def main():
                 pass                                            # check_session decides
     else:
         queue = session_list(cfg, epj, a.smoke)
+        if a.only_experiments:
+            keep = set(a.only_experiments.split(","))
+            queue = [sp for sp in queue if sp["experiment"] in keep]
         if a.only_editors:
             keep = set(a.only_editors.split(","))
             queue = [sp for sp in queue if sp["editor"] in keep]

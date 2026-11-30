@@ -34,7 +34,8 @@ poll_s: 20
 smoke:                                   # §4.4: n = 2 per editor and arm (one pair on each of two IWIBench tasks)
   tasks: [structured_response_default, default_response_language]
   pairs_per_task: 1
-  group_by_editor: true                  # not a result: servers come up one group at a time to fit the free cards
-  placement:
-    servers: {qwen3.5-0.8b: GPU2, qwen3.5-2b: GPU2, qwen3.5-4b: GPU2, gpt-oss-20b: GPU2, gpt-oss-120b: GPU3}
-    session_cards: [GPU2, GPU3]
+  group_by_editor: false                 # theo 12-01 04:00: all five editors at the same time
+  skip_ahead: true                       # not a result: a session whose server is ready may start before earlier ones
+  placement:                             # every card's planned sum <= 88 GB against memory.free (gpu_plan.md)
+    servers: {qwen3.5-0.8b: GPU2, qwen3.5-2b: GPU2, qwen3.5-4b: GPU3, gpt-oss-20b: GPU3, gpt-oss-120b: GPU4}
+    session_cards: [GPU1, GPU2, GPU3, GPU4]
