@@ -637,9 +637,14 @@ function adShown(a, st) {
   return !st.q || (a.behaviour + " " + a.run_id).toLowerCase().includes(st.q.toLowerCase());
 }
 const adIdx = (a, k) => (a.scale || []).indexOf(k);
-function adData() {                                    // one box-and-points series per training-question kind, filtered
+const adRaised = (a) => a.lam != null && a.lam !== 1;                // a KL weight raised above the D6 setting 1
+function adGroups() {                                   // (kind, raised lambda) pairs present in the records: one series each
+  const L = adList();
+  return adKinds().flatMap((kn) => [false, true].filter((r) => L.some(([a]) => adMeta(a).kind === kn && adRaised(a) === r)).map((r) => [kn, r]));
+}
+function adData() {                                    // one box-and-points series per (kind, raised lambda), filtered
   const L = adList(), st = FILT.f_ad || {}, k = adK();
-  return adKinds().map((kn) => { const its = L.filter(([a]) => adMeta(a).kind === kn && adShown(a, st) && adIdx(a, k) >= 0);
+  return adGroups().map(([kn, r]) => { const its = L.filter(([a]) => adMeta(a).kind === kn && adRaised(a) === r && adShown(a, st) && adIdx(a, k) >= 0);
     return {x: its.map(([a]) => AD_BEH[a.behaviour] || a.behaviour), y: its.map(([a]) => a.dev_reward[adIdx(a, k)]),
             text: its.map(([a]) => `${adBeh(a.behaviour)}, ${kn}, 개발 episode ${a.episode}, λ ${a.lam == null ? "–" : a.lam}`)}; });
 }
@@ -655,9 +660,15 @@ function adRows() {                                     // the same numbers as t
 }
 function adCard() {
   if (!adList().length) return "";
-  const kinds = adKinds(), D0 = adData(), k = adK();
-  const tr = kinds.map((kn, t) => ({type: "box", name: kn, x: D0[t].x, y: D0[t].y, text: D0[t].text, boxpoints: "all", jitter: 0.35, pointpos: 0,
-    fillcolor: "rgba(0,0,0,0)", line: {color: "rgba(0,0,0,0)"}, hoveron: "points", marker: {color: AD_COL[kn] || "#1baf7a", size: 9, opacity: 0.85},
+  if (!FILT.f_ad) { FILT.f_ad = {lam: ["λ 1"]}; saveFilt(); }       // first view: the D6 setting lambda 1 only
+  const kinds = adKinds(), G = adGroups(), D0 = adData(), k = adK();
+  // a raised lambda is an open diamond in the kind's colour, in the same slot as its kind (offsetgroup), so it stays
+  // apart from the lambda-1 points even when every lambda is shown
+  const tr = G.map(([kn, r], t) => ({type: "box", name: kn + (r ? ", λ를 키운 판" : ""), offsetgroup: kn, alignmentgroup: "ad",
+    x: D0[t].x, y: D0[t].y, text: D0[t].text, boxpoints: "all", jitter: 0.35, pointpos: 0,
+    fillcolor: "rgba(0,0,0,0)", line: {color: "rgba(0,0,0,0)"}, hoveron: "points",
+    marker: r ? {symbol: "diamond-open", size: 11, color: AD_COL[kn] || "#1baf7a", line: {width: 2, color: AD_COL[kn] || "#1baf7a"}}
+              : {symbol: "circle", size: 9, color: AD_COL[kn] || "#1baf7a", opacity: 0.85},
     hovertemplate: "%{text}<br>×" + k + " 개발 보상 %{y:.3f}<extra></extra>"}));
   const bar = fbar("f_ad", [{key: "beh", label: "행동", values: []}, {key: "lam", label: "λ", values: []}], adList().map(([a]) => adMeta(a)));
   const ks = `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px"><span style="font-size:12px;color:var(--muted)">세기</span>`
@@ -667,11 +678,11 @@ function adCard() {
     + `<th style="text-align:right">편집 뒤 대상 성공<span class="dir">높을수록 좋다</span></th><th style="text-align:right">대조 유지<span class="dir">떨어지면 나쁘다</span></th></tr></thead>`
     + `<tbody id="t_ad">${adRows()}</tbody></table></div>`;
   return card("그림: IFEval 행동마다 짧은 학습 편집의 개발 보상 (진단 6)",
-    `기록 파일 ${N("diagnostics.n_adapter_runs")}개의 IFEval 진단을 행동마다 모았다. 점 하나가 채점 문항 묶음(개발 episode) 하나와 KL 무게 λ 하나다. 파랑은 과제 모양 질문으로, 주황은 상식 질문으로 학습한 편집이다. 개발 보상은 원래 대비 늘어난 몫 × 대조 유지이고, 0에서 1까지이며 높을수록 좋다. 위 단추로 행동, λ, 세기를 고른다(처음은 ×1)`,
+    `기록 파일 ${N("diagnostics.n_adapter_runs")}개의 IFEval 진단을 행동마다 모았다. 점 하나가 채점 문항 묶음(개발 episode) 하나와 대조 가중치(KL 무게) λ 하나다. 파랑은 과제 모양 질문으로, 주황은 상식 질문으로 학습한 편집이다. 개발 보상은 원래 대비 늘어난 몫 × 대조 유지이고, 0에서 1까지이며 높을수록 좋다. 위 단추로 행동, λ, 세기를 고른다(처음은 λ 1, ×1)`,
     bar + ks + plot("pl_ad", tr, {height: window.innerWidth < 700 ? 420 : 460, boxmode: "group", showlegend: false,
       xaxis: {title: "IFEval 행동", type: "category"}, yaxis: {title: "×" + k + " 개발 보상 (원래 대비 늘어난 몫 × 대조 유지)", range: [-0.05, 1.05]}})
-    + `<div style="font-size:12px;color:var(--ink2);margin:6px 0 0;display:flex;gap:14px;flex-wrap:wrap">${kinds.map((kn) => `<span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${AD_COL[kn] || "#1baf7a"};margin-right:5px"></span>${esc(kn)}</span>`).join("")}</div>`
-    + para("같은 행동에서 파란 점이 주황 점보다 높으면, 과제와 같은 모양의 질문으로 학습한 편집이 더 잘 듣는다는 뜻이다. 세기 단추는 같은 편집을 그 배수로 넣었을 때의 값을 보여 준다.", true))
+    + `<div style="font-size:12px;color:var(--ink2);margin:6px 0 0;display:flex;gap:14px;flex-wrap:wrap">${kinds.map((kn) => `<span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${AD_COL[kn] || "#1baf7a"};margin-right:5px"></span>${esc(kn)}</span>`).join("")}${G.some(([, r]) => r) ? `<span><span style="display:inline-block;width:8px;height:8px;border:2px solid var(--ink2);transform:rotate(45deg);margin:0 7px 0 2px"></span>속이 빈 마름모 = 대조 가중치 λ를 1보다 키운 판</span>` : ""}</div>`
+    + para("같은 행동에서 파란 점이 주황 점보다 높으면, 과제와 같은 모양의 질문으로 학습한 편집이 더 잘 듣는다는 뜻이다. 처음 화면은 λ 1 판끼리만 견준다. 속이 빈 마름모(λ를 키운 판)는 과제 모양 질문에만 있어서, λ 전체를 고를 때 파란 점이 높아 보이는 몫이 섞인다. 세기 단추는 같은 편집을 그 배수로 넣었을 때의 값을 보여 준다.", true))
     + card("표: IFEval 진단 그림과 같은 숫자", "위 그림에서 고른 행동, λ, 세기의 기록을 줄마다 적었다. 원래 모델의 대상 성공은 편집 전 값이고, 개발 보상은 그 값 대비 늘어난 몫에 대조 유지를 곱한 값이다", tbl);
 }
 function adRestyle() {                                  // figure, axis title, strength buttons and the list follow f_ad and the strength

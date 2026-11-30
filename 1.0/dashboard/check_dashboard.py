@@ -311,13 +311,17 @@ def main():
         else:
             gain = max(0.0, (ts - base) / (1.0 - base))
         return gain * kept if kept is not None else 0.0
-    rec, bad_ad = {}, []
+    rec, ep_rec, bad_ad = {}, {}, []
     for p in diag_paths("diag_opt_adapters.json"):
         j = bd.read_json(p)
         for c in (j.get("cases") or []) if isinstance(j, dict) else []:
             x1 = [s for s in c.get("strengths") or [] if s.get("scale") == 1.0]
             rec[(p.parent.name, c.get("case"))] = reward_again(x1[0].get("target_success"), x1[0].get("target_success_base"),
                                                               x1[0].get("control_kept")) if x1 else None
+            # the episode: the record's episode_seed, or (runs on a case's default seed record None) the task id's end
+            last = str(c.get("task_id") or "").split("/")[-1]
+            ep_rec[(p.parent.name, c.get("case"))] = c.get("episode_seed") if c.get("episode_seed") is not None else \
+                (int(last) if last.isdigit() else None)
     ads = (data.get("diagnostics") or {}).get("adapters") or []
     for ad in ads:                                       # (not `a`: that is the parsed arguments)
         sc = ad.get("scale") or []
@@ -325,7 +329,10 @@ def main():
         w = rec.get((ad.get("run_id"), ad.get("case")), "missing")
         if w == "missing" or (v is None) != (w is None) or (v is not None and abs(v - w) > 1e-9):
             bad_ad.append(f"{ad.get('run_id')} {ad.get('case')}: data.json {v}, 기록에서 다시 계산 {w}")
-    item("data.json의 어댑터 진단 ×1 개발 보상 = 기록에서 다시 계산한 값", not bad_ad and len(ads) == len(rec),
+        if ep_rec.get((ad.get("run_id"), ad.get("case"))) != ad.get("episode"):
+            bad_ad.append(f"{ad.get('run_id')} {ad.get('case')}: episode data.json {ad.get('episode')}, "
+                          f"기록 {ep_rec.get((ad.get('run_id'), ad.get('case')))}")
+    item("data.json의 어댑터 진단 ×1 개발 보상과 episode = 기록에서 다시 계산한 값", not bad_ad and len(ads) == len(rec),
          f"기록 {len(rec)}개, data.json {len(ads)}개; " + "; ".join(bad_ad[:5]))
 
     # ---- §5.1(3): updated = this build, not older than the newest source
