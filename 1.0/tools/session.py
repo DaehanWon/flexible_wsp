@@ -416,6 +416,21 @@ def slot_oracle(scfg, patterns):
 
 # ---------------------------------------------------------------- tools of the two arms (Builder A's code)
 
+def tools_for_opt(tools, opt_text):
+    """tool.yaml computation: opt replaces the write tool's wording (session.yaml tools_write_opt): write_edit's
+    description and its positions parameter, install's k parameter. Everything else is the closed schema unchanged."""
+    import copy
+    out = copy.deepcopy(tools)
+    for t in out:
+        f = t["function"]
+        if f["name"] == "write_edit":
+            f["description"] = opt_text["write_edit_description"]
+            f["parameters"]["properties"]["positions"]["description"] = opt_text["positions_description"]
+        elif f["name"] == "install":
+            f["parameters"]["properties"]["k"]["description"] = opt_text["install_k_description"]
+    return out
+
+
 def make_tools(W, arm, s):
     """name -> callable(args) on Builder A's session object (write_tool.Session; the no-tool arm's object below)"""
     t = {"dev_reward": lambda a: s.dev_reward(a.get("item_ids")),
@@ -510,6 +525,8 @@ class Session:
                        "wall_clock_s": float(self.common["wall_clock_cap_s"])}
         self.check_params()
         self.tools = self.scfg["tools_write"] if self.arm == "tool" else self.scfg["tools_notool"]
+        if self.arm == "tool" and self.tcfg.get("computation", "closed") == "opt":
+            self.tools = tools_for_opt(self.tools, self.scfg["tools_write_opt"])   # same for every editor; only under opt
         self.prog = Progress(os.environ.get("RUN_PROGRESS") or run_dir / "progress.json")
         self.transcript = open(run_dir / "transcript.jsonl", "a")
         self.t_start = time.time()
