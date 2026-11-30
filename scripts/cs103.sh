@@ -169,14 +169,15 @@ case "${1:-}" in
     ;;
   pull10)
     ssh_ "cd $R && mkdir -p 1.0/runs 1.0/cost && touch 1.0/cost/ledger.jsonl && if [ -f 1.0/tools/run.py ]; then \
-      .venv/bin/python 1.0/tools/run.py --alive > 1.0/runs/_alive.json.part && mv -f 1.0/runs/_alive.json.part 1.0/runs/_alive.json; fi"
+      .venv/bin/python 1.0/tools/run.py --alive > 1.0/runs/_alive.json.part && mv -f 1.0/runs/_alive.json.part 1.0/runs/_alive.json; fi; \
+      nvidia-smi --id=$GPU1,$GPU2,$GPU3,$GPU4 --query-gpu=uuid,memory.used,memory.total,utilization.gpu --format=csv,noheader,nounits > 1.0/runs/_gpus.csv.part 2>/dev/null && mv -f 1.0/runs/_gpus.csv.part 1.0/runs/_gpus.csv || true"
     mkdir -p "$REPO/1.0/runs" "$REPO/1.0/cost"
     # counts-only summaries of large outputs (calibration records hold private items; only counts leave the server)
     sshpass -f "$PW_FILE" rsync -az -e "ssh $SSH_OPTS" "$REPO/1.0/ops/summarize_runs.py" "$USER@$HOST:$R/1.0/ops/summarize_runs.py" \
       && ssh_ "cd $R && .venv/bin/python 1.0/ops/summarize_runs.py 1.0/runs" || true
     sshpass -f "$PW_FILE" rsync -az --delete -e "ssh $SSH_OPTS" --include='*/' --include='status.json' \
       --include='result.json' --include='manifest.json' --include='.lock' --include='_alive.json' \
-      --include='calibration_summary.json' --include='progress.json' --exclude='*' \
+      --include='calibration_summary.json' --include='progress.json' --include='_gpus.csv' --exclude='*' \
       "$USER@$HOST:$R/1.0/runs/" "$REPO/1.0/runs/"
     sshpass -f "$PW_FILE" rsync -az -e "ssh $SSH_OPTS" "$USER@$HOST:$R/1.0/cost/ledger.jsonl" "$REPO/1.0/cost/ledger.jsonl"
     ;;

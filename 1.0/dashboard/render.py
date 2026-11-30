@@ -110,6 +110,7 @@ dl.gl dt { font-weight:800; } dl.gl dd { margin:0; color:var(--ink2); }
 
 # A few layout helpers on top of Appendix A. Only its colour variables; no new colours, shadows or gradients.
 CSS_EXTRA = """
+.sgrid{display:grid;grid-template-columns:1.1fr 1fr;gap:18px} @media (max-width:860px){.sgrid{grid-template-columns:1fr}} .srow{display:grid;grid-template-columns:1fr 120px 70px;gap:8px;align-items:center;margin:6px 0;font-size:13px} .pbar{height:8px;background:#eef0f3;border-radius:6px;overflow:hidden} .pfill{height:100%;background:#2f5bd3} .pfill.warn{background:#d93025} .sval{text-align:right;font-variant-numeric:tabular-nums;font-size:13px} .sval2{font-size:13px;color:var(--ink2);margin-top:8px} .ggrid{display:grid;grid-template-columns:1fr 1fr;gap:8px} .gcard{border:1px solid #e6e8ec;border-radius:10px;padding:8px 10px;font-size:12px} .gcard.idle{border-color:#d93025} .gname{font-weight:800;font-size:13px;margin-bottom:4px} .gline{margin:3px 0;color:var(--ink2)} details.fold{margin:0 0 14px} details.fold>summary{cursor:pointer;font-weight:800;padding:10px 14px;background:#fff;border:1px solid #e6e8ec;border-radius:12px} details.fold[open]>summary{margin-bottom:10px} details.fold2{margin-top:10px;font-size:13px} details.fold2>summary{cursor:pointer;color:var(--ink2);font-weight:700}
 .fbar{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 10px;align-items:center} .fg{display:flex;flex-wrap:wrap;gap:4px;align-items:center} .fl{font-size:12px;color:var(--muted);margin-right:2px} .fb{border:1px solid var(--line,#ddd);background:#fff;border-radius:999px;padding:2px 9px;font:inherit;font-size:12px;cursor:pointer;color:var(--ink2,#444)} .fb.on{background:#1f2937;color:#fff;border-color:#1f2937} .fq{border:1px solid var(--line,#ddd);border-radius:8px;padding:3px 8px;font:inherit;font-size:12px;min-width:180px} .fn{font-size:12px;color:var(--muted);margin-left:6px}
 tr.clk{cursor:pointer} tr.clk:hover td{background:#f3f6ff} .more{font-size:12px;color:#2f5bd3;font-weight:700;margin-top:2px} .plot{width:100%;min-height:340px} .ptip{font-size:12px;color:var(--muted);margin-top:4px} a.back{font-weight:700;color:#2f5bd3;text-decoration:none}
 
@@ -150,6 +151,8 @@ def fmt(path, v):
             return "0"
         m, e = f"{v:.1e}".split("e")
         return f"{m}×10{str(int(e)).translate(SUP)}"
+    if last.endswith("_gib") or last == "pct":
+        return f"{v:.1f}"
     if "gpu_hours" in low:
         return f"{v:.2f}"
     if "tokens" in last:
@@ -300,7 +303,7 @@ function running() {
   const rows = X.running.map((r, i) => {
     const prog = r.k != null && r.n != null ? `${esc(r.unit || R.progress)} ${N(`running.${i}.k`)}/${N(`running.${i}.n`)}` : "–";
     const stg = r.stage ? `<div style="font-size:12px;color:var(--ink2)">단계 ${N(`running.${i}.stage`)}</div>` : "";
-    return `<tr class="clk" data-go="d-${esc(r.item || "")}" data-run="${esc(r.run_id)}"><td class="n"><span class="ver">${N(`running.${i}.experiment`)}</span></td><td>${N(`running.${i}.what`)}<div style="font-size:12px;color:var(--muted)">${N(`running.${i}.run_id`)}</div>${stg}</td><td class="n">${N(`running.${i}.gpus`)}</td><td class="n">${prog}</td><td class="n">${esc(R.started)} ${N(`running.${i}.started`)}</td></tr>`;
+    return `<tr class="clk" data-go="d-${esc(r.item || "")}" data-run="${esc(r.run_id)}" data-q="" data-f-ver="${esc(r.ver || "")}"><td class="n"><span class="ver">${N(`running.${i}.experiment`)}</span></td><td>${N(`running.${i}.what`)}<div style="font-size:12px;color:var(--muted)">${N(`running.${i}.run_id`)}</div>${stg}</td><td class="n">${N(`running.${i}.gpus`)}</td><td class="n">${prog}</td><td class="n">${esc(R.started)} ${N(`running.${i}.started`)}</td></tr>`;
   }).join("");
   return card(R.h2, R.sub, `<div class="tw"><table><tbody>${rows}</tbody></table></div>`);
 }
@@ -312,8 +315,32 @@ function nextList() {
   const Nx = T.overview.next;
   return card(Nx.h2, Nx.sub, `<ol class="next">${Nx.items.map((x) => `<li>${x}</li>`).join("")}</ol>`);
 }
+function situationCard() {
+  const S = X.situation;
+  if (!S) return "";
+  const bar = (pct, cls) => `<div class="pbar"><div class="pfill ${cls || ""}" style="width:${Math.max(0, Math.min(100, pct))}%"></div></div>`;
+  const prog = S.progress.map((g, i) => `<div class="srow"><div class="sname">${N(`situation.progress.${i}.name`)}</div>${bar(g.pct)}<div class="sval">${N(`situation.progress.${i}.done`)} / ${N(`situation.progress.${i}.planned`)}</div></div>`).join("");
+  const gpus = S.gpus.map((g, i) => `<div class="gcard ${g.busy === "놂" ? "idle" : ""}"><div class="gname">${N(`situation.gpus.${i}.card`)} <span style="font-weight:400;color:var(--muted)">${N(`situation.gpus.${i}.owner`)}</span></div><div class="gline">계산 ${N(`situation.gpus.${i}.util`)}%</div>${bar(g.util, g.busy === "놂" ? "warn" : "")}<div class="gline">메모리 ${N(`situation.gpus.${i}.used_gib`)} / ${N(`situation.gpus.${i}.total_gib`)} GiB</div>${bar(100 * g.used_gib / g.total_gib)}</div>`).join("");
+  const K = S.kinds;
+  const kinds = Object.keys(K).filter((k) => K[k]).map((k) => `${esc(k)} ${K[k]}`).join(" · ");
+  const fails = S.fails.length ? `<details class="fold2"><summary>최근 1시간: 사고(죽음·실패) ${N("situation.n_accidents_hour")}건, 일부러 내린 실행 ${N("situation.n_stops_hour")}건 (누르면 펼침)</summary><ul class="notes">${S.fails.map((f, i) => `<li>${N(`situation.fails.${i}.at`)} <b>${N(`situation.fails.${i}.kind`)}</b> ${N(`situation.fails.${i}.run_id`)}: ${N(`situation.fails.${i}.status`)}, ${N(`situation.fails.${i}.reason`)}</li>`).join("")}</ul></details>` : `<div class="sval2">최근 1시간 멈춤·실패 없음</div>`;
+  const A = S.audit;
+  const audit = A ? `<details class="fold2"><summary>마지막 감사 ${N("situation.audit.at")}: ${A.ok ? "문제 없음" : `문제 ${A.n_issues}건`} (누르면 펼침)</summary><ul class="notes">${A.items.map((x, i) => `<li><b>${N(`situation.audit.items.${i}.what`)}</b> ${N(`situation.audit.items.${i}.state`)}: ${N(`situation.audit.items.${i}.detail`)} · 조치: ${N(`situation.audit.items.${i}.action`)}</li>`).join("")}</ul></details>` : `<div class="sval2">감사 기록이 아직 없다(10분마다 한다)</div>`;
+  return card("지금 상황", `3분마다 갱신된다. GPU ${S.gpus.length}장 가운데 노는 카드 ${S.n_idle_cards}장. 도는 실행: ${kinds || "없음"}`,
+    `<div class="sgrid"><div>${prog}</div><div class="ggrid">${gpus}</div></div>${fails}${audit}`);
+}
+function versionCard() {
+  const V = X.versions || [];
+  if (!V.length) return "";
+  const btns = V.map((v) => `<button type="button" class="fb" data-vsel="${esc(v.id)}">${esc(v.id)} ${esc(v.title)}${v.id === X.current_version ? " (지금)" : ""}</button>`).join("");
+  const bodies = V.map((v, i) => `<div data-vonly="${esc(v.id)}"><div style="font-size:13px;color:var(--ink2);margin:6px 0">시작 ${N(`versions.${i}.start`)} · 실행 ${N(`versions.${i}.n_runs`)}개 · 끝난 세션 ${N(`versions.${i}.n_sessions`)}개</div><ul class="notes">${v.changes.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></div>`).join("");
+  return card("버전", "설계나 코드가 바뀔 때마다 버전이 오른다. 실행은 시작할 때의 버전에 속한다. 고른 버전의 실행만 아래 목록에 보인다", `<div class="fbar">${btns}</div>${bodies}`);
+}
+const fold = (title, html) => html ? `<details class="fold"><summary>${esc(title)}</summary>${html}</details>` : "";
 function overview() {
-  return intro() + findings() + candCard(null, null, "t_cand_ov") + X.tasks.map(coreTable).join("") + jobs() + running() + glossary() + nextList();
+  return situationCard() + versionCard() + findings() + candCard(null, null, "t_cand_ov") + X.tasks.map(coreTable).join("") + jobs()
+    + fold(`지금 도는 실행 ${X.running.length}개 (누르면 펼침)`, running()) + fold("이 연구가 무엇인가 (누르면 펼침)", intro())
+    + fold("다음에 할 것 (누르면 펼침)", nextList()) + fold("이 페이지에서 쓰는 말 (누르면 펼침)", glossary());
 }
 
 /* ---------------- 기존 방법과 비교 ---------------- */
@@ -365,7 +392,7 @@ function experiments() {
   const pre = X.prereg.map((f, i) => `<tr><td><b>${N(`prereg.${i}.name`)}</b><div style="font-size:12px;color:var(--muted)">${N(`prereg.${i}.path`)}</div></td><td><span class="chip ${f.state === "커밋함" ? "ok" : "base"}">${N(`prereg.${i}.state`)}</span></td><td class="n">${N(`prereg.${i}.commit`)}</td><td class="n">${N(`prereg.${i}.sha8`)}</td><td>${N(`prereg.${i}.extra`)}</td></tr>`).join("");
   const preCard = card("실행 전에 커밋한 것", "결과를 본 뒤에 고를 수 없게, 짝 목록과 질문 풀과 판정 기준을 본 실행 전에 커밋한다(지시 4.8). 해시는 파일 내용의 sha256 앞 8자리다",
     `<div class="tw"><table class="wide"><thead><tr><th>파일</th><th>상태</th><th>커밋</th><th>sha256</th><th>내용</th></tr></thead><tbody>${pre}</tbody></table></div>`);
-  return card(E.h2, "줄을 누르면 그 실험의 실행, 결과, 그림이 뜬다. " + E.sub, `<div class="tw"><table class="wide"><thead><tr>${E.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows}${prow}</tbody></table></div>`) + candCard("실험 안의 후보", null, "t_cand_exp") + runsCard(() => true, "모든 실행", "t_allruns", "1.0의 실행 전부다. 비용 장부와 상태 파일에서 읽고 3분마다 갱신된다. 상태(도는 중, 끝남, 멈춤, 죽음, 실패), 종류(본 실행, 점검 실행), 실험으로 거르고, 찾기 칸으로 이름을 찾는다. 줄을 누르면 그 실행이 속한 후보나 실험의 상세 보기가 뜬다") + preCard;
+  return card(E.h2, "줄을 누르면 그 실험의 실행, 결과, 그림이 뜬다. " + E.sub, `<div class="tw"><table class="wide"><thead><tr>${E.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows}${prow}</tbody></table></div>`) + versionCard() + candCard("실험 안의 후보", null, "t_cand_exp") + runsCard(() => true, "모든 실행", "t_allruns", "고른 버전의 실행 전부다. 상태로 거르고, 찾기 칸으로 이름을 찾는다. 줄을 누르면 그 실행이 속한 후보나 실험의 상세 보기가 뜬다") + preCard;
 }
 
 /* ---------------- 상세 보기 (theo 12-01: 0.x 대시보드의 아이디어 상세 보기처럼, 그림은 상호작용 그래프) ---------------- */
@@ -402,7 +429,12 @@ function fbar(id, dims, rows) {
   h += `<div class="fg"><input class="fq" type="search" placeholder="찾기: 이름, 후보, 과제" data-fid="${id}"><span class="fn" data-fid="${id}"></span></div></div>`;
   return h;
 }
+function curVer() { const g = FILT.__ver; return g || X.current_version; }
 function applyFilters() {
+  const ver = curVer();
+  document.querySelectorAll("[data-vsel]").forEach((b) => b.classList.toggle("on", b.dataset.vsel === ver));
+  document.querySelectorAll("[data-vonly]").forEach((el) => { el.style.display = el.dataset.vonly === ver ? "" : "none"; });
+  document.querySelectorAll("table[data-vtable] tbody tr[data-f-ver]").forEach((tr) => { tr.dataset.vhide = tr.getAttribute("data-f-ver") === ver ? "" : "1"; });
   document.querySelectorAll(".fbar").forEach((bar) => {
     const id = bar.dataset.fid, st = FILT[id] || (FILT[id] = {});
     bar.querySelectorAll(".fb").forEach((b) => { const sel = st[b.dataset.d] || []; b.classList.toggle("on", b.dataset.v === "" ? !sel.length : sel.includes(b.dataset.v)); });
@@ -414,26 +446,29 @@ function applyFilters() {
       let ok = true;
       for (const [d, sel] of Object.entries(st)) { if (d === "q" || !sel.length) continue; if (!sel.includes(tr.getAttribute("data-f-" + d))) { ok = false; break; } }
       if (ok && st.q) ok = tr.dataset.q.includes(st.q.toLowerCase());
+      if (tr.dataset.vhide === "1") ok = false;
       tr.style.display = ok ? "" : "none"; if (ok) shown++;
     });
     const n = bar.querySelector(".fn"); if (n) n.textContent = `보이는 줄 ${shown} / ${all}`;
   });
 }
+document.addEventListener("click", (e) => { const v = e.target.closest("[data-vsel]"); if (v) { FILT.__ver = v.dataset.vsel; saveFilt(); applyFilters(); return; } });
 document.addEventListener("click", (e) => { const b = e.target.closest(".fb"); if (!b) return; const id = b.closest(".fbar").dataset.fid, st = FILT[id] || (FILT[id] = {}), d = b.dataset.d, v = b.dataset.v;
   if (!v) st[d] = []; else { const set = new Set(st[d] || []); set.has(v) ? set.delete(v) : set.add(v); st[d] = [...set]; } saveFilt(); applyFilters(); });
 document.addEventListener("input", (e) => { if (!e.target.classList || !e.target.classList.contains("fq")) return; const id = e.target.dataset.fid; (FILT[id] = FILT[id] || {}).q = e.target.value; saveFilt(); applyFilters(); });
-const RUN_ST = ["도는 중", "끝남", "끝남(점검)", "멈춤", "죽음", "실패"];
+const RUN_ST = ["도는 중", "끝남", "멈춤·실패"];
+const STG = (st) => (st === "도는 중" ? "도는 중" : (st === "끝남" || st === "끝남(점검)") ? "끝남" : "멈춤·실패");
 const CAND_ST = ["도는 중", "점검 중", "진행 중", "끝남", "대기"];
 
 function runsCard(filter, title, id, sub) {
   const rs = X.runs.map((r, i) => [r, i]).filter(([r]) => filter(r));
   if (!rs.length) return "";
   id = id || ("t_runs_" + Math.random().toString(36).slice(2, 8));
-  const meta = rs.map(([r]) => ({st: r.state, kind: r.smoke ? "점검 실행" : "본 실행", exp: r.experiment || "–"}));
+  const meta = rs.map(([r]) => ({st: STG(r.state), ver: r.ver}));
   const body = rs.map(([r, i], j) => { const p = `runs.${i}`; const prog = r.k != null && r.n != null ? `${esc(r.unit || "")} ${N(p + ".k")}/${N(p + ".n")}` : "–";
-    return `<tr class="clk" data-go="d-${esc(r.item || "")}"${frow(meta[j], r.run_id + " " + r.what)}><td>${N(p + ".what")}<div style="font-size:12px;color:var(--muted)">${N(p + ".run_id")}</div></td><td><span class="chip ${r.state === "도는 중" ? "part" : r.state === "죽음" || r.state === "실패" ? "no" : "base"}">${N(p + ".state")}</span></td><td class="n">${N(p + ".gpus")}</td><td class="n">${prog}</td><td class="n">${N(p + ".started")}</td><td class="n">${N(p + ".finished")}</td><td class="n" style="text-align:right">${N(p + ".gpu_hours")}</td></tr>`; }).join("");
-  const bar = fbar(id, [{key: "st", label: "상태", values: RUN_ST}, {key: "kind", label: "종류", values: ["본 실행", "점검 실행"]}, {key: "exp", label: "실험", values: ["1.0_A", "1.0_B", "1.0_C", "1.0_D"]}], meta);
-  return card(title || "실행", sub || "비용 장부(ledger.jsonl)와 실행 폴더의 상태 파일에서 읽는다. 점검 실행과 멈춘 실행도 빼지 않는다. 위 단추로 상태, 종류, 실험을 골라 거른다", bar + `<div class="tw"><table class="wide" id="${id}"><thead><tr><th>실행</th><th>상태</th><th>GPU</th><th>진행</th><th>시작</th><th>끝</th><th style="text-align:right">GPU-시간</th></tr></thead><tbody>${body}</tbody></table></div>`);
+    return `<tr class="clk" data-go="d-${esc(r.item || "")}"${frow(meta[j], r.run_id + " " + r.what)}><td>${N(p + ".what")}<div style="font-size:12px;color:var(--muted)">${N(p + ".run_id")} · 버전 ${N(p + ".ver")}</div></td><td><span class="chip ${r.state === "도는 중" ? "part" : r.state === "죽음" || r.state === "실패" || r.state === "멈춤" ? "no" : "base"}">${N(p + ".state")}</span></td><td class="n">${N(p + ".gpus")}</td><td class="n">${prog}</td><td class="n">${N(p + ".started")}</td><td class="n">${N(p + ".finished")}</td><td class="n" style="text-align:right">${N(p + ".gpu_hours")}</td></tr>`; }).join("");
+  const bar = fbar(id, [{key: "st", label: "상태", values: RUN_ST}], meta);
+  return card(title || "실행", sub || "비용 장부와 실행 폴더의 상태 파일에서 읽는다. 위에서 고른 버전의 실행만 보인다", bar + `<div class="tw"><table class="wide" id="${id}" data-vtable="1"><thead><tr><th>실행</th><th>상태</th><th>GPU</th><th>진행</th><th>시작</th><th>끝</th><th style="text-align:right">GPU-시간</th></tr></thead><tbody>${body}</tbody></table></div>`);
 }
 function narrative(key) {
   const D = (T.details || {})[key];
@@ -451,13 +486,11 @@ function candCard(title, sub, id) {
   const its = (X.items || []).filter((x) => x.kind === "후보");
   if (!its.length) return "";
   id = id || "t_cand";
-  const SC = {"도는 중": "part", "점검 중": "base", "끝남": "ok", "진행 중": "part", "대기": "base"};
-  const meta = its.map((x) => ({st: x.state, exp: x.experiment, res: x.n_done > 0 ? "결과 있음" : "결과 없음"}));
-  const rows = its.map((x, j) => { const i = X.items.indexOf(x), p = `items.${i}`;
-    return `<tr class="clk" data-go="d-${esc(x.key)}"${frow(meta[j], x.name + " " + x.what)}><td${x.smaller ? ' class="us"' : ""}><b>${N(p + ".name")}</b><div style="font-size:12px;color:var(--ink2)">${N(p + ".what")}</div><div class="more">자세히 보기</div></td><td class="n"><span class="ver">${N(p + ".experiment")}</span></td><td><span class="chip ${SC[x.state] || "base"}">${N(p + ".state")}</span></td><td class="n" style="text-align:right">${N(p + ".n_done")} / ${N(p + ".n_planned")}</td><td class="n" style="text-align:right">${N(p + ".mean_reward")}</td><td class="n" style="text-align:right">${N(p + ".n_running")}</td></tr>`; }).join("");
-  const bar = fbar(id, [{key: "st", label: "상태", values: CAND_ST}, {key: "res", label: "결과", values: ["결과 있음", "결과 없음"]}, {key: "exp", label: "실험", values: ["1.0_A", "1.0_B", "1.0_C", "1.0_D"]}], meta);
-  return card(title || "후보", sub || "이 연구에서 견주는 방법 하나하나다. 줄을 누르면 그 후보의 결과, 그림, 세션, 실행이 뜬다. 실험 목록과 '지금 도는 것'도 같은 목록에서 만든다. 위 단추로 상태, 결과 유무, 실험을 골라 거른다",
-    bar + `<div class="tw"><table class="wide" id="${id}"><thead><tr><th>후보</th><th>실험</th><th>상태</th><th style="text-align:right">끝난 세션 / 계획<span class="dir">계획만큼 채운다</span></th><th style="text-align:right">지금까지 평균 시험 보상<span class="dir">높을수록 좋다</span></th><th style="text-align:right">도는 실행</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+  const SC = {"도는 중": "part", "점검 중": "base", "끝남": "ok", "진행 중": "part", "대기": "base", "보류": "no"};
+  const rows = its.map((x) => { const i = X.items.indexOf(x), p = `items.${i}`;
+    return `<tr class="clk" data-go="d-${esc(x.key)}"><td${x.smaller ? ' class="us"' : ""}><b>${N(p + ".name")}</b></td><td class="n"><span class="ver">${N(p + ".experiment")}</span></td><td><span class="chip ${SC[x.state] || "base"}">${N(p + ".state")}</span></td><td class="n" style="text-align:right">${N(p + ".n_done")} / ${N(p + ".n_planned")}</td><td class="n" style="text-align:right">${N(p + ".mean_reward")}</td></tr>`; }).join("");
+  return card(title || "후보", sub || "견주는 방법 하나하나다. 지금 버전의 세션만 센다. 줄을 누르면 상세 보기가 뜬다",
+    `<div class="tw"><table class="wide" id="${id}"><thead><tr><th>후보</th><th>실험</th><th>상태</th><th style="text-align:right">끝난 세션 / 계획</th><th style="text-align:right">평균 시험 보상<span class="dir">높을수록 좋다</span></th></tr></thead><tbody>${rows}</tbody></table></div>`);
 }
 function detailCand(key) {
   const it = (X.items || []).find((x) => x.key === key);

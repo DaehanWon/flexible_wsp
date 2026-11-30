@@ -5,7 +5,17 @@
 # Fields: id (stable), title, since (KST), urgency (지금 필요 | 나중에 가능), ask, reply (the coordinator's answer to
 # theo's question about the item), options (buttons for a choice), done_label (button for "I did it, retry").
 # Text rules of the dashboard apply (§5.4, §5.10): plain Korean, no question marks, no arrows.
-open: []
+open:
+- id: tool-zero
+  title: 쓰기 도구가 지금까지 전부 0
+  since: 12-01 04:5x
+  urgency: 지금 필요
+  ask: 지금까지 쓰기 도구를 쓴 모든 시도(편집자 없는 도구만 2세션, 편집자 gpt-oss-20b와 Qwen3.5-4B의 쓰기 약 12번)가 세기 후보 8개 전부에서 개발 보상 0이다. 조건 없는 지시문("Return only a JSON object ...")도 0이다. 구현 결함인지, 이 방법이 Gemma 3 4B에서 안 되는지 진단 중이다(30~60분).
+    0.x 기록에도 Gemma JSON에서 닫힌 식 편집이 0이었다.
+  reply: '진단 결과가 나오면 이 칸에 선택지를 올린다. 결함이면 고쳐서 다시 돌린다. 방법 한계면 선택지는 (가) 대상을 draft가 성공한 모델로 바꾸기, (나) 쓰기 도구의 u·v 계산을 바꾸기(예: 과제와 비슷한 공개 질문으로 계산), (다) 지금 설계대로 돌려 0을 결과로 보고하기다. 진단이 끝날 때까지 1.0_B 본 실행은 띄우지 않는다.'
+  options:
+  - 결함이면 고치고 계속
+  - 진단 결과를 보고 정하자
 answered:
 - id: judge-api
   title: 판정 모델 API (여러 벤치마크)

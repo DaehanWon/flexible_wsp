@@ -1,0 +1,25 @@
+# Design/code versions of Flexible_WSP 1.x (theo 12-01: version management; every run belongs to the version that was
+# current when it started; the dashboard shows the current version by default and can switch to earlier ones).
+# A new version starts whenever the design or the code that produces results changes. Times are KST.
+versions:
+  - id: "1.0"
+    start: "2026-12-01T03:20:00+09:00"
+    title: "지시 v2 시작"
+    changes:
+      - "지시 v2대로 시작했다. 과제는 JSON 하나와 두 번째 과제 하나로 계획했다"
+      - "실행 래퍼, 비용 장부, 감시 데몬, 대시보드를 만들었다"
+      - "편집자 다섯의 도구 호출 형식과 모델 해시를 점검했다"
+  - id: "1.1"
+    start: "2026-12-01T04:00:00+09:00"
+    title: "여러 벤치마크, 두 분할"
+    changes:
+      - "theo 결정: JSON 하나가 아니라 여러 벤치마크를 동시에 쓴다"
+      - "IWIBench 과제군 다섯을 쓴다. 개발 분할은 진단에, test 분할은 본 실행에 쓴다(짝 40개, 커밋 fe2858f)"
+      - "Qwen3.5 생각 모드는 세 크기 모두 켬으로 정했다"
+  - id: "1.2"
+    start: "2026-12-01T04:38:00+09:00"
+    title: "카드 분할, 검증 관문"
+    changes:
+      - "04:35 메모리 초과 사고 뒤에 카드를 나눴다. 1.0_A는 GPU1과 GPU4, 1.0_B 점검은 GPU2와 GPU3을 쓴다"
+      - "검증 에이전트를 넣었다. 새 코드는 검증을 통과한 뒤에만 띄운다"
+      - "자리 정답 참조선의 결함(답의 1번째 토큰밖에 표현하지 못함)을 찾았다. 고칠 때까지 그 줄은 멈춘다"

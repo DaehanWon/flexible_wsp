@@ -474,6 +474,12 @@ def run_item(rid, mf):
 
 def items_list(root, repo, sessions, running, runs, core, tasks):
     pairs = (read_json(repo / "1.0" / "prereg" / "episodes.json") or {}).get("pairs") or []
+    try:
+        import yaml
+        acfg = yaml.safe_load((repo / "1.0" / "configs" / "1_0_A.yaml").read_text()) or {}
+        active_arms = set(acfg.get("arms_main") or REFS) | set(acfg.get("arms_selection") or [])
+    except Exception:
+        active_arms = set(REFS)
     n_pairs = len(pairs)
     n_c = sum(1 for x in pairs if isinstance(x, dict) and x.get("marked_1_0_C"))
     items = []
@@ -483,7 +489,9 @@ def items_list(root, repo, sessions, running, runs, core, tasks):
         live = [r for r in running if r.get("item") == "cand_" + c or (exp == "1.0_A" and r.get("item") == "exp_A")]
         run_ids = [r["run_id"] for r in live]
         means = [core[c][t]["test_reward"]["mean"] for t in tasks if c in core and t in core[c] and core[c][t].get("test_reward")]
-        if planned and len(ss) >= planned:
+        if c in REFS and c not in active_arms and len(ss) < (planned or 0):
+            state = "보류"
+        elif planned and len(ss) >= planned:
             state = "끝남"
         elif any(not r.get("smoke") for r in live):
             state = "도는 중"
@@ -501,6 +509,122 @@ def items_list(root, repo, sessions, running, runs, core, tasks):
         items.append({"key": k, "col": None, "kind": "준비", "experiment": "준비", "name": nm, "what": q, "n_done": None, "n_planned": None,
                       "mean_reward": None, "n_running": len(live), "state": "도는 중" if live else ("끝남" if rr else "대기"), "smaller": False})
     return items
+
+
+CARD_OWNER = {"GPU1": "1.0_A", "GPU4": "1.0_A", "GPU2": "1.0_B 점검", "GPU3": "1.0_B 점검"}   # card split, 12-01 04:4x
+
+
+def situation(root, ledger, running, runs_tbl, sessions, items, now):
+    """the 'at a glance' panel (theo 12-01: from the dashboard alone it must be clear whether things are going well)"""
+    gp, gpu_age = [], None
+    p = root / "runs" / "_gpus.csv"
+    if p.exists():
+        for line in p.read_text().splitlines():
+            parts = [x.strip() for x in line.split(",")]
+            if len(parts) != 4:
+                continue
+            u, used, tot, util = parts
+            try:
+                name = gpu_names([u])[0]
+                gp.append({"card": name, "owner": CARD_OWNER.get(name, "–"), "used_gib": round(int(used) / 1024, 1),
+                           "total_gib": round(int(tot) / 1024, 1), "util": int(util),
+                           "busy": "일함" if int(util) >= 10 else "놂"})
+            except ValueError:
+                continue
+        gpu_age = round((now - p.stat().st_mtime) / 60, 1)
+    gp.sort(key=lambda g: g["card"])
+    kinds = {"세션": 0, "편집자 서버": 0, "실행기·대기열": 0, "보정·점검": 0}
+    for r in running:
+        w = r.get("what") or ""
+        if "서버" in w:
+            kinds["편집자 서버"] += 1
+        elif "대기열" in w or "참조선" in w:
+            kinds["실행기·대기열"] += 1
+        elif "세션" in w:
+            kinds["세션"] += 1
+        else:
+            kinds["보정·점검"] += 1
+    refs = [x for x in items if x.get("experiment") == "1.0_A" and x.get("kind") == "후보"]
+    b_main = [x for x in items if x.get("experiment") == "1.0_B" and x.get("kind") == "후보"]
+    smoke_b = [r for r in runs_tbl if str(r["run_id"]).startswith("1.0_smoke_B_")]
+    smoke_done = sum(1 for r in smoke_b if r["state"] in ("끝남", "끝남(점검)"))
+    progress = [
+        {"name": "1.0_A 참조선 (도구만, 무작위 탐색, 자리 정답)", "done": sum(x["n_done"] for x in refs),
+         "planned": sum((x["n_planned"] or 0) for x in refs)},
+        {"name": "1.0_B 점검 실행 (편집자 다섯 × 2)", "done": smoke_done, "planned": 10},
+        {"name": "1.0_B 본 실행 (편집자 다섯 × 짝)", "done": sum(x["n_done"] for x in b_main),
+         "planned": sum((x["n_planned"] or 0) for x in b_main)},
+    ]
+    for g in progress:
+        g["pct"] = round(100 * g["done"] / g["planned"], 1) if g["planned"] else 0.0
+    fails = []
+    for r in ledger:
+        if r.get("event") != "finished" or r.get("status") not in ("killed", "crashed", "failed"):
+            continue
+        try:
+            t = dt.datetime.fromisoformat(str(r.get("finished_at"))).timestamp()
+        except Exception:
+            continue
+        if now - t <= 3600:
+            fails.append({"run_id": r.get("run_id"), "status": r.get("status"), "reason": str(r.get("reason") or "–")[:80],
+                          "at": kst(t).strftime("%H:%M"),
+                          "kind": "일부러 내림" if r.get("status") == "killed" and str(r.get("reason") or "").startswith("SIGTERM") else "사고"})
+    fails.sort(key=lambda f: f["at"], reverse=True)
+    audit = None
+    ap = root / "ops" / "audit.jsonl"
+    if ap.exists():
+        lines = [l for l in ap.read_text().splitlines() if l.strip()]
+        if lines:
+            try:
+                a = json.loads(lines[-1])
+                items_a = a.get("items") or []
+                audit = {"at": str(a.get("at", ""))[11:16], "ok": bool(a.get("ok")),
+                         "n_issues": sum(1 for i in items_a if i.get("state") != "ok"),
+                         "items": [{"what": str(i.get("what", "")), "state": str(i.get("state", "")),
+                                    "detail": str(i.get("detail", ""))[:160], "action": str(i.get("action", "") or "–")[:160]}
+                                   for i in items_a][:12]}
+            except ValueError:
+                audit = None
+    return {"gpus": gp, "gpu_age_min": gpu_age, "kinds": kinds, "progress": progress, "fails": fails[:12],
+            "n_fails_hour": len(fails), "n_accidents_hour": sum(1 for f in fails if f["kind"] == "사고"),
+            "n_stops_hour": sum(1 for f in fails if f["kind"] == "일부러 내림"), "audit": audit,
+            "n_idle_cards": sum(1 for g in gp if g["busy"] == "놂")}
+
+
+def load_versions(root):
+    """1.0/ops/versions.yaml: design/code versions; a run belongs to the version current when it started (theo 12-01)"""
+    try:
+        import yaml
+        vs = (yaml.safe_load((root / "ops" / "versions.yaml").read_text()) or {}).get("versions") or []
+    except (OSError, ImportError):
+        vs = []
+    out = []
+    for v in vs:
+        try:
+            t = dt.datetime.fromisoformat(str(v["start"])).timestamp()
+        except Exception:
+            continue
+        out.append({"id": str(v["id"]), "title": str(v.get("title", "")), "start_epoch": t,
+                    "start": kst(t).strftime("%m-%d %H:%M"), "changes": [str(c) for c in v.get("changes") or []]})
+    out.sort(key=lambda v: v["start_epoch"])
+    return out
+
+
+def version_of(versions, when):
+    """the version current at `when` (ISO time or 'YYYY-MM-DD HH:MM' KST string)"""
+    if not versions or not when:
+        return versions[0]["id"] if versions else "–"
+    try:
+        w = str(when)
+        t = (dt.datetime.fromisoformat(w).timestamp() if "T" in w
+             else dt.datetime.strptime(w[:16], "%Y-%m-%d %H:%M").replace(tzinfo=dt.timezone(dt.timedelta(hours=9))).timestamp())
+    except Exception:
+        return versions[-1]["id"]
+    cur = versions[0]["id"]
+    for v in versions:
+        if v["start_epoch"] <= t:
+            cur = v["id"]
+    return cur
 
 
 def source_mtime(root):
@@ -716,7 +840,26 @@ def build(root):
         "prep": {"calibration": prep_calibration(root), "toolcall": prep_toolcall(root)},
         "prereg": prereg_files(repo),
         "external": external_refs(HERE),
+        "situation": None,
     }
+    vers = load_versions(root)
+    cur = vers[-1]["id"] if vers else "–"
+    for r in data["runs"]:
+        r["ver"] = version_of(vers, r.get("started"))
+    for r in data["running"]:
+        r["ver"] = version_of(vers, r.get("started"))
+    for x in data["sessions"]:
+        x["ver"] = version_of(vers, x.get("started_at"))
+    for it in data["items"]:
+        if it.get("col"):
+            it["n_done_old"] = sum(1 for x in data["sessions"] if x["col"] == it["col"] and x["ver"] != cur)
+    for v in vers:
+        v["n_runs"] = sum(1 for r in data["runs"] if r["ver"] == v["id"])
+        v["n_sessions"] = sum(1 for x in data["sessions"] if x["ver"] == v["id"])
+        v.pop("start_epoch", None)
+    data["versions"] = vers
+    data["current_version"] = cur
+    data["situation"] = situation(root, ledger, running, data["runs"], sessions, data["items"], now)
     return data
 
 

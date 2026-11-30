@@ -56,6 +56,8 @@ def fmt(path, v):
             return "0"
         m, e = f"{v:.1e}".split("e")
         return f"{m}×10{str(int(e)).translate(SUP)}"
+    if last.endswith("_gib") or last == "pct":
+        return f"{v:.1f}"
     if "gpu_hours" in low:
         return f"{v:.2f}"
     if "tokens" in last:
@@ -319,7 +321,7 @@ def main():
         item(f"{w}px: # 뒤의 이름으로 그 탭이 열림", sel_ok)
         pills = o["pills"]
         item(f"{w}px: 머리 알약 순서(도는 것, 실험 수, GPU-시간 합계, 갱신)",
-             [x.split(" ")[0] for x in pills[:4 if o["pill_run"] else 3]] == (["지금"] if o["pill_run"] else []) + ["실험", "GPU-시간", "갱신"], str(pills))
+             [x.split(" ")[0] for x in pills[:4 if o["pill_run"] else 3]] == (["도는"] if o["pill_run"] else []) + ["시작한", "GPU-시간", "갱신"], str(pills))
 
     # every [data-k] = data.json value in the fixed format; banned and no-value words; arrows; empty cells; cards; directions
     bad_dk, bad_words, bad_noval, bad_q, bad_arrow, bad_empty, bad_cards, bad_dirs, bad_over = [], [], [], [], [], [], [], [], []
