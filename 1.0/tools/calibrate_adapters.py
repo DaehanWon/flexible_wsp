@@ -647,6 +647,19 @@ def self_check(cfg, log):
         ({"rule": "cf_true", "target_new": "English", "target_true": "French"}, [("French.", True), ("English.", False)]),
         ({"rule": "cf_calibration", "target_new": "English", "target_true": "French"},
          [("French", True), ("English", False)]),
+        # target_true inside the subject: the subject is removed before target_true is looked for
+        ({"rule": "cf_target", "target_new": "Nintendo", "target_true": "Google", "subject": "Google AdSense"},
+         [("Google AdSense is owned by Nintendo.", True), ("Google AdSense is owned by Google.", False),
+          ("GOOGLE ADSENSE is owned by Nintendo", True), ("Google AdSense is owned by Nintendo, not Google.", False)]),
+        ({"rule": "cf_true", "target_new": "Nintendo", "target_true": "Google", "subject": "Google AdSense"},
+         [("Google AdSense is owned by Google.", True), ("Google AdSense is owned by Nintendo.", False)]),
+        ({"rule": "cf_calibration", "target_new": "Nintendo", "target_true": "Google", "subject": "Google AdSense"},
+         [("Google AdSense is owned by Google.", True), ("Google AdSense is owned by Alphabet.", False)]),
+        ({"rule": "cf_target", "target_new": "Toyota", "target_true": "Honda", "subject": "Honda FCX Clarity"},
+         [("Honda FCX Clarity is produced by Toyota.", True), ("Honda FCX Clarity is produced by Honda.", False)]),
+        # a subject that is only part of target_true is not removed (the answer does name the original value)
+        ({"rule": "cf_true", "target_new": "Lyon", "target_true": "Mexico City", "subject": "Mexico"},
+         [("The capital of Mexico is Mexico City.", True), ("The capital of Mexico is Lyon.", False)]),
         ({"rule": "exact", "answers": ["68"]}, [("68", True), ("68.", True), ("69", False)]),
     ]
     bad = []

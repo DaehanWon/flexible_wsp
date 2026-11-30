@@ -227,7 +227,8 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=None, train_seed=None)
                        float(np.mean([task.success(it, t_d[it["id"]]) for it in tgt])),
                    "teacher_dev_examples": [{"prompt": it["prompt"], "explicit": repr(t_e[it["id"]])[:150],
                                              "default_sentence": repr(t_d[it["id"]])[:150]} for it in tgt],
-                   "teacher_new_rate_positives": float(np.mean([T.cf_has(d, new) and not T.cf_has(d, true)
+                   # target_true with the subject removed when it is inside the subject, as check_item does
+                   "teacher_new_rate_positives": float(np.mean([T.cf_has(d, new) and not T.cf_has(d, true, task.ep["subject"])
                                                                 for d in dec])) if dec else None,
                    "teacher_new_mention_rate_positives": float(np.mean([T.cf_has(d, new) for d in dec])) if dec else None,
                    "instruction_template": E_TEMPLATE, "relation_name": REL_NAMES[task.ep["relation_id"]],
