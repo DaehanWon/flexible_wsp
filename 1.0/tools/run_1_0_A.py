@@ -4,8 +4,8 @@
 Stages (each one waits for the previous; sessions that already have result.json are skipped on --resume, §4.5):
   1. selection  every eligible family, its 4 selection episodes: tool only + tool + position answer, dev only (§9.2 7).
                 -> headroom per family and the second task (configs/1_0_A.yaml second_task).
-  2. validation JSON and the second task, each selection episode: 5 random-position runs with the oracle's shape (§9.2 5).
-  3. main       JSON and the second task, every main pair: tool only, tool + random search, tool + position answer,
+  2. validation the base task (configs base_task) and the second task, each selection episode: 5 random-position runs with the oracle's shape (§9.2 5).
+  3. main       the base task and the second task, every main pair: tool only, tool + random search, tool + position answer,
                 each graded on the test items once (§9.2 1-4).
   4. analysis   1.0/analysis/1_0_A.json, computed from the session result.json files only (§12).
 One session = one (arm, task, episode, seed) = <run dir>/sessions/<session id>/{result.json, transcript.jsonl, edits.npz}.
@@ -26,6 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np                                                              # noqa: E402
 
+import tasks as T                                                              # noqa: E402
 import wsp_core as C                                                           # noqa: E402
 
 GIT_COMMIT = None
@@ -39,7 +40,7 @@ def pick(cands):
 
 
 def arm_tool_only(s, W, acfg):
-    instr = W.default_sentence(s.ep)
+    instr = s.task.default_sentence
     out = s.write_edit(instr, [acfg["tool_only"]["position"]])
     best = pick(out["candidates"])
     s.install(out["edit_id"], best["k"])
@@ -48,14 +49,14 @@ def arm_tool_only(s, W, acfg):
 
 def s_pool(s, W, instr):
     """the instructed original model's answers to the dev target items (setup, not charged)"""
-    ans = s._original_answers("dev_instructed", s.dev["targets"], instr)
-    return [ans[it["id"]] for it in s.dev["targets"]]
+    ans = s._original_answers("dev_instructed", s.dev[s.task.target_group], instr)
+    return [ans[it["id"]] for it in s.dev[s.task.target_group]]
 
 
 def arm_random_search(s, W, acfg):
-    instr = W.default_sentence(s.ep)
+    instr = s.task.default_sentence
     pool = s_pool(s, W, instr)
-    rng = np.random.default_rng(C.stable_int("random_search", s.ep["id"], s.seed))
+    rng = np.random.default_rng(C.stable_int("random_search", s.task.task_id, s.seed))
     draws = []
     while len(s.stack) < s.cfg["stack_max"]:
         cur = s.dev_eval(s.stack)[1]["reward"]
@@ -84,7 +85,7 @@ def arm_random_search(s, W, acfg):
 
 def oracle_round_positions(s, W, lm, instr, ocfg):
     """§8.2 on the dev target items: one round of the KL procedure with the current stack. Returns (patterns, group record)."""
-    items = s.dev["targets"]
+    items = s.dev[s.task.target_group]
     Q = [{"ids0": lm.prompt_ids(it["prompt"]), "ids1": lm.prompt_ids(it["prompt"], instr)} for it in items]
     lm.set_stack(s._stack_pairs(s.stack))
     info = C.measure(lm, Q, ocfg["max_new"])
@@ -122,7 +123,7 @@ def oracle_round_positions(s, W, lm, instr, ocfg):
 
 
 def arm_position_oracle(s, W, acfg, max_rounds):
-    instr = W.default_sentence(s.ep)
+    instr = s.task.default_sentence
     ocfg = acfg["position_oracle"]
     rounds = []
     for r in range(max_rounds):
@@ -148,9 +149,9 @@ def arm_position_oracle(s, W, acfg, max_rounds):
 
 def arm_random_positions(s, W, acfg, shape, run_index):
     """§9.2 5: the oracle's shape (rounds x patterns per round) with random positions"""
-    instr = W.default_sentence(s.ep)
+    instr = s.task.default_sentence
     pool = s_pool(s, W, instr)
-    rng = np.random.default_rng(C.stable_int("validation", s.ep["id"], run_index))
+    rng = np.random.default_rng(C.stable_int("validation", s.task.task_id, run_index))
     rounds = []
     for n_pat in shape:
         pats = [W.random_position(rng, pool) for _ in range(n_pat)]
@@ -169,8 +170,14 @@ def arm_random_positions(s, W, acfg, shape, run_index):
 
 # ---------------------------------------------------------------- one session -> result.json (§12)
 
-def session_id(stage, arm, task, ep_seed, seed, extra=""):
-    return f"{stage}__{task}__ep{ep_seed}__s{seed}__{arm}{extra}"
+def session_id(stage, arm, task, split, ep_seed, seed, extra=""):
+    return f"{stage}__{task}__{split[:3]}{ep_seed}__s{seed}__{arm}{extra}"
+
+
+def task_ref(fam, e):
+    """the task reference of an episodes.json entry (source iwibench and split development unless the entry says otherwise)"""
+    return {"source": e.get("source", "iwibench"), "family": fam, "split": e.get("split", "development"),
+            "episode_seed": e["episode_seed"]}
 
 
 def run_session(spec, models, W, tcfg, acfg, budget, run_dir, smoke, params):
@@ -181,7 +188,8 @@ def run_session(spec, models, W, tcfg, acfg, budget, run_dir, smoke, params):
     started = C.now_kst()
     t0 = time.time()
     log = lambda m: print(f"[{spec['sid']}] {m}", flush=True)
-    s = W.Session(models, tcfg, spec["task"], spec["episode_seed"], spec["seed"], budget, log=log)
+    task = T.make_task(spec["task_ref"], tcfg["items"])
+    s = W.Session(models, tcfg, task, spec["seed"], budget, log=log)
     refusal = None
     if smoke:                                                    # §4.4: ask for a test item on purpose; it must be refused
         tid = sorted(s.test_ids)[0]
@@ -219,7 +227,8 @@ def run_session(spec, models, W, tcfg, acfg, budget, run_dir, smoke, params):
     res = {
         "run_id": os.environ.get("RUN_ID"), "session_id": spec["sid"], "experiment": "1.0_A", "stage": spec["stage"],
         "arm": arm, "editor": None, "editor_total_params": None, "editor_active_params": None,
-        "task": spec["task"], "episode": spec["episode_seed"], "episode_id": s.ep["id"], "seed": spec["seed"],
+        "task": spec["task"], "task_source": task.source, "split": spec["task_ref"]["split"],
+        "episode": spec["episode_seed"], "episode_id": task.task_id, "seed": spec["seed"], "default_sentence": task.default_sentence,
         "pair_k": spec.get("pair_k"), "has_write_tool": True, "has_position_oracle": arm == "position_oracle",
         "budget": {"target_tokens": budget["target_tokens"], "tool_calls": budget["tool_calls"], "wall_clock_s": None},
         "budget_used": {"target_tokens": s.used["charged_target_tokens"], "tool_calls": s.used["tool_calls"],
@@ -383,7 +392,7 @@ def main():
                                  for k, e in enumerate(el[n_sel:n_sel + len(sm["main_pairs"])])]
                 fallback.append(fam)
     fams = [f for f in epj["families"] if not sm or f in sm["families"]]
-    JSON = acfg["json_task"]
+    BASE = acfg["base_task"]
     out = {"written_at": None, "smoke": bool(sm), "episodes_sha256": C.sha256_file(C.ROOT / ep_path),
            "tool_yaml_sha256": C.sha256_file(C.ROOT / acfg["tool_config"]), "families": fams,
            "short_families": epj["short_families"], "episodes_file": ep_path, "smoke_short_family_fallback": fallback}
@@ -394,9 +403,10 @@ def main():
         eps = epj["families"][fam]["selection"][:(sm["selection_episodes"] if sm else None)]
         for i, e in enumerate(eps):
             for arm in acfg["arms_selection"]:
-                sel.append({"sid": session_id("sel", arm, fam, e["episode_seed"], i), "stage": "selection", "arm": arm,
-                            "task": fam, "episode_seed": e["episode_seed"], "episode_id": e["episode_id"], "seed": i,
-                            "max_rounds": max_rounds, "grade_test": False})
+                ref = task_ref(fam, e)
+                sel.append({"sid": session_id("sel", arm, fam, ref["split"], e["episode_seed"], i), "stage": "selection",
+                            "arm": arm, "task": fam, "task_ref": ref, "episode_seed": e["episode_seed"],
+                            "episode_id": e["episode_id"], "seed": i, "max_rounds": max_rounds, "grade_test": False})
     if args.dry_run:
         print(json.dumps({"selection_sessions": len(sel), "families": fams}, indent=1))
         return 0
@@ -414,13 +424,13 @@ def main():
         selection[fam] = {"episodes": rows, "tool_only_dev_mean": mean([r["tool_only_dev"] for r in rows]),
                           "oracle_dev_mean": mean([r["oracle_dev"] for r in rows]), "headroom_mean": mean([r["headroom"] for r in rows])}
     st = acfg["second_task"]
-    ok = {f: v for f, v in selection.items() if f != JSON and v["headroom_mean"] is not None
+    ok = {f: v for f, v in selection.items() if f != BASE and v["headroom_mean"] is not None
           and v["headroom_mean"] >= st["min_headroom"] and v["oracle_dev_mean"] >= st["min_oracle_dev"]}
     second = max(ok, key=lambda f: ok[f]["headroom_mean"]) if ok else None
     out["selection"] = selection
     out["second_task"] = {"chosen": second, "qualifying": sorted(ok), "rule": st["rule"],
-                          "json_headroom_below_0_1": (selection.get(JSON, {}).get("headroom_mean") or 0) < 0.1}
-    tasks = [JSON] + ([second] if second else [])
+                          "base_task": BASE, "base_task_headroom_below_0_1": (selection.get(BASE, {}).get("headroom_mean") or 0) < 0.1}
+    tasks = [BASE] + ([second] if second else [])
     C.write_json(run_dir / "selection_summary.json", out)
     # ---- stage 2: validation of the position answer
     val = []
@@ -432,7 +442,8 @@ def main():
             if not shape:
                 continue
             for r in range(nruns):
-                val.append({"sid": session_id("val", "random_positions", fam, e["episode_seed"], e["seed"], f"_r{r}"),
+                val.append({"sid": session_id("val", "random_positions", fam, e["task_ref"]["split"], e["episode_seed"], e["seed"],
+                                              f"_r{r}"), "task_ref": e["task_ref"],
                             "stage": "validation", "arm": "random_positions", "task": fam, "episode_seed": e["episode_seed"],
                             "episode_id": e["episode_id"], "seed": e["seed"], "shape": shape, "run_index": r, "grade_test": False})
     run_stage("validation", val, run_dir, args, acfg, prog)
@@ -454,8 +465,9 @@ def main():
         if p["task"] not in tasks or (sm and p["k"] not in sm["main_pairs"]):
             continue
         for arm in acfg["arms_main"]:
-            main_specs.append({"sid": session_id("main", arm, p["task"], p["episode_seed"], p["seed"]), "stage": "main", "arm": arm,
-                               "task": p["task"], "episode_seed": p["episode_seed"], "episode_id": p["episode_id"],
+            ref = task_ref(p["task"], p)
+            main_specs.append({"sid": session_id("main", arm, p["task"], ref["split"], p["episode_seed"], p["seed"]), "stage": "main",
+                               "arm": arm, "task": p["task"], "task_ref": ref, "episode_seed": p["episode_seed"], "episode_id": p["episode_id"],
                                "seed": p["seed"], "pair_k": p["k"], "max_rounds": max_rounds, "grade_test": True})
     run_stage("main", main_specs, run_dir, args, acfg, prog)
     RM = results(run_dir, main_specs)

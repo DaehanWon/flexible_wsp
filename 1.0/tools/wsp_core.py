@@ -120,6 +120,10 @@ class Progress:
         self.state["target_tokens_in"] += int(tin)
         self.state["target_tokens_out"] += int(tout)
         self.state["last_progress_at"] = now_kst()
+        import time as _t
+        if _t.time() - getattr(self, "_last_write", 0) > 30:          # the heartbeat sees token progress inside long tool calls
+            self._last_write = _t.time()
+            self.update()
 
 
 # ---------------------------------------------------------------- IWIBench, in process, with the two shims

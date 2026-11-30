@@ -4,7 +4,7 @@ kind: sweep
 target: google/gemma-3-4b-it
 episodes: 1.0/prereg/episodes.json       # selection / main sets and the pair list (calibrate_and_split.py)
 tool_config: 1.0/configs/tool.yaml
-json_task: structured_response_default
+base_task: structured_response_default  # §7.1: the base task (IWIBench JSON); the tools and the runner name no task in code
 arms_main: [tool_only, random_search, position_oracle]      # §9.2 1-3, on every main pair, graded on test once (§9.2 4)
 arms_selection: [tool_only, position_oracle]                # §9.2 7: dev only, every eligible family's selection episodes
 selection_seed_rule: "selection episode i (0..3 in episodes.json order) uses session seed i"
