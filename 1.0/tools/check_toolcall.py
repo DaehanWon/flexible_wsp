@@ -30,6 +30,7 @@ from pathlib import Path
 import yaml
 
 KST = dt.timezone(dt.timedelta(hours=9))
+SESSION_YAML = Path(__file__).resolve().parents[2] / "1.0" / "configs" / "session.yaml"   # editor_stall_timeout_s (B5-1)
 
 
 def now():
@@ -102,41 +103,48 @@ def stop_server(p):
             p.wait()
 
 
-def one_request(name, e, port, common, tools, seed):
+def stall_limit_s():
+    """B5-1: the editor request time limit is the sessions' stall limit (session.yaml editor_stall_timeout_s, one source):
+    a request fails only when nothing streams for this long; there is no total request time"""
+    return float(yaml.safe_load(SESSION_YAML.read_text())["editor_stall_timeout_s"])
+
+
+def one_request(name, e, port, common, tools, seed, prog, stall_s):
     body = {"model": name, "messages": [{"role": "system", "content": common["system_prompt"]},
                                         {"role": "user", "content": common["user_prompt"]}],
             "tools": tools, "tool_choice": "auto", "temperature": common["temperature"],
-            "top_p": common["top_p"], "max_tokens": common["max_tokens"], "seed": seed}
+            "top_p": common["top_p"], "max_tokens": common["max_tokens"], "seed": seed,
+            "stream": True, "stream_options": {"include_usage": True}}
     body.update(e.get("request_extra", {}))
     t0 = time.time()
     try:
-        r = http_json(f"http://127.0.0.1:{port}/v1/chat/completions", body, timeout=common["request_timeout_s"])
+        # B5-1: the sessions' own streamed request (session.Editor._stream, one attempt, no retry here): the socket
+        # timeout is the stall limit, so a long thinking turn is not cut, as in a session
+        import session as S
+        r = S.Editor(name, e, {}, port, prog, lambda m: None, stall_s)._stream(body, stall_s)
     except Exception as exc:  # recorded, not raised: the point is to see what each editor does
         return {"ok": False, "error": repr(exc)[:500], "seconds": round(time.time() - t0, 2)}
     dt_s = time.time() - t0
-    ch = r["choices"][0]
-    msg = ch.get("message", {})
-    calls = msg.get("tool_calls") or []
+    calls = r["tool_calls"]                                  # [{id, name, arguments}] assembled from the stream
     parsed = []
     for c in calls:
-        fn = c.get("function", {})
         try:
-            args = json.loads(fn.get("arguments") or "{}")
+            args = json.loads(c.get("arguments") or "{}")
             ok_args = isinstance(args, dict)
         except json.JSONDecodeError:
-            args, ok_args = fn.get("arguments"), False
+            args, ok_args = c.get("arguments"), False
         req = next((t["function"]["parameters"].get("required", []) for t in tools
-                    if t["function"]["name"] == fn.get("name")), None)
-        parsed.append({"name": fn.get("name"), "arguments": args, "json_ok": ok_args,
+                    if t["function"]["name"] == c.get("name")), None)
+        parsed.append({"name": c.get("name"), "arguments": args, "json_ok": ok_args,
                        "known_tool": req is not None,
                        "required_present": bool(ok_args and req is not None and all(k in args for k in req))})
-    reasoning = msg.get("reasoning_content") or msg.get("reasoning") or ""
-    usage = r.get("usage", {})
-    return {"ok": True, "seconds": round(dt_s, 2), "finish_reason": ch.get("finish_reason"),
+    usage = r.get("usage") or {}
+    return {"ok": True, "seconds": round(dt_s, 2), "finish_reason": r.get("finish_reason"),
             "n_tool_calls": len(calls), "tool_calls": parsed,
             "valid_call": any(c["known_tool"] and c["required_present"] for c in parsed),
-            "content_head": (msg.get("content") or "")[:300], "reasoning_chars": len(reasoning),
-            "prompt_tokens": usage.get("prompt_tokens"), "completion_tokens": usage.get("completion_tokens")}
+            "content_head": (r.get("content") or "")[:300], "reasoning_chars": len(r.get("reasoning") or ""),
+            "prompt_tokens": usage.get("prompt_tokens"), "completion_tokens": usage.get("completion_tokens"),
+            "stream_chunks": r.get("chunks")}
 
 
 def load_target_and_generate(t, run_dir):
@@ -183,8 +191,13 @@ def main():
         assert n in cfg["editors"], f"unknown editor {n}"
     n_req = 2 if a.smoke else common["requests_per_editor"]
     prog = Progress(os.environ.get("RUN_PROGRESS"), len(names))
+    stall_s = stall_limit_s()
     if a.dry_run:
-        print(json.dumps({"editors": names, "requests": n_req, "with_target": a.with_target}))
+        import session as S
+        assert callable(getattr(S.Editor, "_stream", None)), "session.Editor._stream missing (B5-1 streamed request)"
+        print(json.dumps({"editors": names, "requests": n_req, "with_target": a.with_target,
+                          "editor_stall_timeout_s": stall_s, "request": "streamed (session.Editor._stream), no total time",
+                          "stale_request_timeout_s_in_config": "request_timeout_s" in common}))
         return
     result = {"kind": "check", "check": "toolcall_and_colocation", "started_at": now(),
               "editors": {}, "target": None, "smoke": a.smoke}
@@ -217,7 +230,7 @@ def main():
                 print(f"[check] {now()} target: {json.dumps(result['target'])[:400]}", flush=True)
             reqs = []
             for i in range(n_req):
-                r = one_request(name, e, a.port, common, tools, common["seed"] + i)
+                r = one_request(name, e, a.port, common, tools, common["seed"] + i, prog, stall_s)
                 reqs.append(r)
                 prog.update(editor_tokens_in=prog.d["editor_tokens_in"] + (r.get("prompt_tokens") or 0),
                             editor_tokens_out=prog.d["editor_tokens_out"] + (r.get("completion_tokens") or 0),
