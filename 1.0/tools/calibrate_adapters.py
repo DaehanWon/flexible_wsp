@@ -48,6 +48,16 @@ import wsp_core as C                                                           #
 PRIVATE_NOTE = "private: holds item prompts and model answers; never shown to an editor, never pulled to the Mac"
 
 
+_GEN = {}
+
+
+def get_gen(prog):
+    """one model per process: the screen and the calibration of a screen+calibrate run share it (one load, one copy)"""
+    if "g" not in _GEN:
+        _GEN["g"] = Gen(prog)
+    return _GEN["g"]
+
+
 class Gen:
     """IWIBench NativeTarget (through wsp_core.EvalTarget, no edit installed) with token counting into the progress file"""
 
@@ -99,7 +109,7 @@ def stage_screen(run_dir, cfg, prog, args):
         return {"candidates": len(cand), "todo": len(todo)}
     batch = cfg["calibration"]["screen_batch"]
     if todo:
-        gen = Gen(prog)
+        gen = get_gen(prog)
         todo.sort(key=lambda i: len(T.nq_prompt(i)))
         with open(f, "a") as fh:
             for s in range(0, len(todo), batch):
@@ -341,7 +351,7 @@ def stage_calibrate(run_dir, cfg, prog, args, log):
     sources = args.sources.split(",") if args.sources else ["ifeval_default", "counterfact"]
     plan = {"ifeval_default": ife_fams if "ifeval_default" in sources else [],
             "counterfact": cf_fams if "counterfact" in sources else []}
-    gen = None if args.dry_run else Gen(prog)
+    gen = None if args.dry_run else get_gen(prog)
     ife, cf = {}, {}
     (run_dir / "calibration").mkdir(parents=True, exist_ok=True)
     for split in ("development", "test"):
