@@ -297,6 +297,7 @@ def main():
                              "arms": ["cf_all", "cf_single"], "scales": [2.0 ** k for k in tcfg["strength_ks"]]})
         print(json.dumps(plan, indent=1))
         return 0
+    C.apply_gpu_cap()
     import write_tool as W
     prog = C.Progress()
     prog.update(stage="load", last_progress_at=C.now_kst())

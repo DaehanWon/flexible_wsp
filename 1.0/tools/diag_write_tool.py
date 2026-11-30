@@ -186,6 +186,7 @@ def main():
         print(json.dumps({"cases": cases, "tool_config": acfg["tool_config"]}))
         return 0
     if cases == ["d1sweep"]:
+        C.apply_gpu_cap()
         prog = C.Progress()
         prog.update(stage="load", last_progress_at=C.now_kst())
         d1_sweep(run_dir, tcfg, prog)
@@ -193,6 +194,7 @@ def main():
                                                "summary": "d1_sweep.json", "finished_at": C.now_kst()})
         prog.update(stage="done", last_progress_at=C.now_kst())
         return 0
+    C.apply_gpu_cap()
     import write_tool as W
     prog = C.Progress()
     prog.update(stage="load", last_progress_at=C.now_kst())

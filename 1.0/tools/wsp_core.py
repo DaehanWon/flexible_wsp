@@ -94,6 +94,22 @@ def stable_int(*parts):
     return int(hashlib.sha256("|".join(map(str, parts)).encode()).hexdigest()[:16], 16)
 
 
+# ---------------------------------------------------------------- GPU memory cap (MLML: memory per GPU <= 80%)
+
+def apply_gpu_cap(log=print):
+    """if WSP_GPU_FRAC is set (scripts/mlml.sh py sets 0.78), cap this process's CUDA memory to that share of the card;
+    call it at the top of every job main, before any CUDA tensor. Returns the fraction or None."""
+    frac = os.environ.get("WSP_GPU_FRAC")
+    if not frac or not torch.cuda.is_available():
+        return None
+    f = float(frac)
+    assert 0.0 < f <= 0.8, f"WSP_GPU_FRAC must be in (0, 0.8], got {f}"
+    for i in range(torch.cuda.device_count()):
+        torch.cuda.set_per_process_memory_fraction(f, i)
+    log(f"[gpu cap] per-process CUDA memory fraction {f}")
+    return f
+
+
 # ---------------------------------------------------------------- progress file (run.py JOB CONTRACT)
 
 class Progress:

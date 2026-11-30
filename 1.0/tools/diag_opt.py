@@ -249,7 +249,10 @@ def main():
         return 0
     import write_tool as W
     total = torch.cuda.get_device_properties(0).total_memory
-    torch.cuda.set_per_process_memory_fraction(min(0.5, 48 * 2**30 / total), 0)     # memory guard (verifier)
+    cap = min(0.5, 48 * 2**30 / total)                                            # memory guard (verifier)
+    if os.environ.get("WSP_GPU_FRAC"):                                            # MLML: also within its 80% rule
+        cap = min(cap, float(os.environ["WSP_GPU_FRAC"]))
+    torch.cuda.set_per_process_memory_fraction(cap, 0)
     prog = C.Progress()
     prog.update(stage="load", last_progress_at=C.now_kst())
     models = W.Models(progress=prog)

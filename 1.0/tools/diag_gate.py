@@ -313,6 +313,7 @@ def main():
                          "negatives": tcfg["question_pool"]["n_v"], "edits": 2 if fam == "structured_response_default" else 1})
         print(json.dumps(plan, indent=1, ensure_ascii=False))
         return 0
+    C.apply_gpu_cap()
     import write_tool as W
     prog = C.Progress()
     prog.update(stage="load", last_progress_at=C.now_kst())

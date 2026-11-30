@@ -384,9 +384,7 @@ def worker(args):
     if args.smoke:
         budget.update(acfg["smoke"]["budget"])
     prog = C.Progress(path=run_dir / "workers" / f"{args._worker[0]}.progress.json")
-    import torch
-    if os.environ.get("WSP_GPU_FRAC"):                        # MLML: memory per GPU <= 80% of the card (mlml.sh py)
-        torch.cuda.set_per_process_memory_fraction(float(os.environ["WSP_GPU_FRAC"]), 0)
+    C.apply_gpu_cap()                                        # MLML: memory per GPU <= 80% of the card (mlml.sh py)
     prog.update(stage="load")
     models = W.Models(progress=prog)
     for i, spec in enumerate(specs):
