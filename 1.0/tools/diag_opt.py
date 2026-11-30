@@ -300,9 +300,13 @@ def main():
         return 0
     import write_tool as W
     total = torch.cuda.get_device_properties(0).total_memory
-    cap = min(0.5, 48 * 2**30 / total)                                            # memory guard (verifier)
-    if os.environ.get("WSP_GPU_FRAC"):                                            # MLML: also within its 80% rule
-        cap = min(cap, float(os.environ["WSP_GPU_FRAC"]))
+    if os.environ.get("WSP_GPU_FRAC"):
+        # MLML (mlml.sh py sets 0.78): the Slurm job holds the whole card, and the lab rule is <= 80% of it. min(0.5, ...)
+        # would give 0.5 x 48 GiB = 24 GiB on an A6000, under the ~30 GiB a D6 training needs (OOM inside the job); the
+        # same fix as diag_opt_adapters (f10d652). cs103 / GB10 (no WSP_GPU_FRAC): unchanged.
+        cap = float(os.environ["WSP_GPU_FRAC"])
+    else:
+        cap = min(0.5, 48 * 2**30 / total)                                        # memory guard (verifier)
     torch.cuda.set_per_process_memory_fraction(cap, 0)
     prog = C.Progress()
     prog.update(stage="load", last_progress_at=C.now_kst())
