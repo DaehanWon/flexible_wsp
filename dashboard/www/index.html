@@ -461,8 +461,12 @@ function logCard() {
   const L = LOG.slice(-10).reverse();
   return `<div class="logl">${L.map(r => `<div class="r"><span class="t">${esc(r.time.slice(5))}</span><span class="k">${esc(r.kind)}</span><span class="m" title="${esc(r.content)}">${esc(r.title)}${r.ver ? " · " + esc(r.ver) : ""}</span></div>`).join("") || `<div class="empty2">기록 없음</div>`}</div>`;
 }
+function activePeriod() {   // the newest period that has started (any candidate past "planned"); else the newest
+  const ps = periods();
+  return ps.find(p => cands().some(n => n.ver.startsWith(p + "_") && liveStatus(n) !== "planned")) || ps[0] || "0.1";
+}
 function overview() {
-  const p = periods()[0] || "0.1", cs = cands().filter(n => n.ver.startsWith(p + "_")), pn = periodNote(p);
+  const p = activePeriod(), cs = cands().filter(n => n.ver.startsWith(p + "_")), pn = periodNote(p);
   const dec = cs.filter(n => DECIDED.has(n.status)).length, alive = (IDX.jobs || []).filter(j => j.state === "alive").length;
   const goal = pn ? first((pn.body.match(/\*\*목표\.\*\*\s*([^\n]+)/) || [])[1]) : "";
   return `<div class="grid-top">
