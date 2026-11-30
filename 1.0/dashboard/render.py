@@ -386,6 +386,18 @@ function runsCard(filter, title) {
     return `<tr><td>${N(p + ".what")}<div style="font-size:12px;color:var(--muted)">${N(p + ".run_id")}</div></td><td><span class="chip ${r.state === "도는 중" ? "part" : r.state === "죽음" || r.state === "실패" ? "no" : "base"}">${N(p + ".state")}</span></td><td class="n">${N(p + ".gpus")}</td><td class="n">${prog}</td><td class="n">${N(p + ".started")}</td><td class="n">${N(p + ".finished")}</td><td class="n" style="text-align:right">${N(p + ".gpu_hours")}</td></tr>`; }).join("");
   return card(title || "실행", "비용 장부(ledger.jsonl)와 실행 폴더의 상태 파일에서 읽는다. 점검 실행과 멈춘 실행도 빼지 않는다", `<div class="tw"><table class="wide"><thead><tr><th>실행</th><th>상태</th><th>GPU</th><th>진행</th><th>시작</th><th>끝</th><th style="text-align:right">GPU-시간</th></tr></thead><tbody>${body}</tbody></table></div>`);
 }
+function narrative(key) {
+  const D = (T.details || {})[key];
+  if (!D) return "";
+  const v = (x) => x == null ? "–" : x;
+  let o = "";
+  o += card("한 줄 요약", "문제, 한 일, 결과를 한 문장으로", para(v(D.summary)));
+  if (D.did && D.did.length) o += card("무엇을 했나", "구체적인 예 하나로 처음부터", D.did.filter((x) => x).map((x) => para(x)).join(""));
+  if (D.issues && D.issues.length) o += card("문제와 조치", "실제로 부딪힌 문제, 한 것, 그 결과", `<div class="tw"><table class="wide"><thead><tr><th style="min-width:220px">문제</th><th style="min-width:220px">한 것</th><th style="min-width:200px">결과</th></tr></thead><tbody>${D.issues.map((r) => `<tr><td>${v(r[0])}</td><td>${v(r[1])}</td><td>${v(r[2])}</td></tr>`).join("")}</tbody></table></div>`);
+  if (D.analysis && D.analysis.length) o += card("분석: 그래서 무엇을 아나", "된 것, 한계, 다음 순서", `<ul class="notes">${D.analysis.map((x) => `<li>${v(x)}</li>`).join("")}</ul>`);
+  if (D.metrics && D.metrics.length) o += card("지표 읽는 법", "지표마다 뜻, 어느 정도면 좋은지(기준과 비교 값), 지금 값", `<div class="tw"><table class="wide"><thead><tr><th>지표</th><th style="min-width:200px">뜻</th><th style="min-width:260px">어느 정도면 좋은가</th><th style="min-width:180px">지금</th></tr></thead><tbody>${D.metrics.map((r) => `<tr><td><b>${v(r[0])}</b></td><td>${v(r[1])}</td><td>${v(r[2])}</td><td>${v(r[3])}</td></tr>`).join("")}</tbody></table></div>`);
+  return o;
+}
 function detailCalib() {
   const C = X.prep.calibration;
   if (!C.rows.length) return card("IWIBench 과제군 보정", "아직 보정 기록이 없다", "");
@@ -436,9 +448,9 @@ function detailExp(k) {
 }
 function detailView(key) {
   const back = `<p style="margin:0 0 12px"><a href="#experiments" class="back">실험 목록으로</a></p>`;
-  if (key === "prep_calib") return back + detailCalib();
-  if (key === "prep_toolcall") return back + detailToolcall();
-  if (key.startsWith("exp_")) return back + detailExp(key.slice(4));
+  if (key === "prep_calib") return back + narrative("prep_calib") + detailCalib();
+  if (key === "prep_toolcall") return back + narrative("prep_toolcall") + detailToolcall();
+  if (key.startsWith("exp_")) return back + narrative(key) + detailExp(key.slice(4));
   return back + card("없는 항목", "실험 목록에서 다시 고른다", "");
 }
 

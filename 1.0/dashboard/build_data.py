@@ -530,7 +530,8 @@ def prep_calibration(root):
                      "test_distinct": num(ts.get("n_distinct")), "test_eligible": num(ts.get("n_eligible")),
                      "test_base": num(ts.get("base_success_mean")),
                      "usable": bool((dv.get("n_eligible") or 0) >= 4 and (ts.get("n_eligible") or 0) >= 8)})
-    return {"rows": rows, "n_usable": sum(r["usable"] for r in rows), "n_families": len(rows)}
+    by_family = {r["family"]: r for r in rows}
+    return {"rows": rows, "by_family": by_family, "n_usable": sum(r["usable"] for r in rows), "n_families": len(rows)}
 
 
 def prep_toolcall(root):
@@ -556,7 +557,12 @@ def prep_toolcall(root):
                       "card_free_after_gib": num(t.get("card_free_after_gib")), "run_id": p.parent.name}
     order = ["qwen3.5-0.8b", "qwen3.5-0.8b-think", "qwen3.5-2b", "qwen3.5-2b-think", "qwen3.5-4b", "gpt-oss-20b", "gpt-oss-120b"]
     rows = [per[k] for k in order if k in per] + [v for k, v in per.items() if k not in order]
-    return {"rows": rows, "target_colocation": target}
+    short = {"qwen3.5-0.8b": "q08", "qwen3.5-0.8b-think": "q08t", "qwen3.5-2b": "q2", "qwen3.5-2b-think": "q2t",
+             "qwen3.5-4b": "q4", "gpt-oss-20b": "o20", "gpt-oss-120b": "o120"}
+    by_editor = {short[k]: {kk: vv for kk, vv in v.items() if kk not in ("secs", "tokens")} for k, v in per.items() if k in short}
+    n_valid = sum((v.get("valid") or 0) for v in per.values())
+    n_all = sum((v.get("n") or 0) for v in per.values())
+    return {"rows": rows, "by_editor": by_editor, "target_colocation": target, "n_valid": n_valid, "n_calls": n_all}
 
 
 def build(root):
