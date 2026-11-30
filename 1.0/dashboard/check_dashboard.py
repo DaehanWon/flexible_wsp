@@ -284,9 +284,14 @@ def main():
          and tasks == data.get("tasks") and len(sessions) == data["counts"]["n_sessions"],
          f"세션 {len(sessions)}개, 과제 {tasks}")
     item("중복 세션 없음", not dups, ", ".join(dups))
-    # the 1.0_A diagnostic curves (D6) = recomputed here from every runs/*/diag_opt.json, without build_data.diagnostics
+    # the 1.0_A diagnostic curves (D6) = recomputed here from every runs/*/diag_opt.json and runs_hosts/*/diag_opt.json
+    # (a run id in both is read from runs/), without build_data.diagnostics
+    def diag_paths(name):
+        local = sorted((root / "runs").glob(f"*/{name}"))
+        ids = {p.parent.name for p in local}
+        return local + [p for p in sorted((root / "runs_hosts").glob(f"*/{name}")) if p.parent.name not in ids]
     want = []
-    for p in sorted((root / "runs").glob("*/diag_opt.json")):
+    for p in diag_paths("diag_opt.json"):
         j = bd.read_json(p)
         for c in (j.get("cases") or []) if isinstance(j, dict) else []:
             for arm in c.get("arms") or []:
@@ -296,6 +301,32 @@ def main():
            for c in (data.get("diagnostics") or {}).get("curves") or []]
     srt = lambda xs: sorted(norm(xs), key=lambda r: json.dumps(r))
     item("data.json의 진단 곡선 = diag_opt.json에서 다시 계산한 값", srt(want) == srt(got), f"기록 {len(want)}개, data.json {len(got)}개")
+    # the adapter diagnostics (IFEval-short, CounterFact): every case of every diag_opt_adapters.json is in data.json, and
+    # its x1 dev reward there = the reward recomputed here from the record's target success, original target success and
+    # control kept with tasks.py's rule (gain = max(0, (edited - original) / (1 - original)), 0 without headroom, times
+    # control kept; 0 when there is no control) - not read from build_data or from the record's own dev_reward
+    def reward_again(ts, base, kept):
+        if ts is None or base is None or base >= 1.0:
+            gain = 0.0
+        else:
+            gain = max(0.0, (ts - base) / (1.0 - base))
+        return gain * kept if kept is not None else 0.0
+    rec, bad_ad = {}, []
+    for p in diag_paths("diag_opt_adapters.json"):
+        j = bd.read_json(p)
+        for c in (j.get("cases") or []) if isinstance(j, dict) else []:
+            x1 = [s for s in c.get("strengths") or [] if s.get("scale") == 1.0]
+            rec[(p.parent.name, c.get("case"))] = reward_again(x1[0].get("target_success"), x1[0].get("target_success_base"),
+                                                              x1[0].get("control_kept")) if x1 else None
+    ads = (data.get("diagnostics") or {}).get("adapters") or []
+    for ad in ads:                                       # (not `a`: that is the parsed arguments)
+        sc = ad.get("scale") or []
+        v = ad["dev_reward"][sc.index(1.0)] if 1.0 in sc else None
+        w = rec.get((ad.get("run_id"), ad.get("case")), "missing")
+        if w == "missing" or (v is None) != (w is None) or (v is not None and abs(v - w) > 1e-9):
+            bad_ad.append(f"{ad.get('run_id')} {ad.get('case')}: data.json {v}, 기록에서 다시 계산 {w}")
+    item("data.json의 어댑터 진단 ×1 개발 보상 = 기록에서 다시 계산한 값", not bad_ad and len(ads) == len(rec),
+         f"기록 {len(rec)}개, data.json {len(ads)}개; " + "; ".join(bad_ad[:5]))
 
     # ---- §5.1(3): updated = this build, not older than the newest source
     newest = newest_source(root)

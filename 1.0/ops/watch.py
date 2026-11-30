@@ -177,10 +177,85 @@ def hosts():
             copy_ledger(cmd, V / "cost" / "hosts" / f"{name}.jsonl")
         except Exception as e:                       # a failed copy keeps the last good copy
             log(f"ledger copy {name} failed: {e!r}")
+    try:
+        host_diagnostics()
+    except Exception as e:                           # a failed fetch keeps the last good copies
+        log(f"host diagnostics fetch failed: {e!r}")
     tmp = RUNS / "_hosts.json.tmp"
     tmp.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
     os.replace(tmp, RUNS / "_hosts.json")
     return out
+
+
+RUNS_HOSTS = V / "runs_hosts"
+DIAG_FILES = ("diag_opt_adapters.json", "diag_opt.json")
+SAFE = __import__("re").compile(r"^[A-Za-z0-9_.-]+$")
+
+
+def host_diagnostics():
+    """1.0_A diagnostics run on GB10 and MLML (coordinator 12-01 07:5x): their diag_opt_adapters.json / diag_opt.json go
+    to 1.0/runs_hosts/<run_id>/ for the dashboard. That folder is outside 1.0/runs, which pull10's rsync --delete mirrors
+    from cs103 (anything else there is deleted every cycle), and ignores itself (its own .gitignore). Read only: one
+    `cat` command per host over the host's run script (penguin.sh run / mlml.sh bengio run). The runs come from the host
+    ledgers copied above (run ids starting 1.0_A_diag_); a run whose ledger has a finished line is fetched once more
+    after that line appears and then never again (_source.json final). A file is written only when it parses as JSON,
+    atomically (tmp + os.replace)."""
+    RUNS_HOSTS.mkdir(parents=True, exist_ok=True)
+    gi = RUNS_HOSTS / ".gitignore"
+    if not gi.exists():
+        gi.write_text("*\n")
+    for host, cmd0 in (("gb10", [str(ROOT / "scripts" / "penguin.sh"), "run"]),
+                       ("mlml_bengio", [str(ROOT / "scripts" / "mlml.sh"), "bengio", "run"])):
+        led = V / "cost" / "hosts" / f"{host}.jsonl"
+        runs = {}                                    # run id -> the ledger has its finished line
+        for line in (led.read_text().splitlines() if led.exists() else []):
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            rid = str(r.get("run_id") or "")
+            if rid.startswith("1.0_A_diag_") and SAFE.match(rid):
+                runs[rid] = runs.get(rid, False) or r.get("event") == "finished"
+        todo = [rid for rid, fin in sorted(runs.items())
+                if not (fin and (read_json(RUNS_HOSTS / rid / "_source.json", {}) or {}).get("final"))]
+        if not todo:
+            continue
+        script = "; ".join(f'for f in {" ".join(DIAG_FILES)}; do [ -f 1.0/runs/{rid}/$f ] && '
+                           f'{{ echo "@@WSPFILE {rid} $f"; cat 1.0/runs/{rid}/$f; echo; }}; done' for rid in todo)
+        rc, txt = sh(cmd0 + [script + "; true"], timeout=180)
+        if rc != 0:
+            log(f"host diagnostics {host}: rc={rc} {txt.strip()[-200:]}")
+            continue
+        got = {}
+        cur, buf = None, []
+        for line in txt.splitlines() + ["@@WSPFILE @end @end"]:
+            if line.startswith("@@WSPFILE "):
+                if cur:
+                    got[cur] = "\n".join(buf)
+                parts = line.split()
+                cur = (parts[1], parts[2]) if len(parts) == 3 and parts[1] in todo and parts[2] in DIAG_FILES else None
+                buf = []
+            elif cur:
+                buf.append(line)
+        for (rid, fn), body in got.items():
+            try:
+                obj = json.loads(body)
+            except ValueError:
+                continue
+            if not isinstance(obj, dict):
+                continue
+            d = RUNS_HOSTS / rid
+            d.mkdir(parents=True, exist_ok=True)
+            tmp = d / (fn + ".tmp")
+            tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=1) + "\n")
+            os.replace(tmp, d / fn)
+        for rid in todo:
+            if any(k[0] == rid for k in got):
+                src = {"host": host, "fetched_at": now().isoformat(timespec="seconds"), "final": bool(runs[rid]),
+                       "files": sorted(fn for (r, fn) in got if r == rid)}
+                tmp = RUNS_HOSTS / rid / "_source.json.tmp"
+                tmp.write_text(json.dumps(src, ensure_ascii=False) + "\n")
+                os.replace(tmp, RUNS_HOSTS / rid / "_source.json")
 
 
 # ---------------------------------------------------------------- 2. stalls
