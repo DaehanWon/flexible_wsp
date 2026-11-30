@@ -135,7 +135,7 @@ def split(cfg, cal_dirs, families, eligible_n, smoke):
                 order = np.random.default_rng(sp["shuffle_seed"]).permutation(len(elig)).tolist()
                 perm[src[role]] = order
                 parts[role] = [elig[i] for i in order][:rule[role]]
-            if len(parts["selection"]) < rule["selection"]:
+            if not parts["selection"]:                                       # up to `selection` episodes; none -> no selection set
                 out["short_families"].append(fam)
                 continue
             sel, main = parts["selection"], parts["main"]

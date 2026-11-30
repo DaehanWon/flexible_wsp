@@ -6,7 +6,9 @@ episodes: 1.0/prereg/episodes.json       # selection / main sets and the pair li
 tool_config: 1.0/configs/tool.yaml
 base_task: structured_response_default  # §7.1: the base task (IWIBench JSON); the tools and the runner name no task in code
 arms_main: [tool_only, random_search, position_oracle]      # §9.2 1-3, on every main pair, graded on test once (§9.2 4)
-arms_selection: [tool_only, position_oracle]                # §9.2 7: dev only, every eligible family's selection episodes
+arms_selection: [tool_only, position_oracle]                # §9.2 7: dev only, on the selection episodes
+main_tasks: all_with_pairs               # coordinator 12-01 04:1x: every family with main pairs (5 IWIBench families), not only base + second task
+selection_tasks: all_with_pairs          # the selection set (diagnostics, headroom, oracle validation) of the same families
 selection_seed_rule: "selection episode i (0..3 in episodes.json order) uses session seed i"
 tool_only:
   position: "답의 1번째 토큰"            # §9.2 1: default sentence, answer token 1, strength by dev, no stacking

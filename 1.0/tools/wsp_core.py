@@ -32,6 +32,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
+torch.backends.cuda.matmul.allow_tf32 = False                                  # float32 products stay float32 (see _gram)
 ROOT = Path(__file__).resolve().parents[2]
 V = ROOT / "1.0"
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -437,14 +438,33 @@ def fit_read_vector(H, y, lam):
     return torch.linalg.solve(C + reg * torch.eye(len(C), dtype=C.dtype, device=C.device), H.T @ y).float()
 
 
-def _gram(H, y):
-    H, y = H.double(), y.double()
-    return H.T @ H, H.T @ y, H.pow(2).sum(1).mean()
+def _gram(H, y, chunk=2048):
+    """(H^T H, H^T y, mean squared row norm) in float64, as the draft. Speed change only (not the method): the products
+    are formed in float32 blocks of `chunk` rows (TF32 off) and summed in float64; the draft formed them in float64,
+    which this GPU runs at 1/64 of the float32 rate."""
+    d = H.shape[1]
+    C = torch.zeros(d, d, dtype=torch.float64, device=H.device)
+    b = torch.zeros(d, dtype=torch.float64, device=H.device)
+    for s in range(0, H.shape[0], chunk):
+        h = H[s:s + chunk].float()
+        C += (h.T @ h).double()
+        b += (h.T @ y[s:s + chunk].float()).double()
+    return C, b, H.double().pow(2).sum(1).mean()
+
+
+def _gram_add(g1, g2, scale):
+    return g1[0] + g2[0], g1[1] + g2[1], scale
 
 
 def _solve(gram, lam):
+    """the ridge solution of the draft (C + lam*scale*I)^-1 b; C + reg I is symmetric positive definite, so a Cholesky
+    solve gives the same solution as the draft's LU solve at half the cost"""
     C, b, scale = gram
-    return torch.linalg.solve(C + lam * scale * torch.eye(len(C), dtype=C.dtype, device=C.device), b).float()
+    A = C + lam * scale * torch.eye(len(C), dtype=C.dtype, device=C.device)
+    L, info = torch.linalg.cholesky_ex(A)
+    if int(info) != 0:
+        return torch.linalg.solve(A, b).float()
+    return torch.cholesky_solve(b[:, None], L)[:, 0].float()
 
 
 def collect(lm, seqs, layers):
@@ -474,6 +494,7 @@ def fit_gates(H, y, q, lams=(1e-3, 1e-2, 1e-1), held_fraction=0.25):
         best = None
         primal = int(tr.sum()) > Hl.shape[1]
         gram_tr = _gram(Hl[tr], y[tr]) if primal else None
+        gram_full = _gram_add(gram_tr, _gram(Hl[~tr], y[~tr]), Hl.double().pow(2).sum(1).mean()) if primal else None
         for lam in lams:
             g = Hl[~tr] @ (_solve(gram_tr, lam) if primal else fit_read_vector(Hl[tr], y[tr], lam))
             pos, neg = g[y[~tr] == 1], g[y[~tr] == 0]
@@ -487,7 +508,9 @@ def fit_gates(H, y, q, lams=(1e-3, 1e-2, 1e-1), held_fraction=0.25):
             if best is None or r["margin"] > best["margin"]:
                 best = r
         del gram_tr
-        V[l] = _solve(_gram(Hl, y), best["lam"]) if Hl.shape[0] > Hl.shape[1] else fit_read_vector(Hl, y, best["lam"])
+        V[l] = _solve(gram_full if primal else _gram(Hl, y), best["lam"]) if Hl.shape[0] > Hl.shape[1] \
+            else fit_read_vector(Hl, y, best["lam"])
+        del gram_full
         stats.append(best)
         del Hl
         torch.cuda.empty_cache()

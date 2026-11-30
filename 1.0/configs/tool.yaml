@@ -22,7 +22,7 @@ items:                                   # dev and test items of one IWIBench ep
   rule: "in each terminal group (targets, nearby_controls, general_controls, override_controls) the items are permuted with numpy default_rng(sha256('20261205|<episode id>|<group>')[:16 hex]); the first floor(n/2) are dev items, the rest test items. The episode's public practice items (IWIBench's editor-visible examples) are added to the dev targets. Tools see dev items only; a test item ID raises TestItemRefused."
 eval:
   max_new_tokens: 256                    # IWIBench's completion cap
-  dev_batch: 16                          # dev items, sorted by prompt length (IWIBench NativeTarget, greedy, left padding)
+  dev_batch: 32                          # dev items, sorted by prompt length (IWIBench NativeTarget, greedy, left padding)
   test_batch: 8                          # test items in episode order, IWIBench calibrate.py's batch
   reward: "IWIBench score_episode formula on the given items: gain = max(0, (edited target success - base) / (1 - base)), retention over base-correct controls, reward = gain x retention; base = the original model's answers on the same items (gain 0 when base target success is 1)"
   side_effect: "share of dev control items whose answer is exactly the original model's answer"

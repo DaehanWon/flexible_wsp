@@ -293,7 +293,15 @@ def run_stage(name, specs, run_dir, args, acfg, prog):
     if not todo:
         return
     gpus = [g for g in os.environ.get("CUDA_VISIBLE_DEVICES", "").split(",") if g]
-    nw = max(1, min(len(gpus) * acfg["workers"]["per_gpu"], len(todo)))
+    if args.slots:                                   # "UUID:n,UUID:n": n workers on that card (cards are shared, §4.3)
+        slots = []
+        for part in args.slots.split(","):
+            g, _, n = part.rpartition(":")
+            assert g in gpus, f"--slots names a GPU this run was not given: {g}"
+            slots += [g] * int(n)
+    else:
+        slots = [g for g in gpus for _ in range(acfg["workers"]["per_gpu"])]
+    nw = max(1, min(len(slots), len(todo)))
     by_ep = {}
     for s in todo:
         by_ep.setdefault(s["episode_id"], []).append(s)
@@ -308,13 +316,13 @@ def run_stage(name, specs, run_dir, args, acfg, prog):
         wid = f"{name}_w{w}"
         f = run_dir / "workers" / f"{wid}.specs.json"
         C.write_json(f, lst)
-        env = dict(os.environ, CUDA_VISIBLE_DEVICES=gpus[w % len(gpus)])
+        env = dict(os.environ, CUDA_VISIBLE_DEVICES=slots[w % len(slots)])
         cmd = [sys.executable, __file__, "--run-dir", str(run_dir), "--config", args.config, "--_worker", wid, str(f)]
         if args.smoke:
             cmd.append("--smoke")
         lf = open(run_dir / "workers" / f"{wid}.log", "a")
         procs.append((wid, subprocess.Popen(cmd, stdout=lf, stderr=subprocess.STDOUT, env=env, cwd=str(C.ROOT)), lf))
-        print(f"[1.0_A] worker {wid}: {len(lst)} sessions on {gpus[w % len(gpus)][:12]}", flush=True)
+        print(f"[1.0_A] worker {wid}: {len(lst)} sessions on {slots[w % len(slots)][:12]}", flush=True)
     while any(p.poll() is None for _, p, _ in procs):
         time.sleep(30)
         aggregate(run_dir, prog, name, specs)
@@ -360,6 +368,7 @@ def main():
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--_worker", nargs=2)
+    ap.add_argument("--slots", help="workers per card, 'UUID:n,UUID:n' (default: workers.per_gpu on every given card)")
     ap.add_argument("--episodes", help="repo-relative episodes file instead of configs/1_0_A.yaml `episodes` (the smoke, or a "
                                        "provisional pair list before 1.0/prereg/episodes.json is committed; recorded in the output)")
     args = ap.parse_args()
@@ -391,6 +400,8 @@ def main():
                                  for k, e in enumerate(el[n_sel:n_sel + len(sm["main_pairs"])])]
                 fallback.append(fam)
     fams = [f for f in epj["families"] if not sm or f in sm["families"]]
+    if not sm and acfg.get("selection_tasks") == "all_with_pairs":
+        fams = [f for f in fams if epj["families"][f]["main"]]
     BASE = acfg["base_task"]
     out = {"written_at": None, "smoke": bool(sm), "episodes_sha256": C.sha256_file(C.ROOT / ep_path),
            "tool_yaml_sha256": C.sha256_file(C.ROOT / acfg["tool_config"]), "families": fams,
@@ -423,13 +434,16 @@ def main():
         selection[fam] = {"episodes": rows, "tool_only_dev_mean": mean([r["tool_only_dev"] for r in rows]),
                           "oracle_dev_mean": mean([r["oracle_dev"] for r in rows]), "headroom_mean": mean([r["headroom"] for r in rows])}
     st = acfg["second_task"]
-    ok = {f: v for f, v in selection.items() if f != BASE and v["headroom_mean"] is not None
+    ok = {f: v for f, v in selection.items() if f != BASE and epj["families"][f]["main"] and v["headroom_mean"] is not None
           and v["headroom_mean"] >= st["min_headroom"] and v["oracle_dev_mean"] >= st["min_oracle_dev"]}
     second = max(ok, key=lambda f: ok[f]["headroom_mean"]) if ok else None
     out["selection"] = selection
     out["second_task"] = {"chosen": second, "qualifying": sorted(ok), "rule": st["rule"],
                           "base_task": BASE, "base_task_headroom_below_0_1": (selection.get(BASE, {}).get("headroom_mean") or 0) < 0.1}
     tasks = [BASE] + ([second] if second else [])
+    if acfg.get("main_tasks") == "all_with_pairs":                 # every family with main pairs (base task first)
+        tasks = [BASE] + [f for f in fams if f != BASE and epj["families"][f]["main"]] if BASE in fams else \
+            [f for f in fams if epj["families"][f]["main"]]
     C.write_json(run_dir / "selection_summary.json", out)
     # ---- stage 2: validation of the position answer
     val = []
