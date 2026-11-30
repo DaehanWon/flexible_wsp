@@ -1,0 +1,34 @@
+{
+ "version": "0.1_B",
+ "status": "stopped",
+ "split": "test",
+ "rows": [],
+ "headline": "세션 조기 종료(12-01 01:16, 코디네이터 결정: 바닥 판단): 실행 a0 19/50, a1 23/50, b0 22/50, b1 20/50; 고정한 편집의 GSM8K 시험 평가는 따로(대기)",
+ "stopped": {
+  "a0": {
+   "passes": 19,
+   "runs": 50,
+   "turns": 121,
+   "active_s": 5867.9
+  },
+  "a1": {
+   "passes": 23,
+   "runs": 61,
+   "turns": 132,
+   "active_s": 2969.2
+  },
+  "b0": {
+   "passes": 22,
+   "runs": 47,
+   "turns": 109,
+   "active_s": 1839.8
+  },
+  "b1": {
+   "passes": 20,
+   "runs": 56,
+   "turns": 127,
+   "active_s": 4880.1
+  }
+ },
+ "final_edits": "runs/0.1_B/ep_<n>/final_edit (manifest.json)"
+}

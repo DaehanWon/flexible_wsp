@@ -1,5 +1,5 @@
 #!/bin/bash
-# Flexible_WSP on the MLML lab servers (hinton, bengio, lecun; user daehan), with the lab's rules enforced
+# Flexible_WSP on the MLML lab servers (bengio, and hinton if ever needed; never lecun: user rule 2026-12-01; user daehan), with the lab's rules enforced
 # (CREDENTIAL/CANREAD/MLML.md and each server's /etc/slurm/templates/gpu-agent-guide.md, which wins).
 # Passwords are passed with sshpass -f only; never read or print the credential files.
 #
@@ -28,7 +28,11 @@ set -eu
 REPO=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 CRED="$REPO/../CREDENTIAL"
 SERVER=${1:-}; shift || true
-case "$SERVER" in hinton|bengio|lecun) ;; *) echo "usage: $0 {hinton|bengio|lecun} <command> ..." >&2; exit 64 ;; esac
+case "$SERVER" in
+  hinton|bengio) ;;
+  lecun) echo "[mlml] lecun is not used (user rule 2026-12-01 01:2x): use bengio, or hinton if ever needed" >&2; exit 65 ;;
+  *) echo "usage: $0 {hinton|bengio} <command> ..." >&2; exit 64 ;;
+esac
 HOST=$(awk -F'|' -v s="$SERVER" '{gsub(/ /, "", $2); gsub(/ /, "", $3)} $2 == s {print $3}' "$CRED/CANREAD/MLML.md" | head -1)
 [ -n "$HOST" ] || { echo "host of $SERVER not found in CREDENTIAL/CANREAD/MLML.md" >&2; exit 66; }
 PW_FILE="$CRED/DONOTREAD/MLML_$(printf '%s' "$SERVER" | tr '[:lower:]' '[:upper:]')"

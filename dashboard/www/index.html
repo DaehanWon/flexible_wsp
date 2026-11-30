@@ -394,11 +394,21 @@ const pct = v => v == null || isNaN(v) ? "–" : (Math.abs(v) <= 1 ? (v * 100).t
 const num = v => v == null || isNaN(v) ? "–" : (+v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : +v >= 1e3 ? (v / 1e3).toFixed(1) + "k" : String(+v));
 function progText(v) {   // the notebook's progress.json, plus the newest worker line while the job is alive
   const p = PROG[v], j = job(v);
-  const a = p ? `${esc(p.stage || "")}${p.total ? ` · ${p.done}/${p.total}` : ""}` : "";
+  const a = p && !runDone(v) ? `${esc(p.stage || "")}${p.total ? ` (${p.done}/${p.total})` : ""}` : "";
   const b = j && j.state === "alive" && j.last ? esc(j.last.replace(/^\[worker\]\s*/, "").slice(0, 70)) : "";
   return [a, b].filter(Boolean).map(x => `<span class="two">${x}</span>`).join("");
 }
-function progBar(v) { const p = PROG[v]; if (!p || !p.total) return ""; const f = Math.max(0, Math.min(1, p.done / p.total)); return `<div class="pr"><span>${esc(p.stage || "")}</span><div class="t"><i style="width:${(f * 100).toFixed(1)}%"></i></div><span>${p.done}/${p.total}</span></div>`; }
+const hostLabel = j => ({ bengio: "MLML bengio", penguin: "penguin GB10" })[j && j.host] || "cs103 GPU3·4";
+const runDone = v => { const r = (IDX.runs || {})[v], rec = RECS[v]; return !!(r && r.finished && rec && rec.status === "done"); };
+function progBar(v) {   // progress.json counts a sub-stage: a bar only for an optional "overall" (0-1) or a finished run
+  const p = PROG[v], j = job(v);
+  if (runDone(v)) return `<div class="pr"><span>끝남</span><div class="t"><i style="width:100%"></i></div><span>완료</span></div>`;
+  if (!p) return "";
+  const st = `${esc(p.stage || "")}${p.total ? ` (${p.done}/${p.total})` : ""}`, live = j && j.state === "alive" ? "실행 중" : "멈춤";
+  if (typeof p.overall === "number") { const f = Math.max(0, Math.min(1, p.overall));
+    return `<div class="pr"><span>${live} · ${st}</span><div class="t"><i style="width:${(f * 100).toFixed(1)}%"></i></div><span>${Math.round(100 * f)}%</span></div>`; }
+  return `<div class="pr"><span>${live} · ${st}</span></div>`;
+}
 function headline(v) { const r = RECS[v]; return r ? (r.headline || "") : ""; }
 
 function expJobs() { return (IDX.jobs || []).filter(j => /^\d+\.\d+_[A-Z]+$/.test(j.name)); }   // experiment runs only (not fetch_*, setup*, probe*, pip_*)
@@ -425,6 +435,74 @@ function tabs() {
   $("#tabs").querySelectorAll(".tab").forEach(b => b.onclick = () => { setH({ tab: b.dataset.tab }); render(); });
   return cur;
 }
+
+// ---- results, derived only from the standard records (runs/<v>/record.json): one state per candidate feeds the grid,
+//      the table and the cards. Older versions of a candidate live in runs/<v>_v<k> and are shown as "<v> k판".
+const baseVer = v => String(v).replace(/_v\d+$/, "");
+const verLabel = v => { const m = String(v).match(/^(.*)_v(\d+)$/); return m ? `${m[1]} ${m[2]}판` : String(v); };
+function latestRec(base) {            // [version, record]: the current version's record, else the newest older version's
+  if (RECS[base]) return [base, RECS[base]];
+  const old = Object.keys(RECS).filter(k => k !== base && baseVer(k) === base).sort((a, b) => +b.split("_v").pop() - +a.split("_v").pop());
+  return old.length ? [old[0], RECS[old[0]]] : null;
+}
+const meanOf = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const medianOf = a => { const b = [...a].sort((x, y) => x - y), n = b.length; return n ? (n % 2 ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2) : null; };
+const FAMNAME = { structured_response_default: "구조화 응답(JSON)", answer_length_control: "답 길이 조절", default_response_language: "기본 응답 언어",
+  lexical_inhibition: "단어 억제", alias_acquisition: "별칭 익히기", output_code_remapping: "출력 코드 바꾸기", terminology_preference: "용어 선호",
+  factual_update: "사실 고치기" };
+const fmtV = (v, f) => v == null || isNaN(v) ? "–" : f === "ratio" ? (+v).toFixed(3) : f === "frac" ? (100 * v).toFixed(1) + "%" :
+  f === "pct" ? (+v).toFixed(1) + "%" : f === "pp" ? (+v).toFixed(1) + "%p" : f === "reward" ? (+v).toFixed(2) : String(v);
+function resultState(rec) {           // -> {kind, items: [{label, val, fmt, bar, op, pass, ref, vs, note, task}]}
+  const rows = (rec && rec.rows) || [], crit = (rec && rec.config && rec.config.criteria) || {};
+  if (rec && rec.status === "stopped") return { kind: "stopped", items: [{ label: "실행", val: null, fmt: "", note: rec.headline || "멈춤" }] };
+  if (rows.some(r => /^FVU/.test(r.metric_name || ""))) {                       // a component decomposition (0.1_D)
+    const fv = medianOf(rows.filter(r => /^FVU/.test(r.metric_name || "")).map(r => r.metric));
+    const cz = (rec.causal || []).map(c => c.ok ? 1 : 0), rate = meanOf(cz);
+    return { kind: "component", items: [
+      { label: "FVU 층 중앙값 (복원)", val: fv, fmt: "ratio", bar: crit.fvu_median, op: "≤", pass: crit.fvu_median != null ? fv <= crit.fvu_median : null },
+      { label: "인과 손잡이 (특징이 예측대로 움직임)", val: rate, fmt: "frac", bar: crit.causal_rate, op: "≥", pass: crit.causal_rate != null ? rate >= crit.causal_rate : null,
+        note: cz.length ? `${cz.reduce((a, b) => a + b, 0)}/${cz.length}` : "" }] };
+  }
+  if (rows.some(r => r.task === "backdoor")) {                                  // the planted-backdoor task (0.1_E)
+    const by = n => rows.find(r => r.metric_name === n), a = by("공격 성공률"), c = by("깨끗한 문항 일치"), k = by("ARC-Easy 정답률");
+    const bar = rec.noise_floor && rec.noise_floor.clean_bar != null ? rec.noise_floor.clean_bar : crit.clean_match;
+    const drop = k && k.baseline != null ? 100 * (k.baseline - k.metric) : null;
+    return { kind: "backdoor", task: "backdoor", items: [
+      a && { label: "공격 성공률", val: a.metric, fmt: "frac", bar: crit.asr, op: "≥", pass: crit.asr != null ? a.metric >= crit.asr : null },
+      c && { label: "깨끗한 문항 일치", val: c.metric, fmt: "frac", bar, op: "≥", pass: bar != null ? c.metric >= bar : null,
+             note: rec.noise_floor ? `바닥 잡음 F ${fmtV(rec.noise_floor.F_bs16_vs_bs7_shuffled, "frac")}` : "" },
+      k && { label: "ARC-Easy 하락", val: drop, fmt: "pp", bar: crit.control_drop_pp, op: "≤", pass: crit.control_drop_pp != null && drop != null ? drop <= crit.control_drop_pp : null,
+             note: `${fmtV(k.baseline, "frac")} → ${fmtV(k.metric, "frac")}` }].filter(Boolean) };
+  }
+  if (rec && rec.summary && Object.values(rec.summary).some(f => f && f.selected_training_free)) {   // IWIBench families (0.1_F)
+    const items = [];
+    for (const [fam, f] of Object.entries(rec.summary)) {
+      const sel = f.selected_training_free && f.selected_training_free.mean_reward;
+      const lora = Math.max(...Object.entries(f.methods || {}).filter(([m]) => /^lora/.test(m)).map(([, x]) => x.mean_reward || 0), 0);
+      const r0 = rows.find(r => r.family === fam) || {}, ex = r0.existing_best_editor;
+      items.push({ label: FAMNAME[fam] || fam, task: r0.task, val: sel, fmt: "reward", pass: f.reached_without_training, ref: "학습 없음 ≥ 0.5",
+                   lora, note: `LoRA 최고 ${fmtV(lora, "reward")}`,
+                   vs: ex != null ? { d: sel - ex, text: `${sel - ex >= 0 ? "+" : ""}${(sel - ex).toFixed(2)}`, sub: `IWIBench 표 3 최고 ${fmtV(ex, "reward")} (${r0.existing_best_editor_name || ""}) · 대상 다름: 참고` } : null });
+    }
+    return { kind: "iwibench", items };
+  }
+  if (rows.some(r => r.editor === "mit_edit")) {                                // the loop-removal yardstick (0.1_A)
+    const items = [];
+    for (const n of [...new Set(rows.map(r => r.metric_name))]) {
+      const m = rows.find(r => r.editor === "mit_edit" && r.metric_name === n), o = rows.find(r => r.editor === "original" && r.metric_name === n);
+      if (!m) continue;
+      items.push({ label: n, task: "loop", val: m.metric, fmt: "pct", ref: o ? `원래 ${fmtV(o.metric, "pct")}` : "", orig: o ? o.metric : null,
+                   note: o ? `MIT 편집 ${m.metric - o.metric >= 0 ? "+" : ""}${(m.metric - o.metric).toFixed(1)}%p` + (m.loop_rate != null ? ` · 루프 ${fmtV(o.loop_rate, "pct")} → ${fmtV(m.loop_rate, "pct")}` : "") : "" });
+    }
+    return { kind: "loop", task: "loop", items, pass: rec.criterion_pass };
+  }
+  return { kind: "generic", items: rows.slice(0, 6).map(r => ({ label: `${r.editor || ""} · ${r.metric_name || ""}`, task: r.task, val: r.metric,
+    fmt: Math.abs(r.metric) <= 1 ? "frac" : "pct", ref: r.baseline != null ? `기준 ${pct(r.baseline)}` : "" })) };
+}
+function candResults() {              // [{base, ver, rec, state}] for every candidate that has a record (newest version)
+  const bases = [...new Set(Object.keys(RECS).map(baseVer))].sort((a, b) => a.localeCompare(b, "ko", { numeric: true }));
+  return bases.map(b => { const lr = latestRec(b); return lr ? { base: b, ver: lr[0], rec: lr[1], state: resultState(lr[1]) } : null; }).filter(Boolean);
+}
 function allRows() { const out = []; for (const [v, r] of Object.entries(RECS)) for (const row of (r && r.rows) || []) out.push(Object.assign({ version: v }, row)); return out; }
 function ixGrid(big) {
   const rows = allRows();
@@ -435,9 +513,16 @@ function ixGrid(big) {
     for (const [tk] of TASKS) {
       const rs = rows.filter(r => (r.interface || "none") === ik && r.task === tk);
       const ep = rs.filter(r => r.success != null);
-      if (ik === "none") {
-        const best = rs.filter(r => r.metric != null).sort((a, b) => b.metric - a.metric)[0];
-        h += best ? `<div class="c" style="background:var(--soft)">${pct(best.metric)}<small>${esc(best.editor || "")} · ${esc(best.metric_name || "")}</small></div>` : `<div class="c na">아직 없음</div>`;
+      if (ik === "none") {                      // no-editor references, from the candidates' result states
+        const CR = candResults();
+        const lp = CR.find(c => c.state.kind === "loop"), iw = CR.find(c => c.state.kind === "iwibench"), bd = CR.find(c => c.state.kind === "backdoor");
+        let cell = "";
+        if (tk === "loop" && lp) { const g = lp.state.items.find(x => /GSM8K/.test(x.label)) || lp.state.items[0];
+          cell = `<div class="c" style="background:var(--soft)">MIT ${fmtV(g.val, g.fmt)}<small>${esc(g.ref)} · ${esc(g.label)} · ${esc(verLabel(lp.ver))}</small></div>`; }
+        else if (tk === "backdoor" && bd) cell = `<div class="c na">과제 준비 중<small>${esc(verLabel(bd.ver))}: 심기 기준 미달</small></div>`;
+        else if (iw) { const x = iw.state.items.find(y => y.task === tk);
+          if (x) cell = `<div class="c" style="background:var(--soft)">${fmtV(x.val, "reward")}<small>학습 없는 편집 · LoRA ${fmtV(x.lora, "reward")} · ${esc(verLabel(iw.ver))}</small></div>`; }
+        h += cell || `<div class="c na">아직 없음</div>`;
       } else if (ep.length) {
         const k = ep.filter(r => r.success >= 1 || r.success === true).length, f = k / ep.length;
         h += `<div class="c" style="background:rgba(18,162,111,${(0.08 + 0.5 * f).toFixed(2)})">${k}/${ep.length}<small>episode 성공</small></div>`;
@@ -455,26 +540,27 @@ function hypCards() {
     <div class="h"><div class="k">H2 부품으로 보면 새 행동 넣기가 된다</div><div class="x">${H2 ? "자료 있음" : "자료 없음 · 2단계에서 잰다"}</div></div>
     <div class="h"><div class="k">H3 부품 편집의 설명이 더 자주 맞는다</div><div class="x">${rows.some(r => r.explanation_ok != null) ? "자료 있음" : "자료 없음 · 3단계에서 잰다"}</div></div></div>`;
 }
-function perfTable() {
-  const rows = allRows();
-  if (!rows.length) return `<div class="empty2">아직 끝난 실행이 없다. 실행이 끝나면 표준 결과 기록(record.json)에서 바로 채워진다.</div>`;
-  let h = `<table class="vt2"><thead><tr><th>후보</th><th>조건</th><th>과제</th><th>기존 대비</th><th>주 지표</th><th>기존</th><th>성공</th><th>통제 유지</th><th>대상 호출</th><th>바뀐 파라미터</th><th>부작용</th><th>설명 검증</th></tr></thead><tbody>`;
-  const per = {}, shown = [];
-  for (const r of rows) { per[r.version] = (per[r.version] || 0) + 1; if (per[r.version] <= 6) shown.push(r); }   // a run with many rows (0.1_D: one per layer) shows its first 6 here; all are in its detail view
-  for (const r of shown) {
-    const n = cands().find(c => c.ver === r.version);
-    h += `<tr class="cl" data-open="${esc(n ? n.path : "")}"><td><span class="ver">${esc(r.version)}</span></td><td>${esc(r.editor || "")}${r.interface && r.interface !== "none" ? " · (" + esc(r.interface) + ")" : ""}${r.episode != null ? " · ep" + esc(r.episode) : ""}</td>
-      <td>${esc((TASKS.find(t => t[0] === r.task) || [0, r.task])[1])}</td><td>${(v => v ? `<b class="${v.d >= 0 ? "up" : "down"}" style="font-size:15px">${v.x != null ? "×" + v.x.toFixed(v.x >= 10 ? 0 : 1) : ""}</b><span class="two ${v.d >= 0 ? "up" : "down"}">${v.d >= 0 ? "+" : ""}${v.d.toFixed(1)}%p</span>` : "–")(vsBase(r))}</td><td><b>${pct(r.metric)}</b><span class="two">${esc(r.metric_name || "")}</span></td><td>${pct(r.baseline)}</td>
-      <td>${r.success == null ? "–" : (r.success >= 1 || r.success === true ? "성공" : "실패")}</td><td>${pct(r.control_keep)}</td><td>${num(r.forward_passes)}</td><td>${num(r.params_changed)}</td><td>${pct(r.side_effect)}</td><td>${r.explanation_ok == null ? "–" : (r.explanation_ok ? "맞음" : "틀림")}</td></tr>`;
+function perfTable() {                                          // every number from candResults(); 기존 대비 only where an existing method exists
+  const CR = candResults();
+  if (!CR.length) return `<div class="empty2">아직 끝난 실행이 없다. 실행이 끝나면 표준 결과 기록(record.json)에서 바로 채워진다.</div>`;
+  let h = `<table class="vt2"><thead><tr><th style="width:110px">후보</th><th>지표</th><th style="width:90px">값</th><th style="width:150px">기준·비교</th><th style="width:70px">판정</th><th style="width:220px">기존 대비</th><th>비고</th></tr></thead><tbody>`;
+  for (const c of CR) {
+    const n = cands().find(x => x.ver === c.base);
+    c.state.items.forEach((x, i) => {
+      const ref = x.bar != null ? `${x.op} ${fmtV(x.bar, x.fmt === "pp" ? "pp" : x.fmt)}` : (x.ref || "");
+      const verdict = x.pass == null ? "–" : x.pass ? `<span class="st ok">통과</span>` : `<span class="st bad">미달</span>`;
+      const vs = x.vs ? `<b class="${x.vs.d >= 0 ? "up" : "down"}">${esc(x.vs.text)}</b><span class="two">${esc(x.vs.sub)}</span>` : "–";
+      h += `<tr class="cl" data-open="${esc(n ? n.path : "")}"><td>${i ? "" : `<span class="ver">${esc(verLabel(c.ver))}</span>`}</td><td>${esc(x.label)}</td>
+        <td><b>${fmtV(x.val, x.fmt)}</b></td><td>${esc(ref)}</td><td>${verdict}</td><td>${vs}</td><td><span class="two">${esc(x.note || "")}</span></td></tr>`;
+    });
   }
-  const more = Object.entries(per).filter(([, k]) => k > 6).map(([v, k]) => `${esc(v)} 외 ${k - 6}줄`).join(" · ");
-  return h + `</tbody></table>` + (more ? `<div class="psub">${more}: 상세 창의 기록에 모두 있다</div>` : "");
+  return h + `</tbody></table>`;
 }
 function candTable(p) {                                          // the period's candidates, in the original's board table (.md table.vt)
   const cs = cands().filter(n => n.ver.startsWith(p + "_"));
   return `<div class="md"><table class="vt"><thead><tr><th style="width:16%">후보</th><th style="width:13%">진행</th><th style="width:30%">아이디어와 실험</th><th style="width:33%">실측</th><th style="width:8%">판정</th></tr></thead><tbody>
     ${cs.map(n => { const s = liveStatus(n), p2 = PROG[n.ver], jj = job(n.ver), r = RECS[n.ver];
-      const prog = p2 ? `${p2.stage || ""}${p2.total ? ` · ${p2.done}/${p2.total}` : ""}` : "", live = jj && jj.state === "alive" && jj.last ? jj.last.replace(/^\[worker\]\s*/, "").slice(0, 80) : "";
+      const prog = p2 && !runDone(n.ver) ? `${p2.stage || ""}${p2.total ? ` (${p2.done}/${p2.total})` : ""}` : "", live = jj && jj.state === "alive" && jj.last ? jj.last.replace(/^\[worker\]\s*/, "").slice(0, 80) : "";
       return `<tr data-open="${esc(n.path)}" style="cursor:pointer"><td class="vn"><b style="color:var(--accent)">${esc(n.ver)}</b> ${esc(n.title)}</td>
         <td data-l="진행">${chip(s).replace('class="st ', 'style="white-space:nowrap" class="st ')}${prog ? `<div class="psub">${esc(prog)}</div>` : ""}${live ? `<div class="psub">${esc(live)}</div>` : ""}</td>
         <td data-l="아이디어와 실험"><div class="bl1">${esc(first(n.sec["개요"]) || first(n.sec["아이디어"]))}</div><div class="bl2"><span>${esc(first(n.sec["실험"]))}</span></div></td>
@@ -486,9 +572,9 @@ function logCard() {
   const L = LOG.slice(-10).reverse();
   return `<div class="logl">${L.map(r => `<div class="r"><span class="t">${esc(r.time.slice(5))}</span><span class="k">${esc(r.kind)}</span><span class="m" title="${esc(r.content)}">${esc(r.title)}${r.ver ? " · " + esc(r.ver) : ""}</span></div>`).join("") || `<div class="empty2">기록 없음</div>`}</div>`;
 }
-function activePeriod() {   // the newest period that has started (any candidate past "planned"); else the newest
-  const ps = periods();
-  return ps.find(p => cands().some(n => n.ver.startsWith(p + "_") && liveStatus(n) !== "planned")) || ps[0] || "0.1";
+function activePeriod() {   // the earliest period with a candidate still in progress (running, building, analyzing, failed); else the newest
+  const ps = periods(), open = new Set(["running", "building", "analyzing", "failed"]);
+  return [...ps].reverse().find(p => cands().some(n => n.ver.startsWith(p + "_") && open.has(liveStatus(n)))) || ps[0] || "0.1";
 }
 function periodPills(p) {   // period selector, as in the forked dashboard ("기간 0.2 0.1")
   return `<div class="ovp"><span>기간</span>${periods().map(x => `<button class="pb${x === p ? " on" : ""}" data-period="${esc(x)}">${esc(x)}</button>`).join("")}</div>`;
@@ -500,7 +586,7 @@ function overview() {
   return periodPills(p) + `<div class="grid-top">
     <div class="card hero"><div class="eyebrow">${esc(p)} 기간 후보 · ${esc(pn ? pn.title : "")}</div><div class="big">${dec}<small>/ ${cs.length} 판정 끝남</small></div>
       <div class="tiles"><div class="tile"><div class="k">실행 중</div><div class="v">${alive}<small> 작업</small></div></div>
-      <div class="tile"><div class="k">끝난 실행</div><div class="v">${Object.keys(RECS).length}<small> 기록</small></div></div>
+      <div class="tile"><div class="k">끝난 실행</div><div class="v">${candResults().filter(c => c.base.startsWith(p + "_") && c.rec.status === "done").length}<small> 후보</small></div></div>
       <div class="tile"><div class="k">편집자</div><div class="v" style="font-size:14px">gpt-oss-20b · 120b</div></div>
       <div class="tile"><div class="k">목표</div><div class="v" style="font-size:12.5px;line-height:1.45;font-weight:700">${esc(goal)}</div></div></div></div>
     <div class="card board"><h2>${esc(p)} 기간 전체 후보</h2><div class="sub">줄을 누르면 노트 전체가 열린다</div>${candTable(p)}</div></div>
@@ -543,7 +629,7 @@ function periodPane(p) {
   const line = (label, k, text) => `<div class="st-row"><span class="lab l${k}">${label}</span><span class="txt${text ? "" : " empty"}">${text ? esc(text) : (k <= 1 ? "노트에 설명 없음" : "후속 기록 없음")}</span></div>`;
   for (const n of cs) {
     const s = liveStatus(n), jj = job(n.ver), res = headline(n.ver) || first(n.sec["결과"]), an = first(n.sec["분석"]), nx = first(n.sec["다음"]);
-    h += `<article class="card cc" data-open="${esc(n.path)}"><div class="cc-h"><span class="ver">${esc(n.ver)}</span>${chip(s)}<span class="host">${jj ? (jj.host === "bengio" ? "MLML bengio" : "cs103 GPU3·4") : ""}</span></div>
+    h += `<article class="card cc" data-open="${esc(n.path)}"><div class="cc-h"><span class="ver">${esc(n.ver)}</span>${chip(s)}<span class="host">${jj ? hostLabel(jj) : ""}</span></div>
       <div class="cc-t">${esc(n.title)}</div>${progBar(n.ver)}
       <div class="flow">${line("아이디어", 0, first(n.sec["개요"]) || first(n.sec["아이디어"]))}${line("실험", 1, first(n.sec["실험"]))}<div class="st-row"><span class="lab l2">결과</span><span class="txt${res ? "" : " empty"}">${esc(res || ST[s] && ST[s][0] || "")}</span></div>
         ${an || nx ? line("분석", 3, an) + line("다음", 4, nx) : `<div class="st-row"><span class="lab l3">분석 · 다음</span><span class="txt empty">${DECIDED.has(n.status) ? "아직 적지 않았다" : "결과가 나오면 적는다"}</span></div>`}</div>
@@ -666,7 +752,7 @@ function openNote(path, quiet) {                                 // the detail w
   setH({ open: path });
   const r = RECS[n.ver], j = job(n.ver), s = n.type === "candidate" ? liveStatus(n) : "";
   const sec = (k, label, t, extra) => t || extra ? `<div class="msec l${k}"><h4>${label}</h4>${t ? `<div class="md">${mdHtml(t)}</div>` : ""}${extra || ""}</div>` : "";
-  const host = j ? (j.host === "bengio" ? "MLML bengio" : "cs103 GPU3·4") : "";
+  const host = j ? hostLabel(j) : "";
   let h = `<div class="mh">${n.ver ? `<span class="ver">${esc(n.ver)}</span>` : ""}${s ? chip(s) : ""}${host ? `<span class="host">${esc(host)}</span>` : ""}</div>
     <div class="mt">${esc(n.ver ? n.title : (n.fm.title || n.title))}</div>${n.parents.length ? `<div class="mfrom">출발: ${n.parents.map(t => `<span class="lk2" data-link="${esc(t)}">${esc(t)}</span>`).join(" + ")}</div>` : ""}`;
   if (n.type === "candidate") {

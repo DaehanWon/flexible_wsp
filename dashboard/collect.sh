@@ -29,6 +29,15 @@ while true; do
     PG=$(TO 40 scripts/penguin.sh status 2>/dev/null) && printf '%s\n' "$PG" | grep -q '^#jobs' && printf '%s\n' "$PG" > "$D/penguin.txt.tmp" && mv "$D/penguin.txt.tmp" "$D/penguin.txt"
   fi
   rsync -a --delete --include='*/' --include='record.json' --include='progress.json' --include='started' --include='finished' --exclude='*' runs/ "$D/runs/" 2>/dev/null
+  # a host that starts a new run in an existing runs/<V> leaves the previous run's finished/record.json behind (the syncs never
+  # delete): the web copy drops a finished stamp older than started, and a record.json written before the current start
+  for rd in "$D"/runs/*/; do
+    s=$(cat "$rd/started" 2>/dev/null); [ -n "$s" ] || continue
+    se=$(date -j -u -f "%Y-%m-%dT%H:%M:%SZ" "$s" +%s 2>/dev/null) || continue
+    f=$(cat "$rd/finished" 2>/dev/null)
+    if [ -n "$f" ]; then fe=$(date -j -u -f "%Y-%m-%dT%H:%M:%SZ" "$f" +%s 2>/dev/null || echo 0); [ "$fe" -ge "$se" ] || rm -f "$rd/finished"; fi
+    [ -f "$rd/record.json" ] && [ "$(stat -f %m "$rd/record.json")" -lt "$se" ] && rm -f "$rd/record.json"
+  done
   # 3. notes (markdown + research log)
   rsync -a --delete --include='*/' --include='*.md' --include='research_log.csv' --exclude='*' notes/ "$D/notes/" 2>/dev/null
   # 4. index.json
