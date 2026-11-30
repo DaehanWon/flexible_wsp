@@ -351,21 +351,26 @@ class LM:
         for edits, scale in stack:
             for e in edits:
                 self.add_rank1(e["layer"], torch.as_tensor(e["u"]), torch.as_tensor(e["v"]), scale)
+        self._stack = list(stack)
 
     @contextlib.contextmanager
     def original(self):
-        saved = [m.weight.data.clone() for m in self.mlp_out]
+        """draft lm.original: the original weights inside the block, the current edits afterwards. Memory change only: the
+        current weights are rebuilt from the stack (the same deterministic operations) instead of kept as a full copy."""
+        stack = list(getattr(self, "_stack", []))
+        if not stack:
+            yield
+            return
         self.restore()
         try:
             yield
         finally:
-            for m, w in zip(self.mlp_out, saved):
-                m.weight.data.copy_(w)
+            self.set_stack(stack)
 
 
 # ---------------------------------------------------------------- the evaluation target (IWIBench NativeTarget, bfloat16)
 
-class EvalTarget:
+class EvalTarget:  # noqa: E302
     """The official IWIBench NativeTarget (bfloat16, eager attention, greedy, left padding) bound to its own model copy.
     Dev and test answers come from here, so the reward is IWIBench's (directive §7.1). The same stack of edits as the
     build model is installed (same bfloat16 values)."""

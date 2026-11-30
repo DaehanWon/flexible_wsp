@@ -30,6 +30,11 @@ import tasks as T                                                              #
 import wsp_core as C                                                           # noqa: E402
 
 GIT_COMMIT = None
+SESSIONS = None                     # the sessions folder: <run dir>/sessions, or --sessions-dir shared by several runs
+
+
+def sess(sid):
+    return SESSIONS / sid
 
 
 # ---------------------------------------------------------------- the three reference lines and the validation runs
@@ -181,7 +186,7 @@ def task_ref(fam, e):
 
 
 def run_session(spec, models, W, tcfg, acfg, budget, run_dir, smoke, params):
-    sdir = run_dir / "sessions" / spec["sid"]
+    sdir = sess(spec["sid"])
     if (sdir / "result.json").exists():
         return "skipped"
     sdir.mkdir(parents=True, exist_ok=True)
@@ -274,6 +279,9 @@ def worker(args):
     if args.smoke:
         budget.update(acfg["smoke"]["budget"])
     prog = C.Progress(path=run_dir / "workers" / f"{args._worker[0]}.progress.json")
+    import torch
+    if os.environ.get("WSP_GPU_FRAC"):                        # MLML: memory per GPU <= 80% of the card (mlml.sh py)
+        torch.cuda.set_per_process_memory_fraction(float(os.environ["WSP_GPU_FRAC"]), 0)
     prog.update(stage="load")
     models = W.Models(progress=prog)
     for i, spec in enumerate(specs):
@@ -305,7 +313,7 @@ def run_stage(name, specs, run_dir, args, acfg, prog):
     card only while that card runs fewer than its cap of our workers (--slots, else workers.per_gpu) AND its memory.free
     is at least workers.need_gib + workers.margin_gib (the cards are shared with other runs; §4.3, 90% rule). A worker
     that dies before all its sessions have result.json is put back once (§4.5 infrastructure failure)."""
-    todo = [s for s in specs if not (run_dir / "sessions" / s["sid"] / "result.json").exists()]
+    todo = [s for s in specs if not (sess(s["sid"]) / "result.json").exists()]
     print(f"[1.0_A] stage {name}: {len(specs)} sessions, {len(todo)} to run", flush=True)
     if not todo:
         return
@@ -330,12 +338,14 @@ def run_stage(name, specs, run_dir, args, acfg, prog):
                 continue
             r["lf"].close()
             running.remove(r)
-            left = [x for x in r["group"]["specs"] if not (run_dir / "sessions" / x["sid"] / "result.json").exists()]
+            left = [x for x in r["group"]["specs"] if not (sess(x["sid"]) / "result.json").exists()]
             print(f"[1.0_A] worker {r['wid']}: exit {r['p'].returncode}" + (f", {len(left)} sessions without result" if left else ""),
                   flush=True)
             if left and r["group"]["tries"] < 1:
                 groups.append({"specs": left, "tries": r["group"]["tries"] + 1})
         free = gpu_free_gib(gpus) if groups else {}
+        if os.environ.get("SLURM_JOB_ID"):                 # a Slurm job owns its card: no other process shares it
+            free = {g: float("inf") for g in gpus}
         for g in gpus:
             mine = sum(r["gpu"] == g for r in running)
             if groups and mine < cap[g] and free.get(g, 0) >= need and time.time() - last_spawn[g] > 90:
@@ -345,7 +355,8 @@ def run_stage(name, specs, run_dir, args, acfg, prog):
                 f = run_dir / "workers" / f"{wid}.specs.json"
                 C.write_json(f, grp["specs"])
                 env = dict(os.environ, CUDA_VISIBLE_DEVICES=g)
-                cmd = [sys.executable, __file__, "--run-dir", str(run_dir), "--config", args.config, "--_worker", wid, str(f)]
+                cmd = [sys.executable, __file__, "--run-dir", str(run_dir), "--config", args.config, "--_worker", wid, str(f),
+                       "--sessions-dir", str(SESSIONS)]
                 if args.smoke:
                     cmd.append("--smoke")
                 lf = open(run_dir / "workers" / f"{wid}.log", "a")
@@ -356,7 +367,7 @@ def run_stage(name, specs, run_dir, args, acfg, prog):
         aggregate(run_dir, prog, name, specs)
         time.sleep(30)
     aggregate(run_dir, prog, name, specs)
-    missing = [s["sid"] for s in specs if not (run_dir / "sessions" / s["sid"] / "result.json").exists()]
+    missing = [s["sid"] for s in specs if not (sess(s["sid"]) / "result.json").exists()]
     if missing:
         raise RuntimeError(f"stage {name}: {len(missing)} sessions without result.json, e.g. {missing[:3]}")
 
@@ -371,13 +382,13 @@ def aggregate(run_dir, prog, stage, specs):
         mem = max(mem, p.get("max_memory_allocated_gib") or 0)
         lp = p.get("last_progress_at")
         last = max(last, lp) if (last and lp) else (lp or last)
-    done = sum((run_dir / "sessions" / s["sid"] / "result.json").exists() for s in specs)
+    done = sum((sess(s["sid"]) / "result.json").exists() for s in specs)
     prog.state.update(target_tokens_in=tin, target_tokens_out=tout, max_memory_allocated_gib=mem or None)
     prog.update(stage=stage, k=done, n=len(specs), last_progress_at=last or prog.state.get("last_progress_at"))
 
 
 def results(run_dir, specs):
-    return {s["sid"]: C.read_json(run_dir / "sessions" / s["sid"] / "result.json") for s in specs}
+    return {s["sid"]: C.read_json(sess(s["sid"]) / "result.json") for s in specs}
 
 
 def mean(xs):
@@ -395,10 +406,19 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--_worker", nargs=2)
     ap.add_argument("--slots", help="workers per card, 'UUID:n,UUID:n' (default: workers.per_gpu on every given card)")
+    ap.add_argument("--sessions-dir", help="sessions folder shared by several runs (default <run dir>/sessions)")
+    ap.add_argument("--shard", help="'i/n' or 'i,j/n': run only the episodes whose index in the sorted list of episode ids of "
+                                    "the first pool is i (mod n); disjoint shards never run the same session")
+    ap.add_argument("--stages", default="all", choices=["all", "pool"],
+                    help="pool: only the first pool (selection and main sessions), then stop (shards on other machines)")
     ap.add_argument("--episodes", help="repo-relative episodes file instead of configs/1_0_A.yaml `episodes` (the smoke, or a "
                                        "provisional pair list before 1.0/prereg/episodes.json is committed; recorded in the output)")
     args = ap.parse_args()
+    global SESSIONS
     run_dir = Path(args.run_dir or os.environ["RUN_DIR"])
+    SESSIONS = Path(args.sessions_dir) if args.sessions_dir else run_dir / "sessions"
+    if not SESSIONS.is_absolute():
+        SESSIONS = C.ROOT / SESSIONS
     man = C.read_json(run_dir / "manifest.json", {}) or {}
     GIT_COMMIT = man.get("git_commit")
     if args._worker:
@@ -463,7 +483,21 @@ def main():
         # the main tasks do not depend on the selection results: the selection and main sessions share one pool
         early = [BASE] + [f for f in fams if f != BASE and epj["families"][f]["main"]] if BASE in fams else \
             [f for f in fams if epj["families"][f]["main"]]
-        run_stage("selection_and_main", build_main(early) + sel, run_dir, args, acfg, prog)
+        pool = build_main(early) + sel
+        if args.shard:
+            idx, _, n = args.shard.partition("/")
+            keep = {int(x) for x in idx.split(",")}
+            eps = sorted({x["episode_id"] for x in pool})
+            mine = {e for i, e in enumerate(eps) if i % int(n) in keep}
+            pool = [x for x in pool if x["episode_id"] in mine]
+            print(f"[1.0_A] shard {args.shard}: {len(mine)} of {len(eps)} episodes, {len(pool)} sessions", flush=True)
+        run_stage("selection_and_main", pool, run_dir, args, acfg, prog)
+        if args.stages == "pool":
+            C.write_json(run_dir / "result.json", {"experiment": "1.0_A", "stage": "pool only", "shard": args.shard,
+                                                   "sessions": [x["sid"] for x in pool], "sessions_dir": str(SESSIONS),
+                                                   "status": "smoke" if sm else "ok", "finished_at": C.now_kst()})
+            prog.update(stage="done", last_progress_at=C.now_kst())
+            return 0
     else:
         run_stage("selection", sel, run_dir, args, acfg, prog)
     R = results(run_dir, sel)

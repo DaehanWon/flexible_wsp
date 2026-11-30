@@ -12,6 +12,9 @@
 #   scripts/mlml.sh <server> nb <code/A.B/x.ipynb> --mem <M> --time <T> [--cpus C]
 #                                                   one Slurm batch job, ONE GPU, executing the notebook with nbconvert
 #                                                   (RUN_DIR=runs/<A.B_C>, log logs/<A.B_C>.out, --requeue, TERM 10 min before the limit)
+#   scripts/mlml.sh <server> py --mem <M> --time <T> [--cpus C] -- <run.py args>
+#                                                   1.0: one Slurm batch job, ONE GPU, running 1.0/tools/run.py (like cs103.sh launch10)
+#   scripts/mlml.sh <server> pull10 <run_id>        1.0: that run folder (files under 20 MB) and the server ledger -> 1.0/runs/mlml_<server>/
 #   scripts/mlml.sh <server> cancel <jobid>         cancels one of OUR jobs (mine on this server and named fwsp_*)
 #   scripts/mlml.sh <server> push <repo-relative dir>  copies a local folder to the same path in the project folder (rsync)
 #   scripts/mlml.sh <server> get <A.B_C>            copies runs/<A.B_C>/ back (files under 20 MB)
@@ -164,6 +167,81 @@ EOF3
       die "HARD RULE: after submission all=$A2/$MAX_TOTAL ours=$O2/$MAX_OURS (or unreadable): cancelled job $JID"
     fi
     echo "[mlml] GPUs now: all $A2/$MAX_TOTAL, Flexible_WSP $O2/$MAX_OURS"
+    ;;
+  py)            # 1.0 (directive v2 §3.2, §4.1): one Slurm batch job, ONE GPU, running 1.0/tools/run.py like cs103.sh launch10
+                 #   scripts/mlml.sh <server> py --mem <M> --time <T> [--cpus C] -- <run.py args incl. --run-id ID>
+                 # refuses uncommitted 1.0/tools|configs|prereg, pushes them (+ 1.0/ops/model_params.json), passes --git-commit and
+                 # --expect-code-hash; a requeued job continues with run.py --resume. GPU memory cap: WSP_GPU_FRAC=0.78 (<= 80%).
+    shift; MEM=""; TIME=""; CPUS=8
+    while [ "$#" -gt 0 ] && [ "$1" != "--" ]; do case "$1" in --mem) MEM=$2; shift 2 ;; --time) TIME=$2; shift 2 ;; --cpus) CPUS=$2; shift 2 ;; *) die "unknown option $1" ;; esac; done
+    [ "${1:-}" = "--" ] && shift
+    case "$MEM" in [0-9]*G) ;; *) die "--mem like 64G is required (measure first; no OOM)" ;; esac
+    case "$TIME" in [0-9]*:[0-9][0-9]:[0-9][0-9]|[0-9]*-[0-9]*:[0-9][0-9]:[0-9][0-9]) ;; *) die "--time [D-]HH:MM:SS is required (never infinite)" ;; esac
+    case "$CPUS" in *[!0-9]*|'') die "bad --cpus" ;; esac
+    RID=""; prev=""; for a in "$@"; do [ "$prev" = "--run-id" ] && RID=$a; prev=$a; done
+    case "$RID" in *[!A-Za-z0-9_.-]*|'') die "py: bad or missing --run-id" ;; esac
+    A=""; for a in "$@"; do A="$A $(q "$a")"; done
+    guard_cmd "$A"
+    cd "$REPO"
+    git diff --quiet HEAD -- 1.0/tools 1.0/configs 1.0/prereg && [ -z "$(git ls-files --others --exclude-standard -- 1.0/tools 1.0/configs 1.0/prereg)" ] \
+      || die "refused: uncommitted changes in 1.0/tools, 1.0/configs or 1.0/prereg (directive v2 §4.1); commit first"
+    H=$(git rev-parse HEAD); C=$(python3 1.0/tools/run.py --code-hash)
+    read -r NA NO <<EOF4
+$(counts)
+EOF4
+    [ $((NA + 1)) -le $MAX_TOTAL ] || die "HARD RULE: my MLML GPUs would be $((NA + 1)) > $MAX_TOTAL"
+    [ $((NO + 1)) -le $MAX_OURS ] || die "HARD RULE: Flexible_WSP MLML GPUs would be $((NO + 1)) > $MAX_OURS"
+    ssh_ "$MKD && mkdir -p $R/1.0/tools $R/1.0/configs $R/1.0/prereg $R/1.0/runs $R/1.0/cost $R/1.0/ops"
+    for d in tools configs prereg; do
+      sshpass -f "$PW_FILE" rsync -az --delete --exclude=__pycache__ --exclude='*.pyc' --exclude=.DS_Store -e "ssh $SSH_OPTS" "1.0/$d/" "$USER@$HOST:$R/1.0/$d/"
+    done
+    [ -f 1.0/ops/model_params.json ] && sshpass -f "$PW_FILE" rsync -az -e "ssh $SSH_OPTS" 1.0/ops/model_params.json "$USER@$HOST:$R/1.0/ops/model_params.json"
+    NAME="${PREFIX}$RID"
+    BATCH="#!/bin/bash
+#SBATCH --job-name=$NAME
+#SBATCH --partition=$SERVER
+#SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=$CPUS
+#SBATCH --mem=$MEM
+#SBATCH --time=$TIME
+#SBATCH --requeue
+#SBATCH --open-mode=append
+#SBATCH --signal=B:TERM@600
+#SBATCH --output=$R/logs/$RID.out
+cd $R
+$ENV WSP_GPU_FRAC=0.78 HF_HUB_OFFLINE=1 OMP_NUM_THREADS=$CPUS MKL_NUM_THREADS=$CPUS CUDA_DEVICE_ORDER=PCI_BUS_ID
+echo \"[slurm] job \$SLURM_JOB_ID on \$(hostname) gpu \$CUDA_VISIBLE_DEVICES start \$(TZ=Asia/Seoul date '+%F %T KST')\"
+( while :; do echo \"[mem] \$(TZ=Asia/Seoul date +%T) gpu \$(nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader,nounits 2>/dev/null | head -1) MiB, host RSS \$(ps -o rss= -u $USER | awk '{s+=\$1} END {printf \"%.1f\", s/1048576}') GiB\"; sleep 60; done ) &
+MEMPID=\$!
+if [ -f 1.0/runs/$RID/manifest.json ]; then
+  .venv/bin/python 1.0/tools/run.py --resume --run-id $RID &
+else
+  .venv/bin/python 1.0/tools/run.py --git-commit $H --expect-code-hash $C$A &
+fi
+PYPID=\$!
+trap 'echo \"[slurm] TERM: forwarding to run.py\"; kill -TERM \$PYPID 2>/dev/null' TERM
+wait \$PYPID; rc=\$?; wait \$PYPID 2>/dev/null; kill \$MEMPID 2>/dev/null
+echo \"[slurm] run.py exit \$rc\"
+exit \$rc"
+    JID=$(ssh_ "$MKD && cat > $R/logs/$RID.sbatch && cd $R && sbatch --parsable $R/logs/$RID.sbatch" <<<"$BATCH") || die "sbatch failed"
+    echo "[mlml] submitted $NAME as job $JID on $SERVER; recounting in a minute"
+    sleep 61
+    read -r A2 O2 <<EOF5
+$(counts || echo "ERR ERR")
+EOF5
+    if [ "$A2" = ERR ] || [ "$A2" -gt $MAX_TOTAL ] || [ "$O2" -gt $MAX_OURS ]; then
+      ssh_ "squeue -u $USER -h -o %i | grep -qx '$JID' && scancel '$JID'" || true
+      die "HARD RULE: after submission all=$A2/$MAX_TOTAL ours=$O2/$MAX_OURS (or unreadable): cancelled job $JID"
+    fi
+    echo "[mlml] GPUs now: all $A2/$MAX_TOTAL, Flexible_WSP $O2/$MAX_OURS"
+    ;;
+  pull10)        # 1.0: copy a run folder's small files back (result/status/manifest json, transcripts) and its ledger lines
+    [ "$#" -eq 2 ] || { echo "usage: $0 $SERVER pull10 <run_id>" >&2; exit 64; }
+    case "$2" in *[!A-Za-z0-9_.-]*|'') die "bad run id" ;; esac
+    mkdir -p "$REPO/1.0/runs/mlml_$SERVER/$2"
+    sshpass -f "$PW_FILE" rsync -az --max-size=20m -e "ssh $SSH_OPTS" "$USER@$HOST:$R/1.0/runs/$2/" "$REPO/1.0/runs/mlml_$SERVER/$2/"
+    sshpass -f "$PW_FILE" rsync -az -e "ssh $SSH_OPTS" "$USER@$HOST:$R/1.0/cost/ledger.jsonl" "$REPO/1.0/runs/mlml_$SERVER/ledger.jsonl" 2>/dev/null || true
+    echo "pulled $2 -> 1.0/runs/mlml_$SERVER/$2"
     ;;
   cancel)
     [ "$#" -eq 2 ] || { echo "usage: $0 $SERVER cancel <jobid>" >&2; exit 64; }

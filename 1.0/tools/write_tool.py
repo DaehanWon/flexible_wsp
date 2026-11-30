@@ -125,6 +125,10 @@ class Models:
         self.progress, self.session = progress, None
         self.lm = C.LM(counter=self._count)
         self.ev = C.EvalTarget(counter=self._count)
+        if all(a.shape == b.shape and a.device == b.device for a, b in zip(self.ev.W0, self.lm.W0)) and \
+                all(torch.equal(a, b) for a, b in zip(self.ev.W0, self.lm.W0)):
+            self.ev.W0 = self.lm.W0                               # the same bf16 values: one copy (memory only)
+        torch.cuda.empty_cache()
         self.cache = {}
 
     def _count(self, tin, tout):
