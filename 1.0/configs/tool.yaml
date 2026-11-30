@@ -1,7 +1,7 @@
 # Directive v2 §7.3, §8.1, §8.4, §9.1: the write tool's fixed settings (1.0/tools/write_tool.py). Same for every arm.
 # Fixed before any 1.0_A result exists. The budget block is provisional until the smoke runs (§9.1: committed after them).
 target: google/gemma-3-4b-it            # revision 093f9f388b31de276ce2de164bdc2081324b9767 (IWIBench), bf16 weights
-computation: closed                      # closed = the draft's conditional rank-1 (u from the pool difference, v by ridge); opt = short
+computation: opt                         # closed = the draft's conditional rank-1 (u from the pool difference, v by ridge); opt = short
                                          # optimization (diagnostic D6): theo's decision switches this, the default stays closed until then
 opt:                                     # used only with computation: opt (diagnostic D6's fixed settings, never tuned on a dev score)
   answer_tokens: 64                      # the instructed original answers of the u questions (CE targets)
