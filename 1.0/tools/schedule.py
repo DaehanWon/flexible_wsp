@@ -141,6 +141,7 @@ class Queue:
         self.launch_dir = run_dir / "launch"
         self.launch_dir.mkdir(parents=True, exist_ok=True)
         self.servers = {}                 # editor -> {run_id, card, state}
+        self.reserved = {}                # card -> {editor, mib, until}: a session slot held while its server starts
         self.last_launch = {}             # card -> (run_id, time)
         self.prog = Path(os.environ.get("RUN_PROGRESS") or run_dir / "progress.json")
 
@@ -184,26 +185,33 @@ class Queue:
         s["state"] = info.get("state")
         return info.get("state") == "ready" and lock_alive(s["run_id"])
 
-    def ensure_server(self, editor):
+    def server_alive(self, editor):
         s = self.servers.get(editor)
-        if s:
+        if not s:
+            return False
+        info = read_json(RUNS / s["run_id"] / "server.json", {}) or {}
+        if info.get("state") in ("failed", "stopped") or (RUNS / s["run_id"] / "stop").exists():
+            return False
+        return lock_alive(s["run_id"]) or time.time() - s["launched"] < 120
+
+    def server_need(self, editor):
+        return self.ecfg["editors"][editor]["gpu_memory_utilization"] * self.total
+
+    def start_server(self, editor):
+        """start the editor's server on its card if memory.free allows (§4.3); returns the run id or None"""
+        s = self.servers.get(editor)
+        if s and not s.get("counted"):
             info = read_json(RUNS / s["run_id"] / "server.json", {}) or {}
-            alive = lock_alive(s["run_id"])
-            if alive or (time.time() - s["launched"] < 120 and not info.get("state") in ("failed", "stopped")):
-                return
-            if not s.get("counted"):
-                self.log(f"server {s['run_id']} is gone (state {info.get('state')})")
+            if info.get("state") == "failed" or (info.get("state") != "stopped" and not lock_alive(s["run_id"])):
+                self.log(f"server {s['run_id']} failed (state {info.get('state')})")
                 s["failures"] = s.get("failures", 0) + 1
-                s["counted"] = True
-            if s["failures"] > 2:
-                raise RuntimeError(f"editor server for {editor} failed 3 times")
+            s["counted"] = True
+        if s and s.get("failures", 0) > 2:
+            raise RuntimeError(f"editor server for {editor} failed 3 times")
         card = self.place["servers"][editor]
-        need = self.ecfg["editors"][editor]["gpu_memory_utilization"] * self.total
-        free = free_mib(self.cards[card])
-        if free < need:
-            return
-        if not self.card_settled(card):
-            return
+        need = self.server_need(editor)
+        if not self.fits(card, need) or not self.card_settled(card):
+            return None
         n = 1
         base = f"{'1.0_smoke' if self.a.smoke else '1.0_BC'}_server_{safe(editor)}"
         rid = base
@@ -213,18 +221,20 @@ class Queue:
         args = ["--run-id", rid, "--job", "1.0/tools/editor_server.py", "--config", self.cfg["editors_config"],
                 "--kind", "server", "--editor", editor, "--experiment", self.cfg["experiment"],
                 "--gpus", self.cards[card]] + (["--smoke"] if self.a.smoke else [])
-        self.run_py(args, rid)
+        if self.run_py(args, rid) is None and not self.a.dry_run:
+            return None
         self.servers[editor] = {"run_id": rid, "card": card, "launched": time.time(), "state": "launched",
                                 "failures": (s or {}).get("failures", 0)}
         self.last_launch[card] = (rid, time.time())
-        self.log(f"server {rid} on {card} (free {free:.0f} MiB >= need {need:.0f} MiB)")
+        self.log(f"server {rid} on {card} (need {need:.0f} MiB)")
+        return rid
 
     def stop_server(self, editor):
         s = self.servers.get(editor)
         if s and not (RUNS / s["run_id"] / "stop").exists():
             (RUNS / s["run_id"]).mkdir(parents=True, exist_ok=True)
             (RUNS / s["run_id"] / "stop").write_text(now_kst() + "\n")
-            self.log(f"stop {s['run_id']} (no session of {editor} left)")
+            self.log(f"stop {s['run_id']} (no session of {editor} running)")
 
     # ---- sessions
     def card_settled(self, card):
@@ -238,16 +248,26 @@ class Queue:
         stage = str(st.get("stage") or "")
         return st.get("state") not in (None, "running") or (stage not in ("", "starting", "load", "start"))
 
-    def pick_card(self):
+    def room(self, card, editor=None, plus=0.0):
+        """MiB this card can still take under the 90% cap (§4.3) from memory.free, minus slots reserved for other
+        editors and `plus` MiB about to be placed"""
+        free = free_mib(self.cards[card])
+        held = sum(r["mib"] for c, r in self.reserved.items() if c == card and r["editor"] != editor)
+        return min(free, self.cfg["card_cap_fraction"] * self.total - (self.total - free)) - held - plus
+
+    def fits(self, card, need, editor=None, plus=0.0):
+        return self.room(card, editor, plus) >= need
+
+    def pick_card(self, editor=None, plus=None):
+        """the session card with the most room for one session (40 GiB); plus = {card: MiB} about to be placed"""
         best = None
         need = self.cfg["session_need_gib"] * 1024
         for card in self.place["session_cards"]:
             if not self.card_settled(card):
                 continue
-            free = free_mib(self.cards[card])
-            cap_left = self.cfg["card_cap_fraction"] * self.total - (self.total - free)
-            if free >= need and cap_left >= need and (best is None or free > best[1]):
-                best = (card, free)
+            r = self.room(card, editor, (plus or {}).get(card, 0.0))
+            if r >= need and (best is None or r > best[1]):
+                best = (card, r)
         return best
 
     def launch_session(self, sp, card, resume=False):
@@ -331,39 +351,59 @@ class Queue:
         queue.insert(queue.index(sp) + 1, new)
 
     # ---- loop
+    def try_launch(self, sp):
+        """one placement step for this session; True when something was launched or reserved"""
+        ed = sp["editor"]
+        need = self.cfg["session_need_gib"] * 1024
+        res_card = next((c for c, r in self.reserved.items() if r["editor"] == ed), None)
+        if self.server_ready(ed):
+            if res_card and self.card_settled(res_card) and self.fits(res_card, need, ed):
+                card = res_card
+            else:
+                pc = self.pick_card(ed)
+                card = pc[0] if pc else None
+            if card is None:
+                return False
+            self.reserved.pop(res_card, None)
+            self.launch_session(sp, card, resume=sp["state"] == "pending_resume")
+            sp["launched_t"] = time.time()
+            return True
+        if self.server_alive(ed):
+            return False                                        # starting; its slot is reserved
+        # no server: start it only together with a guaranteed session slot (theo 12-01 04:30: no idle server)
+        scard = self.place["servers"][ed]
+        pc = self.pick_card(ed, plus={scard: self.server_need(ed)})
+        if pc is None or not self.fits(scard, self.server_need(ed), ed):
+            return False
+        if self.start_server(ed) is None:
+            return False
+        self.reserved[pc[0]] = {"editor": ed, "mib": need, "until": time.time() + self.ecfg["common"]["server_ready_limit_s"]}
+        self.log(f"slot on {pc[0]} reserved for the first {ed} session")
+        return True
+
     def run(self, queue):
         while True:
             for sp in queue:
                 if sp["state"] == "running":
                     self.check_session(sp, queue)
-            open_eds = {sp["editor"] for sp in queue if sp["state"] in ("pending", "running", "pending_resume")}
-            for ed in list(self.servers):
-                if ed not in open_eds:
+            now = time.time()
+            for c in [c for c, r in self.reserved.items() if r["until"] < now or not self.server_alive(r["editor"])]:
+                self.log(f"reservation on {c} for {self.reserved[c]['editor']} released")
+                self.reserved.pop(c)
+            running_eds = {sp["editor"] for sp in queue if sp["state"] == "running"}
+            reserved_eds = {r["editor"] for r in self.reserved.values()}
+            for ed in list(self.servers):                       # an idle server never holds a card
+                if ed not in running_eds and ed not in reserved_eds and self.server_alive(ed):
                     self.stop_server(ed)
-            for ed in dict.fromkeys(sp["editor"] for sp in queue if sp["state"] == "pending"):
-                self.ensure_server(ed)                          # every editor with work gets its server (memory allowing)
             waiting = [sp for sp in queue if sp["state"] in ("pending", "pending_resume")]
-            nxt = waiting[0] if waiting else None
-            if nxt is not None and self.code_changed():
-                nxt = None
-            if nxt is not None and self.a.smoke and self.cfg["smoke"].get("skip_ahead"):
-                nxt = next((sp for sp in waiting if sp["state"] == "pending_resume" or self.server_ready(sp["editor"])),
-                           nxt)
-            if nxt is not None:
-                if nxt["state"] == "pending_resume":
-                    pc = self.pick_card()
-                    if pc:
-                        self.launch_session(nxt, pc[0], resume=True)
-                        nxt["launched_t"] = time.time()
-                else:
-                    if self.server_ready(nxt["editor"]):
-                        pc = self.pick_card()
-                        if pc:
-                            self.launch_session(nxt, pc[0])
-                            nxt["launched_t"] = time.time()
+            if waiting and not self.code_changed():
+                cands = waiting if (self.a.smoke and self.cfg["smoke"].get("skip_ahead")) else waiting[:1]
+                for sp in cands:
+                    if self.try_launch(sp):
+                        break
             done = sum(sp["state"] in ("done", "dropped", "infra_failed") for sp in queue)
             write_json(self.run_dir / "queue.json", {"updated_at": now_kst(), "smoke": self.a.smoke, "sessions": queue,
-                                                     "servers": self.servers})
+                                                     "servers": self.servers, "reserved": self.reserved})
             p = {"stage": "queue", "k": done, "n": len(queue), "last_progress_at": now_kst(), "errors": 0}
             write_json(self.prog, p)
             if all(sp["state"] in ("done", "dropped", "infra_failed") for sp in queue):
