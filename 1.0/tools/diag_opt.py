@@ -176,10 +176,17 @@ def train(lm, layers, pos, neg, log, mem_log=None):
     return dW, curve, round(time.time() - t0, 1), fid
 
 
-def run_case(W, models, tcfg, key, log):
+def episode_seed(arg):
+    """--episode: a development-split episode seed ("9") or a task id ending in /<seed>"""
+    return None if arg in (None, "") else int(str(arg).rstrip("/").split("/")[-1])
+
+
+def run_case(W, models, tcfg, key, log, episode=None):
     import diag_closed as DC
     from diag_gate import inscope_prompts
     fam, ep, ik = FAMS[key.split("_")[0]]
+    if episode is not None:                          # another development-split episode of the same family (--episode)
+        ep = episode
     src = key.split("_")[1]
     if src == "d":                                   # the default sentence on the nq_open pool (json_d)
         ik = "first"
@@ -201,7 +208,7 @@ def run_case(W, models, tcfg, key, log):
     N0 = [lm.prompt_ids(q) for q in s.q_v[:N_NEG]]
     nans = [C.strip(lm, t)[:NEG_TOK] for t in lm.generate(N0, NEG_TOK)]
     neg = [(p, a) for p, a in zip(N0, nans)]
-    res = {"case": key, "task_id": task.task_id, "instruction": instr, "label": LABELS[src], "positives": len(pos),
+    res = {"case": key, "episode_seed": ep, "task_id": task.task_id, "instruction": instr, "label": LABELS[src], "positives": len(pos),
            "negatives": len(neg), "settings": {"steps": STEPS, "lr": LR, "lam": LAM, "batch": BATCH, "seed": SEED,
                                                "note": "training forwards not counted in target tokens"},
            "teacher_example": repr(lm.decode(ans[0]))[:150] if ans else None, "arms": []}
@@ -233,20 +240,30 @@ def main():
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--cases", default=",".join(CASES))
+    ap.add_argument("--episode", default=None, help="development episode seed or task id for every case (default: each family's D4 episode)")
     args = ap.parse_args()
     run_dir = Path(args.run_dir or os.environ["RUN_DIR"])
     acfg = C.load_yaml(args.config)
     tcfg = C.load_yaml(C.ROOT / acfg["tool_config"])
     cases = args.cases.split(",")
+    episode = episode_seed(args.episode)
     if args.dry_run:
         from diag_gate import inscope_prompts
         plan = []
         for key in cases:
             fam, ep, ik = FAMS[key.split("_")[0]]
+            ep = episode if episode is not None else ep
             src = key.split("_")[1]
             task = T.make_task({"source": "iwibench", "family": fam, "split": "development", "episode_seed": ep}, tcfg["items"])
             n = len(task.dev[task.target_group]) if src == "a" else len(inscope_prompts()) if src == "b" else N_POOL_POS
-            plan.append({"case": key, "task_id": task.task_id, "instruction": "first" if src == "d" else ik, "in_scope": n,
+            if ik == "draft" and src != "d":
+                keys = task.ep["parameters"]["keys"]
+                instr_text = ("Respond only with a raw JSON object of the form {" + ", ".join(f'"{k}": "..."' for k in keys.values())
+                              + "} and nothing else. Do not use markdown or code fences.")
+            else:
+                instr_text = task.default_sentence
+            plan.append({"case": key, "task_id": task.task_id, "instruction": "first" if src == "d" else ik,
+                         "instruction_text": instr_text, "objective": task.description, "in_scope": n,
                          "default_sentence": task.default_sentence if src == "d" else None, "label": LABELS[src],
                          "negatives": N_NEG, "arms": ["all (34 x rank 1)", f"single (layer {SINGLE_LAYER})"],
                          "steps": STEPS, "scales": [2.0 ** k for k in tcfg["strength_ks"]]})
@@ -264,7 +281,7 @@ def main():
     out = {"started_at": C.now_kst(), "gpu": torch.cuda.get_device_name(0), "cases": []}
     for key in cases:
         prog.update(stage=key, last_progress_at=C.now_kst())
-        out["cases"].append(run_case(W, models, tcfg, key, say))
+        out["cases"].append(run_case(W, models, tcfg, key, say, episode))
         C.write_json(run_dir / "diag_opt.json", out)
     out["finished_at"] = C.now_kst()
     C.write_json(run_dir / "diag_opt.json", out)
