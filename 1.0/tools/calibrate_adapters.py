@@ -761,6 +761,12 @@ def main():
     def log(m):
         print(m, flush=True)
         lines.append(m)
+    # MLML (scripts/mlml.sh py sets WSP_GPU_FRAC=0.78): memory per GPU <= 80% of the card, the same two lines as
+    # run_1_0_A.main; every GPU stage of this script loads its model after this point. cs103 and penguin do not set it.
+    if os.environ.get("WSP_GPU_FRAC") and not args.dry_run:
+        import torch
+        torch.cuda.set_per_process_memory_fraction(float(os.environ["WSP_GPU_FRAC"]), 0)
+        log(f"[gpu] memory capped at {float(os.environ['WSP_GPU_FRAC']):.2f} of the card (WSP_GPU_FRAC)")
     t0 = time.time()
     res = {}
     try:
