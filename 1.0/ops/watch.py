@@ -110,6 +110,30 @@ def pull():
     return rc == 0
 
 
+def copy_ledger(cmd, dest):
+    """copy a host's append-only ledger (cat over ssh) to 1.0/cost/hosts/; never shrink the copy, keep only JSON lines"""
+    rc, txt = sh(cmd, timeout=120)
+    if rc != 0:
+        return
+    rows = []
+    for line in txt.splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            json.loads(line)
+        except ValueError:
+            continue
+        rows.append(line)
+    old = [l for l in (dest.read_text().splitlines() if dest.exists() else []) if l.strip()]
+    if not rows or len(rows) < len(old):
+        return
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(dest.name + ".tmp")
+    tmp.write_text("\n".join(rows) + "\n")
+    os.replace(tmp, dest)
+
+
 def hosts():
     """penguin and MLML bengio for the dashboard's situation panel (theo 12-01: every machine we use must be visible).
     Read-only status commands; MLML via `mstatus`, which never touches the Slurm queue. Writes 1.0/runs/_hosts.json."""
@@ -146,6 +170,13 @@ def hosts():
         if len(f) == 3 and f[0] == "RUN" and f[2].isdigit() and int(f[2]) <= 900:
             bg["jobs"].append({"name": f[1], "age_s": int(f[2])})
     out["bengio"] = bg
+    # GPU-hours spent on GB10 and MLML are in those hosts' ledgers only (§3): copy them for the dashboard's cost
+    for cmd, name in (([str(ROOT / "scripts" / "penguin.sh"), "run", "cat 1.0/cost/ledger.jsonl"], "gb10"),
+                      ([str(ROOT / "scripts" / "mlml.sh"), "bengio", "run", "cat 1.0/cost/ledger.jsonl"], "mlml_bengio")):
+        try:
+            copy_ledger(cmd, V / "cost" / "hosts" / f"{name}.jsonl")
+        except Exception as e:                       # a failed copy keeps the last good copy
+            log(f"ledger copy {name} failed: {e!r}")
     tmp = RUNS / "_hosts.json.tmp"
     tmp.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
     os.replace(tmp, RUNS / "_hosts.json")

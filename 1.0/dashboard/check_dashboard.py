@@ -115,11 +115,13 @@ def appendix_a_css(directive):
 
 # ------------------------------------------------------------------ independent recomputation
 
-def ledger_total(path):
-    total = 0.0
-    if not path.exists():
-        return total
-    for line in path.read_text().splitlines():
+def ledger_total(paths):
+    """every finished line once over every host's ledger (cs103, GB10, MLML copies); exact duplicate lines once"""
+    total, seen = 0.0, set()
+    for line in [l for path in paths if path.exists() for l in path.read_text().splitlines()]:
+        if line in seen:
+            continue
+        seen.add(line)
         try:
             r = json.loads(line)
         except Exception:
@@ -157,7 +159,7 @@ def alive_locks(root):
 
 
 def newest_source(root):
-    ps = list((root / "runs").glob("*/result.json")) + list((root / "runs").glob("*/status.json")) + [root / "cost" / "ledger.jsonl"]
+    ps = list((root / "runs").glob("*/result.json")) + list((root / "runs").glob("*/status.json")) + [root / "cost" / "ledger.jsonl"] + list((root / "cost" / "hosts").glob("*.jsonl"))
     ms = [p.stat().st_mtime for p in ps if p.exists()]
     return max(ms) if ms else None
 
@@ -267,7 +269,7 @@ def main():
     live = alive_locks(root)
     item("data.json의 '지금 도는 것' = 살아 있는 잠금 파일", {r["run_id"] for r in data["running"]} == live and data["counts"]["n_running"] == len(live),
          f"잠금 {sorted(live)}")
-    lt = ledger_total(root / "cost" / "ledger.jsonl")
+    lt = ledger_total(bd.ledger_paths(root))
     item("data.json의 GPU-시간 합계 = ledger.jsonl 합계", fmt("cost.total.gpu_hours", lt) == fmt("cost.total.gpu_hours", data["cost"]["total"]["gpu_hours"]),
          f"장부 {lt}")
 

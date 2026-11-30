@@ -371,6 +371,28 @@ def row_hours(r):
     return (a or 0) + (b or 0) if (a is not None or b is not None) else None
 
 
+HOST_LEDGERS = (("cost/hosts/gb10.jsonl", "GB10 서버"), ("cost/hosts/mlml_bengio.jsonl", "MLML bengio"))
+
+
+def ledger_paths(root):
+    """the cs103 ledger and the copies of the GB10 and MLML ledgers (1.0/ops/watch.py hosts() copies them each cycle).
+    Every host's run.py appends to its own ledger, so a GPU-hour spent on GB10 or MLML is only in that host's file."""
+    return [root / "cost" / "ledger.jsonl"] + [root / rel for rel, _ in HOST_LEDGERS]
+
+
+def all_ledgers(root):
+    """one list over every host's ledger (§3: all GPU-hours); exact duplicate lines once; host tag added where missing"""
+    out, seen = [], set()
+    for path, host in zip(ledger_paths(root), ["cs103"] + [h for _, h in HOST_LEDGERS]):
+        for r in read_jsonl(path):
+            k = json.dumps(r, sort_keys=True, ensure_ascii=False)
+            if k in seen:
+                continue
+            seen.add(k)
+            out.append(r if r.get("host") else dict(r, host=host))
+    return out
+
+
 def cost_from_ledger(ledger):
     fin = [r for r in ledger if r.get("event") == "finished"]
     started = {r.get("run_id") for r in ledger if r.get("event") == "started"}
@@ -851,7 +873,7 @@ def prep_toolcall(root):
 def build(root):
     now = dt.datetime.now(dt.timezone.utc).timestamp()
     repo = root.parent
-    ledger = read_jsonl(root / "cost" / "ledger.jsonl")
+    ledger = all_ledgers(root)
     sessions, dups, selection, dropped = load_sessions(root)
     core, pairs, tasks = compute_core(sessions)
     running = running_list(root, now)
