@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800pt" height="400pt" viewBox="0 0 800 400" font-family="'Apple SD Gothic Neo','Noto Sans KR','Pretendard',sans-serif">
+  <rect x="0" y="0" width="800" height="400" fill="#ffffff"/>
+  <text x="400" y="24" text-anchor="middle" font-size="15" font-weight="700" fill="#1b1f24">0.2_L: 고칠 자리가 알려진 과제에서, 편집이 정답과 같은 방향으로 모델을 바꾸는가</text>
+
+  <!-- task -->
+  <rect x="12" y="52" width="776" height="58" rx="6" fill="#f1f2f4" stroke="#a3a9b2" stroke-width="0.7"/>
+  <text x="28" y="74" font-size="11.5" font-weight="700" fill="#1b1f24">과제: Qwen3.5-0.8B의 되풀이(루프) 없애기</text>
+  <text x="28" y="94" font-size="10.5" fill="#1b1f24">수학 풀이에서 같은 확인을 끝없이 반복하다 길이 한도에 잘린다. GSM8K 시험 정답률: 원래 14.0% → 사람이 만든 MIT 편집 71.8% (15·19층 MLP 출력 행렬 64개 열)</text>
+
+  <!-- editor -->
+  <rect x="12" y="150" width="120" height="84" rx="6" fill="#f1f2f4" stroke="#a3a9b2" stroke-width="0.8"/>
+  <text x="72" y="178" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1b1f24">편집자</text>
+  <text x="72" y="197" text-anchor="middle" font-size="11" fill="#1b1f24">gpt-oss-120b</text>
+  <text x="72" y="215" text-anchor="middle" font-size="10" fill="#5b636e">조건마다 2 episode</text>
+
+  <!-- interfaces -->
+  <g font-size="11" fill="#1b1f24">
+    <rect x="164" y="130" width="300" height="32" rx="4" fill="#ffffff" stroke="#a3a9b2" stroke-width="0.7"/>
+    <text x="174" y="151" font-weight="700">(a) 원시 가중치</text><text x="296" y="151">가중치 숫자</text>
+    <rect x="164" y="168" width="300" height="32" rx="4" fill="#f1f2f4" stroke="#1b1f24" stroke-width="1.0"/>
+    <text x="174" y="189" font-weight="700">(b) 활성값</text><text x="296" y="189">층마다 내부 값 · 기존 대비 기준</text>
+    <rect x="164" y="206" width="300" height="32" rx="4" fill="#ffffff" stroke="#a3a9b2" stroke-width="0.7"/>
+    <text x="174" y="227" font-weight="700">(c) 특징</text><text x="296" y="227">(b) + SAE 특징 (0.1_C)</text>
+    <rect x="164" y="244" width="300" height="32" rx="4" fill="#ffffff" stroke="#1b1f24" stroke-width="1.4"/>
+    <text x="174" y="265" font-weight="700">(d) 부품</text><text x="296" y="265">(b) + transcoder 부품 (0.2_K)</text>
+  </g>
+  <g stroke="#a3a9b2" stroke-width="0.8" fill="none">
+    <path d="M 132 192 C 148 192 148 146 164 146"/>
+    <path d="M 132 192 L 164 184"/>
+    <path d="M 132 192 L 164 222"/>
+    <path d="M 132 192 C 148 192 148 260 164 260"/>
+  </g>
+
+  <!-- measurement -->
+  <path d="M 464 203 L 500 203" stroke="#1b1f24" stroke-width="0.9" fill="none"/>
+  <rect x="500" y="130" width="288" height="146" rx="6" fill="#ffffff" stroke="#1b1f24" stroke-width="1.2"/>
+  <text x="514" y="152" font-size="11.5" font-weight="700" fill="#1b1f24">주 지표: 메커니즘 일치</text>
+  <text x="514" y="172" font-size="10.5" fill="#1b1f24">연습 문제 64개에서, 편집이 만든 내부 값 변화가</text>
+  <text x="514" y="188" font-size="10.5" fill="#1b1f24">MIT 편집이 만든 변화와 같은 방향인가</text>
+  <text x="514" y="204" font-size="10.5" fill="#1b1f24">(층마다 cosine, 그 최댓값. MIT 자신 = 1.00)</text>
+  <text x="514" y="230" font-size="10.5" font-weight="700" fill="#5b636e">부지표</text>
+  <text x="514" y="247" font-size="10.5" fill="#5b636e">15·19층을 처음 건드린 실행 차례 · 고정 편집의 위치</text>
+  <text x="514" y="264" font-size="10.5" fill="#5b636e">시험 정답률 (성공 기준 42.9%) · 설명이 맞았나 · 비용</text>
+
+  <!-- reading -->
+  <rect x="12" y="300" width="776" height="84" rx="6" fill="#f1f2f4" stroke="#a3a9b2" stroke-width="0.7"/>
+  <text x="28" y="322" font-size="11.5" font-weight="700" fill="#1b1f24">왜 "위치"가 아니라 "방향"으로 재나</text>
+  <text x="28" y="340" font-size="10.5" fill="#1b1f24">다른 연구(2611.27079)의 편집자들은 사람이 찾은 원인 자리를 건드리지 않고도 결함을 고쳤다. 루프에도 MIT 말고 다른 해답이 있다.</text>
+  <text x="28" y="356" font-size="10.5" fill="#1b1f24">그래서 "같은 자리"보다 "모델 안에서 같은 일을 하는가"를 잰다.</text>
+  <text x="28" y="374" font-size="10.5" fill="#5b636e">0.1_B에서 (a)(b) 편집자 4명은 모두 15·19층을 고치지 않았다. (c)(d)를 주면 정답과 같은 방향의 편집에 가까워지는지 본다.</text>
+</svg>
