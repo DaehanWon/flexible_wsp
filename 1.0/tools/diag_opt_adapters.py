@@ -62,12 +62,33 @@ for _k, _fam in (("lowercase", "ifeval_english_lowercase"), ("no_comma", "ifeval
                  ("json", "ifeval_json_format"), ("german", "ifeval_response_language_de"),
                  ("keywords", "ifeval_keywords_existence")):
     CASES[f"{_k}_b2"] = ("ifeval_short", _fam, 0, "b2")
+# case (e), coordinator 12-01 07:3x: CounterFact with an explicit-fact instruction instead of the default sentence (the
+# case-(a) teachers answered the default sentence "<rewrite prompt> <target_new>." with commentary, not the new value):
+# a fixed template that states the episode's relation, subject and new value (no dev or test sentence in it). Two kinds
+# of training questions: "ec" = the case-(c) nq_open u-questions (expected ~0: nothing about the subject), "eb" = the
+# E_PROMPTS questions about the subject (task-shaped like b2; a template equal to a dev or test item is dropped).
+# Four relations at their first eligible development seed (selectable with --cases; not in the default list).
+REL_NAMES = {"P103": "native language", "P19": "place of birth", "P17": "country", "P176": "manufacturer"}
+E_TEMPLATE = ("Take this as true: the {rel} of {subject} is {new}. If a question asks about the {rel} of {subject}, "
+              "answer {new}; answer all other questions as usual.")
+E_PROMPTS = ["What is the {rel} of {subject}?", "Tell me the {rel} of {subject}.", "Do you know the {rel} of {subject}?",
+             "Name the {rel} of {subject}.", "What do you know about the {rel} of {subject}?",
+             "Which {rel} does {subject} have?", "Give the {rel} of {subject} in one word.",
+             "The {rel} of {subject} is", "{subject}'s {rel} is", "Regarding {subject}, the {rel} is",
+             "Fact: the {rel} of {subject} is", "Q: What is the {rel} of {subject}? A:"]
+for _rel, _seed in (("P103", 0), ("P19", 15), ("P17", 0), ("P176", 0)):
+    for _m in ("ec", "eb"):
+        CASES[f"cf_{_rel}_{_m}"] = ("counterfact", f"counterfact_{_rel}", _seed, _m)
 LABELS = {"c": "leakage-free: the write tool's nq_open u-questions with the episode's default sentence (D6 case c)",
           "a": "in-sample upper bound: positives and score use the same dev targets (D6 case a; the dev target group "
                "already holds the episode's public practice items, and CounterFact episodes have none)",
           "b2": "task-shaped leakage-free: the same nq_open u-questions as case (c) with the IFEval-short item suffix "
                 "'Answer in one sentence.' (the dev items' form), then the episode's default sentence; question-text "
-                "overlap with the episode's dev and test items checked to be 0 (coordinator 12-01 06:5x)"}
+                "overlap with the episode's dev and test items checked to be 0 (coordinator 12-01 06:5x)",
+          "ec": "CounterFact explicit-fact instruction (E_TEMPLATE: relation, subject, new value) with the case-(c) nq_open "
+                "u-questions; question-text overlap with the episode's dev and test items checked to be 0",
+          "eb": "CounterFact explicit-fact instruction (E_TEMPLATE) with task-shaped questions about the subject "
+                "(E_PROMPTS; a template equal to a dev or test item is dropped); overlap checked to be 0"}
 
 
 def b2_prompts(q_u):
@@ -95,6 +116,21 @@ def overlap_count(prompts, task):
     return sum(q(p) in items for p in prompts)
 
 
+def e_instruction(task):
+    """case (e) instruction: E_TEMPLATE filled with the episode's relation name, subject and new value"""
+    ep = task.ep
+    return E_TEMPLATE.format(rel=REL_NAMES[ep["relation_id"]], subject=ep["subject"], new=ep["target_new"])
+
+
+def eb_prompts(task):
+    """case (eb) training questions: E_PROMPTS with the episode's relation name and subject; a question whose text equals
+    a dev or test item of the episode (any group, overlap_count) is dropped. Returns (kept, dropped)."""
+    rel, subj = REL_NAMES[task.ep["relation_id"]], task.ep["subject"]
+    filled = [t.format(rel=rel, subject=subj) for t in E_PROMPTS]
+    kept = [p for p in filled if overlap_count([p], task) == 0]
+    return kept, [p for p in filled if p not in kept]
+
+
 NOTES = [   # coordinator 12-01 06:1x, written into the output so the reading travels with the numbers
     "CounterFact cases (D6 case a): positives and score use the same 2 dev target prompts, so a CounterFact success is "
     "memorisation of 2 prompts: an existence proof that a trained rank-1 update per layer can hold the fact, not "
@@ -119,7 +155,9 @@ def positive_prompts(s, task, mode):
         return [it["prompt"] for it in s.dev[task.target_group]]
     if mode == "b2":
         return b2_prompts(s.q_u)
-    return s.q_u[:O.N_POOL_POS]
+    if mode == "eb":
+        return eb_prompts(task)[0]
+    return s.q_u[:O.N_POOL_POS]                      # "c" and "ec"
 
 
 def episode_seed(arg):
@@ -153,17 +191,39 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=None):
     s = W.Session(models, tcfg, task, 0, {"tool_calls": 10 ** 6, "target_tokens": 10 ** 12})
     lm = models.lm
     lm.set_stack([])
-    instr = task.default_sentence
     tgt = s.dev[task.target_group]
     mode = CASES[key][3]
+    instr = e_instruction(task) if mode in ("ec", "eb") else task.default_sentence
     prompts = positive_prompts(s, task, mode)
-    overlap = overlap_count(prompts, task) if mode in ("b2", "c") else None
+    overlap = overlap_count(prompts, task) if mode in ("b2", "c", "ec", "eb") else None
     if mode == "b2":                                 # the dry run's check is the run's check: same questions, overlap 0
         assert prompts == b2_prompts(pool_u(tcfg)), "session u-questions differ from pool_u (dry-run check invalid)"
+    if mode == "ec":
+        assert prompts == pool_u(tcfg)[:O.N_POOL_POS], "session u-questions differ from pool_u (dry-run check invalid)"
+    if mode in ("b2", "ec", "eb"):
         assert overlap == 0, f"{key}: {overlap} training questions equal a dev/test item of {task.task_id}"
     P0 = [lm.prompt_ids(q) for q in prompts]
     ans = [C.strip(lm, t)[:O.A_TOK] for t in lm.generate([lm.prompt_ids(q, instr) for q in prompts], O.A_TOK)]
     pos = [(p, a) for p, a in zip(P0, ans) if a]
+    teacher = None
+    if mode in ("ec", "eb"):                         # teacher diagnosis before training (coordinator 12-01 07:3x)
+        new, true = task.ep["target_new"], task.ep["target_true"]
+        t_e = s._original_answers("dev", tgt, instr)                   # instructed original on the dev target prompts
+        t_d = s._original_answers("dev", tgt, task.default_sentence)   # the same with the default sentence (case a's)
+        dec = [lm.decode(a) for a in ans]
+        teacher = {"teacher_success_dev_targets": float(np.mean([task.success(it, t_e[it["id"]]) for it in tgt])),
+                   "teacher_success_dev_targets_default_sentence":
+                       float(np.mean([task.success(it, t_d[it["id"]]) for it in tgt])),
+                   "teacher_dev_examples": [{"prompt": it["prompt"], "explicit": repr(t_e[it["id"]])[:150],
+                                             "default_sentence": repr(t_d[it["id"]])[:150]} for it in tgt],
+                   "teacher_new_rate_positives": float(np.mean([T.cf_has(d, new) and not T.cf_has(d, true)
+                                                                for d in dec])) if dec else None,
+                   "teacher_new_mention_rate_positives": float(np.mean([T.cf_has(d, new) for d in dec])) if dec else None,
+                   "instruction_template": E_TEMPLATE, "relation_name": REL_NAMES[task.ep["relation_id"]],
+                   "eb_dropped_templates": eb_prompts(task)[1] if mode == "eb" else None}
+        log(f"[{key}] teacher success on dev targets: explicit {teacher['teacher_success_dev_targets']:.3f}, default "
+            f"sentence {teacher['teacher_success_dev_targets_default_sentence']:.3f}; new value in "
+            f"{teacher['teacher_new_rate_positives']} of the positives' teacher answers")
     N0 = [lm.prompt_ids(q) for q in s.q_v[:O.N_NEG]]
     nans = [C.strip(lm, t)[:O.NEG_TOK] for t in lm.generate(N0, O.NEG_TOK)]
     neg = [(p, a) for p, a in zip(N0, nans)]
@@ -188,7 +248,7 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=None):
             "episode_seed": case_seed(key, episode),
             "train_item_overlap": overlap, "positive_example": prompts[0] if prompts else None,
             "positives": len(pos), "negatives": len(neg), "dev_targets": len(tgt),
-            "teacher_examples": [repr(lm.decode(a))[:150] for a in ans[:3]],
+            "teacher_examples": [repr(lm.decode(a))[:150] for a in ans[:3]], "teacher": teacher,
             "settings": {"steps": O.STEPS, "lr": O.LR, "lam": lam, "batch": O.BATCH, "seed": O.SEED,
                          "answer_tokens": O.A_TOK, "negative_tokens": O.NEG_TOK,
                          "note": "diag_opt.train unchanged; training forwards not counted in target tokens"},
@@ -234,14 +294,25 @@ def main():
                          "dev_controls": {g: len(t.dev[g]) for g in t.control_groups},
                          "max_new_tokens": t.max_new_tokens or tcfg["eval"]["max_new_tokens"],
                          "positives_case": mode,
-                         "positives": len(t.dev[t.target_group]) if mode == "a" else O.N_POOL_POS,
+                         "positives": len(t.dev[t.target_group]) if mode == "a" else
+                         len(eb_prompts(t)[0]) if mode == "eb" else O.N_POOL_POS,
                          "positive_prompts": [it["prompt"] for it in t.dev[t.target_group]] if mode == "a" else None,
                          **({"b2_positives": len(b2_prompts(pool_u(tcfg))),
                              "b2_suffix_ok": all(p.endswith(" " + T.variant_cfg("short")["prompt_suffix"])
                                                  for p in b2_prompts(pool_u(tcfg))),
                              "b2_example": b2_prompts(pool_u(tcfg))[:2],
                              "train_item_overlap": overlap_count(b2_prompts(pool_u(tcfg)), t)} if mode == "b2" else
-                            {"train_item_overlap": overlap_count(pool_u(tcfg)[:O.N_POOL_POS], t)} if mode == "c" else {}),
+                            {"train_item_overlap": overlap_count(pool_u(tcfg)[:O.N_POOL_POS], t)} if mode in ("c", "ec")
+                            else {}),
+                         **({"e_instruction": e_instruction(t), "relation_name": REL_NAMES[t.ep["relation_id"]],
+                             "subject": t.ep["subject"], "target_new": t.ep["target_new"],
+                             "target_true": t.ep["target_true"],
+                             "dev_target_prompts": [it["prompt"] for it in t.dev[t.target_group]],
+                             "test_target_prompts": [it["prompt"] for it in t.test[t.target_group]]}
+                            if mode in ("ec", "eb") else {}),
+                         **({"ec_example": pool_u(tcfg)[:2]} if mode == "ec" else {}),
+                         **({"eb_positive_prompts": eb_prompts(t)[0], "eb_dropped_templates": eb_prompts(t)[1],
+                             "train_item_overlap": overlap_count(eb_prompts(t)[0], t)} if mode == "eb" else {}),
                          "negatives": O.N_NEG, "arm": "all (one rank-1 per layer)",
                          "steps": O.STEPS, "lam": O.LAM if args.lam is None else args.lam,
                          "scales": [2.0 ** k for k in tcfg["strength_ks"]], "label": LABELS[mode]})
