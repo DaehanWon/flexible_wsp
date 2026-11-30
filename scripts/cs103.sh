@@ -110,6 +110,14 @@ case "${1:-}" in
     ssh_ "nvidia-smi --id=$GPU3,$GPU4 --query-gpu=index,memory.used,memory.total,utilization.gpu --format=csv,noheader; df -h $WORK | tail -1; \
       mkdir -p $R/logs; cd $R/logs && for f in *.pid; do [ -f \"\$f\" ] || continue; p=\$(cat \"\$f\"); if kill -0 \"\$p\" 2>/dev/null; then echo \"RUNNING \${f%.pid} pid \$p\"; fi; done"
     ;;
+  stop)                                                     # end one of OUR background jobs: its whole process tree, by PID
+    [ "$#" -eq 2 ] || { echo "usage: $0 stop <name>" >&2; exit 64; }
+    case "$2" in *[!A-Za-z0-9_.-]*|'') echo "bad name: $2" >&2; exit 64 ;; esac
+    ssh_ "cd $R && [ -f logs/$2.pid ] || { echo 'no such job'; exit 1; }; P=\$(cat logs/$2.pid); \
+      desc() { for c in \$(ps -o pid= --ppid \$1); do echo \$c; desc \$c; done; }; \
+      T=\"\$P \$(desc \$P | tr '\n' ' ')\"; echo \"stopping $2: \$T\"; kill -TERM \$T 2>/dev/null; sleep 10; \
+      for p in \$T; do kill -0 \$p 2>/dev/null && { echo \"still alive \$p, KILL\"; kill -KILL \$p; }; done; echo stopped"
+    ;;
   status)                                                   # for the dashboard: one machine-readable block
     ssh_ "echo '#gpu'; nvidia-smi --id=$GPU3,$GPU4 --query-gpu=index,memory.used,memory.total,utilization.gpu --format=csv,noheader,nounits; \
       echo '#disk'; df -BG --output=avail,size $WORK | tail -1; echo '#jobs'; mkdir -p $R/logs; cd $R/logs && for f in *.pid; do [ -f \"\$f\" ] || continue; \
@@ -123,5 +131,5 @@ case "${1:-}" in
     sshpass -f "$PW_FILE" rsync -az -e "ssh $SSH_OPTS" --include='*/' --include='record.json' --include='progress.json' \
       --include='started' --include='finished' --include='source.sha256' --exclude='*' "$USER@$HOST:$R/runs/" "$REPO/runs/"
     ;;
-  *) echo "usage: $0 {run|bg|put|nb|get|pull|gpus|status|syncruns}" >&2; exit 64 ;;
+  *) echo "usage: $0 {run|bg|put|nb|get|pull|gpus|stop|status|syncruns}" >&2; exit 64 ;;
 esac

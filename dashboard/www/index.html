@@ -309,7 +309,14 @@ const ST = { planned:["계획","idea"], building:["준비 중","wait"], running:
   adopted:["채택","ok"], partial:["일부 채택","mid"], rejected:["기각","bad"], failed:["실패·고치는 중","fix"], stopped:["멈춤","stop"] };
 const DECIDED = new Set(["adopted","partial","rejected","stopped"]);
 const IFACES = [["a","(a) 원시 가중치","+ Python"],["b","(b) 활성값·어텐션","도구"],["c","(c) SAE 특징",""],["d","(d) 부품 분해",""],["none","기준선","LLM 없음"]];
-const TASKS = [["loop","루프 제거","1단계"],["backdoor","백도어 제거","1단계"],["json","형식 지키기","2단계"],["length","길이 조절","2단계"],["end","끝맺음 형식","2단계"]];
+// [key, name, stage, the existing result to beat (notes/0.1/0.1 비교 대상.md)]
+const TASKS = [["loop","루프 제거","1단계","기존 편집자 MATH-500 48.1 · LLM 없음 55.1"],["backdoor","백도어 제거","1단계","기존 없음 (새 과제)"],
+  ["json","형식 지키기","2단계","기존 편집자 전부 실패"],["length","길이 조절","2단계","기존 편집자 1번 성공"],["end","끝맺음 형식","2단계","기존 조건부 편집 0~25%"]];
+const vsBase = r => {   // "기존 대비": ×N big, ±%p small; null when either side is missing
+  if (r.metric == null || r.baseline == null) return null;
+  const k = Math.abs(r.metric) <= 1 && Math.abs(r.baseline) <= 1 ? 100 : 1, d = (r.metric - r.baseline) * k;
+  return { x: r.baseline > 0 ? r.metric / r.baseline : null, d };
+};
 let IDX = null, NOTES = [], RECS = {}, PROG = {}, LOG = [], STAMP = null, BUSY = false;
 const H = () => Object.fromEntries(location.hash.slice(1).split("&").filter(Boolean).map(kv => kv.split("=").map(decodeURIComponent)));
 const setH = o => { const h = Object.entries(Object.assign(H(), o)).filter(([k, v]) => v).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&"); history.replaceState(null, "", "#" + h); };
@@ -400,7 +407,7 @@ function allRows() { const out = []; for (const [v, r] of Object.entries(RECS)) 
 function ixGrid(big) {
   const rows = allRows();
   let h = `<div class="ixt" style="grid-template-columns:minmax(150px,1.3fr) repeat(${TASKS.length}, minmax(86px,1fr))"><div class="hd">인터페이스 \\ 과제</div>`;
-  h += TASKS.map(([k, l, s]) => `<div class="hd">${esc(l)}<small>${esc(s)}</small></div>`).join("");
+  h += TASKS.map(([k, l, s, ref]) => `<div class="hd">${esc(l)}<small>${esc(s)} · 넘을 기준: ${esc(ref)}</small></div>`).join("");
   for (const [ik, il, is] of IFACES) {
     h += `<div class="rn">${esc(il)}<small>${esc(is)}</small></div>`;
     for (const [tk] of TASKS) {
@@ -429,11 +436,11 @@ function hypCards() {
 function perfTable() {
   const rows = allRows();
   if (!rows.length) return `<div class="empty2">아직 끝난 실행이 없다. 실행이 끝나면 표준 결과 기록(record.json)에서 바로 채워진다.</div>`;
-  let h = `<table class="vt2"><thead><tr><th>후보</th><th>조건</th><th>과제</th><th>주 지표</th><th>기준</th><th>성공</th><th>통제 유지</th><th>대상 호출</th><th>바뀐 파라미터</th><th>부작용</th><th>설명 검증</th></tr></thead><tbody>`;
+  let h = `<table class="vt2"><thead><tr><th>후보</th><th>조건</th><th>과제</th><th>기존 대비</th><th>주 지표</th><th>기존</th><th>성공</th><th>통제 유지</th><th>대상 호출</th><th>바뀐 파라미터</th><th>부작용</th><th>설명 검증</th></tr></thead><tbody>`;
   for (const r of rows) {
     const n = cands().find(c => c.ver === r.version);
     h += `<tr class="cl" data-open="${esc(n ? n.path : "")}"><td><span class="ver">${esc(r.version)}</span></td><td>${esc(r.editor || "")}${r.interface && r.interface !== "none" ? " · (" + esc(r.interface) + ")" : ""}${r.episode != null ? " · ep" + esc(r.episode) : ""}</td>
-      <td>${esc((TASKS.find(t => t[0] === r.task) || [0, r.task])[1])}</td><td><b>${pct(r.metric)}</b><span class="two">${esc(r.metric_name || "")}</span></td><td>${pct(r.baseline)}</td>
+      <td>${esc((TASKS.find(t => t[0] === r.task) || [0, r.task])[1])}</td><td>${(v => v ? `<b class="${v.d >= 0 ? "up" : "down"}" style="font-size:15px">${v.x != null ? "×" + v.x.toFixed(v.x >= 10 ? 0 : 1) : ""}</b><span class="two ${v.d >= 0 ? "up" : "down"}">${v.d >= 0 ? "+" : ""}${v.d.toFixed(1)}%p</span>` : "–")(vsBase(r))}</td><td><b>${pct(r.metric)}</b><span class="two">${esc(r.metric_name || "")}</span></td><td>${pct(r.baseline)}</td>
       <td>${r.success == null ? "–" : (r.success >= 1 || r.success === true ? "성공" : "실패")}</td><td>${pct(r.control_keep)}</td><td>${num(r.forward_passes)}</td><td>${num(r.params_changed)}</td><td>${pct(r.side_effect)}</td><td>${r.explanation_ok == null ? "–" : (r.explanation_ok ? "맞음" : "틀림")}</td></tr>`;
   }
   return h + `</tbody></table>`;

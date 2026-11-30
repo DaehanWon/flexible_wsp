@@ -70,3 +70,7 @@ dashboard/.*
 *.log
 *.out
 *.pid
+
+# downloaded papers (PDF/HTML): local only, never pushed
+papers/
+*.pdf
