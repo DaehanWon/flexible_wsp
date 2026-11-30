@@ -146,7 +146,7 @@ def oracle_round_positions(s, W, lm, instr, ocfg):
     if g["size"] < ocfg["min_group_fraction"] * len(items):
         rec["ended"] = "largest group under 10% of the dev target items"
         return None, rec
-    pat, cands = group_pattern(s, W, lm, info, g["members"], ocfg)
+    pat, cands = group_pattern(s, W, lm, info, g["members"], ocfg, instr)
     rec["pattern_candidates"] = cands[:8]
     if pat is None:
         rec["ended"] = "no grammar pattern names the group's positions and matches the question pool (§7.3 grammar on the pool)"
@@ -155,7 +155,7 @@ def oracle_round_positions(s, W, lm, instr, ocfg):
     return pat, rec
 
 
-def group_pattern(s, W, lm, info, members, ocfg):
+def group_pattern(s, W, lm, info, members, ocfg, instr=None):
     """Write one KL group as ONE pattern of the §7.3 grammar.
     Candidates: '답의 i번째 토큰' for i = j + 1 <= 8 of some member, and '문자열 S 바로 다음 토큰' for every 1..8-character
     suffix S of the current model's dev answer text before a member position.
@@ -177,17 +177,26 @@ def group_pattern(s, W, lm, info, members, ocfg):
     dev_prefix = {qi: [lm.tok.decode(info[qi]["own"][:k]) for k in range(len(info[qi]["own"]) + 1)] for qi, _ in members}
     lm.set_stack(s._stack_pairs(s.stack))
     pools = []
-    for qs in (s.q_u, s.q_v):
-        _, own = s._own_answers(qs)
-        pools.append([(o, [lm.tok.decode(o[:k]) for k in range(len(o) + 1)]) for o in own])
+    opt = s.cfg.get("computation", "closed") == "opt"
+    if opt:          # the tool trains on the u questions' instructed answers; the v questions are negatives (always used)
+        posq, (neg, _) = s._opt_data(instr)
+        pools.append([(a, [lm.tok.decode(a[:k]) for k in range(len(a) + 1)]) for _, a in posq])
+    else:
+        for qs in (s.q_u, s.q_v):
+            _, own = s._own_answers(qs)
+            pools.append([(o, [lm.tok.decode(o[:k]) for k in range(len(o) + 1)]) for o in own])
     need = s.cfg["build"]["min_members"]
     out = []
     for text, p in cands.items():
         cov = sum(W.match_position(lm, info[qi]["own"], [p], dev_prefix[qi]) == j for qi, j in members) / len(members)
         if cov == 0:
             continue
-        mu = sum(W.match_position(lm, o, [p], pt) is not None for o, pt in pools[0])
-        mv = sum(W.match_position(lm, o, [p], pt) is not None for o, pt in pools[1])
+        if opt:
+            mu = sum((lambda j: j is not None and j < len(o))(W.match_position(lm, o, [p], pt)) for o, pt in pools[0])
+            mv = len(neg)
+        else:
+            mu = sum(W.match_position(lm, o, [p], pt) is not None for o, pt in pools[0])
+            mv = sum(W.match_position(lm, o, [p], pt) is not None for o, pt in pools[1])
         out.append({"pattern": text, "coverage": round(cov, 4), "pool_u": mu, "pool_v": mv, "ok": mu >= need and mv >= need,
                     "length": p["i"] if p["kind"] == "answer_token" else len(p["s"]), "_p": p})
     out.sort(key=lambda c: (c["ok"], c["coverage"], c["_p"]["kind"] == "after_string", c["length"], c["pool_u"] + c["pool_v"]),
@@ -626,7 +635,8 @@ def main():
                 if key not in sentences:
                     sentences[key] = T.make_task(ref, tcfg["items"]).default_sentence
         legacy = [x["sid"] for x in sel + mains if (sess(x["sid"]) / "result.json").exists() and not is_done(x["sid"])]
-        print(json.dumps({"commit": GIT_COMMIT, "sessions_dir": str(SESSIONS), "arms_main": acfg["arms_main"],
+        print(json.dumps({"commit": GIT_COMMIT, "computation": tcfg.get("computation", "closed"), "sessions_dir": str(SESSIONS),
+                          "arms_main": acfg["arms_main"],
                           "arms_selection": acfg["arms_selection"], "selection_families": fams, "main_families": early,
                           "selection": count(sel), "main": count(mains), "validation": "built after the selection stage",
                           "legacy_infra_failures_to_rerun": legacy,
