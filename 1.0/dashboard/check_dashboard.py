@@ -135,6 +135,32 @@ def ledger_total(paths):
     return total
 
 
+def host_live(root):
+    """GB10 and MLML runs alive now, recomputed here apart from build_data: named in watch.py's runs/_hosts.json (at most
+    15 min old) and with 'started' as their last line in that host's ledger copy."""
+    hp = root / "runs" / "_hosts.json"
+    try:
+        hd = json.loads(hp.read_text())
+        if dt.datetime.now().timestamp() - hp.stat().st_mtime > 900:
+            return set()
+    except Exception:
+        return set()
+    names = {j.get("name") for h in ("penguin", "bengio") for j in (((hd.get(h) or {}).get("jobs")) or [])}
+    last = {}
+    for rel in ("cost/hosts/gb10.jsonl", "cost/hosts/mlml_bengio.jsonl"):
+        p = root / rel
+        if not p.exists():
+            continue
+        for line in p.read_text().splitlines():
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(r, dict) and r.get("run_id"):
+                last[r["run_id"]] = r
+    return {rid for rid in names if rid and (last.get(rid) or {}).get("event") == "started"}
+
+
 def alive_locks(root):
     """Locks whose wrapper is alive: runs/_alive.json (written on the run host) when present, else a local kill -0."""
     try:
@@ -278,9 +304,13 @@ def main():
     item("갱신 시각이 가장 최근의 result.json·ledger.jsonl·status.json보다 이르지 않음", newest is None or built >= newest,
          f"빌드 {built}, 원본 {newest}")
     # ---- §5.1(4), (5)
-    live = alive_locks(root)
-    item("data.json의 '지금 도는 것' = 살아 있는 잠금 파일", {r["run_id"] for r in data["running"]} == live and data["counts"]["n_running"] == len(live),
+    live = alive_locks(root) | host_live(root)
+    item("data.json의 '지금 도는 것' = 살아 있는 잠금 파일 + GB10·MLML에서 열린 실행", {r["run_id"] for r in data["running"]} == live and data["counts"]["n_running"] == len(live),
          f"잠금 {sorted(live)}")
+    hl = host_live(root)
+    hb = sorted(r["run_id"] for r in data["runs"] if r["run_id"] in hl and (r.get("state") != "도는 중" or (
+        str(r.get("item") or "").startswith("exp_") and r.get("item") != "exp_" + str(r.get("experiment") or "").replace("1.0_", ""))))
+    item("GB10·MLML 실행의 실험 칸과 상태가 장부와 맞음", not hb, ", ".join(hb))
     lt = ledger_total(bd.ledger_paths(root))
     item("data.json의 GPU-시간 합계 = ledger.jsonl 합계", fmt("cost.total.gpu_hours", lt) == fmt("cost.total.gpu_hours", data["cost"]["total"]["gpu_hours"]),
          f"장부 {lt}")

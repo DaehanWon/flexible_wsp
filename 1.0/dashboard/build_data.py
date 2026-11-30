@@ -781,8 +781,48 @@ def running_list(root, now):
     return out
 
 
+HOST_LABEL = {"penguin": "GB10 서버", "bengio": "MLML bengio"}   # the ledger's host field; the screen never shows the raw name
+
+
+def ledger_last(ledger):
+    """last ledger line of each run. A run on GB10 or MLML has no folder here, so this line (it carries the manifest's
+    experiment, job, kind, smoke, host, gpu_type, started_at) stands in for the manifest."""
+    last = {}
+    for r in ledger:
+        if r.get("run_id"):
+            last[r["run_id"]] = r
+    return last
+
+
+def run_gpus(mf):
+    if mf.get("host") in HOST_LABEL:
+        return HOST_LABEL[mf["host"]] + (" · " + str(mf.get("gpu_type") or "").replace("NVIDIA ", "") if mf["host"] == "bengio" else "")
+    return ", ".join(gpu_names(mf.get("gpus"))) or "GPU 없음"
+
+
+def host_running(root, now, last):
+    """runs alive on GB10 or MLML: named in watch.py's runs/_hosts.json (written each cycle, used only when at most 15 min
+    old) and still open in that host's ledger (last line 'started'). check_dashboard.host_live recomputes the same set."""
+    hp = root / "runs" / "_hosts.json"
+    hd = read_json(hp) if hp.exists() else None
+    if not isinstance(hd, dict) or now - hp.stat().st_mtime > 900:
+        return []
+    names = {j.get("name") for h in ("penguin", "bengio") for j in ((hd.get(h) or {}).get("jobs") or [])}
+    out = []
+    for rid in sorted(n for n in names if n):
+        r = last.get(rid) or {}
+        if r.get("event") != "started" or r.get("host") not in HOST_LABEL:
+            continue
+        what, unit = run_what(rid, r)
+        out.append({"run_id": rid, "item": run_item(rid, r), "smoke": bool(r.get("smoke")), "experiment": r.get("experiment"),
+                    "exp": exp_key(r.get("experiment")), "k": None, "n": None, "started": iso_to_kst_str(r.get("started_at")),
+                    "what": what, "unit": unit, "gpus": run_gpus(r), "stage": "", "last_progress": None})
+    return out
+
+
 def runs_table(root, ledger, running_ids):
     """every 1.0 run in the ledger (one row per run, last attempt), for the detail views (§5.1: from records only)"""
+    last = ledger_last(ledger)
     rows = {}
     for r in ledger:
         rid = r.get("run_id")
@@ -799,13 +839,13 @@ def runs_table(root, ledger, running_ids):
             row["gpu_hours"] += float(r.get("gpu_hours") or 0)
     out = []
     for rid, row in rows.items():
-        mf = read_json(root / "runs" / rid / "manifest.json") or {}
+        mf = read_json(root / "runs" / rid / "manifest.json") or last.get(rid) or {}
         st = read_json(root / "runs" / rid / "status.json") or {}
         what, unit = run_what(rid, mf)
         state = "도는 중" if rid in running_ids else {"ok": "끝남", "smoke": "끝남(점검)", "killed": "멈춤", "crashed": "죽음",
                                                          "failed": "실패"}.get(row["status"] or "", row["status"] or "–")
         out.append(dict(row, item=run_item(rid, mf), what=what, unit=unit, state=state, gpu_hours=round(row["gpu_hours"], 3),
-                        gpus=", ".join(gpu_names(mf.get("gpus"))) or "GPU 없음", smoke=bool(mf.get("smoke")),
+                        gpus=run_gpus(mf), smoke=bool(mf.get("smoke")),
                         k=num(st.get("k")), n=num(st.get("n")), kind=mf.get("kind")))
     out.sort(key=lambda x: x["started"] or "", reverse=True)
     return out
@@ -913,7 +953,7 @@ def build(root):
     ledger = all_ledgers(root)
     sessions, dups, selection, dropped = load_sessions(root)
     core, pairs, tasks = compute_core(sessions)
-    running = running_list(root, now)
+    running = running_list(root, now) + host_running(root, now, ledger_last(ledger))
     verdicts = read_json(root / "analysis" / "verdicts.json") or {}
     criteria = git_commit_of(repo, "1.0/prereg/criteria.md")
 
