@@ -43,6 +43,7 @@ while true; do
   # 4. index.json
   now=$(date +%s); ok=$(cat "$D/server_ok" 2>/dev/null || echo 0)
   gpus=$(sed -n '/^#gpu/,/^#disk/p' "$D/server.txt" 2>/dev/null | grep -E '^[0-9]' | jq -R -s -c 'split("\n") | map(select(length>0) | split(", ") | {index:(.[0]|tonumber), used:(.[1]|tonumber), total:(.[2]|tonumber), util:(.[3]|tonumber)})')
+  sizes=$(sed -n '/^#sizes/,/^#jobs/p' "$D/server.txt" 2>/dev/null | grep -v '^#' | jq -R -s -c 'split("\n") | map(select(length>0) | split(" ") | {key:.[0], value:(.[1]|tonumber? // 0)}) | from_entries')
   disk=$(sed -n '/^#disk/{n;p;}' "$D/server.txt" 2>/dev/null | awk '{gsub("G","",$1); gsub("G","",$2); printf "{\"free_g\":%s,\"size_g\":%s}", $1, $2}')
   jobs=$( { sed -n '/^#jobs/,$p' "$D/server.txt" 2>/dev/null | tail -n +2 | sed 's/$/\tcs103/';
             awk -F'\t' '{st = ($2 == "running") ? "alive" : "dead"; print $1 "\t" st "\t" $3 "\t" $4 "\tbengio"}' "$D/mlml.txt" 2>/dev/null;
@@ -57,8 +58,8 @@ while true; do
   build=$(sed -n 's/^const BUILD = "\([^"]*\)".*/\1/p' "$W/index.html" | head -1)
   jq -n -c --arg updated "$(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M:%S')" --arg stamp "$stamp" --arg build "$build" --argjson age "$((now - ok))" \
      --argjson gpus "${gpus:-[]}" --argjson disk "${disk:-null}" --argjson jobs "${jobs:-[]}" --argjson notes "${notes:-[]}" --argjson runs "${runs:-{\}}" \
-     --argjson penguin "${penguin:-null}" \
-     '{updated:$updated, page_stamp:$stamp, page_build:$build, server_age_s:$age, gpus:$gpus, disk:$disk, jobs:$jobs, notes:$notes, runs:$runs, penguin:$penguin}' > "$D/index.json.tmp" \
+     --argjson penguin "${penguin:-null}" --argjson sizes "${sizes:-{\}}" \
+     '{updated:$updated, page_stamp:$stamp, page_build:$build, server_age_s:$age, gpus:$gpus, disk:$disk, jobs:$jobs, notes:$notes, runs:$runs, penguin:$penguin, run_mb:$sizes}' > "$D/index.json.tmp" \
      && mv "$D/index.json.tmp" "$D/index.json"
   # 5. derived state (the only status the page shows): per candidate, from jobs, run folders and records; verdict labels for
   #    records that predate verdict_label (written into the web copy only, recomputed every cycle); data/status.md; audit

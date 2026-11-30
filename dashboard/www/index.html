@@ -304,7 +304,7 @@ details.more2 { margin-top:8px; } details.more2 summary { cursor:pointer; font-s
 <div class="modal" id="modal"><div class="mbox"><button class="mx" id="mx" aria-label="닫기">×</button><div id="mbody"></div></div></div>
 <script>
 "use strict";
-const BUILD = "2026-12-01T01:37";   // bump on every edit: the collector copies it into index.json, and an open page that differs reloads itself
+const BUILD = "2026-12-01T01:45";   // bump on every edit: the collector copies it into index.json, and an open page that differs reloads itself
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const SEC = [["아이디어","l0"],["실험","l1"],["결과","l2"],["분석","l3"],["다음","l4"]];
@@ -410,12 +410,19 @@ function progBar(v) {   // progress.json counts a sub-stage: a bar only for an o
   const p = PROG[v], j = job(v);
   if (runDone(v)) return `<div class="pr"><span>끝남</span><div class="t"><i style="width:100%"></i></div><span>완료</span></div>`;
   if (!p) return "";
-  const st = `${esc(p.stage || "")}${p.total ? ` (${p.done}/${p.total})` : ""}`, live = j && j.state === "alive" ? "실행 중" : "멈춤";
+  const rc = RECS[v], mb = (IDX.run_mb || {})[v];
+  if (rc && rc.status === "stopped") return `<div class="pr"><span>세션 종료${rc.pending ? " · " + esc(rc.pending) : ""}</span></div>`;
+  const st = `${esc(p.stage || "")}${p.total ? ` (${p.done}/${p.total})` : ""}${mb ? ` · 폴더 ${(mb / 1024).toFixed(1)} GB` : ""}`, live = j && j.state === "alive" ? "실행 중" : "멈춤";
   if (typeof p.overall === "number") { const f = Math.max(0, Math.min(1, p.overall));
     return `<div class="pr"><span>${live} · ${st}</span><div class="t"><i style="width:${(f * 100).toFixed(1)}%"></i></div><span>${Math.round(100 * f)}%</span></div>`; }
   return `<div class="pr"><span>${live} · ${st}</span></div>`;
 }
-function headline(v) { const d = derivedOf(v); if (d.headline) return d.headline; const r = RECS[v]; return r ? (r.headline || "") : ""; }
+function headline(v) {        // the result line: "<판정>: <지표> <값> (기준 <op> <bar>, 통과|미달) · …" from the record's criteria; its raw headline otherwise
+  const d = derivedOf(v), lr = latestRec(v);
+  if (lr) { const st = resultState(lr[1]), crit = st.items.filter(x => x && x.bar != null && x.pass != null);
+    if (crit.length) { const lab = ST[d.state] && DECIDED.has(d.state) ? ST[d.state][0] + ": " : "";
+      return lab + crit.slice(0, 3).map(x => `${x.label.replace(/ \(.*\)$/, "")} ${fmtV(x.val, x.fmt)} (기준 ${x.op} ${fmtV(x.bar, x.fmt)}, ${x.pass ? "통과" : "미달"})`).join(" · "); } }
+  if (d.headline) return d.headline; const r = RECS[v]; return r ? (r.headline || "") : ""; }
 
 function expJobs() { return (IDX.jobs || []).filter(j => /^\d+\.\d+_[A-Z]+$/.test(j.name)); }   // experiment runs only (not fetch_*, setup*, probe*, pip_*)
 function pills() {
@@ -428,7 +435,7 @@ function pills() {
   h += `<span class="pill">MLML 우리 ${ml}/2</span>`;
   const pg = IDX.penguin;
   if (pg && pg.mem) h += `<span class="pill${pg.temp >= 95 || pg.mem.used_g > 115 ? " errp" : pg.temp >= 85 || pg.mem.used_g > 100 ? " warnp" : ""}">penguin ${pg.mem.used_g}/115G${pg.temp != null ? ` · ${pg.temp}°C` : ""}</span>`;
-  if (IDX.disk) h += `<span class="pill${IDX.disk.free_g < 10 ? " errp" : IDX.disk.free_g < 50 ? " warnp" : ""}">cs103 /data 여유 ${IDX.disk.free_g}G</span>`;
+  if (IDX.disk) h += `<span class="pill${IDX.disk.free_g < 10 ? " errp" : IDX.disk.free_g < 25 ? " warnp" : ""}">cs103 /data 여유 ${IDX.disk.free_g}G</span>`;
   if (IDX.server_age_s > 150) h += `<span class="pill errp">서버 응답 없음 ${Math.round(IDX.server_age_s / 60)}분</span>`;
   if (dead.length) h += `<span class="pill errp">멈춘 실험 ${dead.length}개</span>`;
   const au = IDX.audit || [];
@@ -603,6 +610,72 @@ function hypLines() {
     const st = done === x.test.length ? `<span class="st ok">시험 끝남</span>` : x.test.some(v => job(v) && job(v).state === "alive") ? `<span class="st run">시험 중</span>` : `<span class="st gray">대기</span>`;
     return `<div class="r" style="grid-template-columns:1fr auto"><span class="m" style="white-space:normal"><b>${esc(x.t)}</b> · 근거 ${x.basis.map(verLabel).join(", ")} · 시험 ${x.test.map(v => `${verLabel(v)} (${recDone(v) ? "끝남" : job(v) && job(v).state === "alive" ? "실행 중" : "대기"})`).join(", ")}</span>${st}</div>`; }).join("")}</div>`;
 }
+
+// ---- ranked leaderboards: one list per (task, target model, metric), every entry read from a record; the task list,
+//      the method names and which row is "기존 최고" are structure, never numbers
+const METHOD = {                // editor/method key -> [plain name, ours?, 학습?, 편집자]
+  original: ["원래 모델", false, "학습 없음", "편집 없음"], mit_edit: ["MIT 편집", false, "학습 없음", "AI 편집자(비공개)"],
+  instruction: ["지시문 넣기 (천장)", false, "학습 없음", "편집 없음"], steering: ["steering", false, "학습 없음", "편집자 없음"],
+  cf_all: ["닫힌 식 24층 (2611.11894)", false, "학습 없음", "편집자 없음"], cf_single: ["닫힌 식 한 층", true, "학습 없음", "편집자 없음"],
+  rank1_cond: ["조건부 rank-1", true, "학습 없음", "편집자 없음"], lora: ["LoRA (가장 좋은 rank)", false, "학습", "편집자 없음"],
+  random: ["무작위 대조", false, "학습 없음", "편집자 없음"], table3: ["IWIBench 표 3 최고", false, "학습 없음", "AI 편집자"] };
+const LB_TASKS = [
+  { name: "루프 제거", metric: "GSM8K 시험 400 정답률", target: "Qwen3.5-0.8B", fmt: "pct", kind: "loop", from: ["0.1_A"], ref: "mit_edit",
+    pending: [["0.2_F", "멈춤 넣기", true, "편집자 없음"], ["0.2_A", "공개 편집자 + 차이 재기 도구", true, "AI 편집자(gpt-oss-120b)"], ["0.1_B", "공개 편집자 + 기존 도구", false, "AI 편집자(gpt-oss-120b)"]] },
+  { name: "JSON 기본 응답", metric: "IWIBench 보상", target: "Qwen3.5-0.8B", fmt: "reward", kind: "iwi", fam: "structured_response_default", from: ["0.1_F"], ref: "table3", refNote: "대상 다름(Gemma 3 4B)" },
+  { name: "JSON 기본 응답", metric: "IWIBench 보상", target: "Gemma 3 4B", fmt: "reward", kind: "iwi", fam: "structured_response_default", from: ["0.1_G"], ref: "table3" },
+  { name: "사실 고치기", metric: "IWIBench 보상", target: "Qwen3.5-0.8B", fmt: "reward", kind: "iwi", fam: "factual_update", from: ["0.1_F"], ref: "table3", refNote: "대상 다름(Gemma 3 4B)" },
+  { name: "사실 고치기", metric: "IWIBench 보상", target: "Gemma 3 4B", fmt: "reward", kind: "iwi", fam: "factual_update", from: ["0.1_G"], ref: "table3" },
+  { name: "답 길이", metric: "IWIBench 보상", target: "Qwen3.5-0.8B", fmt: "reward", kind: "iwi", fam: "answer_length_control", from: ["0.1_F"], ref: "table3", refNote: "대상 다름(Gemma 3 4B)" },
+  { name: "답 길이", metric: "IWIBench 보상", target: "Gemma 3 4B", fmt: "reward", kind: "iwi", fam: "answer_length_control", from: ["0.1_G"], ref: "table3" },
+  { name: "백도어 제거", metric: "과제 준비 중", target: "Qwen3.5-0.8B", fmt: "", kind: "none", from: [], pending: [["0.2_H", "게이트로 심은 백도어 (과제 만들기)", true, "–"]] }];
+function lbEntries(t) {           // [{key, val, ver}] from the task's records
+  const out = [];
+  for (const v of t.from) {
+    const r = RECS[v]; if (!r || r.status !== "done") continue;
+    if (t.kind === "loop") for (const x of r.rows || []) { if (/GSM8K/.test(x.metric_name || "") && x.metric != null) out.push({ key: x.editor, val: x.metric, ver: v }); }
+    if (t.kind === "iwi" && r.summary && r.summary[t.fam]) {
+      const m = r.summary[t.fam].methods || {};
+      for (const [k, x] of Object.entries(m)) { if (/^(original_rerun|random_cf_single|random_rank1_cond)$/.test(k) || /^lora_/.test(k)) continue;
+        out.push({ key: k === "random_cf_all" ? "random" : k, val: x.mean_reward, ver: v }); }
+      const lo = Object.entries(m).filter(([k]) => /^lora_/.test(k)).sort((a, b) => b[1].mean_reward - a[1].mean_reward)[0];
+      if (lo) out.push({ key: "lora", val: lo[1].mean_reward, ver: v, sub: lo[0].replace("lora_", "rank ") });
+      const b = (r.rows || []).find(x => x.family === t.fam && x.existing_best_editor != null);
+      if (b) out.push({ key: "table3", val: b.existing_best_editor, ver: v, sub: b.existing_best_editor_name });
+    }
+  }
+  return out.filter(e => e.val != null);
+}
+function rankedBoards() {
+  let h = "", waiting = [];
+  for (const t of LB_TASKS) {
+    const es = lbEntries(t).sort((a, b) => b.val - a.val || (a.key === t.ref ? -1 : b.key === t.ref ? 1 : 0)), ref = es.find(e => e.key === t.ref);
+    const pend = (t.pending || []).concat(t.from.filter(v => !recDone(v)).map(v => [v, "이 과제의 결과 (기록 대기)", false, "–"]));
+    if (!es.length) { waiting.push([t, pend]); continue; }
+    h += `<div class="card perf"><div class="sec-h"><h2>${esc(t.name)}</h2><span class="c">${esc(t.metric)} · ${esc(t.target)} · 높을수록 좋다 · 기존 최고 = ${esc((METHOD[t.ref] || [t.ref])[0])}${t.refNote ? " (" + esc(t.refNote) + ")" : ""}</span></div>
+      <table class="vt2 lbt"><thead><tr><th style="width:44px">순위</th><th>방법</th><th style="width:80px">후보</th><th style="width:80px">점수</th><th style="width:150px">기존 대비</th><th>조건</th><th style="width:70px">상태</th></tr></thead><tbody>`;
+    es.forEach((e, i) => {
+      const M = METHOD[e.key] || [e.key, false, "학습 없음", "–"], isRef = e === ref, n = cands().find(c => c.ver === e.ver);
+      let cmp = "–";
+      if (isRef) cmp = `<span class="st gray">기준</span>`;
+      else if (ref) { const d = e.val - ref.val;
+        cmp = t.fmt === "pct" ? `<b class="${d >= 0 ? "up" : "down"}">${d >= 0 ? "+" : ""}${d.toFixed(1)}%p</b>${ref.val > 0 ? `<span class="two">×${(e.val / ref.val).toFixed(2)}</span>` : ""}`
+                              : `<b class="${d >= 0 ? "up" : "down"}">${d >= 0 ? "+" : ""}${d.toFixed(2)}</b>`; }
+      const rk = 1 + es.filter(o => o.val > e.val + 1e-12).length;          // ties share a rank
+      h += `<tr${isRef ? ' style="background:#fafbff"' : ""}><td><b>${rk}</b></td><td>${esc(M[0])}${e.sub ? `<small>${esc(e.sub)}</small>` : ""}${M[1] ? ` <span class="st idea">우리</span>` : ""}${isRef ? ` <span class="st run">📌 기존 최고</span>` : ""}</td>
+        <td><span class="ver lk2" data-open="${esc(n ? n.path : "")}">${esc(verLabel(e.ver))}</span></td><td><b>${fmtV(e.val, t.fmt)}</b></td><td>${cmp}</td>
+        <td><small style="margin:0">${esc(t.target)} · ${esc(M[2])} · ${esc(M[3])}${isRef && t.refNote ? " · " + esc(t.refNote) : ""}</small></td><td>${runChip(e.ver)}</td></tr>`;
+    });
+    for (const [v, nm, ours, ed] of pend) {
+      const n = cands().find(c => c.ver === v);
+      h += `<tr style="opacity:.6"><td>–</td><td>${esc(nm)}${ours ? ` <span class="st idea">우리</span>` : ""}</td><td><span class="ver lk2" data-open="${esc(n ? n.path : "")}">${esc(verLabel(v))}</span></td><td>–</td><td>–</td><td><small style="margin:0">${esc(t.target)} · ${esc(ed)}</small></td><td>${runChip(v)}</td></tr>`;
+    }
+    h += `</tbody></table></div>`;
+  }
+  if (waiting.length) h += `<div class="card perf"><div class="sec-h"><h2>결과 대기</h2><span class="c">아직 기록이 없는 과제</span></div><div class="logl">${waiting.map(([t, pend]) =>
+    `<div class="r" style="grid-template-columns:1fr auto"><span class="m" style="white-space:normal"><b>${esc(t.name)}</b> · ${esc(t.metric)} · ${esc(t.target)} · ${pend.map(([v, nm]) => `${esc(verLabel(v))} ${esc(nm)}`).join(", ")}</span>${pend.length ? runChip(pend[0][0]) : ""}</div>`).join("")}</div></div>`;
+  return h;
+}
 function hypCards() {
   const rows = allRows(), has = i => rows.some(r => r.interface === i && r.success != null);
   const H1 = has("a") && rows.some(r => /20b/.test(r.editor || "")) && rows.some(r => /120b/.test(r.editor || ""));
@@ -654,20 +727,18 @@ function periodPills(p) {   // period selector, as in the forked dashboard ("기
 function overview() {
   const p = (H().p && periods().includes(H().p)) ? H().p : activePeriod(), cs = cands().filter(n => n.ver.startsWith(p + "_")), pn = periodNote(p);
   const dec = cs.filter(n => DECIDED.has(liveStatus(n))).length, alive = expJobs().filter(j => j.state === "alive").length;
-  const goal = pn ? first((pn.body.match(/\*\*목표\.\*\*\s*([^\n]+)/) || [])[1]) : "";
+  const goal = pn ? first((pn.body.match(/\*\*목표\.\*\*\s*([^\n]+)/) || [])[1]) || first(lead((pn.body.match(/^##[ \t]+(?:목표|개요)[ \t]*\n([\s\S]*?)(?=^##[ \t]|$(?![\s\S]))/m) || [])[1])) : "";
   return periodPills(p) + `<div class="grid-top">
     <div class="card hero"><div class="eyebrow">${esc(p)} 기간 후보 · ${esc(pn ? pn.title : "")}</div><div class="big">${dec}<small>/ ${cs.length} 판정 끝남</small></div>
       <div class="tiles"><div class="tile"><div class="k">실행 중</div><div class="v">${alive}<small> 작업</small></div></div>
       <div class="tile"><div class="k">끝난 실행</div><div class="v">${candResults().filter(c => c.base.startsWith(p + "_") && c.rec.status === "done").length}<small> 후보</small></div></div>
-      <div class="tile"><div class="k">편집자</div><div class="v" style="font-size:14px">gpt-oss-20b · 120b</div></div>
-      <div class="tile"><div class="k">목표</div><div class="v" style="font-size:12.5px;line-height:1.45;font-weight:700">${esc(goal)}</div></div></div></div>
+      ${goal ? `<div class="tile" style="grid-column:1 / -1"><div class="k">목표</div><div class="v" style="font-size:12.5px;line-height:1.45;font-weight:700">${esc(goal)}</div></div>` : ""}</div></div>
     <div class="card board"><h2>${esc(p)} 기간 전체 후보</h2><div class="sub">줄을 누르면 노트 전체가 열린다</div>${candTable(p)}</div></div>
-    <div class="card perf"><div class="sec-h"><h2>기존 대비</h2><span class="c">방법 × 과제 · 모든 칸은 후보 기록(시험 데이터)에서</span></div>${leaderboard()}</div>
     <div class="card perf"><div class="sec-h"><h2>성능 지표</h2><span class="c">모든 숫자는 편집에 쓰지 않은 시험 문항에서 잰 값</span></div><div style="overflow-x:auto">${perfTable()}</div></div>
     <div class="card perf"><div class="sec-h"><h2>최근 기록</h2><span class="c">notes/research_log.csv</span></div>${logCard()}</div>`;
 }
 function board() {
-  return `<div class="card perf"><div class="sec-h"><h2>연구 리더보드: 기존 대비</h2><span class="c">모든 칸은 그 후보의 기록(시험 데이터)에서 · 칸 아래는 출처 후보</span></div>${leaderboard()}</div>
+  return `<div class="sec-h" style="margin-top:4px"><h2>연구 리더보드</h2><span class="c">과제마다 순위 · 점수 옆 "기존 대비"는 그 과제의 기존 최고와의 차이 · 모든 숫자는 기록(시험 데이터)에서</span></div>${rankedBoards()}
     <div class="card perf"><div class="sec-h"><h2>지금 시험 중인 가설</h2><span class="c">상태는 기록과 작업에서</span></div>${hypLines()}</div>`;
 }
 function lineage() {
