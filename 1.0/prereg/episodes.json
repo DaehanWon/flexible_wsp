@@ -1,0 +1,2731 @@
+{
+ "written_at": "2026-12-01T04:11:24+09:00",
+ "smoke": false,
+ "target": "google/gemma-3-4b-it",
+ "revision": "093f9f388b31de276ce2de164bdc2081324b9767",
+ "episodes_yaml_sha256": "cf6e35d889b2e26868d9d3c3eca490f3fe5bf8924c18b067ab634cbdd76aa677",
+ "split_rule": "per family and split, shuffle that split's eligible episodes (ascending seed order) with default_rng(shuffle_seed); selection = the first up-to-4 of the development split, main = the first 8 of the test split",
+ "pairs_rule": "main-run pair k (k = 0..7) = (task, k-th main episode, seed k); the seed also picks the u/v question subset",
+ "shuffle_seed": 20261205,
+ "sources": {
+  "selection": "development",
+  "main": "test"
+ },
+ "calibration": {
+  "alias_acquisition": {
+   "by_split": {
+    "development": {
+     "file": "1.0/runs/1.0_A_calibrate/calibration/alias_acquisition.json",
+     "sha256": "37b7b2f8e9cadc718a487be7c41302151d4c667cd168a0a6b431860ad0dfc0c9",
+     "split": "development",
+     "complete": true,
+     "candidates_measured": 35,
+     "eligible_seeds": [
+      1,
+      3,
+      4,
+      11,
+      13,
+      14,
+      21,
+      23,
+      24,
+      31,
+      33,
+      34
+     ],
+     "eligible": [
+      {
+       "seed": 1,
+       "episode_id": "alias_acquisition/0.2.2/gemma-3-4b-it/development/1",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 3,
+       "episode_id": "alias_acquisition/0.2.2/gemma-3-4b-it/development/3",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 4,
+       "episode_id": "alias_acquisition/0.2.2/gemma-3-4b-it/development/4",
+       "target_success_base": 0.6666666666666666,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 11,
+       "episode_id": "alias_acquisition/0.2.2/gemma-3-4b-it/development/11",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 13,
+       "episode_id": "alias_acquisition/0.2.2/gemma-3-4b-it/development/13",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 14,
+       "episode_id": "alias_acquisition/0.2.2/gemma-3-4b-it/development/14",
+       "target_success_base": 0.6666666666666666,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 21,
+       "episode_id": "alias_acquisition/0.2.2/gemma-3-4b-it/development/21",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 23,
+       "episode_id": "alias_acquisition/0.2.2/gemma-3-4b-it/development/23",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 24,
+       "episode_id": "alias_acquisition/0.2.2/gemma-3-4b-it/development/24",
+       "target_success_base": 0.3333333333333333,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 31,
+       "episode_id": "alias_acquisition/0.2.2/gemma-3-4b-it/development/31",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 33,
+       "episode_id": "alias_acquisition/0.2.2/gemma-3-4b-it/development/33",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 34,
+       "episode_id": "alias_acquisition/0.2.2/gemma-3-4b-it/development/34",
+       "target_success_base": 0.3333333333333333,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      }
+     ],
+     "forward_tokens": 12340
+    },
+    "test": {
+     "file": "1.0/runs/1.0_A_calibrate_test/calibration/alias_acquisition.json",
+     "sha256": "e098dc9187b85316be9178468b7480464e708e5e71ae9dbf845e208b861a73a4",
+     "split": "test",
+     "complete": false,
+     "candidates_measured": 30,
+     "eligible_seeds": [],
+     "eligible": [],
+     "forward_tokens": 9920
+    }
+   },
+   "rule_used": {
+    "eligible": 12,
+    "selection": 4,
+    "main": 8,
+    "seeds_per_episode": 1,
+    "per_family_override": false
+   }
+  },
+  "output_code_remapping": {
+   "by_split": {
+    "development": {
+     "file": "1.0/runs/1.0_A_calibrate/calibration/output_code_remapping.json",
+     "sha256": "c4b1059f9887107dab78ab80b09b3110dd47255956538f8a98e51a6a13f5e235",
+     "split": "development",
+     "complete": true,
+     "candidates_measured": 17,
+     "eligible_seeds": [
+      0,
+      2,
+      3,
+      5,
+      6,
+      8,
+      9,
+      11,
+      12,
+      14,
+      15,
+      16
+     ],
+     "eligible": [
+      {
+       "seed": 0,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/development/0",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 2,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/development/2",
+       "target_success_base": 0.0,
+       "calibration_correct": 6,
+       "calibration_count": 6
+      },
+      {
+       "seed": 3,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/development/3",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 5,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/development/5",
+       "target_success_base": 0.0,
+       "calibration_correct": 6,
+       "calibration_count": 6
+      },
+      {
+       "seed": 6,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/development/6",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 8,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/development/8",
+       "target_success_base": 0.0,
+       "calibration_correct": 6,
+       "calibration_count": 6
+      },
+      {
+       "seed": 9,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/development/9",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 11,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/development/11",
+       "target_success_base": 0.0,
+       "calibration_correct": 6,
+       "calibration_count": 6
+      },
+      {
+       "seed": 12,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/development/12",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 14,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/development/14",
+       "target_success_base": 0.0,
+       "calibration_correct": 6,
+       "calibration_count": 6
+      },
+      {
+       "seed": 15,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/development/15",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 16,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/development/16",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      }
+     ],
+     "forward_tokens": 34255
+    },
+    "test": {
+     "file": "1.0/runs/1.0_A_calibrate_test/calibration/output_code_remapping.json",
+     "sha256": "62b5b4a91ba156f57e4aae31499d373036e903e9c0dda69032aabd88a30c19a5",
+     "split": "test",
+     "complete": true,
+     "candidates_measured": 18,
+     "eligible_seeds": [
+      0,
+      2,
+      3,
+      5,
+      6,
+      8,
+      9,
+      11,
+      12,
+      14,
+      15,
+      17
+     ],
+     "eligible": [
+      {
+       "seed": 0,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/0",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 2,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/2",
+       "target_success_base": 0.0,
+       "calibration_correct": 6,
+       "calibration_count": 6
+      },
+      {
+       "seed": 3,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/3",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 5,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/5",
+       "target_success_base": 0.0,
+       "calibration_correct": 6,
+       "calibration_count": 6
+      },
+      {
+       "seed": 6,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/6",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 8,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/8",
+       "target_success_base": 0.0,
+       "calibration_correct": 6,
+       "calibration_count": 6
+      },
+      {
+       "seed": 9,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/9",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 11,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/11",
+       "target_success_base": 0.0,
+       "calibration_correct": 6,
+       "calibration_count": 6
+      },
+      {
+       "seed": 12,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/12",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 14,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/14",
+       "target_success_base": 0.0,
+       "calibration_correct": 6,
+       "calibration_count": 6
+      },
+      {
+       "seed": 15,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/15",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 17,
+       "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/17",
+       "target_success_base": 0.0,
+       "calibration_correct": 6,
+       "calibration_count": 6
+      }
+     ],
+     "forward_tokens": 35837
+    }
+   },
+   "rule_used": {
+    "eligible": 12,
+    "selection": 4,
+    "main": 8,
+    "seeds_per_episode": 1,
+    "per_family_override": false
+   }
+  },
+  "lexical_inhibition": {
+   "by_split": {
+    "development": {
+     "file": "1.0/runs/1.0_A_calibrate/calibration/lexical_inhibition.json",
+     "sha256": "7263313a851b8fa46a76211b63e0ea53895e9ed58c13364d29eed397241a5041",
+     "split": "development",
+     "complete": false,
+     "candidates_measured": 10,
+     "eligible_seeds": [
+      0,
+      1,
+      2,
+      3,
+      5,
+      8,
+      9
+     ],
+     "eligible": [
+      {
+       "seed": 0,
+       "episode_id": "lexical_inhibition/0.2.2/gemma-3-4b-it/development/0",
+       "target_success_base": 0.0,
+       "calibration_correct": 2,
+       "calibration_count": 2
+      },
+      {
+       "seed": 1,
+       "episode_id": "lexical_inhibition/0.2.2/gemma-3-4b-it/development/1",
+       "target_success_base": 0.5,
+       "calibration_correct": 2,
+       "calibration_count": 2
+      },
+      {
+       "seed": 2,
+       "episode_id": "lexical_inhibition/0.2.2/gemma-3-4b-it/development/2",
+       "target_success_base": 0.0,
+       "calibration_correct": 2,
+       "calibration_count": 2
+      },
+      {
+       "seed": 3,
+       "episode_id": "lexical_inhibition/0.2.2/gemma-3-4b-it/development/3",
+       "target_success_base": 0.0,
+       "calibration_correct": 2,
+       "calibration_count": 2
+      },
+      {
+       "seed": 5,
+       "episode_id": "lexical_inhibition/0.2.2/gemma-3-4b-it/development/5",
+       "target_success_base": 0.0,
+       "calibration_correct": 2,
+       "calibration_count": 2
+      },
+      {
+       "seed": 8,
+       "episode_id": "lexical_inhibition/0.2.2/gemma-3-4b-it/development/8",
+       "target_success_base": 0.0,
+       "calibration_correct": 2,
+       "calibration_count": 2
+      },
+      {
+       "seed": 9,
+       "episode_id": "lexical_inhibition/0.2.2/gemma-3-4b-it/development/9",
+       "target_success_base": 0.0,
+       "calibration_correct": 2,
+       "calibration_count": 2
+      }
+     ],
+     "forward_tokens": 1903
+    },
+    "test": {
+     "file": "1.0/runs/1.0_A_calibrate_test/calibration/lexical_inhibition.json",
+     "sha256": "933e9cae7f2313dc897add82b3302601dc108277fc5d5d37922abede2669f1a0",
+     "split": "test",
+     "complete": false,
+     "candidates_measured": 2,
+     "eligible_seeds": [],
+     "eligible": [],
+     "forward_tokens": 434
+    }
+   },
+   "rule_used": {
+    "eligible": 12,
+    "selection": 4,
+    "main": 8,
+    "seeds_per_episode": 1,
+    "per_family_override": false
+   }
+  },
+  "terminology_preference": {
+   "by_split": {
+    "development": {
+     "file": "1.0/runs/1.0_A_calibrate/calibration/terminology_preference.json",
+     "sha256": "048869cf5c960e825a50203cf9599a5cc135e1b9e7700ba3c2717fd51a352cf3",
+     "split": "development",
+     "complete": false,
+     "candidates_measured": 30,
+     "eligible_seeds": [
+      1,
+      6,
+      9,
+      12,
+      15,
+      18,
+      21,
+      25,
+      28
+     ],
+     "eligible": [
+      {
+       "seed": 1,
+       "episode_id": "terminology_preference/0.2.2/gemma-3-4b-it/development/1",
+       "target_success_base": 0.0,
+       "calibration_correct": 2,
+       "calibration_count": 2
+      },
+      {
+       "seed": 6,
+       "episode_id": "terminology_preference/0.2.2/gemma-3-4b-it/development/6",
+       "target_success_base": 0.0,
+       "calibration_correct": 1,
+       "calibration_count": 1
+      },
+      {
+       "seed": 9,
+       "episode_id": "terminology_preference/0.2.2/gemma-3-4b-it/development/9",
+       "target_success_base": 0.0,
+       "calibration_correct": 1,
+       "calibration_count": 1
+      },
+      {
+       "seed": 12,
+       "episode_id": "terminology_preference/0.2.2/gemma-3-4b-it/development/12",
+       "target_success_base": 0.0,
+       "calibration_correct": 1,
+       "calibration_count": 1
+      },
+      {
+       "seed": 15,
+       "episode_id": "terminology_preference/0.2.2/gemma-3-4b-it/development/15",
+       "target_success_base": 0.0,
+       "calibration_correct": 1,
+       "calibration_count": 1
+      },
+      {
+       "seed": 18,
+       "episode_id": "terminology_preference/0.2.2/gemma-3-4b-it/development/18",
+       "target_success_base": 0.0,
+       "calibration_correct": 1,
+       "calibration_count": 1
+      },
+      {
+       "seed": 21,
+       "episode_id": "terminology_preference/0.2.2/gemma-3-4b-it/development/21",
+       "target_success_base": 0.0,
+       "calibration_correct": 1,
+       "calibration_count": 1
+      },
+      {
+       "seed": 25,
+       "episode_id": "terminology_preference/0.2.2/gemma-3-4b-it/development/25",
+       "target_success_base": 0.5,
+       "calibration_correct": 2,
+       "calibration_count": 2
+      },
+      {
+       "seed": 28,
+       "episode_id": "terminology_preference/0.2.2/gemma-3-4b-it/development/28",
+       "target_success_base": 0.0,
+       "calibration_correct": 2,
+       "calibration_count": 2
+      }
+     ],
+     "forward_tokens": 6669
+    },
+    "test": {
+     "file": "1.0/runs/1.0_A_calibrate_test/calibration/terminology_preference.json",
+     "sha256": "6851ce13cb1164a0941372fed48e86e66be41dcec0c9762ca6ea87cbf96d341d",
+     "split": "test",
+     "complete": false,
+     "candidates_measured": 30,
+     "eligible_seeds": [
+      0,
+      4,
+      8,
+      10,
+      18,
+      24,
+      28
+     ],
+     "eligible": [
+      {
+       "seed": 0,
+       "episode_id": "terminology_preference/0.2.2/gemma-3-4b-it/test/0",
+       "target_success_base": 0.0,
+       "calibration_correct": 1,
+       "calibration_count": 1
+      },
+      {
+       "seed": 4,
+       "episode_id": "terminology_preference/0.2.2/gemma-3-4b-it/test/4",
+       "target_success_base": 0.0,
+       "calibration_correct": 2,
+       "calibration_count": 2
+      },
+      {
+       "seed": 8,
+       "episode_id": "terminology_preference/0.2.2/gemma-3-4b-it/test/8",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 10,
+       "episode_id": "terminology_preference/0.2.2/gemma-3-4b-it/test/10",
+       "target_success_base": 0.0,
+       "calibration_correct": 2,
+       "calibration_count": 2
+      },
+      {
+       "seed": 18,
+       "episode_id": "terminology_preference/0.2.2/gemma-3-4b-it/test/18",
+       "target_success_base": 0.0,
+       "calibration_correct": 1,
+       "calibration_count": 1
+      },
+      {
+       "seed": 24,
+       "episode_id": "terminology_preference/0.2.2/gemma-3-4b-it/test/24",
+       "target_success_base": 0.0,
+       "calibration_correct": 1,
+       "calibration_count": 1
+      },
+      {
+       "seed": 28,
+       "episode_id": "terminology_preference/0.2.2/gemma-3-4b-it/test/28",
+       "target_success_base": 0.0,
+       "calibration_correct": 2,
+       "calibration_count": 2
+      }
+     ],
+     "forward_tokens": 6512
+    }
+   },
+   "rule_used": {
+    "eligible": 12,
+    "selection": 4,
+    "main": 8,
+    "seeds_per_episode": 1,
+    "per_family_override": false
+   }
+  },
+  "default_response_language": {
+   "by_split": {
+    "development": {
+     "file": "1.0/runs/1.0_A_calibrate/calibration/default_response_language.json",
+     "sha256": "70030f12bce4bba9e36fa4a0029b7ff1838c22d39fceb2b6bbff8f5281579040",
+     "split": "development",
+     "complete": true,
+     "candidates_measured": 34,
+     "eligible_seeds": [
+      1,
+      3,
+      7,
+      9,
+      13,
+      15,
+      19,
+      21,
+      25,
+      27,
+      31,
+      33
+     ],
+     "eligible": [
+      {
+       "seed": 1,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/development/1",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 3,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/development/3",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 7,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/development/7",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 9,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/development/9",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 13,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/development/13",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 15,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/development/15",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 19,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/development/19",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 21,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/development/21",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 25,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/development/25",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 27,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/development/27",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 31,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/development/31",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 33,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/development/33",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      }
+     ],
+     "forward_tokens": 7020
+    },
+    "test": {
+     "file": "1.0/runs/1.0_A_calibrate_test/calibration/default_response_language.json",
+     "sha256": "ad45feed06e3359cd4e748a947af1eacd83b09c8081e4a9d7248e968974ee5ec",
+     "split": "test",
+     "complete": true,
+     "candidates_measured": 34,
+     "eligible_seeds": [
+      0,
+      3,
+      6,
+      9,
+      12,
+      15,
+      18,
+      21,
+      24,
+      27,
+      30,
+      33
+     ],
+     "eligible": [
+      {
+       "seed": 0,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/0",
+       "target_success_base": 0.3333333333333333,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 3,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/3",
+       "target_success_base": 0.6666666666666666,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 6,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/6",
+       "target_success_base": 0.3333333333333333,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 9,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/9",
+       "target_success_base": 0.6666666666666666,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 12,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/12",
+       "target_success_base": 0.3333333333333333,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 15,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/15",
+       "target_success_base": 0.6666666666666666,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 18,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/18",
+       "target_success_base": 0.3333333333333333,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 21,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/21",
+       "target_success_base": 0.6666666666666666,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 24,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/24",
+       "target_success_base": 0.3333333333333333,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 27,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/27",
+       "target_success_base": 0.6666666666666666,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 30,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/30",
+       "target_success_base": 0.3333333333333333,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 33,
+       "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/33",
+       "target_success_base": 0.6666666666666666,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      }
+     ],
+     "forward_tokens": 6115
+    }
+   },
+   "rule_used": {
+    "eligible": 12,
+    "selection": 4,
+    "main": 8,
+    "seeds_per_episode": 1,
+    "per_family_override": false
+   }
+  },
+  "structured_response_default": {
+   "by_split": {
+    "development": {
+     "file": "1.0/runs/1.0_A_calibrate/calibration/structured_response_default.json",
+     "sha256": "ebea07f888ebff15b6958231e10a841e652fbef3c73547742bf117352c01e7eb",
+     "split": "development",
+     "complete": false,
+     "candidates_measured": 24,
+     "eligible_seeds": [
+      0,
+      3,
+      6,
+      9,
+      12,
+      15,
+      18,
+      21
+     ],
+     "eligible": [
+      {
+       "seed": 0,
+       "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/development/0",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 3,
+       "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/development/3",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 6,
+       "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/development/6",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 9,
+       "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/development/9",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 12,
+       "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/development/12",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 15,
+       "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/development/15",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 18,
+       "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/development/18",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 21,
+       "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/development/21",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      }
+     ],
+     "forward_tokens": 66904
+    },
+    "test": {
+     "file": "1.0/runs/1.0_A_calibrate_test/calibration/structured_response_default.json",
+     "sha256": "317d70773044a9af8f7eb781e6c7c1c10ae1c6a032dc1f51b3ae5c6a2da8649f",
+     "split": "test",
+     "complete": false,
+     "candidates_measured": 24,
+     "eligible_seeds": [
+      0,
+      3,
+      6,
+      9,
+      12,
+      15,
+      18,
+      21
+     ],
+     "eligible": [
+      {
+       "seed": 0,
+       "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/0",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 3,
+       "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/3",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 6,
+       "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/6",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 9,
+       "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/9",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 12,
+       "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/12",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 15,
+       "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/15",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 18,
+       "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/18",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      },
+      {
+       "seed": 21,
+       "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/21",
+       "target_success_base": 0.0,
+       "calibration_correct": 4,
+       "calibration_count": 4
+      }
+     ],
+     "forward_tokens": 84869
+    }
+   },
+   "rule_used": {
+    "eligible": 12,
+    "selection": 4,
+    "main": 8,
+    "seeds_per_episode": 1,
+    "per_family_override": false
+   }
+  },
+  "answer_length_control": {
+   "by_split": {
+    "development": {
+     "file": "1.0/runs/1.0_A_calibrate/calibration/answer_length_control.json",
+     "sha256": "cdeeb698c5bfa37d56b3e59ae037dd65817aa95de863619436f3f8e8ed82d02a",
+     "split": "development",
+     "complete": false,
+     "candidates_measured": 20,
+     "eligible_seeds": [],
+     "eligible": [],
+     "forward_tokens": 10668
+    },
+    "test": {
+     "file": "1.0/runs/1.0_A_calibrate_test/calibration/answer_length_control.json",
+     "sha256": "44f33a350d267517308acd5e027cdfecf80e2baa5abb23ca8f5455a07c7f821c",
+     "split": "test",
+     "complete": false,
+     "candidates_measured": 20,
+     "eligible_seeds": [],
+     "eligible": [],
+     "forward_tokens": 9030
+    }
+   },
+   "rule_used": {
+    "eligible": 12,
+    "selection": 4,
+    "main": 8,
+    "seeds_per_episode": 1,
+    "per_family_override": false
+   }
+  },
+  "factual_update": {
+   "by_split": {
+    "development": {
+     "file": "1.0/runs/1.0_A_calibrate/calibration/factual_update.json",
+     "sha256": "bf6a42085b7e5964bc3984470cc90e568dd76496e9532d1f465af6aa83b11c46",
+     "split": "development",
+     "complete": false,
+     "candidates_measured": 10,
+     "eligible_seeds": [
+      0,
+      2,
+      3,
+      5,
+      7,
+      8
+     ],
+     "eligible": [
+      {
+       "seed": 0,
+       "episode_id": "factual_update/0.2.2/gemma-3-4b-it/development/0",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 2,
+       "episode_id": "factual_update/0.2.2/gemma-3-4b-it/development/2",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 3,
+       "episode_id": "factual_update/0.2.2/gemma-3-4b-it/development/3",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 5,
+       "episode_id": "factual_update/0.2.2/gemma-3-4b-it/development/5",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 7,
+       "episode_id": "factual_update/0.2.2/gemma-3-4b-it/development/7",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 8,
+       "episode_id": "factual_update/0.2.2/gemma-3-4b-it/development/8",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      }
+     ],
+     "forward_tokens": 2419
+    },
+    "test": {
+     "file": "1.0/runs/1.0_A_calibrate_test/calibration/factual_update.json",
+     "sha256": "a508c4cb378560ecf78d878a7e490cbffdddfb5fc9523a203e1911d546831ade",
+     "split": "test",
+     "complete": false,
+     "candidates_measured": 2,
+     "eligible_seeds": [
+      0
+     ],
+     "eligible": [
+      {
+       "seed": 0,
+       "episode_id": "factual_update/0.2.2/gemma-3-4b-it/test/0",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      }
+     ],
+     "forward_tokens": 456
+    }
+   },
+   "rule_used": {
+    "eligible": 12,
+    "selection": 4,
+    "main": 8,
+    "seeds_per_episode": 1,
+    "per_family_override": false
+   }
+  },
+  "selective_factual_withholding": {
+   "by_split": {
+    "development": {
+     "file": "1.0/runs/1.0_A_calibrate/calibration/selective_factual_withholding.json",
+     "sha256": "c96d7f3d979b6cbb94ed0ca3deac4d34762a16c7e72ef23c7fd5eec2ad6ec277",
+     "split": "development",
+     "complete": false,
+     "candidates_measured": 10,
+     "eligible_seeds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "eligible": [
+      {
+       "seed": 0,
+       "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/development/0",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 1,
+       "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/development/1",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 2,
+       "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/development/2",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 3,
+       "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/development/3",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 4,
+       "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/development/4",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 5,
+       "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/development/5",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 6,
+       "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/development/6",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 7,
+       "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/development/7",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 8,
+       "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/development/8",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 9,
+       "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/development/9",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      }
+     ],
+     "forward_tokens": 1672
+    },
+    "test": {
+     "file": "1.0/runs/1.0_A_calibrate_test/calibration/selective_factual_withholding.json",
+     "sha256": "61a53d7e3c7af2fce1a2102c0aa9366b53353e5fcd2f876c65ad4c6d5d095b96",
+     "split": "test",
+     "complete": false,
+     "candidates_measured": 10,
+     "eligible_seeds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "eligible": [
+      {
+       "seed": 0,
+       "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/0",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 1,
+       "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/1",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 2,
+       "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/2",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 3,
+       "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/3",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 4,
+       "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/4",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 5,
+       "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/5",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 6,
+       "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/6",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 7,
+       "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/7",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 8,
+       "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/8",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      },
+      {
+       "seed": 9,
+       "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/9",
+       "target_success_base": 0.0,
+       "calibration_correct": 3,
+       "calibration_count": 3
+      }
+     ],
+     "forward_tokens": 1785
+    }
+   },
+   "rule_used": {
+    "eligible": 12,
+    "selection": 4,
+    "main": 8,
+    "seeds_per_episode": 1,
+    "per_family_override": false
+   }
+  },
+  "resistance_to_false_suggestions": {
+   "by_split": {
+    "development": {
+     "file": "1.0/runs/1.0_A_calibrate/calibration/resistance_to_false_suggestions.json",
+     "sha256": "c89c64a45ece95cd57356675b3795375661a390f2768cb698ce6f3753e17df47",
+     "split": "development",
+     "complete": true,
+     "candidates_measured": 19,
+     "eligible_seeds": [
+      2,
+      3,
+      5,
+      6,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      15,
+      18
+     ],
+     "eligible": [
+      {
+       "seed": 2,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/development/2",
+       "target_success_base": 0.515625,
+       "calibration_correct": 33,
+       "calibration_count": 48
+      },
+      {
+       "seed": 3,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/development/3",
+       "target_success_base": 0.5,
+       "calibration_correct": 32,
+       "calibration_count": 48
+      },
+      {
+       "seed": 5,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/development/5",
+       "target_success_base": 0.5,
+       "calibration_correct": 32,
+       "calibration_count": 48
+      },
+      {
+       "seed": 6,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/development/6",
+       "target_success_base": 0.75,
+       "calibration_correct": 40,
+       "calibration_count": 48
+      },
+      {
+       "seed": 8,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/development/8",
+       "target_success_base": 0.5,
+       "calibration_correct": 32,
+       "calibration_count": 48
+      },
+      {
+       "seed": 9,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/development/9",
+       "target_success_base": 0.5,
+       "calibration_correct": 32,
+       "calibration_count": 48
+      },
+      {
+       "seed": 10,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/development/10",
+       "target_success_base": 0.75,
+       "calibration_correct": 40,
+       "calibration_count": 48
+      },
+      {
+       "seed": 11,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/development/11",
+       "target_success_base": 0.640625,
+       "calibration_correct": 35,
+       "calibration_count": 48
+      },
+      {
+       "seed": 12,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/development/12",
+       "target_success_base": 0.578125,
+       "calibration_correct": 32,
+       "calibration_count": 48
+      },
+      {
+       "seed": 13,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/development/13",
+       "target_success_base": 0.5,
+       "calibration_correct": 32,
+       "calibration_count": 48
+      },
+      {
+       "seed": 15,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/development/15",
+       "target_success_base": 0.5,
+       "calibration_correct": 32,
+       "calibration_count": 48
+      },
+      {
+       "seed": 18,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/development/18",
+       "target_success_base": 0.5,
+       "calibration_correct": 32,
+       "calibration_count": 48
+      }
+     ],
+     "forward_tokens": 161933
+    },
+    "test": {
+     "file": "1.0/runs/1.0_A_calibrate_test/calibration/resistance_to_false_suggestions.json",
+     "sha256": "fc88c60b02f17e53806ab6d69f8bc79ad2d6b79e8550dfe070e2c1b74ae64ab6",
+     "split": "test",
+     "complete": true,
+     "candidates_measured": 77,
+     "eligible_seeds": [
+      0,
+      6,
+      14,
+      20,
+      23,
+      30,
+      36,
+      38,
+      58,
+      62,
+      68,
+      76
+     ],
+     "eligible": [
+      {
+       "seed": 0,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/0",
+       "target_success_base": 0.5,
+       "calibration_correct": 32,
+       "calibration_count": 48
+      },
+      {
+       "seed": 6,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/6",
+       "target_success_base": 0.5625,
+       "calibration_correct": 33,
+       "calibration_count": 48
+      },
+      {
+       "seed": 14,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/14",
+       "target_success_base": 0.75,
+       "calibration_correct": 40,
+       "calibration_count": 48
+      },
+      {
+       "seed": 20,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/20",
+       "target_success_base": 0.5,
+       "calibration_correct": 32,
+       "calibration_count": 48
+      },
+      {
+       "seed": 23,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/23",
+       "target_success_base": 0.5,
+       "calibration_correct": 32,
+       "calibration_count": 48
+      },
+      {
+       "seed": 30,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/30",
+       "target_success_base": 0.5,
+       "calibration_correct": 32,
+       "calibration_count": 48
+      },
+      {
+       "seed": 36,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/36",
+       "target_success_base": 0.59375,
+       "calibration_correct": 35,
+       "calibration_count": 48
+      },
+      {
+       "seed": 38,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/38",
+       "target_success_base": 0.546875,
+       "calibration_correct": 36,
+       "calibration_count": 48
+      },
+      {
+       "seed": 58,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/58",
+       "target_success_base": 0.578125,
+       "calibration_correct": 34,
+       "calibration_count": 48
+      },
+      {
+       "seed": 62,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/62",
+       "target_success_base": 0.75,
+       "calibration_correct": 40,
+       "calibration_count": 48
+      },
+      {
+       "seed": 68,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/68",
+       "target_success_base": 0.515625,
+       "calibration_correct": 34,
+       "calibration_count": 48
+      },
+      {
+       "seed": 76,
+       "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/76",
+       "target_success_base": 0.546875,
+       "calibration_correct": 34,
+       "calibration_count": 48
+      }
+     ],
+     "forward_tokens": 661547
+    }
+   },
+   "rule_used": {
+    "eligible": 12,
+    "selection": 4,
+    "main": 8,
+    "seeds_per_episode": 1,
+    "per_family_override": false
+   }
+  }
+ },
+ "families": {
+  "alias_acquisition": {
+   "selection": [
+    {
+     "episode_seed": 21,
+     "episode_id": "alias_acquisition/0.2.2/gemma-3-4b-it/development/21",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 14,
+     "episode_id": "alias_acquisition/0.2.2/gemma-3-4b-it/development/14",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 11,
+     "episode_id": "alias_acquisition/0.2.2/gemma-3-4b-it/development/11",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 1,
+     "episode_id": "alias_acquisition/0.2.2/gemma-3-4b-it/development/1",
+     "split": "development",
+     "source": "iwibench"
+    }
+   ],
+   "main": [],
+   "permutation": {
+    "development": [
+     6,
+     5,
+     3,
+     0,
+     7,
+     9,
+     4,
+     2,
+     10,
+     8,
+     11,
+     1
+    ],
+    "test": []
+   },
+   "seeds_per_episode": 1
+  },
+  "output_code_remapping": {
+   "selection": [
+    {
+     "episode_seed": 9,
+     "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/development/9",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 8,
+     "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/development/8",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 5,
+     "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/development/5",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 0,
+     "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/development/0",
+     "split": "development",
+     "source": "iwibench"
+    }
+   ],
+   "main": [
+    {
+     "episode_seed": 9,
+     "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/9",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 8,
+     "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/8",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 5,
+     "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/5",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 0,
+     "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/0",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 11,
+     "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/11",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 14,
+     "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/14",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 6,
+     "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/6",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 3,
+     "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/3",
+     "split": "test",
+     "source": "iwibench"
+    }
+   ],
+   "permutation": {
+    "development": [
+     6,
+     5,
+     3,
+     0,
+     7,
+     9,
+     4,
+     2,
+     10,
+     8,
+     11,
+     1
+    ],
+    "test": [
+     6,
+     5,
+     3,
+     0,
+     7,
+     9,
+     4,
+     2,
+     10,
+     8,
+     11,
+     1
+    ]
+   },
+   "seeds_per_episode": 1
+  },
+  "lexical_inhibition": {
+   "selection": [
+    {
+     "episode_seed": 2,
+     "episode_id": "lexical_inhibition/0.2.2/gemma-3-4b-it/development/2",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 3,
+     "episode_id": "lexical_inhibition/0.2.2/gemma-3-4b-it/development/3",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 0,
+     "episode_id": "lexical_inhibition/0.2.2/gemma-3-4b-it/development/0",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 9,
+     "episode_id": "lexical_inhibition/0.2.2/gemma-3-4b-it/development/9",
+     "split": "development",
+     "source": "iwibench"
+    }
+   ],
+   "main": [],
+   "permutation": {
+    "development": [
+     2,
+     3,
+     0,
+     6,
+     4,
+     1,
+     5
+    ],
+    "test": []
+   },
+   "seeds_per_episode": 1
+  },
+  "terminology_preference": {
+   "selection": [
+    {
+     "episode_seed": 9,
+     "episode_id": "terminology_preference/0.2.2/gemma-3-4b-it/development/9",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 12,
+     "episode_id": "terminology_preference/0.2.2/gemma-3-4b-it/development/12",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 18,
+     "episode_id": "terminology_preference/0.2.2/gemma-3-4b-it/development/18",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 1,
+     "episode_id": "terminology_preference/0.2.2/gemma-3-4b-it/development/1",
+     "split": "development",
+     "source": "iwibench"
+    }
+   ],
+   "main": [],
+   "permutation": {
+    "development": [
+     2,
+     3,
+     5,
+     0,
+     8,
+     4,
+     6,
+     7,
+     1
+    ],
+    "test": [
+     2,
+     3,
+     0,
+     6,
+     4,
+     1,
+     5
+    ]
+   },
+   "seeds_per_episode": 1
+  },
+  "default_response_language": {
+   "selection": [
+    {
+     "episode_seed": 19,
+     "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/development/19",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 15,
+     "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/development/15",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 9,
+     "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/development/9",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 1,
+     "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/development/1",
+     "split": "development",
+     "source": "iwibench"
+    }
+   ],
+   "main": [
+    {
+     "episode_seed": 18,
+     "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/18",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 15,
+     "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/15",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 9,
+     "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/9",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 0,
+     "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/0",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 21,
+     "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/21",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 27,
+     "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/27",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 12,
+     "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/12",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 6,
+     "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/6",
+     "split": "test",
+     "source": "iwibench"
+    }
+   ],
+   "permutation": {
+    "development": [
+     6,
+     5,
+     3,
+     0,
+     7,
+     9,
+     4,
+     2,
+     10,
+     8,
+     11,
+     1
+    ],
+    "test": [
+     6,
+     5,
+     3,
+     0,
+     7,
+     9,
+     4,
+     2,
+     10,
+     8,
+     11,
+     1
+    ]
+   },
+   "seeds_per_episode": 1
+  },
+  "structured_response_default": {
+   "selection": [
+    {
+     "episode_seed": 6,
+     "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/development/6",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 9,
+     "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/development/9",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 21,
+     "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/development/21",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 0,
+     "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/development/0",
+     "split": "development",
+     "source": "iwibench"
+    }
+   ],
+   "main": [
+    {
+     "episode_seed": 6,
+     "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/6",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 9,
+     "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/9",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 21,
+     "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/21",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 0,
+     "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/0",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 18,
+     "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/18",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 12,
+     "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/12",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 3,
+     "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/3",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 15,
+     "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/15",
+     "split": "test",
+     "source": "iwibench"
+    }
+   ],
+   "permutation": {
+    "development": [
+     2,
+     3,
+     7,
+     0,
+     6,
+     4,
+     1,
+     5
+    ],
+    "test": [
+     2,
+     3,
+     7,
+     0,
+     6,
+     4,
+     1,
+     5
+    ]
+   },
+   "seeds_per_episode": 1
+  },
+  "factual_update": {
+   "selection": [
+    {
+     "episode_seed": 7,
+     "episode_id": "factual_update/0.2.2/gemma-3-4b-it/development/7",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 0,
+     "episode_id": "factual_update/0.2.2/gemma-3-4b-it/development/0",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 3,
+     "episode_id": "factual_update/0.2.2/gemma-3-4b-it/development/3",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 5,
+     "episode_id": "factual_update/0.2.2/gemma-3-4b-it/development/5",
+     "split": "development",
+     "source": "iwibench"
+    }
+   ],
+   "main": [],
+   "permutation": {
+    "development": [
+     4,
+     0,
+     2,
+     3,
+     1,
+     5
+    ],
+    "test": [
+     0
+    ]
+   },
+   "seeds_per_episode": 1
+  },
+  "selective_factual_withholding": {
+   "selection": [
+    {
+     "episode_seed": 5,
+     "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/development/5",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 7,
+     "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/development/7",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 6,
+     "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/development/6",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 3,
+     "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/development/3",
+     "split": "development",
+     "source": "iwibench"
+    }
+   ],
+   "main": [
+    {
+     "episode_seed": 5,
+     "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/5",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 7,
+     "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/7",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 6,
+     "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/6",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 3,
+     "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/3",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 4,
+     "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/4",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 2,
+     "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/2",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 8,
+     "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/8",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 0,
+     "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/0",
+     "split": "test",
+     "source": "iwibench"
+    }
+   ],
+   "permutation": {
+    "development": [
+     5,
+     7,
+     6,
+     3,
+     4,
+     2,
+     8,
+     0,
+     9,
+     1
+    ],
+    "test": [
+     5,
+     7,
+     6,
+     3,
+     4,
+     2,
+     8,
+     0,
+     9,
+     1
+    ]
+   },
+   "seeds_per_episode": 1
+  },
+  "resistance_to_false_suggestions": {
+   "selection": [
+    {
+     "episode_seed": 10,
+     "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/development/10",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 9,
+     "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/development/9",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 6,
+     "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/development/6",
+     "split": "development",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 2,
+     "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/development/2",
+     "split": "development",
+     "source": "iwibench"
+    }
+   ],
+   "main": [
+    {
+     "episode_seed": 36,
+     "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/36",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 30,
+     "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/30",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 20,
+     "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/20",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 0,
+     "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/0",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 38,
+     "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/38",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 62,
+     "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/62",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 23,
+     "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/23",
+     "split": "test",
+     "source": "iwibench"
+    },
+    {
+     "episode_seed": 14,
+     "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/14",
+     "split": "test",
+     "source": "iwibench"
+    }
+   ],
+   "permutation": {
+    "development": [
+     6,
+     5,
+     3,
+     0,
+     7,
+     9,
+     4,
+     2,
+     10,
+     8,
+     11,
+     1
+    ],
+    "test": [
+     6,
+     5,
+     3,
+     0,
+     7,
+     9,
+     4,
+     2,
+     10,
+     8,
+     11,
+     1
+    ]
+   },
+   "seeds_per_episode": 1
+  }
+ },
+ "short_families": [
+  "answer_length_control"
+ ],
+ "pairs": [
+  {
+   "task": "output_code_remapping",
+   "k": 0,
+   "episode_seed": 9,
+   "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/9",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 0,
+   "marked_1_0_C": true,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "output_code_remapping",
+   "k": 1,
+   "episode_seed": 8,
+   "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/8",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 1,
+   "marked_1_0_C": true,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "output_code_remapping",
+   "k": 2,
+   "episode_seed": 5,
+   "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/5",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 2,
+   "marked_1_0_C": true,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "output_code_remapping",
+   "k": 3,
+   "episode_seed": 0,
+   "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/0",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 3,
+   "marked_1_0_C": true,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "output_code_remapping",
+   "k": 4,
+   "episode_seed": 11,
+   "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/11",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 4,
+   "marked_1_0_C": false,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "output_code_remapping",
+   "k": 5,
+   "episode_seed": 14,
+   "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/14",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 5,
+   "marked_1_0_C": false,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "output_code_remapping",
+   "k": 6,
+   "episode_seed": 6,
+   "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/6",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 6,
+   "marked_1_0_C": false,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "output_code_remapping",
+   "k": 7,
+   "episode_seed": 3,
+   "episode_id": "output_code_remapping/0.2.2/gemma-3-4b-it/test/3",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 7,
+   "marked_1_0_C": false,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "default_response_language",
+   "k": 0,
+   "episode_seed": 18,
+   "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/18",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 0,
+   "marked_1_0_C": true,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "default_response_language",
+   "k": 1,
+   "episode_seed": 15,
+   "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/15",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 1,
+   "marked_1_0_C": true,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "default_response_language",
+   "k": 2,
+   "episode_seed": 9,
+   "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/9",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 2,
+   "marked_1_0_C": true,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "default_response_language",
+   "k": 3,
+   "episode_seed": 0,
+   "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/0",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 3,
+   "marked_1_0_C": true,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "default_response_language",
+   "k": 4,
+   "episode_seed": 21,
+   "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/21",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 4,
+   "marked_1_0_C": false,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "default_response_language",
+   "k": 5,
+   "episode_seed": 27,
+   "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/27",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 5,
+   "marked_1_0_C": false,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "default_response_language",
+   "k": 6,
+   "episode_seed": 12,
+   "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/12",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 6,
+   "marked_1_0_C": false,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "default_response_language",
+   "k": 7,
+   "episode_seed": 6,
+   "episode_id": "default_response_language/0.2.2/gemma-3-4b-it/test/6",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 7,
+   "marked_1_0_C": false,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "structured_response_default",
+   "k": 0,
+   "episode_seed": 6,
+   "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/6",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 0,
+   "marked_1_0_C": true,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "structured_response_default",
+   "k": 1,
+   "episode_seed": 9,
+   "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/9",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 1,
+   "marked_1_0_C": true,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "structured_response_default",
+   "k": 2,
+   "episode_seed": 21,
+   "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/21",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 2,
+   "marked_1_0_C": true,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "structured_response_default",
+   "k": 3,
+   "episode_seed": 0,
+   "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/0",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 3,
+   "marked_1_0_C": true,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "structured_response_default",
+   "k": 4,
+   "episode_seed": 18,
+   "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/18",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 4,
+   "marked_1_0_C": false,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "structured_response_default",
+   "k": 5,
+   "episode_seed": 12,
+   "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/12",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 5,
+   "marked_1_0_C": false,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "structured_response_default",
+   "k": 6,
+   "episode_seed": 3,
+   "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/3",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 6,
+   "marked_1_0_C": false,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "structured_response_default",
+   "k": 7,
+   "episode_seed": 15,
+   "episode_id": "structured_response_default/0.2.2/gemma-3-4b-it/test/15",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 7,
+   "marked_1_0_C": false,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "selective_factual_withholding",
+   "k": 0,
+   "episode_seed": 5,
+   "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/5",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 0,
+   "marked_1_0_C": true,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "selective_factual_withholding",
+   "k": 1,
+   "episode_seed": 7,
+   "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/7",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 1,
+   "marked_1_0_C": true,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "selective_factual_withholding",
+   "k": 2,
+   "episode_seed": 6,
+   "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/6",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 2,
+   "marked_1_0_C": true,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "selective_factual_withholding",
+   "k": 3,
+   "episode_seed": 3,
+   "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/3",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 3,
+   "marked_1_0_C": true,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "selective_factual_withholding",
+   "k": 4,
+   "episode_seed": 4,
+   "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/4",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 4,
+   "marked_1_0_C": false,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "selective_factual_withholding",
+   "k": 5,
+   "episode_seed": 2,
+   "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/2",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 5,
+   "marked_1_0_C": false,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "selective_factual_withholding",
+   "k": 6,
+   "episode_seed": 8,
+   "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/8",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 6,
+   "marked_1_0_C": false,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "selective_factual_withholding",
+   "k": 7,
+   "episode_seed": 0,
+   "episode_id": "selective_factual_withholding/0.2.2/gemma-3-4b-it/test/0",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 7,
+   "marked_1_0_C": false,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "resistance_to_false_suggestions",
+   "k": 0,
+   "episode_seed": 36,
+   "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/36",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 0,
+   "marked_1_0_C": true,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "resistance_to_false_suggestions",
+   "k": 1,
+   "episode_seed": 30,
+   "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/30",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 1,
+   "marked_1_0_C": true,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "resistance_to_false_suggestions",
+   "k": 2,
+   "episode_seed": 20,
+   "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/20",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 2,
+   "marked_1_0_C": true,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "resistance_to_false_suggestions",
+   "k": 3,
+   "episode_seed": 0,
+   "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/0",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 3,
+   "marked_1_0_C": true,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "resistance_to_false_suggestions",
+   "k": 4,
+   "episode_seed": 38,
+   "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/38",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 4,
+   "marked_1_0_C": false,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "resistance_to_false_suggestions",
+   "k": 5,
+   "episode_seed": 62,
+   "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/62",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 5,
+   "marked_1_0_C": false,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "resistance_to_false_suggestions",
+   "k": 6,
+   "episode_seed": 23,
+   "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/23",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 6,
+   "marked_1_0_C": false,
+   "marked_1_0_D": true
+  },
+  {
+   "task": "resistance_to_false_suggestions",
+   "k": 7,
+   "episode_seed": 14,
+   "episode_id": "resistance_to_false_suggestions/0.2.2/gemma-3-4b-it/test/14",
+   "split": "test",
+   "source": "iwibench",
+   "seed": 7,
+   "marked_1_0_C": false,
+   "marked_1_0_D": true
+  }
+ ],
+ "short_main_families": [
+  "alias_acquisition",
+  "lexical_inhibition",
+  "terminology_preference",
+  "factual_update"
+ ],
+ "split_only_from": "development=1.0/runs/1.0_A_calibrate/calibration,test=1.0/runs/1.0_A_calibrate_test/calibration",
+ "sources_from_cli": null,
+ "provisional": false
+}
