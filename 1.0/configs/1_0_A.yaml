@@ -34,10 +34,11 @@ workers:
   per_gpu: 2                             # at most 2 of our workers per card (--slots overrides per card)
   need_gib: 40                           # one worker: build model fp32 + IWIBench target bf16; measured peak allocated 35.4 GiB
   margin_gib: 10                         # a worker starts only when memory.free >= need + margin (cards are shared, 90% rule)
-smoke:                                   # §4.4: n = 2 end to end, status=smoke, not a result
-  families: [structured_response_default]
+smoke:                                   # §4.4: status=smoke, not a result. Oracle smoke (verifier gate 2, 12-01 05:1x): the first
+                                         # selection episode of these two families (structured dev6, language dev19), selection pool only
+  families: [structured_response_default, default_response_language]
   selection_episodes: 1
   validation_runs: 1
-  main_pairs: [0, 1]
+  main_pairs: []
   budget: {tool_calls: 6, target_tokens: 6000000}
   oracle_max_rounds: 2

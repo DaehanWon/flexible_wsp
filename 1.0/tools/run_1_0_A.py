@@ -13,6 +13,9 @@ Sessions run in worker processes (configs/1_0_A.yaml workers.per_gpu per GPU), e
 evaluation target once.
 
   run.py --job 1.0/tools/run_1_0_A.py --config 1.0/configs/1_0_A.yaml [--smoke] [--resume]
+
+Runbook: a session that ended with failure_category "code_error" stops its stage. After the bug is fixed (and the fix
+verified), rename that session's result.json to attempt_<k>_code_error.json (never delete it); the next run reruns it.
 """
 import argparse
 import json
