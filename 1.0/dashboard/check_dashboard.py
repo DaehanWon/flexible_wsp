@@ -126,9 +126,7 @@ def ledger_total(path):
             continue
         if r.get("event") != "finished":
             continue
-        if r.get("kind") == "server":
-            total += r.get("gpu_hours_idle") or 0.0
-        elif isinstance(r.get("gpu_hours"), (int, float)):
+        if isinstance(r.get("gpu_hours"), (int, float)):     # every finished line once; a server line = its whole wall
             total += r["gpu_hours"]
         else:
             total += (r.get("gpu_hours_editor") or 0.0) + (r.get("gpu_hours_target") or 0.0)
@@ -240,8 +238,20 @@ def main():
     spec = importlib.util.spec_from_file_location("build_data", HERE / "build_data.py")
     bd = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(bd)
-    sessions, dups, _selection = bd.load_sessions(root)
+    sessions, dups, _selection, _dropped = bd.load_sessions(root)
     core, pairs, tasks = bd.compute_core(sessions)
+    # every result.json under runs/ that carries a session_id is found by the session reader (verifier B6-1)
+    with_sid = {p for p in (root / "runs").rglob("result.json")
+                if isinstance(bd.read_json(p), dict) and bd.read_json(p).get("session_id")}
+    missed = sorted(str(p.relative_to(root)) for p in with_sid - set(bd.session_files(root)))
+    item("세션 결과 파일을 모두 읽음", not missed, ", ".join(missed[:5]))
+    rec_keys = set()
+    for p in bd.session_files(root):
+        r = bd.read_json(p)
+        if isinstance(r, dict):
+            rec_keys.add((bd.task_key(r.get("task")), str(r.get("episode_id") or r.get("episode")), str(r.get("seed"))))
+    stray = [k for k in _dropped if tuple(k) not in rec_keys]
+    item("뺀 짝마다 맞는 세션 기록이 있음", not stray, str(stray[:3]))
     item("data.json 결과 숫자 = result.json에서 다시 계산한 값", norm(core) == data.get("core") and norm(pairs) == data.get("pairs")
          and tasks == data.get("tasks") and len(sessions) == data["counts"]["n_sessions"],
          f"세션 {len(sessions)}개, 과제 {tasks}")

@@ -109,8 +109,9 @@ def exp_key(exp):
 
 
 def task_key(task):
+    # explicit: no substring rule, so e.g. ifeval_json_format is never pooled with structured_response_default
     t = str(task or "").lower()
-    return "json" if "json" in t else (re.sub(r"[^a-z0-9]+", "_", t).strip("_") or "unknown")
+    return re.sub(r"[^a-z0-9]+", "_", t).strip("_") or "unknown"
 
 
 def col_key(r):
@@ -197,15 +198,55 @@ def cluster_boot(by_ep):
     return out
 
 
-def load_sessions(root):
-    """Every non-smoke session with a test reward. Duplicates of one (experiment, column, task, episode, seed)
-    keep the earliest start and are listed in integrity (§4.5: never keep the better of two runs)."""
-    sessions, dups, seen, selection = [], [], {}, []
-    paths = sorted(list((root / "runs").glob("*/result.json")) + list((root / "runs").glob("*/sessions/*/result.json")))
-    for p in paths:
+SESSION_GLOBS = ("*/result.json", "*/sessions/*/result.json", "*_sessions/*/result.json")
+
+
+def session_files(root):
+    """Every result.json a session can write: run folders, <run>/sessions/<sid>/, and the shared
+    --sessions-dir folders of the 1.0_A shard runners (runs/1.0_A_sessions/<sid>/)."""
+    return sorted({p for g in SESSION_GLOBS for p in (root / "runs").glob(g)})
+
+
+def dropped_pairs(root):
+    """§4.5: a pair whose session failed on infrastructure twice leaves EVERY arm and reference line.
+    Sources: records with infra_attempts >= 2 or a requeued (_rq) record that failed on infrastructure,
+    and schedule.py queue.json entries in state "dropped"."""
+    out = set()
+    for p in session_files(root):
         r = read_json(p)
         if not isinstance(r, dict) or r.get("status") == "smoke" or "smoke" in str(r.get("run_id") or ""):
             continue
+        rq_fail = str(r.get("run_id") or p.parent.name).endswith("_rq") and r.get("status") in ("infra_failed", "dropped")
+        if (num(r.get("infra_attempts")) or 0) >= 2 or rq_fail or r.get("status") == "dropped":
+            out.add((task_key(r.get("task")), str(r.get("episode_id") or r.get("episode")), str(r.get("seed"))))
+    for q in (root / "runs").glob("*/queue.json"):
+        d = read_json(q) or {}
+        if d.get("smoke"):
+            continue
+        for sp in d.get("sessions") or []:
+            if sp.get("state") == "dropped":
+                # sp["episode"] is the episode SEED (int); session keys use the episode_id string
+                out.add((task_key(sp.get("task")), str(sp.get("episode_id") or sp.get("episode")), str(sp.get("seed"))))
+    return out
+
+
+def load_sessions(root):
+    """Every non-smoke session with a test reward. Duplicates of one (experiment, column, task, episode, seed)
+    keep the earliest start and are listed in integrity (§4.5: never keep the better of two runs).
+    Pairs dropped under §4.5 are removed from every column; their keys are returned."""
+    sessions, dups, seen, selection = [], [], {}, []
+    dropped = dropped_pairs(root)
+    copies = set()
+    for p in session_files(root):
+        r = read_json(p)
+        if not isinstance(r, dict) or r.get("status") == "smoke" or "smoke" in str(r.get("run_id") or ""):
+            continue
+        # one record can sit in two places (runs/<run>/sessions/<sid>/ and the shared runs/1.0_A_sessions/<sid>/);
+        # the same (run, session, start) is one session, not a duplicate run
+        ident = (r.get("run_id"), r.get("session_id"), r.get("started_at"))
+        if r.get("session_id") and ident in copies:
+            continue
+        copies.add(ident)
         if r.get("stage") == "selection":                  # development-split diagnostics (§9.2 5-7), not main-run pairs
             selection.append({"task": task_key(r.get("task")), "col": str(r.get("arm") or ""), "episode": r.get("episode_id") or r.get("episode"),
                               "dev_reward": num(r.get("dev_reward_final")), "status": r.get("status")})
@@ -229,7 +270,7 @@ def load_sessions(root):
             "wall_clock_s": num(cost.get("wall_clock_s")), "status": r.get("status"),
             "started_at": r.get("started_at"), "finished_at": r.get("finished_at"), "_raw": r,
         }
-        if s["test_reward"] is None:
+        if s["test_reward"] is None or (s["task"], str(s["episode"]), str(s["seed"])) in dropped:
             continue
         key = (ek, c, s["task"], str(s["episode"]), str(s["seed"]))
         if key in seen:
@@ -239,7 +280,7 @@ def load_sessions(root):
             sessions.remove(seen[key])
         seen[key] = s
         sessions.append(s)
-    return sessions, dups, selection
+    return sessions, dups, selection, sorted(dropped)
 
 
 def mean_of(xs):
@@ -334,31 +375,40 @@ def cost_from_ledger(ledger):
     fin = [r for r in ledger if r.get("event") == "finished"]
     started = {r.get("run_id") for r in ledger if r.get("event") == "started"}
     unfinished = sorted(x for x in started - {r.get("run_id") for r in fin} if x)
-    groups, total, idle = {}, 0.0, 0.0
+    # GPU-hours (§3.1, verifier B6-2): every finished line's own gpu_hours, once. A server line is the editor
+    # server's whole wall (busy + idle); a session or sweep line is its target card's wall. The per-session
+    # editor share in result.json is shown only in the per-edit cost table, never added here (no double count).
+    groups, total, server_h = {}, 0.0, 0.0
     for r in fin:
-        if r.get("kind") == "server":
-            h = num(r.get("gpu_hours_idle")) or 0.0
-            idle += h
-            total += h
-            continue
         h = row_hours(r)
         total += h or 0.0
-        var = r.get("variant") or r.get("arm")
+        if r.get("kind") == "server":
+            server_h += h or 0.0
+        var = "편집자 서버" if r.get("kind") == "server" else (r.get("variant") or r.get("arm"))
         key = (str(r.get("experiment") or "–"), str(var or "–"), str(r.get("gpu_type") or "–"))
         g = groups.setdefault(key, {"experiment": key[0], "variant": key[1], "gpu_type": key[2], "gpu_hours": 0.0,
                                      "target_tokens": 0, "editor_tokens": 0, "editor_flops": 0.0, "wall_clock_s": 0.0,
-                                     "n_ok": 0, "n_failed": 0, "n_killed": 0, "n_smoke": 0})
+                                     "n_ok": 0, "n_failed": 0, "n_killed": 0, "n_smoke": 0, "_flops_missing": 0})
         g["gpu_hours"] += h or 0.0
         g["target_tokens"] += int((num(r.get("target_tokens_in")) or 0) + (num(r.get("target_tokens_out")) or 0))
         g["editor_tokens"] += int((num(r.get("editor_tokens_in")) or 0) + (num(r.get("editor_tokens_out")) or 0))
-        g["editor_flops"] += num(r.get("editor_flops")) or 0.0
+        if r.get("kind") == "session":                   # a missing FLOP count is "–", never 0 (verifier B6-3)
+            ef = num(r.get("editor_flops"))
+            if ef is None:
+                g["_flops_missing"] += 1
+            else:
+                g["editor_flops"] += ef
         g["wall_clock_s"] += num(r.get("wall_clock_s")) or 0.0
         st = "smoke" if r.get("smoke") is True else r.get("status")
         g[{"ok": "n_ok", "killed": "n_killed", "smoke": "n_smoke"}.get(st, "n_failed")] += 1
+    for g in groups.values():
+        if g.pop("_flops_missing"):
+            g["editor_flops"] = None
     rows = sorted(groups.values(), key=lambda g: (g["experiment"], g["variant"], g["gpu_type"]))
-    tot = {"gpu_hours": total, "server_idle_gpu_hours": idle,
+    fl = [g["editor_flops"] for g in rows]
+    tot = {"gpu_hours": total, "server_gpu_hours": server_h,
            "target_tokens": sum(g["target_tokens"] for g in rows), "editor_tokens": sum(g["editor_tokens"] for g in rows),
-           "editor_flops": sum(g["editor_flops"] for g in rows), "wall_clock_s": sum(g["wall_clock_s"] for g in rows),
+           "editor_flops": None if any(x is None for x in fl) else sum(fl), "wall_clock_s": sum(g["wall_clock_s"] for g in rows),
            "n_ok": sum(g["n_ok"] for g in rows), "n_failed": sum(g["n_failed"] for g in rows),
            "n_killed": sum(g["n_killed"] for g in rows), "n_smoke": sum(g["n_smoke"] for g in rows)}
     return {"rows": rows, "total": tot, "n_unfinished": len(unfinished), "n_lines": len(ledger),
@@ -778,7 +828,7 @@ def build(root):
     now = dt.datetime.now(dt.timezone.utc).timestamp()
     repo = root.parent
     ledger = read_jsonl(root / "cost" / "ledger.jsonl")
-    sessions, dups, selection = load_sessions(root)
+    sessions, dups, selection, dropped = load_sessions(root)
     core, pairs, tasks = compute_core(sessions)
     running = running_list(root, now)
     verdicts = read_json(root / "analysis" / "verdicts.json") or {}
@@ -833,7 +883,7 @@ def build(root):
         "cost": cost,
         "pre10": pre10(repo / "archive" / "0.x" / "cost_final.jsonl"),
         "criteria": criteria,
-        "integrity": {"duplicate_sessions": dups},
+        "integrity": {"duplicate_sessions": dups, "dropped_pairs": [list(k) for k in dropped], "n_dropped_pairs": len(dropped)},
         "selection_sessions": selection,
         "runs": runs_tbl,
         "items": items_list(root, repo, sessions, running, runs_tbl, core, tasks),
