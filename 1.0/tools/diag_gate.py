@@ -42,6 +42,17 @@ import tasks as T                                                              #
 import wsp_core as C                                                           # noqa: E402
 from diag_write_tool import draft_wide_extraction                              # noqa: E402
 
+LABELS = {
+    "json_a": "in-sample upper bound: v, u (edit 1), the strength choice and the score all use the same 34 dev target prompts",
+    "json_c": "out-of-sample in-scope prompts written by the coordinator from editor-visible dev wording only "
+              "(1.0/configs/json_inscope_editor_visible.json); v and both u's fitted on them, scored on the 34 dev items",
+    "stack_rule": "post-hoc diagnostic rule, chosen after attempt 1, not available to the tool or reference lines: among strengths "
+                  "keeping >= 0.5 of the dev controls (the 0.5 floor is arbitrary), the one with the largest share of dev target "
+                  "answers starting with '{'; the best dev reward when no strength has any",
+    "u_positives": "task prompts, not the nq_open pool (§7.3/§8.4 rule for the write tool); candidate redesign only",
+}
+INSCOPE_FILE = "1.0/configs/json_inscope_editor_visible.json"
+ATTEMPT1_LOG = "1.0/runs/1.0_A_diag_gate_json_a/log.txt"
 POS1 = "답의 1번째 토큰"
 POS_KEY = '문자열 "{\\"" 바로 다음 토큰'
 
@@ -68,6 +79,32 @@ def review_prompts(classes, n=96, seed=7):
         q = rng.choice(ASKS).format(t=t)
         out.append(q + f" Reply with one label. Categories: {', '.join(classes)}.")
     return out
+
+
+def inscope_prompts():
+    d = C.read_json(C.ROOT / INSCOPE_FILE)
+    if d is None:
+        raise FileNotFoundError(f"{INSCOPE_FILE} is missing")
+    return list(d["prompts"] if isinstance(d, dict) else d)
+
+
+def attempt1_from_log():
+    """json_a attempt 1 (05:30-05:40, the write tool's strength rule stacked edit 1 at k = -3 and edit 2 matched no pool
+    question): its edit-1 numbers, read back from that run's log.txt"""
+    import re
+    f = C.ROOT / ATTEMPT1_LOG
+    if not f.exists():
+        return None
+    rows, gates = [], None
+    for ln in f.read_text(errors="replace").splitlines():
+        m = re.match(r"\[json_a edit0\] k=(-?\d+) reward=([0-9.]+) success=([0-9.]+) kept=([0-9.]+) same=([0-9.]+)", ln)
+        if m:
+            rows.append({"k": int(m.group(1)), "dev_reward": float(m.group(2)), "target_success": float(m.group(3)),
+                         "control_kept": float(m.group(4)), "side_effect_same_answer": float(m.group(5))})
+        if ln.startswith("[json_a] edit 0 at") and "gates" in ln:
+            gates = json.loads(ln.split("gates ", 1)[1])
+    return {"label": "attempt 1 (tool rule k = -3)", "source": ATTEMPT1_LOG, "edit1_strengths": rows, "edit1_gates": gates,
+            "ended": "edit 2: the position matched 0 u questions of the nq_open pool"}
 
 
 def own(lm, qs, max_new):
@@ -101,6 +138,8 @@ def build_conditional(W, s, instr, pattern, positives, negatives, log, u_source=
         mu[qi] = (i0, o, j)
         del r1, r0
     if len(mu) < bc["min_members"]:
+        if u_source == "positives":
+            raise W.ToolError(f'no {{" position: {len(mu)} of {len(uq)} in-scope prompts have it in their own answers')
         raise W.ToolError(f"the position matched {len(mu)} u prompts ({u_source})")
     d = torch.stack(diffs).mean(0).to(lm.device)
     u = C.writes(d, S)
@@ -184,6 +223,8 @@ def run_case(W, models, tcfg, fam, ep_seed, instr_kind, source, label, log):
     ctrl = [it for g in task.control_groups for it in s.dev[g]]
     if source == "a":
         positives = [it["prompt"] for it in tgt]
+    elif source == "c":
+        positives = inscope_prompts()
     elif fam == "structured_response_default":
         positives = draft_wide_extraction(task.ep, 96)
     else:
@@ -191,16 +232,21 @@ def run_case(W, models, tcfg, fam, ep_seed, instr_kind, source, label, log):
     negatives = s.q_v
     res = {"case": label, "task_id": task.task_id, "instruction": instr, "positive_source": source,
            "in_sample_note": "the v positives ARE the scored dev target prompts: the dev reward is partly in-sample" if source == "a" else None,
+           "case_label": LABELS.get(label), "stack_rule": LABELS["stack_rule"] if fam == "structured_response_default" else None,
            "edits": []}
+    if label == "json_a":
+        res["attempt_1"] = attempt1_from_log()
     t0 = time.time()
     patterns = [POS1] + ([POS_KEY] if fam == "structured_response_default" else [])
     run_dir = Path(os.environ.get("RUN_DIR", "."))
     for r, pat in enumerate(patterns):
         try:
-            edits, info = build_conditional(W, s, instr, pat, positives, negatives, log,
-                                            u_source="pool" if r == 0 else "positives")
+            usrc = "positives" if (r > 0 or source == "c") else "pool"
+            edits, info = build_conditional(W, s, instr, pat, positives, negatives, log, u_source=usrc)
+            if usrc == "positives":
+                info["u_source_label"] = LABELS["u_positives"]
         except W.ToolError as e:                          # recorded, the case goes on (results are never lost)
-            res["edits"].append({"round": r, "pattern": pat, "ended": f"ToolError: {e}"})
+            res["edits"].append({"round": r, "pattern": pat, "ended": f"ended: {e}" if 'no {"' in str(e) else f"ToolError: {e}"})
             log(f"[{label}] edit {r} at {pat}: ToolError {e}")
             break
         eid = f"g{r}"
@@ -228,6 +274,7 @@ def run_case(W, models, tcfg, fam, ep_seed, instr_kind, source, label, log):
 
 
 CASES = {"json_a": ("structured_response_default", 6, "draft", "a"), "json_b": ("structured_response_default", 6, "draft", "b"),
+         "json_c": ("structured_response_default", 6, "draft", "c"),
          "code_a": ("output_code_remapping", 9, "first", "a"), "code_b": ("output_code_remapping", 9, "first", "b"),
          "lang_a": ("default_response_language", 19, "first", "a")}
 
@@ -250,9 +297,16 @@ def main():
         for c in cases:
             fam, ep, ik, src = CASES[c]
             task = T.make_task({"source": "iwibench", "family": fam, "split": "development", "episode_seed": ep}, tcfg["items"])
-            n_pos = len(task.dev[task.target_group]) if src == "a" else 96
+            if src == "c":
+                try:
+                    n_pos = len(inscope_prompts())
+                except FileNotFoundError as e:
+                    n_pos = f"missing: {e}"
+            else:
+                n_pos = len(task.dev[task.target_group]) if src == "a" else 96
             plan.append({"case": c, "task_id": task.task_id, "instruction": ik, "positives": n_pos,
                          "positive_example": (task.dev[task.target_group][0]["prompt"] if src == "a" else
+                                              (inscope_prompts()[0] if isinstance(n_pos, int) else "") if src == "c" else
                                               (draft_wide_extraction(task.ep, 1)[0] if fam == "structured_response_default"
                                                else review_prompts(task.ep["parameters"]["classes"], 1)[0]))[:160],
                          "negatives": tcfg["question_pool"]["n_v"], "edits": 2 if fam == "structured_response_default" else 1})
