@@ -63,8 +63,10 @@ devices() {
 ENV="export CUDA_DEVICE_ORDER=PCI_BUS_ID HF_HOME=$WORK/hf_home TMPDIR=$R/tmp XDG_CACHE_HOME=$R/tmp/xdg \
 TRITON_CACHE_DIR=$R/tmp/triton VLLM_CACHE_ROOT=$R/tmp/vllm UV_CACHE_DIR=$R/tmp/uv PIP_CACHE_DIR=$R/tmp/pip \
 TORCHINDUCTOR_CACHE_DIR=$R/tmp/inductor PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+FLASHINFER_WORKSPACE_BASE=$R/tmp/flashinfer CUDA_CACHE_PATH=$R/tmp/nv TORCH_EXTENSIONS_DIR=$R/tmp/torch_ext \
+MPLCONFIGDIR=$R/tmp/mpl IPYTHONDIR=$R/tmp/ipython JUPYTER_RUNTIME_DIR=$R/tmp/jupyter_runtime JUPYTER_DATA_DIR=$R/tmp/jupyter_data \
 OMP_NUM_THREADS=\${OMP_NUM_THREADS:-4} MKL_NUM_THREADS=\${MKL_NUM_THREADS:-4} PATH=$R/.venv/bin:\$HOME/.local/bin:\$PATH"
-MKD="mkdir -p $R/code $R/runs $R/data $R/models $R/logs $R/tmp/xdg"
+MKD="mkdir -p $R/code $R/runs $R/data $R/models $R/logs $R/tmp/xdg $R/tmp/flashinfer $R/tmp/nv $R/tmp/mpl $R/tmp/ipython"
 
 case "${1:-}" in
   run)
