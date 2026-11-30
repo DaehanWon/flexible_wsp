@@ -380,7 +380,7 @@ async function load() {
 const cands = () => NOTES.filter(n => n.type === "candidate" && n.ver).sort((a, b) => a.ver.localeCompare(b.ver, "ko", { numeric: true }));
 const periods = () => [...new Set(cands().map(n => n.ver.split("_")[0]))].sort((a, b) => b.localeCompare(a, "ko", { numeric: true }));
 const periodNote = p => NOTES.find(n => n.type === "period" && n.ver === p);
-const job = v => (IDX.jobs || []).find(j => j.name === v);
+const job = v => (IDX.jobs || []).filter(j => j.name === v).sort((a, b) => (b.state === "alive") - (a.state === "alive") || b.mtime - a.mtime)[0];   // the same run on two hosts (0.1_E: bengio v2, penguin v3): the live one, else the newest
 function liveStatus(n) {   // the note is the source; a live or dead job on the server overrides what the page shows
   const j = job(n.ver), run = (IDX.runs || {})[n.ver];
   if (j && j.state === "alive") return "running";
@@ -408,7 +408,9 @@ function pills() {
   if (!g.length) h += `<span class="pill warnp">GPU3·4 읽기 전</span>`;
   const ml = expJobs().filter(j => j.host === "bengio" && j.state === "alive").length;
   h += `<span class="pill">MLML 우리 ${ml}/2</span>`;
-  if (IDX.disk) h += `<span class="pill${IDX.disk.free_g < 50 ? " warnp" : ""}">/data 여유 ${IDX.disk.free_g}G</span>`;
+  const pg = IDX.penguin;
+  if (pg && pg.mem) h += `<span class="pill${pg.temp >= 95 || pg.mem.used_g > 115 ? " errp" : pg.temp >= 85 || pg.mem.used_g > 100 ? " warnp" : ""}">penguin ${pg.mem.used_g}/115G${pg.temp != null ? ` · ${pg.temp}°C` : ""}</span>`;
+  if (IDX.disk) h += `<span class="pill${IDX.disk.free_g < 10 ? " errp" : IDX.disk.free_g < 50 ? " warnp" : ""}">cs103 /data 여유 ${IDX.disk.free_g}G</span>`;
   if (IDX.server_age_s > 150) h += `<span class="pill errp">서버 응답 없음 ${Math.round(IDX.server_age_s / 60)}분</span>`;
   if (dead.length) h += `<span class="pill errp">멈춘 실험 ${dead.length}개</span>`;
   h += `<span class="upd">${esc((IDX.updated || "").slice(11, 16))} 갱신 · 자동</span>`;

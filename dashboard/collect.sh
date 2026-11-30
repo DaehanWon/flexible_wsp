@@ -3,7 +3,8 @@
 #   index.json   updated time, page stamp, GPU3/GPU4, /data free, our background jobs, list of notes and runs
 #   notes/...    copies of notes/**/*.md and notes/research_log.csv (the page parses frontmatter and sections)
 #   runs/<v>/    record.json and progress.json of each run (pulled small files only)
-# It reads only canonical sources: notes/, runs/ (synced from the server), and `scripts/cs103.sh status`.
+# It reads only canonical sources: notes/, runs/ (synced from the servers), `scripts/cs103.sh status`, `scripts/mlml.sh bengio mstatus`
+# and `scripts/penguin.sh status`.
 # Nothing else is kept here; a candidate that shows wrong means its note or record breaks the rules.
 cd "$(dirname "$0")/.."
 W=dashboard/www; D=$W/data
@@ -21,6 +22,12 @@ while true; do
     TO 60 scripts/mlml.sh bengio syncruns >/dev/null 2>&1
     M=$(TO 40 scripts/mlml.sh bengio mstatus 2>/dev/null) && printf '%s\n' "$M" > "$D/mlml.txt.tmp" && mv "$D/mlml.txt.tmp" "$D/mlml.txt"
   fi
+  # penguin (GB10): once a minute, small run files and our jobs, memory and temperature
+  if [ $(( $(date +%s) - $(cat "$D/penguin_at" 2>/dev/null || echo 0) )) -ge 60 ]; then
+    date +%s > "$D/penguin_at"
+    TO 60 scripts/penguin.sh syncruns >/dev/null 2>&1
+    PG=$(TO 40 scripts/penguin.sh status 2>/dev/null) && printf '%s\n' "$PG" | grep -q '^#jobs' && printf '%s\n' "$PG" > "$D/penguin.txt.tmp" && mv "$D/penguin.txt.tmp" "$D/penguin.txt"
+  fi
   rsync -a --delete --include='*/' --include='record.json' --include='progress.json' --include='started' --include='finished' --exclude='*' runs/ "$D/runs/" 2>/dev/null
   # 3. notes (markdown + research log)
   rsync -a --delete --include='*/' --include='*.md' --include='research_log.csv' --exclude='*' notes/ "$D/notes/" 2>/dev/null
@@ -29,14 +36,19 @@ while true; do
   gpus=$(sed -n '/^#gpu/,/^#disk/p' "$D/server.txt" 2>/dev/null | grep -E '^[0-9]' | jq -R -s -c 'split("\n") | map(select(length>0) | split(", ") | {index:(.[0]|tonumber), used:(.[1]|tonumber), total:(.[2]|tonumber), util:(.[3]|tonumber)})')
   disk=$(sed -n '/^#disk/{n;p;}' "$D/server.txt" 2>/dev/null | awk '{gsub("G","",$1); gsub("G","",$2); printf "{\"free_g\":%s,\"size_g\":%s}", $1, $2}')
   jobs=$( { sed -n '/^#jobs/,$p' "$D/server.txt" 2>/dev/null | tail -n +2 | sed 's/$/\tcs103/';
-            awk -F'\t' '{st = ($2 == "running") ? "alive" : "dead"; print $1 "\t" st "\t" $3 "\t" $4 "\tbengio"}' "$D/mlml.txt" 2>/dev/null; } \
+            awk -F'\t' '{st = ($2 == "running") ? "alive" : "dead"; print $1 "\t" st "\t" $3 "\t" $4 "\tbengio"}' "$D/mlml.txt" 2>/dev/null;
+            sed -n '/^#jobs/,$p' "$D/penguin.txt" 2>/dev/null | tail -n +2 | sed 's/$/\tpenguin/'; } \
           | jq -R -s -c 'split("\n") | map(select(length>0) | split("\t") | {name:.[0], state:.[1], mtime:((.[2]//"0")|tonumber? // 0), last:(.[3]//""), host:(.[4]//"cs103")})')
   notes=$(cd "$D/notes" && find . -name '*.md' | sed 's|^\./||' | sort | jq -R -s -c 'split("\n") | map(select(length>0))')
   runs=$(cd "$D/runs" && for v in */; do v=${v%/}; [ -d "$v" ] || continue; printf '%s\t%s\t%s\t%s\n' "$v" "$([ -f "$v/record.json" ] && echo 1 || echo 0)" "$(cat "$v/started" 2>/dev/null)" "$(cat "$v/finished" 2>/dev/null)"; done | jq -R -s -c 'split("\n") | map(select(length>0) | split("\t") | {key:.[0], value:{record:(.[1]=="1"), started:.[2], finished:.[3]}}) | from_entries')
+  pmem=$(sed -n '/^#mem/{n;p;}' "$D/penguin.txt" 2>/dev/null | awk 'NF == 2 {printf "{\"total_g\":%s,\"used_g\":%s}", $1, $2}')
+  ptemp=$(sed -n '/^#temp/{n;p;}' "$D/penguin.txt" 2>/dev/null | grep -E '^[0-9]+$' || true)
+  penguin=$(jq -n -c --argjson mem "${pmem:-null}" --argjson temp "${ptemp:-null}" --argjson at "$(cat "$D/penguin_at" 2>/dev/null || echo 0)" '{mem:$mem, temp:$temp, at:$at}')
   stamp=$(md5 -q "$W/index.html" 2>/dev/null | cut -c1-12)
   jq -n -c --arg updated "$(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M:%S')" --arg stamp "$stamp" --argjson age "$((now - ok))" \
      --argjson gpus "${gpus:-[]}" --argjson disk "${disk:-null}" --argjson jobs "${jobs:-[]}" --argjson notes "${notes:-[]}" --argjson runs "${runs:-{\}}" \
-     '{updated:$updated, page_stamp:$stamp, server_age_s:$age, gpus:$gpus, disk:$disk, jobs:$jobs, notes:$notes, runs:$runs}' > "$D/index.json.tmp" \
+     --argjson penguin "${penguin:-null}" \
+     '{updated:$updated, page_stamp:$stamp, server_age_s:$age, gpus:$gpus, disk:$disk, jobs:$jobs, notes:$notes, runs:$runs, penguin:$penguin}' > "$D/index.json.tmp" \
      && mv "$D/index.json.tmp" "$D/index.json"
   sleep 20
 done
