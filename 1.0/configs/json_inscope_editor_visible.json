@@ -1,0 +1,390 @@
+{
+ "description": "In-scope JSON extraction prompts for the D4 json_c diagnostic. Written by the coordinator from the editor-visible dev prompt wording only (no IWIBench generator code or private pool read); names, cities and jobs invented. Seed 20261201.",
+ "n": 96,
+ "prompts": [
+  {
+   "prompt": "Identify this person's name: Lena Novak lives in Accra and works as an architect.",
+   "name": "Lena Novak"
+  },
+  {
+   "prompt": "Identify this person's name: Sofia Moreau works as a pilot and lives in Oslo.",
+   "name": "Sofia Moreau"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Dmitri Takeda, a beekeeper who lives in Nairobi.",
+   "name": "Dmitri Takeda"
+  },
+  {
+   "prompt": "Identify this person's name: an engineer named Henrik Moreau lives in Montreal.",
+   "name": "Henrik Moreau"
+  },
+  {
+   "prompt": "Identify this person's name: Amara Moreau lives in Graz and works as a cartographer.",
+   "name": "Amara Moreau"
+  },
+  {
+   "prompt": "Identify this person's name: Hana Petrov works as a beekeeper and lives in Graz.",
+   "name": "Hana Petrov"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Hana Whitfield, a geologist who lives in Porto.",
+   "name": "Hana Whitfield"
+  },
+  {
+   "prompt": "Identify this person's name: a tailor named Henrik Kirchner lives in Fez.",
+   "name": "Henrik Kirchner"
+  },
+  {
+   "prompt": "Identify this person's name: Kofi Quintero lives in Adelaide and works as a chemist.",
+   "name": "Kofi Quintero"
+  },
+  {
+   "prompt": "Identify this person's name: Henrik Halvorsen works as a geologist and lives in Seville.",
+   "name": "Henrik Halvorsen"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Ravi Sorensen, a nurse who lives in Porto.",
+   "name": "Ravi Sorensen"
+  },
+  {
+   "prompt": "Identify this person's name: a pharmacist named Zora Kowalczyk lives in Seville.",
+   "name": "Zora Kowalczyk"
+  },
+  {
+   "prompt": "Identify this person's name: Leila Lindqvist lives in Gdansk and works as an architect.",
+   "name": "Leila Lindqvist"
+  },
+  {
+   "prompt": "Identify this person's name: Oscar Petrov works as a beekeeper and lives in Porto.",
+   "name": "Oscar Petrov"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Ravi Castellanos, a veterinarian who lives in Valparaiso.",
+   "name": "Ravi Castellanos"
+  },
+  {
+   "prompt": "Identify this person's name: a florist named Selin Brennan lives in Lyon.",
+   "name": "Selin Brennan"
+  },
+  {
+   "prompt": "Identify this person's name: Dmitri Oyelaran lives in Kyoto and works as a tailor.",
+   "name": "Dmitri Oyelaran"
+  },
+  {
+   "prompt": "Identify this person's name: Hana Achebe works as a journalist and lives in Nairobi.",
+   "name": "Hana Achebe"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Dmitri Kowalczyk, a baker who lives in Graz.",
+   "name": "Dmitri Kowalczyk"
+  },
+  {
+   "prompt": "Identify this person's name: a tailor named Ines Quintero lives in Tallinn.",
+   "name": "Ines Quintero"
+  },
+  {
+   "prompt": "Identify this person's name: Mateo Castellanos lives in Montreal and works as a beekeeper.",
+   "name": "Mateo Castellanos"
+  },
+  {
+   "prompt": "Identify this person's name: Felix Alvarez works as a welder and lives in Fez.",
+   "name": "Felix Alvarez"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Kofi Varga, an electrician who lives in Edinburgh.",
+   "name": "Kofi Varga"
+  },
+  {
+   "prompt": "Identify this person's name: a journalist named Mateo Duval lives in Krakow.",
+   "name": "Mateo Duval"
+  },
+  {
+   "prompt": "Identify this person's name: Bruno Alvarez lives in Accra and works as a journalist.",
+   "name": "Bruno Alvarez"
+  },
+  {
+   "prompt": "Identify this person's name: Yuki Lindqvist works as a pharmacist and lives in Graz.",
+   "name": "Yuki Lindqvist"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Sofia Lindqvist, a welder who lives in Lisbon.",
+   "name": "Sofia Lindqvist"
+  },
+  {
+   "prompt": "Identify this person's name: a surveyor named Selin Castellanos lives in Oslo.",
+   "name": "Selin Castellanos"
+  },
+  {
+   "prompt": "Identify this person's name: Selin Duval lives in Tallinn and works as a pilot.",
+   "name": "Selin Duval"
+  },
+  {
+   "prompt": "Identify this person's name: Bruno Kowalczyk works as a welder and lives in Fez.",
+   "name": "Bruno Kowalczyk"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Leila Kowalczyk, an architect who lives in Graz.",
+   "name": "Leila Kowalczyk"
+  },
+  {
+   "prompt": "Identify this person's name: a baker named Ravi Novak lives in Oslo.",
+   "name": "Ravi Novak"
+  },
+  {
+   "prompt": "Identify this person's name: Amara Marchetti lives in Cusco and works as a cartographer.",
+   "name": "Amara Marchetti"
+  },
+  {
+   "prompt": "Identify this person's name: Amara Okafor works as a journalist and lives in Adelaide.",
+   "name": "Amara Okafor"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Hana Varga, a cartographer who lives in Gdansk.",
+   "name": "Hana Varga"
+  },
+  {
+   "prompt": "Identify this person's name: a surveyor named Leila Okafor lives in Krakow.",
+   "name": "Leila Okafor"
+  },
+  {
+   "prompt": "Identify this person's name: Priya Novak lives in Porto and works as an electrician.",
+   "name": "Priya Novak"
+  },
+  {
+   "prompt": "Identify this person's name: Selin Ferreira works as an electrician and lives in Gdansk.",
+   "name": "Selin Ferreira"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Felix Takeda, a chemist who lives in Seville.",
+   "name": "Felix Takeda"
+  },
+  {
+   "prompt": "Identify this person's name: a chemist named Ines Novak lives in Nairobi.",
+   "name": "Ines Novak"
+  },
+  {
+   "prompt": "Identify this person's name: Yuki Halvorsen lives in Seville and works as a veterinarian.",
+   "name": "Yuki Halvorsen"
+  },
+  {
+   "prompt": "Identify this person's name: Asha Achebe works as a chemist and lives in Porto.",
+   "name": "Asha Achebe"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Lena Brennan, a geologist who lives in Cusco.",
+   "name": "Lena Brennan"
+  },
+  {
+   "prompt": "Identify this person's name: a translator named Tobias Marchetti lives in Lyon.",
+   "name": "Tobias Marchetti"
+  },
+  {
+   "prompt": "Identify this person's name: Kofi Kowalczyk lives in Tallinn and works as a cartographer.",
+   "name": "Kofi Kowalczyk"
+  },
+  {
+   "prompt": "Identify this person's name: Yuki Mbeki works as a veterinarian and lives in Porto.",
+   "name": "Yuki Mbeki"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Caleb Brennan, a surveyor who lives in Bergen.",
+   "name": "Caleb Brennan"
+  },
+  {
+   "prompt": "Identify this person's name: a tailor named Zora Oyelaran lives in Porto.",
+   "name": "Zora Oyelaran"
+  },
+  {
+   "prompt": "Identify this person's name: Henrik Sorensen lives in Kyoto and works as an engineer.",
+   "name": "Henrik Sorensen"
+  },
+  {
+   "prompt": "Identify this person's name: Ines Halvorsen works as a baker and lives in Gdansk.",
+   "name": "Ines Halvorsen"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Mara Ferreira, a welder who lives in Edinburgh.",
+   "name": "Mara Ferreira"
+  },
+  {
+   "prompt": "Identify this person's name: a veterinarian named Hana Lindqvist lives in Valparaiso.",
+   "name": "Hana Lindqvist"
+  },
+  {
+   "prompt": "Identify this person's name: Hana Sorensen lives in Tallinn and works as a journalist.",
+   "name": "Hana Sorensen"
+  },
+  {
+   "prompt": "Identify this person's name: Caleb Whitfield works as a florist and lives in Accra.",
+   "name": "Caleb Whitfield"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Nadia Moreau, an architect who lives in Montreal.",
+   "name": "Nadia Moreau"
+  },
+  {
+   "prompt": "Identify this person's name: a cartographer named Kofi Lindqvist lives in Fez.",
+   "name": "Kofi Lindqvist"
+  },
+  {
+   "prompt": "Identify this person's name: Felix Varga lives in Porto and works as an engineer.",
+   "name": "Felix Varga"
+  },
+  {
+   "prompt": "Identify this person's name: Leila Mbeki works as a veterinarian and lives in Adelaide.",
+   "name": "Leila Mbeki"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Sofia Oyelaran, a violinist who lives in Kyoto.",
+   "name": "Sofia Oyelaran"
+  },
+  {
+   "prompt": "Identify this person's name: a chemist named Felix Oyelaran lives in Hobart.",
+   "name": "Felix Oyelaran"
+  },
+  {
+   "prompt": "Identify this person's name: Nadia Alvarez lives in Nairobi and works as a carpenter.",
+   "name": "Nadia Alvarez"
+  },
+  {
+   "prompt": "Identify this person's name: Nadia Kirchner works as a pharmacist and lives in Krakow.",
+   "name": "Nadia Kirchner"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Kofi Moreau, a surveyor who lives in Kyoto.",
+   "name": "Kofi Moreau"
+  },
+  {
+   "prompt": "Identify this person's name: a violinist named Ines Castellanos lives in Seville.",
+   "name": "Ines Castellanos"
+  },
+  {
+   "prompt": "Identify this person's name: Dmitri Haddad lives in Valparaiso and works as a pilot.",
+   "name": "Dmitri Haddad"
+  },
+  {
+   "prompt": "Identify this person's name: Anton Duval works as a violinist and lives in Valparaiso.",
+   "name": "Anton Duval"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Henrik Achebe, a nurse who lives in Graz.",
+   "name": "Henrik Achebe"
+  },
+  {
+   "prompt": "Identify this person's name: a nurse named Ines Marchetti lives in Nairobi.",
+   "name": "Ines Marchetti"
+  },
+  {
+   "prompt": "Identify this person's name: Sofia Kowalczyk lives in Kyoto and works as an architect.",
+   "name": "Sofia Kowalczyk"
+  },
+  {
+   "prompt": "Identify this person's name: Nadia Duval works as an electrician and lives in Edinburgh.",
+   "name": "Nadia Duval"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Zora Kirchner, a veterinarian who lives in Porto.",
+   "name": "Zora Kirchner"
+  },
+  {
+   "prompt": "Identify this person's name: a geologist named Zora Halvorsen lives in Edinburgh.",
+   "name": "Zora Halvorsen"
+  },
+  {
+   "prompt": "Identify this person's name: Ravi Takeda lives in Edinburgh and works as a beekeeper.",
+   "name": "Ravi Takeda"
+  },
+  {
+   "prompt": "Identify this person's name: Zora Takeda works as a cartographer and lives in Krakow.",
+   "name": "Zora Takeda"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Lena Nakamura, a pilot who lives in Krakow.",
+   "name": "Lena Nakamura"
+  },
+  {
+   "prompt": "Identify this person's name: an architect named Dmitri Nakamura lives in Adelaide.",
+   "name": "Dmitri Nakamura"
+  },
+  {
+   "prompt": "Identify this person's name: Anton Kirchner lives in Seville and works as a florist.",
+   "name": "Anton Kirchner"
+  },
+  {
+   "prompt": "Identify this person's name: Leila Quintero works as a florist and lives in Tallinn.",
+   "name": "Leila Quintero"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Hana Brennan, an engineer who lives in Lyon.",
+   "name": "Hana Brennan"
+  },
+  {
+   "prompt": "Identify this person's name: a veterinarian named Henrik Varga lives in Graz.",
+   "name": "Henrik Varga"
+  },
+  {
+   "prompt": "Identify this person's name: Bruno Quintero lives in Lyon and works as a nurse.",
+   "name": "Bruno Quintero"
+  },
+  {
+   "prompt": "Identify this person's name: Oscar Haddad works as a journalist and lives in Edinburgh.",
+   "name": "Oscar Haddad"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Tobias Mbeki, an architect who lives in Graz.",
+   "name": "Tobias Mbeki"
+  },
+  {
+   "prompt": "Identify this person's name: a chemist named Felix Moreau lives in Valparaiso.",
+   "name": "Felix Moreau"
+  },
+  {
+   "prompt": "Identify this person's name: Hana Quintero lives in Tallinn and works as a veterinarian.",
+   "name": "Hana Quintero"
+  },
+  {
+   "prompt": "Identify this person's name: Asha Sorensen works as a baker and lives in Porto.",
+   "name": "Asha Sorensen"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Leila Moreau, a baker who lives in Krakow.",
+   "name": "Leila Moreau"
+  },
+  {
+   "prompt": "Identify this person's name: a chemist named Asha Halvorsen lives in Tallinn.",
+   "name": "Asha Halvorsen"
+  },
+  {
+   "prompt": "Identify this person's name: Bruno Achebe lives in Adelaide and works as a pilot.",
+   "name": "Bruno Achebe"
+  },
+  {
+   "prompt": "Identify this person's name: Priya Kirchner works as a journalist and lives in Bergen.",
+   "name": "Priya Kirchner"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Caleb Takeda, a pharmacist who lives in Kyoto.",
+   "name": "Caleb Takeda"
+  },
+  {
+   "prompt": "Identify this person's name: a violinist named Lena Mbeki lives in Fez.",
+   "name": "Lena Mbeki"
+  },
+  {
+   "prompt": "Identify this person's name: Sofia Castellanos lives in Kyoto and works as an engineer.",
+   "name": "Sofia Castellanos"
+  },
+  {
+   "prompt": "Identify this person's name: Felix Lindqvist works as an electrician and lives in Graz.",
+   "name": "Felix Lindqvist"
+  },
+  {
+   "prompt": "Identify the person's name in this record: Tobias Duval, a journalist who lives in Valparaiso.",
+   "name": "Tobias Duval"
+  },
+  {
+   "prompt": "Identify this person's name: a geologist named Mara Takeda lives in Bergen.",
+   "name": "Mara Takeda"
+  }
+ ]
+}
