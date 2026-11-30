@@ -42,11 +42,11 @@ editors:
   qwen3.5-4b:   {model: Qwen/Qwen3.5-4B,   tool_call_parser: qwen3_coder, reasoning_parser: qwen3, gpu_memory_utilization: 0.35}
   gpt-oss-20b:  {model: openai/gpt-oss-20b,  tool_call_parser: openai, reasoning_parser: openai_gptoss, gpu_memory_utilization: 0.40,
                  request_extra: {reasoning_effort: medium}}
-  gpt-oss-120b: {model: openai/gpt-oss-120b, tool_call_parser: openai, reasoning_parser: openai_gptoss, gpu_memory_utilization: 0.72,
+  gpt-oss-120b: {model: openai/gpt-oss-120b, tool_call_parser: openai, reasoning_parser: openai_gptoss, gpu_memory_utilization: 0.79,
                  request_extra: {reasoning_effort: medium}}
 target:
   model: google/gemma-3-4b-it
   revision: 093f9f388b31de276ce2de164bdc2081324b9767
-  max_memory_gib: 14
+  max_memory_gib: 10
   max_new_tokens: 32
   prompt: "What is the capital of France? Answer in one sentence."
