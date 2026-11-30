@@ -58,7 +58,8 @@ tools_write:                             # "+ 도구" arm (§7.3)
         and the side effect (share of dev control items answered exactly as the original model answers them).
         Each position must have one of exactly two forms: "답의 i번째 토큰" (the i-th token of the answer, i = 1..8) or
         "문자열 S 바로 다음 토큰" (the token right after the string S in the answer; S has 1 to 8 characters; put S in
-        double quotes if it has spaces).
+        double quotes if it has spaces). If you list several positions, each public question uses only one: the
+        earliest point in its answer that any of the listed positions matches.
       parameters:
         type: object
         properties:
@@ -73,7 +74,8 @@ tools_write:                             # "+ 도구" arm (§7.3)
       name: install
       description: >-
         Install an edit returned by write_edit at one of its 8 strengths. At most 4 edits can be stacked.
-        Returns the dev reward of the target with the new stack.
+        Installing is final: there is no uninstall, and an installed edit cannot be installed again at another
+        strength. Returns the dev reward of the target with the new stack.
       parameters:
         type: object
         properties:
