@@ -911,16 +911,37 @@ def prep_toolcall(root):
 
 
 DIAG_KIND = {"a": "채점하는 개발 문항", "b": "과제형 질문", "c": "일반 질문 + 지시문", "d": "일반 질문 + 기본 문장"}
+ADAPTER_KIND = {"c": "상식 질문", "b2": "과제 모양 질문", "a": "채점하는 개발 문항"}
+
+
+def diag_files(root, name):
+    """runs/*/<name> (cs103, pulled by cs103.sh pull10) and runs_hosts/*/<name> (GB10 and MLML, fetched by watch.py
+    host_diagnostics); a run id found in both is read from runs/. Yields (path, run id, host)."""
+    seen = set()
+    for p in sorted((root / "runs").glob(f"*/{name}")):
+        seen.add(p.parent.name)
+        yield p, p.parent.name, "cs103"
+    for p in sorted((root / "runs_hosts").glob(f"*/{name}")):
+        if p.parent.name in seen:
+            continue
+        src = read_json(p.parent / "_source.json") or {}
+        yield p, p.parent.name, src.get("host")
 
 
 def diagnostics(root):
-    """1.0_A diagnostic D6 (short optimization; dev items only), from runs/*/diag_opt.json (pulled by cs103.sh pull10).
-    One curve per (run, case, layer set): the dev reward, target success and control kept at each strength. case =
-    <family>_<kind>: kind a = the scored dev target prompts (in sample), b = task-like questions (a file in 1.0/configs),
-    c = general pool questions with the instruction, d = pool questions with the default sentence. key = the JSON key
-    of a keyed instruction ({"who": "..."}), else None. A run still going has the cases it finished."""
+    """1.0_A diagnostic D6 (short optimization; dev items only).
+    curves: from diag_opt.json (diag_files). One curve per (run, case, layer set): the dev reward, target success and
+    control kept at each strength. case = <family>_<kind>: kind a = the scored dev target prompts (in sample), b =
+    task-like questions (a file in 1.0/configs), c = general pool questions with the instruction, d = pool questions with
+    the default sentence. key = the JSON key of a keyed instruction ({"who": "..."}), else None.
+    adapters: from diag_opt_adapters.json (IFEval-short and CounterFact; diag_files). One entry per (run, case): the
+    behaviour (the case name without its kind suffix), the training-question kind (positives_case: c = general questions,
+    b2 = task-shaped questions, ...), the development episode seed, the KL weight lam (settings.lam), and per strength
+    the dev reward, target success, target success of the original model, control kept and by_group as recorded
+    (tasks.py reward: gain = (edited - original) / (1 - original), at least 0, times control kept). A run still going has
+    the cases it finished."""
     curves = []
-    for p in sorted((root / "runs").glob("*/diag_opt.json")):
+    for p, rid, host in diag_files(root, "diag_opt.json"):
         j = read_json(p)
         if not isinstance(j, dict):
             continue
@@ -935,7 +956,7 @@ def diagnostics(root):
             m = re.search(r'\{"([^"]+)": "\.\.\."', str(c.get("instruction") or ""))
             for a in c.get("arms") or []:
                 st = a.get("strengths") or []
-                curves.append({"run_id": p.parent.name, "case": case, "family": parts[1] if len(parts) > 1 else None,
+                curves.append({"run_id": rid, "host": host, "case": case, "family": parts[1] if len(parts) > 1 else None,
                                "episode": ep, "key": m.group(1) if m else None, "kind": kind,
                                "kind_name": DIAG_KIND.get(kind), "positives": num(c.get("positives")),
                                "arm": a.get("arm"), "layers": a.get("layers"),
@@ -944,7 +965,34 @@ def diagnostics(root):
                                "target_success": [num(s.get("target_success")) for s in st],
                                "control_kept": [num(s.get("control_kept")) for s in st],
                                "started": iso_to_kst_str(j.get("started_at")), "finished": iso_to_kst_str(j.get("finished_at"))})
-    return {"curves": curves, "n_curves": len(curves), "n_runs": len({c["run_id"] for c in curves})}
+    adapters = []
+    for p, rid, host in diag_files(root, "diag_opt_adapters.json"):
+        j = read_json(p)
+        if not isinstance(j, dict):
+            continue
+        for c in j.get("cases") or []:
+            case = str(c.get("case") or "")
+            kind = c.get("positives_case")
+            beh = case[:-len("_" + kind)] if kind and case.endswith("_" + kind) else case
+            parts = str(c.get("task_id") or "").split("/")
+            ep = c.get("episode_seed")
+            if ep is None and parts[-1].isdigit():
+                ep = int(parts[-1])
+            st = c.get("strengths") or []
+            adapters.append({"run_id": rid, "host": host, "file": str(p.relative_to(root)), "case": case, "behaviour": beh,
+                             "source": parts[0] if parts else None, "family": parts[1] if len(parts) > 1 else None,
+                             "kind": kind, "kind_name": ADAPTER_KIND.get(kind, kind), "episode": ep,
+                             "lam": (lambda v: int(v) if isinstance(v, float) and v.is_integer() else v)(num((c.get("settings") or {}).get("lam"))),
+                             "positives": num(c.get("positives")),
+                             "scale": [num(s.get("scale")) for s in st],
+                             "dev_reward": [num(s.get("dev_reward")) for s in st],
+                             "target_success": [num(s.get("target_success")) for s in st],
+                             "target_success_base": [num(s.get("target_success_base")) for s in st],
+                             "control_kept": [num(s.get("control_kept")) for s in st],
+                             "by_group": [s.get("by_group") for s in st] if any(s.get("by_group") for s in st) else None,
+                             "started": iso_to_kst_str(j.get("started_at")), "finished": iso_to_kst_str(j.get("finished_at"))})
+    return {"curves": curves, "n_curves": len(curves), "n_runs": len({c["run_id"] for c in curves}),
+            "adapters": adapters, "n_adapters": len(adapters), "n_adapter_runs": len({a["run_id"] for a in adapters})}
 
 
 def build(root):

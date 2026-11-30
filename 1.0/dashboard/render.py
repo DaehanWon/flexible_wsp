@@ -454,6 +454,7 @@ function applyFilters() {
     const n = bar.querySelector(".fn"); if (n) n.textContent = `보이는 줄 ${shown} / ${all}`;
   });
   diagRestyle();                                           // the 1.0_A diagnostic plot follows its own filter bar (f_diag)
+  adRestyle();                                             // the IFEval diagnostic plot and its list follow f_ad and the strength
 }
 document.addEventListener("click", (e) => { const v = e.target.closest("[data-vsel]"); if (v) { FILT.__ver = v.dataset.vsel; saveFilt(); applyFilters(); return; } });
 document.addEventListener("click", (e) => { const b = e.target.closest(".fb"); if (!b) return; const id = b.closest(".fbar").dataset.fid, st = FILT[id] || (FILT[id] = {}), d = b.dataset.d, v = b.dataset.v;
@@ -563,12 +564,12 @@ function detailExp(k) {
     for (const s of ss) { const key = (s.editor || s.arm || "참조선") + " · " + (s.task || ""); (by[key] = by[key] || []).push(s.test_reward); }
     fig = card("그림: 세션마다 시험 보상", "점 하나가 세션 하나다", plot("pl_exp_" + k, Object.entries(by).map(([n, v]) => ({type: "box", boxpoints: "all", jitter: 0.4, name: n, y: v})), {yaxis: {title: "시험 보상", range: [0, 1]}}));
   }
-  return head + (ss.length ? tasks : "") + fig + (k === "A" ? diagCard() : "") + runsCard((r) => r.experiment === ex.id);
+  return head + (ss.length ? tasks : "") + fig + (k === "A" ? diagCard() + adCard() : "") + runsCard((r) => r.experiment === ex.id);
 }
 /* ---------------- 1.0_A 진단 D6: 학습으로 찾은 편집의 세기별 개발 보상 (each run's diag_opt.json, build_data.diagnostics) ---------------- */
 const DIAG_FAM = {structured_response_default: "JSON", output_code_remapping: "출력 부호", default_response_language: "기본 언어"};
 const DIAG_KINDS = ["채점하는 개발 문항", "과제형 질문", "일반 질문 + 지시문", "일반 질문 + 기본 문장"];
-const DIAG_COL = {"채점하는 개발 문항": "#9aa0a6", "과제형 질문": "#2a78d6", "일반 질문 + 지시문": "#eb6834", "일반 질문 + 기본 문장": "#d9483b"};
+const DIAG_COL = {"채점하는 개발 문항": "#9aa0a6", "과제형 질문": "#2a78d6", "일반 질문 + 지시문": "#eb6834", "일반 질문 + 기본 문장": "#1baf7a"};   // grey + --s1 --s2 --s3 (5.3)
 const DIAG_SYM = {structured_response_default: "circle", output_code_remapping: "square", default_response_language: "diamond"};
 const diagLay = (c) => c.arm === "all" ? "모든 층" : "층 " + (Array.isArray(c.layers) ? c.layers.join(", ") : String(c.layers));
 const diagMeta = (c) => ({kind: c.kind_name || String(c.kind), lay: diagLay(c)});
@@ -620,6 +621,73 @@ function diagRestyle() {                               // the figure and the lin
 }
 document.addEventListener("click", (e) => { const b = e.target.closest(".dleg"); if (!b) return; const i = +b.dataset.i, off = diagOff();
   off.has(i) ? off.delete(i) : off.add(i); FILT.f_diag_off = [...off]; saveFilt(); diagRestyle(); });
+/* ---------------- 1.0_A 진단 6: IFEval 짧은 학습 (diag_opt_adapters.json, build_data.diagnostics.adapters) ---------------- */
+const AD_COL = {"과제 모양 질문": "#2a78d6", "상식 질문": "#eb6834"};     // --s1, --s2; any other kind --s3 (5.3)
+const AD_SC = [0.125, 0.25, 0.5, 1, 2, 4, 8, 16];
+const AD_BEH = {end_checker: "정해진 말로 끝내기", json: "JSON으로 답하기", german: "독일어로 답하기", lowercase: "소문자만 쓰기",
+  no_comma: "쉼표 없이 쓰기", quotation: "따옴표로 감싸기", title: "제목 달기", keywords: "정해진 낱말 넣기"};   // IFEval instruction ids, in plain words
+const adBeh = (b) => AD_BEH[b] ? `${AD_BEH[b]} (${b})` : b;
+const adK = () => (FILT.f_ad_k != null ? FILT.f_ad_k : 1);           // the strength shown, x1 by default
+const adList = () => ((X.diagnostics || {}).adapters || []).map((a, i) => [a, i]).filter(([a]) => String(a.source || "").startsWith("ifeval"));
+const adMeta = (a) => ({beh: adBeh(a.behaviour), lam: "λ " + (a.lam == null ? "–" : a.lam), kind: a.kind_name || String(a.kind)});
+const adKinds = () => { const ks = [...new Set(adList().map(([a]) => adMeta(a).kind))]; return ["과제 모양 질문", "상식 질문"].filter((k) => ks.includes(k)).concat(ks.filter((k) => !(k in AD_COL))); };
+function adShown(a, st) {
+  const m = adMeta(a);
+  for (const [d, sel] of Object.entries(st)) { if (d === "q" || !sel.length) continue; if (!sel.includes(m[d])) return false; }
+  return !st.q || (a.behaviour + " " + a.run_id).toLowerCase().includes(st.q.toLowerCase());
+}
+const adIdx = (a, k) => (a.scale || []).indexOf(k);
+function adData() {                                    // one box-and-points series per training-question kind, filtered
+  const L = adList(), st = FILT.f_ad || {}, k = adK();
+  return adKinds().map((kn) => { const its = L.filter(([a]) => adMeta(a).kind === kn && adShown(a, st) && adIdx(a, k) >= 0);
+    return {x: its.map(([a]) => AD_BEH[a.behaviour] || a.behaviour), y: its.map(([a]) => a.dev_reward[adIdx(a, k)]),
+            text: its.map(([a]) => `${adBeh(a.behaviour)}, ${kn}, 개발 episode ${a.episode}, λ ${a.lam == null ? "–" : a.lam}`)}; });
+}
+function adRows() {                                     // the same numbers as the figure, one row per (behaviour, kind, episode, lam)
+  const st = FILT.f_ad || {}, k = adK();
+  const L = adList().filter(([a]) => adShown(a, st) && adIdx(a, k) >= 0)
+    .sort(([a], [b]) => (a.behaviour + a.kind + String(a.episode).padStart(4, "0") + a.lam).localeCompare(b.behaviour + b.kind + String(b.episode).padStart(4, "0") + b.lam));
+  return L.map(([a, i]) => { const j = adIdx(a, k), p = `diagnostics.adapters.${i}`;
+    return `<tr><td>${esc(AD_BEH[a.behaviour] || "")} ${N(p + ".behaviour")}</td><td>${N(p + ".kind_name")}</td><td class="n">${N(p + ".episode")}</td><td class="n">${N(p + ".lam")}</td>`
+      + `<td class="n" style="text-align:right">${N(`${p}.dev_reward.${j}`)}</td><td class="n" style="text-align:right">${N(`${p}.target_success_base.${j}`)}</td>`
+      + `<td class="n" style="text-align:right">${N(`${p}.target_success.${j}`)}</td><td class="n" style="text-align:right">${N(`${p}.control_kept.${j}`)}</td></tr>`; }).join("")
+    || `<tr><td colspan="8">고른 조건에 맞는 기록이 없다</td></tr>`;
+}
+function adCard() {
+  if (!adList().length) return "";
+  const kinds = adKinds(), D0 = adData(), k = adK();
+  const tr = kinds.map((kn, t) => ({type: "box", name: kn, x: D0[t].x, y: D0[t].y, text: D0[t].text, boxpoints: "all", jitter: 0.35, pointpos: 0,
+    fillcolor: "rgba(0,0,0,0)", line: {color: "rgba(0,0,0,0)"}, hoveron: "points", marker: {color: AD_COL[kn] || "#1baf7a", size: 9, opacity: 0.85},
+    hovertemplate: "%{text}<br>×" + k + " 개발 보상 %{y:.3f}<extra></extra>"}));
+  const bar = fbar("f_ad", [{key: "beh", label: "행동", values: []}, {key: "lam", label: "λ", values: []}], adList().map(([a]) => adMeta(a)));
+  const ks = `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px"><span style="font-size:12px;color:var(--muted)">세기</span>`
+    + AD_SC.map((v) => `<button type="button" class="adk" data-k="${v}" style="${DLEG}">×${v}</button>`).join("") + `</div>`;
+  const tbl = `<div class="tw"><table class="wide"><thead><tr><th>행동</th><th>학습 질문</th><th>개발 episode</th><th>λ</th>`
+    + `<th style="text-align:right">개발 보상<span class="dir">높을수록 좋다</span></th><th style="text-align:right">원래 모델의 대상 성공</th>`
+    + `<th style="text-align:right">편집 뒤 대상 성공<span class="dir">높을수록 좋다</span></th><th style="text-align:right">대조 유지<span class="dir">떨어지면 나쁘다</span></th></tr></thead>`
+    + `<tbody id="t_ad">${adRows()}</tbody></table></div>`;
+  return card("그림: IFEval 행동마다 짧은 학습 편집의 개발 보상 (진단 6)",
+    `기록 파일 ${N("diagnostics.n_adapter_runs")}개의 IFEval 진단을 행동마다 모았다. 점 하나가 채점 문항 묶음(개발 episode) 하나와 KL 무게 λ 하나다. 파랑은 과제 모양 질문으로, 주황은 상식 질문으로 학습한 편집이다. 개발 보상은 원래 대비 늘어난 몫 × 대조 유지이고, 0에서 1까지이며 높을수록 좋다. 위 단추로 행동, λ, 세기를 고른다(처음은 ×1)`,
+    bar + ks + plot("pl_ad", tr, {height: window.innerWidth < 700 ? 420 : 460, boxmode: "group", showlegend: false,
+      xaxis: {title: "IFEval 행동", type: "category"}, yaxis: {title: "×" + k + " 개발 보상 (원래 대비 늘어난 몫 × 대조 유지)", range: [-0.05, 1.05]}})
+    + `<div style="font-size:12px;color:var(--ink2);margin:6px 0 0;display:flex;gap:14px;flex-wrap:wrap">${kinds.map((kn) => `<span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${AD_COL[kn] || "#1baf7a"};margin-right:5px"></span>${esc(kn)}</span>`).join("")}</div>`
+    + para("같은 행동에서 파란 점이 주황 점보다 높으면, 과제와 같은 모양의 질문으로 학습한 편집이 더 잘 듣는다는 뜻이다. 세기 단추는 같은 편집을 그 배수로 넣었을 때의 값을 보여 준다.", true))
+    + card("표: IFEval 진단 그림과 같은 숫자", "위 그림에서 고른 행동, λ, 세기의 기록을 줄마다 적었다. 원래 모델의 대상 성공은 편집 전 값이고, 개발 보상은 그 값 대비 늘어난 몫에 대조 유지를 곱한 값이다", tbl);
+}
+function adRestyle() {                                  // figure, axis title, strength buttons and the list follow f_ad and the strength
+  const el = document.getElementById("pl_ad");
+  const k = adK();
+  document.querySelectorAll(".adk").forEach((b) => { const on = +b.dataset.k === k; b.style.background = on ? "#1f2937" : "#fff"; b.style.color = on ? "#fff" : "var(--ink2)"; });
+  const tb = document.getElementById("t_ad"); if (tb) tb.innerHTML = adRows();
+  if (!el || !window.Plotly || !el.data) return;
+  const D1 = adData();
+  Plotly.restyle(el, {x: D1.map((d) => d.x), y: D1.map((d) => d.y), text: D1.map((d) => d.text),
+                      hovertemplate: D1.map(() => "%{text}<br>×" + k + " 개발 보상 %{y:.3f}<extra></extra>")});
+  Plotly.relayout(el, {"yaxis.title.text": "×" + k + " 개발 보상 (원래 대비 늘어난 몫 × 대조 유지)"});
+  const n = document.querySelector('.fn[data-fid="f_ad"]');
+  if (n) n.textContent = `보이는 점 ${D1.reduce((s, d) => s + d.y.length, 0)} / ${adList().length}`;
+}
+document.addEventListener("click", (e) => { const b = e.target.closest(".adk"); if (!b) return; FILT.f_ad_k = +b.dataset.k; saveFilt(); adRestyle(); });
 function detailView(key) {
   const back = `<p style="margin:0 0 12px"><a href="#experiments" class="back">실험 목록으로</a></p>`;
   if (key === "prep_calib") return back + narrative("prep_calib") + detailCalib();
