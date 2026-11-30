@@ -571,19 +571,22 @@ def candidate_groups(lm, info, pts, cos_dist=0.5):
     return out
 
 
-def measure(lm, Q, max_new, keep_layers="last"):
-    """onpolicy.measure without the `applied`/`taken` bookkeeping (not part of directive §8.2): roll out the current
-    model on each prompt (no instruction), feed its own answer to the instructed original model and to the current
-    model, KL(instructed || current) at every answer position. keep_layers="all" keeps r1, r0 for every layer (cpu)."""
+def measure(lm, Q, max_new, applied=(), keep_layers="last"):
+    """onpolicy.measure: roll out the current model on each prompt (no instruction), feed its own answer to the instructed
+    original model and to the current model, KL(instructed || current) at every answer position. applied: the edits
+    already in the weights (a list of edit lists); a position where one of their read vectors is above 0.5 is marked
+    taken (draft rule, restored on the verifier's request B1-2). keep_layers="all" keeps r1, r0 for every layer (cpu)."""
     own = [strip(lm, t) for t in lm.generate([q["ids0"] for q in Q], max_new)]
     info = []
     for q, o in zip(Q, own):
         lp1, r1 = aligned(lm, q["ids1"], o, original=True)
-        lp0, r0 = aligned(lm, q["ids0"], o)
+        cur = aligned(lm, q["ids0"], o, gates=list(applied))
+        lp0, r0 = cur[0], cur[1]
+        taken = (cur[2] > 0.5).any(0).cpu() if applied else torch.zeros(len(o) + 1, dtype=torch.bool)
         sl = slice(None) if keep_layers == "all" else slice(-1, None)
-        info.append(dict(own=o, kl=kl(lp1, lp0).cpu(), r1=r1[sl].cpu(), r0=r0[sl].cpu(),
+        info.append(dict(own=o, kl=kl(lp1, lp0).cpu(), r1=r1[sl].cpu(), r0=r0[sl].cpu(), taken=taken,
                          top_instr=lp1.argmax(-1).tolist(), top_cur=lp0.argmax(-1).tolist()))
-        del lp1, lp0, r1, r0
+        del lp1, lp0, r1, r0, cur
     return info
 
 

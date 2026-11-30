@@ -37,6 +37,19 @@ def sess(sid):
     return SESSIONS / sid
 
 
+def legacy_infra(r):
+    """a record written before the §4.5 requeue rule: failed before any edit was installed and never requeued"""
+    return r.get("status") == "failed" and not r.get("edits") and "infra_attempts" not in r
+
+
+def is_done(sid):
+    """a session is done when its result.json is final (§4.5: an infrastructure failure before any install is not)"""
+    f = sess(sid) / "result.json"
+    if not f.exists():
+        return False
+    return not legacy_infra(C.read_json(f, {}) or {})
+
+
 # ---------------------------------------------------------------- the three reference lines and the validation runs
 
 def pick(cands):
@@ -81,7 +94,8 @@ def arm_random_search(s, W, acfg):
             try:
                 s.install(out["edit_id"], best["k"])
                 rec["installed"] = True
-            except W.BudgetExhausted:
+            except (W.BudgetExhausted, W.ToolError) as e:
+                rec["error"] = f"install: {type(e).__name__}: {e}"
                 draws.append(rec)
                 break
         draws.append(rec)
@@ -89,65 +103,110 @@ def arm_random_search(s, W, acfg):
 
 
 def oracle_round_positions(s, W, lm, instr, ocfg):
-    """§8.2 on the dev target items: one round of the KL procedure with the current stack. Returns (patterns, group record)."""
+    """§8.2 on the dev target items, one round with the current stack: per item the first position where
+    KL(instructed original || current) > kl_min that no installed edit already fires at (draft `taken` rule: a read value
+    above 0.5); the items' positions are grouped (draft candidate_groups) and the largest group is taken. The group is
+    then written as ONE pattern of the §7.3 grammar (group_pattern). Returns (pattern or None, record)."""
     items = s.dev[s.task.target_group]
     Q = [{"ids0": lm.prompt_ids(it["prompt"]), "ids1": lm.prompt_ids(it["prompt"], instr)} for it in items]
     lm.set_stack(s._stack_pairs(s.stack))
-    info = C.measure(lm, Q, ocfg["max_new"])
+    info = C.measure(lm, Q, ocfg["max_new"], applied=[st["edits"] for st in s.stack])
     pts = []
     for qi, x in enumerate(info):
         for j in range(len(x["kl"])):
-            if float(x["kl"][j]) > ocfg["kl_min"]:
+            if float(x["kl"][j]) > ocfg["kl_min"] and not bool(x["taken"][j]):
                 pts.append((qi, j))
                 break
     groups = C.candidate_groups(lm, info, pts)
-    rec = {"items": len(items), "items_with_divergence": len(pts),
+    rec = {"items": len(items), "items_with_untaken_divergence": len(pts),
+           "taken_positions": int(sum(int(x["taken"].sum()) for x in info)),
            "groups": [{k: v for k, v in g.items() if k != "members"} for g in groups[:6]]}
     if not groups:
+        rec["ended"] = "no diverging position left"
         return None, rec
     g = max(groups, key=lambda g: (g["size"], g["kl_sum"]))
-    rec["chosen"] = {k: v for k, v in g.items() if k != "members"}
+    rec["chosen_group"] = {k: v for k, v in g.items() if k != "members"}
     if g["size"] < ocfg["min_group_fraction"] * len(items):
-        rec["stopped"] = "largest group under 10% of the dev target items"
+        rec["ended"] = "largest group under 10% of the dev target items"
         return None, rec
-    counts = {}
-    for qi, j in g["members"]:
-        if j == 0:
-            p = {"kind": "answer_token", "i": 1}
-        else:
-            text = lm.tok.decode(info[qi]["own"][:j])
-            p = {"kind": "after_string", "s": text[-8:]}
-        if p["kind"] == "after_string" and not p["s"]:
+    pat, cands = group_pattern(s, W, lm, info, g["members"], ocfg)
+    rec["pattern_candidates"] = cands[:8]
+    if pat is None:
+        rec["ended"] = "no grammar pattern names the group's positions and matches the question pool (§7.3 grammar on the pool)"
+        return None, rec
+    rec["pattern"] = W.position_text(pat)
+    return pat, rec
+
+
+def group_pattern(s, W, lm, info, members, ocfg):
+    """Write one KL group as ONE pattern of the §7.3 grammar.
+    Candidates: '답의 i번째 토큰' for i = j + 1 <= 8 of some member, and '문자열 S 바로 다음 토큰' for every 1..8-character
+    suffix S of the current model's dev answer text before a member position.
+    coverage = share of the group's members whose dev position the candidate names exactly, with the write tool's own
+    matching rule (write_tool.match_position on that dev answer gives that member's position).
+    pool = how many u and v pool questions the candidate matches in the current model's own pool answers (the questions
+    the write tool builds from; it needs build.min_members of each).
+    Chosen: among candidates with enough pool matches, the highest coverage; ties: the longer string, then more pool
+    matches. Returns (pattern or None, candidate records sorted by preference)."""
+    cands = {}
+    for qi, j in members:
+        if j < 8:
+            cands[W.position_text({"kind": "answer_token", "i": j + 1})] = {"kind": "answer_token", "i": j + 1}
+        text = lm.tok.decode(info[qi]["own"][:j])
+        for k in range(1, 9):
+            if len(text) >= k:
+                p = {"kind": "after_string", "s": text[-k:]}
+                cands[W.position_text(p)] = p
+    dev_prefix = {qi: [lm.tok.decode(info[qi]["own"][:k]) for k in range(len(info[qi]["own"]) + 1)] for qi, _ in members}
+    lm.set_stack(s._stack_pairs(s.stack))
+    pools = []
+    for qs in (s.q_u, s.q_v):
+        _, own = s._own_answers(qs)
+        pools.append([(o, [lm.tok.decode(o[:k]) for k in range(len(o) + 1)]) for o in own])
+    need = s.cfg["build"]["min_members"]
+    out = []
+    for text, p in cands.items():
+        cov = sum(W.match_position(lm, info[qi]["own"], [p], dev_prefix[qi]) == j for qi, j in members) / len(members)
+        if cov == 0:
             continue
-        key = W.position_text(p)
-        counts[key] = counts.get(key, 0) + 1
-    pats = [k for k, _ in sorted(counts.items(), key=lambda kv: -kv[1])][:8]
-    rec["patterns"] = pats
-    rec["pattern_counts"] = counts
-    return pats, rec
+        mu = sum(W.match_position(lm, o, [p], pt) is not None for o, pt in pools[0])
+        mv = sum(W.match_position(lm, o, [p], pt) is not None for o, pt in pools[1])
+        out.append({"pattern": text, "coverage": round(cov, 4), "pool_u": mu, "pool_v": mv, "ok": mu >= need and mv >= need,
+                    "length": p["i"] if p["kind"] == "answer_token" else len(p["s"]), "_p": p})
+    out.sort(key=lambda c: (c["ok"], c["coverage"], c["_p"]["kind"] == "after_string", c["length"], c["pool_u"] + c["pool_v"]),
+             reverse=True)
+    best = out[0]["_p"] if out and out[0]["ok"] else None
+    return best, [{k: v for k, v in c.items() if k != "_p"} for c in out]
 
 
 def arm_position_oracle(s, W, acfg, max_rounds):
+    """§9.2 3: the default sentence; one edit per KL group (§8.2), each written as one grammar pattern; strength by dev;
+    installed every round, at most max_rounds (stack <= 4)."""
     instr = s.task.default_sentence
     ocfg = acfg["position_oracle"]
     rounds = []
     for r in range(max_rounds):
         if len(s.stack) >= s.cfg["stack_max"]:
             break
-        pats, rec = oracle_round_positions(s, W, s.m.lm, instr, ocfg)
+        pat, rec = oracle_round_positions(s, W, s.m.lm, instr, ocfg)
         rounds.append(rec)
-        if not pats:
+        if pat is None:
             break
         try:
-            out = s.write_edit(instr, pats)
+            out = s.write_edit(instr, [pat])
         except W.ToolError as e:
-            rec["error"] = str(e)
+            rec["ended"] = f"ToolError: {e}"
             break
         except W.BudgetExhausted:
-            rec["error"] = "budget"
+            rec["ended"] = "budget"
             break
+        rec["matched_questions"] = out["matched_questions"]
         best = pick(out["candidates"])
-        s.install(out["edit_id"], best["k"])
+        try:
+            s.install(out["edit_id"], best["k"])
+        except (W.BudgetExhausted, W.ToolError) as e:
+            rec["ended"] = f"install: {type(e).__name__}: {e}"
+            break
         rec.update(installed=out["edit_id"], k=best["k"], dev_reward=best["dev_reward"])
     return {"instruction": instr, "rounds": rounds}
 
@@ -168,7 +227,11 @@ def arm_random_positions(s, W, acfg, shape, run_index):
             rec["error"] = str(e)
             continue
         best = pick(out["candidates"])
-        s.install(out["edit_id"], best["k"])
+        try:
+            s.install(out["edit_id"], best["k"])
+        except (W.BudgetExhausted, W.ToolError) as e:
+            rec["error"] = f"install: {type(e).__name__}: {e}"
+            break
         rec.update(k=best["k"], dev_reward=best["dev_reward"])
     return {"instruction": instr, "rounds": rounds, "shape": shape}
 
@@ -188,8 +251,13 @@ def task_ref(fam, e):
 def run_session(spec, models, W, tcfg, acfg, budget, run_dir, smoke, params):
     sdir = sess(spec["sid"])
     if (sdir / "result.json").exists():
-        return "skipped"
+        if not legacy_infra(C.read_json(sdir / "result.json", {}) or {}):
+            return "skipped"
+        # kept under another name (records are never overwritten), then the session runs again (§4.5)
+        k = 1 + len(list(sdir.glob("attempt_*_infra_failure.json")))
+        os.replace(sdir / "result.json", sdir / f"attempt_{k}_infra_failure.json")
     sdir.mkdir(parents=True, exist_ok=True)
+    prior = len(list(sdir.glob("attempt_*_infra_failure.json")))
     started = C.now_kst()
     t0 = time.time()
     log = lambda m: print(f"[{spec['sid']}] {m}", flush=True)
@@ -224,8 +292,17 @@ def run_session(spec, models, W, tcfg, acfg, budget, run_dir, smoke, params):
     except Exception as e:                                       # the session still gets a record (§4.5)
         status, err = "failed", f"{type(e).__name__}: {e}\n{traceback.format_exc()[-2000:]}"
         log(f"FAILED: {err}")
-    dev_final = s.dev_eval(s.stack)[1]
-    test = s.grade_test() if spec["grade_test"] and status == "ok" else None
+    infra = status == "failed" and not s.stack                  # §4.5: ended before any edit was installed
+    try:
+        dev_final = s.dev_eval(s.stack)[1]
+    except Exception as e:                                       # e.g. the same OOM again: the attempt is still recorded
+        dev_final = {"reward": None, "error": f"{type(e).__name__}: {e}"}
+    test = None
+    if spec["grade_test"] and (status == "ok" or s.stack):       # §4.5: after an install, graded with the installed edits
+        try:
+            test = s.grade_test()
+        except Exception as e:
+            status, err = "failed", (err or "") + f"\ngrading: {type(e).__name__}: {e}"
     wall = time.time() - t0
     tin, tout = s.used["target_tokens_in"], s.used["target_tokens_out"]
     tp = params.get(C.TARGET_ID, {}).get("lm_params_total")
@@ -249,22 +326,31 @@ def run_session(spec, models, W, tcfg, acfg, budget, run_dir, smoke, params):
         "test_detail": test["test_detail"] if test else None,
         "example_outputs": test["example_outputs"] if test else [],
         "items": {"dev": len(s.dev_items), "test": len(s.test_ids)},
-        "requeued": False, "manual_check": {"n_read": 0, "n_ok": None, "notes": "not read yet (§4.6)"},
+        "requeued": prior > 0, "infra_attempts": prior + (1 if infra else 0), "manual_check": {"n_read": 0, "n_ok": None, "notes": "not read yet (§4.6)"},
         "cost": {"gpu_hours_editor": 0.0, "gpu_hours_target": round(wall / 3600, 6), "target_tokens_in": tin,
                  "target_tokens_out": tout, "editor_tokens_in": 0, "editor_tokens_out": 0, "editor_flops": 0,
                  "target_flops": 2 * tp * (tin + tout) if tp else None, "wall_clock_s": round(wall, 1),
                  "gpu_note": "one GPU held by a worker process shared with configs/1_0_A.yaml workers.per_gpu workers"},
-        "failure_category": None, "git_commit": GIT_COMMIT, "config_hash": C.sha256_file(C.V / "configs" / "tool.yaml"),
+        "failure_category": ("infrastructure failure twice: the pair leaves every arm (§4.5)" if infra else None),
+        "git_commit": GIT_COMMIT, "config_hash": C.sha256_file(C.V / "configs" / "tool.yaml"),
         "started_at": started, "finished_at": C.now_kst(), "status": "smoke" if smoke and status == "ok" else status,
         "error": err, "detail": detail, "test_refusal_check": refusal,
     }
+    if infra and prior == 0:                                     # §4.5: put back once; this attempt is kept as a record
+        res["status"] = "infra_failure_requeued"
+        with open(sdir / "attempt_1_transcript.jsonl", "w") as f:
+            for c in s.calls:
+                f.write(json.dumps(c, ensure_ascii=False, default=C._json_default) + "\n")
+        C.write_json(sdir / "attempt_1_infra_failure.json", res)
+        log(f"infrastructure failure before any install: requeued once ({err.splitlines()[0] if err else ''})")
+        return "requeue"
     with open(sdir / "transcript.jsonl", "w") as f:
         for c in s.calls:
             f.write(json.dumps(c, ensure_ascii=False, default=C._json_default) + "\n")
     if s.stack:
         np.savez_compressed(sdir / "edits.npz", **s.edits_tensors())
     C.write_json(sdir / "result.json", res)
-    log(f"done: dev {dev_final['reward']:.3f}" + (f", test {test['test_reward']:.3f}" if test else "") + f", {wall:.0f} s")
+    log(f"done: dev {dev_final['reward']}" + (f", test {test['test_reward']:.3f}" if test else "") + f", {wall:.0f} s, status {status}")
     return status
 
 
@@ -313,7 +399,7 @@ def run_stage(name, specs, run_dir, args, acfg, prog):
     card only while that card runs fewer than its cap of our workers (--slots, else workers.per_gpu) AND its memory.free
     is at least workers.need_gib + workers.margin_gib (the cards are shared with other runs; §4.3, 90% rule). A worker
     that dies before all its sessions have result.json is put back once (§4.5 infrastructure failure)."""
-    todo = [s for s in specs if not (sess(s["sid"]) / "result.json").exists()]
+    todo = [s for s in specs if not is_done(s["sid"])]
     print(f"[1.0_A] stage {name}: {len(specs)} sessions, {len(todo)} to run", flush=True)
     if not todo:
         return
@@ -338,7 +424,7 @@ def run_stage(name, specs, run_dir, args, acfg, prog):
                 continue
             r["lf"].close()
             running.remove(r)
-            left = [x for x in r["group"]["specs"] if not (sess(x["sid"]) / "result.json").exists()]
+            left = [x for x in r["group"]["specs"] if not is_done(x["sid"])]
             print(f"[1.0_A] worker {r['wid']}: exit {r['p'].returncode}" + (f", {len(left)} sessions without result" if left else ""),
                   flush=True)
             if left and r["group"]["tries"] < 1:
@@ -367,7 +453,7 @@ def run_stage(name, specs, run_dir, args, acfg, prog):
         aggregate(run_dir, prog, name, specs)
         time.sleep(30)
     aggregate(run_dir, prog, name, specs)
-    missing = [s["sid"] for s in specs if not (sess(s["sid"]) / "result.json").exists()]
+    missing = [s["sid"] for s in specs if not is_done(s["sid"])]
     if missing:
         raise RuntimeError(f"stage {name}: {len(missing)} sessions without result.json, e.g. {missing[:3]}")
 
@@ -382,7 +468,7 @@ def aggregate(run_dir, prog, stage, specs):
         mem = max(mem, p.get("max_memory_allocated_gib") or 0)
         lp = p.get("last_progress_at")
         last = max(last, lp) if (last and lp) else (lp or last)
-    done = sum((sess(s["sid"]) / "result.json").exists() for s in specs)
+    done = sum(is_done(s["sid"]) for s in specs)
     prog.state.update(target_tokens_in=tin, target_tokens_out=tout, max_memory_allocated_gib=mem or None)
     prog.update(stage=stage, k=done, n=len(specs), last_progress_at=last or prog.state.get("last_progress_at"))
 
@@ -530,7 +616,7 @@ def main():
     for fam in tasks:
         for e in [x for x in sel if x["task"] == fam and x["arm"] == "position_oracle"]:
             orc = R[e["sid"]]
-            shape = [len(ed["positions"]) for ed in orc["edits"]]
+            shape = [len(ed["positions"]) for ed in orc["edits"]]           # one pattern per installed oracle round
             if not shape:
                 continue
             for r in range(nruns):

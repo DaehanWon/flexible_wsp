@@ -225,15 +225,16 @@ class Session:
         """the original model's answers (cached per episode, instruction and split); tokens recorded on every session"""
         key = (self.task.task_id, which, instruction)
         if key not in self.m.cache:
-            n0 = self.used["target_tokens_in"] + self.used["target_tokens_out"]
+            i0, o0 = self.used["target_tokens_in"], self.used["target_tokens_out"]
             self.m.ev.set_stack([])
             batch = self.cfg["eval"]["test_batch"] if which == "test" else self.cfg["eval"]["dev_batch"]
             ans = self._generate(items, instruction, batch, by_length=(which != "test"))
             self.m.ev.set_stack(self._stack_pairs(self.stack))
-            self.m.cache[key] = (ans, self.used["target_tokens_in"] + self.used["target_tokens_out"] - n0)
+            self.m.cache[key] = (ans, (self.used["target_tokens_in"] - i0, self.used["target_tokens_out"] - o0))
         else:
-            ans, tok = self.m.cache[key]
-            self.used["target_tokens_in"] += tok                                   # cost of the cached answers, recorded again
+            ans, (tin, tout) = self.m.cache[key]
+            self.used["target_tokens_in"] += tin                                   # cost of the cached answers, recorded again
+            self.used["target_tokens_out"] += tout
         return self.m.cache[key][0]
 
     @staticmethod
@@ -330,6 +331,7 @@ class Session:
         u_norm = float(torch.stack([e["u"] for e in edits]).norm())
         fit = [s for s in stats if not math.isnan(s["margin"])]
         self.pending[eid] = {"edits": edits, "instruction": instruction, "positions": [position_text(p) for p in pos],
+                             "base_stack": self._sig(self.stack),
                              "u_norm_base": u_norm, "members_u": len(mu), "members_v": len(mv),
                              "fit": {"target_mean": float(np.mean([s["target_mean"] for s in fit])) if fit else None,
                                      "target_min": float(min(s["target_min"] for s in fit)) if fit else None,
@@ -354,6 +356,9 @@ class Session:
             raise ToolError(f"k must be one of {self.cfg['strength_ks']}")
         if len(self.stack) >= self.cfg["stack_max"]:
             raise ToolError(f"the stack already holds {self.cfg['stack_max']} edits")
+        if self.pending[edit_id]["base_stack"] != self._sig(self.stack):
+            raise ToolError(f"{edit_id} was built on another stack ({self.pending[edit_id]['base_stack']}); the stack is now "
+                            f"{self._sig(self.stack)}: build it again on the current stack")
         p = self.pending.pop(edit_id)
         self.stack.append({"edit_id": edit_id, "edits": p["edits"], "scale": 2.0 ** k, "k": k, "instruction": p["instruction"],
                            "positions": p["positions"], "u_norm": p["u_norm_base"] * 2.0 ** k, "fit": p["fit"],
@@ -406,7 +411,7 @@ class Session:
             key = (self.task.task_id, "test_ctrl_lp0")
             if key not in self.m.cache:
                 self.m.ev.set_stack([])
-                self.m.cache[key] = (self.m.ev.next_token_logprobs([it["prompt"] for it in ctrl]), 0)
+                self.m.cache[key] = (self.m.ev.next_token_logprobs([it["prompt"] for it in ctrl]), (0, 0))
                 self.m.ev.set_stack(self._stack_pairs(self.stack))
             lp0 = self.m.cache[key][0]
             lp1 = self.m.ev.next_token_logprobs([it["prompt"] for it in ctrl])
