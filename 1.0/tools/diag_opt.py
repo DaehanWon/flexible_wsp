@@ -137,8 +137,9 @@ def fidelity(lm, dW):
     return per, (num ** 0.5 / den ** 0.5) if den > 0 else None
 
 
-def train(lm, layers, pos, neg, log, mem_log=None):
-    """pos: [(plain prompt ids, instructed answer ids)], neg: [(plain prompt ids, original answer ids)]"""
+def train(lm, layers, pos, neg, log, mem_log=None, lam=LAM):
+    """pos: [(plain prompt ids, instructed answer ids)], neg: [(plain prompt ids, original answer ids)];
+    lam = the KL weight (default LAM = 1.0, the D6 setting; --lam, coordinator 12-01 07:2x)"""
     r1 = Rank1(lm, layers)
     rng = np.random.default_rng(SEED)
     # the original model's distributions on the negatives (B = 0: the hooks add nothing yet)
@@ -168,7 +169,7 @@ def train(lm, layers, pos, neg, log, mem_log=None):
                 lpo = ref[i].float()
                 kls.append((lpo.exp() * (lpo - lpe)).sum(-1).mean())
             kl = torch.stack(kls).mean()
-            loss = ce + LAM * kl
+            loss = ce + lam * kl
             opt.zero_grad()
             loss.backward()
             opt.step()
@@ -202,7 +203,7 @@ def episode_seed(arg):
     return None if arg in (None, "") else int(str(arg).rstrip("/").split("/")[-1])
 
 
-def run_case(W, models, tcfg, key, log, episode=None):
+def run_case(W, models, tcfg, key, log, episode=None, lam=LAM):
     import diag_closed as DC
     fam, ep, ik = FAMS[key.split("_")[0]]
     if episode is not None:                          # another development-split episode of the same family (--episode)
@@ -229,12 +230,12 @@ def run_case(W, models, tcfg, key, log, episode=None):
     nans = [C.strip(lm, t)[:NEG_TOK] for t in lm.generate(N0, NEG_TOK)]
     neg = [(p, a) for p, a in zip(N0, nans)]
     res = {"case": key, "episode_seed": ep, "task_id": task.task_id, "instruction": instr, "label": CASE_LABELS.get(key, LABELS[src]), "positives": len(pos),
-           "negatives": len(neg), "settings": {"steps": STEPS, "lr": LR, "lam": LAM, "batch": BATCH, "seed": SEED,
+           "negatives": len(neg), "settings": {"steps": STEPS, "lr": LR, "lam": lam, "batch": BATCH, "seed": SEED,
                                                "note": "training forwards not counted in target tokens"},
            "teacher_example": repr(lm.decode(ans[0]))[:150] if ans else None, "arms": []}
     for arm, layers in (("all", list(range(lm.L))), ("single", [SINGLE_LAYER])):
         mem = {}
-        dW, curve, secs, fid = train(lm, layers, pos, neg, log, mem)
+        dW, curve, secs, fid = train(lm, layers, pos, neg, log, mem, lam=lam)
         rows = []
         for k in tcfg["strength_ks"]:
             out, r, same = DC.evaluate(s, task, dW, 2.0 ** k)
@@ -261,6 +262,7 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--cases", default=",".join(CASES))
     ap.add_argument("--episode", default=None, help="development episode seed or task id for every case (default: each family's D4 episode)")
+    ap.add_argument("--lam", type=float, default=LAM, help="KL weight of the training loss (default 1.0 = D6); recorded in settings.lam")
     args = ap.parse_args()
     run_dir = Path(args.run_dir or os.environ["RUN_DIR"])
     acfg = C.load_yaml(args.config)
@@ -286,7 +288,7 @@ def main():
                          "default_sentence": task.default_sentence if src == "d" else None, "label": CASE_LABELS.get(key, LABELS[src]),
                          "in_scope_file": INSCOPE_FILES.get(key.split("_")[0]) if src == "b" else None,
                          "negatives": N_NEG, "arms": ["all (34 x rank 1)", f"single (layer {SINGLE_LAYER})"],
-                         "steps": STEPS, "scales": [2.0 ** k for k in tcfg["strength_ks"]]})
+                         "steps": STEPS, "lam": args.lam, "scales": [2.0 ** k for k in tcfg["strength_ks"]]})
         print(json.dumps(plan, indent=1))
         return 0
     import write_tool as W
@@ -301,7 +303,7 @@ def main():
     out = {"started_at": C.now_kst(), "gpu": torch.cuda.get_device_name(0), "cases": []}
     for key in cases:
         prog.update(stage=key, last_progress_at=C.now_kst())
-        out["cases"].append(run_case(W, models, tcfg, key, say, episode))
+        out["cases"].append(run_case(W, models, tcfg, key, say, episode, args.lam))
         C.write_json(run_dir / "diag_opt.json", out)
     out["finished_at"] = C.now_kst()
     C.write_json(run_dir / "diag_opt.json", out)
