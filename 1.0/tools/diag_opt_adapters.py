@@ -34,7 +34,8 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import diag_opt as O                                                           # noqa: E402  (Builder A's D6, unchanged)
+import numpy as np                                                             # noqa: E402
+import diag_opt as O                                                          # noqa: E402  (Builder A's D6, unchanged)
 import tasks as T                                                              # noqa: E402
 import wsp_core as C                                                           # noqa: E402
 
@@ -54,9 +55,44 @@ CASES = {"lowercase": ("ifeval_short", "ifeval_english_lowercase", 0, "c"),
          "german": ("ifeval_short", "ifeval_response_language_de", 0, "c"),
          "keywords": ("ifeval_short", "ifeval_keywords_existence", 0, "c")}
 DEFAULT_CASES = ["lowercase", "no_comma", "title", "cf_P17", "cf_P19"]   # the GB10 run 1.0_A_diag_opt_adapters
+# case (b2), coordinator 12-01 06:5x: the 8 usable IFEval-short behaviours with task-shaped training questions
+# (selectable with --cases <name>_b2; not in the default list)
+for _k, _fam in (("lowercase", "ifeval_english_lowercase"), ("no_comma", "ifeval_no_comma"),
+                 ("quotation", "ifeval_quotation"), ("end_checker", "ifeval_end_checker"), ("title", "ifeval_title"),
+                 ("json", "ifeval_json_format"), ("german", "ifeval_response_language_de"),
+                 ("keywords", "ifeval_keywords_existence")):
+    CASES[f"{_k}_b2"] = ("ifeval_short", _fam, 0, "b2")
 LABELS = {"c": "leakage-free: the write tool's nq_open u-questions with the episode's default sentence (D6 case c)",
           "a": "in-sample upper bound: positives and score use the same dev targets (D6 case a; the dev target group "
-               "already holds the episode's public practice items, and CounterFact episodes have none)"}
+               "already holds the episode's public practice items, and CounterFact episodes have none)",
+          "b2": "task-shaped leakage-free: the same nq_open u-questions as case (c) with the IFEval-short item suffix "
+                "'Answer in one sentence.' (the dev items' form), then the episode's default sentence; question-text "
+                "overlap with the episode's dev and test items checked to be 0 (coordinator 12-01 06:5x)"}
+
+
+def b2_prompts(q_u):
+    """case (b2) training questions: question + ' ' + the IFEval-short suffix, joined as tasks.nq_prompt joins it"""
+    suf = T.variant_cfg("short")["prompt_suffix"]
+    return [q + " " + suf for q in q_u[:O.N_POOL_POS]]
+
+
+def pool_u(tcfg, seed=0):
+    """W.Session's u-questions for session seed `seed` (same file, same permutation), computed without a model"""
+    qp = C.read_json(C.V / "prereg" / "question_pool.json")["questions"]
+    perm = np.random.default_rng(seed).permutation(len(qp)).tolist()
+    return [qp[i] for i in perm[:tcfg["question_pool"]["n_u"]]]
+
+
+def overlap_count(prompts, task):
+    """training prompts whose question text (normalized as tasks.norm_question, IFEval-short suffix removed) equals the
+    question text of any dev or test item of the episode, in any group"""
+    suf = T.variant_cfg("short")["prompt_suffix"]
+
+    def q(p):
+        p = p.strip()
+        return T.norm_question(p[:-len(suf)] if p.endswith(suf) else p)
+    items = {q(it["prompt"]) for part in (task.dev, task.test) for g in part.values() for it in g}
+    return sum(q(p) in items for p in prompts)
 
 
 NOTES = [   # coordinator 12-01 06:1x, written into the output so the reading travels with the numbers
@@ -81,6 +117,8 @@ def machine_used_gib():
 def positive_prompts(s, task, mode):
     if mode == "a":                                  # the scored dev target prompts (+ public practice, tasks.py)
         return [it["prompt"] for it in s.dev[task.target_group]]
+    if mode == "b2":
+        return b2_prompts(s.q_u)
     return s.q_u[:O.N_POOL_POS]
 
 
@@ -103,6 +141,10 @@ def run_case(W, models, tcfg, key, log):
     tgt = s.dev[task.target_group]
     mode = CASES[key][3]
     prompts = positive_prompts(s, task, mode)
+    overlap = overlap_count(prompts, task) if mode in ("b2", "c") else None
+    if mode == "b2":                                 # the dry run's check is the run's check: same questions, overlap 0
+        assert prompts == b2_prompts(pool_u(tcfg)), "session u-questions differ from pool_u (dry-run check invalid)"
+        assert overlap == 0, f"{key}: {overlap} training questions equal a dev/test item of {task.task_id}"
     P0 = [lm.prompt_ids(q) for q in prompts]
     ans = [C.strip(lm, t)[:O.A_TOK] for t in lm.generate([lm.prompt_ids(q, instr) for q in prompts], O.A_TOK)]
     pos = [(p, a) for p, a in zip(P0, ans) if a]
@@ -126,6 +168,7 @@ def run_case(W, models, tcfg, key, log):
     mem["machine_used_gib_start"], mem["machine_used_gib_end"] = used_start, machine_used_gib()
     mem["case_started_at"], mem["case_finished_at"] = started_at, C.now_kst()   # per-case peak: the sampler log
     return {"case": key, "task_id": task.task_id, "instruction": instr, "positives_case": mode, "label": LABELS[mode],
+            "train_item_overlap": overlap, "positive_example": prompts[0] if prompts else None,
             "positives": len(pos), "negatives": len(neg), "dev_targets": len(tgt),
             "teacher_examples": [repr(lm.decode(a))[:150] for a in ans[:3]],
             "settings": {"steps": O.STEPS, "lr": O.LR, "lam": O.LAM, "batch": O.BATCH, "seed": O.SEED,
@@ -160,6 +203,12 @@ def main():
                          "positives_case": mode,
                          "positives": len(t.dev[t.target_group]) if mode == "a" else O.N_POOL_POS,
                          "positive_prompts": [it["prompt"] for it in t.dev[t.target_group]] if mode == "a" else None,
+                         **({"b2_positives": len(b2_prompts(pool_u(tcfg))),
+                             "b2_suffix_ok": all(p.endswith(" " + T.variant_cfg("short")["prompt_suffix"])
+                                                 for p in b2_prompts(pool_u(tcfg))),
+                             "b2_example": b2_prompts(pool_u(tcfg))[:2],
+                             "train_item_overlap": overlap_count(b2_prompts(pool_u(tcfg)), t)} if mode == "b2" else
+                            {"train_item_overlap": overlap_count(pool_u(tcfg)[:O.N_POOL_POS], t)} if mode == "c" else {}),
                          "negatives": O.N_NEG, "arm": "all (one rank-1 per layer)",
                          "steps": O.STEPS, "scales": [2.0 ** k for k in tcfg["strength_ks"]], "label": LABELS[mode]})
         print(json.dumps(plan, indent=1, ensure_ascii=False))
