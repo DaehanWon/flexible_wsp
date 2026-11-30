@@ -158,6 +158,7 @@ header p { margin:2px 0 0; color:var(--muted); font-size:13px; }
 .md ul { margin:4px 0 10px; padding-left:20px; font-size:14px; color:var(--ink2); line-height:1.7; }
 .md code { font-size:12.5px; background:var(--soft, rgba(127,127,127,.12)); padding:1px 5px; border-radius:4px; }
 .md ol { margin:4px 0 10px; padding-left:22px; font-size:14px; color:var(--ink2); line-height:1.7; }
+.md th, .md td { word-break:keep-all; overflow-wrap:break-word; } .md th.nw, .md td.nw { white-space:nowrap; }   /* never split a word inside a narrow column */
 .md li > ul, .md li > ol { margin:2px 0 4px; } .md li > p { margin:2px 0 4px; } .md li > .tw { margin:6px 0 8px; } .md li > h5 { margin:6px 0 2px; }
 .md h5 { margin:12px 0 4px; font-size:13.5px; font-weight:800; color:var(--ink); }
 .md pre { margin:6px 0 12px; padding:10px 12px; background:var(--soft, rgba(127,127,127,.08)); border-radius:8px; overflow-x:auto; font-size:12.5px; line-height:1.55; }
@@ -599,7 +600,8 @@ function mdHtml(t) {
       const head = cells(l); i += 2;
       const rows = [];
       while (i < lines.length && /^\s*\|/.test(lines[i])) { rows.push(cells(lines[i])); i++; }
-      out.push(`<div class="tw"><table${head.length >= 5 ? ' class="wide"' : ""}><thead><tr>${head.map(h => `<th>${mdInline(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${mdInline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+      const nw = c => c.replace(/\*\*|`|\[\[|\]\]/g, "").length <= 8 ? ' class="nw"' : "";   // short cells stay on one line
+      out.push(`<div class="tw"><table${head.length >= 5 ? ' class="wide"' : ""}><thead><tr>${head.map(h => `<th${nw(h)}>${mdInline(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td${nw(c)}>${mdInline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
       continue;
     }
     if (/^\s*[-*] /.test(l) || /^\s*\d+[.)] /.test(l)) {              // bullet or numbered list, nested by indentation (Flexible_WSP notes)
