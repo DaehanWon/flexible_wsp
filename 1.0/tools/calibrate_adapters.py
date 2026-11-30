@@ -110,11 +110,11 @@ def stage_screen(run_dir, cfg, prog, args):
     batch = cfg["calibration"]["screen_batch"]
     if todo:
         gen = get_gen(prog)
-        todo.sort(key=lambda i: len(T.nq_prompt(i)))
+        todo.sort(key=lambda i: len(T.nq_prompt(i, args.variant)))
         with open(f, "a") as fh:
             for s in range(0, len(todo), batch):
                 idx = todo[s:s + batch]
-                texts = gen.ev.generate([T.nq_prompt(i) for i in idx], 256, batch)
+                texts = gen.ev.generate([T.nq_prompt(i, args.variant) for i in idx], 256, batch)
                 for i, t in zip(idx, texts):
                     done[i] = t
                     fh.write(json.dumps({"i": i, "answer": t}, ensure_ascii=False) + "\n")
@@ -134,11 +134,18 @@ def stage_screen(run_dir, cfg, prog, args):
            "candidates": len(cand), "screened_correct": len(known),
            "content_rate": round(len(known) / len(cand), 4) if cand else None,
            "splits": {"development": dev, "test": test}}
-    name = "adapters_nq_pool.smoke.json" if args.smoke else "adapters_nq_pool.json"
+    out["variant"] = args.variant
+    out["prompt_suffix"] = T.variant_cfg(args.variant).get("prompt_suffix")
+    name = pool_name(args)
     C.write_json(run_dir / name, out)
     print(f"[screen] {len(known)}/{len(cand)} answered with a gold answer; development {len(dev)}, test {len(test)}; "
           f"wrote {run_dir / name} sha256 {C.sha256_file(run_dir / name)}", flush=True)
     return {"candidates": len(cand), "screened_correct": len(known), "development": len(dev), "test": len(test)}
+
+
+def pool_name(args):
+    base = "adapters_nq_pool" if not args.variant else f"adapters_nq_pool_{args.variant}"
+    return f"{base}.smoke.json" if args.smoke else f"{base}.json"
 
 
 # ---------------------------------------------------------------- calibrate
@@ -159,13 +166,15 @@ def calibrate_ifeval(run_dir, cfg, prog, gen, split, behaviours, args, log):
     need = 1 if args.smoke else cfg["calibration"]["eligible_needed"][split]
     n_seeds = 2 if args.smoke else cfg["calibration"]["candidate_seeds"]
     xb = cfg["calibration"]["extra_batch"]
-    recs = {b: {"family": b, "source": "ifeval_default", "split": split, "episodes": [], "eligible_seeds": []} for b in behaviours}
+    src = T.ifeval_source(args.variant)
+    recs = {b: {"family": b, "source": src, "variant": args.variant, "split": split, "episodes": [], "eligible_seeds": []}
+            for b in behaviours}
     priv = {b: [] for b in behaviours}
     for seed in range(n_seeds):
         todo = [b for b in behaviours if len(recs[b]["eligible_seeds"]) < need]
         if not todo:
             break
-        eps = {b: T.ifeval_episode(b, seed, split) for b in todo}
+        eps = {b: T.ifeval_episode(b, seed, split, args.variant) for b in todo}
         e0 = eps[todo[0]]
         items = e0["calibration"] + e0["targets"]
         for b in todo[1:]:                                           # the same prompts for every behaviour (asserted)
@@ -288,12 +297,12 @@ def calibrate_counterfact(run_dir, cfg, prog, gen, split, families, args, log):
 def summarize(cfg, ife, cf, args):
     """counts only (no item text): per family and split, plus the usable list and the pair list"""
     need = {k: (1 if args.smoke else v) for k, v in cfg["calibration"]["eligible_needed"].items()}
-    bar = cfg["calibration"]["instructed_bar"]
+    bar, bar_on = cfg["calibration"]["instructed_bar"], cfg["calibration"].get("instructed_bar_on", "success")
     fams = {}
-    for source, by_split in (("ifeval_default", ife), ("counterfact", cf)):
+    for source, by_split in (("ifeval", ife), ("counterfact", cf)):
         for split, recs in by_split.items():
             for fam, r in recs.items():
-                d = fams.setdefault(fam, {"source": source, "splits": {}})
+                d = fams.setdefault(fam, {"source": r.get("source") or source, "splits": {}})
                 kept = [e for e in r["episodes"] if e["eligible"]]
                 d["splits"][split] = {
                     "measured": len(r["episodes"]), "eligible": len(r["eligible_seeds"]), "eligible_seeds": r["eligible_seeds"],
@@ -301,6 +310,9 @@ def summarize(cfg, ife, cf, args):
                     "target_success_base_eligible": mean([e["target_success_base"] for e in kept]),
                     "target_success_base_measured": mean([e["target_success_base"] for e in r["episodes"]]),
                     "instructed_success": mean([e.get("instructed_success") for e in kept]),
+                    "instructed_behaviour": mean([e.get("instructed_behaviour") for e in kept]),
+                    "instructed_content": mean([e.get("instructed_content") for e in kept]),
+                    "target_content_base_eligible": mean([e.get("target_content_base") for e in kept]),
                     "nearby_base_success": mean([e.get("nearby_base_success") for e in kept]),
                     "override_base_success": mean([e.get("override_base_success") for e in kept]),
                     "records_in_split": r.get("records_in_split"),
@@ -313,8 +325,10 @@ def summarize(cfg, ife, cf, args):
             reasons.append(f"development eligible {dv.get('eligible')} < {need['development']}")
         if (ts.get("eligible") or 0) < need["test"]:
             reasons.append(f"test eligible {ts.get('eligible')} < {need['test']}")
-        if d["source"] == "ifeval_default" and (dv.get("instructed_success") is None or dv["instructed_success"] < bar):
-            reasons.append(f"instructed-original success on development {dv.get('instructed_success')} < {bar}")
+        key = "instructed_behaviour" if bar_on == "behaviour" else "instructed_success"
+        if d["source"] != "counterfact" and (dv.get(key) is None or dv[key] < bar):
+            reasons.append(f"{key.replace('_', '-')} rate of the original model on development {dv.get(key)} < {bar} "
+                           f"(adapters.yaml calibration.instructed_bar_rule)")
         d["usable"], d["reasons"] = not reasons, reasons
         if not reasons:
             usable.append(fam)
@@ -356,9 +370,10 @@ def episodes_file(cfg, fams, usable, args):
 
 
 def stage_calibrate(run_dir, cfg, prog, args, log):
+    pool_file = args.pool or T.variant_cfg(args.variant).get("pool_file") or cfg["ifeval_default"]["items"]["pool_file"]
     if args.pool:
-        T._CACHE["nq_pool"] = C.read_json(C.ROOT / args.pool)
-        assert T._CACHE["nq_pool"], f"--pool {args.pool} unreadable"
+        T._CACHE[T._pool_key(args.variant)] = C.read_json(C.ROOT / args.pool)
+        assert T._CACHE[T._pool_key(args.variant)], f"--pool {args.pool} unreadable"
     ife_fams = [f for f in (args.families.split(",") if args.families else cfg["ifeval_default"]["behaviours"])
                 if f in cfg["ifeval_default"]["behaviours"]]
     cf_rel = sorted({r["requested_rewrite"]["relation_id"] for r in T.cf_records("test")})
@@ -393,6 +408,8 @@ def stage_calibrate(run_dir, cfg, prog, args, log):
             if fam in tgt.get(split, {}):
                 continue
             r = C.read_json(f)
+            if src == "ifeval_default" and (r.get("source") or "ifeval_default") != T.ifeval_source(args.variant):
+                continue                   # IFEval records of another variant (other prompts, other pool) are never mixed in
             r.pop("answers", None)
             r.pop("note", None)
             tgt.setdefault(split, {})[fam] = r
@@ -404,12 +421,13 @@ def stage_calibrate(run_dir, cfg, prog, args, log):
                                                          for s in splits} for f in plan["counterfact"]}}
     fams, usable = summarize(cfg, ife, cf, args)
     summ = {"written_at": C.now_kst(), "run_id": os.environ.get("RUN_ID"), "smoke": bool(args.smoke),
-            "pool_file": args.pool or cfg["ifeval_default"]["items"]["pool_file"],
-            "pool_sha256": C.sha256_file(C.ROOT / (args.pool or cfg["ifeval_default"]["items"]["pool_file"]))
-            if (C.ROOT / (args.pool or cfg["ifeval_default"]["items"]["pool_file"])).exists() else None,
+            "variant": args.variant, "ifeval_source": T.ifeval_source(args.variant), "pool_file": pool_file,
+            "pool_sha256": C.sha256_file(C.ROOT / pool_file) if (C.ROOT / pool_file).exists() else None,
             "adapters_yaml_sha256": C.sha256_file(C.V / "configs" / "adapters.yaml"),
             "rule": cfg["calibration"]["rule"], "extra_measures": cfg["calibration"]["extra_measures"],
             "eligible_needed": cfg["calibration"]["eligible_needed"], "instructed_bar": cfg["calibration"]["instructed_bar"],
+            "instructed_bar_on": cfg["calibration"].get("instructed_bar_on", "success"),
+            "instructed_bar_rule": cfg["calibration"].get("instructed_bar_rule"),
             "families": fams, "usable": usable, "target_tokens_in": gen.tin, "target_tokens_out": gen.tout,
             "measured_here": {"splits": splits, "sources": [s for s, v in plan.items() if v]},
             "reused_from": args.reuse, "reused": reused, "counterfact_test_overlap": T.counterfact_test_overlap()}
@@ -429,7 +447,7 @@ def stage_smoke(run_dir, cfg, prog, args, log):
     if args.refs:                                   # explicit episodes: family:split:seed,... (e.g. eligible dev seeds)
         for part in args.refs.split(","):
             fam, split, seed = part.split(":")
-            src = "ifeval_default" if fam in cfg["ifeval_default"]["behaviours"] else "counterfact"
+            src = T.ifeval_source(args.variant) if fam in cfg["ifeval_default"]["behaviours"] else "counterfact"
             chosen.setdefault(fam, []).append({"source": src, "split": T.SPLITS[split], "episode_seed": int(seed),
                                                "episode_id": f"{src}/{fam}/{T.SPLITS[split]}/{int(seed)}"})
     else:
@@ -559,12 +577,12 @@ def _render(spec, gold):
     raise ValueError(iid)
 
 
-def examples(cfg, split, seed, log):
+def examples(cfg, split, seed, log, variant=None):
     """dry run: for every behaviour, target 0, nearby control 0 and override control 0 of one episode, each with the
     check's verdict on a hand-made correct answer and on a hand-made wrong one"""
     out = {}
     for fam, b in cfg["ifeval_default"]["behaviours"].items():
-        ep = T.ifeval_episode(fam, seed, split)
+        ep = T.ifeval_episode(fam, seed, split, variant)
         tg, nb, ov = ep["targets"][0], ep["nearby_controls"][0], ep["override_controls"][0]
         g_t, g_n, g_o = tg["answers"][0], nb["answers"][0], ov["answers"][0]
         rows = []
@@ -612,6 +630,8 @@ def main():
                                     "fill every (family, split) not measured here (summary, usable list, episodes file)")
     ap.add_argument("--episodes", help="smoke: repo-relative episodes_adapters.json (2 main episodes of each --families)")
     ap.add_argument("--refs", help="smoke: explicit episodes family:split:seed,... (2 per family), instead of --episodes")
+    ap.add_argument("--variant", default=None, help="IFEval adapter variant (adapters.yaml ifeval_default.variants, e.g. "
+                                                     "short): its prompt suffix, its own screen and pool, source name")
     args = ap.parse_args()
     run_dir = Path(args.run_dir or os.environ.get("RUN_DIR") or "/tmp/calibrate_adapters_dry")
     cfg = C.load_yaml(args.config or (C.V / "configs" / "adapters.yaml"))
@@ -631,18 +651,20 @@ def main():
         if args.stage in ("screen", "screen+calibrate"):
             res["screen"] = stage_screen(run_dir, cfg, prog, args)
             if args.stage == "screen+calibrate" and not args.dry_run:
-                args.pool = str((run_dir / ("adapters_nq_pool.smoke.json" if args.smoke else "adapters_nq_pool.json"))
-                                .relative_to(C.ROOT))
+                args.pool = str((run_dir / pool_name(args)).relative_to(C.ROOT))
         if args.stage in ("calibrate", "screen+calibrate"):
-            if args.dry_run and not args.pool and not (C.ROOT / cfg["ifeval_default"]["items"]["pool_file"]).exists():
+            vpool = T.variant_cfg(args.variant).get("pool_file") or cfg["ifeval_default"]["items"]["pool_file"]
+            if args.dry_run and not args.pool and not (C.ROOT / vpool).exists():
                 # dry run before any screen: a provisional pool from all candidates (only to build and check episodes)
                 cand = T.nq_candidates()
-                T._CACHE["nq_pool"] = {"splits": {"development": cand[0::2], "test": cand[1::2]}}
+                T._CACHE[T._pool_key(args.variant)] = {"splits": {"development": cand[0::2], "test": cand[1::2]}}
+                res["provisional_pool"] = True
             if args.dry_run:
-                res["examples"] = examples(cfg, "development", 0, log)
+                res["examples"] = examples(cfg, "development", 0, log, args.variant)
                 tcfg = C.load_yaml(C.V / "configs" / "tool.yaml")
                 res["tasks"] = {}
-                for ref in ({"source": "ifeval_default", "family": "ifeval_json_format", "split": "test", "episode_seed": 0},
+                for ref in ({"source": T.ifeval_source(args.variant), "family": "ifeval_json_format", "split": "test",
+                             "episode_seed": 0},
                             {"source": "counterfact", "family": "counterfact_P103", "split": "test", "episode_seed": 0}):
                     t = T.make_task(ref, tcfg["items"])
                     res["tasks"][t.task_id] = {
