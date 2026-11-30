@@ -4,9 +4,9 @@ cs103의 GPU1~4에 무엇을, 얼마의 메모리로 올리는지 적는 표다.
 
 | 카드 | UUID 앞부분 | 종류 | 전체 메모리 | 쓴 메모리 (12-01 KST, 칸마다 잰 시각) | 지금 올라 있는 것 | 필요한 메모리 | 다음 |
 |---|---|---|---|---|---|---|---|
-| GPU1 | GPU-50776127 | NVIDIA RTX PRO 6000 Blackwell Server Edition | 97,887 MiB (95.6 GiB) | 27.2 GiB (06:49, 투입 전) | code_b·lang_b(과제형 예시 질문, 사례 9·19, 06:40:41) + code_b 사례 5(06:49:30) | 진단 둘, 각 약 31 GiB = 약 62 GiB ≤ 86 GiB | 1.0_A 참조선 워커(theo의 도구 결정 뒤) |
+| GPU1 | GPU-50776127 | NVIDIA RTX PRO 6000 Blackwell Server Edition | 97,887 MiB (95.6 GiB) | 59.9 GiB, 96% (06:56) | code_b 사례 5(06:49:30) + code_b 사례 0(06:53:42) | 진단 둘, 각 약 31 GiB = 약 62 GiB ≤ 86 GiB | 1.0_A 참조선 워커(theo의 도구 결정 뒤) |
 | GPU2 | GPU-37da427c | NVIDIA RTX PRO 6000 Blackwell Server Edition | 97,887 MiB (95.6 GiB) | 54.4 GiB, 91% (06:49) | 120b 점검 세션 하나의 대상 모델 + code_b 사례 8(06:46:19) | 대상 약 28 GiB + 진단 약 31 GiB = 약 59 GiB ≤ 86 GiB | 120b 점검이 끝나면 1.0_B 대기열 카드 |
-| GPU3 | GPU-a7b392fa | NVIDIA RTX PRO 6000 Blackwell Server Edition | 97,887 MiB (95.6 GiB) | 53.3 GiB, 91% (06:49) | 120b 점검 세션 하나의 대상 모델 + lang_b 사례 15(06:48:51) | 대상 약 28 GiB + 진단 약 31 GiB = 약 59 GiB ≤ 86 GiB | 120b 점검이 끝나면 1.0_B 대기열 카드 |
+| GPU3 | GPU-a7b392fa | NVIDIA RTX PRO 6000 Blackwell Server Edition | 97,887 MiB (95.6 GiB) | 0 GiB (06:56, 투입 전) | lang_b 사례 9(06:56:15) + lang_b 사례 1(06:57:06). 120b 언어 점검 세션은 06:51에 끝남 | 진단 둘, 각 약 31 GiB = 약 62 GiB ≤ 86 GiB | 1.0_B 본 대기열(theo 결정 뒤) |
 | GPU4 | GPU-6c3df329 | NVIDIA RTX PRO 6000 Blackwell Server Edition | 97,887 MiB (95.6 GiB) | 80.2 GiB, 호출 사이 0% | 편집자 서버 gpt-oss-120b(혼자 한 카드, 점검 세션 둘이 호출) | 서버 고정 메모리 약 80 GiB | 120b 점검이 끝나면 서버를 내리고 1.0_A 카드로 돌아감 |
 
 - **카드 분할(규칙):** 1.0_A는 GPU1·GPU4, 1.0_B 대기열은 GPU2·GPU3이 기본이다. 다른 스케줄러의 메모리 증가가 계획 없이 한 카드에 겹치지 않게 하기 위해서다(04:35 메모리 초과 사고의 원인). **지금의 예외:** 06:02에 옛 대기열(queue7)이 GPU4가 비자 120b 점검을 스스로 띄웠다. 서버가 카드 하나를 다 쓰므로 그대로 끝내게 두었고, 그동안 1.0_A 진단은 GPU1~3에서 정점 전체가 이 표에 잡힌 것만 올린다. 1.0_B 본 대기열은 theo의 도구 결정 전에는 켜지 않는다.
