@@ -214,7 +214,8 @@ class Session:
         episode's order with IWIBench's batch of 8, as calibrate.py does."""
         prompts = self._prompts(items, instruction)
         order = sorted(range(len(items)), key=lambda i: len(prompts[i])) if by_length else list(range(len(items)))
-        texts = self.m.ev.generate([prompts[i] for i in order], self.cfg["eval"]["max_new_tokens"], batch)
+        max_new = getattr(self.task, "max_new_tokens", None) or self.cfg["eval"]["max_new_tokens"]   # a task may set its own cap (CounterFact: 16)
+        texts = self.m.ev.generate([prompts[i] for i in order], max_new, batch)
         out = {}
         for i, t in zip(order, texts):
             out[items[i]["id"]] = t
@@ -335,6 +336,7 @@ class Session:
                                      "other_max_abs": float(max(s["other_max_abs"] for s in fit)) if fit else None}}
         keys = list(tt)
         timing = {k: round(tt[k] - tt[keys[i - 1]], 1) for i, k in enumerate(keys) if i > 0}
+        timing["build_parts"] = dict(C.BUILD_TIMING)
         out = {"edit_id": eid, "candidates": cands, "matched_questions": {"u": len(mu), "v": len(mv)}, "timing_s": timing}
         best = max(cands, key=lambda c: c["dev_reward"])
         out["summary"] = {"edit_id": eid, "matched": [len(mu), len(mv)], "best_k": best["k"], "best_dev_reward": best["dev_reward"],

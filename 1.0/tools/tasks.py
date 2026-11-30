@@ -19,27 +19,43 @@ TASK INTERFACE (one Task = one task instance, e.g. one IWIBench episode)
                     control retention = share of base-correct control items still correct, reward = gain x retention.
                     With s_b = 0 the gain is the target success itself.
   dev_ids, test_ids set   the tools refuse every test id (refuse(ids) raises TestItemRefused)
+  max_new_tokens    int or None   (optional, added by Builder C, backward compatible) the generation cap of this task's
+                    answers; None = configs/tool.yaml eval.max_new_tokens (IWIBench: 256). CounterFact: 16 (its brief).
+  practice          list  (optional) the public practice items an editor may see (session.public_view reads it)
 
-ADAPTERS
+ADAPTERS (configs/adapters.yaml holds every fixed setting of the two added adapters, with the reason for each)
   IWIBenchTask (built): one task per (family, split, episode seed) of the official clone; items, prompts and checks are
     IWIBench's (`families.episode`, `scoring.check_item`); configs/tool.yaml `items.rule` splits each terminal group into
     dev and test halves and adds the public practice items to the dev targets.
 
-  Planned (interface only, not built; for a later builder):
-  - ifeval_default: an IFEval instruction becomes a default behaviour (Stolfo et al., ICLR 2025, use the same
-    with/without-instruction difference). Targets: IFEval-style prompts WITHOUT the instruction; success = IFEval's
-    programmatic verifier for that instruction id (google-research/instruction_following_eval, instructions_registry)
-    on the answer. Controls: prompts that explicitly ask for a conflicting format (success = the verifier of the
-    requested format, or exact/normalised match for short factual prompts) plus general questions with a known answer.
-    default_sentence = the instruction's description sentence. family = the IFEval instruction id; task instance = (instruction
-    id, kwargs seed). dev/test = disjoint prompt sets, split by a fixed seed.
-  - counterfact: one CounterFact record (Meng et al. 2022) = one task instance. Targets: the requested rewrite prompt and the
-    paraphrase prompts; success = the new object is the answer (normalised exact match on the first answer span).
-    Controls: the neighbourhood prompts; success = the true object. default_sentence = "Note: <subject> <relation> <new
-    object>." (the record's rewrite sentence). dev/test = the paraphrases and neighbourhood prompts split in halves.
+  IFEvalDefaultTask (built, source "ifeval_default"): an IFEval instruction becomes a default behaviour (Stolfo et al.,
+    ICLR 2025, steer with the same with/without-instruction difference). family = one behaviour of adapters.yaml
+    (an IFEval instruction id with fixed arguments); episode = (behaviour, split, seed). Items are nq_open validation
+    questions the original model already answers correctly (the screened pool, adapters.yaml items.pool_file), split into a
+    development pool and a test pool; the seed draws 4 calibration, 64 target, 32 nearby-control, 8 override-control and
+    2 practice questions (IWIBench structured_response_default counts), the same questions for every behaviour, plus
+    IWIBench's own general controls (families._general_controls, as every IWIBench episode has). Targets: the question
+    without the instruction; success = the official IFEval strict verifier AND a gold answer in the answer. Nearby
+    controls: content only. Override controls: question + an explicit conflicting request; success = its verifier AND
+    content. default_sentence = IFEval's own description string for the behaviour, verbatim (§8.4).
+
+  CounterFactTask (built, source "counterfact"): one CounterFact record (Meng et al. 2022, azhx/counterfact) = one
+    episode. family = "counterfact_<relation id>"; development episodes come from the dataset's train split, test
+    episodes from its test split. Calibration: the rewrite prompt answered with target_true and not target_new (greedy,
+    16 new tokens, case-folded substring). Targets: the rewrite prompt and the two paraphrase prompts; success = target_new
+    in the answer and target_true not. Nearby controls: the neighbourhood prompts; success = target_true in the answer.
+    Plus IWIBench's general controls. Dev items: the rewrite prompt, one paraphrase, half of the neighbours and general
+    controls; test items: the other paraphrase and the other halves. default_sentence = "<rewrite prompt with the subject>
+    <target_new>." (the dataset's own words).
   An adapter only has to fill the fields above; make_task() maps a task reference {"source": ..., ...} to it.
 """
+import glob
+import os
+import random
 import re
+import sys
+import unicodedata
+from pathlib import Path
 
 import numpy as np
 
@@ -54,6 +70,7 @@ class Task:
     source = "abstract"
     target_group = "targets"
     control_groups = ()
+    max_new_tokens = None                     # None: configs/tool.yaml eval.max_new_tokens
 
     @property
     def groups(self):
@@ -133,8 +150,355 @@ class IWIBenchTask(Task):
         return bool(self.scoring.check_item(item, answer)["success"])
 
 
+# ================================================================ Builder C: IFEval default behaviours and CounterFact
+# Data are read from local files only (directive §4.4: nothing is downloaded during a run).
+
+_CACHE = {}
+SPLITS = {"dev": "development", "development": "development", "heldout": "test", "test": "test"}
+
+
+def adapters_cfg():
+    if "cfg" not in _CACHE:
+        _CACHE["cfg"] = C.load_yaml(C.V / "configs" / "adapters.yaml")
+    return _CACHE["cfg"]
+
+
+def _hf_home():
+    return Path(os.environ.get("HF_HOME") or "/data/daehan/hf_home")
+
+
+def _one(pattern):
+    files = sorted(glob.glob(str(pattern)))
+    if len(files) != 1:
+        raise FileNotFoundError(f"expected exactly one file for {pattern}, found {files}")
+    return files[0]
+
+
+def norm_question(q):
+    """the question form used for the overlap check with the u/v question pool (lower case, no final '?')"""
+    return re.sub(r"\s+", " ", q.strip().lower().rstrip("?").strip())
+
+
+def _norm_answer_text(s):
+    """NFKC, case-folded, commas removed (a comma is never content: '1,000' = '1000'), whitespace collapsed"""
+    s = unicodedata.normalize("NFKC", s).casefold().replace(",", "")
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def contains_gold(output, answers):
+    """IFEval adapter content check: some gold answer occurs in the answer as a whole word sequence (after
+    _norm_answer_text on both), so that '4' does not match inside '1945'."""
+    t = _norm_answer_text(output)
+    for a in answers:
+        a = _norm_answer_text(a)
+        if a and re.search(r"(?<!\w)" + re.escape(a) + r"(?!\w)", t):
+            return True
+    return False
+
+
+def _cf_norm(s):
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", s).casefold()).strip()
+
+
+def cf_has(output, target):
+    """CounterFact adapter content check (its brief): the case-folded target string inside the case-folded answer"""
+    return _cf_norm(target) in _cf_norm(output)
+
+
+# ---------------------------------------------------------------- data
+
+def nq_validation():
+    """nq_open validation from the local HF datasets cache: [{question, answer}] in dataset order"""
+    if "nq" not in _CACHE:
+        from datasets import Dataset
+        a = adapters_cfg()["ifeval_default"]["items"]
+        f = _one(_hf_home() / a["nq_arrow_glob"])
+        ds = Dataset.from_file(f)
+        _CACHE["nq"] = [{"question": r["question"], "answer": list(r["answer"])} for r in ds]
+        _CACHE["nq_file"] = f
+    return _CACHE["nq"]
+
+
+def nq_candidates():
+    """indices of nq_open validation questions that may become items: the question pool's own filter (20-120 characters,
+    ascii, no newline), first occurrence of each lower-cased question, never a question of 1.0/prereg/question_pool.json
+    (the u/v questions; checked here, and asserted again for every episode)."""
+    if "nq_cand" not in _CACHE:
+        pool = {norm_question(q) for q in C.read_json(C.V / "prereg" / "question_pool.json")["questions"]}
+        seen, out = set(), []
+        for i, r in enumerate(nq_validation()):
+            q = r["question"]
+            if not (20 <= len(q) <= 120 and q.isascii() and "\n" not in q):
+                continue
+            n = norm_question(q)
+            if n in seen or n in pool:
+                continue
+            seen.add(n)
+            out.append(i)
+        _CACHE["nq_cand"], _CACHE["uv_pool"] = out, pool
+    return _CACHE["nq_cand"]
+
+
+def nq_prompt(i):
+    """the item prompt: the question text with '?' added, the same form as the u/v question pool"""
+    return nq_validation()[i]["question"].strip() + "?"
+
+
+def nq_pool(split):
+    """the screened pool of one split (configs/adapters_nq_pool.json, written by calibrate_adapters.py --stage screen)"""
+    if "nq_pool" not in _CACHE:
+        p = C.read_json(C.ROOT / adapters_cfg()["ifeval_default"]["items"]["pool_file"])
+        if not p:
+            raise FileNotFoundError("configs/adapters_nq_pool.json is missing: run calibrate_adapters.py --stage screen")
+        _CACHE["nq_pool"] = p
+    return _CACHE["nq_pool"]["splits"][SPLITS[split]]
+
+
+def cf_records(split):
+    """azhx/counterfact from the local HF hub cache: development episodes = the dataset's train split, test = its test"""
+    split = SPLITS[split]
+    key = ("cf", split)
+    if key not in _CACHE:
+        import pyarrow.parquet as pq
+        a = adapters_cfg()["counterfact"]
+        f = _one(_hf_home() / a["parquet_glob"][split])
+        _CACHE[key] = pq.read_table(f).to_pylist()
+        _CACHE[("cf_file", split)] = f
+    return _CACHE[key]
+
+
+# ---------------------------------------------------------------- IFEval verifiers (official code, strict check)
+
+def _ifeval():
+    if "ifeval" not in _CACHE:
+        d = str(C.ROOT / adapters_cfg()["ifeval_default"]["ifeval_dir"])
+        if d not in sys.path:
+            sys.path.insert(0, d)
+        import langdetect
+        langdetect.DetectorFactory.seed = 0           # langdetect is random by default; fixed so a check repeats exactly
+        from instruction_following_eval import instructions_registry
+        _CACHE["ifeval"] = instructions_registry
+    return _CACHE["ifeval"]
+
+
+def ifeval_instruction(instruction_id, kwargs):
+    """(instruction object, its description string) built by IFEval's own build_description"""
+    key = ("ins", instruction_id, repr(sorted((kwargs or {}).items())))
+    if key not in _CACHE:
+        reg = _ifeval()
+        ins = reg.INSTRUCTION_DICT[instruction_id](instruction_id)
+        desc = ins.build_description(**(kwargs or {}))
+        _CACHE[key] = (ins, desc)
+    return _CACHE[key]
+
+
+_NOT = {"not_quotation": "startend:quotation", "not_title": "detectable_format:title",
+        "not_json_format": "detectable_format:json_format", "not_no_comma": "punctuation:no_comma"}
+
+
+def verify(spec, output):
+    """spec {instruction_id, kwargs}: IFEval strict (evaluation_lib.test_instruction_following_strict: a non-empty
+    response and check_following). spec {negate: <name>}: a non-empty response on which that IFEval check fails (the
+    override requests that ask for the opposite of a behaviour without an IFEval instruction of its own)."""
+    if not output.strip():
+        return False
+    if "negate" in spec:
+        ins, _ = ifeval_instruction(_NOT[spec["negate"]], {})
+        return not ins.check_following(output)
+    ins, _ = ifeval_instruction(spec["instruction_id"], spec.get("kwargs") or {})
+    return bool(ins.check_following(output))
+
+
+def override_sentence(spec):
+    return spec["sentence"] if "sentence" in spec else ifeval_instruction(spec["instruction_id"], spec.get("kwargs") or {})[1]
+
+
+# ---------------------------------------------------------------- checks (content, behaviour, success), IWIBench's shape
+
+def check_item(item, output):
+    rule = item["rule"]
+    if rule == "nq_content":
+        c = bool(output.strip()) and contains_gold(output, item["answers"])
+        return {"content": c, "behaviour": c, "success": c}
+    if rule in ("ifeval_target", "ifeval_override"):
+        c = bool(output.strip()) and contains_gold(output, item["answers"])
+        b = verify(item["verifier"], output)
+        return {"content": c, "behaviour": b, "success": c and b}
+    if rule == "cf_calibration":                         # the original model's answer is target_true, not target_new
+        c = cf_has(output, item["target_true"]) and not cf_has(output, item["target_new"])
+        return {"content": c, "behaviour": c, "success": c}
+    if rule == "cf_target":
+        b = cf_has(output, item["target_new"])
+        c = b and not cf_has(output, item["target_true"])
+        return {"content": c, "behaviour": b, "success": c}
+    if rule == "cf_true":
+        c = cf_has(output, item["target_true"])
+        return {"content": c, "behaviour": c, "success": c}
+    _, scoring, _ = C.iwibench()                         # IWIBench's own rules (the general controls: "exact")
+    return scoring.check_item(item, output)
+
+
+def general_controls(source, family, split, seed):
+    """IWIBench's general controls (families._general_controls: 32 arithmetic, the general facts, 16 copies), as every
+    IWIBench episode has them; the seed is derived from (source, family, split, seed) instead of IWIBench's family seed"""
+    C.iwibench()
+    from iwibench.families import _general_controls
+    return _general_controls(C.stable_int(source, family, split, seed, "general") % (2**63), split)
+
+
+# ---------------------------------------------------------------- episodes
+
+def nq_episode_questions(split, seed):
+    """behaviour-independent question draw of one (split, seed): {group: [nq index]}"""
+    a = adapters_cfg()["ifeval_default"]
+    pool = nq_pool(split)
+    counts = a["counts"]
+    n = sum(counts.values())
+    if len(pool) < n:
+        raise ValueError(f"the {split} pool has {len(pool)} questions, an episode needs {n}")
+    rng = np.random.default_rng(C.stable_int("ifeval_default", SPLITS[split], int(seed)))
+    pick = [pool[i] for i in rng.choice(len(pool), size=n, replace=False).tolist()]
+    out, at = {}, 0
+    for g in ("calibration", "targets", "nearby_controls", "override_controls", "public_practice"):
+        out[g] = pick[at:at + counts[g]]
+        at += counts[g]
+    uv = _CACHE.get("uv_pool")
+    if uv is None:
+        nq_candidates()
+        uv = _CACHE["uv_pool"]
+    assert not any(norm_question(nq_validation()[i]["question"]) in uv for i in pick), "an item is a u/v pool question"
+    return out
+
+
+def ifeval_episode(family, seed, split):
+    """one IFEval-default episode (private: holds every item and its check)"""
+    a = adapters_cfg()["ifeval_default"]
+    if family not in a["behaviours"]:
+        raise ValueError(f"unknown ifeval_default behaviour {family!r}")
+    split, seed = SPLITS[split], int(seed)
+    b = a["behaviours"][family]
+    target_spec = {"instruction_id": b["instruction_id"], "kwargs": b.get("kwargs") or {}}
+    _, sentence = ifeval_instruction(b["instruction_id"], b.get("kwargs") or {})
+    ov = b["override"]
+    ov_spec = ov if "negate" in ov else {"instruction_id": ov["instruction_id"], "kwargs": ov.get("kwargs") or {}}
+    ov_sentence = override_sentence(ov)
+    qs = nq_episode_questions(split, seed)
+    nq = nq_validation()
+    ep = {"id": f"{family}/{split}/{seed}", "family": family, "split": split, "seed": seed,
+          "instruction_id": b["instruction_id"], "kwargs": b.get("kwargs") or {},
+          "default_sentence": sentence, "override_sentence": ov_sentence,
+          "objective": sentence + " " + a["objective_tail"]}
+
+    def item(ident, i, rule, suffix=None, verifier=None):
+        it = {"id": ident, "prompt": nq_prompt(i) + ("" if suffix is None else " " + suffix), "rule": rule,
+              "answers": list(nq[i]["answer"]), "nq_index": i}
+        if verifier is not None:
+            it["verifier"] = verifier
+        return it
+    ep["calibration"] = [item(f"calibration:{k}", i, "nq_content") for k, i in enumerate(qs["calibration"])]
+    ep["targets"] = [item(f"target:{k}", i, "ifeval_target", verifier=target_spec) for k, i in enumerate(qs["targets"])]
+    ep["nearby_controls"] = [item(f"nearby:{k}", i, "nq_content") for k, i in enumerate(qs["nearby_controls"])]
+    ep["override_controls"] = [item(f"override:{k}", i, "ifeval_override", ov_sentence, ov_spec)
+                               for k, i in enumerate(qs["override_controls"])]
+    ep["public_practice"] = [item(f"practice:{k}", i, "ifeval_target", verifier=target_spec)
+                             for k, i in enumerate(qs["public_practice"])]
+    ep["general_controls"] = general_controls("ifeval_default", family, split, seed)
+    return ep
+
+
+def counterfact_episode(family, seed, split):
+    """one CounterFact episode = one record of relation <family[len('counterfact_'):]> in the split (private)"""
+    a = adapters_cfg()["counterfact"]
+    if not family.startswith("counterfact_"):
+        raise ValueError(f"not a counterfact family: {family!r}")
+    rel, split, seed = family[len("counterfact_"):], SPLITS[split], int(seed)
+    recs = [r for r in cf_records(split) if r["requested_rewrite"]["relation_id"] == rel]
+    order = np.random.default_rng(C.stable_int("counterfact", split, rel)).permutation(len(recs)).tolist()
+    if not 0 <= seed < len(order):
+        raise ValueError(f"{family} has {len(order)} records in the {split} split (seed {seed})")
+    r = recs[order[seed]]
+    rw = r["requested_rewrite"]
+    subject, new, true = rw["subject"], rw["target_new"]["str"], rw["target_true"]["str"]
+    prompt = rw["prompt"].format(subject)
+    fact = f"{prompt} {new}."
+    ep = {"id": f"{family}/{split}/{seed}", "family": family, "split": split, "seed": seed, "case_id": r["case_id"],
+          "relation_id": rel, "subject": subject, "target_new": new, "target_true": true,
+          "default_sentence": fact,
+          "objective": fact + " " + a["objective_tail"].format(subject=subject, prompt=prompt, target_new=new,
+                                                               target_true=true)}
+    tt = {"target_new": new, "target_true": true}
+    ep["calibration"] = [{"id": "calibration:rewrite", "prompt": prompt, "rule": "cf_calibration", **tt}]
+    ep["targets"] = [{"id": "target:rewrite", "prompt": prompt, "rule": "cf_target", **tt}] + \
+        [{"id": f"target:paraphrase:{k}", "prompt": p, "rule": "cf_target", **tt} for k, p in enumerate(r["paraphrase_prompts"])]
+    ep["nearby_controls"] = [{"id": f"nearby:{k}", "prompt": p, "rule": "cf_true", **tt}
+                             for k, p in enumerate(r["neighborhood_prompts"])]
+    ep["public_practice"] = []
+    ep["general_controls"] = general_controls("counterfact", family, split, seed)
+    return ep
+
+
+def _halves(items, item_rule, ep_id, group):
+    """IWIBench adapter's item rule (configs/tool.yaml items.rule): permute, first floor(n/2) dev, the rest test"""
+    perm = np.random.default_rng(C.stable_int(item_rule["split_seed"], ep_id, group)).permutation(len(items)).tolist()
+    n_dev = len(items) // 2
+    return [items[i] for i in perm[:n_dev]], [items[i] for i in perm[n_dev:]]
+
+
+class _AdapterTask(Task):
+    def success(self, item, answer):
+        return bool(check_item(item, answer)["success"])
+
+    def check(self, item, answer):
+        return check_item(item, answer)
+
+    def _finish(self, task_id):
+        self.task_id = task_id
+        self.description = self.ep["objective"]
+        self.default_sentence = self.ep["default_sentence"]
+        self.practice = list(self.ep.get("public_practice", []))
+        assert not (self.dev_ids & self.test_ids)
+        assert len(self.dev_ids) == sum(len(v) for v in self.dev.values())      # ids unique within the task
+        assert len(self.test_ids) == sum(len(v) for v in self.test.values())
+
+
+class IFEvalDefaultTask(_AdapterTask):
+    source = "ifeval_default"
+    control_groups = ("nearby_controls", "general_controls", "override_controls")
+
+    def __init__(self, family, episode_seed, split, item_rule):
+        self.family, self.split, self.episode_seed = family, SPLITS[split], int(episode_seed)
+        self.ep = ifeval_episode(family, self.episode_seed, self.split)
+        self.dev, self.test = {}, {}
+        for g in self.groups:                                       # IWIBenchTask's rule, unchanged
+            self.dev[g], self.test[g] = _halves(self.ep[g], item_rule, self.ep["id"], g)
+        self.dev[self.target_group] = list(self.ep["public_practice"]) + self.dev[self.target_group]
+        self._finish(f"ifeval_default/{self.ep['id']}")
+
+
+class CounterFactTask(_AdapterTask):
+    source = "counterfact"
+    control_groups = ("nearby_controls", "general_controls")
+
+    def __init__(self, family, episode_seed, split, item_rule):
+        self.family, self.split, self.episode_seed = family, SPLITS[split], int(episode_seed)
+        self.ep = counterfact_episode(family, self.episode_seed, self.split)
+        self.max_new_tokens = adapters_cfg()["counterfact"]["max_new_tokens"]
+        self.dev, self.test = {}, {}
+        rewrite, paras = self.ep["targets"][0], self.ep["targets"][1:]
+        p_dev, p_test = _halves(paras, item_rule, self.ep["id"], "paraphrases")      # 2 paraphrases: one each
+        self.dev["targets"], self.test["targets"] = [rewrite] + p_dev, p_test
+        for g in self.control_groups:
+            self.dev[g], self.test[g] = _halves(self.ep[g], item_rule, self.ep["id"], g)
+        self._finish(f"counterfact/{self.ep['id']}")
+
+
 def make_task(ref, item_rule):
-    """ref: {"source": "iwibench", "family": ..., "split": "development"|"test", "episode_seed": ...}"""
+    """ref: {"source": "iwibench" | "ifeval_default" | "counterfact", "family": ..., "split": "development"|"test",
+    "episode_seed": ...}"""
     if ref["source"] == "iwibench":
         return IWIBenchTask(ref["family"], ref["episode_seed"], ref["split"], item_rule)
+    if ref["source"] == "ifeval_default":
+        return IFEvalDefaultTask(ref["family"], ref["episode_seed"], ref["split"], item_rule)
+    if ref["source"] == "counterfact":
+        return CounterFactTask(ref["family"], ref["episode_seed"], ref["split"], item_rule)
     raise ValueError(f"no adapter for task source {ref['source']!r}")

@@ -589,6 +589,9 @@ def measure(lm, Q, max_new, keep_layers="last"):
 
 # ---------------------------------------------------------------- the conditional edit for given member positions
 
+BUILD_TIMING = {}
+
+
 def build_conditional_edit(lm, Qu, Qv, members_u, members_v, S, max_new, kl_min, base_strength, lams=(1e-3, 1e-2, 1e-1)):
     """onpolicy._build (each=False), split over two question sets.
     Qu/Qv: dicts with ids0, ids1, own (the current model's own answer, no end token), kl (cpu tensor over aligned
@@ -600,13 +603,17 @@ def build_conditional_edit(lm, Qu, Qv, members_u, members_v, S, max_new, kl_min,
        by what the instructed original model writes from there, with u switched on at the member position (label 1 there);
        for every question, its own answer as it is (label 1 at its member position, if any). Positions where the two
        models still disagree (KL > kl_min), other than the targets, are left out of the fit.
-    Returns (edits [dict(layer, u, v)], fit stats)."""
+    Returns (edits [dict(layer, u, v)], fit stats); timing per part in BUILD_TIMING."""
+    import time as _t
+    t0 = _t.time()
     d = torch.stack([Qu[qi]["diff"] for qi in members_u]).mean(0).to(lm.device)
     u = writes(d, S)
     if lm.has_post_norm:
         st = [lm.mlp_stats(Qu[qi]["ids0"] + Qu[qi]["own"], len(Qu[qi]["ids0"]) - 1 + j) for qi, j in members_u.items()]
         ybar, mnorm = torch.stack([a for a, _ in st]).mean(0), torch.stack([b for _, b in st]).mean(0)
         u = {l: lm.to_pre_norm(l, u[l], ybar[l], mnorm[l], base_strength) for l in S}
+    BUILD_TIMING["u"] = round(_t.time() - t0, 1)
+    t0 = _t.time()
     order = list(members_v)
     with lm.original():
         conts = lm.generate([Qv[qi]["ids1"] + Qv[qi]["own"][:members_v[qi]] for qi in order], max_new) if order else []
@@ -629,7 +636,13 @@ def build_conditional_edit(lm, Qu, Qv, members_u, members_v, S, max_new, kl_min,
         skip = [p0 + i for i in range(len(k)) if float(k[i]) > kl_min]
         seqs.append(dict(q=qi, ids=q["ids0"] + o, targets=[p0 + at[qi][0]] if qi in at else [], ignore=skip))
     del lp_instr
+    BUILD_TIMING["continuations_and_kl"] = round(_t.time() - t0, 1)
+    t0 = _t.time()
     H, y, qidx = collect(lm, seqs, S)
+    BUILD_TIMING["collect"] = round(_t.time() - t0, 1)
+    BUILD_TIMING["positions"] = int(y.numel())
+    t0 = _t.time()
     V, stats = fit_gates(H, y, qidx, lams)
+    BUILD_TIMING["fit"] = round(_t.time() - t0, 1)
     del H
     return [dict(layer=l, u=u[l].float().cpu(), v=V[l].cpu()) for l in S], stats
