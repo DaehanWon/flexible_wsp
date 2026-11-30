@@ -179,8 +179,14 @@ tools_notool:                            # "도구 없음" arm (§7.4): IWIBench
   - *dev_reward
   - *compare
 
-# ---- target-side time limit per tool call (§4.5). PROVISIONAL: replaced by 3 x the p99 of the smoke call times per tool
-tool_timeout_s: {default: 3600}
+# ---- target-side time limit per tool call (§4.5): max(3 x p99 of the tool's call times in the ten 1.0_B smoke sessions
+# (12-01), 600 s). The 600 s floor: a 0 s measurement (dev_reward always hit the cache) would switch the watchdog off,
+# and a few-second limit (compare 4 s) would end normal calls as infrastructure failures when the card is shared.
+# write_edit 3 x 767.233 s (54 calls) = 2302; install 3 x 32.328 s (49) = 97 -> 600; compare 3 x 1.172 s (15) = 4 -> 600;
+# dev_reward 3 x 0.0 s (21) = 0 -> 600. default (tools the smoke did not call: the no-tool arm's IWIBench tools) stays
+# 3600 until their smoke. The smoke ran with tool.yaml computation: closed; with computation: opt, write_edit is
+# recomputed from the opt smoke sessions.
+tool_timeout_s: {write_edit: 2302, install: 600, compare: 600, dev_reward: 600, default: 3600}
 
 # ---- example outputs, result fields
 example_outputs: 10                      # §4.6, §12: 10 test answers read later by a person (manual_check stays empty)
