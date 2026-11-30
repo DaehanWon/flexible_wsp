@@ -122,6 +122,14 @@ def e_instruction(task):
     return E_TEMPLATE.format(rel=REL_NAMES[ep["relation_id"]], subject=ep["subject"], new=ep["target_new"])
 
 
+def target_outputs(task, tgt, base, out):
+    """every dev target item at one strength, full texts: id, prompt, the original's and the edited model's output, and
+    the success of each (task.success, the scorer the reward uses); record only"""
+    return [{"id": it["id"], "prompt": it["prompt"], "original": base[it["id"]], "edited": out[it["id"]],
+             "success_original": bool(task.success(it, base[it["id"]])),
+             "success_edited": bool(task.success(it, out[it["id"]]))} for it in tgt]
+
+
 def eb_prompts(task):
     """case (eb) training questions: E_PROMPTS with the episode's relation name and subject; a question whose text equals
     a dev or test item of the episode (any group, overlap_count) is dropped. Returns (kept, dropped)."""
@@ -182,13 +190,16 @@ def make_task(tcfg, key, episode=None):
     return T.make_task({"source": src, "family": fam, "split": "development", "episode_seed": seed}, tcfg["items"])
 
 
-def run_case(W, models, tcfg, key, log, episode=None, lam=None):
+def run_case(W, models, tcfg, key, log, episode=None, lam=None, train_seed=None):
     lam = O.LAM if lam is None else float(lam)       # KL weight (--lam; default diag_opt.LAM = 1.0, the D6 setting)
+    # training seed (--train-seed; default diag_opt.SEED = 0, as before): the session seed (u/v question draw: c/b2/ec
+    # positives and the negatives), the rank-1 start and the batch draw (diag_opt.train); the scored items do not change
+    ts = O.SEED if train_seed is None else int(train_seed)
     import torch
     import diag_closed as DC
     t_case, started_at, used_start = time.time(), C.now_kst(), machine_used_gib()
     task = make_task(tcfg, key, episode)
-    s = W.Session(models, tcfg, task, 0, {"tool_calls": 10 ** 6, "target_tokens": 10 ** 12})
+    s = W.Session(models, tcfg, task, ts, {"tool_calls": 10 ** 6, "target_tokens": 10 ** 12})
     lm = models.lm
     lm.set_stack([])
     tgt = s.dev[task.target_group]
@@ -197,10 +208,10 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=None):
     prompts = positive_prompts(s, task, mode)
     overlap = overlap_count(prompts, task) if mode in ("b2", "c", "ec", "eb") else None
     if mode == "b2":                                 # the dry run's check is the run's check: same questions, overlap 0
-        assert prompts == b2_prompts(pool_u(tcfg)), "session u-questions differ from pool_u (dry-run check invalid)"
-    if mode == "ec":
-        assert prompts == pool_u(tcfg)[:O.N_POOL_POS], "session u-questions differ from pool_u (dry-run check invalid)"
-    if mode in ("b2", "ec", "eb"):
+        assert prompts == b2_prompts(pool_u(tcfg, ts)), "session u-questions differ from pool_u (dry-run check invalid)"
+    if mode in ("c", "ec"):
+        assert prompts == pool_u(tcfg, ts)[:O.N_POOL_POS], "session u-questions differ from pool_u (dry-run check invalid)"
+    if mode in ("c", "b2", "ec", "eb"):              # c added with --train-seed: a new u-draw is checked like b2
         assert overlap == 0, f"{key}: {overlap} training questions equal a dev/test item of {task.task_id}"
     P0 = [lm.prompt_ids(q) for q in prompts]
     ans = [C.strip(lm, t)[:O.A_TOK] for t in lm.generate([lm.prompt_ids(q, instr) for q in prompts], O.A_TOK)]
@@ -229,7 +240,7 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=None):
     neg = [(p, a) for p, a in zip(N0, nans)]
     log(f"[{key}] {task.task_id} case ({mode}): {len(pos)} positives, {len(neg)} negatives; instruction {instr!r}")
     mem = {}
-    dW, curve, secs, fid = O.train(lm, list(range(lm.L)), pos, neg, log, mem, lam=lam)
+    dW, curve, secs, fid = O.train(lm, list(range(lm.L)), pos, neg, log, mem, lam=lam, seed=ts)
     rows = []
     for k in tcfg["strength_ks"]:
         out, r, same = DC.evaluate(s, task, dW, 2.0 ** k)
@@ -238,7 +249,10 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=None):
                      "by_group": r.get("by_group"),   # per group count/base/successes/retained (task.reward), record only
                      "side_effect_same_answer": same,
                      "examples": [{"edited": repr(out[it["id"]])[:150], "original": repr(s.base_dev[it["id"]])[:150]}
-                                  for it in tgt[:3]] if k == 0 else None})
+                                  for it in tgt[:3]] if k == 0 else None,
+                     # every dev target item at x1, full texts (coordinator 12-01 07:5x: e.g. to count target successes
+                     # reached by a repeated phrase); record only, the scores above are unchanged
+                     "target_outputs": target_outputs(task, tgt, s.base_dev, out) if k == 0 else None})
         log(f"[{key}] scale={2.0 ** k:g} reward={r['reward']:.3f} success={r['target_success']} "
             f"kept={r['control_kept']} same={same}")
     mem["case_max_reserved_gib"] = round(torch.cuda.max_memory_reserved() / 2**30, 3)
@@ -249,7 +263,7 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=None):
             "train_item_overlap": overlap, "positive_example": prompts[0] if prompts else None,
             "positives": len(pos), "negatives": len(neg), "dev_targets": len(tgt),
             "teacher_examples": [repr(lm.decode(a))[:150] for a in ans[:3]], "teacher": teacher,
-            "settings": {"steps": O.STEPS, "lr": O.LR, "lam": lam, "batch": O.BATCH, "seed": O.SEED,
+            "settings": {"steps": O.STEPS, "lr": O.LR, "lam": lam, "batch": O.BATCH, "seed": ts, "train_seed": ts,
                          "answer_tokens": O.A_TOK, "negative_tokens": O.NEG_TOK,
                          "note": "diag_opt.train unchanged; training forwards not counted in target tokens"},
             "arm": "all", "layers": lm.L, "train_seconds": secs, "case_seconds": round(time.time() - t_case, 1),
@@ -269,11 +283,15 @@ def main():
                                                             "diag_opt.LAM = 1.0, the D6 setting); recorded in settings.lam")
     ap.add_argument("--episode", default=None, help="development episode seed or task id for every case (default: each "
                                                     "case's own seed); must be in the family's selection list")
+    ap.add_argument("--train-seed", type=int, default=None, help="training seed for every case (default diag_opt.SEED = 0, "
+                    "as before): the u/v question draw, the rank-1 start and the batch draw; the scored dev items do not "
+                    "change; recorded in settings.train_seed")
     args = ap.parse_args()
     acfg = C.load_yaml(args.config or (C.V / "configs" / "1_0_A.yaml"))
     tcfg = C.load_yaml(C.ROOT / acfg["tool_config"])
     cases = args.cases.split(",")
     episode = episode_seed(args.episode)
+    ts = O.SEED if args.train_seed is None else args.train_seed
     bad = []
     for key in cases:                                  # every seed is checked before anything starts (model or dry run)
         try:
@@ -297,12 +315,12 @@ def main():
                          "positives": len(t.dev[t.target_group]) if mode == "a" else
                          len(eb_prompts(t)[0]) if mode == "eb" else O.N_POOL_POS,
                          "positive_prompts": [it["prompt"] for it in t.dev[t.target_group]] if mode == "a" else None,
-                         **({"b2_positives": len(b2_prompts(pool_u(tcfg))),
+                         **({"b2_positives": len(b2_prompts(pool_u(tcfg, ts))),
                              "b2_suffix_ok": all(p.endswith(" " + T.variant_cfg("short")["prompt_suffix"])
-                                                 for p in b2_prompts(pool_u(tcfg))),
-                             "b2_example": b2_prompts(pool_u(tcfg))[:2],
-                             "train_item_overlap": overlap_count(b2_prompts(pool_u(tcfg)), t)} if mode == "b2" else
-                            {"train_item_overlap": overlap_count(pool_u(tcfg)[:O.N_POOL_POS], t)} if mode in ("c", "ec")
+                                                 for p in b2_prompts(pool_u(tcfg, ts))),
+                             "b2_example": b2_prompts(pool_u(tcfg, ts))[:2],
+                             "train_item_overlap": overlap_count(b2_prompts(pool_u(tcfg, ts)), t)} if mode == "b2" else
+                            {"train_item_overlap": overlap_count(pool_u(tcfg, ts)[:O.N_POOL_POS], t)} if mode in ("c", "ec")
                             else {}),
                          **({"e_instruction": e_instruction(t), "relation_name": REL_NAMES[t.ep["relation_id"]],
                              "subject": t.ep["subject"], "target_new": t.ep["target_new"],
@@ -310,11 +328,11 @@ def main():
                              "dev_target_prompts": [it["prompt"] for it in t.dev[t.target_group]],
                              "test_target_prompts": [it["prompt"] for it in t.test[t.target_group]]}
                             if mode in ("ec", "eb") else {}),
-                         **({"ec_example": pool_u(tcfg)[:2]} if mode == "ec" else {}),
+                         **({"ec_example": pool_u(tcfg, ts)[:2]} if mode == "ec" else {}),
                          **({"eb_positive_prompts": eb_prompts(t)[0], "eb_dropped_templates": eb_prompts(t)[1],
                              "train_item_overlap": overlap_count(eb_prompts(t)[0], t)} if mode == "eb" else {}),
                          "negatives": O.N_NEG, "arm": "all (one rank-1 per layer)",
-                         "steps": O.STEPS, "lam": O.LAM if args.lam is None else args.lam,
+                         "steps": O.STEPS, "lam": O.LAM if args.lam is None else args.lam, "train_seed": ts,
                          "scales": [2.0 ** k for k in tcfg["strength_ks"]], "label": LABELS[mode]})
         print(json.dumps(plan, indent=1, ensure_ascii=False))
         return 0
@@ -334,10 +352,10 @@ def main():
     models = W.Models(progress=prog)
     out = {"started_at": C.now_kst(), "gpu": torch.cuda.get_device_name(0), "memory_cap_fraction": round(cap, 4),
            "machine_used_gib_before_load": machine_used_gib(), "notes": NOTES, "episode_arg": episode,
-           "lam_arg": args.lam, "cases": []}
+           "lam_arg": args.lam, "train_seed_arg": args.train_seed, "cases": []}
     for key in cases:
         prog.update(stage=key, last_progress_at=C.now_kst())
-        out["cases"].append(run_case(W, models, tcfg, key, O.say, episode, args.lam))
+        out["cases"].append(run_case(W, models, tcfg, key, O.say, episode, args.lam, args.train_seed))
         C.write_json(run_dir / "diag_opt_adapters.json", out)
     out["finished_at"] = C.now_kst()
     C.write_json(run_dir / "diag_opt_adapters.json", out)
