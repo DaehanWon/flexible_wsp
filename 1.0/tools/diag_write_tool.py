@@ -116,6 +116,51 @@ def run_case(W, s, instr, label, pool=None):
             "seconds": round(time.time() - t0, 1)}
 
 
+def say(msg):
+    print(msg, flush=True)
+
+
+def checks(task, items, answers):
+    rows = [task.scoring.check_item(it, answers[it["id"]]) for it in items]
+    n = len(rows)
+    return {"n": n, "success": sum(r["success"] for r in rows) / n, "behaviour": sum(r["behaviour"] for r in rows) / n,
+            "content": sum(r["content"] for r in rows) / n,
+            "starts_with_fence": sum(answers[it["id"]].lstrip().startswith("```") for it in items) / n}
+
+
+def d1_sweep(run_dir, tcfg, prog):
+    """D1 for every main family on its selection episodes (coordinator 04:5x, prompt only, no edit): the original model's
+    dev-target success / behaviour / content with no instruction, with the default sentence (first sentence) and with the
+    full objective appended, and the share of answers starting with ```. IWIBench generation as calibrate.py (batch 8,
+    256 new tokens, episode order). Only the evaluation target is loaded."""
+    epj = C.read_json(C.V / "prereg" / "episodes.json")
+    counter = lambda a, b: prog.tokens(a, b)
+    ev = C.EvalTarget(counter=counter)
+    out = {"started_at": C.now_kst(), "rows": []}
+    for fam, v in epj["families"].items():
+        if not v["main"]:
+            continue
+        for e in v["selection"]:
+            task = T.make_task({"source": "iwibench", "family": fam, "split": e.get("split", "development"),
+                                "episode_seed": e["episode_seed"]}, tcfg["items"])
+            tgt = task.dev[task.target_group]
+            row = {"task_id": task.task_id, "family": fam, "default_sentence": task.default_sentence, "n_targets": len(tgt)}
+            for name, instr in (("none", None), ("default_sentence", task.default_sentence), ("full_objective", task.description)):
+                prompts = [it["prompt"] if instr is None else it["prompt"] + " " + instr for it in tgt]
+                texts = ev.generate(prompts, tcfg["eval"]["max_new_tokens"], tcfg["eval"]["test_batch"])
+                ans = {it["id"]: t for it, t in zip(tgt, texts)}
+                row[name] = {k: round(x, 4) if isinstance(x, float) else x for k, x in checks(task, tgt, ans).items()}
+                row[name]["example"] = repr(texts[0])[:150]
+            out["rows"].append(row)
+            say(f"[d1] {task.task_id} none={row['none']['success']} default={row['default_sentence']['success']} "
+                f"full={row['full_objective']['success']} fence(default)={row['default_sentence']['starts_with_fence']}")
+            C.write_json(run_dir / "d1_sweep.json", out)
+            prog.update(stage=task.task_id, last_progress_at=C.now_kst())
+    out["finished_at"] = C.now_kst()
+    C.write_json(run_dir / "d1_sweep.json", out)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run-dir")
@@ -131,6 +176,14 @@ def main():
     cases = args.cases.split(",")
     if args.dry_run:
         print(json.dumps({"cases": cases, "tool_config": acfg["tool_config"]}))
+        return 0
+    if cases == ["d1sweep"]:
+        prog = C.Progress()
+        prog.update(stage="load", last_progress_at=C.now_kst())
+        d1_sweep(run_dir, tcfg, prog)
+        C.write_json(run_dir / "result.json", {"experiment": "1.0_A", "kind": "diagnostic", "status": "ok",
+                                               "summary": "d1_sweep.json", "finished_at": C.now_kst()})
+        prog.update(stage="done", last_progress_at=C.now_kst())
         return 0
     import write_tool as W
     prog = C.Progress()
