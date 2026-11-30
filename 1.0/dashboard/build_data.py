@@ -870,6 +870,43 @@ def prep_toolcall(root):
     return {"rows": rows, "by_editor": by_editor, "target_colocation": target, "n_valid": n_valid, "n_calls": n_all}
 
 
+DIAG_KIND = {"a": "채점하는 개발 문항", "b": "과제형 질문", "c": "일반 질문 + 지시문", "d": "일반 질문 + 기본 문장"}
+
+
+def diagnostics(root):
+    """1.0_A diagnostic D6 (short optimization; dev items only), from runs/*/diag_opt.json (pulled by cs103.sh pull10).
+    One curve per (run, case, layer set): the dev reward, target success and control kept at each strength. case =
+    <family>_<kind>: kind a = the scored dev target prompts (in sample), b = task-like questions (a file in 1.0/configs),
+    c = general pool questions with the instruction, d = pool questions with the default sentence. key = the JSON key
+    of a keyed instruction ({"who": "..."}), else None. A run still going has the cases it finished."""
+    curves = []
+    for p in sorted((root / "runs").glob("*/diag_opt.json")):
+        j = read_json(p)
+        if not isinstance(j, dict):
+            continue
+        for c in j.get("cases") or []:
+            case = str(c.get("case") or "")
+            kind = case.split("_", 1)[1] if "_" in case else None
+            tid = str(c.get("task_id") or "")
+            parts = tid.split("/")
+            ep = c.get("episode_seed")
+            if ep is None and parts[-1].isdigit():
+                ep = int(parts[-1])
+            m = re.search(r'\{"([^"]+)": "\.\.\."', str(c.get("instruction") or ""))
+            for a in c.get("arms") or []:
+                st = a.get("strengths") or []
+                curves.append({"run_id": p.parent.name, "case": case, "family": parts[1] if len(parts) > 1 else None,
+                               "episode": ep, "key": m.group(1) if m else None, "kind": kind,
+                               "kind_name": DIAG_KIND.get(kind), "positives": num(c.get("positives")),
+                               "arm": a.get("arm"), "layers": a.get("layers"),
+                               "scale": [num(s.get("scale")) for s in st],
+                               "dev_reward": [num(s.get("dev_reward")) for s in st],
+                               "target_success": [num(s.get("target_success")) for s in st],
+                               "control_kept": [num(s.get("control_kept")) for s in st],
+                               "started": iso_to_kst_str(j.get("started_at")), "finished": iso_to_kst_str(j.get("finished_at"))})
+    return {"curves": curves, "n_curves": len(curves), "n_runs": len({c["run_id"] for c in curves})}
+
+
 def build(root):
     now = dt.datetime.now(dt.timezone.utc).timestamp()
     repo = root.parent
@@ -934,6 +971,7 @@ def build(root):
         "runs": runs_tbl,
         "items": items_list(root, repo, sessions, running, runs_tbl, core, tasks),
         "prep": {"calibration": prep_calibration(root), "toolcall": prep_toolcall(root)},
+        "diagnostics": diagnostics(root),
         "prereg": prereg_files(repo),
         "external": external_refs(HERE),
         "situation": None,
