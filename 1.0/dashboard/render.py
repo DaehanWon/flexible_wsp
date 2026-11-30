@@ -662,7 +662,7 @@ function adCard() {
   const bar = fbar("f_ad", [{key: "beh", label: "행동", values: []}, {key: "lam", label: "λ", values: []}], adList().map(([a]) => adMeta(a)));
   const ks = `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px"><span style="font-size:12px;color:var(--muted)">세기</span>`
     + AD_SC.map((v) => `<button type="button" class="adk" data-k="${v}" style="${DLEG}">×${v}</button>`).join("") + `</div>`;
-  const tbl = `<div class="tw"><table class="wide"><thead><tr><th>행동</th><th>학습 질문</th><th>개발 episode</th><th>λ</th>`
+  const tbl = `<div class="tw"><table class="wide"><thead><tr><th style="min-width:150px">행동</th><th style="min-width:96px">학습 질문</th><th style="min-width:64px">개발 episode</th><th>λ</th>`
     + `<th style="text-align:right">개발 보상<span class="dir">높을수록 좋다</span></th><th style="text-align:right">원래 모델의 대상 성공</th>`
     + `<th style="text-align:right">편집 뒤 대상 성공<span class="dir">높을수록 좋다</span></th><th style="text-align:right">대조 유지<span class="dir">떨어지면 나쁘다</span></th></tr></thead>`
     + `<tbody id="t_ad">${adRows()}</tbody></table></div>`;
