@@ -13,6 +13,7 @@
 #                                                   one Slurm batch job, ONE GPU, executing the notebook with nbconvert
 #                                                   (RUN_DIR=runs/<A.B_C>, log logs/<A.B_C>.out, --requeue, TERM 10 min before the limit)
 #   scripts/mlml.sh <server> cancel <jobid>         cancels one of OUR jobs (mine on this server and named fwsp_*)
+#   scripts/mlml.sh <server> push <repo-relative dir>  copies a local folder to the same path in the project folder (rsync)
 #   scripts/mlml.sh <server> get <A.B_C>            copies runs/<A.B_C>/ back (files under 20 MB)
 #   scripts/mlml.sh <server> syncruns               small run files (record, progress, stamps) into the repo's runs/
 #
@@ -166,6 +167,12 @@ EOF3
     sq_wait
     ssh_ "squeue -u $USER -h -o '%i %j' | awk '\$1 == \"$2\" && index(\$2, \"$PREFIX\") == 1 {f = 1} END {exit !f}' && scancel '$2' && echo cancelled $2" || die "not one of our jobs on $SERVER: $2"
     ;;
+  push)          # copy a repo-relative folder (e.g. data/ext/..., runs/0.1_A/gen) to the same place in the project folder
+    [ "$#" -eq 2 ] && [ -d "$REPO/$2" ] || { echo "usage: $0 $SERVER push <repo-relative dir>" >&2; exit 64; }
+    case "$2" in /*|*..*) die "bad path" ;; esac
+    ssh_ "$MKD && mkdir -p $(q "$R/$2")"
+    sshpass -f "$PW_FILE" rsync -az --checksum -e "ssh $SSH_OPTS" "$REPO/$2/" "$USER@$HOST:$R/$2/" && echo "pushed $2"
+    ;;
   get)
     [ "$#" -eq 2 ] || { echo "usage: $0 $SERVER get <A.B_C>" >&2; exit 64; }
     mkdir -p "$REPO/runs/$2"
@@ -181,5 +188,5 @@ EOF3
       st=running; [ -f runs/\$v/finished ] && ! [ runs/\$v/started -nt runs/\$v/finished ] && st=done; [ runs/\$v/failed -nt runs/\$v/started ] && st=failed; w=\$(grep -h '^\[worker\]' runs/\$v/logs/*.log 2>/dev/null | tail -1 | cut -c1-160 | tr '\t' ' '); \
       m=\$(stat -c %Y logs/\$v.out 2>/dev/null || echo 0); [ -n \"\$w\" ] || w=\$(tail -c 2000 logs/\$v.out 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | tr '\r' '\n' | grep -a -v '^\s*\$' | tail -1 | cut -c1-160 | tr '\t' ' '); echo \"\$v	\$st	\$m	\$w\"; done"
     ;;
-  *) echo "usage: $0 $SERVER {status|mstatus|run|cpu|put|nb|cancel|get|syncruns}" >&2; exit 64 ;;
+  *) echo "usage: $0 $SERVER {status|mstatus|run|cpu|put|push|nb|cancel|get|syncruns}" >&2; exit 64 ;;
 esac
