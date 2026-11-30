@@ -414,13 +414,21 @@ def stage_calibrate(run_dir, cfg, prog, args, log):
 def stage_smoke(run_dir, cfg, prog, args, log):
     import run_1_0_A as R
     import write_tool as W
-    epj = C.read_json(C.ROOT / args.episodes)
-    assert epj, f"--episodes {args.episodes} unreadable"
-    fams = args.families.split(",")
+    chosen = {}
+    if args.refs:                                   # explicit episodes: family:split:seed,... (e.g. eligible dev seeds)
+        for part in args.refs.split(","):
+            fam, split, seed = part.split(":")
+            src = "ifeval_default" if fam in cfg["ifeval_default"]["behaviours"] else "counterfact"
+            chosen.setdefault(fam, []).append({"source": src, "split": T.SPLITS[split], "episode_seed": int(seed),
+                                               "episode_id": f"{src}/{fam}/{T.SPLITS[split]}/{int(seed)}"})
+    else:
+        epj = C.read_json(C.ROOT / args.episodes)
+        assert epj, f"--episodes {args.episodes} unreadable"
+        for fam in args.families.split(","):
+            chosen[fam] = epj["families"][fam]["main"][:2]
     specs = []
-    for fam in fams:
-        main = epj["families"][fam]["main"][:2]
-        assert len(main) == 2, f"{fam}: fewer than 2 main episodes"
+    for fam, main in chosen.items():
+        assert len(main) == 2, f"{fam}: the smoke takes 2 episodes per family (got {len(main)})"
         for k, e in enumerate(main):
             ref = {"source": e["source"], "family": fam, "split": e["split"], "episode_seed": e["episode_seed"]}
             specs.append({"sid": R.session_id("smoke", "tool_only", fam, e["split"], e["episode_seed"], k), "stage": "smoke",
@@ -591,7 +599,8 @@ def main():
     ap.add_argument("--splits", help="calibrate: development,test (default both)")
     ap.add_argument("--reuse", help="calibrate: repo-relative earlier run dir; its calibration/<family>.<split>.json records "
                                     "fill every (family, split) not measured here (summary, usable list, episodes file)")
-    ap.add_argument("--episodes", help="smoke: repo-relative episodes_adapters.json")
+    ap.add_argument("--episodes", help="smoke: repo-relative episodes_adapters.json (2 main episodes of each --families)")
+    ap.add_argument("--refs", help="smoke: explicit episodes family:split:seed,... (2 per family), instead of --episodes")
     args = ap.parse_args()
     run_dir = Path(args.run_dir or os.environ.get("RUN_DIR") or "/tmp/calibrate_adapters_dry")
     cfg = C.load_yaml(args.config or (C.V / "configs" / "adapters.yaml"))
