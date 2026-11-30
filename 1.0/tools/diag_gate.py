@@ -44,8 +44,8 @@ from diag_write_tool import draft_wide_extraction                              #
 
 LABELS = {
     "json_a": "in-sample upper bound: v, u (edit 1), the strength choice and the score all use the same 34 dev target prompts",
-    "json_c": "out-of-sample in-scope prompts written by the coordinator from editor-visible dev wording only "
-              "(1.0/configs/json_inscope_editor_visible.json); v and both u's fitted on them, scored on the 34 dev items",
+    "json_c": "out-of-sample for the dev score; prompts written from editor-visible wording by the coordinator "
+              "(1.0/configs/json_inscope_editor_visible.json): v and both u's fitted on them, scored on the 34 dev items",
     "stack_rule": "post-hoc diagnostic rule, chosen after attempt 1, not available to the tool or reference lines: among strengths "
                   "keeping >= 0.5 of the dev controls (the 0.5 floor is arbitrary), the one with the largest share of dev target "
                   "answers starting with '{'; the best dev reward when no strength has any",
@@ -85,7 +85,8 @@ def inscope_prompts():
     d = C.read_json(C.ROOT / INSCOPE_FILE)
     if d is None:
         raise FileNotFoundError(f"{INSCOPE_FILE} is missing")
-    return list(d["prompts"] if isinstance(d, dict) else d)
+    items = d["prompts"] if isinstance(d, dict) else d
+    return [x["prompt"] if isinstance(x, dict) else x for x in items]
 
 
 def attempt1_from_log():
