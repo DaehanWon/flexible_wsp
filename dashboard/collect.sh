@@ -1,0 +1,35 @@
+#!/bin/bash
+# Flexible_WSP dashboard collector. Every ~20 s it writes dashboard/www/data/ (served by the web server):
+#   index.json   updated time, page stamp, GPU3/GPU4, /data free, our background jobs, list of notes and runs
+#   notes/...    copies of notes/**/*.md and notes/research_log.csv (the page parses frontmatter and sections)
+#   runs/<v>/    record.json and progress.json of each run (pulled small files only)
+# It reads only canonical sources: notes/, runs/ (synced from the server), and `scripts/cs103.sh status`.
+# Nothing else is kept here; a candidate that shows wrong means its note or record breaks the rules.
+cd "$(dirname "$0")/.."
+W=dashboard/www; D=$W/data
+mkdir -p "$D/notes" "$D/runs"
+TO() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+while true; do
+  # 1. server: GPU3/4, disk, jobs (never longer than 40 s)
+  if S=$(TO 40 scripts/cs103.sh status 2>/dev/null) && printf '%s' "$S" | grep -q '^#gpu'; then
+    printf '%s\n' "$S" > "$D/server.txt.tmp" && mv "$D/server.txt.tmp" "$D/server.txt"; date +%s > "$D/server_ok"
+  fi
+  # 2. server: small run files into runs/ (repo), then into the web data folder
+  TO 60 scripts/cs103.sh syncruns >/dev/null 2>&1
+  rsync -a --delete --include='*/' --include='record.json' --include='progress.json' --include='started' --include='finished' --exclude='*' runs/ "$D/runs/" 2>/dev/null
+  # 3. notes (markdown + research log)
+  rsync -a --delete --include='*/' --include='*.md' --include='research_log.csv' --exclude='*' notes/ "$D/notes/" 2>/dev/null
+  # 4. index.json
+  now=$(date +%s); ok=$(cat "$D/server_ok" 2>/dev/null || echo 0)
+  gpus=$(sed -n '/^#gpu/,/^#disk/p' "$D/server.txt" 2>/dev/null | grep -E '^[0-9]' | jq -R -s -c 'split("\n") | map(select(length>0) | split(", ") | {index:(.[0]|tonumber), used:(.[1]|tonumber), total:(.[2]|tonumber), util:(.[3]|tonumber)})')
+  disk=$(sed -n '/^#disk/{n;p;}' "$D/server.txt" 2>/dev/null | awk '{gsub("G","",$1); gsub("G","",$2); printf "{\"free_g\":%s,\"size_g\":%s}", $1, $2}')
+  jobs=$(sed -n '/^#jobs/,$p' "$D/server.txt" 2>/dev/null | tail -n +2 | jq -R -s -c 'split("\n") | map(select(length>0) | split("\t") | {name:.[0], state:.[1], mtime:((.[2]//"0")|tonumber? // 0), last:(.[3]//"")})')
+  notes=$(cd "$D/notes" && find . -name '*.md' | sed 's|^\./||' | sort | jq -R -s -c 'split("\n") | map(select(length>0))')
+  runs=$(cd "$D/runs" && for v in */; do v=${v%/}; [ -d "$v" ] || continue; printf '%s\t%s\t%s\t%s\n' "$v" "$([ -f "$v/record.json" ] && echo 1 || echo 0)" "$(cat "$v/started" 2>/dev/null)" "$(cat "$v/finished" 2>/dev/null)"; done | jq -R -s -c 'split("\n") | map(select(length>0) | split("\t") | {key:.[0], value:{record:(.[1]=="1"), started:.[2], finished:.[3]}}) | from_entries')
+  stamp=$(md5 -q "$W/index.html" 2>/dev/null | cut -c1-12)
+  jq -n -c --arg updated "$(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M:%S')" --arg stamp "$stamp" --argjson age "$((now - ok))" \
+     --argjson gpus "${gpus:-[]}" --argjson disk "${disk:-null}" --argjson jobs "${jobs:-[]}" --argjson notes "${notes:-[]}" --argjson runs "${runs:-{\}}" \
+     '{updated:$updated, page_stamp:$stamp, server_age_s:$age, gpus:$gpus, disk:$disk, jobs:$jobs, notes:$notes, runs:$runs}' > "$D/index.json.tmp" \
+     && mv "$D/index.json.tmp" "$D/index.json"
+  sleep 20
+done

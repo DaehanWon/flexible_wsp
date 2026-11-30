@@ -1,0 +1,72 @@
+# Flexible_WSP: only code, notes and small results go to GitHub.
+# Heavy or machine-local files never do. scripts/hooks/pre-commit also refuses any staged file over 1 MB.
+
+# OS / editor
+.DS_Store
+*.swp
+.vscode/
+.idea/
+
+# python / jupyter environments and caches
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+.env.*
+
+# secrets: never
+*.pem
+*.key
+CREDENTIAL/
+dashboard/.auth
+
+# weights, checkpoints, tensors, datasets, archives
+*.pt
+*.pth
+*.bin
+*.ckpt
+*.safetensors
+*.gguf
+*.onnx
+*.npy
+*.npz
+*.h5
+*.hdf5
+*.pkl
+*.pickle
+*.parquet
+*.arrow
+*.jsonl
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.7z
+models/
+ckpt/
+data/
+ext/
+tmp/
+logs/
+
+# runs/<A.B_C>/: only the standard record, small figures and the executed notebook
+runs/**
+!runs/*/
+!runs/*/record.json
+!runs/*/*.ipynb
+!runs/*/figs/
+!runs/*/figs/*.svg
+!runs/*/figs/*.png
+
+# dashboard: generated state and local process files
+dashboard/www/data/
+dashboard/status.json
+dashboard/.*
+!dashboard/.gitkeep
+
+# logs and process files anywhere
+*.log
+*.out
+*.pid

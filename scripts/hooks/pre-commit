@@ -1,0 +1,20 @@
+#!/bin/bash
+# Refuses a commit that would put something heavy or private on GitHub.
+#   - any staged file over 1 MB
+#   - weights / tensors / datasets / archives by extension, even if .gitignore was bypassed with -f
+#   - anything under CREDENTIAL/ or the dashboard password hash
+# Enabled with: git config core.hooksPath scripts/hooks
+LIMIT=$((1024 * 1024))
+bad=0
+while IFS= read -r -d '' f; do
+  [ -f "$f" ] || continue
+  size=$(wc -c < "$f" | tr -d ' ')
+  if [ "$size" -gt "$LIMIT" ]; then echo "pre-commit: $f is $((size / 1024)) KB (limit 1 MB)" >&2; bad=1; fi
+  case "$f" in
+    *.pt|*.pth|*.bin|*.ckpt|*.safetensors|*.gguf|*.onnx|*.npy|*.npz|*.h5|*.hdf5|*.pkl|*.pickle|*.parquet|*.arrow|*.jsonl|*.tar|*.tgz|*.tar.gz|*.zip|*.7z)
+      echo "pre-commit: $f has a heavy-artifact extension" >&2; bad=1 ;;
+    CREDENTIAL/*|*/CREDENTIAL/*|dashboard/.auth|*.pem|*.key|.env|.env.*)
+      echo "pre-commit: $f is private" >&2; bad=1 ;;
+  esac
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+[ "$bad" -eq 0 ] || { echo "pre-commit: commit refused. Unstage those files (git restore --staged <file>)." >&2; exit 1; }
