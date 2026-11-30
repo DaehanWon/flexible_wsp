@@ -1,0 +1,270 @@
+#!/usr/bin/env python3
+"""Flexible_WSP 1.0 watch daemon (directive v2 §4.5, §3.2, §5.1). Runs on the Mac, always on.
+
+Start (once; the outer loop restarts it if it dies):
+  nohup 1.0/ops/watch_loop.sh > /dev/null 2>&1 &
+One cycle only (testing):
+  python3 1.0/ops/watch.py --once
+
+Every 5 minutes, by itself:
+  1. pull the small files from cs103 (`scripts/cs103.sh pull10`: status/result/manifest.json, .lock, ledger.jsonl,
+     and 1.0/runs/_alive.json = which locks have a live wrapper PID).
+  2. stalls: a live run whose status.json last_progress_at is more than 15 min old is stalled. Save the last 200
+     log lines to 1.0/ops/stalls/<run_id>-<KST time>.txt, end it with `scripts/cs103.sh stop <run_id>`, close its
+     attempt as killed, and resume it once with run.py --resume. A run that stalls a second time (a second file
+     in stalls/) is not resumed; its attempt stays `killed` in the ledger.
+  3. crashed: `run.py --reap` on the server writes `status=crashed` finished lines for attempts whose wrapper
+     is gone without a finished line (end time = last heartbeat), and clears their dead locks.
+  4. dashboard: 1.0/dashboard/build_data.py -> render.py -> check_dashboard.py -> publish (publish.py or
+     publish.sh in 1.0/dashboard) -> copy out/index.html to last_good.html. A missing step is skipped with a
+     logged warning. Three failures in a row append one line to 1.0/ops/alerts.txt.
+  5. heartbeat: 1.0/ops/watch_heartbeat.json.
+Log: 1.0/ops/watch.log.
+"""
+import argparse
+import datetime as dt
+import fcntl
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+V = ROOT / "1.0"
+OPS = V / "ops"
+RUNS = V / "runs"
+DASH = V / "dashboard"
+CS103 = str(ROOT / "scripts" / "cs103.sh")
+STALLS = OPS / "stalls"
+ALERTS = OPS / "alerts.txt"
+HEARTBEAT = OPS / "watch_heartbeat.json"
+LOGF = OPS / "watch.log"
+KST = dt.timezone(dt.timedelta(hours=9))
+CYCLE_S = 300
+STALL_S = 15 * 60
+ALERT_AFTER = 3
+PY_REMOTE = ".venv/bin/python 1.0/tools/run.py"
+
+
+def now():
+    return dt.datetime.now(KST)
+
+
+def log(msg):
+    line = f"[watch {now().isoformat(timespec='seconds')}] {msg}"
+    print(line, flush=True)
+    with open(LOGF, "a") as f:
+        f.write(line + "\n")
+
+
+def alert(msg):
+    with open(ALERTS, "a") as f:
+        f.write(f"{now().strftime('%Y-%m-%d %H:%M')} KST {msg}\n")
+    log(f"ALERT: {msg}")
+
+
+def sh(args, timeout=300, env=None):
+    """Run a command; returns (rc, stdout+stderr). Never raises."""
+    try:
+        p = subprocess.run(args, cwd=str(ROOT), capture_output=True, text=True, timeout=timeout,
+                           env=dict(os.environ, **(env or {})))
+        return p.returncode, (p.stdout or "") + (p.stderr or "")
+    except subprocess.TimeoutExpired:
+        return 124, f"timeout after {timeout} s"
+    except OSError as e:
+        return 127, repr(e)
+
+
+def read_json(p, default=None):
+    try:
+        return json.loads(Path(p).read_text())
+    except (OSError, ValueError):
+        return default
+
+
+def parse_time(s):
+    try:
+        t = dt.datetime.fromisoformat(str(s))
+    except (TypeError, ValueError):
+        return None
+    return t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
+
+
+def last_json(text):
+    for ln in reversed(text.strip().splitlines()):
+        try:
+            return json.loads(ln)
+        except ValueError:
+            continue
+    return None
+
+
+# ---------------------------------------------------------------- 1. pull
+
+def pull():
+    rc, out = sh([CS103, "pull10"], timeout=300)
+    if rc != 0:
+        log(f"pull failed rc={rc}: {out.strip()[-500:]}")
+    return rc == 0
+
+
+# ---------------------------------------------------------------- 2. stalls
+
+def alive_runs():
+    a = read_json(RUNS / "_alive.json", {}) or {}
+    return {rid: v for rid, v in (a.get("locks") or {}).items() if v.get("alive")}
+
+
+def remote_alive(rid):
+    rc, out = sh([CS103, "run", f"{PY_REMOTE} --alive"], timeout=120)
+    j = last_json(out) if rc == 0 else None
+    return bool(j and (j.get("locks") or {}).get(rid, {}).get("alive"))
+
+
+def handle_stall(rid, st, age_s):
+    prev = sorted(STALLS.glob(f"{rid}-*.txt"))
+    stamp = now().strftime("%Y%m%d-%H%M%S")
+    rc, tail = sh([CS103, "run", f"tail -n 200 1.0/runs/{rid}/log.txt"], timeout=120)
+    STALLS.mkdir(parents=True, exist_ok=True)
+    (STALLS / f"{rid}-{stamp}.txt").write_text(
+        f"# stall {len(prev) + 1} of run {rid} detected {now().isoformat(timespec='seconds')}\n"
+        f"# attempt {st.get('attempt')}, last_progress_at {st.get('last_progress_at')} ({age_s / 60:.1f} min ago), "
+        f"stage {st.get('stage')}, k/n {st.get('k')}/{st.get('n')}\n"
+        f"# last 200 lines of 1.0/runs/{rid}/log.txt (tail rc={rc}):\n{tail}")
+    log(f"stall {len(prev) + 1}: {rid} (no progress for {age_s / 60:.1f} min); log tail saved")
+    rc, out = sh([CS103, "stop", rid], timeout=180)
+    log(f"stop {rid}: rc={rc} {out.strip()[-300:]}")
+    if rc != 0:
+        alert(f"멈춘 실행 {rid}을 끝내지 못했다(stop rc={rc}). 확인이 필요하다.")
+        return
+    rc, out = sh([CS103, "run", f"{PY_REMOTE} --close {rid} --status killed --reason stall"], timeout=120)
+    log(f"close {rid} as killed: rc={rc} {out.strip()[-300:]}")
+    if prev:
+        log(f"{rid} stalled a second time: not resumed, left as killed")
+        return
+    man = read_json(RUNS / rid / "manifest.json", {}) or {}
+    env = {"CS103_DEVICES": ",".join(man["gpus"])} if man.get("gpus") else {}
+    rc, out = sh([CS103, "bg", rid, f"{PY_REMOTE} --resume --run-id {rid}"], timeout=120, env=env)
+    log(f"resume {rid}: rc={rc} {out.strip()[-300:]}")
+    time.sleep(20)
+    if rc != 0 or not remote_alive(rid):
+        _, o = sh([CS103, "run", f"tail -n 5 logs/{rid}.out"], timeout=60)
+        alert(f"멈춘 실행 {rid}을 다시 잇지 못했다: {' '.join(o.split())[-200:]}")
+
+
+def check_stalls():
+    handled = []
+    for rid in alive_runs():
+        st = read_json(RUNS / rid / "status.json", {}) or {}
+        lp = parse_time(st.get("last_progress_at") or st.get("started_at"))
+        if lp is None:
+            continue
+        age = (now() - lp).total_seconds()
+        if age > STALL_S:
+            handle_stall(rid, st, age)
+            handled.append(rid)
+    return handled
+
+
+# ---------------------------------------------------------------- 3. crashed
+
+def reap():
+    rc, out = sh([CS103, "run", f"{PY_REMOTE} --reap"], timeout=180)
+    j = last_json(out) if rc == 0 else None
+    if j is None:
+        log(f"reap failed rc={rc}: {out.strip()[-300:]}")
+        return None
+    for c in j.get("closed") or []:
+        log(f"reap: {c}")
+    return j.get("closed") or []
+
+
+# ---------------------------------------------------------------- 4. dashboard
+
+def dashboard(state):
+    steps = ["build_data.py", "render.py", "check_dashboard.py"]
+    missing = [s for s in steps if not (DASH / s).exists()]
+    if missing:
+        log(f"WARNING: dashboard step(s) missing, skipped: {', '.join('1.0/dashboard/' + m for m in missing)}")
+        return "skipped"
+    for s in steps:
+        rc, out = sh([sys.executable, str(DASH / s)], timeout=600)
+        if rc != 0:
+            state["dashboard_failures"] = state.get("dashboard_failures", 0) + 1
+            first = ""
+            if s == "check_dashboard.py" and (DASH / "check_fail.txt").exists():
+                first = (DASH / "check_fail.txt").read_text().strip().splitlines()[:1]
+                first = first[0] if first else ""
+            log(f"dashboard {s} failed rc={rc} ({state['dashboard_failures']} in a row): {out.strip()[-400:]}")
+            if state["dashboard_failures"] == ALERT_AFTER:
+                alert(f"대시보드 {s}가 {ALERT_AFTER}번 연속 실패해 게시하지 않았다: {first or out.strip()[-150:]}")
+            return f"failed:{s}"
+    pub = next((DASH / p for p in ("publish.py", "publish.sh") if (DASH / p).exists()), None)
+    if pub is None:
+        log("WARNING: 1.0/dashboard/publish.py|publish.sh missing, checked but not published")
+        state["dashboard_failures"] = 0
+        return "checked_not_published"
+    rc, out = sh([sys.executable, str(pub)] if pub.suffix == ".py" else ["bash", str(pub)], timeout=600)
+    if rc != 0:
+        state["dashboard_failures"] = state.get("dashboard_failures", 0) + 1
+        log(f"dashboard publish failed rc={rc} ({state['dashboard_failures']} in a row): {out.strip()[-400:]}")
+        if state["dashboard_failures"] == ALERT_AFTER:
+            alert(f"대시보드 게시가 {ALERT_AFTER}번 연속 실패했다: {out.strip()[-150:]}")
+        return "failed:publish"
+    if (DASH / "out" / "index.html").exists():
+        shutil.copyfile(DASH / "out" / "index.html", DASH / "last_good.html")
+    state["dashboard_failures"] = 0
+    return "published"
+
+
+# ---------------------------------------------------------------- cycle
+
+def cycle(n):
+    t0 = time.time()
+    prev = read_json(HEARTBEAT, {}) or {}
+    state = {"dashboard_failures": prev.get("dashboard_failures", 0)}
+    pulled = pull()
+    stalled = check_stalls() if pulled else []
+    closed = reap()
+    if stalled or closed:
+        pull()
+    dash = dashboard(state)
+    hb = {"last_check_at": now().isoformat(timespec="seconds"), "cycle": n, "pid": os.getpid(),
+          "pulled": pulled, "stalled": stalled, "reaped": closed, "dashboard": dash,
+          "dashboard_failures": state["dashboard_failures"], "cycle_seconds": round(time.time() - t0, 1),
+          "interval_s": CYCLE_S}
+    tmp = HEARTBEAT.with_name(HEARTBEAT.name + ".tmp")
+    tmp.write_text(json.dumps(hb, ensure_ascii=False, indent=1) + "\n")
+    os.replace(tmp, HEARTBEAT)
+    log(f"cycle {n} done in {hb['cycle_seconds']} s: pulled={pulled} stalled={stalled} "
+        f"reaped={len(closed) if closed is not None else 'error'} dashboard={dash}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--once", action="store_true", help="run one cycle and exit")
+    args = ap.parse_args()
+    OPS.mkdir(parents=True, exist_ok=True)
+    lockf = open(OPS / ".watch.lock", "w")
+    try:
+        fcntl.flock(lockf, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        sys.exit("another watch.py is running")
+    n = 0
+    while True:
+        n += 1
+        start = time.time()
+        try:
+            cycle(n)
+        except Exception as e:                  # keep the daemon alive; the error is logged
+            log(f"cycle {n} error: {e!r}")
+        if args.once:
+            return 0
+        time.sleep(max(5, CYCLE_S - (time.time() - start)))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

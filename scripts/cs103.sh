@@ -19,6 +19,13 @@
 #   scripts/cs103.sh get <A.B_C>            copy runs/<A.B_C>/ back to the repo (files under 20 MB)
 #   scripts/cs103.sh pull <remote> <local>  rsync from inside the project folder only
 #   scripts/cs103.sh gpus                   memory of GPU3/GPU4 only, /data free space, our background jobs
+#   1.0 (directive v2 §3.2, §4.1, §4.5): code lives in 1.0/ on the server too; the server copy has no git.
+#   scripts/cs103.sh push10                 rsync 1.0/tools, 1.0/configs, 1.0/prereg (+ 1.0/ops/model_params.json) up
+#   scripts/cs103.sh pull10                 liveness of every run lock -> 1.0/runs/_alive.json, then rsync back the small
+#                                           files: 1.0/runs/*/{status,result,manifest}.json, .lock, 1.0/cost/ledger.jsonl
+#   scripts/cs103.sh launch10 <run.py args> refuse if 1.0/tools|configs|prereg has uncommitted changes (except --dry-run),
+#                                           push10, then start 1.0/tools/run.py on the server as background job <run_id>
+#                                           (CS103_DEVICES picks the GPUs; `stop <run_id>` ends it)
 #
 # HARD RULES enforced here (user, 2026-11-30 20:3x: "너 3,4번 쓰면돼 / cs103 / 저 두개만써"):
 #   - GPU1-GPU4 only (user 2026-12-01 02:4x: "0번만 제외하고 1,2,3,4 풀로 써"), always by UUID. GPU0, MIG and other cards are never used or queried.
@@ -139,5 +146,51 @@ case "${1:-}" in
     sshpass -f "$PW_FILE" rsync -azu -e "ssh $SSH_OPTS" --include='*/' --include='record.json' --include='progress.json' \
       --include='started' --include='finished' --include='source.sha256' --exclude='*' "$USER@$HOST:$R/runs/" "$REPO/runs/"
     ;;
-  *) echo "usage: $0 {run|bg|put|nb|get|pull|gpus|stop|status|syncruns}" >&2; exit 64 ;;
+  push10)
+    cd "$REPO"
+    ssh_ "mkdir -p $R/1.0/tools $R/1.0/configs $R/1.0/prereg $R/1.0/runs $R/1.0/cost $R/1.0/ops"
+    for d in tools configs prereg; do
+      sshpass -f "$PW_FILE" rsync -az --delete --exclude=__pycache__ --exclude='*.pyc' --exclude=.DS_Store \
+        -e "ssh $SSH_OPTS" "1.0/$d/" "$USER@$HOST:$R/1.0/$d/"
+    done
+    if [ -f 1.0/ops/model_params.json ]; then
+      sshpass -f "$PW_FILE" rsync -az -e "ssh $SSH_OPTS" 1.0/ops/model_params.json "$USER@$HOST:$R/1.0/ops/model_params.json"
+    fi
+    echo "pushed 1.0/tools 1.0/configs 1.0/prereg"
+    ;;
+  pull10)
+    ssh_ "cd $R && mkdir -p 1.0/runs 1.0/cost && touch 1.0/cost/ledger.jsonl && if [ -f 1.0/tools/run.py ]; then \
+      .venv/bin/python 1.0/tools/run.py --alive > 1.0/runs/_alive.json.part && mv -f 1.0/runs/_alive.json.part 1.0/runs/_alive.json; fi"
+    mkdir -p "$REPO/1.0/runs" "$REPO/1.0/cost"
+    sshpass -f "$PW_FILE" rsync -az --delete -e "ssh $SSH_OPTS" --include='*/' --include='status.json' \
+      --include='result.json' --include='manifest.json' --include='.lock' --include='_alive.json' --exclude='*' \
+      "$USER@$HOST:$R/1.0/runs/" "$REPO/1.0/runs/"
+    sshpass -f "$PW_FILE" rsync -az -e "ssh $SSH_OPTS" "$USER@$HOST:$R/1.0/cost/ledger.jsonl" "$REPO/1.0/cost/ledger.jsonl"
+    ;;
+  launch10)
+    shift
+    [ "$#" -ge 1 ] || { echo "usage: $0 launch10 --run-id <id> --job <noop|1.0/tools/x.py> [run.py args]" >&2; exit 64; }
+    RID=""; prev=""; DRY=0
+    for a in "$@"; do
+      [ "$prev" = "--run-id" ] && RID=$a
+      case "$a" in --run-id=*) RID=${a#--run-id=} ;; --dry-run) DRY=1 ;; esac
+      prev=$a
+    done
+    case "$RID" in *[!A-Za-z0-9_.-]*|'') echo "launch10: bad or missing --run-id" >&2; exit 64 ;; esac
+    cd "$REPO"
+    DIRTY=0
+    git diff --quiet HEAD -- 1.0/tools 1.0/configs 1.0/prereg || DIRTY=1
+    [ -z "$(git ls-files --others --exclude-standard -- 1.0/tools 1.0/configs 1.0/prereg)" ] || DIRTY=1
+    if [ "$DIRTY" = 1 ] && [ "$DRY" = 0 ]; then
+      echo "[cs103] refused: uncommitted changes in 1.0/tools, 1.0/configs or 1.0/prereg (directive v2 §4.1); commit first" >&2; exit 67
+    fi
+    H=$(git rev-parse HEAD)
+    C=$(python3 1.0/tools/run.py --code-hash)
+    "$REPO/scripts/cs103.sh" push10
+    A=""; for a in "$@"; do A="$A $(q "$a")"; done
+    D=""; [ "$DIRTY" = 1 ] && D=" --git-dirty"
+    CMD=".venv/bin/python 1.0/tools/run.py --git-commit $H --expect-code-hash $C$D$A"
+    if [ "$DRY" = 1 ]; then "$REPO/scripts/cs103.sh" run "$CMD"; else "$REPO/scripts/cs103.sh" bg "$RID" "$CMD"; fi
+    ;;
+  *) echo "usage: $0 {run|bg|put|nb|get|pull|gpus|stop|status|syncruns|push10|pull10|launch10}" >&2; exit 64 ;;
 esac

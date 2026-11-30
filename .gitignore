@@ -86,3 +86,6 @@ dashboard/www/status.json
 1.0/ops/stalls/
 1.0/ops/watch_heartbeat.json
 1.0/snapshots/*.tar.gz
+1.0/ops/alerts.txt
+1.0/ops/.watch.lock
+1.0/ops/.watch_loop.pid
