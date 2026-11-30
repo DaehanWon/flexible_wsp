@@ -928,6 +928,10 @@ def diag_files(root, name):
         yield p, p.parent.name, src.get("host")
 
 
+def _int_if_whole(v):
+    return int(v) if isinstance(v, float) and v.is_integer() else v
+
+
 def diagnostics(root):
     """1.0_A diagnostic D6 (short optimization; dev items only).
     curves: from diag_opt.json (diag_files). One curve per (run, case, layer set): the dev reward, target success and
@@ -936,7 +940,8 @@ def diagnostics(root):
     the default sentence. key = the JSON key of a keyed instruction ({"who": "..."}), else None.
     adapters: from diag_opt_adapters.json (IFEval-short and CounterFact; diag_files). One entry per (run, case): the
     behaviour (the case name without its kind suffix), the training-question kind (positives_case: c = general questions,
-    b2 = task-shaped questions, ...), the development episode seed, the KL weight lam (settings.lam), and per strength
+    b2 = task-shaped questions, ...), the development episode seed, the KL weight lam (settings.lam), the training seed
+    train_seed (settings.train_seed, else settings.seed, else 0), and per strength
     the dev reward, target success, target success of the original model, control kept as recorded, and the by_group counts at x1
     (tasks.py reward: gain = (edited - original) / (1 - original), at least 0, times control kept). A run still going has
     the cases it finished."""
@@ -979,10 +984,13 @@ def diagnostics(root):
             if ep is None and parts[-1].isdigit():
                 ep = int(parts[-1])
             st = c.get("strengths") or []
+            se = c.get("settings") or {}
+            ts = se.get("train_seed", se.get("seed"))
             adapters.append({"run_id": rid, "host": host, "file": str(p.relative_to(root)), "case": case, "behaviour": beh,
                              "source": parts[0] if parts else None, "family": parts[1] if len(parts) > 1 else None,
                              "kind": kind, "kind_name": ADAPTER_KIND.get(kind, kind), "episode": ep,
-                             "lam": (lambda v: int(v) if isinstance(v, float) and v.is_integer() else v)(num((c.get("settings") or {}).get("lam"))),
+                             "lam": _int_if_whole(num(se.get("lam"))),
+                             "train_seed": 0 if ts is None else _int_if_whole(num(ts)),   # settings.train_seed, else settings.seed, else 0
                              "positives": num(c.get("positives")),
                              "scale": [num(s.get("scale")) for s in st],
                              "dev_reward": [num(s.get("dev_reward")) for s in st],

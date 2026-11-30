@@ -311,7 +311,7 @@ def main():
         else:
             gain = max(0.0, (ts - base) / (1.0 - base))
         return gain * kept if kept is not None else 0.0
-    rec, ep_rec, bad_ad = {}, {}, []
+    rec, ep_rec, lam_ts_rec, bad_ad = {}, {}, {}, []
     for p in diag_paths("diag_opt_adapters.json"):
         j = bd.read_json(p)
         for c in (j.get("cases") or []) if isinstance(j, dict) else []:
@@ -322,7 +322,12 @@ def main():
             last = str(c.get("task_id") or "").split("/")[-1]
             ep_rec[(p.parent.name, c.get("case"))] = c.get("episode_seed") if c.get("episode_seed") is not None else \
                 (int(last) if last.isdigit() else None)
+            # the KL weight (settings.lam) and the training seed: settings.train_seed, else settings.seed, else 0
+            se = c.get("settings") or {}
+            ts = se.get("train_seed", se.get("seed"))
+            lam_ts_rec[(p.parent.name, c.get("case"))] = (se.get("lam"), 0 if ts is None else ts)
     ads = (data.get("diagnostics") or {}).get("adapters") or []
+    same = lambda x, y: (x is None and y is None) or (x is not None and y is not None and float(x) == float(y))
     for ad in ads:                                       # (not `a`: that is the parsed arguments)
         sc = ad.get("scale") or []
         v = ad["dev_reward"][sc.index(1.0)] if 1.0 in sc else None
@@ -332,7 +337,11 @@ def main():
         if ep_rec.get((ad.get("run_id"), ad.get("case"))) != ad.get("episode"):
             bad_ad.append(f"{ad.get('run_id')} {ad.get('case')}: episode data.json {ad.get('episode')}, "
                           f"기록 {ep_rec.get((ad.get('run_id'), ad.get('case')))}")
-    item("data.json의 어댑터 진단 ×1 개발 보상과 episode = 기록에서 다시 계산한 값", not bad_ad and len(ads) == len(rec),
+        lr, tr_ = lam_ts_rec.get((ad.get("run_id"), ad.get("case")), (None, None))
+        if not same(lr, ad.get("lam")) or not same(tr_, ad.get("train_seed")):
+            bad_ad.append(f"{ad.get('run_id')} {ad.get('case')}: λ·학습 seed data.json {ad.get('lam')}·{ad.get('train_seed')}, "
+                          f"기록 {lr}·{tr_}")
+    item("data.json의 어댑터 진단 ×1 개발 보상, episode, λ, 학습 seed = 기록에서 다시 계산한 값", not bad_ad and len(ads) == len(rec),
          f"기록 {len(rec)}개, data.json {len(ads)}개; " + "; ".join(bad_ad[:5]))
 
     # ---- §5.1(3): updated = this build, not older than the newest source
