@@ -231,7 +231,9 @@ def calibrate_counterfact(run_dir, cfg, prog, gen, split, families, args, log):
             chunk = list(range(seed, min(seed + 16, n_seeds, n_rec)))
             seed = chunk[-1] + 1
             eps = [T.counterfact_episode(fam, s, split) for s in chunk]
-            if gen is None:
+            if gen is None:                                          # dry run: build each episode's task (test half)
+                for e in eps:
+                    assert len(T.CounterFactTask(fam, e["seed"], split, item_rule).test["targets"]) == 1
                 continue
             items = [(e, it) for e in eps for it in e["calibration"] + e["targets"]]
             texts = gen.by_length([it["prompt"] for _, it in items], mx, 64)
@@ -385,7 +387,10 @@ def stage_calibrate(run_dir, cfg, prog, args, log):
             tgt.setdefault(split, {})[fam] = r
             reused.append(f"{fam}.{split}")
     if gen is None:
-        return {"plan": plan, "splits": splits}
+        return {"plan": plan, "splits": splits, "reused": reused,
+                "counterfact_test_overlap": T.counterfact_test_overlap() if plan["counterfact"] else None,
+                "counterfact_records_after_filter": {f: {s: len(T.cf_relation_records(s, f[len('counterfact_'):])[0])
+                                                         for s in splits} for f in plan["counterfact"]}}
     fams, usable = summarize(cfg, ife, cf, args)
     summ = {"written_at": C.now_kst(), "run_id": os.environ.get("RUN_ID"), "smoke": bool(args.smoke),
             "pool_file": args.pool or cfg["ifeval_default"]["items"]["pool_file"],
@@ -609,7 +614,7 @@ def main():
                 args.pool = str((run_dir / ("adapters_nq_pool.smoke.json" if args.smoke else "adapters_nq_pool.json"))
                                 .relative_to(C.ROOT))
         if args.stage in ("calibrate", "screen+calibrate"):
-            if args.dry_run and args.stage == "screen+calibrate" and not args.pool:
+            if args.dry_run and not args.pool and not (C.ROOT / cfg["ifeval_default"]["items"]["pool_file"]).exists():
                 # dry run before any screen: a provisional pool from all candidates (only to build and check episodes)
                 cand = T.nq_candidates()
                 T._CACHE["nq_pool"] = {"splits": {"development": cand[0::2], "test": cand[1::2]}}
