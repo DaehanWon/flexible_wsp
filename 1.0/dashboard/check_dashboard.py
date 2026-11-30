@@ -258,6 +258,18 @@ def main():
          and tasks == data.get("tasks") and len(sessions) == data["counts"]["n_sessions"],
          f"세션 {len(sessions)}개, 과제 {tasks}")
     item("중복 세션 없음", not dups, ", ".join(dups))
+    # the 1.0_A diagnostic curves (D6) = recomputed here from every runs/*/diag_opt.json, without build_data.diagnostics
+    want = []
+    for p in sorted((root / "runs").glob("*/diag_opt.json")):
+        j = bd.read_json(p)
+        for c in (j.get("cases") or []) if isinstance(j, dict) else []:
+            for arm in c.get("arms") or []:
+                st = arm.get("strengths") or []
+                want.append([p.parent.name, c.get("case"), arm.get("arm")] + [[s.get(k) for s in st] for k in ("scale", "dev_reward", "target_success", "control_kept")])
+    got = [[c.get("run_id"), c.get("case"), c.get("arm"), c.get("scale"), c.get("dev_reward"), c.get("target_success"), c.get("control_kept")]
+           for c in (data.get("diagnostics") or {}).get("curves") or []]
+    srt = lambda xs: sorted(norm(xs), key=lambda r: json.dumps(r))
+    item("data.json의 진단 곡선 = diag_opt.json에서 다시 계산한 값", srt(want) == srt(got), f"기록 {len(want)}개, data.json {len(got)}개")
 
     # ---- §5.1(3): updated = this build, not older than the newest source
     newest = newest_source(root)

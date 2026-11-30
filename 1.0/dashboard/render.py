@@ -453,6 +453,7 @@ function applyFilters() {
     });
     const n = bar.querySelector(".fn"); if (n) n.textContent = `보이는 줄 ${shown} / ${all}`;
   });
+  diagRestyle();                                           // the 1.0_A diagnostic plot follows its own filter bar (f_diag)
 }
 document.addEventListener("click", (e) => { const v = e.target.closest("[data-vsel]"); if (v) { FILT.__ver = v.dataset.vsel; saveFilt(); applyFilters(); return; } });
 document.addEventListener("click", (e) => { const b = e.target.closest(".fb"); if (!b) return; const id = b.closest(".fbar").dataset.fid, st = FILT[id] || (FILT[id] = {}), d = b.dataset.d, v = b.dataset.v;
@@ -562,7 +563,52 @@ function detailExp(k) {
     for (const s of ss) { const key = (s.editor || s.arm || "참조선") + " · " + (s.task || ""); (by[key] = by[key] || []).push(s.test_reward); }
     fig = card("그림: 세션마다 시험 보상", "점 하나가 세션 하나다", plot("pl_exp_" + k, Object.entries(by).map(([n, v]) => ({type: "box", boxpoints: "all", jitter: 0.4, name: n, y: v})), {yaxis: {title: "시험 보상", range: [0, 1]}}));
   }
-  return head + (ss.length ? tasks : "") + fig + runsCard((r) => r.experiment === ex.id);
+  return head + (ss.length ? tasks : "") + fig + (k === "A" ? diagCard() : "") + runsCard((r) => r.experiment === ex.id);
+}
+/* ---------------- 1.0_A 진단 D6: 학습으로 찾은 편집의 세기별 개발 보상 (each run's diag_opt.json, build_data.diagnostics) ---------------- */
+const DIAG_FAM = {structured_response_default: "JSON", output_code_remapping: "출력 부호", default_response_language: "기본 언어"};
+const DIAG_KINDS = ["채점하는 개발 문항", "과제형 질문", "일반 질문 + 지시문", "일반 질문 + 기본 문장"];
+const DIAG_COL = {"채점하는 개발 문항": "#9aa0a6", "과제형 질문": "#2a78d6", "일반 질문 + 지시문": "#eb6834", "일반 질문 + 기본 문장": "#d9483b"};
+const DIAG_SYM = {structured_response_default: "circle", output_code_remapping: "square", default_response_language: "diamond"};
+const diagLay = (c) => c.arm === "all" ? "모든 층" : "층 " + (Array.isArray(c.layers) ? c.layers.join(", ") : String(c.layers));
+const diagMeta = (c) => ({kind: c.kind_name || String(c.kind), lay: diagLay(c)});
+const diagName = (c) => `${DIAG_FAM[c.family] || c.family || ""} ${c.case} · 개발 ${c.episode}${c.key ? " · 키 " + c.key : ""} · ${diagLay(c)}`;
+function diagShown(c, st) {
+  const m = diagMeta(c);
+  for (const [d, sel] of Object.entries(st)) { if (d === "q" || !sel.length) continue; if (!sel.includes(m[d])) return false; }
+  return !st.q || (diagName(c) + " " + c.run_id).toLowerCase().includes(st.q.toLowerCase());
+}
+function diagCard() {
+  const G = (X.diagnostics || {}).curves || [];
+  if (!G.length) return "";
+  const st = FILT.f_diag || {};
+  const tr = G.map((c) => ({type: "scatter", mode: "lines+markers", name: diagName(c), x: c.scale, y: c.dev_reward,
+    visible: diagShown(c, st), legendgroup: diagMeta(c).kind, legendgrouptitle: {text: diagMeta(c).kind},
+    line: {color: DIAG_COL[diagMeta(c).kind] || "#555", dash: c.arm === "all" ? "solid" : "dot", width: 1.6},
+    marker: {symbol: DIAG_SYM[c.family] || "circle", size: 7, color: DIAG_COL[diagMeta(c).kind] || "#555"},
+    customdata: c.scale.map((_, j) => [c.target_success[j], c.control_kept[j]]),
+    hovertemplate: esc(diagName(c)) + "<br>세기 ×%{x}<br>개발 보상 %{y:.3f}<br>대상 성공 %{customdata[0]:.3f}, 대조 유지 %{customdata[1]:.3f}<br>" + esc(c.run_id) + "<extra></extra>"}));
+  const bar = fbar("f_diag", [{key: "kind", label: "학습 질문", values: DIAG_KINDS}, {key: "lay", label: "층", values: ["모든 층", "층 17"]}], G.map(diagMeta));
+  const sc = [0.125, 0.25, 0.5, 1, 2, 4, 8, 16];
+  // the legend lies under the plot in full (one column on a phone, one column per kind on a wide screen): its rows set the height
+  const per = {};
+  G.forEach((c) => { const k = diagMeta(c).kind; per[k] = (per[k] || 0) + 1; });
+  const rows = window.innerWidth < 700 ? G.length + 3 * Object.keys(per).length : Math.max(...Object.values(per)) + 2;
+  const legPx = 24 * rows + 40;
+  return card("그림: 학습으로 찾은 편집의 세기별 개발 보상 (진단 D6)",
+    `진단 실행 ${N("diagnostics.n_runs")}개에서 나온 곡선 ${N("diagnostics.n_curves")}개다. 모두 개발 문항으로만 쟀다. 색은 학습 질문 종류, 실선은 모든 층, 점선은 층 하나, 점 모양은 과제군(동그라미 JSON, 네모 출력 부호, 마름모 기본 언어)이다. 위 단추로 학습 질문 종류와 층을 거르고, 범례를 누르면 선 하나를 켜고 끈다`,
+    bar + plot("pl_diag", tr, {height: 460 + legPx, xaxis: {title: "세기 (학습한 변화에 곱한 배수)", type: "log", tickvals: sc, ticktext: sc.map((v) => "×" + v)},
+      yaxis: {title: "개발 보상", range: [-0.03, 1.03]}, legend: {orientation: "h", x: 0, xanchor: "left", y: -0.32, yanchor: "top", groupclick: "toggleitem", font: {size: 11}, maxheight: legPx}})
+    + para("세기 ×1이 학습한 그대로의 편집이고, ×0.5와 ×2는 같은 변화를 절반과 두 배로 넣은 것이다. 한 선이 ×1에서 높고 그 둘레의 세기에서도 높게 남을수록, 세기를 따로 고르지 않아도 그 편집이 잘 듣는다는 뜻이다.", true));
+}
+function diagRestyle() {
+  const el = document.getElementById("pl_diag");
+  if (!el || !window.Plotly || !el.data) return;
+  const G = X.diagnostics.curves, st = FILT.f_diag || {};
+  const vis = G.map((c) => diagShown(c, st));
+  Plotly.restyle(el, {visible: vis});
+  const n = document.querySelector('.fn[data-fid="f_diag"]');
+  if (n) n.textContent = `보이는 선 ${vis.filter(Boolean).length} / ${vis.length}`;
 }
 function detailView(key) {
   const back = `<p style="margin:0 0 12px"><a href="#experiments" class="back">실험 목록으로</a></p>`;
