@@ -512,8 +512,9 @@ function render() {
   const o = H().open; if (o && !$("#modal").classList.contains("on")) openNote(o, true);
 }
 function mdRender(md) {
-  md = md.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, t, l) => `<span class="lk2" data-link="${esc(t)}">${esc(l || t)}</span>`);
-  try { if (window.marked) { marked.use({ renderer: { html(x) { const s = typeof x === "string" ? x : (x && x.text) || ""; return /^<span class="lk2" data-link=/.test(s) ? s : esc(s); } } }); return marked.parse(md); } } catch (e) {}
+  // [[note]] -> a markdown link to "#wl:<note>", turned into a clickable note link after rendering (works inside tables too)
+  md = md.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, t, l) => `[${(l || t).replace(/[[\]]/g, "")}](#wl:${encodeURIComponent(t).replace(/\(/g, "%28").replace(/\)/g, "%29")})`);
+  try { if (window.marked) { marked.use({ renderer: { html(x) { return esc(typeof x === "string" ? x : (x && x.text) || ""); } } }); return marked.parse(md); } } catch (e) {}
   return `<pre>${esc(md)}</pre>`;
 }
 function openNote(path, quiet) {
@@ -525,6 +526,7 @@ function openNote(path, quiet) {
   if (PROG[n.ver]) h += progBar(n.ver);
   h += `<div class="md" style="margin-top:14px">${mdRender(n.body)}</div>`;
   $("#mbody").innerHTML = h; $("#modal").classList.add("on"); setH({ open: path });
+  $("#mbody").querySelectorAll('a[href^="#wl:"]').forEach(a => { const t = decodeURIComponent(a.getAttribute("href").slice(4)); const s = document.createElement("span"); s.className = "lk2"; s.dataset.link = t; s.textContent = a.textContent; a.replaceWith(s); });
   $("#mbody").querySelectorAll("[data-link]").forEach(e => e.onclick = () => { const t = e.dataset.link; const m = NOTES.find(x => x.file === t || (x.ver + " " + x.title) === t); if (m) openNote(m.path); });
   if (window.renderMathInElement) try { renderMathInElement($("#mbody"), { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false }); } catch (e) {}
 }
