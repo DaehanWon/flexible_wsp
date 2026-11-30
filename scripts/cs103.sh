@@ -21,8 +21,8 @@
 #   scripts/cs103.sh gpus                   memory of GPU3/GPU4 only, /data free space, our background jobs
 #
 # HARD RULES enforced here (user, 2026-11-30 20:3x: "너 3,4번 쓰면돼 / cs103 / 저 두개만써"):
-#   - GPU3 and GPU4 only, always by UUID. GPU0 and every other card are never used or queried.
-#   - nvidia-smi only with --id=<GPU3/GPU4 UUID>; no --query-compute-apps; no MIG commands.
+#   - GPU1-GPU4 only (user 2026-12-01 02:4x: "0번만 제외하고 1,2,3,4 풀로 써"), always by UUID. GPU0, MIG and other cards are never used or queried.
+#   - nvidia-smi only with --id=<GPU1-4 UUID>; no --query-compute-apps; no MIG commands.
 #   - no sudo/systemctl/apt/kill -9 -1/pkill -f/killall. Processes are ended by PID only, and only ours.
 #   - no OOM: measure peak memory before a long run; check `gpus` before launching.
 set -eu
@@ -33,6 +33,8 @@ HOST=$(sed -n 's/^- host: *\([0-9.]*\).*/\1/p' "$REPO/../CREDENTIAL/CANREAD/CS10
 USER=ubuntu
 WORK=/data/daehan
 R=$WORK/Flexible_WSP
+GPU1=GPU-50776127-27b1-9aa1-3419-85b292da4f04
+GPU2=GPU-37da427c-e23c-7d0f-9283-075083ce9ac9
 GPU3=GPU-a7b392fa-70f7-934d-38c5-898360e57d31
 GPU4=GPU-6c3df329-6760-6320-4613-e6a25973be69
 [ -f "$PW_FILE" ] || { echo "credential file missing" >&2; exit 66; }
@@ -47,9 +49,9 @@ guard_cmd() {
   esac
   case "$1" in *nvidia-smi*)
     ids=$(printf '%s' "$1" | grep -o -- '--id=[^ ]*' || true)
-    [ -n "$ids" ] || { echo "[cs103] HARD RULE: nvidia-smi needs --id=<GPU3/GPU4 UUID>" >&2; exit 65; }
+    [ -n "$ids" ] || { echo "[cs103] HARD RULE: nvidia-smi needs --id=<GPU1-4 UUID>" >&2; exit 65; }
     for x in $(printf '%s' "$ids" | sed 's/--id=//' | tr ',' ' '); do
-      case "$x" in "$GPU3"|"$GPU4") ;; *) echo "[cs103] HARD RULE: --id may name only GPU3/GPU4" >&2; exit 65 ;; esac
+      case "$x" in "$GPU1"|"$GPU2"|"$GPU3"|"$GPU4") ;; *) echo "[cs103] HARD RULE: --id may name only GPU1-4" >&2; exit 65 ;; esac
     done ;;
   esac
 }
@@ -57,7 +59,7 @@ guard_cmd() {
 devices() {
   DEVS="${CS103_DEVICES:-$GPU3,$GPU4}"
   for d in $(printf '%s' "$DEVS" | tr ',' ' '); do
-    case "$d" in "$GPU3"|"$GPU4") ;; *) echo "[cs103] HARD RULE: only GPU3/GPU4 by UUID (got $d)" >&2; exit 65 ;; esac
+    case "$d" in "$GPU1"|"$GPU2"|"$GPU3"|"$GPU4") ;; *) echo "[cs103] HARD RULE: only GPU1-4 by UUID (got $d)" >&2; exit 65 ;; esac
   done
 }
 
@@ -113,7 +115,7 @@ case "${1:-}" in
     sshpass -f "$PW_FILE" rsync -az -e "ssh $SSH_OPTS" "$USER@$HOST:$2" "$3"
     ;;
   gpus)
-    ssh_ "nvidia-smi --id=$GPU3,$GPU4 --query-gpu=index,memory.used,memory.total,utilization.gpu --format=csv,noheader; df -h $WORK | tail -1; \
+    ssh_ "nvidia-smi --id=$GPU1,$GPU2,$GPU3,$GPU4 --query-gpu=index,memory.used,memory.total,utilization.gpu --format=csv,noheader; df -h $WORK | tail -1; \
       mkdir -p $R/logs; cd $R/logs && for f in *.pid; do [ -f \"\$f\" ] || continue; p=\$(cat \"\$f\"); if kill -0 \"\$p\" 2>/dev/null; then echo \"RUNNING \${f%.pid} pid \$p\"; fi; done"
     ;;
   stop)                                                     # end one of OUR background jobs: its whole process tree, by PID
@@ -125,7 +127,7 @@ case "${1:-}" in
       for p in \$T; do kill -0 \$p 2>/dev/null && { echo \"still alive \$p, KILL\"; kill -KILL \$p; }; done; echo stopped"
     ;;
   status)                                                   # for the dashboard: one machine-readable block
-    ssh_ "echo '#gpu'; nvidia-smi --id=$GPU3,$GPU4 --query-gpu=index,memory.used,memory.total,utilization.gpu --format=csv,noheader,nounits; \
+    ssh_ "echo '#gpu'; nvidia-smi --id=$GPU1,$GPU2,$GPU3,$GPU4 --query-gpu=index,memory.used,memory.total,utilization.gpu --format=csv,noheader,nounits; \
       echo '#disk'; df -BG --output=avail,size $WORK | tail -1; echo '#sizes'; mkdir -p $R/logs; for f in $R/logs/*.pid; do n=\$(basename \$f .pid); kill -0 \$(cat \$f) 2>/dev/null && [ -d $R/runs/\$n ] && echo \"\$n \$(du -sm $R/runs/\$n | cut -f1)\"; done; echo '#jobs'; mkdir -p $R/logs; cd $R/logs && for f in *.pid; do [ -f \"\$f\" ] || continue; \
       n=\${f%.pid}; p=\$(cat \"\$f\"); a=dead; kill -0 \"\$p\" 2>/dev/null && a=alive; \
       w=''; for lf in \$(ls -t ../runs/\$n/logs/*.log 2>/dev/null); do w=\$(grep -h '^\[worker\]' \$lf 2>/dev/null | tail -1); [ -n \"\$w\" ] && break; done; \

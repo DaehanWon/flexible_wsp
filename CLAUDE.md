@@ -18,10 +18,10 @@ daehanwon(원대한, theo)의 연구 repo다. GitHub는 `github.com/DaehanWon/fl
 - 시간에 관한 말은 모두 KST로 한다. 보고, 기록, 커밋 메시지가 모두 해당한다.
 - 서버 시계는 UTC다. 시각은 `TZ=Asia/Seoul date`로 읽은 값만 쓴다. 추측한 시각을 쓰지 않는다.
 
-## 실행 환경: cs103의 GPU3·GPU4만
+## 실행 환경: cs103의 GPU1~4
 
-- **cs103의 GPU3(`GPU-a7b392fa-…`)과 GPU4(`GPU-6c3df329-…`)만 쓴다**(사용자 지시 2026-11-30 20:3x "너 3,4번 쓰면돼 / 저 두개만써").
-  - 다른 카드는 쓰지도, 조회하지도, 말하지도 않는다. GPU0, 1·2(toy-neo), 5·6·7(넘긴 카드), MIG가 모두 해당한다.
+- **cs103의 GPU1·GPU2·GPU3·GPU4를 쓴다**(사용자 지시 2026-12-01 02:4x "0번만 제외하고 1번, 2번, 3번, 4번 4개 GPU 풀로 써"). UUID는 `scripts/cs103.sh`에 있다.
+  - 다른 카드는 쓰지도, 조회하지도, 말하지도 않는다. GPU0, 5·6·7, MIG가 해당한다.
   - penguin도 쓴다(사용자 지시 2026-11-30 "너가 펭귄도 돌려"). `scripts/penguin.sh`를 거치고, 프로젝트 폴더 `~/Flexible_WSP` 하나만 쓴다. 우리 실행 합계 115 GiB, 95°C 열 관문.
   - MLML(hinton, bengio)은 이 프로젝트가 **최대 2장**까지 쓴다. **lecun은 쓰지 않는다**(사용자 지시 2026-12-01 01:3x)(사용자 지시 2026-11-30 21:5x; 모든 프로젝트 합계 4장 상한도 지킨다). Slurm 배치 job으로만 쓰고 `scripts/mlml.sh`를 거친다. 서버 폴더는 `/work/daehan/Flexible_WSP`다.
 - 접속은 `scripts/cs103.sh`로만 한다.
