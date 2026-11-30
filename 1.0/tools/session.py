@@ -1028,7 +1028,7 @@ def opt_probe_worst(tcfg):
     oc = tcfg["opt"]
     ec = oc["examples"]
     longest = ec["max_prompt_tokens"] + 1 + oc["max_instruction_tokens"]
-    return {"train_row": ec["max_prompt_tokens"] + oc["answer_tokens"],
+    return {"train_row": ec["max_prompt_tokens"] + oc["answer_tokens"], "teacher_prompt": longest,
             "teacher_batch": max(1, min(64, oc["teacher_batch_tokens"] // (longest + oc["answer_tokens"])))}
 
 
@@ -1074,8 +1074,10 @@ def smoke_opt_examples_probe(W, models, tcfg, s, log):
                                                                  "mean": round(sum(al) / len(al), 1) if al else None,
                                                                  "at_cap": sum(a >= oc["answer_tokens"] for a in al)},
                    teacher_generated_tokens=sum(al), teacher_batch=tb, teacher_batch_actual_max=tb_actual,
+                   # reached = as long a row and as FULL a teacher batch as the worst case (the KV memory is batch x length)
                    reached_worst={"train_row": row_max is not None and row_max >= worst["train_row"],
-                                  "teacher_batch": tb_actual is not None and tb_actual <= worst["teacher_batch"]},
+                                  "teacher_batch": tb_actual is not None and tb_actual >= worst["teacher_batch"],
+                                  "teacher_prompt_max": max(tp), "teacher_prompt_worst": worst["teacher_prompt"]},
                    timing_s=r.get("timing_s"), best_dev_reward=(r.get("summary") or {}).get("best_dev_reward"))
     except Exception as exc:
         out.update(ok=False, error=f"{type(exc).__name__}: {exc}"[:2000])
@@ -1253,7 +1255,10 @@ def main():
     if s is not None and hasattr(s, "edits_tensors") and getattr(s, "stack", None):
         import numpy as np
         np.savez_compressed(run_dir / "edits.npz", **s.edits_tensors())
-    S.prog.update(stage="done", gpu_hours_editor=gpu_e, gpu_hours_target=round(S.elapsed() / 3600, 6),   # the ledger: whole process
+    # the ledger counts the whole process: with the smoke probe (S.frozen) the session's own figure excludes the probe,
+    # so the progress file takes the full time; without it the two are the same
+    S.prog.update(stage="done", gpu_hours_editor=gpu_e,
+                  gpu_hours_target=round(S.elapsed() / 3600, 6) if getattr(S, "frozen", None) else res["cost"]["gpu_hours_target"],
                   editor_tokens_in=S.st["editor_in"], editor_tokens_out=S.st["editor_out"], errors=S.st["format_errors"])
     stop_evt.set()
     S.log(f"done: status {status}, end {S.st['end_reason']}, test {res['test_reward']}, "
