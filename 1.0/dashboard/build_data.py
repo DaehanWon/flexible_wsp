@@ -937,7 +937,7 @@ def diagnostics(root):
     adapters: from diag_opt_adapters.json (IFEval-short and CounterFact; diag_files). One entry per (run, case): the
     behaviour (the case name without its kind suffix), the training-question kind (positives_case: c = general questions,
     b2 = task-shaped questions, ...), the development episode seed, the KL weight lam (settings.lam), and per strength
-    the dev reward, target success, target success of the original model, control kept and by_group as recorded
+    the dev reward, target success, target success of the original model, control kept as recorded, and the by_group counts at x1
     (tasks.py reward: gain = (edited - original) / (1 - original), at least 0, times control kept). A run still going has
     the cases it finished."""
     curves = []
@@ -989,7 +989,7 @@ def diagnostics(root):
                              "target_success": [num(s.get("target_success")) for s in st],
                              "target_success_base": [num(s.get("target_success_base")) for s in st],
                              "control_kept": [num(s.get("control_kept")) for s in st],
-                             "by_group": [s.get("by_group") for s in st] if any(s.get("by_group") for s in st) else None,
+                             "by_group_x1": next((s.get("by_group") for s in st if s.get("scale") == 1.0), None),   # x1 only (page size)
                              "started": iso_to_kst_str(j.get("started_at")), "finished": iso_to_kst_str(j.get("finished_at"))})
     return {"curves": curves, "n_curves": len(curves), "n_runs": len({c["run_id"] for c in curves}),
             "adapters": adapters, "n_adapters": len(adapters), "n_adapter_runs": len({a["run_id"] for a in adapters})}
