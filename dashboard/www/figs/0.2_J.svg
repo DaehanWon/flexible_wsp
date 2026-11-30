@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800pt" height="420pt" viewBox="0 0 800 420" font-family="'Apple SD Gothic Neo','Noto Sans KR','Pretendard',sans-serif">
+  <rect x="0" y="0" width="800" height="420" fill="#ffffff"/>
+  <text x="400" y="24" text-anchor="middle" font-size="15" font-weight="700" fill="#1b1f24">0.2_J: 같은 편집자, 같은 과제, 바꾸는 것은 "보는 것"과 "쓰는 연산"뿐</text>
+
+  <!-- editor -->
+  <rect x="12" y="150" width="128" height="96" rx="6" fill="#f1f2f4" stroke="#a3a9b2" stroke-width="0.8"/>
+  <text x="76" y="178" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1b1f24">편집자</text>
+  <text x="76" y="198" text-anchor="middle" font-size="11" fill="#1b1f24">gpt-oss-120b</text>
+  <text x="76" y="216" text-anchor="middle" font-size="10" fill="#5b636e">Python 없음</text>
+  <text x="76" y="231" text-anchor="middle" font-size="10" fill="#5b636e">모든 조건 같은 지시문</text>
+
+  <!-- condition header -->
+  <text x="250" y="56" text-anchor="middle" font-size="11" font-weight="700" fill="#5b636e">조건</text>
+  <text x="352" y="56" text-anchor="middle" font-size="11" font-weight="700" fill="#5b636e">들여다보는 것</text>
+  <text x="497" y="56" text-anchor="middle" font-size="11" font-weight="700" fill="#5b636e">쓰는 연산</text>
+
+  <!-- rows -->
+  <g font-size="11" fill="#1b1f24">
+    <rect x="176" y="64" width="404" height="38" rx="4" fill="#ffffff" stroke="#a3a9b2" stroke-width="0.7"/>
+    <text x="186" y="88" font-weight="700">(a) 원시 가중치</text>
+    <text x="300" y="88">가중치 숫자, 답 확률</text>
+    <text x="448" y="88">가중치 행렬</text>
+
+    <rect x="176" y="108" width="404" height="38" rx="4" fill="#f1f2f4" stroke="#1b1f24" stroke-width="1.0"/>
+    <text x="186" y="132" font-weight="700">(b) 활성값</text>
+    <text x="300" y="132">+ 층마다 내부 값</text>
+    <text x="448" y="132">가중치 행렬</text>
+    <text x="576" y="132" text-anchor="end" font-size="9.5" fill="#5b636e">기존 대비 기준</text>
+
+    <rect x="176" y="152" width="404" height="38" rx="4" fill="#ffffff" stroke="#a3a9b2" stroke-width="0.7"/>
+    <text x="186" y="176" font-weight="700">(b+) 활성값+심기</text>
+    <text x="300" y="176">(b)와 같다</text>
+    <text x="448" y="176">뉴런 심기 (직접 잰 방향)</text>
+
+    <rect x="176" y="196" width="404" height="38" rx="4" fill="#ffffff" stroke="#a3a9b2" stroke-width="0.7"/>
+    <text x="186" y="220" font-weight="700">(c) 특징</text>
+    <text x="300" y="220">+ transcoder 특징</text>
+    <text x="448" y="220">가중치 행렬</text>
+
+    <rect x="176" y="240" width="404" height="38" rx="4" fill="#ffffff" stroke="#1b1f24" stroke-width="1.4"/>
+    <text x="186" y="264" font-weight="700">(d) 부품</text>
+    <text x="300" y="264">+ transcoder 특징</text>
+    <text x="448" y="264">부품 설치 (사전의 스위치)</text>
+
+    <rect x="176" y="284" width="404" height="38" rx="4" fill="#ffffff" stroke="#a3a9b2" stroke-width="0.7" stroke-dasharray="4 3"/>
+    <text x="186" y="308" font-weight="700">(b-big) 반증 대조</text>
+    <text x="300" y="308">(b) + 관찰 예산 ×200</text>
+    <text x="448" y="308">가중치 행렬</text>
+  </g>
+
+  <!-- arrows editor -> rows -->
+  <g stroke="#a3a9b2" stroke-width="0.8" fill="none">
+    <path d="M 140 198 C 158 198 158 83 176 83"/>
+    <path d="M 140 198 C 158 198 158 127 176 127"/>
+    <path d="M 140 198 L 176 171"/>
+    <path d="M 140 198 L 176 215"/>
+    <path d="M 140 198 C 158 198 158 259 176 259"/>
+    <path d="M 140 198 C 158 198 158 303 176 303"/>
+  </g>
+
+  <!-- target and grading -->
+  <rect x="604" y="120" width="184" height="62" rx="6" fill="#f1f2f4" stroke="#a3a9b2" stroke-width="0.8"/>
+  <text x="696" y="146" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1b1f24">대상 Gemma 3 4B</text>
+  <text x="696" y="166" text-anchor="middle" font-size="10.5" fill="#1b1f24">JSON 기본 답 · 기본 응답 언어</text>
+
+  <rect x="604" y="206" width="88" height="62" rx="6" fill="#ffffff" stroke="#a3a9b2" stroke-width="0.8"/>
+  <text x="648" y="230" text-anchor="middle" font-size="11" font-weight="700" fill="#1b1f24">연습 문장</text>
+  <text x="648" y="248" text-anchor="middle" font-size="10" fill="#5b636e">편집자가 본 것</text>
+
+  <rect x="700" y="206" width="88" height="62" rx="6" fill="#ffffff" stroke="#1b1f24" stroke-width="1.2"/>
+  <text x="744" y="230" text-anchor="middle" font-size="11" font-weight="700" fill="#1b1f24">시험 문장</text>
+  <text x="744" y="248" text-anchor="middle" font-size="10" fill="#5b636e">표현이 다르다</text>
+
+  <g stroke="#1b1f24" stroke-width="0.9" fill="none">
+    <path d="M 580 198 L 604 152"/>
+    <path d="M 648 182 L 648 206"/>
+    <path d="M 744 182 L 744 206"/>
+  </g>
+  <text x="696" y="290" text-anchor="middle" font-size="10.5" fill="#1b1f24">핵심: 연습에서 된 넣기가 시험에서도 되는가</text>
+
+  <!-- comparisons -->
+  <rect x="12" y="338" width="776" height="68" rx="6" fill="#f1f2f4" stroke="#a3a9b2" stroke-width="0.7"/>
+  <text x="28" y="360" font-size="11.5" font-weight="700" fill="#1b1f24">읽는 법</text>
+  <text x="28" y="378" font-size="11" fill="#1b1f24">(d) − (b+) = 해석된 사전의 효과   ·   (b+) − (b) = 쓰기 연산(뉴런 심기)의 효과   ·   (b-big)이 성공하면 병목은 "형태"가 아니라 "대비를 볼 예산"</text>
+  <text x="28" y="396" font-size="10.5" fill="#5b636e">(b+)와 (d)의 스위치는 같은 좌표계로 옮겨 설치한다. 모든 읽기는 같은 공식 검사 예산(4회, 16문장)에서 뺀다.</text>
+</svg>
