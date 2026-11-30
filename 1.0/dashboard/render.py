@@ -110,6 +110,8 @@ dl.gl dt { font-weight:800; } dl.gl dd { margin:0; color:var(--ink2); }
 
 # A few layout helpers on top of Appendix A. Only its colour variables; no new colours, shadows or gradients.
 CSS_EXTRA = """
+tr.clk{cursor:pointer} tr.clk:hover td{background:#f3f6ff} .more{font-size:12px;color:#2f5bd3;font-weight:700;margin-top:2px} .plot{width:100%;min-height:340px} .ptip{font-size:12px;color:var(--muted);margin-top:4px} a.back{font-weight:700;color:#2f5bd3;text-decoration:none}
+
 .para { font-size:13.5px; line-height:1.65; margin:14px 0 0; max-width:96ch; }
 .para.mut { font-size:13px; color:var(--ink2); margin-top:8px; }
 .para.mut b { color:var(--ink); }
@@ -295,9 +297,9 @@ function running() {
   const R = T.overview.running;
   if (!X.running.length) return "";
   const rows = X.running.map((r, i) => {
-    const ex = r.exp && T.experiments.items[r.exp] ? T.experiments.items[r.exp].doing : esc(R.unknown_exp);
-    const prog = r.k != null && r.n != null ? `${esc(R.progress)} ${N(`running.${i}.k`)}/${N(`running.${i}.n`)}` : "–";
-    return `<tr data-run="${esc(r.run_id)}"><td class="n"><span class="ver">${N(`running.${i}.experiment`)}</span></td><td>${ex}<div style="font-size:12px;color:var(--muted)">${N(`running.${i}.run_id`)}</div></td><td class="n">${prog}</td><td class="n">${esc(R.started)} ${N(`running.${i}.started`)}</td></tr>`;
+    const prog = r.k != null && r.n != null ? `${esc(r.unit || R.progress)} ${N(`running.${i}.k`)}/${N(`running.${i}.n`)}` : "–";
+    const stg = r.stage ? `<div style="font-size:12px;color:var(--ink2)">단계 ${N(`running.${i}.stage`)}</div>` : "";
+    return `<tr data-run="${esc(r.run_id)}"><td class="n"><span class="ver">${N(`running.${i}.experiment`)}</span></td><td>${N(`running.${i}.what`)}<div style="font-size:12px;color:var(--muted)">${N(`running.${i}.run_id`)}</div>${stg}</td><td class="n">${N(`running.${i}.gpus`)}</td><td class="n">${prog}</td><td class="n">${esc(R.started)} ${N(`running.${i}.started`)}</td></tr>`;
   }).join("");
   return card(R.h2, R.sub, `<div class="tw"><table><tbody>${rows}</tbody></table></div>`);
 }
@@ -336,14 +338,105 @@ function compare() {
 }
 
 /* ---------------- 실험 목록 ---------------- */
+const PREP = [
+  ["prep_toolcall", "편집자 도구 호출 형식 점검", "편집자 다섯이 쓰기 도구를 형식대로 부르는가, 120b와 대상이 한 카드에 함께 올라가는가"],
+  ["prep_calib", "IWIBench 과제군 보정", "어느 과제군에서 원래 모델이 보통 문항은 맞히고 새 행동은 아직 못 하는가 (개발 분할, test 분할)"],
+];
+function prepVerdict(k) {
+  if (k === "prep_toolcall") { const r = X.prep.toolcall.rows; return r.length ? "끝남" : "진행 중"; }
+  if (k === "prep_calib") { return X.prep.calibration.rows.length ? "끝남" : "진행 중"; }
+  return "진행 중";
+}
 function experiments() {
   const E = T.experiments;
-  if (!X.exp_order.length) return card(E.h2, E.empty_sub, `<p class="empty">${E.empty}</p>`);
   const rows = X.exp_order.map((k) => {
     const it = E.items[k] || {}, v = X.exps[k].verdict;
-    return `<tr><td class="n"><span class="ver">${N(`exps.${k}.id`)}</span></td><td>${it.asked || "–"}</td><td><span class="chip ${VC[v] || "base"}">${N(`exps.${k}.verdict`)}</span></td><td>${it.found || "–"}</td><td class="n" style="color:var(--muted);font-size:12px">${N(`exps.${k}.criteria_commit`)}</td></tr>`;
+    return `<tr class="clk" data-go="d-exp_${esc(k)}"><td class="n"><span class="ver">${N(`exps.${k}.id`)}</span></td><td>${it.asked || "–"}<div class="more">자세히 보기</div></td><td><span class="chip ${VC[v] || "base"}">${N(`exps.${k}.verdict`)}</span></td><td>${it.found || "–"}</td><td class="n" style="color:var(--muted);font-size:12px">${N(`exps.${k}.criteria_commit`)}</td></tr>`;
   }).join("");
-  return card(E.h2, E.sub, `<div class="tw"><table class="wide"><thead><tr>${E.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`);
+  const prow = PREP.map(([k, nm, q]) => `<tr class="clk" data-go="d-${k}"><td class="n"><span class="ver">준비</span></td><td><b>${esc(nm)}</b><div style="color:var(--ink2);font-size:13px">${esc(q)}</div><div class="more">자세히 보기</div></td><td><span class="chip base">${esc(prepVerdict(k))}</span></td><td>–</td><td class="n" style="color:var(--muted);font-size:12px">–</td></tr>`).join("");
+  return card(E.h2, "줄을 누르면 그 실험의 실행, 결과, 그림이 뜬다. " + E.sub, `<div class="tw"><table class="wide"><thead><tr>${E.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows}${prow}</tbody></table></div>`);
+}
+
+/* ---------------- 상세 보기 (theo 12-01: 0.x 대시보드의 아이디어 상세 보기처럼, 그림은 상호작용 그래프) ---------------- */
+const PLOTS = [];
+function plot(id, traces, layout) { PLOTS.push([id, traces, layout]); return `<div class="plot" id="${id}"></div><div class="ptip">끌어서 확대, 두 번 눌러 원래대로, 오른쪽 위 단추로 이동, 저장. 축 아래 단추로 선형과 로그를 바꾼다.</div>`; }
+function drawPlots() {
+  if (!window.Plotly) { PLOTS.length = 0; return; }
+  for (const [id, tr, lay] of PLOTS.splice(0)) {
+    const el = document.getElementById(id); if (!el) continue;
+    const base = {margin: {l: 16, r: 16, t: 64, b: 16}, font: {family: "Pretendard, sans-serif", size: 12}, paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)", hovermode: "closest",
+      legend: {orientation: "h", x: 1, xanchor: "right", y: 1.16, yanchor: "bottom"}};
+    const L = Object.assign(base, lay);
+    L.xaxis = Object.assign({automargin: true, tickangle: -30}, lay.xaxis || {});
+    L.yaxis = Object.assign({automargin: true}, lay.yaxis || {});
+    if (L.yaxis.title && typeof L.yaxis.title === "string") L.yaxis.title = {text: L.yaxis.title, standoff: 12};
+    if (L.xaxis.title && typeof L.xaxis.title === "string") L.xaxis.title = {text: L.xaxis.title, standoff: 8};
+    L.updatemenus = [{type: "buttons", direction: "left", x: 0, y: 1.16, xanchor: "left", yanchor: "bottom", showactive: true, pad: {r: 4, t: 0}, buttons: [
+      {label: "y 선형", method: "relayout", args: [{"yaxis.type": "linear"}]}, {label: "y 로그", method: "relayout", args: [{"yaxis.type": "log"}]}]}];
+    Plotly.newPlot(el, tr, L, {responsive: true, displaylogo: false, scrollZoom: true});
+  }
+}
+function runsCard(filter, title) {
+  const rs = X.runs.map((r, i) => [r, i]).filter(([r]) => filter(r));
+  if (!rs.length) return "";
+  const body = rs.map(([r, i]) => { const p = `runs.${i}`; const prog = r.k != null && r.n != null ? `${esc(r.unit || "")} ${N(p + ".k")}/${N(p + ".n")}` : "–";
+    return `<tr><td>${N(p + ".what")}<div style="font-size:12px;color:var(--muted)">${N(p + ".run_id")}</div></td><td><span class="chip ${r.state === "도는 중" ? "part" : r.state === "죽음" || r.state === "실패" ? "no" : "base"}">${N(p + ".state")}</span></td><td class="n">${N(p + ".gpus")}</td><td class="n">${prog}</td><td class="n">${N(p + ".started")}</td><td class="n">${N(p + ".finished")}</td><td class="n" style="text-align:right">${N(p + ".gpu_hours")}</td></tr>`; }).join("");
+  return card(title || "실행", "비용 장부(ledger.jsonl)와 실행 폴더의 상태 파일에서 읽는다. 점검 실행과 멈춘 실행도 빼지 않는다", `<div class="tw"><table class="wide"><thead><tr><th>실행</th><th>상태</th><th>GPU</th><th>진행</th><th>시작</th><th>끝</th><th style="text-align:right">GPU-시간</th></tr></thead><tbody>${body}</tbody></table></div>`);
+}
+function detailCalib() {
+  const C = X.prep.calibration;
+  if (!C.rows.length) return card("IWIBench 과제군 보정", "아직 보정 기록이 없다", "");
+  const body = C.rows.map((r, i) => { const p = `prep.calibration.rows.${i}`;
+    return `<tr><td><b>${N(p + ".family")}</b></td><td class="n">${N(p + ".dev_eligible")} / ${N(p + ".dev_distinct")}</td><td class="n">${N(p + ".dev_base")}</td><td class="n">${N(p + ".test_eligible")} / ${N(p + ".test_distinct")}</td><td class="n">${N(p + ".test_base")}</td><td><span class="chip ${r.usable ? "ok" : "no"}">${r.usable ? "씀" : "안 씀"}</span></td></tr>`; }).join("");
+  const tbl = card("과제군마다 쓸 수 있는 episode", `IWIBench 공식 보정(scripts/calibrate.py) 결과다. '조건 통과'는 원래 모델이 보통 문항은 다 맞히고 새 행동은 아직 다 하지는 못하는 episode다. 개발 분할은 과제 진단과 자리 정답 검증에, test 분할은 본 실행에 쓴다. 두 분할에서 따로 만든 문항이라 겹치지 않는다. 쓰는 조건: 개발 4개 이상, test 8개 이상. 지금 ${N("prep.calibration.n_usable")}개 과제군을 쓴다`,
+    `<div class="tw"><table class="wide"><thead><tr><th>과제군</th><th>개발 분할 조건 통과 / 본 것<span class="dir">높을수록 좋다</span></th><th>개발 분할 원래 모델 성공<span class="dir">낮을수록 여지가 크다</span></th><th>test 분할 조건 통과 / 본 것<span class="dir">높을수록 좋다</span></th><th>test 분할 원래 모델 성공<span class="dir">낮을수록 여지가 크다</span></th><th>본 실행</th></tr></thead><tbody>${body}</tbody></table></div>`);
+  const fam = C.rows.map((r) => r.family);
+  const fig1 = plot("pl_calib_n", [
+    {type: "bar", name: "개발 분할 조건 통과", x: fam, y: C.rows.map((r) => r.dev_eligible), marker: {color: "#93a8e8"}},
+    {type: "bar", name: "test 분할 조건 통과", x: fam, y: C.rows.map((r) => r.test_eligible), marker: {color: "#2f5bd3"}}],
+    {barmode: "group", yaxis: {title: "episode 수"}, shapes: [{type: "line", xref: "paper", x0: 0, x1: 1, y0: 8, y1: 8, line: {dash: "dot", color: "#999"}}],
+     annotations: [{xref: "paper", x: 1, xanchor: "right", y: 8, yanchor: "bottom", text: "본 실행에 필요한 8", showarrow: false, bgcolor: "rgba(255,255,255,0.9)", font: {color: "#555", size: 11}}]});
+  const fig2 = plot("pl_calib_base", [
+    {type: "bar", name: "개발 분할", x: fam, y: C.rows.map((r) => r.dev_base), marker: {color: "#c9b37a"}},
+    {type: "bar", name: "test 분할", x: fam, y: C.rows.map((r) => r.test_base), marker: {color: "#8a6d1f"}}],
+    {barmode: "group", yaxis: {title: "원래 모델의 목표 성공률", range: [0, 1]}});
+  return tbl + card("그림: 과제군마다 쓸 수 있는 episode 수", "막대 위에 마우스를 올리면 값이 뜬다. 점선은 본 실행에 필요한 8개다", fig1)
+    + card("그림: 원래 모델이 이미 새 행동을 하는 비율", "높으면 편집이 더할 몫(여지)이 작다", fig2)
+    + runsCard((r) => /calibrat/.test(r.run_id) && !r.smoke, "이 보정의 실행");
+}
+function detailToolcall() {
+  const P = X.prep.toolcall;
+  if (!P.rows.length) return card("편집자 도구 호출 형식 점검", "아직 점검 기록이 없다", "");
+  const body = P.rows.map((r, i) => { const p = `prep.toolcall.rows.${i}`;
+    return `<tr><td><b>${N(p + ".editor")}</b></td><td>${N(p + ".thinking")}</td><td class="n">${N(p + ".valid")} / ${N(p + ".n")}</td><td class="n">${N(p + ".hit_cap")}</td><td class="n">${N(p + ".sec_mean")}</td><td class="n">${N(p + ".sec_max")}</td><td class="n">${N(p + ".tokens_mean")}</td></tr>`; }).join("");
+  const co = P.target_colocation ? para(`gpt-oss-120b 서버(카드의 79%)와 대상 Gemma 3 4B IT(상한 10 GiB)를 한 카드에 함께 올렸을 때 대상이 실제로 쓴 메모리는 최대 ${N("prep.toolcall.target_colocation.max_memory_allocated_gib")} GiB였고, 카드에 ${N("prep.toolcall.target_colocation.card_free_after_gib")} GiB가 남았다.`) : "";
+  const tbl = card("편집자마다 도구 호출", "같은 시스템 프롬프트와 같은 두 도구(쓰기 도구, 개발 보상 도구)로 5번씩 물었다. '형식대로'는 아는 도구 이름과 필요한 인자를 JSON으로 낸 호출이다. '상한에 닿음'은 4,096토큰 안에 답을 끝내지 못한 경우다. Qwen3.5는 세 크기 모두 생각 켬으로 정했다(0.8B·2B는 기본이 끔이라 끔인 줄도 함께 둔다)",
+    `<div class="tw"><table class="wide"><thead><tr><th>편집자</th><th>생각 모드</th><th>형식대로 / 물은 수<span class="dir">높을수록 좋다</span></th><th>상한에 닿음<span class="dir">낮을수록 좋다</span></th><th>평균 초<span class="dir">낮을수록 빠르다</span></th><th>최대 초</th><th>평균 생성 토큰</th></tr></thead><tbody>${body}</tbody></table></div>${co}`);
+  const tr = P.rows.map((r) => ({type: "scatter", mode: "markers", name: r.editor, x: r.tokens, y: r.secs, marker: {size: 10}, hovertemplate: r.editor + "<br>생성 토큰 %{x}<br>%{y}초<extra></extra>"}));
+  const fig = plot("pl_tool", tr, {xaxis: {title: "호출 하나의 생성 토큰"}, yaxis: {title: "호출 하나의 시간(초)"}});
+  return tbl + card("그림: 호출마다 생성 토큰과 시간", "점 하나가 호출 하나다. 범례를 누르면 편집자를 켜고 끈다", fig)
+    + runsCard((r) => /check_toolcall/.test(r.run_id), "이 점검의 실행");
+}
+function detailExp(k) {
+  const E = T.experiments, it = E.items[k] || {}, ex = X.exps[k];
+  if (!ex) return card("없는 실험", "실험 목록에서 다시 고른다", "");
+  const head = card(`${esc(ex.id)} ${it.asked ? "" : ""}`, it.asked || "–", `${para(it.doing || "")}${it.found ? para("나온 것: " + it.found) : para("아직 끝난 세션이 없다. 아래는 지금까지의 실행이다.", true)}`);
+  const tasks = X.tasks.map(coreTable).join("");
+  const ss = X.sessions.filter((s) => s.exp === k);
+  let fig = "";
+  if (ss.length) {
+    const by = {};
+    for (const s of ss) { const key = (s.editor || s.arm || "참조선") + " · " + (s.task || ""); (by[key] = by[key] || []).push(s.test_reward); }
+    fig = card("그림: 세션마다 시험 보상", "점 하나가 세션 하나다", plot("pl_exp_" + k, Object.entries(by).map(([n, v]) => ({type: "box", boxpoints: "all", jitter: 0.4, name: n, y: v})), {yaxis: {title: "시험 보상", range: [0, 1]}}));
+  }
+  return head + (ss.length ? tasks : "") + fig + runsCard((r) => r.experiment === ex.id);
+}
+function detailView(key) {
+  const back = `<p style="margin:0 0 12px"><a href="#experiments" class="back">실험 목록으로</a></p>`;
+  if (key === "prep_calib") return back + detailCalib();
+  if (key === "prep_toolcall") return back + detailToolcall();
+  if (key.startsWith("exp_")) return back + detailExp(key.slice(4));
+  return back + card("없는 항목", "실험 목록에서 다시 고른다", "");
 }
 
 /* ---------------- 그림 (inline SVG, §5.8 and the line-chart rules of Appendix A) ---------------- */
@@ -424,10 +517,13 @@ function paper() {
 /* ---------------- 머리, 탭, 세 줄 요약 ---------------- */
 const TABS = [["overview", overview], ["compare", compare], ["experiments", experiments], ["figures", figures], ["resources", resources], ["paper", paper]];
 function show(id) {
-  const t = TABS.find((x) => x[0] === id) || TABS[0];
+  const det = id && id.startsWith("d-") ? id.slice(2) : null;
+  const t = det ? TABS.find((x) => x[0] === "experiments") : (TABS.find((x) => x[0] === id) || TABS[0]);
   $("#tabs").innerHTML = TABS.map((x) => `<button type="button" role="tab" aria-selected="${x[0] === t[0]}" data-t="${x[0]}">${esc(T.tabs[x[0]])}</button>`).join("");
-  $("#panes").innerHTML = t[1]();
+  $("#panes").innerHTML = det ? detailView(det) : t[1]();
+  drawPlots();
 }
+$("#panes").addEventListener("click", (e) => { const r = e.target.closest("[data-go]"); if (r) { try { location.hash = r.dataset.go; } catch (_) { show(r.dataset.go); } } });
 $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-t]"); if (b) { show(b.dataset.t); try { location.hash = b.dataset.t; } catch (_) {} } });
 window.addEventListener("hashchange", () => show(location.hash.slice(1)));
 const H = T.header, w = X.watch.state;
@@ -447,6 +543,7 @@ PAGE = """<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{title}</title>
 {font}
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
 <style>{css}</style>
 <style>{extra}</style>
 </head><body>

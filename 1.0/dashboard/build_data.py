@@ -397,6 +397,40 @@ def source_mtime(root):
     return max(ms) if ms else None
 
 
+GPU_NAMES = {"GPU-50776127": "GPU1", "GPU-37da427c": "GPU2", "GPU-a7b392fa": "GPU3", "GPU-6c3df329": "GPU4"}
+
+
+def gpu_names(uuids):
+    out = []
+    for u in uuids or []:
+        out.append(next((v for k, v in GPU_NAMES.items() if str(u).startswith(k)), str(u)[:12]))
+    return out
+
+
+def run_what(rid, mf):
+    """one plain line saying what this run is, from its manifest (job, kind, editor, smoke), for '지금 도는 것' and the
+    run tables of the detail views. The unit word goes with its progress k/n."""
+    job = str(mf.get("job") or "")
+    args = " ".join(map(str, mf.get("job_args") or []))
+    ed = str(mf.get("editor") or "").split("/")[-1]
+    smoke = " 점검 실행(n=2)" if mf.get("smoke") else ""
+    if "calibrate" in job:
+        sp = "test 분할" if "--split test" in args else ("분할 다시 나누기" if "--split-only" in args else "개발 분할")
+        return f"IWIBench 과제군 보정 ({sp}){smoke}", "과제군"
+    if "check_toolcall" in job:
+        return f"편집자 도구 호출 형식 점검 ({ed})", "편집자"
+    if "editor_server" in job or mf.get("kind") == "server":
+        return f"편집자 서버 {ed}{smoke}", None
+    if "run_1_0_A" in job:
+        return f"1.0_A 참조선 (도구만, 무작위 탐색, 자리 정답){smoke}", "세션"
+    if "queue" in rid or "schedule" in job:
+        return f"편집자 세션 대기열{smoke}", "세션"
+    if "session" in job or mf.get("kind") == "session":
+        task = str(mf.get("task") or "")
+        return f"편집자 세션 {ed} {task}{smoke}".strip(), "단계"
+    return (job.split("/")[-1] or rid) + smoke, None
+
+
 def running_list(root, now):
     out = []
     for rid in live_locks(root, now):
@@ -409,9 +443,93 @@ def running_list(root, now):
         if (k is None or n is None) and isinstance(st.get("progress"), str) and "/" in st["progress"]:
             a, b = st["progress"].split("/", 1)
             k, n = (int(a) if a.strip().isdigit() else None), (int(b) if b.strip().isdigit() else None)
+        what, unit = run_what(rid, mf)
         out.append({"run_id": rid, "experiment": exp, "exp": exp_key(exp), "k": num(k), "n": num(n),
-                    "started": iso_to_kst_str(st.get("started_at") or mf.get("started_at"))})
+                    "started": iso_to_kst_str(st.get("started_at") or mf.get("started_at")),
+                    "what": what, "unit": unit, "gpus": ", ".join(gpu_names(mf.get("gpus") or st.get("gpus"))) or "GPU 없음",
+                    "stage": str(st.get("stage") or "")[:80],
+                    "last_progress": iso_to_kst_str(st.get("last_progress_at"))})
     return out
+
+
+def runs_table(root, ledger, running_ids):
+    """every 1.0 run in the ledger (one row per run, last attempt), for the detail views (§5.1: from records only)"""
+    rows = {}
+    for r in ledger:
+        rid = r.get("run_id")
+        if not rid or str(rid).startswith("1.0_ops_"):
+            continue
+        row = rows.setdefault(rid, {"run_id": rid, "experiment": r.get("experiment"), "gpu_hours": 0.0,
+                                    "attempts": 0, "status": None, "started": None, "finished": None})
+        if r.get("event") == "started":
+            row["attempts"] += 1
+            row["started"] = iso_to_kst_str(r.get("started_at"))
+        elif r.get("event") == "finished":
+            row["status"] = r.get("status")
+            row["finished"] = iso_to_kst_str(r.get("finished_at"))
+            row["gpu_hours"] += float(r.get("gpu_hours") or 0)
+    out = []
+    for rid, row in rows.items():
+        mf = read_json(root / "runs" / rid / "manifest.json") or {}
+        st = read_json(root / "runs" / rid / "status.json") or {}
+        what, unit = run_what(rid, mf)
+        state = "도는 중" if rid in running_ids else {"ok": "끝남", "smoke": "끝남(점검)", "killed": "멈춤", "crashed": "죽음",
+                                                         "failed": "실패"}.get(row["status"] or "", row["status"] or "–")
+        out.append(dict(row, what=what, unit=unit, state=state, gpu_hours=round(row["gpu_hours"], 3),
+                        gpus=", ".join(gpu_names(mf.get("gpus"))) or "GPU 없음", smoke=bool(mf.get("smoke")),
+                        k=num(st.get("k")), n=num(st.get("n")), kind=mf.get("kind")))
+    out.sort(key=lambda x: x["started"] or "", reverse=True)
+    return out
+
+
+def prep_calibration(root):
+    """IWIBench calibration per family and split, from runs/*/calibration_summary.json (counts only, made on the run host
+    by 1.0/ops/summarize_runs.py). Smoke calibrations are left out; the newest full run per split wins."""
+    best = {}
+    for p in sorted((root / "runs").glob("*/calibration_summary.json"), key=lambda q: q.stat().st_mtime):
+        if "smoke" in p.parent.name:
+            continue
+        for f in (read_json(p) or {}).get("families") or []:
+            if f.get("error") or not f.get("split"):
+                continue
+            best[(f["family"], f["split"])] = dict(f, run_id=p.parent.name)
+    fams = sorted({k[0] for k in best})
+    rows = []
+    for fam in fams:
+        dv, ts = best.get((fam, "development"), {}), best.get((fam, "test"), {})
+        rows.append({"family": fam,
+                     "dev_distinct": num(dv.get("n_distinct")), "dev_eligible": num(dv.get("n_eligible")),
+                     "dev_base": num(dv.get("base_success_mean")),
+                     "test_distinct": num(ts.get("n_distinct")), "test_eligible": num(ts.get("n_eligible")),
+                     "test_base": num(ts.get("base_success_mean")),
+                     "usable": bool((dv.get("n_eligible") or 0) >= 4 and (ts.get("n_eligible") or 0) >= 8)})
+    return {"rows": rows, "n_usable": sum(r["usable"] for r in rows), "n_families": len(rows)}
+
+
+def prep_toolcall(root):
+    """the editors' tool-call format check (§7.2, §13 step 4), from runs/1.0_check_toolcall_*/result.json"""
+    per = {}
+    target = None
+    for p in sorted((root / "runs").glob("1.0_check_toolcall_*/result.json"), key=lambda q: q.stat().st_mtime):
+        j = read_json(p) or {}
+        for name, e in (j.get("editors") or {}).items():
+            sm = e.get("summary") or {}
+            if not sm:
+                continue
+            reqs = [r for r in e.get("requests") or [] if r.get("ok")]
+            per[name] = {"editor": name, "thinking": "켬" if ("think" in name or "gpt-oss" in name or name == "qwen3.5-4b") else "끔",
+                         "n": num(sm.get("n")), "valid": num(sm.get("valid_call")), "hit_cap": num(sm.get("finish_length")),
+                         "sec_mean": num(sm.get("seconds_mean")), "sec_max": num(sm.get("seconds_max")),
+                         "tokens_mean": num(round(sum(r.get("completion_tokens") or 0 for r in reqs) / len(reqs), 1)) if reqs else None,
+                         "secs": [r.get("seconds") for r in reqs], "tokens": [r.get("completion_tokens") for r in reqs],
+                         "run_id": p.parent.name}
+        t = j.get("target")
+        if isinstance(t, dict) and t.get("ok"):
+            target = {"alongside": t.get("alongside"), "max_memory_allocated_gib": num(t.get("max_memory_allocated_gib")),
+                      "card_free_after_gib": num(t.get("card_free_after_gib")), "run_id": p.parent.name}
+    order = ["qwen3.5-0.8b", "qwen3.5-0.8b-think", "qwen3.5-2b", "qwen3.5-2b-think", "qwen3.5-4b", "gpt-oss-20b", "gpt-oss-120b"]
+    rows = [per[k] for k in order if k in per] + [v for k, v in per.items() if k not in order]
+    return {"rows": rows, "target_colocation": target}
 
 
 def build(root):
@@ -473,6 +591,8 @@ def build(root):
         "pre10": pre10(repo / "archive" / "0.x" / "cost_final.jsonl"),
         "criteria": criteria,
         "integrity": {"duplicate_sessions": dups},
+        "runs": runs_table(root, ledger, {r["run_id"] for r in running}),
+        "prep": {"calibration": prep_calibration(root), "toolcall": prep_toolcall(root)},
     }
     return data
 
