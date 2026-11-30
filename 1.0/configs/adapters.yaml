@@ -70,7 +70,7 @@ counterfact:
     development: hub/datasets--azhx--counterfact/snapshots/c01c413f856ee38f5c080c9fc5e87aff478e2ff9/data/train-*.parquet
     test: hub/datasets--azhx--counterfact/snapshots/c01c413f856ee38f5c080c9fc5e87aff478e2ff9/data/test-*.parquet
   split_rule: "development episodes = records of the dataset's train split, test episodes = records of its test split (the dataset's own disjoint splits)"
-  test_filter: "a test-split record is dropped when its (subject, relation_id) or its filled rewrite prompt occurs in the train split (verifier 12-01: 99 subject-relation pairs and 163 rewrite prompts overlap); counts in calibration_summary.json counterfact_test_overlap"
+  test_filter: "a test-split record is dropped when its (subject, relation_id) occurs in the train split or its filled rewrite prompt equals any prompt text of the train split (rewrite, paraphrase, neighbourhood, attribute or generation prompt) (verifier 12-01: 99 subject-relation pairs and 163 rewrite prompts overlap); counts in calibration_summary.json counterfact_test_overlap"
   test_half_rule: "an episode whose test-half target (the one test paraphrase) is already answered with target_new by the original model is not eligible (counted as excluded_test_half_base_success): a 1-target test half with no headroom cannot be scored (verifier 12-01)"
   family_rule: "family = counterfact_<relation_id>; episode seed s = the s-th record of that relation in the split after numpy default_rng(sha256('counterfact|<split>|<relation>')[:16 hex]).permutation"
   max_new_tokens: 16                       # greedy, at most 16 new tokens (brief); the task's answers everywhere (write tool, grading)

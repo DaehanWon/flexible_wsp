@@ -411,14 +411,26 @@ def _cf_prompt(r):
     return rw["prompt"].format(rw["subject"])
 
 
+def _cf_all_prompts(r):
+    return [_cf_prompt(r)] + [p for k in ("paraphrase_prompts", "neighborhood_prompts", "attribute_prompts",
+                                          "generation_prompts") for p in r[k]]
+
+
 def cf_train_keys():
-    """(subject, relation) pairs and filled rewrite prompts of the dataset's train split (the development episodes)"""
+    """(subject, relation) pairs of the dataset's train split (the development episodes), and every prompt text in it
+    (filled rewrite, paraphrase, neighbourhood, attribute and generation prompts)"""
     if "cf_train_keys" not in _CACHE:
         tr = cf_records("development")
         _CACHE["cf_train_keys"] = {
             "subject_relation": {(r["requested_rewrite"]["subject"], r["requested_rewrite"]["relation_id"]) for r in tr},
-            "rewrite_prompt": {_cf_prompt(r) for r in tr}}
+            "any_prompt": {p for r in tr for p in _cf_all_prompts(r)}}
     return _CACHE["cf_train_keys"]
+
+
+def _cf_overlaps(r, seen):
+    """adapters.yaml counterfact.test_filter"""
+    return ((r["requested_rewrite"]["subject"], r["requested_rewrite"]["relation_id"]) in seen["subject_relation"]
+            or _cf_prompt(r) in seen["any_prompt"])
 
 
 def cf_relation_records(split, rel):
@@ -430,26 +442,27 @@ def cf_relation_records(split, rel):
         recs = [r for r in cf_records(split) if r["requested_rewrite"]["relation_id"] == rel]
         if split == "test":
             seen = cf_train_keys()
-            recs = [r for r in recs if (r["requested_rewrite"]["subject"], rel) not in seen["subject_relation"]
-                    and _cf_prompt(r) not in seen["rewrite_prompt"]]
+            recs = [r for r in recs if not _cf_overlaps(r, seen)]
         _CACHE[key] = (recs, np.random.default_rng(C.stable_int("counterfact", split, rel)).permutation(len(recs)).tolist())
     return _CACHE[key]
 
 
 def counterfact_test_overlap():
     """counts of the test-split filter (for the calibration record)"""
-    seen, te = cf_train_keys(), cf_records("test")
+    seen, te, tr = cf_train_keys(), cf_records("test"), cf_records("development")
     sr = sum((r["requested_rewrite"]["subject"], r["requested_rewrite"]["relation_id"]) in seen["subject_relation"] for r in te)
-    rp = sum(_cf_prompt(r) in seen["rewrite_prompt"] for r in te)
-    either = sum((r["requested_rewrite"]["subject"], r["requested_rewrite"]["relation_id"]) in seen["subject_relation"]
-                 or _cf_prompt(r) in seen["rewrite_prompt"] for r in te)
-    train_prompts = {p for r in cf_records("development") for p in [_cf_prompt(r)] + list(r["paraphrase_prompts"])
-                     + list(r["neighborhood_prompts"])}
-    kept = [r for r in te if not ((r["requested_rewrite"]["subject"], r["requested_rewrite"]["relation_id"])
-                                  in seen["subject_relation"] or _cf_prompt(r) in seen["rewrite_prompt"])]
-    nb = sum(p in train_prompts for r in kept for p in r["neighborhood_prompts"])
-    return {"test_records": len(te), "subject_relation_in_train": sr, "rewrite_prompt_in_train": rp, "dropped": either,
-            "kept": len(te) - either, "kept_neighbour_prompts_equal_to_a_train_prompt": nb}
+    train_rewrites = {_cf_prompt(r) for r in tr}
+    rp_rw = sum(_cf_prompt(r) in train_rewrites for r in te)
+    rp_any = sum(_cf_prompt(r) in seen["any_prompt"] for r in te)
+    kept = [r for r in te if not _cf_overlaps(r, seen)]
+    nb_rw = sum(p in train_rewrites for r in kept for p in r["neighborhood_prompts"])
+    nb_any = sum(p in seen["any_prompt"] for r in kept for p in r["neighborhood_prompts"])
+    return {"test_records": len(te), "subject_relation_in_train": sr,
+            "rewrite_prompt_equal_to_a_train_rewrite_prompt": rp_rw, "rewrite_prompt_equal_to_any_train_prompt": rp_any,
+            "dropped": len(te) - len(kept), "kept": len(kept),
+            "kept_neighbour_prompts": sum(len(r["neighborhood_prompts"]) for r in kept),
+            "kept_neighbour_prompts_equal_to_a_train_rewrite_prompt": nb_rw,
+            "kept_neighbour_prompts_equal_to_any_train_prompt": nb_any}
 
 
 def counterfact_episode(family, seed, split):
