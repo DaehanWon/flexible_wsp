@@ -144,9 +144,9 @@ MEMPID=\$!
 echo $sha > runs/$V/source.sha256; date -u +%FT%TZ > runs/$V/started
 .venv/bin/jupyter nbconvert --to notebook --execute --ExecutePreprocessor.timeout=-1 --ExecutePreprocessor.kernel_name=python3 --output-dir runs/$V --output $(q "$(basename "$NB")") $(q "$NB") &
 NBPID=\$!
-trap 'echo \"[slurm] TERM: forwarding to the notebook\"; kill -TERM \$NBPID 2>/dev/null' TERM
+trap 'echo \"[slurm] TERM: forwarding to the notebook kernel\"; kill -TERM \$(cat runs/$V/kernel.pid 2>/dev/null) \$NBPID 2>/dev/null' TERM
 wait \$NBPID; rc=\$?; kill \$MEMPID 2>/dev/null
-[ \$rc -eq 0 ] && date -u +%FT%TZ > runs/$V/finished && echo NOTEBOOK DONE
+if [ \$rc -eq 0 ]; then date -u +%FT%TZ > runs/$V/finished; echo NOTEBOOK DONE; else echo \$rc > runs/$V/failed; echo \"[slurm] notebook failed rc \$rc\"; fi
 exit \$rc"
     JID=$(ssh_ "$MKD && cat > $R/logs/$V.sbatch && cd $R && sbatch --parsable $R/logs/$V.sbatch" <<<"$BATCH") || die "sbatch failed"
     echo "[mlml] submitted $NAME as job $JID on $SERVER; recounting in a minute"
@@ -178,8 +178,8 @@ EOF3
     ;;
   mstatus)       # for the dashboard, without touching the queue: each run folder's state, newest [worker] line, log age
     ssh_ "cd $R 2>/dev/null || exit 0; for d in runs/*/; do v=\$(basename \$d); [ -f runs/\$v/started ] || continue; \
-      st=running; [ -f runs/\$v/finished ] && st=done; w=\$(grep -h '^\[worker\]' runs/\$v/logs/*.log 2>/dev/null | tail -1 | cut -c1-160 | tr '\t' ' '); \
-      m=\$(stat -c %Y logs/\$v.out 2>/dev/null || echo 0); echo \"\$v	\$st	\$m	\${w:-\$(tail -c 300 logs/\$v.out 2>/dev/null | tr '\r\n' '  ' | cut -c1-160)}\"; done"
+      st=running; [ -f runs/\$v/finished ] && ! [ runs/\$v/started -nt runs/\$v/finished ] && st=done; [ runs/\$v/failed -nt runs/\$v/started ] && st=failed; w=\$(grep -h '^\[worker\]' runs/\$v/logs/*.log 2>/dev/null | tail -1 | cut -c1-160 | tr '\t' ' '); \
+      m=\$(stat -c %Y logs/\$v.out 2>/dev/null || echo 0); [ -n \"\$w\" ] || w=\$(tail -c 2000 logs/\$v.out 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | tr '\r' '\n' | grep -a -v '^\s*\$' | tail -1 | cut -c1-160 | tr '\t' ' '); echo \"\$v	\$st	\$m	\$w\"; done"
     ;;
   *) echo "usage: $0 $SERVER {status|mstatus|run|cpu|put|nb|cancel|get|syncruns}" >&2; exit 64 ;;
 esac

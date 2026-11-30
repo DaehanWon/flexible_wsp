@@ -283,9 +283,7 @@ details.more2 { margin-top:8px; } details.more2 summary { cursor:pointer; font-s
 @media (max-width: 760px) { .hyp { grid-template-columns:1fr; } .ixt { min-width:560px; } #ix, #ix2 { overflow-x:auto; } .logl .r { grid-template-columns:96px 1fr; } .logl .r .k { display:none; } }
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js" onload="texify(document.getElementById('mbody'))"></script>
 </head>
 <body>
 <div class="wrap">
@@ -329,12 +327,29 @@ function parseNote(path, t) {
   const file = path.split("/").pop().replace(/\.md$/, "");
   const ver = fm.version || "";
   const title = fm.title || (ver && file.startsWith(ver) ? file.slice(ver.length).trim() : file);
-  const sec = {};
-  for (const [name] of SEC) { const r = new RegExp("\\*\\*" + name + "\\.\\*\\*\\s*([\\s\\S]*?)(?=\\n\\s*\\n|\\n\\*\\*[^*]+\\.\\*\\*|$)"); const x = body.match(r); sec[name] = x ? x[1].trim() : ""; }
+  const sec = {}, full = {};
+  for (const name of ["개요", ...SEC.map(x => x[0])]) {
+    const h = body.match(new RegExp("^##[ \\t]+" + name + "[ \\t]*$", "m"));
+    if (h) { const rest = body.slice(h.index + h[0].length), e = rest.search(/^##[ \t]/m); full[name] = (e < 0 ? rest : rest.slice(0, e)).trim(); sec[name] = lead(full[name]); continue; }
+    const r = new RegExp("\\*\\*" + name + "\\.\\*\\*\\s*([\\s\\S]*?)(?=\\n\\s*\\n|\\n\\*\\*[^*]+\\.\\*\\*|$)"); const x = body.match(r); full[name] = sec[name] = x ? x[1].trim() : "";
+  }
   const parents = [...String(fm.parent || "").matchAll(/\[\[([^\]]+)\]\]/g)].map(x => x[1]);
-  return { path, file, fm, type: fm.type || "", ver, title, status: fm.status || "", sec, parents, body };
+  return { path, file, fm, type: fm.type || "", ver, title, status: fm.status || "", sec, full, parents, body };
 }
-const first = s => { s = String(s || "").replace(/\s+/g, " ").trim(); if (!s || /^\(.*\)$/.test(s)) return ""; const m = s.match(/^(.+?(?:다|요|음)\.|.+?[.!?])(\s|$)/); return m ? m[1] : s; };
+function lead(t) {
+  const rowOf = l => l.split("|").map(x => x.trim()).filter(Boolean);
+  let tab = "", hdr = false;
+  for (let line of String(t || "").split("\n")) {
+    const tl = line.trim();
+    if (/^\|/.test(tl) && !/^\|[\s:|-]+\|?$/.test(tl)) { if (!hdr) hdr = true; else if (!tab) tab = rowOf(tl).join(" · "); }   // header row, then first data row
+    line = line.trim();
+    if (!line || /^(\||#|!\[|>|```|<!--|---)/.test(line)) continue;
+    line = line.replace(/^([-*+]|\d+[.)])\s+/, "");
+    return line.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, a, b) => b || a).replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/\*\*|__|`/g, "").trim();
+  }
+  return (tab || "").replace(/\*\*|`/g, "");   // a section that is only a table: its first data row
+}
+const first = s => { s = String(s || "").replace(/\*\*|`/g, "").replace(/\s+/g, " ").trim(); if (!s || /^\(.*\)$/.test(s)) return ""; const m = s.match(/^(.+?(?:다|요|음)\.|.+?[.!?])(\s|$)/); return m ? m[1] : s; };
 function parseCSV(t) {
   const rows = []; let row = [], f = "", q = false;
   for (let i = 0; i < t.length; i++) { const c = t[i];
@@ -379,22 +394,23 @@ function progText(v) {   // the notebook's progress.json, plus the newest worker
   const p = PROG[v], j = job(v);
   const a = p ? `${esc(p.stage || "")}${p.total ? ` · ${p.done}/${p.total}` : ""}` : "";
   const b = j && j.state === "alive" && j.last ? esc(j.last.replace(/^\[worker\]\s*/, "").slice(0, 70)) : "";
-  return [a, b].filter(Boolean).join("<br>");
+  return [a, b].filter(Boolean).map(x => `<span class="two">${x}</span>`).join("");
 }
 function progBar(v) { const p = PROG[v]; if (!p || !p.total) return ""; const f = Math.max(0, Math.min(1, p.done / p.total)); return `<div class="pr"><span>${esc(p.stage || "")}</span><div class="t"><i style="width:${(f * 100).toFixed(1)}%"></i></div><span>${p.done}/${p.total}</span></div>`; }
 function headline(v) { const r = RECS[v]; return r ? (r.headline || "") : ""; }
 
+function expJobs() { return (IDX.jobs || []).filter(j => /^\d+\.\d+_[A-Z]+$/.test(j.name)); }   // experiment runs only (not fetch_*, setup*, probe*, pip_*)
 function pills() {
-  const g = IDX.gpus || [], alive = (IDX.jobs || []).filter(j => j.state === "alive");
-  const dead = (IDX.jobs || []).filter(j => j.state === "dead" && /^\d+\.\d+_[A-Z]+$/.test(j.name) && !(IDX.runs[j.name] || {}).finished && !RECS[j.name]);
-  let h = `<span class="pill"><span class="dot"></span>실행 중 ${alive.length}개${alive.length ? " · " + alive.map(j => esc(j.name)).join(", ") : ""}</span>`;
+  const g = IDX.gpus || [], alive = expJobs().filter(j => j.state === "alive");
+  const dead = expJobs().filter(j => j.state === "dead" && !(IDX.runs[j.name] || {}).finished && !RECS[j.name]);
+  let h = `<span class="pill"><span class="dot"></span>실험 ${alive.length}개 실행 중</span>`;
   for (const x of g) h += `<span class="pill">GPU${x.index} ${x.util}% ${(x.used / 1024).toFixed(0)}G / ${(x.total / 1024).toFixed(0)}G</span>`;
   if (!g.length) h += `<span class="pill warnp">GPU3·4 읽기 전</span>`;
-  const ml = (IDX.jobs || []).filter(j => j.host === "bengio" && j.state === "alive").length;
+  const ml = expJobs().filter(j => j.host === "bengio" && j.state === "alive").length;
   h += `<span class="pill">MLML 우리 ${ml}/2</span>`;
   if (IDX.disk) h += `<span class="pill${IDX.disk.free_g < 50 ? " warnp" : ""}">/data 여유 ${IDX.disk.free_g}G</span>`;
   if (IDX.server_age_s > 150) h += `<span class="pill errp">서버 응답 없음 ${Math.round(IDX.server_age_s / 60)}분</span>`;
-  if (dead.length) h += `<span class="pill errp">멈춘 실행 ${dead.map(j => esc(j.name)).join(", ")}</span>`;
+  if (dead.length) h += `<span class="pill errp">멈춘 실험 ${dead.length}개</span>`;
   h += `<span class="upd">${esc((IDX.updated || "").slice(11, 16))} 갱신 · 자동</span>`;
   $("#pills").innerHTML = h;
 }
@@ -447,15 +463,17 @@ function perfTable() {
   }
   return h + `</tbody></table>`;
 }
-function candTable(p) {
+function candTable(p) {                                          // the period's candidates, in the original's board table (.md table.vt)
   const cs = cands().filter(n => n.ver.startsWith(p + "_"));
-  let h = `<table class="vt2"><thead><tr><th style="width:120px">후보</th><th style="width:110px">진행</th><th>아이디어와 실험</th><th style="width:28%">실측</th><th style="width:80px">판정</th></tr></thead><tbody>`;
-  for (const n of cs) {
-    const s = liveStatus(n), dec = DECIDED.has(n.status) ? chip(n.status) : `<span class="rx">–</span>`;
-    h += `<tr class="cl" data-open="${esc(n.path)}"><td><span class="ver">${esc(n.ver)}</span><span class="two">${esc(n.title)}</span></td><td>${chip(s)}<span class="two">${progText(n.ver)}</span></td>
-      <td><span class="one">${esc(first(n.sec["아이디어"]))}</span><span class="two">${esc(first(n.sec["실험"]))}</span></td><td>${esc(headline(n.ver) || first(n.sec["결과"]) || "")}</td><td>${dec}</td></tr>`;
-  }
-  return h + `</tbody></table>`;
+  return `<div class="md"><table class="vt"><thead><tr><th style="width:16%">후보</th><th style="width:13%">진행</th><th style="width:30%">아이디어와 실험</th><th style="width:33%">실측</th><th style="width:8%">판정</th></tr></thead><tbody>
+    ${cs.map(n => { const s = liveStatus(n), p2 = PROG[n.ver], jj = job(n.ver), r = RECS[n.ver];
+      const prog = p2 ? `${p2.stage || ""}${p2.total ? ` · ${p2.done}/${p2.total}` : ""}` : "", live = jj && jj.state === "alive" && jj.last ? jj.last.replace(/^\[worker\]\s*/, "").slice(0, 80) : "";
+      return `<tr data-open="${esc(n.path)}" style="cursor:pointer"><td class="vn"><b style="color:var(--accent)">${esc(n.ver)}</b> ${esc(n.title)}</td>
+        <td data-l="진행">${chip(s).replace('class="st ', 'style="white-space:nowrap" class="st ')}${prog ? `<div class="psub">${esc(prog)}</div>` : ""}${live ? `<div class="psub">${esc(live)}</div>` : ""}</td>
+        <td data-l="아이디어와 실험"><div class="bl1">${esc(first(n.sec["개요"]) || first(n.sec["아이디어"]))}</div><div class="bl2"><span>${esc(first(n.sec["실험"]))}</span></div></td>
+        <td class="board-evidence">${r && r.headline ? `<div class="bl1">${esc(r.headline)}</div>` : ""}${first(n.sec["결과"]) ? `<div class="psub">${esc(first(n.sec["결과"]))}</div>` : ""}</td>
+        <td data-l="판정">${DECIDED.has(n.status) ? chip(n.status) : ""}</td></tr>`; }).join("")}
+    </tbody></table></div>`;
 }
 function logCard() {
   const L = LOG.slice(-10).reverse();
@@ -465,11 +483,14 @@ function activePeriod() {   // the newest period that has started (any candidate
   const ps = periods();
   return ps.find(p => cands().some(n => n.ver.startsWith(p + "_") && liveStatus(n) !== "planned")) || ps[0] || "0.1";
 }
+function periodPills(p) {   // period selector, as in the forked dashboard ("기간 0.2 0.1")
+  return `<div class="ovp"><span>기간</span>${periods().map(x => `<button class="pb${x === p ? " on" : ""}" data-period="${esc(x)}">${esc(x)}</button>`).join("")}</div>`;
+}
 function overview() {
-  const p = activePeriod(), cs = cands().filter(n => n.ver.startsWith(p + "_")), pn = periodNote(p);
-  const dec = cs.filter(n => DECIDED.has(n.status)).length, alive = (IDX.jobs || []).filter(j => j.state === "alive").length;
+  const p = (H().p && periods().includes(H().p)) ? H().p : activePeriod(), cs = cands().filter(n => n.ver.startsWith(p + "_")), pn = periodNote(p);
+  const dec = cs.filter(n => DECIDED.has(n.status)).length, alive = expJobs().filter(j => j.state === "alive").length;
   const goal = pn ? first((pn.body.match(/\*\*목표\.\*\*\s*([^\n]+)/) || [])[1]) : "";
-  return `<div class="grid-top">
+  return periodPills(p) + `<div class="grid-top">
     <div class="card hero"><div class="eyebrow">${esc(p)} 기간 후보 · ${esc(pn ? pn.title : "")}</div><div class="big">${dec}<small>/ ${cs.length} 판정 끝남</small></div>
       <div class="tiles"><div class="tile"><div class="k">실행 중</div><div class="v">${alive}<small> 작업</small></div></div>
       <div class="tile"><div class="k">끝난 실행</div><div class="v">${Object.keys(RECS).length}<small> 기록</small></div></div>
@@ -512,11 +533,14 @@ function periodPane(p) {
   const cs = cands().filter(n => n.ver.startsWith(p + "_")), pn = periodNote(p);
   let h = pn ? `<div class="sec-h"><span class="tag">${esc(p)}</span><h2>${esc(pn.title)}</h2><span class="c lk2" data-open="${esc(pn.path)}">기간 계획과 판정 지표 보기</span></div>` : "";
   h += `<div class="cards">`;
+  const line = (label, k, text) => `<div class="st-row"><span class="lab l${k}">${label}</span><span class="txt${text ? "" : " empty"}">${text ? esc(text) : (k <= 1 ? "노트에 설명 없음" : "후속 기록 없음")}</span></div>`;
   for (const n of cs) {
-    const s = liveStatus(n);
-    h += `<div class="card cc" data-open="${esc(n.path)}"><div class="cc-h"><span class="ver">${esc(n.ver)}</span>${chip(s)}<span class="host">cs103 GPU3·4</span></div>
-      <div class="cc-t">${esc(n.title)}</div>${progBar(n.ver)}<div class="flow">${SEC.map(([k, l]) => `<div class="st-row"><span class="lab ${l}">${k}</span><span class="txt${first(n.sec[k]) ? "" : " empty"}">${esc((k === "결과" && headline(n.ver)) || first(n.sec[k]) || "아직 없음")}</span></div>`).join("")}</div>
-      <div class="more">자세히 →</div></div>`;
+    const s = liveStatus(n), jj = job(n.ver), res = headline(n.ver) || first(n.sec["결과"]), an = first(n.sec["분석"]), nx = first(n.sec["다음"]);
+    h += `<article class="card cc" data-open="${esc(n.path)}"><div class="cc-h"><span class="ver">${esc(n.ver)}</span>${chip(s)}<span class="host">${jj ? (jj.host === "bengio" ? "MLML bengio" : "cs103 GPU3·4") : ""}</span></div>
+      <div class="cc-t">${esc(n.title)}</div>${progBar(n.ver)}
+      <div class="flow">${line("아이디어", 0, first(n.sec["개요"]) || first(n.sec["아이디어"]))}${line("실험", 1, first(n.sec["실험"]))}<div class="st-row"><span class="lab l2">결과</span><span class="txt${res ? "" : " empty"}">${esc(res || ST[s] && ST[s][0] || "")}</span></div>
+        ${an || nx ? line("분석", 3, an) + line("다음", 4, nx) : `<div class="st-row"><span class="lab l3">분석 · 다음</span><span class="txt empty">${DECIDED.has(n.status) ? "아직 적지 않았다" : "결과가 나오면 적는다"}</span></div>`}</div>
+      <div class="more">자세히 보기 →</div></article>`;
   }
   return h + `</div>`;
 }
@@ -527,26 +551,100 @@ function render() {
   const html = cur === "board" ? board() : cur === "lineage" ? lineage() : cur.startsWith("p") ? periodPane(cur.slice(1)) : overview();
   $("#panes").innerHTML = html;
   document.querySelectorAll("[data-open]").forEach(e => e.onclick = ev => { ev.stopPropagation(); if (e.dataset.open) openNote(e.dataset.open); });
+  document.querySelectorAll("[data-period]").forEach(e => e.onclick = () => { setH({ p: e.dataset.period }); render(); });
   const o = H().open; if (o && !$("#modal").classList.contains("on")) openNote(o, true);
 }
-function mdRender(md) {
-  // [[note]] -> a markdown link to "#wl:<note>", turned into a clickable note link after rendering (works inside tables too)
-  md = md.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, t, l) => `[${(l || t).replace(/[[\]]/g, "")}](#wl:${encodeURIComponent(t).replace(/\(/g, "%28").replace(/\)/g, "%29")})`);
-  try { if (window.marked) { marked.use({ renderer: { html(x) { return esc(typeof x === "string" ? x : (x && x.text) || ""); } } }); return marked.parse(md); } } catch (e) {}
-  return `<pre>${esc(md)}</pre>`;
+// ---- markdown, as the Square Attention dashboard renders it (mdInline, mdHtml, texify, setModal copied from it);
+//      only change: [[note]] stays a clickable link to that note
+function noteFigureLinks(text) {
+  return String(text).replace(/(!\[[^\]\n]*\]\()\.\.\/\.\.\/dashboard\/(?:www\/)?(?=figs\/[\w.-]+\.(?:svg|png)\))/g, "$1");
 }
-function openNote(path, quiet) {
+function mdInline(s) {
+  const keep = [], hold = h => { keep.push(h); return `\u0000${keep.length - 1}\u0000`; };
+  s = String(s).replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, a, b) => hold(`<span class="lk2" data-link="${esc(a)}">${esc(b || a)}</span>`));
+  s = s.replace(/\$\$([^$]+)\$\$|\$([^$\n]+?)\$/g, (m, a, b) => hold(`<span class="tex"${a != null ? ' data-d="1"' : ""}>${esc(a != null ? a : b)}</span>`));   // math is kept away from the markdown rules
+  s = s.replace(/`([^`]+)`/g, (m, a) => hold(`<code>${esc(a)}</code>`));
+  s = esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  return s.replace(/\u0000(\d+)\u0000/g, (m, i) => keep[+i]);
+}
+function mdHtml(t) {
+  const lines = noteFigureLinks(t).split("\n"), out = [];
+  let i = 0;
+  const cells = l => l.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "").split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, "|"));   // "\|" in a cell is a literal pipe, never a column break
+  const special = l => /^\s*!\[/.test(l) || /^\s*\|/.test(l) || /^\s*[-*] /.test(l) || /^\s*\d+[.)] /.test(l) || /^\s*#{1,4} /.test(l) || /^\s*```/.test(l) || /^\s*\$\$/.test(l);
+  while (i < lines.length) {
+    const l = lines[i];
+    if (/^\s*```/.test(l)) {                                         // fenced code
+      const code = []; i++;
+      while (i < lines.length && !/^\s*```/.test(lines[i])) { code.push(lines[i]); i++; }
+      i++; out.push(`<pre><code>${esc(code.join("\n"))}</code></pre>`); continue;
+    }
+    if (/^\s*\$\$/.test(l)) {                                        // display math, one or several lines
+      let tex = l.replace(/^\s*\$\$/, "");
+      if (/\$\$\s*$/.test(tex)) { tex = tex.replace(/\$\$\s*$/, ""); i++; }
+      else { i++; while (i < lines.length && !/\$\$\s*$/.test(lines[i])) { tex += "\n" + lines[i]; i++; } if (i < lines.length) { tex += "\n" + lines[i].replace(/\$\$\s*$/, ""); i++; } }
+      out.push(`<div class="tex" data-d="1">${esc(tex)}</div>`); continue;
+    }
+    const im = l.match(/^\s*!\[([^\]]*)\]\((figs\/[\w.\-]+\.(?:svg|png))\)\s*$/);     // a figure kept in dashboard/www/figs/
+    if (im) { out.push(`<figure class="mdfig"><div class="mdfig-s"><img src="${im[2]}" alt="${esc(im[1])}" onerror="this.closest('figure').style.display='none'"></div><figcaption>${mdInline(im[1])}</figcaption></figure>`); i++; continue; }
+    if (/^\s*!\[/.test(l)) { i++; continue; }
+    if (/^\s*#{1,4} /.test(l)) { out.push(`<h5>${mdInline(l.replace(/^\s*#{1,4} /, ""))}</h5>`); i++; continue; }
+    if (/^\s*\|/.test(l) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1])) {   // table: header, separator, rows
+      const head = cells(l); i += 2;
+      const rows = [];
+      while (i < lines.length && /^\s*\|/.test(lines[i])) { rows.push(cells(lines[i])); i++; }
+      out.push(`<div class="tw"><table${head.length >= 5 ? ' class="wide"' : ""}><thead><tr>${head.map(h => `<th>${mdInline(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${mdInline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+      continue;
+    }
+    if (/^\s*[-*] /.test(l) || /^\s*\d+[.)] /.test(l)) {              // bullet or numbered list
+      const ol = /^\s*\d+[.)] /.test(l), re = ol ? /^\s*\d+[.)] / : /^\s*[-*] /, items = [];
+      while (i < lines.length && re.test(lines[i])) { items.push(lines[i].replace(re, "")); i++; }
+      out.push(`<${ol ? "ol" : "ul"}>${items.map(x => `<li>${mdInline(x)}</li>`).join("")}</${ol ? "ol" : "ul"}>`);
+      continue;
+    }
+    if (!l.trim()) { i++; continue; }
+    const para = [];
+    while (i < lines.length && lines[i].trim() && !special(lines[i])) { para.push(lines[i]); i++; }
+    if (!para.length) para.push(lines[i++]); // A standalone pipe row or another unmatched marker is ordinary text.
+    out.push(`<p>${mdInline(para.join(" "))}</p>`);
+  }
+  return out.join("");
+}
+function texify(root) {                                           // math: KaTeX when it has loaded, readable source text otherwise
+  if (!window.katex || !root) return;
+  root.querySelectorAll(".tex").forEach(el => { if (el.dataset.done) return;
+    try { katex.render(el.textContent, el, { throwOnError: false, displayMode: !!el.dataset.d }); el.dataset.done = "1"; } catch (e) {} });
+}
+function setModal(h) {                                            // the 15-second refresh must not rebuild an unchanged window (figures would flicker and the reader would lose their place)
+  const b = $("#mbody");
+  if (b._h !== h) { b.innerHTML = h; b._h = h; }
+  $("#modal").classList.add("on"); texify(b);
+}
+function diagramHtml(n) {                                         // the structure diagram figs/<version>.svg (code/그림.ipynb); a visible one-line notice when there is none
+  if (new RegExp("figs/" + n.ver.replace(".", "\\.") + "(_구조)?\\.svg").test(n.body)) return "";   // already embedded in the note
+  return `<figure class="mdfig"><div class="mdfig-s"><img src="figs/${esc(n.ver)}.svg" alt="구조 그림" onerror="this.closest('figure').outerHTML='<div class=&quot;nodiag&quot;>구조 그림 없음</div>'"></div><figcaption>구조 그림</figcaption></figure>`;
+}
+function openNote(path, quiet) {                                 // the detail window, built as the Square Attention dashboard builds its openModal
   const n = NOTES.find(x => x.path === path); if (!n) return;
-  const r = RECS[n.ver];
-  let h = `<div class="mh">${n.ver ? `<span class="ver">${esc(n.ver)}</span>` : ""}${n.type === "candidate" ? chip(liveStatus(n)) : ""}<span class="host">${esc(n.path)}</span></div>
-    <div class="mt">${esc(n.ver ? n.title : (n.fm.title || n.title))}</div>${n.parents.length ? `<div class="mfrom">출발: ${n.parents.map(t => `<span class="lk2" data-link="${esc(t)}">${esc(t)}</span>`).join(", ")}</div>` : ""}`;
-  if (r) h += `<div class="mgrid"><div class="tile"><div class="k">결과 한 줄</div><div class="v" style="font-size:13px">${esc(r.headline || "")}</div></div><div class="tile"><div class="k">기록 줄 수</div><div class="v">${(r.rows || []).length}</div></div><div class="tile"><div class="k">분할</div><div class="v">${esc(r.split || "")}</div></div><div class="tile"><div class="k">상태</div><div class="v">${esc(r.status || "")}</div></div></div>`;
-  if (PROG[n.ver]) h += progBar(n.ver);
-  h += `<div class="md" style="margin-top:14px">${mdRender(n.body)}</div>`;
-  $("#mbody").innerHTML = h; $("#modal").classList.add("on"); setH({ open: path });
-  $("#mbody").querySelectorAll('a[href^="#wl:"]').forEach(a => { const t = decodeURIComponent(a.getAttribute("href").slice(4)); const s = document.createElement("span"); s.className = "lk2"; s.dataset.link = t; s.textContent = a.textContent; a.replaceWith(s); });
+  setH({ open: path });
+  const r = RECS[n.ver], j = job(n.ver), s = n.type === "candidate" ? liveStatus(n) : "";
+  const sec = (k, label, t, extra) => t || extra ? `<div class="msec l${k}"><h4>${label}</h4>${t ? `<div class="md">${mdHtml(t)}</div>` : ""}${extra || ""}</div>` : "";
+  const host = j ? (j.host === "bengio" ? "MLML bengio" : "cs103 GPU3·4") : "";
+  let h = `<div class="mh">${n.ver ? `<span class="ver">${esc(n.ver)}</span>` : ""}${s ? chip(s) : ""}${host ? `<span class="host">${esc(host)}</span>` : ""}</div>
+    <div class="mt">${esc(n.ver ? n.title : (n.fm.title || n.title))}</div>${n.parents.length ? `<div class="mfrom">출발: ${n.parents.map(t => `<span class="lk2" data-link="${esc(t)}">${esc(t)}</span>`).join(" + ")}</div>` : ""}`;
+  if (n.type === "candidate") {
+    const F = n.full || {}, decided = DECIDED.has(n.status);
+    const tiles = r ? `<div class="mgrid"><div class="tile"><div class="k">결과 한 줄</div><div class="v" style="font-size:13px">${esc(r.headline || "")}</div></div><div class="tile"><div class="k">기록 줄 수</div><div class="v">${(r.rows || []).length}</div></div><div class="tile"><div class="k">분할</div><div class="v">${esc(r.split || "")}</div></div><div class="tile"><div class="k">상태</div><div class="v">${esc(r.status || "")}</div></div></div>` : "";
+    const dg = diagramHtml(n);
+    h += sec(0, "개요", F["개요"]) + sec(0, "아이디어", F["아이디어"]) + sec(1, "실험", F["실험"])
+      + sec(2, decided ? "결과 요약" : (r ? "결과" : "중간 기록"), F["결과"], (PROG[n.ver] && !r ? progBar(n.ver) : "") + tiles)
+      + (dg ? `<div class="msec l0"><h4>구조 그림</h4>${dg}</div>` : "")
+      + sec(3, "분석", F["분석"]) + sec(4, "다음", F["다음"])
+      + `<details class="msec note-source"><summary>후보 노트 원문</summary><div class="md">${mdHtml(n.body)}</div></details>`
+      + `<div class="mnb">노트북: code/${esc(n.ver.split("_")[0])}/${esc(n.file)}.ipynb</div>`;
+  } else h += `<div class="msec l2"><div class="md">${mdHtml(n.body)}</div></div>`;
+  setModal(h);
   $("#mbody").querySelectorAll("[data-link]").forEach(e => e.onclick = () => { const t = e.dataset.link; const m = NOTES.find(x => x.file === t || (x.ver + " " + x.title) === t); if (m) openNote(m.path); });
-  if (window.renderMathInElement) try { renderMathInElement($("#mbody"), { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false }); } catch (e) {}
 }
 $("#mx").onclick = () => { $("#modal").classList.remove("on"); setH({ open: "" }); };
 $("#modal").onclick = e => { if (e.target.id === "modal") $("#mx").onclick(); };

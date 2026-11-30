@@ -21,7 +21,8 @@ daehanwon(원대한, theo)의 연구 repo다. GitHub는 `github.com/DaehanWon/fl
 
 - **cs103의 GPU3(`GPU-a7b392fa-…`)과 GPU4(`GPU-6c3df329-…`)만 쓴다**(사용자 지시 2026-11-30 20:3x "너 3,4번 쓰면돼 / 저 두개만써").
   - 다른 카드는 쓰지도, 조회하지도, 말하지도 않는다. GPU0, 1·2(toy-neo), 5·6·7(넘긴 카드), MIG가 모두 해당한다.
-  - penguin과 MLML은 쓰지 않는다.
+  - penguin은 쓰지 않는다.
+  - MLML(hinton, bengio, lecun)은 이 프로젝트가 **최대 2장**까지 쓴다(사용자 지시 2026-11-30 21:5x; 모든 프로젝트 합계 4장 상한도 지킨다). Slurm 배치 job으로만 쓰고 `scripts/mlml.sh`를 거친다. 서버 폴더는 `/work/daehan/Flexible_WSP`다.
 - 접속은 `scripts/cs103.sh`로만 한다.
   - 이 스크립트가 GPU3·4 밖의 장치, `--id` 없는 nvidia-smi, 프로세스 목록 조회, sudo와 kill 계열을 막는다.
   - 서버 주소는 `../CREDENTIAL/CANREAD/CS103.md`에서 읽는다. 비밀번호 파일 `../CREDENTIAL/DONOTREAD/*`는 `sshpass -f`로 넘기기만 한다. 읽지도, 출력하지도, 보내지도 않는다.
@@ -76,9 +77,12 @@ daehanwon(원대한, theo)의 연구 repo다. GitHub는 `github.com/DaehanWon/fl
   - B는 기간이다. 연구 지도의 한 단계에서 판정이 끝나면 올린다. Square_Attention처럼 매시간 올리지는 않는다.
   - C는 그 기간의 후보로, A, B, C… 차례로 붙인다.
 - 후보마다 노트 `notes/A.B/A.B_C 제목.md`와 노트북 `code/A.B/A.B_C 제목.ipynb`를 둔다(제목이 같다).
-- 노트는 Obsidian 형식이다.
+- 노트는 Obsidian 형식이고, **처음 읽는 사람이 위에서 아래로 따라올 수 있게** 쓴다(사용자 지시: 나무위키 문서처럼, 가독성이 가장 중요하다).
   - frontmatter에 `type: candidate`, `version`, `parent`(출발한 후보의 `[[링크]]`, 여럿이면 목록), `status`를 적는다.
-  - 본문은 **아이디어.**, **실험.**, **결과.**, **분석.**, **다음.** 다섯 단락이고, 짧고 분명하게 쓴다. 각 단락의 첫 문장이 대시보드 첫 화면에 나온다.
+  - 본문은 제목 단위로 쓴다: `## 개요`(두세 문장: 무엇을, 왜), `## 아이디어`, `## 실험`(설정은 표), `## 결과`(숫자는 표, 그림은 `![](figs/...)`), `## 분석`(뜻하는 것), `## 다음`.
+  - 긴 문단을 이어 붙이지 않는다. 한 목록 항목에는 한 생각만 둔다. 숫자는 표로, 비교는 "기존 대비"로 적는다.
+  - 각 제목 아래 첫 문장(또는 첫 목록 항목)이 대시보드 첫 화면에 나온다.
+  - 후보마다 구조 다이어그램, 결과가 나오면 결과 그림을 노트에 넣는다(`code/그림.ipynb`, `dashboard/www/figs/`).
 - `status` 값과 대시보드 표시는 아래와 같다.
 
   | status | 대시보드 표시 |
