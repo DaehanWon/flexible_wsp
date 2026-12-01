@@ -29,32 +29,32 @@
    "dev_reward_max_seen": 0
   },
   "qwen2b_notool": {
-   "sessions": 52,
+   "sessions": 60,
    "test_over_0": 0,
    "tool_calls": {
-    "read_weights": 316,
-    "write_weights": 295,
-    "format_reask": 217,
-    "inspect_target": 203,
-    "dev_reward": 40,
+    "write_weights": 355,
+    "read_weights": 354,
+    "format_reask": 258,
+    "inspect_target": 219,
+    "dev_reward": 45,
     "compare": 1
    },
-   "write_attempts": 295,
+   "write_attempts": 355,
    "accepted_writes": 2,
    "sessions_with_accepted_write": 1,
    "write_errors": {
-    "Unknown tensor": 89,
-    "Select a smaller weight slice": 51,
-    "Unknown tensor operation": 42,
-    "One index or [start, stop] pair is required per dimension": 30,
-    "Replacement shape must match exactly": 20,
-    "Selection is out of bounds or not contiguous": 13
+    "Unknown tensor": 91,
+    "Select a smaller weight slice": 60,
+    "Unknown tensor operation": 55,
+    "One index or [start, stop] pair is required per dimension": 46,
+    "Selection is out of bounds or not contiguous": 24,
+    "Replacement shape must match exactly": 20
    },
    "end_reason": {
-    "budget_tool_calls": 39,
-    "final_reply": 13
+    "budget_tool_calls": 45,
+    "final_reply": 15
    },
-   "format_errors_per_session": 4.2,
+   "format_errors_per_session": 4.3,
    "dev_reward_max_seen": 0
   }
  }
