@@ -16,18 +16,29 @@
 3. Placement (§4.3): editor servers on the cards of `placement.servers`, started when the first session needs them,
    each only if the card's memory.free >= gpu_memory_utilization x card memory; sessions on `placement.session_cards`,
    on the card with the most memory.free >= session_need_gib, one launch per card at a time (launch_settle_s).
+   A server still loading counts its whole need on its card until it is ready or gone (vLLM takes its KV cache at
+   the end of loading, so memory.free does not show it yet); a running session counts what it may still take
+   (session_need minus its reported memory_reserved_gib_now; all of it while it reports none).
    Sessions launch strictly in queue order, except that a session whose editor already runs its cap of concurrent
    sessions (B5-1: schedule.yaml max_concurrent_sessions, lowered to the live server's KV capacity) lets the next one go.
 4. Every session and server is its own run.py run (own ledger lines), started detached with this run's git commit and
    code hash. The queue never kills a session; watch.py handles stalls (§4.5).
 5. Failures (§4.5): a session whose result.json says infra_failed is requeued ONCE as <run id>_rq (--requeued);
    a run that ended without result.json and has abort.json (crash after an edit was installed) is resumed once with
-   run.py --resume (it only grades); a run that ended without result.json and without abort.json counts as an
+   run.py --resume (it only grades; on the card and against the editor server of its manifest, so only when that card
+   has room and that server is still the live ready one; when that server is gone the session is not run again and
+   its pair is dropped, reason kept); a run that ended without result.json and without abort.json counts as an
    infrastructure failure before any edit and is requeued once. A second infrastructure failure drops the pair.
    A result with status code_error (B5-3, a bug) is never requeued or dropped: the queue launches nothing more and
    stops once the running sessions end. pairs.json (B5-6) names, per pair and arm, the run whose result counts (the
    _rq run of a requeued pair) and lists the dropped pairs with their count.
-6. A server is stopped (stop file) when no session of its editor is pending or running.
+6. Servers (checked after the launch step; coordinator 12-01 "stop only when needed"): a server whose editor has no
+   session pending or running (and no slot) is stopped (stop file) at once. An idle server whose editor still has
+   sessions waiting stays up, unless the first candidate session cannot start for memory on any card it may use: then
+   ONE such idle server whose stopping makes room there is evicted (its editor's next waiting session furthest back in
+   the queue first, then the smaller server need; never one with a session running or a slot held, never the
+   candidate's own editor's), and that card takes no launch until the evicted server is gone. A server told to stop
+   takes no new session, and no second server of its editor starts until it is gone.
 State: <run dir>/queue.json (rewritten every poll); --resume rebuilds it from the run folders.
 """
 import argparse
@@ -103,6 +114,18 @@ def safe(s):
     return "".join(ch if ch.isalnum() or ch in "._-" else "-" for ch in str(s))
 
 
+def manifest_card(rid, cards):
+    """the card (a key of schedule.yaml cards) a run was started on: its manifest gpus, which run.py --resume reuses"""
+    gpus = (read_json(RUNS / rid / "manifest.json", {}) or {}).get("gpus") or []
+    return {u: c for c, u in cards.items()}.get(gpus[0]) if gpus else None
+
+
+def manifest_server_run(rid):
+    """the editor server run a session was started against: its manifest job_args --server-run, reused by --resume"""
+    args = (read_json(RUNS / rid / "manifest.json", {}) or {}).get("job_args") or []
+    return args[args.index("--server-run") + 1] if "--server-run" in args[:-1] else None
+
+
 # ---------------------------------------------------------------- the session list
 
 def session_list(cfg, epj, smoke):
@@ -176,8 +199,14 @@ class Queue:
         self.launch_dir = run_dir / "launch"
         self.launch_dir.mkdir(parents=True, exist_ok=True)
         self.servers = {}                 # editor -> {run_id, card, state}
-        self.reserved = {}                # card -> {editor, mib, until}: a session slot held while its server starts
+        # editor -> {card, mib, until}: the first session's slot, held while that editor's server starts. Keyed by
+        # editor, not card: two editors may hold slots on one card (keyed by card, the second overwrote the first and
+        # the first editor's loading server was stopped as idle; incident 12-01 13:26, 1.0_smokeB_queue_v2)
+        self.reserved = {}
         self.last_launch = {}             # card -> (run_id, time)
+        self.draining = {}                # card -> editor whose idle server was evicted there (no launch until gone)
+        self.evictions = 0
+        self.queue = []                   # the session list run() works on (room() counts its running sessions)
         self.code_errors = []             # B5-3: sessions that ended with status code_error (launching stops)
         self.prog = Path(os.environ.get("RUN_PROGRESS") or run_dir / "progress.json")
 
@@ -219,16 +248,34 @@ class Queue:
             return False
         info = read_json(RUNS / s["run_id"] / "server.json", {}) or {}
         s["state"] = info.get("state")
-        return info.get("state") == "ready" and lock_alive(s["run_id"])
+        # a server told to stop takes no new session: server.json still says ready while it shuts down (verifier 12-01)
+        return info.get("state") == "ready" and lock_alive(s["run_id"]) and not (RUNS / s["run_id"] / "stop").exists()
 
-    def server_alive(self, editor):
+    def server_live(self, editor):
+        """the editor's server process may still hold memory on its card: not stopped or failed, and its lock alive (or
+        launched under 120 s ago, before run.py wrote the lock)"""
         s = self.servers.get(editor)
         if not s:
             return False
         info = read_json(RUNS / s["run_id"] / "server.json", {}) or {}
-        if info.get("state") in ("failed", "stopped") or (RUNS / s["run_id"] / "stop").exists():
+        if info.get("state") in ("failed", "stopped"):
             return False
-        return lock_alive(s["run_id"]) or time.time() - s["launched"] < 120
+        return lock_alive(s["run_id"]) or time.time() - s.get("launched", 0) < 120
+
+    def server_alive(self, editor):
+        """live and not told to stop: starting or serving"""
+        s = self.servers.get(editor)
+        return self.server_live(editor) and not (RUNS / s["run_id"] / "stop").exists()
+
+    def server_stopping(self, editor):
+        """told to stop but still live (one stopped while loading finishes loading first): it still holds its memory"""
+        s = self.servers.get(editor)
+        return self.server_live(editor) and (RUNS / s["run_id"] / "stop").exists()
+
+    def server_loading(self, editor):
+        """live and not ready yet: vLLM takes its KV cache at the end of loading, so memory.free shows only part of it"""
+        s = self.servers.get(editor)
+        return self.server_live(editor) and (read_json(RUNS / s["run_id"] / "server.json", {}) or {}).get("state") != "ready"
 
     def server_need(self, editor):
         return self.ecfg["editors"][editor]["gpu_memory_utilization"] * self.total
@@ -263,7 +310,7 @@ class Queue:
             raise RuntimeError(f"editor server for {editor} failed 3 times")
         card = self.place["servers"][editor]
         need = self.server_need(editor)
-        if not self.fits(card, need) or not self.card_settled(card):
+        if not self.fits(card, need) or not self.card_settled(card) or card in self.draining:
             return None
         n = 1
         base = f"{'1.0_smoke' if self.a.smoke else '1.0_BC'}_server_{safe(editor)}"
@@ -282,12 +329,81 @@ class Queue:
         self.log(f"server {rid} on {card} (need {need:.0f} MiB)")
         return rid
 
-    def stop_server(self, editor):
+    def stop_server(self, editor, evict_for=None):
         s = self.servers.get(editor)
         if s and not (RUNS / s["run_id"] / "stop").exists():
             (RUNS / s["run_id"]).mkdir(parents=True, exist_ok=True)
             (RUNS / s["run_id"] / "stop").write_text(now_kst() + "\n")
-            self.log(f"stop {s['run_id']} (no session of {editor} running)")
+            if evict_for:
+                self.log(f"evict {s['run_id']} (idle; {evict_for[0]} session needs {evict_for[1]})")
+            else:
+                self.log(f"stop {s['run_id']} (no session of {editor} pending or running)")
+
+    def stop_idle(self, queue):
+        """theo 12-01 04:30 (no idle server holds a card): a server whose editor has no session pending or running and
+        no slot held is stopped at once. An idle one whose editor still has sessions waiting stays (evict_for)."""
+        busy = {sp["editor"] for sp in queue if sp["state"] in ("pending", "pending_resume", "running")}
+        for ed in list(self.servers):
+            if ed not in busy and ed not in self.reserved and self.server_alive(ed):
+                self.stop_server(ed)
+
+    def evict_for(self, sp, queue):
+        """coordinator 12-01 ("stop only when needed"): the first candidate session `sp` cannot start for memory on any
+        card it may use -> stop ONE idle server there (ready, no session of its editor running, no slot held, not sp's
+        editor's) whose stopping makes room: room + its server_need >= what sp needs on that card (if no single one
+        does, one of several idle ones on a card where all together would). Victim: the server whose editor's next
+        waiting session is furthest back in the queue (needed latest), then the smaller server_need (cheaper reload).
+        Nothing while any server is still stopping (one at a time); the card is draining (no launch) until the victim is
+        gone. Returns the evicted editor or None."""
+        ed = sp["editor"]
+        if any(self.server_stopping(e) for e in self.servers):
+            return None
+        need = self.cfg["session_need_gib"] * 1024
+        cards = self.place["session_cards"]
+        if sp["state"] == "pending_resume":                     # a resume runs on its manifest's card only
+            card = manifest_card(sp["run_id"], self.cards) or sp.get("card")
+            if card not in self.cards or not self.server_ready(ed) or self.room(card, ed) >= need:
+                return None
+            targets = [(card, need, 0.0)]
+        elif self.server_ready(ed):
+            if any(self.room(c, ed) >= need for c in cards):
+                return None                                     # room exists (a card may still be settling): wait
+            targets = [(c, need, 0.0) for c in cards]
+        elif self.server_alive(ed):
+            return None                                         # its server is starting with a slot
+        else:
+            scard, sneed = self.place["servers"][ed], self.server_need(ed)
+            plus = {c: (sneed if c == scard else 0.0) for c in cards}
+            if self.room(scard, ed) < sneed:
+                targets = [(scard, sneed, 0.0)]                 # no room to start its server
+            elif any(self.room(c, ed, plus[c]) >= need for c in cards):
+                return None
+            else:
+                targets = [(c, need, plus[c]) for c in cards]   # no room for its first session's slot
+        first = {}                                              # editor -> queue position of its next waiting session
+        for i, q in enumerate(queue):
+            if q["state"] in ("pending", "pending_resume"):
+                first.setdefault(q["editor"], i)
+        # a session running, or one waiting to resume against its original server, keeps its editor's server
+        running = {q["editor"] for q in queue if q["state"] in ("running", "pending_resume")}
+        best = None
+        for c, req, plus_c in targets:
+            r = self.room(c, ed, plus_c)
+            idle = [e for e, s in self.servers.items() if s.get("card") == c and e != ed and e not in running
+                    and e not in self.reserved and self.server_ready(e)]
+            if not idle or r + sum(self.server_need(e) for e in idle) < req:
+                continue
+            for e in idle:
+                key = (r + self.server_need(e) >= req, first.get(e, len(queue)), -self.server_need(e))
+                if best is None or key > best[0]:
+                    best = (key, e, c)
+        if best is None:
+            return None
+        _, e, c = best
+        self.stop_server(e, evict_for=(ed, c))
+        self.draining[c] = e
+        self.evictions += 1
+        return e
 
     # ---- sessions
     def card_settled(self, card):
@@ -301,11 +417,30 @@ class Queue:
         stage = str(st.get("stage") or "")
         return st.get("state") not in (None, "running") or (stage not in ("", "starting", "load", "start"))
 
+    def session_pending(self, sp):
+        """MiB a running session of ours may still take on its card (the rule of run_1_0_A.py pending_gib): its
+        session_need minus what it holds now (memory_reserved_gib_now in its progress.json, else status.json), all of
+        session_need while it reports none; 0 once it has a result or its process is gone. Its memory peak (write_edit)
+        comes after the stage that settles the card (verifier 12-01: up to 1.255 of a card without this)."""
+        rid = sp["run_id"]
+        if (RUNS / rid / "result.json").exists() or not (lock_alive(rid) or time.time() - (sp.get("launched_t") or 0) < 120):
+            return 0.0
+        need = self.cfg["session_need_gib"]
+        for f in ("progress.json", "status.json"):
+            now = (read_json(RUNS / rid / f, {}) or {}).get("memory_reserved_gib_now")
+            if isinstance(now, (int, float)) and not isinstance(now, bool):
+                return max(0.0, need - now) * 1024
+        return need * 1024.0
+
     def room(self, card, editor=None, plus=0.0):
         """MiB this card can still take under the 90% cap (§4.3) from memory.free, minus slots reserved for other
-        editors and `plus` MiB about to be placed"""
+        editors, the whole need of every server still loading on it (until ready or gone; conservative: the part it has
+        already loaded is in memory.free too, per-process use is not queried), what each running session of ours on it
+        may still take (session_pending) and `plus` MiB about to be placed"""
         free = free_mib(self.cards[card])
-        held = sum(r["mib"] for c, r in self.reserved.items() if c == card and r["editor"] != editor)
+        held = sum(r["mib"] for e, r in self.reserved.items() if r["card"] == card and e != editor)
+        held += sum(self.server_need(e) for e, s in self.servers.items() if s.get("card") == card and self.server_loading(e))
+        held += sum(self.session_pending(sp) for sp in self.queue if sp["state"] == "running" and sp.get("card") == card)
         return min(free, self.cfg["card_cap_fraction"] * self.total - (self.total - free)) - held - plus
 
     def fits(self, card, need, editor=None, plus=0.0):
@@ -316,7 +451,7 @@ class Queue:
         best = None
         need = self.cfg["session_need_gib"] * 1024
         for card in self.place["session_cards"]:
-            if not self.card_settled(card):
+            if not self.card_settled(card) or card in self.draining:
                 continue
             r = self.room(card, editor, (plus or {}).get(card, 0.0))
             if r >= need and (best is None or r > best[1]):
@@ -341,11 +476,16 @@ class Queue:
                 args += ["--source", sp["source"]]
             if sp.get("requeued"):
                 args += ["--requeued"]
-        self.run_py(args, rid)
+        if self.run_py(args, rid) is None and not self.a.dry_run:
+            self.log(f"{rid}: not launched (run.py not started); stays {sp['state']}")
+            return False                                        # not running: check_session would follow it forever
+        if not resume:
+            sp["server_run"] = self.servers[sp["editor"]]["run_id"]
         sp["state"] = "running"
         sp["card"] = card
         sp["attempts"].append({"at": now_kst(), "card": card, "resume": resume})
         self.last_launch[card] = (rid, time.time())
+        return True
 
     def code_changed(self):
         """the server's 1.0/tools|configs|prereg differ from what this queue started with (someone pushed) and no
@@ -414,21 +554,24 @@ class Queue:
         """one placement step for this session; True when something was launched or reserved"""
         ed = sp["editor"]
         need = self.cfg["session_need_gib"] * 1024
-        res_card = next((c for c, r in self.reserved.items() if r["editor"] == ed), None)
+        if sp["state"] == "pending_resume":
+            return self.try_resume(sp)
+        res_card = (self.reserved.get(ed) or {}).get("card")
         if self.server_ready(ed):
-            if res_card and self.card_settled(res_card) and self.fits(res_card, need, ed):
+            if res_card and self.card_settled(res_card) and res_card not in self.draining and self.fits(res_card, need, ed):
                 card = res_card
             else:
                 pc = self.pick_card(ed)
                 card = pc[0] if pc else None
-            if card is None:
+            if card is None or not self.launch_session(sp, card):
                 return False
-            self.reserved.pop(res_card, None)
-            self.launch_session(sp, card, resume=sp["state"] == "pending_resume")
+            self.reserved.pop(ed, None)
             sp["launched_t"] = time.time()
             return True
         if self.server_alive(ed):
             return False                                        # starting; its slot is reserved
+        if self.server_stopping(ed):
+            return False                                        # its old server still shuts down: wait, no second one
         # no server: start it only together with a guaranteed session slot (theo 12-01 04:30: no idle server)
         scard = self.place["servers"][ed]
         pc = self.pick_card(ed, plus={scard: self.server_need(ed)})
@@ -436,25 +579,55 @@ class Queue:
             return False
         if self.start_server(ed) is None:
             return False
-        self.reserved[pc[0]] = {"editor": ed, "mib": need, "until": time.time() + self.ecfg["common"]["server_ready_limit_s"]}
+        # until: the server's own ready limit (counted from its later start) + 120 s, so the slot outlives the server's wait
+        self.reserved[ed] = {"card": pc[0], "mib": need,
+                             "until": time.time() + self.ecfg["common"]["server_ready_limit_s"] + 120}
         self.log(f"slot on {pc[0]} reserved for the first {ed} session")
         return True
 
+    def try_resume(self, sp):
+        """§4.5: a session that ended after an edit was installed is resumed once (run.py --resume; it grades). run.py
+        reuses its manifest: the same card (gpus) and the same editor server (--server-run). So it starts only on that
+        card, once the card is settled, not draining and has room; and only while that server is still the live, ready
+        server of its editor. If that server is gone (or the card is not one of this queue's), the session cannot be
+        resumed: it is not run again (§4.5: no rerun after an installed edit) and its pair leaves every arm (state
+        dropped, as a second infrastructure failure; the reason is kept in the session's queue entry)."""
+        ed, rid = sp["editor"], sp["run_id"]
+        orig = manifest_server_run(rid) or sp.get("server_run")
+        cur = (self.servers.get(ed) or {}).get("run_id")
+        card = manifest_card(rid, self.cards) or sp.get("card")
+        why = None
+        if not orig or orig != cur or not self.server_ready(ed):
+            why = f"its editor server {orig} is gone (live server of {ed}: {cur if self.server_ready(ed) else 'none'})"
+        elif card not in self.cards:
+            why = f"its card ({card}) is not one of this queue's cards"
+        if why:
+            sp["state"] = "dropped"
+            sp["dropped_reason"] = f"resume impossible: {why}"
+            self.log(f"{rid}: resume impossible: {why}; not run again (§4.5), pair dropped")
+            return False
+        need = self.cfg["session_need_gib"] * 1024
+        if not self.card_settled(card) or card in self.draining or not self.fits(card, need, ed):
+            return False
+        if not self.launch_session(sp, card, resume=True):
+            return False
+        sp["launched_t"] = time.time()
+        return True
+
     def run(self, queue):
+        self.queue = queue
         while True:
             for sp in queue:
                 if sp["state"] == "running":
                     self.check_session(sp, queue)
             now = time.time()
-            for c in [c for c, r in self.reserved.items() if r["until"] < now or not self.server_alive(r["editor"])]:
-                self.log(f"reservation on {c} for {self.reserved[c]['editor']} released")
-                self.reserved.pop(c)
-            running_eds = {sp["editor"] for sp in queue if sp["state"] == "running"}
-            reserved_eds = {r["editor"] for r in self.reserved.values()}
-            for ed in list(self.servers):                       # an idle server never holds a card
-                if ed not in running_eds and ed not in reserved_eds and self.server_alive(ed):
-                    self.stop_server(ed)
+            for e in [e for e, r in self.reserved.items() if r["until"] < now or not self.server_alive(e)]:
+                self.log(f"reservation on {self.reserved[e]['card']} for {e} released")
+                self.reserved.pop(e)
+            for c in [c for c, e in self.draining.items() if not self.server_live(e)]:
+                self.draining.pop(c)                            # the evicted server is gone: the card takes launches
             waiting = [sp for sp in queue if sp["state"] in ("pending", "pending_resume")]
+            cands, launched = [], False
             if waiting and not self.code_changed() and not self.code_errors:
                 # B5-1: a session whose editor already runs its cap of sessions waits; the next session in queue order
                 # may go first. That is the only skip: otherwise sessions still start strictly in queue order.
@@ -462,11 +635,18 @@ class Queue:
                 cands = ready if (self.a.smoke and self.cfg["smoke"].get("skip_ahead")) else ready[:1]
                 for sp in cands:
                     if self.try_launch(sp):
+                        launched = True
                         break
-            final = ("done", "dropped", "infra_failed", "code_error")
+            # after the launch step, so a server that just took a session (or will take the next one, e.g. a cap-1
+            # editor between two sessions) is not stopped under it (verifier 12-01)
+            self.stop_idle(queue)
+            if cands and not launched and cands[0]["state"] in ("pending", "pending_resume"):
+                self.evict_for(cands[0], queue)                 # (not for one just dropped)
+            final =("done", "dropped", "infra_failed", "code_error")
             done = sum(sp["state"] in final for sp in queue)
             write_json(self.run_dir / "queue.json", {"updated_at": now_kst(), "smoke": self.a.smoke, "sessions": queue,
                                                      "servers": self.servers, "reserved": self.reserved,
+                                                     "draining": self.draining, "evictions": self.evictions,
                                                      "code_errors": self.code_errors,
                                                      "session_caps": {ed: self.session_cap(ed) for ed in self.servers}})
             write_json(self.run_dir / "pairs.json", pair_table(queue))
@@ -568,6 +748,7 @@ def main():
             elif (RUNS / sp["run_id"] / "manifest.json").exists():
                 sp["state"] = "running"                         # started by an earlier queue: check_session follows it
                 sp["launched_t"] = time.time()
+                sp["card"] = manifest_card(sp["run_id"], cfg["cards"])   # room() counts what it may still take
     Q = Queue(a, cfg, run_dir, man)
     if old:
         Q.servers = old.get("servers", {})
