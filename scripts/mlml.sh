@@ -29,6 +29,11 @@
 #     before every submission and again a minute after it; over the limit (or unreadable) -> the new job is cancelled
 #     (pyn: one count before and one after for all its jobs; over the limit -> all of them are cancelled).
 #   - squeue / sq-all at most once a minute (stamp shared with the other projects); never sacct, sacctmgr, sshare, sprio, scontrol.
+#     Submissions go first (theo 2026-12-01 10:00, request mlml-squeue-share (가)): py/pyn leave a marker
+#     ../.mlml_submit_waiting.<pid> (epoch, pid, server) from the moment they wait for a queue read until right after it (and
+#     during the minute before the recount); every exit removes it (trap). While any marker is at most 3 minutes old, hw does
+#     not read the queue: it repeats its last good read (../.mlml_hw_queue_cache.<server>, at most 10 minutes old) under a
+#     '#cached' section, so the status page shows MLML a little late instead of pushing a submission back by a minute.
 #   - every job has -t; memory per GPU <= 80% (the notebook gets NB_GPU_FRAC=0.78); --mem is given explicitly.
 #   - files only under /work/daehan (never /data, the shared NFS); no sudo/systemctl/kill -9 -1/pkill/killall.
 set -eu
@@ -51,6 +56,8 @@ MAX_TOTAL=4          # all my jobs on every MLML cluster (every project)
 MAX_OURS=4           # Flexible_WSP's share (theo 2026-12-01 04:0x: MLML up to 4 cards)
 PREFIX=fwsp_
 SQ_STAMP="$REPO/../.mlml_squeue_stamp"; SQ_GAP=61
+SUB_MARK="$REPO/../.mlml_submit_waiting"; SUB_FRESH=180; SUB_ON=0      # + .<pid>; SUB_ON=1 in py/pyn only
+HW_CACHE="$REPO/../.mlml_hw_queue_cache.$SERVER"; HW_CACHE_MAX=600     # hw's last good sq-all lines; line 1 = read time
 SSH_OPTS="-o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -o ServerAliveInterval=30 -p 22"
 ssh_() { sshpass -f "$PW_FILE" ssh $SSH_OPTS "$USER@$HOST" "$@"; }
 q() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
@@ -69,17 +76,52 @@ guard_cmd() {
       die "blocked by HARD RULE (GPU only via 'nb'; queue via 'status'; never /data, Slurm admin or kill-all commands)" ;;
   esac
 }
-sq_wait() {    # every squeue/sq-all: at most once a minute (servers' guide); the stamp is shared with the other projects
+mark_on()  { [ "$SUB_ON" != 1 ] || echo "$(date +%s) $$ $SERVER" > "$SUB_MARK.$$"; }   # py/pyn: waiting for a queue read
+mark_off() { [ "$SUB_ON" != 1 ] || rm -f "$SUB_MARK.$$"; }                            # py/pyn: that read is done
+sq_wait() {    # every squeue/sq-all: at most once a minute (servers' guide); the stamp is shared with the other projects.
+               # 'sq_wait peek' only waits (no stamp): py/pyn wait in their own shell before $(counts), because bash holds
+               # a TERM back while it reads a $( ) once an EXIT trap is set, so a wait inside $(counts) could not be killed
+  mark_on
   while :; do
     now=$(date +%s); last=$(cat "$SQ_STAMP" 2>/dev/null || echo 0); case "$last" in ''|*[!0-9]*) last=0 ;; esac
     left=$((last + SQ_GAP - now)); [ "$left" -gt 0 ] || break
     echo "[mlml] the queue was read $((now - last)) s ago; waiting $left s" >&2; sleep "$left"
+    [ ! -f "$SUB_MARK.$$" ] || mark_on    # keep it fresh, but never re-create it (a killed py's orphaned $(counts) subshell)
+  done
+  [ "${1:-}" = peek ] || date +%s > "$SQ_STAMP"
+}
+sub_waiting() {  # true when a py/pyn call (any project folder, any pid) waits for its queue read: a marker <= SUB_FRESH s old
+  local f t now; now=$(date +%s)
+  for f in "$SUB_MARK".*; do
+    [ -f "$f" ] || continue
+    read -r t _ 2>/dev/null < "$f" || continue
+    case "$t" in ''|*[!0-9]*) continue ;; esac
+    [ $((now - t)) -ge 0 ] && [ $((now - t)) -le "$SUB_FRESH" ] && return 0
+  done
+  return 1
+}
+hw_cache_ok() {  # true when hw has a usable earlier read: the cache exists, its first line is the read time, <= HW_CACHE_MAX s old
+  local t now; [ -f "$HW_CACHE" ] || return 1
+  read -r t 2>/dev/null < "$HW_CACHE" || return 1
+  case "$t" in ''|*[!0-9]*) return 1 ;; esac
+  now=$(date +%s); [ $((now - t)) -ge 0 ] && [ $((now - t)) -le "$HW_CACHE_MAX" ]
+}
+hw_turn() {    # hw's queue read: the same once-a-minute stamp as sq_wait, but it steps aside (returns 1, no read, stamp
+               # untouched) whenever a py/pyn call is waiting and a usable cache exists, also when that call starts mid-wait
+  local said=0 now last left
+  while :; do
+    if sub_waiting && hw_cache_ok; then return 1; fi
+    now=$(date +%s); last=$(cat "$SQ_STAMP" 2>/dev/null || echo 0); case "$last" in ''|*[!0-9]*) last=0 ;; esac
+    left=$((last + SQ_GAP - now)); [ "$left" -gt 0 ] || break
+    [ "$said" = 1 ] || echo "[mlml] the queue was read $((now - last)) s ago; waiting $left s" >&2; said=1
+    sleep $((left < 5 ? left : 5))
   done
   date +%s > "$SQ_STAMP"
 }
 my_jobs() {    # all my jobs on every cluster: 'id|name|gres|partition|state'; ERR when any cluster did not answer
   sq_wait
-  out=$(ssh_ "{ sq-all -u $USER -h -o '%i|%j|%b|%P|%T' 2>&1 1>&3 | sed 's/^/SQERR /'; } 3>&1; echo SQUEUE_OK" 2>/dev/null) || { echo ERR; return 0; }
+  out=$(ssh_ "{ sq-all -u $USER -h -o '%i|%j|%b|%P|%T' 2>&1 1>&3 | sed 's/^/SQERR /'; } 3>&1; echo SQUEUE_OK" 2>/dev/null) || { mark_off; echo ERR; return 0; }
+  mark_off
   case "$out" in *SQUEUE_OK*) ;; *) echo ERR; return 0 ;; esac
   printf '%s\n' "$out" | grep -q '^SQERR' && { echo ERR; return 0; }
   printf '%s\n' "$out" | grep -v '^SQUEUE_OK$' | grep . || true
@@ -152,8 +194,13 @@ exit \$rc"
 py_submit() {  # $1 run id, $2 sbatch text -> prints the job id (exit status of the remote sbatch)
   ssh_ "$MKD && cat > $R/logs/$1.sbatch && cd $R && sbatch --parsable $R/logs/$1.sbatch" <<<"$2"
 }
+sub_start() {  # py/pyn: from here on every queue read leaves the waiting marker (hw steps aside); any exit removes it
+  SUB_ON=1     # (bash runs the EXIT trap on an untrapped TERM too and still dies at once; INT/HUP get an explicit exit)
+  trap mark_off EXIT; trap 'exit 129' HUP; trap 'exit 130' INT
+}
 counts_before() {  # sets NA (all my GPUs) and NO (ours) before a submission; call it directly, not in $( ), so that an
   local c          # unreadable queue stops THIS shell (a die inside $(counts) alone would only end the subshell)
+  sq_wait peek
   c=$(counts) || die "cannot read the queues (sq-all); not submitting"
   case "$c" in *[!0-9\ ]*|'') die "unreadable count '$c'; not submitting" ;; esac
   read -r NA NO <<<"$c"
@@ -245,6 +292,7 @@ EOF3
     shift
     py_parse "$@"
     py_code
+    sub_start
     counts_before
     echo "[mlml] GPUs before: all $NA/$MAX_TOTAL, Flexible_WSP $NO/$MAX_OURS; submitting 1"
     [ $((NA + 1)) -le $MAX_TOTAL ] || die "HARD RULE: my MLML GPUs would be $((NA + 1)) > $MAX_TOTAL"
@@ -254,7 +302,8 @@ EOF3
     BATCH=$(py_batch "$PY_RID" "$PY_MEM" "$PY_TIME" "$PY_CPUS" "$PY_ARGS")
     JID=$(py_submit "$RID" "$BATCH") || die "sbatch failed"
     echo "[mlml] submitted $NAME as job $JID on $SERVER; recounting in a minute"
-    sleep 61
+    mark_on      # this minute is the wait for the recount: hw steps aside, so the recount needs no extra minute
+    sleep 61; sq_wait peek
     read -r A2 O2 <<EOF5
 $(counts || echo "ERR ERR")
 EOF5
@@ -300,6 +349,7 @@ EOF5
       echo "[mlml] pyn dry run on $SERVER: $N job(s) = $N GPU(s), commit ${PY_H:0:7}, code ${PY_C:0:8}; a real call would read the queue once (all+$N <= $MAX_TOTAL, ours+$N <= $MAX_OURS), push once, sbatch $N times, and read the queue once more 61 s later"
       exit 0
     fi
+    sub_start
     counts_before
     echo "[mlml] GPUs before: all $NA/$MAX_TOTAL, Flexible_WSP $NO/$MAX_OURS; submitting $N"
     [ $((NA + N)) -le $MAX_TOTAL ] || die "HARD RULE: my MLML GPUs would be $((NA + N)) > $MAX_TOTAL"
@@ -317,7 +367,8 @@ EOF5
       i=$((i + 1))
     done
     echo "[mlml] $N job(s) submitted (${JIDS# }); recounting in a minute"
-    sleep 61
+    mark_on      # this minute is the wait for the recount: hw steps aside, so the recount needs no extra minute
+    sleep 61; sq_wait peek
     read -r A2 O2 <<EOF6
 $(counts || echo "ERR ERR")
 EOF6
@@ -358,11 +409,28 @@ EOF6
       --include='started' --include='finished' --include='source.sha256' --exclude='*' "$USER@$HOST:$R/runs/" "$REPO/runs/" 2>/dev/null || true
     ;;
   hw)            # status page (1.0/status), read only: my jobs on every cluster (sq-all, at most once a minute via the shared
-                 # stamp), GPUs per node (sinfo-all), then the newest [slurm]/[mem] lines of every job log on THIS server
-    sq_wait
-    ssh_ "echo '#jobs'; { sq-all -u $USER -h -o '%i|%j|%b|%P|%T|%N|%M|%l' 2>&1 1>&3 | sed 's/^/SQERR /'; } 3>&1; echo '#nodes'; \
-      sinfo-all -N -h -O NodeList:40,StateLong:24,Gres:80,GresUsed:120 2>/dev/null | grep -E '^(hinton|bengio|lecun) '; \
+                 # stamp), GPUs per node (sinfo-all), then the newest [slurm]/[mem] lines of every job log on THIS server.
+                 # While a py/pyn call waits for its queue read (marker <= 3 min old) and a read <= 10 min old is cached, the
+                 # jobs come from that cache instead, after a '#cached' section 'age_s=<s> read_at=<epoch> reason=submission_waiting'
+                 # (collect.py reads only the jobs/nodes/disk/mem sections, so the extra section changes nothing it parses).
+    NODES="echo '#nodes'; sinfo-all -N -h -O NodeList:40,StateLong:24,Gres:80,GresUsed:120 2>/dev/null | grep -E '^(hinton|bengio|lecun) '; \
       echo '#disk'; df -BG --output=avail,size $WORK | tail -1"
+    if hw_turn; then
+      T_READ=$(date +%s)
+      OUT=$(ssh_ "echo '#jobs'; { sq-all -u $USER -h -o '%i|%j|%b|%P|%T|%N|%M|%l' 2>&1 1>&3 | sed 's/^/SQERR /'; } 3>&1; $NODES")
+      printf '%s\n' "$OUT"
+      JOBS=$(printf '%s\n' "$OUT" | awk '/^#/ { s = ($0 == "#jobs"); next } s && NF')
+      if printf '%s\n' "$OUT" | grep -qx '#nodes' && ! printf '%s\n' "$JOBS" | grep -q '^SQERR'; then   # a good read: cache it
+        { echo "$T_READ"; [ -z "$JOBS" ] || printf '%s\n' "$JOBS"; } 2>/dev/null > "$HW_CACHE.part.$$" \
+          && mv -f "$HW_CACHE.part.$$" "$HW_CACHE" || rm -f "$HW_CACHE.part.$$"
+      fi
+    else
+      C=$(cat "$HW_CACHE"); T_READ=${C%%$'\n'*}; AGE=$(( $(date +%s) - T_READ ))
+      echo "[mlml] hw: a submission is waiting for its queue read; repeating the queue as read $AGE s ago" >&2
+      echo '#cached'; echo "age_s=$AGE read_at=$T_READ reason=submission_waiting"
+      echo '#jobs'; printf '%s\n' "$C" | tail -n +2
+      ssh_ "$NODES"
+    fi
     "$0" "$SERVER" memlines
     ;;
   memlines)      # newest [slurm] start line and [mem] line of every job log on this server (no queue access)
