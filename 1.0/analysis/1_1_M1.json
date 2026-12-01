@@ -1,5 +1,5 @@
 {
- "plan_sha256_16_now": "9fd532c5a4425a26",
+ "plan_sha256_16_now": "deabb47535304df7",
  "plan_sha256_16_first": "39b52737fef91699",
  "tests": {
   "auto_rule_minus_tool_only": {
@@ -1926,7 +1926,56 @@
   "v4l_lean": null,
   "v4l_lean 학습만": null,
   "v5_balance": null,
-  "M3 (편집자 + 대상)": null
+  "M3 (편집자 + 대상)": null,
+  "v6_teacher": null
+ },
+ "E8": {
+  "test_v6_minus_v4_3class": {
+   "n_pairs": 0,
+   "verdict": "아직 짝 없음"
+  },
+  "class_successes_3class": {
+   "positive": {
+    "v6": [
+     0,
+     0
+    ],
+    "v4": [
+     0,
+     0
+    ]
+   },
+   "negative": {
+    "v6": [
+     0,
+     0
+    ],
+    "v4": [
+     0,
+     0
+    ]
+   },
+   "neutral": {
+    "v6": [
+     0,
+     0
+    ],
+    "v4": [
+     0,
+     0
+    ]
+   }
+  },
+  "탐색: v6 − 120b (코드·구조화 짝)": {
+   "n_pairs": 0,
+   "verdict": "아직 짝 없음"
+  },
+  "탐색: v6 − v4 (모든 짝)": {
+   "n_pairs": 0,
+   "verdict": "아직 짝 없음"
+  },
+  "chosen_instructions": {},
+  "holds": false
  },
  "file_check": {
   "auto_rule": {
