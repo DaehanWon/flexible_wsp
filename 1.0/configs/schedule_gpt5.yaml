@@ -1,0 +1,62 @@
+# Directive v2 §9.1, §9.3, §9.4, §4.3, §4.5: the editor-session queue run by 1.0/tools/schedule.py on cs103.
+# 1.0/ops/gpu_plan.md shows the same placement as a table for people; this file is what the code reads (it is pushed
+# to the server with 1.0/configs; gpu_plan.md is not).
+experiment: 1.0_BC
+# schedule_gpt5.yaml (12-01 15:5x): schedule.yaml with only the gpt-5 editor (k0..k1 per task) on GPU1; the queue process
+# gets OPENAI_API_KEY_FILE from its launch command (cs103.sh bg), never the key itself.
+kind: sweep
+target: google/gemma-3-4b-it
+episodes:                                # the pair lists (marked_1_0_C / marked_1_0_D), merged by pairlist.load (never changed, §4.8)
+  - 1.0/prereg/episodes.json             # IWIBench (calibrate_and_split.py)
+  - 1.0/prereg/episodes_adapters.json    # adapters (calibrate_adapters.py): IFEval 8 behaviours (ifeval_short), CounterFact 25 relations
+main_pairs_k: [0, 1, 2, 3, 4, 5, 6, 7]   # theo power-alloc (가) 12-01 14:51: k0..k7 loaded; each editor's ks in experiments.pairs_k
+                                         # (earlier [0, 1, 2, 3], theo gpu-budget (나))
+                                         # (k0..k3 = marked_1_0_C); the same key and value as 1_0_A.yaml (the 1.0_A reference lines),
+                                         # applied by the same function (pairlist.main_pairs); test_pairlist.py checks
+source_hosts:                            # = 1_0_A.yaml: a task source listed here runs only on these hosts (socket.gethostname())
+  counterfact: [aiclass]                 # aiclass = cs103 (CounterFact calibrated on cs103's cards); this queue runs on cs103
+session_config: 1.0/configs/session.yaml
+editors_config: 1.0/configs/editors.yaml
+order_seed: 20261205                     # §9.1: the run order of editors and arms is shuffled with this seed
+
+experiments:                             # gpt-5 only (theo gpt-token (가), exploratory, not in P1-P3): a separate queue so that
+  1.0_B: {arm: tool, editors: [gpt-5], pairs: all, pairs_k: {gpt-5: [0, 1]}}   # API failures or the 45 USD stop touch no other pair
+
+cards:                                   # cs103 GPU1-4 only, by UUID (CLAUDE.md, scripts/cs103.sh)
+  GPU1: GPU-50776127-27b1-9aa1-3419-85b292da4f04
+  GPU2: GPU-37da427c-e23c-7d0f-9283-075083ce9ac9
+  GPU3: GPU-a7b392fa-70f7-934d-38c5-898360e57d31
+  GPU4: GPU-6c3df329-6760-6320-4613-e6a25973be69
+card_total_mib: 97887
+card_cap_fraction: 0.90                  # §4.3: what we put on one card stays under 90% of it
+
+placement:                               # gpt-5 has no server (API editor); its sessions use GPU1 (1.0_A's card after the selection)
+  servers: {qwen3.5-0.8b: GPU2, qwen3.5-2b: GPU2, qwen3.5-4b: GPU2, gpt-oss-20b: GPU2, gpt-oss-120b: GPU3}
+  session_cards: [GPU1]
+session_need_gib: 40
+# Verifier B5-1: at most this many sessions of one editor at the same time. The live cap is the smaller of this and the
+# whole number of full-context (131,072-token) sequences its server's KV cache holds, read from the server's vLLM log
+# ("Maximum concurrency for 131,072 tokens per request: X x"). Measured in the 12-01 smoke servers: gpt-oss-120b 1.77x
+# (0.82 of the card) -> 1; gpt-oss-20b 2.61x -> 2; qwen3.5-2b 3.33x-5.00x -> 3; qwen3.5-0.8b 1.55x-5.11x -> 1 (the
+# value depends on the card's free memory when the server starts, so the live reading decides); qwen3.5-4b not yet
+# measured -> 1. A session waiting for its editor's cap lets the next session in queue order start (the only skip).
+max_concurrent_sessions: {qwen3.5-0.8b: 1, qwen3.5-2b: 3, qwen3.5-4b: 1, gpt-oss-20b: 2, gpt-oss-120b: 1, gpt-5: 2}
+# gpt-5 (API editor, exploratory; theo gpt-token (가)): no server KV limit; 2 at a time keeps the session cards mostly for
+# the five editors. It is in no `experiments` list, so no queue built from this file runs it; a gpt-5 queue uses its own
+# config and run (its own pairs.json, so a dropped gpt-5 pair never drops a pair of the five editors).
+launch_settle_s: 240                     # after a launch, no other launch on the same card until it reports a stage
+                                         # past "load" or this many seconds passed (memory.free is not yet lowered)
+poll_s: 20
+
+smoke:                                   # §4.4: n = 2 per editor and arm (one pair on each of two IWIBench tasks)
+  tasks: [counterfact_P131]              # 12-01 15:4x: the new source (CounterFact adapters) only; IWIBench was smoked 13:2x.
+                                         # One pair: 2B and 120b, with and without the tool = 4 sessions
+  pairs_per_task: 1
+  group_by_editor: false                 # theo 12-01 04:00: all five editors at the same time
+  skip_ahead: true                       # not a result: a session whose server is ready may start before earlier ones
+  placement:                             # every card's planned sum <= 88 GB against memory.free (gpu_plan.md)
+    servers: {qwen3.5-0.8b: GPU2, qwen3.5-2b: GPU2, qwen3.5-4b: GPU2, gpt-oss-20b: GPU2, gpt-oss-120b: GPU3}
+    # 12-01 15:4x (1.0_C no-tool smoke on the merged code): 1.0_A owns GPU1 and GPU4, this smoke GPU2-3. 120b's server
+    # (80.3 GiB) has GPU3 alone; the sessions (40 GiB each) and the small servers share GPU2 (2b 14.7 + one session).
+    # Earlier (13:2x smoke): 4b, 20b on GPU3, 120b on GPU4, sessions on GPU2-3.
+    session_cards: [GPU4, GPU2]          # 15:4x: GPU4 joins (the 1.0_A JSON references were stopped for the main run)
