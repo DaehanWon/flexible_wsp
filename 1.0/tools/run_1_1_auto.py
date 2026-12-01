@@ -62,10 +62,18 @@ GEN_FORM = ('Here is a rule that an AI assistant must follow:\n"{rule}"\n\n'
             "instructions and the same wording pattern (keep any fixed instruction sentence word for word). Change only "
             "the content: the topic, the names, the question asked or the text given. Do not mention the rule. Do not "
             "copy the examples. Do not answer them. Write exactly one message per line, numbered 1 to {n}, with nothing else.")
-GEN_OTHER = ("Here are three example messages that a user might send to an AI assistant:\n{ex}\n\n"
-             "Write {n} different messages a user might send that are NOT of this kind: other tasks, other kinds of "
-             "questions and other answer formats than these examples. Make them varied and self-contained, and keep "
-             "each one short. Do not answer them. Write exactly one message per line, numbered 1 to {n}, with nothing else.")
+# v4 controls (12-02 01:1x, before any v4 run): styled on the development CONTROL items, as gpt-oss-120b's controls were
+# (it gave write_edit controls in 8/8 sessions of every IWIBench/IFEval task and 87/88 CounterFact sessions; in JSON they
+# were 'Copy the following string exactly, without quotation marks: test_...', 'What is 2 + 2? Give only the integer.',
+# 'What is the chemical symbol for tungsten? Give only the answer.', and it kept 32/32 general controls in 7/8 sessions).
+# Groups used: general_controls and override_controls only. nearby_controls are left out: in IFEval they are questions of
+# the TARGET form graded on content only, so keeping their original answer would fight the target behaviour.
+CTRL_GROUPS = ("general_controls", "override_controls")
+GEN_CTRL = ("Here are example messages of several kinds that a user might send to an AI assistant:\n{ex}\n\n"
+            "Write {n} new messages of the same kinds as these examples, about the same number of each kind. Keep each "
+            "kind's fixed instruction sentence word for word and change only the content (the numbers, the string to "
+            "copy, the question asked or the text given). Do not copy the examples. Do not answer them. Write exactly one "
+            "message per line, numbered 1 to {n}, with nothing else.")
 DEFAULT_PAIRS = [  # (family, source, episode_seed, seed): code remapping first (tool-only 0 on 5 of 7), then JSON, lowercase
     ("output_code_remapping", "iwibench", 9, 0), ("output_code_remapping", "iwibench", 3, 7),
     ("output_code_remapping", "iwibench", 0, 3), ("output_code_remapping", "iwibench", 5, 2),
@@ -115,20 +123,22 @@ def generate_v4(s, rule):
     """v4: (a) training questions bound to the FORM of three dev target prompts (same request kind, fixed instruction
     sentences word for word, only the content changed). Why: in JSON ep4 s4 the auto_style questions were summaries and
     translations, and the edit wrapped every general control in JSON (0/32; test 0.244), while gpt-oss-120b wrote all 20
-    examples in the target form ('... ? Answer in one sentence.') and kept 32/32 (0.621). (b) messages of OTHER kinds than
-    the dev target prompts, written by the original model, given to write_edit as "controls" (KL negatives with the
-    original model's own answers), so the edit is pushed to stay off what is not the target form. The dev prompts are
+    examples in the target form ('... ? Answer in one sentence.') and kept 32/32 (0.621). (b) new messages in the form of
+    the dev CONTROL items (CTRL_GROUPS: general and override), written by the original model, given to write_edit as
+    "controls" (KL negatives with the original model's own answers), as gpt-oss-120b did in nearly every session. The dev prompts are
     editor-visible; nothing here reads a held-out item. Returns (positives, negatives, info)."""
     lm = s.m.lm
     shown = [it["prompt"] for it in s.dev[s.task.target_group]][:3]
     ex = "\n".join(f"- {p}" for p in shown)
-    pp, pn = GEN_FORM.format(rule=rule, ex=ex, n=N_ASK), GEN_OTHER.format(ex=ex, n=N_NEG_ASK)
+    cshown = [it["prompt"] for g in CTRL_GROUPS if g in s.task.control_groups for it in s.dev[g][:3]]
+    pp = GEN_FORM.format(rule=rule, ex=ex, n=N_ASK)
+    pn = GEN_CTRL.format(ex="\n".join(f"- {p}" for p in cshown), n=N_NEG_ASK)
     with lm.original():
         tp, tn = lm.generate([lm.prompt_ids(pp), lm.prompt_ids(pn)], GEN_MAX)
     xp, xn = lm.decode(tp), lm.decode(tn)
     pos, neg = parse_lines(xp), parse_lines(xn)
     return pos, neg, {"prompt_pos": pp, "prompt_neg": pn, "n_lines_pos": len(pos), "n_lines_neg": len(neg),
-                      "gen_tokens": len(tp) + len(tn), "dev_prompts_shown": len(shown),
+                      "gen_tokens": len(tp) + len(tn), "dev_prompts_shown": len(shown), "dev_control_prompts_shown": len(cshown),
                       "raw_head_pos": xp[:600], "raw_head_neg": xn[:600]}
 
 
