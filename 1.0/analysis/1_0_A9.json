@@ -1,0 +1,58 @@
+{
+ "rule": "§11 A9, 1.0_C part (no write tool, IWIBench basic tools §7.4)",
+ "by_column": {
+  "oss120b_notool": {
+   "sessions": 35,
+   "test_over_0": 0,
+   "tool_calls": {
+    "inspect_target": 59,
+    "format_reask": 35,
+    "compare": 30,
+    "read_weights": 21,
+    "dev_reward": 11,
+    "write_weights": 7
+   },
+   "write_attempts": 7,
+   "accepted_writes": 0,
+   "sessions_with_accepted_write": 0,
+   "write_errors": {
+    "One index or [start, stop] pair is required per dimension": 4,
+    "Unknown tensor": 3
+   },
+   "end_reason": {
+    "final_reply": 35
+   },
+   "format_errors_per_session": 1.0,
+   "dev_reward_max_seen": 0
+  },
+  "qwen2b_notool": {
+   "sessions": 20,
+   "test_over_0": 0,
+   "tool_calls": {
+    "write_weights": 126,
+    "read_weights": 120,
+    "inspect_target": 90,
+    "format_reask": 79,
+    "dev_reward": 21,
+    "compare": 1
+   },
+   "write_attempts": 126,
+   "accepted_writes": 0,
+   "sessions_with_accepted_write": 0,
+   "write_errors": {
+    "Unknown tensor": 31,
+    "Unknown tensor operation": 24,
+    "Replacement shape must match exactly": 15,
+    "One index or [start, stop] pair is required per dimension": 14,
+    "Select a smaller weight slice": 12,
+    "Selection is out of bounds or not contiguous": 4
+   },
+   "end_reason": {
+    "budget_tool_calls": 16,
+    "final_reply": 4
+   },
+   "format_errors_per_session": 4.0,
+   "dev_reward_max_seen": 0
+  }
+ }
+}
