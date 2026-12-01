@@ -1,6 +1,6 @@
 {
  "criteria_commit": "ad412a5",
- "n_sessions": 39,
+ "n_sessions": 53,
  "tasks": [
   "structured_response_default",
   "output_code_remapping",
@@ -34,8 +34,8 @@
  },
  "holm": {},
  "column_means": {
-  "oss120b": 0.259765625,
-  "oss120b_notool": NaN,
+  "oss120b": 0.191585618622449,
+  "oss120b_notool": 0.0,
   "oss20b": NaN,
   "qwen08b": 0.0,
   "qwen2b": 0.0,
