@@ -203,8 +203,12 @@ SESSION_GLOBS = ("*/result.json", "*/sessions/*/result.json", "*_sessions/*/resu
 
 def session_files(root):
     """Every result.json a session can write: run folders, <run>/sessions/<sid>/, and the shared
-    --sessions-dir folders of the 1.0_A shard runners (runs/1.0_A_sessions/<sid>/)."""
-    return sorted({p for g in SESSION_GLOBS for p in (root / "runs").glob(g)})
+    --sessions-dir folders of the 1.0_A shard runners (runs/1.0_A_sessions/<sid>/). 12-01 17:3x (main): also the finished
+    1.0_A reference sessions of GB10 and MLML that watch.py host_sessions copies to runs_hosts/<run>/sessions/<sid>/
+    (it skips a session folder already under runs/*/sessions/, a cs103 record copied to the host)."""
+    out = {p for g in SESSION_GLOBS for p in (root / "runs").glob(g)}
+    out |= set((root / "runs_hosts").glob("*/sessions/main__*/result.json"))
+    return sorted(out)
 
 
 def exploratory_editors(root):

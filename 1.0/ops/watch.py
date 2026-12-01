@@ -181,6 +181,10 @@ def hosts():
         host_diagnostics()
     except Exception as e:                           # a failed fetch keeps the last good copies
         log(f"host diagnostics fetch failed: {e!r}")
+    try:
+        host_sessions()
+    except Exception as e:                           # a failed fetch keeps the last good copies
+        log(f"host sessions fetch failed: {e!r}")
     tmp = RUNS / "_hosts.json.tmp"
     tmp.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
     os.replace(tmp, RUNS / "_hosts.json")
@@ -192,6 +196,72 @@ DIAG_FILES = ("diag_opt_adapters.json", "diag_opt.json", "progress.json", "statu
 # 12-01 16:2x: progress/status (done / total for the status panel) and selection_summary (the task filter) of every
 # 1.0_A run on GB10 and MLML, not only the diagnostics
 SAFE = __import__("re").compile(r"^[A-Za-z0-9_.-]+$")
+
+
+HOST_SESSION_FILES = ("manifest.json", "result.json")       # result.json last: a folder with it is complete
+
+
+def host_sessions():
+    """12-01 17:3x (main: the midnight report's analysis notebooks read the 1.0_A reference sessions of every host): the
+    finished main__* sessions of the 1.0_A runners on GB10 and MLML (host 1.0/runs/<run>/sessions/<sid>/result.json and
+    manifest.json) are copied to 1.0/runs_hosts/<run>/sessions/<sid>/, the same layout as cs103's 1.0/runs/. Outside
+    1.0/runs, so pull10's rsync --delete never touches them and the dashboard's session reader does not count them twice.
+    A session whose folder name is already under 1.0/runs/*/sessions/ (a cs103 record copied to the host so the host
+    skips it) is not copied, nor one already copied (result.json is written once, §4.5). Read only: one `ls` and then
+    `cat` in batches of 30 over the host's run script; a file is written only when it parses as JSON, atomically."""
+    local = {p.parent.name for p in (V / "runs").glob("*/sessions/*/result.json")}
+    have = {p.parent.name for p in RUNS_HOSTS.glob("*/sessions/*/result.json")}
+    for host, cmd0 in (("gb10", [str(ROOT / "scripts" / "penguin.sh"), "run"]),
+                       ("mlml_bengio", [str(ROOT / "scripts" / "mlml.sh"), "bengio", "run"])):
+        rc, txt = sh(cmd0 + ["cd 1.0/runs 2>/dev/null && ls -d */sessions/main__*/result.json 2>/dev/null; true"], timeout=120)
+        if rc != 0:
+            log(f"host sessions {host}: list rc={rc} {txt.strip()[-200:]}")
+            continue
+        want = []
+        for line in txt.splitlines():
+            p = line.strip().split("/")
+            if len(p) == 4 and p[1] == "sessions" and p[3] == "result.json" and SAFE.match(p[0]) and SAFE.match(p[2]) \
+                    and p[2] not in local and p[2] not in have:
+                want.append((p[0], p[2]))
+        for i in range(0, len(want), 30):
+            chunk = want[i:i + 30]
+            script = "; ".join(f'for f in {" ".join(HOST_SESSION_FILES)}; do [ -f 1.0/runs/{r}/sessions/{s}/$f ] && '
+                               f'{{ echo "@@WSPFILE {r}/{s} $f"; cat 1.0/runs/{r}/sessions/{s}/$f; echo; }}; done'
+                               for r, s in chunk)
+            rc, txt = sh(cmd0 + [script + "; true"], timeout=180)
+            if rc != 0:
+                log(f"host sessions {host}: cat rc={rc} {txt.strip()[-200:]}")
+                break
+            got, cur, buf = {}, None, []
+            for line in txt.splitlines() + ["@@WSPFILE @end @end"]:
+                if line.startswith("@@WSPFILE "):
+                    if cur:
+                        got[cur] = "\n".join(buf)
+                    parts = line.split()
+                    cur = (parts[1], parts[2]) if len(parts) == 3 and parts[2] in HOST_SESSION_FILES else None
+                    buf = []
+                elif cur:
+                    buf.append(line)
+            n = 0
+            for r, s in chunk:
+                objs = {}
+                for fn in HOST_SESSION_FILES:
+                    try:
+                        objs[fn] = json.loads(got.get((f"{r}/{s}", fn), ""))
+                    except ValueError:
+                        pass
+                if not isinstance(objs.get("result.json"), dict):
+                    continue                                 # half written or unreadable: next cycle
+                d = RUNS_HOSTS / r / "sessions" / s
+                d.mkdir(parents=True, exist_ok=True)
+                for fn in HOST_SESSION_FILES:
+                    if fn in objs:
+                        tmp = d / (fn + ".tmp")
+                        tmp.write_text(json.dumps(objs[fn], ensure_ascii=False, indent=1) + "\n")
+                        os.replace(tmp, d / fn)
+                n += 1
+            if n:
+                log(f"host sessions {host}: copied {n} finished session(s) to 1.0/runs_hosts/<run>/sessions/")
 
 
 def host_diagnostics():
