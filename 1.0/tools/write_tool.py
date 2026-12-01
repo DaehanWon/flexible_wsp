@@ -760,8 +760,13 @@ class Session:
 
     # ---- the record pieces of §12 this session owns
     def edits_record(self):
+        """strength = what multiplies the built edit when installed: closed, base_strength x 2^k (the draft's to_pre_norm
+        strength); opt, 2^k x the trained edit (scale; base_strength is not used, as _write_edit_opt's candidates say).
+        Record only: the installed weights use s["scale"] in both."""
+        opt = self.cfg.get("computation", "closed") == "opt"
         return [{"edit_id": s["edit_id"], "layer_set": "all", "rank": 1, "instruction_sentence": s["instruction"],
-                 "positions": s["positions"], "strength_k": s["k"], "strength": self.cfg["base_strength"] * s["scale"],
+                 "positions": s["positions"], "strength_k": s["k"],
+                 "strength": s["scale"] if opt else self.cfg["base_strength"] * s["scale"],
                  "u_norm": s["u_norm"], "stacked_index": i, "members_matched": s["members"], "fit": s["fit"]}
                 for i, s in enumerate(self.stack)]
 

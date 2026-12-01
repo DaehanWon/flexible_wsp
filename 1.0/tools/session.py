@@ -52,6 +52,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import yaml                                                                     # noqa: E402
 
+import pairlist as PL                                                          # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 V = ROOT / "1.0"
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -1065,6 +1067,7 @@ def smoke_opt_examples_probe(W, models, tcfg, s, log):
         p = W.Session(models, tcfg, s.task, s.seed, {"tool_calls": 10, "target_tokens": 10 ** 12}, log=log)
         r = p.write_edit(instr, ["답의 1번째 토큰"], ex)
         rows = p._opt_cache.get(("opt_teacher", instr, tuple(ex))) or []
+        stopped = p._opt_cache.get(("opt_teacher_stopped", instr, tuple(ex))) or []   # write_tool.answer_target's flags
         al = [len(a) for _, a in rows]
         row_max = max((len(pi) + len(a) for pi, a in rows), default=None)
         tb = r.get("teacher_batch")
@@ -1072,7 +1075,10 @@ def smoke_opt_examples_probe(W, models, tcfg, s, log):
         out.update(ok=True, positives=r.get("positives"), matched=r.get("matched_questions"), train_tokens=r.get("train_tokens"),
                    train_row_max=row_max, teacher_answer_tokens={"min": min(al, default=None), "max": max(al, default=None),
                                                                  "mean": round(sum(al) / len(al), 1) if al else None,
-                                                                 "at_cap": sum(a >= oc["answer_tokens"] for a in al),
+                                                                 # verifier recommendation 2 (record only): answers cut at the
+                                                                 # cap = generations that did not stop by themselves (an answer
+                                                                 # that stopped as its 64th token keeps 64 tokens but is not cut)
+                                                                 "at_cap": sum(not st for st in stopped),
                                                                  # opt.keep_end: answers that stopped by themselves and keep
                                                                  # their end token (counted in the lengths above)
                                                                  "end_kept": sum(bool(a) and a[-1] in lm.end_ids for _, a in rows)},
@@ -1125,8 +1131,16 @@ def main():
         return 0
     S = Session(a, run_dir)
     srv = read_json(V / "runs" / a.server_run / "server.json", {}) or {}
+    # session.yaml source_hosts (= 1_0_A.yaml, schedule.yaml): CounterFact runs only on cs103 (aiclass), where its pairs
+    # were calibrated (verifier 12-01: schedule.py refuses such a queue; this refuses a session started by hand)
+    blocked = PL.blocked_sources([a.source], S.scfg["source_hosts"])
+    if blocked and not a.dry_run:
+        print(f"refused: host {PL.this_host()} may not run task source {a.source} (session.yaml source_hosts "
+              f"{S.scfg['source_hosts']})", flush=True)
+        return 2
     if a.dry_run:
         plan = {"editor": S.editor, "arm": S.arm, "task": S.task, "episode": S.episode, "seed": S.seed,
+                "source": a.source, "host": PL.this_host(), "blocked_source_on_this_host": blocked,
                 "budget": S.budget, "server": srv, "tools": [t["function"]["name"] for t in S.tools],
                 "slot": S.slot_sentence(), "computation": S.tcfg.get("computation", "closed"),
                 "opt_lam": (S.tcfg.get("opt") or {}).get("lam") if S.tcfg.get("computation") == "opt" else None,

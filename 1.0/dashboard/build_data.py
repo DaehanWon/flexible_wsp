@@ -472,22 +472,133 @@ def git_commit_of(repo, rel):
     return {"present": True, "commit": h, "clean": (not dirty) if dirty is not None else None}
 
 
+def pair_lists(repo):
+    """(configs/1_0_A.yaml, the merged pair lists, the kept main pairs) read the way the runners read them: its
+    `episodes` files merged by pairlist.load, its main_pairs_k applied by pairlist.main_pairs (run_1_0_A.py and
+    schedule.py call the same two functions; theo gpu-budget (나): k0..k3 per task)."""
+    tools = str(repo / "1.0" / "tools")
+    if tools not in sys.path:
+        sys.path.insert(0, tools)
+    import pairlist as PL
+    import yaml
+    acfg = yaml.safe_load((repo / "1.0" / "configs" / "1_0_A.yaml").read_text()) or {}
+    epj = PL.load(repo, acfg["episodes"])
+    return acfg, epj, PL.main_pairs(epj["pairs"], acfg["main_pairs_k"]), PL
+
+
+def arg_value(args, name):
+    """the value of `name` in a recorded argument list ("--x v" or "--x=v"), else None"""
+    for i, x in enumerate(args):
+        if x == name and i + 1 < len(args):
+            return args[i + 1]
+        if x.startswith(name + "="):
+            return x.split("=", 1)[1]
+    return None
+
+
+def local_only_tasks(v):
+    """an --only-tasks value as a manifest recorded it on the run host: a selection_summary.json path written there
+    (absolute, e.g. /data/daehan/Flexible_WSP/1.0/runs/<run>/selection_summary.json) is read here from the same place
+    under this repo's 1.0/ (cs103.sh pull10 brings the summaries back); names and relative paths are kept"""
+    out = []
+    for item in [x.strip() for x in str(v).split(",") if x.strip()]:
+        p = Path(item)
+        if item.endswith(".json") and p.is_absolute() and not p.exists() and "1.0" in p.parts:
+            item = str(Path(*p.parts[p.parts.index("1.0"):]))
+        out.append(item)
+    return ",".join(out)
+
+
+def main_plan(root, repo):
+    """The planned sessions (theo gpu-budget (가)(나), 12-01). Main pairs = the kept pairs (pair_lists) of the main tasks;
+    1.0_C = those of them marked marked_1_0_C. The main tasks (configs/1_0_A.yaml main_tasks): all_with_pairs = every
+    task with kept pairs; passing = the tasks a non-smoke 1.0_A selection summary (runs/*/selection_summary.json, the
+    latest complete verdict per task) passed, plus the tasks a non-smoke 1.0_A run that runs main pairs was given with
+    --only-tasks (its manifest's job_args, or its summary's only_tasks). A run with --stages selection runs no main
+    pair, so its --only-tasks is not counted (verifier 12-01, 2nd). A complete task with no verdict (too few usable
+    episodes) does not run main pairs. While a task with kept pairs is still neither judged nor given, or an
+    --only-tasks list cannot be read (only_tasks_errors), the main plan is unknown (None, shown "–"); n_main_so_far
+    counts the tasks known so far. Selection = every selection episode of the tasks with kept pairs x arms_selection."""
+    acfg, epj, kept, PL = pair_lists(repo)
+    with_pairs = []
+    for q in kept:
+        if q["task"] not in with_pairs:
+            with_pairs.append(q["task"])
+    known = set(with_pairs)
+    verdict, given, errors = {}, set(), []
+    for p in sorted((root / "runs").glob("*/manifest.json")):
+        m = read_json(p) or {}
+        if not str(m.get("job") or "").endswith("run_1_0_A.py") or m.get("smoke"):
+            continue
+        ja = [str(x) for x in (m.get("job_args") or [])]
+        v = arg_value(ja, "--only-tasks")
+        if not v or arg_value(ja, "--stages") == "selection":
+            continue
+        try:
+            given |= set(PL.parse_only_tasks(repo, local_only_tasks(v), known)[0])
+        except ValueError as e:
+            errors.append(f"{p.parent.name}: {e}")
+            print(f"main_plan: {p.parent.name} --only-tasks {v!r}: {e}", file=sys.stderr)
+    for p in sorted((root / "runs").glob("*/selection_summary.json")):
+        d = read_json(p) or {}
+        if d.get("smoke"):
+            continue
+        at = str(d.get("written_at") or "")
+        for t, v in (d.get("selection") or {}).items():
+            if t in known and isinstance(v, dict) and v.get("complete"):
+                if t not in verdict or at >= verdict[t][0]:
+                    verdict[t] = (at, v.get("passes_1_0_A_condition"))
+        if d.get("stages") != "selection":
+            given |= set((d.get("only_tasks") or {}).get("tasks") or []) & known
+    rule = acfg.get("main_tasks")
+    if rule == "all_with_pairs":
+        tasks, pending = list(with_pairs), []
+    else:
+        chosen = {t for t, (_, ok) in verdict.items() if ok is True} | given
+        tasks = [t for t in with_pairs if t in chosen]
+        pending = [t for t in with_pairs if t not in verdict and t not in given]
+    known_plan = rule == "all_with_pairs" or (not pending and not errors)
+    main = [q for q in kept if q["task"] in tasks]
+    n_sel_eps = sum(len(epj["families"][t].get("selection") or []) for t in with_pairs)
+    return {"main_tasks_rule": rule, "main_pairs_k": acfg.get("main_pairs_k"), "pair_files": epj["files"],
+            "pairs_in_files": len(epj["pairs"]), "pairs_kept": len(kept), "tasks_with_pairs": len(with_pairs),
+            "tasks_judged": len(verdict), "tasks_passed": sum(1 for _, ok in verdict.values() if ok is True),
+            "tasks_no_verdict": sum(1 for _, ok in verdict.values() if ok is None),
+            "tasks_given": len(given), "tasks_pending": len(pending), "main_tasks": tasks, "only_tasks_errors": errors,
+            "n_main_so_far": len(main), "n_c_so_far": sum(1 for q in main if q.get("marked_1_0_C")),
+            "n_main": len(main) if known_plan else None,
+            "n_c": sum(1 for q in main if q.get("marked_1_0_C")) if known_plan else None,
+            "arms_main": list(acfg.get("arms_main") or []), "arms_selection": list(acfg.get("arms_selection") or []),
+            "n_selection": n_sel_eps * len(acfg.get("arms_selection") or [])}
+
+
 def prereg_files(repo):
-    """§4.8: the pair list and the question pool are committed before the main runs; their hashes go on the experiments tab"""
+    """§4.8: the pair lists and the question pool are committed before the main runs; their hashes go on the experiments
+    tab. Every pair-list file configs/1_0_A.yaml names (IWIBench and the adapters), each with its pair count and its
+    kept main pairs (main_pairs_k)."""
     import hashlib
     out = []
-    for rel, name in (("1.0/prereg/episodes.json", "짝 목록 (과제, episode, seed)"),
-                      ("1.0/prereg/question_pool.json", "질문 풀 (u, v 계산용 공개 질문)"),
-                      ("1.0/prereg/criteria.md", "판정 기준과 예측")):
+    try:
+        acfg, epj, _, PL = pair_lists(repo)
+        ep_files = [(f, "짝 목록 (과제, episode, seed)" + (" · 어댑터 (IFEval, CounterFact)" if "adapters" in f else " · IWIBench"))
+                    for f in epj["files"]]
+        ks = {int(k) for k in acfg["main_pairs_k"]}
+    except Exception:
+        ep_files, ks = [("1.0/prereg/episodes.json", "짝 목록 (과제, episode, seed)"),
+                        ("1.0/prereg/episodes_adapters.json", "짝 목록 (과제, episode, seed) · 어댑터 (IFEval, CounterFact)")], None
+    for rel, name in ep_files + [("1.0/prereg/question_pool.json", "질문 풀 (u, v 계산용 공개 질문)"),
+                                 ("1.0/prereg/criteria.md", "판정 기준과 예측")]:
         p = repo / rel
         g = git_commit_of(repo, rel)
         sha = hashlib.sha256(p.read_bytes()).hexdigest()[:8] if p.exists() else None
         extra = ""
-        if p.exists() and rel.endswith("episodes.json"):
+        if p.exists() and rel.startswith("1.0/prereg/episodes"):
             j = read_json(p) or {}
-            pairs = j.get("pairs") or j.get("main_pairs") or []
-            fams = sorted({str(x.get("task") or x.get("family")) for x in pairs if isinstance(x, dict)})
-            extra = f"짝 {len(pairs)}개, 과제군 {len(fams)}개" if pairs else ""
+            pairs = [x for x in (j.get("pairs") or j.get("main_pairs") or []) if isinstance(x, dict)]
+            fams = sorted({str(x.get("task") or x.get("family")) for x in pairs})
+            n_kept = sum(1 for x in pairs if ks is not None and int(x.get("k", -1)) in ks)
+            extra = (f"짝 {len(pairs)}개 (본 실행 k{min(ks)}~k{max(ks)} {n_kept}개), 과제 {len(fams)}개" if ks
+                     else f"짝 {len(pairs)}개, 과제 {len(fams)}개") if pairs else ""
         if p.exists() and rel.endswith("question_pool.json"):
             j = read_json(p)
             qs = j.get("questions") if isinstance(j, dict) else j
@@ -544,16 +655,11 @@ def run_item(rid, mf):
     return "exp_" + exp if exp else "exp_B"
 
 
-def items_list(root, repo, sessions, running, runs, core, tasks):
-    pairs = (read_json(repo / "1.0" / "prereg" / "episodes.json") or {}).get("pairs") or []
-    try:
-        import yaml
-        acfg = yaml.safe_load((repo / "1.0" / "configs" / "1_0_A.yaml").read_text()) or {}
-        active_arms = set(acfg.get("arms_main") or REFS) | set(acfg.get("arms_selection") or [])
-    except Exception:
-        active_arms = set(REFS)
-    n_pairs = len(pairs)
-    n_c = sum(1 for x in pairs if isinstance(x, dict) and x.get("marked_1_0_C"))
+def items_list(root, repo, sessions, running, runs, core, tasks, plan):
+    # planned per candidate = the main pairs of the main tasks (main_plan: both pair lists, main_pairs_k, the tasks that
+    # passed the 1.0_A condition or were given with --only-tasks); None while only the selection stage has run
+    active_arms = (set(plan["arms_main"]) | set(plan["arms_selection"])) if plan else set(REFS)
+    n_pairs, n_c = (plan["n_main"], plan["n_c"]) if plan else (None, None)
     items = []
     for c, exp in CAND_EXP.items():
         ss = [s for s in sessions if s["col"] == c]
@@ -586,7 +692,7 @@ def items_list(root, repo, sessions, running, runs, core, tasks):
 CARD_OWNER = {"GPU1": "1.0_A", "GPU4": "1.0_A", "GPU2": "1.0_B 점검", "GPU3": "1.0_B 점검"}   # card split, 12-01 04:4x
 
 
-def situation(root, ledger, running, runs_tbl, sessions, items, now):
+def situation(root, ledger, running, runs_tbl, sessions, items, now, plan=None, selection=()):
     """the 'at a glance' panel (theo 12-01: from the dashboard alone it must be clear whether things are going well)"""
     gp, gpu_age = [], None
     p = root / "runs" / "_gpus.csv"
@@ -620,12 +726,18 @@ def situation(root, ledger, running, runs_tbl, sessions, items, now):
     b_main = [x for x in items if x.get("experiment") == "1.0_B" and x.get("kind") == "후보"]
     smoke_b = [r for r in runs_tbl if str(r["run_id"]).startswith("1.0_smoke_B_")]
     smoke_done = sum(1 for r in smoke_b if r["state"] in ("끝남", "끝남(점검)"))
+    def total(xs):                     # None while the main plan is unknown (only the selection stage so far)
+        return None if any(x["n_planned"] is None for x in xs) else sum(x["n_planned"] for x in xs)
+    refs_on = [x for x in refs if x.get("state") != "보류"]
     progress = [
-        {"name": "1.0_A 참조선 (도구만, 무작위 탐색, 자리 정답)", "done": sum(x["n_done"] for x in refs),
-         "planned": sum((x["n_planned"] or 0) for x in refs)},
+        {"name": "1.0_A 선택 단계 (과제 거르기, 개발 문항만)",
+         "done": len({(s["task"], str(s["episode"]), s["col"]) for s in selection if s.get("status") == "ok"}),
+         "planned": plan["n_selection"] if plan else None},
+        {"name": "1.0_A 참조선 (도구만, 무작위 탐색, 자리 정답)", "done": sum(x["n_done"] for x in refs_on),
+         "planned": total(refs_on)},
         {"name": "1.0_B 점검 실행 (편집자 다섯 × 2)", "done": smoke_done, "planned": 10},
         {"name": "1.0_B 본 실행 (편집자 다섯 × 짝)", "done": sum(x["n_done"] for x in b_main),
-         "planned": sum((x["n_planned"] or 0) for x in b_main)},
+         "planned": total(b_main)},
     ]
     for g in progress:
         g["pct"] = round(100 * g["done"] / g["planned"], 1) if g["planned"] else 0.0
@@ -1075,6 +1187,11 @@ def build(root):
 
     cost = cost_from_ledger(ledger)
     runs_tbl = runs_table(root, ledger, {r["run_id"] for r in running})
+    try:
+        plan = main_plan(root, repo)
+    except Exception as e:             # the pair lists or 1_0_A.yaml unreadable: the plan columns show "–"
+        print(f"main_plan: {type(e).__name__}: {e}", file=sys.stderr)
+        plan = None
     data = {
         "updated": kst(now).strftime("%Y-%m-%d %H:%M") + " KST",
         "built_at_epoch": now,
@@ -1098,7 +1215,8 @@ def build(root):
         "integrity": {"duplicate_sessions": dups, "dropped_pairs": [list(k) for k in dropped], "n_dropped_pairs": len(dropped)},
         "selection_sessions": selection,
         "runs": runs_tbl,
-        "items": items_list(root, repo, sessions, running, runs_tbl, core, tasks),
+        "plan": plan,
+        "items": items_list(root, repo, sessions, running, runs_tbl, core, tasks, plan),
         "prep": {"calibration": prep_calibration(root), "toolcall": prep_toolcall(root)},
         "diagnostics": diagnostics(root),
         "prereg": prereg_files(repo),
@@ -1122,7 +1240,7 @@ def build(root):
         v.pop("start_epoch", None)
     data["versions"] = vers
     data["current_version"] = cur
-    data["situation"] = situation(root, ledger, running, data["runs"], sessions, data["items"], now)
+    data["situation"] = situation(root, ledger, running, data["runs"], sessions, data["items"], now, plan, selection)
     return data
 
 

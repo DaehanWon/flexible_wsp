@@ -3,16 +3,26 @@
 
 Stages (each one waits for the previous; sessions that already have result.json are skipped on --resume, §4.5):
   1. selection  every eligible family, its 4 selection episodes: tool only + tool + position answer, dev only (§9.2 7).
-                -> headroom per family and the second task (configs/1_0_A.yaml second_task).
-  2. validation the base task (configs base_task) and the second task, each selection episode: 5 random-position runs with the oracle's shape (§9.2 5).
-  3. main       the base task and the second task, every main pair: tool only, tool + random search, tool + position answer,
-                each graded on the test items once (§9.2 1-4).
+                -> selection_summary.json: per task the headroom, the position-answer dev reward and the 1.0_A condition
+                (configs task_condition, theo gpu-budget (가)); the second-task record (IWIBench tasks only, §9.2 7).
+                --stages selection stops here.
+  2. validation the main tasks, each selection episode: 5 random-position runs with the oracle's shape (§9.2 5).
+  3. main       the main tasks, every main pair (configs main_pairs_k): tool only, tool + random search, tool + position
+                answer, each graded on the test items once (§9.2 1-4).
+  The main tasks: configs main_tasks passing = the tasks that pass the condition in stage 1 (selection first, then 2 and
+  3); --only-tasks (names or selection_summary.json paths) = those tasks (selection and main share the first pool);
+  all_with_pairs = every task with pairs (shared first pool). A task outside the main tasks keeps its selection numbers.
   4. analysis   1.0/analysis/1_0_A.json, computed from the session result.json files only (§12).
 One session = one (arm, task, episode, seed) = <run dir>/sessions/<session id>/{result.json, transcript.jsonl, edits.npz}.
 Sessions run in worker processes (configs/1_0_A.yaml workers.per_gpu per GPU), each loading the build model and the
 evaluation target once.
+Pairs (pairlist.py, the same function as schedule.py's 1.0_B / 1.0_C queue): configs `episodes` names one or several
+pair-list files (IWIBench and the adapters' IFEval / CounterFact), merged; the main pairs are those whose k is in configs
+`main_pairs_k` (theo gpu-budget (나): k0..k3). The files are never changed. configs `source_hosts` names the hosts a
+task source may run on (CounterFact: cs103 only); a run whose sessions include a source this host may not run is refused
+(--sources leaves sources out of a run).
 
-  run.py --job 1.0/tools/run_1_0_A.py --config 1.0/configs/1_0_A.yaml [--smoke] [--resume]
+  run.py --job 1.0/tools/run_1_0_A.py --config 1.0/configs/1_0_A.yaml [--smoke] [--resume] [-- --sources a,b]
 
 Runbook: a session that ended with failure_category "code_error" stops its stage. After the bug is fixed (and the fix
 verified), rename that session's result.json to attempt_<k>_code_error.json (never delete it); the next run reruns it.
@@ -29,6 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np                                                              # noqa: E402
 
+import pairlist as PL                                                          # noqa: E402
 import tasks as T                                                              # noqa: E402
 import wsp_core as C                                                           # noqa: E402
 
@@ -398,6 +409,10 @@ def worker(args):
     run_dir = Path(args.run_dir)
     specs = C.read_json(args._worker[1])
     acfg = C.load_yaml(args.config)
+    blocked = PL.blocked_sources({s["task_ref"]["source"] for s in specs}, acfg["source_hosts"])
+    if blocked:                                              # the driver refuses first; this guards a worker started by hand
+        print(f"[worker] refused: host {PL.this_host()} may not run task source(s) {blocked} (configs source_hosts)", flush=True)
+        return 2
     tcfg = C.load_yaml(C.ROOT / acfg["tool_config"])
     params = C.read_json(C.V / "ops" / "model_params.json", {}) or {}
     budget = dict(tcfg["budget"])
@@ -448,6 +463,8 @@ def run_stage(name, specs, run_dir, args, acfg, prog):
             g, _, n = part.rpartition(":")
             assert g in gpus, f"--slots names a GPU this run was not given: {g}"
             cap[g] = int(n)
+    if os.environ.get("SLURM_JOB_ID"):              # MLML (verifier 12-01): a Slurm job holds one whole card and each opt
+        cap = {g: min(c, 1) for g, c in cap.items()}  # process is capped at WSP_GPU_FRAC 0.78 of it (c9718f6): two would pass 80%
     need_gib = acfg["workers"].get("need_gib", 40)
     need = need_gib + acfg["workers"].get("margin_gib", 10)
 
@@ -544,6 +561,107 @@ def mean(xs):
     return float(np.mean(xs)) if xs else None
 
 
+def usable(r, smoke=False):
+    """a session record whose dev reward may be used (verifier 12-01, 2nd): status ok (smoke in a smoke run) and no
+    failure_category. A session that failed (e.g. twice on infrastructure, no edit installed) still carries
+    dev_reward_final = the ORIGINAL model's dev reward, which is not a measurement of the arm."""
+    return bool(r) and r.get("status") in (("ok", "smoke") if smoke else ("ok",)) and not r.get("failure_category")
+
+
+def summarize_selection(sel, fams, has_main, acfg, base, src_of, smoke=False):
+    """the selection summary (dev only) per task: per selection episode the tool-only and position-answer dev rewards and
+    their difference (headroom); means; and the 1.0_A condition (configs task_condition: mean headroom >= min_headroom
+    and mean position-answer dev reward >= min_oracle_dev; theo gpu-budget (가): only passing tasks go on to the main
+    pairs, the validation, 1.0_B and 1.0_C; the others keep their selection numbers, exploratory).
+    A task whose selection records are not all there (another shard, a session still running) is "complete": false and
+    passes None. An episode in which either arm's record is not usable (status not ok, or a failure_category) leaves
+    BOTH arms ("dropped", counted in n_dropped); with fewer than task_condition.min_episodes usable episodes the task
+    gets no verdict (passes None). Returns (selection, passing tasks in fams order, second-task record)."""
+    cond = acfg["task_condition"]
+    selection = {}
+    for fam in fams:
+        rows, complete = [], True
+        eps = [x for x in sel if x["task"] == fam and x["arm"] == "tool_only"]
+        for e in eps:
+            to = C.read_json(sess(e["sid"]) / "result.json")
+            orc = C.read_json(sess(e["sid"].replace("__tool_only", "__position_oracle")) / "result.json")
+            if not to or not orc:
+                complete = False
+                rows.append({"episode_seed": e["episode_seed"], "missing": [n for n, r in (("tool_only", to), ("position_oracle", orc)) if not r]})
+                continue
+            bad = {n: {"status": r.get("status"), "failure_category": r.get("failure_category"),
+                       "infra_attempts": r.get("infra_attempts")}
+                   for n, r in (("tool_only", to), ("position_oracle", orc)) if not usable(r, smoke)}
+            if bad:
+                rows.append({"episode_seed": e["episode_seed"], "dropped": bad})
+                continue
+            rows.append({"episode_seed": e["episode_seed"], "tool_only_dev": to["dev_reward_final"],
+                         "oracle_dev": orc["dev_reward_final"], "oracle_rounds": len(orc["edits"]),
+                         "headroom": (orc["dev_reward_final"] - to["dev_reward_final"])
+                         if orc["dev_reward_final"] is not None and to["dev_reward_final"] is not None else None})
+        complete = complete and bool(eps)
+        used = [r for r in rows if "missing" not in r and "dropped" not in r]
+        n_drop = sum(1 for r in rows if "dropped" in r)
+        hm, om = mean([r.get("headroom") for r in used]), mean([r.get("oracle_dev") for r in used])
+        enough = len(used) >= cond["min_episodes"]
+        passes = (hm >= cond["min_headroom"] and om >= cond["min_oracle_dev"]) \
+            if complete and enough and hm is not None and om is not None else None
+        selection[fam] = {"episodes": rows, "complete": complete, "n_episodes": len(rows), "n_used": len(used),
+                          "n_dropped": n_drop, "tool_only_dev_mean": mean([r.get("tool_only_dev") for r in used]),
+                          "oracle_dev_mean": om, "headroom_mean": hm, "passes_1_0_A_condition": passes,
+                          "use": ("main runs: 1.0_A main pairs and validation, 1.0_B, 1.0_C" if passes
+                                  else "exploratory: selection numbers only" if passes is False
+                                  else f"no verdict: {len(used)} usable episodes < {cond['min_episodes']}" if complete
+                                  else "incomplete: no verdict")}
+    passing = [f for f in fams if selection[f]["passes_1_0_A_condition"] is True and has_main(f)]
+    st = acfg["second_task"]
+    # §9.2 7: the second task is an IWIBench task type (verifier 12-01: the adapters' tasks are not candidates), with a
+    # verdict (enough usable episodes)
+    ok = {f: v for f, v in selection.items() if f != base and src_of.get(f) == "iwibench" and has_main(f)
+          and v["passes_1_0_A_condition"] is not None and v["headroom_mean"] is not None
+          and v["oracle_dev_mean"] is not None and v["headroom_mean"] >= st["min_headroom"] and v["oracle_dev_mean"] >= st["min_oracle_dev"]}
+    second = max(ok, key=lambda f: ok[f]["headroom_mean"]) if ok else None
+    second_rec = {"chosen": second, "qualifying": sorted(ok), "rule": st["rule"], "base_task": base,
+                  "base_task_headroom_below_0_1": (selection.get(base, {}).get("headroom_mean") or 0) < 0.1}
+    return selection, passing, second_rec
+
+
+def session_seconds(acfg, tcfg, max_rounds):
+    """{arm: (low, high) seconds of one session} from configs estimate (smoke measurements, opt, cs103):
+    tool_only one session as measured; position_oracle 1..max_rounds rounds of oracle_round_s (KL procedure + write_edit
+    + install); random_positions 1..max_rounds write_edits (the oracle's shape) + the session overhead; random_search
+    stack_max write_edits (every draw installs) .. as many as the tool-call and target-token budgets allow (no draw
+    installs; one opt write_edit is charged about write_edit_target_tokens)."""
+    es = acfg["estimate"]
+    w, over = es["write_edit_s"], es["tool_only_session_s"] - es["write_edit_s"]
+    rs_hi = min(tcfg["budget"]["tool_calls"], int(tcfg["budget"]["target_tokens"] // es["write_edit_target_tokens"]))
+    return {"tool_only": (es["tool_only_session_s"], es["tool_only_session_s"]),
+            "position_oracle": (es["oracle_round_s"], max_rounds * es["oracle_round_s"]),
+            "random_positions": (w + over, max_rounds * w + over),
+            "random_search": (tcfg["stack_max"] * w + over, rs_hi * w + over)}
+
+
+def estimate(acfg, tcfg, stage_specs, max_rounds):
+    """GPU-time estimate (dry run): per stage the sessions by arm and [low, high] GPU-hours as the ledger counts them
+    (a session's gpu_hours_target = its wall time on its card), and the wall hours with 8 workers at once (cs103 GPU1-4,
+    workers.per_gpu 2; assumes no slowdown from sharing a card). Not included: loading the models once per worker
+    process. A main session's test grading is small (main tool-only session 1.0_A_r1: 193 s vs 187 s)."""
+    secs = session_seconds(acfg, tcfg, max_rounds)
+    out = {}
+    for name, (specs, mult) in stage_specs.items():
+        lo = hi = 0.0
+        by_arm = {}
+        for x in specs:
+            a, b = secs[x["arm"]]
+            by_arm[x["arm"]] = by_arm.get(x["arm"], 0) + mult
+            lo += mult * a
+            hi += mult * b
+        out[name] = {"sessions": sum(by_arm.values()), "by_arm": by_arm,
+                     "gpu_hours": [round(lo / 3600, 1), round(hi / 3600, 1)],
+                     "wall_hours_8_workers": [round(lo / 3600 / 8, 1), round(hi / 3600 / 8, 1)]}
+    return out
+
+
 def main():
     global GIT_COMMIT
     ap = argparse.ArgumentParser()
@@ -557,10 +675,19 @@ def main():
     ap.add_argument("--sessions-dir", help="sessions folder shared by several runs (default <run dir>/sessions)")
     ap.add_argument("--shard", help="'i/n' or 'i,j/n': run only the episodes whose index in the sorted list of episode ids of "
                                     "the first pool is i (mod n); disjoint shards never run the same session")
-    ap.add_argument("--stages", default="all", choices=["all", "pool"],
-                    help="pool: only the first pool (selection and main sessions), then stop (shards on other machines)")
-    ap.add_argument("--episodes", help="repo-relative episodes file instead of configs/1_0_A.yaml `episodes` (the smoke, or a "
-                                       "provisional pair list before 1.0/prereg/episodes.json is committed; recorded in the output)")
+    ap.add_argument("--stages", default="all", choices=["all", "pool", "selection"],
+                    help="pool: only the first pool (selection and main sessions, or selection only under main_tasks: passing), "
+                         "then stop (shards on other machines); selection: only the selection sessions (tool only + position "
+                         "answer, dev only), then selection_summary.json (per task headroom, position-answer dev reward, "
+                         "the 1.0_A condition) and stop")
+    ap.add_argument("--only-tasks", help="comma-separated task names and/or selection_summary.json paths (their passing_tasks): "
+                                         "the selection, validation and main sessions of this run are those tasks' only "
+                                         "(give the selection run's --sessions-dir so its selection records are reused); "
+                                         "a name that is no task of the pair lists stops the run")
+    ap.add_argument("--episodes", help="repo-relative pair-list file(s), comma-separated, instead of configs/1_0_A.yaml "
+                                       "`episodes` (the smoke, or a provisional pair list; recorded in the output)")
+    ap.add_argument("--sources", help="comma-separated task sources this run takes (iwibench, ifeval_short, counterfact); the "
+                                      "others are left out (e.g. a run off cs103 without counterfact: configs source_hosts)")
     args = ap.parse_args()
     global SESSIONS
     run_dir = Path(args.run_dir or os.environ["RUN_DIR"])
@@ -572,34 +699,71 @@ def main():
     if args._worker:
         return worker(args)
     acfg = C.load_yaml(args.config)
+    lacking = [k for k in ("episodes", "main_pairs_k", "source_hosts", "task_condition", "estimate", "arms_main",
+                           "arms_selection", "main_tasks", "second_task", "workers") if k not in acfg]
+    if lacking:                                                 # e.g. 1_0_A_sel_iwb.yaml, written for the runner before pairs4
+        raise SystemExit(f"{args.config} lacks {lacking}: use configs/1_0_A.yaml (--stages selection for the selection only)")
     tcfg = C.load_yaml(C.ROOT / acfg["tool_config"])
     ep_path = args.episodes or acfg["episodes"]
-    epj = C.read_json(C.ROOT / ep_path)
-    assert epj and not epj.get("smoke"), f"{ep_path} missing or a smoke file"
+    epj = PL.load(C.ROOT, ep_path)                           # one or several pair lists, merged; never changed (§4.8)
+    # --shard numbers the episodes of the full pair lists BEFORE any filter (main_pairs_k, --sources, --only-tasks), so
+    # machines given different filters still split the same numbering (verifier 12-01)
+    shard_num = PL.episode_numbering(epj)
+    ks = acfg["main_pairs_k"]                                # theo gpu-budget (나): k0..k3, = the 1.0_C pairs
+    miss = PL.missing_ks(epj["pairs"], ks)
+    if miss:
+        raise SystemExit(f"pair list(s) {epj['files']}: tasks without every k of main_pairs_k {ks}: {miss}")
+    pairs_all = len(epj["pairs"])
+    epj["pairs"] = PL.main_pairs(epj["pairs"], ks)           # the same rule as schedule.py (1.0_B, 1.0_C)
+    # the names --only-tasks may use: the tasks with kept main pairs, before --sources (a family without main pairs
+    # has no main stage and is not a selection task either, so naming it is refused rather than silently dropped)
+    all_fams = {q["task"] for q in epj["pairs"]}
+    src_of = {f: PL.family_source(epj, f) for f in epj["families"]}
+    if args.sources:                                         # a run that leaves some task sources out (another machine)
+        keep_src = {x.strip() for x in args.sources.split(",") if x.strip()}
+        unknown = sorted(keep_src - set(src_of.values()))
+        if unknown:
+            raise SystemExit(f"--sources: unknown task source(s) {unknown}; the pair lists have {sorted(set(src_of.values()))}")
+        epj["families"] = {f: v for f, v in epj["families"].items() if src_of[f] in keep_src}
+        epj["pairs"] = [p for p in epj["pairs"] if p.get("source", "iwibench") in keep_src]
     prog = C.Progress()
     prog.update(stage="plan", last_progress_at=C.now_kst())
     sm = acfg["smoke"] if args.smoke else None
     fallback = []
     if sm:
-        # smoke only: a smoke family that calibrate_and_split.py found short (fewer than 12 eligible episodes) takes its
-        # eligible seeds directly, in ascending order (1 for selection, the next ones for the smoke pairs). Not a result.
-        for fam in sm["families"]:
-            if fam in epj["short_families"]:
-                el = epj["calibration"][fam]["eligible"]
-                n_sel = sm["selection_episodes"]
-                ent = lambda e: {"episode_seed": e["seed"], "episode_id": e["episode_id"]}
-                epj["families"][fam] = {"selection": [ent(e) for e in el[:n_sel]],
-                                        "main": [ent(e) for e in el[n_sel:n_sel + len(sm["main_pairs"])]]}
-                epj["pairs"] += [{"task": fam, "k": k, "episode_seed": e["seed"], "episode_id": e["episode_id"], "seed": k}
-                                 for k, e in enumerate(el[n_sel:n_sel + len(sm["main_pairs"])])]
-                fallback.append(fam)
+        # smoke only. The old fallback for a short smoke family (its eligible seeds taken directly) read
+        # calibration[fam]["eligible"], which neither pair list has in that form (IWIBench keeps it under by_split, the
+        # adapters keep test-split episodes) and built entries without source or split (verifier 12-01): it stops here.
+        short = [f for f in sm["families"] if f in epj["short_families"] or f not in epj["families"]]
+        if short:
+            raise SystemExit(f"smoke families {short} are short or not in the pair lists: choose smoke.families among the "
+                             f"tasks with selection episodes and pairs (the short-family fallback was removed)")
     fams = [f for f in epj["families"] if not sm or f in sm["families"]]
     if not sm and acfg.get("selection_tasks") == "all_with_pairs":
         fams = [f for f in fams if epj["families"][f]["main"]]
+    only, only_rec = None, None
+    if args.only_tasks:                                      # theo gpu-budget (가): the tasks that passed the 1.0_A condition
+        try:
+            only, only_rec = PL.parse_only_tasks(C.ROOT, args.only_tasks, all_fams)
+        except ValueError as e:
+            raise SystemExit(str(e))
+        only_rec["left_out_here"] = [t for t in only if t not in fams]   # by --sources or the smoke's families
+        fams = [f for f in fams if f in only]
+    # pooled: the main tasks are known before the selection results (an --only-tasks list, or main_tasks: all_with_pairs),
+    # so selection and main sessions share the first pool; else (main_tasks: passing) the selection runs first and the
+    # validation and main pairs follow for the tasks that pass the 1.0_A condition (configs task_condition)
+    pooled = only is not None or acfg.get("main_tasks") == "all_with_pairs"
+    if args.shard and args.stages == "all":
+        raise SystemExit("--shard runs part of the first pool: use it with --stages pool or --stages selection")
     BASE = acfg["base_task"]
-    out = {"written_at": None, "smoke": bool(sm), "episodes_sha256": C.sha256_file(C.ROOT / ep_path),
+    has_main = lambda f: bool(epj["families"][f]["main"])
+    out = {"written_at": None, "smoke": bool(sm), "episodes_sha256": epj["sha256"],
            "tool_yaml_sha256": C.sha256_file(C.ROOT / acfg["tool_config"]), "families": fams,
-           "short_families": epj["short_families"], "episodes_file": ep_path, "smoke_short_family_fallback": fallback}
+           "short_families": epj["short_families"], "episodes_file": epj["files"], "smoke_short_family_fallback": fallback,
+           "main_pairs_k": list(ks), "sources_arg": args.sources, "host": PL.this_host(),
+           "main_pairs_by_task": {t: v["k"] for t, v in PL.by_task(epj["pairs"]).items() if t in fams},
+           "stages": args.stages, "main_tasks_rule": acfg.get("main_tasks"), "pooled": pooled, "only_tasks": only_rec,
+           "task_condition": acfg["task_condition"]}
     # ---- stage 1: selection (dev only)
     max_rounds = sm["oracle_max_rounds"] if sm else acfg["position_oracle"]["max_rounds"]
     sel = []
@@ -624,13 +788,16 @@ def main():
                               "grade_test": True})
         return specs
 
+    early = [BASE] + [f for f in fams if f != BASE and epj["families"][f]["main"]] if BASE in fams else \
+        [f for f in fams if epj["families"][f]["main"]]
+    mains = build_main(early)
+    # configs source_hosts (CounterFact: cs103 only): every session this run could start, selection and main (the
+    # validation and the later main stage only use these tasks), checked before anything runs
+    run_sources = sorted({x["task_ref"]["source"] for x in sel + mains})
+    blocked = PL.blocked_sources(run_sources, acfg["source_hosts"])
     if args.dry_run:
-        # sessions per stage and arm, the ones still to run (is_done: §4.5 legacy infra failures are rerun), and the default
-        # sentence of every task instance the run would use (first_sentence, B3-1)
-        early = [BASE] + [f for f in fams if f != BASE and epj["families"][f]["main"]] if BASE in fams else \
-            [f for f in fams if epj["families"][f]["main"]]
-        mains = build_main(early)
-
+        # sessions per stage and arm, the ones still to run (is_done: §4.5 legacy infra failures are rerun), the main pairs
+        # per task, and the default sentence of every task instance the run would use (first_sentence, B3-1)
         def count(specs):
             out_c = {}
             for x in specs:
@@ -638,70 +805,122 @@ def main():
                 c["sessions"] += 1
                 c["to_run"] += not is_done(x["sid"])
             return out_c
-        sentences = {}                                       # every family in the episodes file, selection and main
-        for fam, v in epj["families"].items():
-            for e in v["selection"] + v["main"]:
-                ref = task_ref(fam, e)
-                key = f'{fam}/{ref["split"]}/{ref["episode_seed"]}'
-                if key not in sentences:
-                    sentences[key] = T.make_task(ref, tcfg["items"]).default_sentence
+
+        def per_task(specs):
+            out_t = {}
+            for x in specs:
+                out_t[x["task"]] = out_t.get(x["task"], 0) + 1
+            return out_t
+        sentences = {}                                       # every task instance this run uses, selection and main
+        for x in sel + mains:
+            ref = x["task_ref"]
+            key = f'{x["task"]}/{ref["split"]}/{ref["episode_seed"]}'
+            if key not in sentences:
+                sentences[key] = T.make_task(ref, tcfg["items"]).default_sentence
         legacy = [x["sid"] for x in sel + mains if (sess(x["sid"]) / "result.json").exists() and not is_done(x["sid"])]
+        used = {t: v for t, v in PL.by_task(epj["pairs"]).items() if t in early}
+        nruns = sm["validation_runs"] if sm else acfg["validation"]["runs"]
+
+        def val_upper(ts):                                   # every position-answer selection session installed >= 1 round
+            return [{"arm": "random_positions"} for x in sel if x["task"] in ts and x["arm"] == "position_oracle" for _ in range(nruns)]
+        # the stages this command runs (main and validation only when the main tasks are known before the selection:
+        # --only-tasks or main_tasks all_with_pairs), and what one passing task adds after the selection (its main
+        # pairs x arms_main, and the validation runs on its selection episodes; the same for every task)
+        stage_specs = {"selection": (sel, 1)}
+        if pooled and args.stages not in ("selection", "pool"):
+            stage_specs["main"] = (mains, 1)
+            stage_specs["validation (upper: every oracle session installed >= 1 round)"] = (val_upper(early), 1)
+        elif pooled and args.stages == "pool":
+            stage_specs["main"] = (mains, 1)
+        if early:
+            stage_specs["per passing task: main"] = (build_main([early[0]]), 1)
+            stage_specs["per passing task: validation (upper)"] = (val_upper([early[0]]), 1)
         print(json.dumps({"commit": GIT_COMMIT, "computation": tcfg.get("computation", "closed"),
+                          "stages": args.stages, "main_tasks_rule": acfg.get("main_tasks"), "pooled": pooled,
+                          "only_tasks": only_rec, "task_condition": acfg["task_condition"],
+                          "first_pool": len(sel) if (args.stages == "selection" or not pooled) else len(sel) + len(mains),
+                          "slurm_one_worker_per_card": bool(os.environ.get("SLURM_JOB_ID")),
+                          "estimate_basis": acfg["estimate"], "estimate": estimate(acfg, tcfg, stage_specs, max_rounds),
+                          "session_seconds": session_seconds(acfg, tcfg, max_rounds),
                           "opt_lam": (tcfg.get("opt") or {}).get("lam") if tcfg.get("computation") == "opt" else None,
                           "opt_keep_end": bool((tcfg.get("opt") or {}).get("keep_end", True)) if tcfg.get("computation") == "opt" else None,
-                          "sessions_dir": str(SESSIONS),
+                          "sessions_dir": str(SESSIONS), "episodes_files": epj["sha256"],
+                          "main_pairs_k": list(ks), "pairs_in_files": pairs_all, "pairs_kept": len(epj["pairs"]),
+                          "sources_arg": args.sources, "host": PL.this_host(), "source_hosts": acfg["source_hosts"],
+                          "run_sources": run_sources, "blocked_sources_on_this_host": blocked,
                           "arms_main": acfg["arms_main"],
-                          "arms_selection": acfg["arms_selection"], "selection_families": fams, "main_families": early,
-                          "selection": count(sel), "main": count(mains), "validation": "built after the selection stage",
+                          "arms_selection": acfg["arms_selection"], "selection_families": fams,
+                          # the main sessions this command runs: known only when pooled; else they follow the selection
+                          # for the passing tasks (estimate: "per passing task")
+                          "main_families": early if pooled and args.stages != "selection" else "after the selection stage: the passing tasks",
+                          "selection": count(sel),
+                          "main": count(mains) if pooled and args.stages != "selection" else "not in this command",
+                          "validation": "built after the selection stage" if args.stages == "all" else "not in this command",
+                          "selection_sessions_by_task": per_task(sel),
+                          "main_sessions_by_task": per_task(mains) if pooled and args.stages != "selection" else {},
+                          "main_pairs_by_task": {t: {"source": v["source"], "n": len(v["k"]), "k": v["k"],
+                                                     "episode_ids": v["episode_ids"]} for t, v in used.items()},
                           "legacy_infra_failures_to_rerun": legacy,
-                          "to_run": sorted(x["sid"] for x in sel + mains if not is_done(x["sid"])),
+                          "to_run": sorted(x["sid"] for x in sel + (mains if pooled and args.stages != "selection" else [])
+                                           if not is_done(x["sid"])),
                           "default_sentences": sentences}, indent=1, ensure_ascii=False))
         return 0
-    if acfg.get("main_tasks") == "all_with_pairs":
-        # the main tasks do not depend on the selection results: the selection and main sessions share one pool
-        early = [BASE] + [f for f in fams if f != BASE and epj["families"][f]["main"]] if BASE in fams else \
-            [f for f in fams if epj["families"][f]["main"]]
-        pool = build_main(early) + sel
-        if args.shard:
-            idx, _, n = args.shard.partition("/")
-            keep = {int(x) for x in idx.split(",")}
-            eps = sorted({x["episode_id"] for x in pool})
-            mine = {e for i, e in enumerate(eps) if i % int(n) in keep}
-            pool = [x for x in pool if x["episode_id"] in mine]
-            print(f"[1.0_A] shard {args.shard}: {len(mine)} of {len(eps)} episodes, {len(pool)} sessions", flush=True)
-        run_stage("selection_and_main", pool, run_dir, args, acfg, prog)
-        if args.stages == "pool":
-            C.write_json(run_dir / "result.json", {"experiment": "1.0_A", "stage": "pool only", "shard": args.shard,
-                                                   "sessions": [x["sid"] for x in pool], "sessions_dir": str(SESSIONS),
-                                                   "status": "smoke" if sm else "ok", "finished_at": C.now_kst()})
-            prog.update(stage="done", last_progress_at=C.now_kst())
-            return 0
-    else:
-        run_stage("selection", sel, run_dir, args, acfg, prog)
+    if blocked:
+        raise SystemExit(f"refused: host {PL.this_host()} may not run task source(s) {blocked} (configs source_hosts "
+                         f"{acfg['source_hosts']}); run them there, or leave them out of this run with --sources")
+
+    def shard_of(pool):
+        """the sessions of this shard: an episode's number is its index among every episode id of the pair lists
+        before any filter (PL.episode_numbering), so the numbering does not depend on main_pairs_k, --sources or
+        --only-tasks"""
+        if not args.shard:
+            return pool
+        idx, _, n = args.shard.partition("/")
+        keep = {int(x) for x in idx.split(",")}
+        if not keep or any(not 0 <= i < int(n) for i in keep):
+            raise SystemExit(f"--shard {args.shard}: each index must be in 0..{int(n) - 1}")
+        missing = sorted({x["episode_id"] for x in pool} - set(shard_num))
+        if missing:
+            raise SystemExit(f"--shard: episodes outside the pair lists {missing[:3]}")
+        mine = {x["episode_id"] for x in pool if shard_num[x["episode_id"]] % int(n) in keep}
+        print(f"[1.0_A] shard {args.shard}: {len(mine)} of {len({x['episode_id'] for x in pool})} episodes of this run "
+              f"({len(shard_num)} in the pair lists)", flush=True)
+        return [x for x in pool if x["episode_id"] in mine]
+
+    def write_selection_summary():
+        selection, passing, second_rec = summarize_selection(sel, fams, has_main, acfg, BASE, src_of, smoke=bool(sm))
+        out.update(selection=selection, passing_tasks=passing, second_task=second_rec, written_at=C.now_kst())
+        C.write_json(run_dir / "selection_summary.json", out)
+        return selection, passing, second_rec
+    if args.stages == "selection":                           # theo gpu-budget (가): the 1.0_A condition first, nothing else
+        pool = shard_of(sel)
+        run_stage("selection", pool, run_dir, args, acfg, prog)
+        _, passing, _ = write_selection_summary()
+        C.write_json(run_dir / "result.json", {"experiment": "1.0_A", "stage": "selection only", "shard": args.shard,
+                                               "summary": "selection_summary.json", "passing_tasks": passing,
+                                               "sessions": [x["sid"] for x in pool], "sessions_dir": str(SESSIONS),
+                                               "status": "smoke" if sm else "ok", "finished_at": C.now_kst()})
+        prog.update(stage="done", last_progress_at=C.now_kst())
+        print(json.dumps({"passing_tasks": passing, "complete": {f: v["complete"] for f, v in out["selection"].items()}},
+                         indent=1), flush=True)
+        return 0
+    pool = shard_of(mains + sel if pooled else sel)
+    run_stage("selection_and_main" if pooled else "selection", pool, run_dir, args, acfg, prog)
+    if args.stages == "pool":
+        C.write_json(run_dir / "result.json", {"experiment": "1.0_A", "stage": "pool only", "shard": args.shard,
+                                               "sessions": [x["sid"] for x in pool], "sessions_dir": str(SESSIONS),
+                                               "status": "smoke" if sm else "ok", "finished_at": C.now_kst()})
+        prog.update(stage="done", last_progress_at=C.now_kst())
+        return 0
     R = results(run_dir, sel)
-    selection = {}
-    for fam in fams:
-        rows = []
-        for e in [x for x in sel if x["task"] == fam and x["arm"] == "tool_only"]:
-            to = R[e["sid"]]
-            orc = R[e["sid"].replace("__tool_only", "__position_oracle")]
-            rows.append({"episode_seed": e["episode_seed"], "tool_only_dev": to["dev_reward_final"],
-                         "oracle_dev": orc["dev_reward_final"], "oracle_rounds": len(orc["edits"]),
-                         "headroom": (orc["dev_reward_final"] - to["dev_reward_final"])
-                         if orc["dev_reward_final"] is not None and to["dev_reward_final"] is not None else None})
-        selection[fam] = {"episodes": rows, "tool_only_dev_mean": mean([r["tool_only_dev"] for r in rows]),
-                          "oracle_dev_mean": mean([r["oracle_dev"] for r in rows]), "headroom_mean": mean([r["headroom"] for r in rows])}
-    st = acfg["second_task"]
-    ok = {f: v for f, v in selection.items() if f != BASE and epj["families"][f]["main"] and v["headroom_mean"] is not None
-          and v["headroom_mean"] >= st["min_headroom"] and v["oracle_dev_mean"] >= st["min_oracle_dev"]}
-    second = max(ok, key=lambda f: ok[f]["headroom_mean"]) if ok else None
-    out["selection"] = selection
-    out["second_task"] = {"chosen": second, "qualifying": sorted(ok), "rule": st["rule"],
-                          "base_task": BASE, "base_task_headroom_below_0_1": (selection.get(BASE, {}).get("headroom_mean") or 0) < 0.1}
-    tasks = [BASE] + ([second] if second else [])
-    if acfg.get("main_tasks") == "all_with_pairs":                 # every family with main pairs (base task first)
-        tasks = [BASE] + [f for f in fams if f != BASE and epj["families"][f]["main"]] if BASE in fams else \
-            [f for f in fams if epj["families"][f]["main"]]
+    selection, passing, second_rec = write_selection_summary()
+    if pooled:                                               # an --only-tasks list, or main_tasks: all_with_pairs
+        tasks = early
+    elif acfg.get("main_tasks") == "passing":                # theo gpu-budget (가): the tasks that pass the 1.0_A condition
+        tasks = [f for f in early if f in passing]
+    else:                                                    # the original §9.2 7: the base task and the second task
+        tasks = [BASE] + ([second_rec["chosen"]] if second_rec["chosen"] else [])
+    out["main_tasks_used"] = tasks
     C.write_json(run_dir / "selection_summary.json", out)
     # ---- stage 2: validation of the position answer
     val = []
@@ -709,6 +928,8 @@ def main():
     for fam in tasks:
         for e in [x for x in sel if x["task"] == fam and x["arm"] == "position_oracle"]:
             orc = R[e["sid"]]
+            if not (usable(orc, bool(sm)) and usable(R[e["sid"].replace("__position_oracle", "__tool_only")], bool(sm))):
+                continue                                     # an episode the selection summary dropped (summarize_selection)
             shape = [len(ed["positions"]) for ed in orc["edits"]]           # one pattern per installed oracle round
             if not shape:
                 continue
@@ -721,7 +942,8 @@ def main():
     RV = results(run_dir, val)
     validation = {}
     for fam in tasks:
-        orc = [R[x["sid"]]["dev_reward_final"] for x in sel if x["task"] == fam and x["arm"] == "position_oracle"]
+        orc = [R[x["sid"]]["dev_reward_final"] for x in sel if x["task"] == fam and x["arm"] == "position_oracle"
+               and usable(R[x["sid"]], bool(sm)) and usable(R[x["sid"].replace("__position_oracle", "__tool_only")], bool(sm))]
         runs = []
         for r in range(nruns):
             vals = [RV[v["sid"]]["dev_reward_final"] for v in val if v["task"] == fam and v["run_index"] == r]

@@ -4,6 +4,8 @@ experiment: 1.0_B                        # overridden per run by run.py --experi
 kind: session
 target: google/gemma-3-4b-it
 editors_config: 1.0/configs/editors.yaml
+source_hosts:                            # = 1_0_A.yaml, schedule.yaml (test_pairlist.py checks): session.py refuses a session of a
+  counterfact: [aiclass]                 # source listed here on another host (aiclass = cs103, where CounterFact was calibrated)
 tool_config: 1.0/configs/tool.yaml       # budget.tool_calls and budget.target_tokens are read from here (one source for
                                          # the editor arms and 1.0_A's random search, §9.2 2)
 
