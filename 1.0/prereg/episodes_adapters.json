@@ -1,90 +1,11 @@
 {
- "written_at": "2026-12-01T05:48:12+09:00",
+ "written_at": "2026-12-01T09:47:25+09:00",
  "smoke": false,
  "target": "google/gemma-3-4b-it",
  "revision": "093f9f388b31de276ce2de164bdc2081324b9767",
- "adapters_yaml_sha256": "fca625e8b96d2254eacf4745b51c40815ea288ec490fc39c2f4e1e1e198fdaef",
+ "adapters_yaml_sha256": "ebda1f593cb6ea255724d954edf94cae1097521a7e7a02cef6b4724166f1435b",
  "pairs_rule": "main pair k (k = 0..7) = (family, k-th eligible test episode in ascending seed order, seed k); selection = the eligible development episodes (up to 4); marks as configs/episodes.yaml",
  "families": {
-  "counterfact_P101": {
-   "selection": [
-    {
-     "episode_seed": 0,
-     "episode_id": "counterfact/counterfact_P101/development/0",
-     "split": "development",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 3,
-     "episode_id": "counterfact/counterfact_P101/development/3",
-     "split": "development",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 19,
-     "episode_id": "counterfact/counterfact_P101/development/19",
-     "split": "development",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 23,
-     "episode_id": "counterfact/counterfact_P101/development/23",
-     "split": "development",
-     "source": "counterfact"
-    }
-   ],
-   "main": [
-    {
-     "episode_seed": 3,
-     "episode_id": "counterfact/counterfact_P101/test/3",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 6,
-     "episode_id": "counterfact/counterfact_P101/test/6",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 8,
-     "episode_id": "counterfact/counterfact_P101/test/8",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 10,
-     "episode_id": "counterfact/counterfact_P101/test/10",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 14,
-     "episode_id": "counterfact/counterfact_P101/test/14",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 26,
-     "episode_id": "counterfact/counterfact_P101/test/26",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 34,
-     "episode_id": "counterfact/counterfact_P101/test/34",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 41,
-     "episode_id": "counterfact/counterfact_P101/test/41",
-     "split": "test",
-     "source": "counterfact"
-    }
-   ],
-   "seeds_per_episode": 1
-  },
   "counterfact_P103": {
    "selection": [
     {
@@ -284,12 +205,6 @@
      "source": "counterfact"
     },
     {
-     "episode_seed": 3,
-     "episode_id": "counterfact/counterfact_P108/test/3",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
      "episode_seed": 9,
      "episode_id": "counterfact/counterfact_P108/test/9",
      "split": "test",
@@ -318,6 +233,12 @@
      "episode_id": "counterfact/counterfact_P108/test/23",
      "split": "test",
      "source": "counterfact"
+    },
+    {
+     "episode_seed": 25,
+     "episode_id": "counterfact/counterfact_P108/test/25",
+     "split": "test",
+     "source": "counterfact"
     }
    ],
    "seeds_per_episode": 1
@@ -337,25 +258,19 @@
      "source": "counterfact"
     },
     {
-     "episode_seed": 2,
-     "episode_id": "counterfact/counterfact_P127/development/2",
+     "episode_seed": 5,
+     "episode_id": "counterfact/counterfact_P127/development/5",
      "split": "development",
      "source": "counterfact"
     },
     {
-     "episode_seed": 5,
-     "episode_id": "counterfact/counterfact_P127/development/5",
+     "episode_seed": 11,
+     "episode_id": "counterfact/counterfact_P127/development/11",
      "split": "development",
      "source": "counterfact"
     }
    ],
    "main": [
-    {
-     "episode_seed": 0,
-     "episode_id": "counterfact/counterfact_P127/test/0",
-     "split": "test",
-     "source": "counterfact"
-    },
     {
      "episode_seed": 5,
      "episode_id": "counterfact/counterfact_P127/test/5",
@@ -375,12 +290,6 @@
      "source": "counterfact"
     },
     {
-     "episode_seed": 8,
-     "episode_id": "counterfact/counterfact_P127/test/8",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
      "episode_seed": 10,
      "episode_id": "counterfact/counterfact_P127/test/10",
      "split": "test",
@@ -395,6 +304,18 @@
     {
      "episode_seed": 12,
      "episode_id": "counterfact/counterfact_P127/test/12",
+     "split": "test",
+     "source": "counterfact"
+    },
+    {
+     "episode_seed": 13,
+     "episode_id": "counterfact/counterfact_P127/test/13",
+     "split": "test",
+     "source": "counterfact"
+    },
+    {
+     "episode_seed": 19,
+     "episode_id": "counterfact/counterfact_P127/test/19",
      "split": "test",
      "source": "counterfact"
     }
@@ -416,14 +337,14 @@
      "source": "counterfact"
     },
     {
-     "episode_seed": 4,
-     "episode_id": "counterfact/counterfact_P131/development/4",
+     "episode_seed": 6,
+     "episode_id": "counterfact/counterfact_P131/development/6",
      "split": "development",
      "source": "counterfact"
     },
     {
-     "episode_seed": 6,
-     "episode_id": "counterfact/counterfact_P131/development/6",
+     "episode_seed": 8,
+     "episode_id": "counterfact/counterfact_P131/development/8",
      "split": "development",
      "source": "counterfact"
     }
@@ -432,12 +353,6 @@
     {
      "episode_seed": 2,
      "episode_id": "counterfact/counterfact_P131/test/2",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 4,
-     "episode_id": "counterfact/counterfact_P131/test/4",
      "split": "test",
      "source": "counterfact"
     },
@@ -476,6 +391,12 @@
      "episode_id": "counterfact/counterfact_P131/test/16",
      "split": "test",
      "source": "counterfact"
+    },
+    {
+     "episode_seed": 17,
+     "episode_id": "counterfact/counterfact_P131/test/17",
+     "split": "test",
+     "source": "counterfact"
     }
    ],
    "seeds_per_episode": 1
@@ -509,8 +430,8 @@
    ],
    "main": [
     {
-     "episode_seed": 7,
-     "episode_id": "counterfact/counterfact_P136/test/7",
+     "episode_seed": 4,
+     "episode_id": "counterfact/counterfact_P136/test/4",
      "split": "test",
      "source": "counterfact"
     },
@@ -562,26 +483,26 @@
   "counterfact_P138": {
    "selection": [
     {
-     "episode_seed": 0,
-     "episode_id": "counterfact/counterfact_P138/development/0",
-     "split": "development",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 2,
-     "episode_id": "counterfact/counterfact_P138/development/2",
-     "split": "development",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 3,
-     "episode_id": "counterfact/counterfact_P138/development/3",
-     "split": "development",
-     "source": "counterfact"
-    },
-    {
      "episode_seed": 4,
      "episode_id": "counterfact/counterfact_P138/development/4",
+     "split": "development",
+     "source": "counterfact"
+    },
+    {
+     "episode_seed": 5,
+     "episode_id": "counterfact/counterfact_P138/development/5",
+     "split": "development",
+     "source": "counterfact"
+    },
+    {
+     "episode_seed": 6,
+     "episode_id": "counterfact/counterfact_P138/development/6",
+     "split": "development",
+     "source": "counterfact"
+    },
+    {
+     "episode_seed": 10,
+     "episode_id": "counterfact/counterfact_P138/development/10",
      "split": "development",
      "source": "counterfact"
     }
@@ -590,12 +511,6 @@
     {
      "episode_seed": 0,
      "episode_id": "counterfact/counterfact_P138/test/0",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 3,
-     "episode_id": "counterfact/counterfact_P138/test/3",
      "split": "test",
      "source": "counterfact"
     },
@@ -612,26 +527,32 @@
      "source": "counterfact"
     },
     {
-     "episode_seed": 7,
-     "episode_id": "counterfact/counterfact_P138/test/7",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
      "episode_seed": 10,
      "episode_id": "counterfact/counterfact_P138/test/10",
      "split": "test",
      "source": "counterfact"
     },
     {
-     "episode_seed": 11,
-     "episode_id": "counterfact/counterfact_P138/test/11",
+     "episode_seed": 16,
+     "episode_id": "counterfact/counterfact_P138/test/16",
      "split": "test",
      "source": "counterfact"
     },
     {
-     "episode_seed": 16,
-     "episode_id": "counterfact/counterfact_P138/test/16",
+     "episode_seed": 17,
+     "episode_id": "counterfact/counterfact_P138/test/17",
+     "split": "test",
+     "source": "counterfact"
+    },
+    {
+     "episode_seed": 18,
+     "episode_id": "counterfact/counterfact_P138/test/18",
+     "split": "test",
+     "source": "counterfact"
+    },
+    {
+     "episode_seed": 19,
+     "episode_id": "counterfact/counterfact_P138/test/19",
      "split": "test",
      "source": "counterfact"
     }
@@ -758,6 +679,12 @@
      "source": "counterfact"
     },
     {
+     "episode_seed": 17,
+     "episode_id": "counterfact/counterfact_P1412/test/17",
+     "split": "test",
+     "source": "counterfact"
+    },
+    {
      "episode_seed": 24,
      "episode_id": "counterfact/counterfact_P1412/test/24",
      "split": "test",
@@ -786,24 +713,12 @@
      "episode_id": "counterfact/counterfact_P1412/test/73",
      "split": "test",
      "source": "counterfact"
-    },
-    {
-     "episode_seed": 80,
-     "episode_id": "counterfact/counterfact_P1412/test/80",
-     "split": "test",
-     "source": "counterfact"
     }
    ],
    "seeds_per_episode": 1
   },
   "counterfact_P159": {
    "selection": [
-    {
-     "episode_seed": 0,
-     "episode_id": "counterfact/counterfact_P159/development/0",
-     "split": "development",
-     "source": "counterfact"
-    },
     {
      "episode_seed": 2,
      "episode_id": "counterfact/counterfact_P159/development/2",
@@ -819,6 +734,12 @@
     {
      "episode_seed": 5,
      "episode_id": "counterfact/counterfact_P159/development/5",
+     "split": "development",
+     "source": "counterfact"
+    },
+    {
+     "episode_seed": 6,
+     "episode_id": "counterfact/counterfact_P159/development/6",
      "split": "development",
      "source": "counterfact"
     }
@@ -916,12 +837,6 @@
      "source": "counterfact"
     },
     {
-     "episode_seed": 8,
-     "episode_id": "counterfact/counterfact_P17/test/8",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
      "episode_seed": 10,
      "episode_id": "counterfact/counterfact_P17/test/10",
      "split": "test",
@@ -948,6 +863,12 @@
     {
      "episode_seed": 17,
      "episode_id": "counterfact/counterfact_P17/test/17",
+     "split": "test",
+     "source": "counterfact"
+    },
+    {
+     "episode_seed": 18,
+     "episode_id": "counterfact/counterfact_P17/test/18",
      "split": "test",
      "source": "counterfact"
     }
@@ -989,12 +910,6 @@
      "source": "counterfact"
     },
     {
-     "episode_seed": 1,
-     "episode_id": "counterfact/counterfact_P176/test/1",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
      "episode_seed": 3,
      "episode_id": "counterfact/counterfact_P176/test/3",
      "split": "test",
@@ -1029,6 +944,12 @@
      "episode_id": "counterfact/counterfact_P176/test/9",
      "split": "test",
      "source": "counterfact"
+    },
+    {
+     "episode_seed": 12,
+     "episode_id": "counterfact/counterfact_P176/test/12",
+     "split": "test",
+     "source": "counterfact"
     }
    ],
    "seeds_per_episode": 1
@@ -1042,12 +963,6 @@
      "source": "counterfact"
     },
     {
-     "episode_seed": 1,
-     "episode_id": "counterfact/counterfact_P178/development/1",
-     "split": "development",
-     "source": "counterfact"
-    },
-    {
      "episode_seed": 2,
      "episode_id": "counterfact/counterfact_P178/development/2",
      "split": "development",
@@ -1056,6 +971,12 @@
     {
      "episode_seed": 3,
      "episode_id": "counterfact/counterfact_P178/development/3",
+     "split": "development",
+     "source": "counterfact"
+    },
+    {
+     "episode_seed": 5,
+     "episode_id": "counterfact/counterfact_P178/development/5",
      "split": "development",
      "source": "counterfact"
     }
@@ -1133,8 +1054,8 @@
      "source": "counterfact"
     },
     {
-     "episode_seed": 19,
-     "episode_id": "counterfact/counterfact_P19/development/19",
+     "episode_seed": 33,
+     "episode_id": "counterfact/counterfact_P19/development/33",
      "split": "development",
      "source": "counterfact"
     }
@@ -1149,6 +1070,12 @@
     {
      "episode_seed": 8,
      "episode_id": "counterfact/counterfact_P19/test/8",
+     "split": "test",
+     "source": "counterfact"
+    },
+    {
+     "episode_seed": 10,
+     "episode_id": "counterfact/counterfact_P19/test/10",
      "split": "test",
      "source": "counterfact"
     },
@@ -1179,12 +1106,6 @@
     {
      "episode_seed": 41,
      "episode_id": "counterfact/counterfact_P19/test/41",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 51,
-     "episode_id": "counterfact/counterfact_P19/test/51",
      "split": "test",
      "source": "counterfact"
     }
@@ -1279,20 +1200,20 @@
      "source": "counterfact"
     },
     {
-     "episode_seed": 2,
-     "episode_id": "counterfact/counterfact_P276/development/2",
-     "split": "development",
-     "source": "counterfact"
-    },
-    {
      "episode_seed": 3,
      "episode_id": "counterfact/counterfact_P276/development/3",
      "split": "development",
      "source": "counterfact"
     },
     {
-     "episode_seed": 4,
-     "episode_id": "counterfact/counterfact_P276/development/4",
+     "episode_seed": 8,
+     "episode_id": "counterfact/counterfact_P276/development/8",
+     "split": "development",
+     "source": "counterfact"
+    },
+    {
+     "episode_seed": 10,
+     "episode_id": "counterfact/counterfact_P276/development/10",
      "split": "development",
      "source": "counterfact"
     }
@@ -1307,18 +1228,6 @@
     {
      "episode_seed": 2,
      "episode_id": "counterfact/counterfact_P276/test/2",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 6,
-     "episode_id": "counterfact/counterfact_P276/test/6",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 9,
-     "episode_id": "counterfact/counterfact_P276/test/9",
      "split": "test",
      "source": "counterfact"
     },
@@ -1343,6 +1252,18 @@
     {
      "episode_seed": 16,
      "episode_id": "counterfact/counterfact_P276/test/16",
+     "split": "test",
+     "source": "counterfact"
+    },
+    {
+     "episode_seed": 18,
+     "episode_id": "counterfact/counterfact_P276/test/18",
+     "split": "test",
+     "source": "counterfact"
+    },
+    {
+     "episode_seed": 19,
+     "episode_id": "counterfact/counterfact_P276/test/19",
      "split": "test",
      "source": "counterfact"
     }
@@ -1528,8 +1449,8 @@
      "source": "counterfact"
     },
     {
-     "episode_seed": 19,
-     "episode_id": "counterfact/counterfact_P364/development/19",
+     "episode_seed": 22,
+     "episode_id": "counterfact/counterfact_P364/development/22",
      "split": "development",
      "source": "counterfact"
     }
@@ -1674,12 +1595,6 @@
      "source": "counterfact"
     },
     {
-     "episode_seed": 6,
-     "episode_id": "counterfact/counterfact_P39/development/6",
-     "split": "development",
-     "source": "counterfact"
-    },
-    {
      "episode_seed": 9,
      "episode_id": "counterfact/counterfact_P39/development/9",
      "split": "development",
@@ -1688,6 +1603,12 @@
     {
      "episode_seed": 10,
      "episode_id": "counterfact/counterfact_P39/development/10",
+     "split": "development",
+     "source": "counterfact"
+    },
+    {
+     "episode_seed": 22,
+     "episode_id": "counterfact/counterfact_P39/development/22",
      "split": "development",
      "source": "counterfact"
     }
@@ -1852,8 +1773,8 @@
    ],
    "main": [
     {
-     "episode_seed": 0,
-     "episode_id": "counterfact/counterfact_P413/test/0",
+     "episode_seed": 1,
+     "episode_id": "counterfact/counterfact_P413/test/1",
      "split": "test",
      "source": "counterfact"
     },
@@ -1902,85 +1823,6 @@
    ],
    "seeds_per_episode": 1
   },
-  "counterfact_P449": {
-   "selection": [
-    {
-     "episode_seed": 0,
-     "episode_id": "counterfact/counterfact_P449/development/0",
-     "split": "development",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 3,
-     "episode_id": "counterfact/counterfact_P449/development/3",
-     "split": "development",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 9,
-     "episode_id": "counterfact/counterfact_P449/development/9",
-     "split": "development",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 20,
-     "episode_id": "counterfact/counterfact_P449/development/20",
-     "split": "development",
-     "source": "counterfact"
-    }
-   ],
-   "main": [
-    {
-     "episode_seed": 3,
-     "episode_id": "counterfact/counterfact_P449/test/3",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 14,
-     "episode_id": "counterfact/counterfact_P449/test/14",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 15,
-     "episode_id": "counterfact/counterfact_P449/test/15",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 20,
-     "episode_id": "counterfact/counterfact_P449/test/20",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 24,
-     "episode_id": "counterfact/counterfact_P449/test/24",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 26,
-     "episode_id": "counterfact/counterfact_P449/test/26",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 33,
-     "episode_id": "counterfact/counterfact_P449/test/33",
-     "split": "test",
-     "source": "counterfact"
-    },
-    {
-     "episode_seed": 44,
-     "episode_id": "counterfact/counterfact_P449/test/44",
-     "split": "test",
-     "source": "counterfact"
-    }
-   ],
-   "seeds_per_episode": 1
-  },
   "counterfact_P495": {
    "selection": [
     {
@@ -1996,14 +1838,14 @@
      "source": "counterfact"
     },
     {
-     "episode_seed": 7,
-     "episode_id": "counterfact/counterfact_P495/development/7",
+     "episode_seed": 8,
+     "episode_id": "counterfact/counterfact_P495/development/8",
      "split": "development",
      "source": "counterfact"
     },
     {
-     "episode_seed": 8,
-     "episode_id": "counterfact/counterfact_P495/development/8",
+     "episode_seed": 10,
+     "episode_id": "counterfact/counterfact_P495/development/10",
      "split": "development",
      "source": "counterfact"
     }
@@ -2773,104 +2615,18 @@
   }
  },
  "short_families": [
+  "counterfact_P101",
   "counterfact_P1303",
   "counterfact_P190",
   "counterfact_P20",
   "counterfact_P264",
+  "counterfact_P449",
   "counterfact_P463",
   "counterfact_P740",
   "counterfact_P937",
   "ifeval_english_capital"
  ],
  "pairs": [
-  {
-   "task": "counterfact_P101",
-   "k": 0,
-   "episode_seed": 3,
-   "episode_id": "counterfact/counterfact_P101/test/3",
-   "split": "test",
-   "source": "counterfact",
-   "seed": 0,
-   "marked_1_0_C": true,
-   "marked_1_0_D": true
-  },
-  {
-   "task": "counterfact_P101",
-   "k": 1,
-   "episode_seed": 6,
-   "episode_id": "counterfact/counterfact_P101/test/6",
-   "split": "test",
-   "source": "counterfact",
-   "seed": 1,
-   "marked_1_0_C": true,
-   "marked_1_0_D": true
-  },
-  {
-   "task": "counterfact_P101",
-   "k": 2,
-   "episode_seed": 8,
-   "episode_id": "counterfact/counterfact_P101/test/8",
-   "split": "test",
-   "source": "counterfact",
-   "seed": 2,
-   "marked_1_0_C": true,
-   "marked_1_0_D": true
-  },
-  {
-   "task": "counterfact_P101",
-   "k": 3,
-   "episode_seed": 10,
-   "episode_id": "counterfact/counterfact_P101/test/10",
-   "split": "test",
-   "source": "counterfact",
-   "seed": 3,
-   "marked_1_0_C": true,
-   "marked_1_0_D": true
-  },
-  {
-   "task": "counterfact_P101",
-   "k": 4,
-   "episode_seed": 14,
-   "episode_id": "counterfact/counterfact_P101/test/14",
-   "split": "test",
-   "source": "counterfact",
-   "seed": 4,
-   "marked_1_0_C": false,
-   "marked_1_0_D": true
-  },
-  {
-   "task": "counterfact_P101",
-   "k": 5,
-   "episode_seed": 26,
-   "episode_id": "counterfact/counterfact_P101/test/26",
-   "split": "test",
-   "source": "counterfact",
-   "seed": 5,
-   "marked_1_0_C": false,
-   "marked_1_0_D": true
-  },
-  {
-   "task": "counterfact_P101",
-   "k": 6,
-   "episode_seed": 34,
-   "episode_id": "counterfact/counterfact_P101/test/34",
-   "split": "test",
-   "source": "counterfact",
-   "seed": 6,
-   "marked_1_0_C": false,
-   "marked_1_0_D": true
-  },
-  {
-   "task": "counterfact_P101",
-   "k": 7,
-   "episode_seed": 41,
-   "episode_id": "counterfact/counterfact_P101/test/41",
-   "split": "test",
-   "source": "counterfact",
-   "seed": 7,
-   "marked_1_0_C": false,
-   "marked_1_0_D": true
-  },
   {
    "task": "counterfact_P103",
    "k": 0,
@@ -3072,8 +2828,8 @@
   {
    "task": "counterfact_P108",
    "k": 2,
-   "episode_seed": 3,
-   "episode_id": "counterfact/counterfact_P108/test/3",
+   "episode_seed": 9,
+   "episode_id": "counterfact/counterfact_P108/test/9",
    "split": "test",
    "source": "counterfact",
    "seed": 2,
@@ -3083,8 +2839,8 @@
   {
    "task": "counterfact_P108",
    "k": 3,
-   "episode_seed": 9,
-   "episode_id": "counterfact/counterfact_P108/test/9",
+   "episode_seed": 10,
+   "episode_id": "counterfact/counterfact_P108/test/10",
    "split": "test",
    "source": "counterfact",
    "seed": 3,
@@ -3094,8 +2850,8 @@
   {
    "task": "counterfact_P108",
    "k": 4,
-   "episode_seed": 10,
-   "episode_id": "counterfact/counterfact_P108/test/10",
+   "episode_seed": 12,
+   "episode_id": "counterfact/counterfact_P108/test/12",
    "split": "test",
    "source": "counterfact",
    "seed": 4,
@@ -3105,8 +2861,8 @@
   {
    "task": "counterfact_P108",
    "k": 5,
-   "episode_seed": 12,
-   "episode_id": "counterfact/counterfact_P108/test/12",
+   "episode_seed": 18,
+   "episode_id": "counterfact/counterfact_P108/test/18",
    "split": "test",
    "source": "counterfact",
    "seed": 5,
@@ -3116,8 +2872,8 @@
   {
    "task": "counterfact_P108",
    "k": 6,
-   "episode_seed": 18,
-   "episode_id": "counterfact/counterfact_P108/test/18",
+   "episode_seed": 23,
+   "episode_id": "counterfact/counterfact_P108/test/23",
    "split": "test",
    "source": "counterfact",
    "seed": 6,
@@ -3127,8 +2883,8 @@
   {
    "task": "counterfact_P108",
    "k": 7,
-   "episode_seed": 23,
-   "episode_id": "counterfact/counterfact_P108/test/23",
+   "episode_seed": 25,
+   "episode_id": "counterfact/counterfact_P108/test/25",
    "split": "test",
    "source": "counterfact",
    "seed": 7,
@@ -3138,8 +2894,8 @@
   {
    "task": "counterfact_P127",
    "k": 0,
-   "episode_seed": 0,
-   "episode_id": "counterfact/counterfact_P127/test/0",
+   "episode_seed": 5,
+   "episode_id": "counterfact/counterfact_P127/test/5",
    "split": "test",
    "source": "counterfact",
    "seed": 0,
@@ -3149,8 +2905,8 @@
   {
    "task": "counterfact_P127",
    "k": 1,
-   "episode_seed": 5,
-   "episode_id": "counterfact/counterfact_P127/test/5",
+   "episode_seed": 6,
+   "episode_id": "counterfact/counterfact_P127/test/6",
    "split": "test",
    "source": "counterfact",
    "seed": 1,
@@ -3160,8 +2916,8 @@
   {
    "task": "counterfact_P127",
    "k": 2,
-   "episode_seed": 6,
-   "episode_id": "counterfact/counterfact_P127/test/6",
+   "episode_seed": 7,
+   "episode_id": "counterfact/counterfact_P127/test/7",
    "split": "test",
    "source": "counterfact",
    "seed": 2,
@@ -3171,8 +2927,8 @@
   {
    "task": "counterfact_P127",
    "k": 3,
-   "episode_seed": 7,
-   "episode_id": "counterfact/counterfact_P127/test/7",
+   "episode_seed": 10,
+   "episode_id": "counterfact/counterfact_P127/test/10",
    "split": "test",
    "source": "counterfact",
    "seed": 3,
@@ -3182,8 +2938,8 @@
   {
    "task": "counterfact_P127",
    "k": 4,
-   "episode_seed": 8,
-   "episode_id": "counterfact/counterfact_P127/test/8",
+   "episode_seed": 11,
+   "episode_id": "counterfact/counterfact_P127/test/11",
    "split": "test",
    "source": "counterfact",
    "seed": 4,
@@ -3193,8 +2949,8 @@
   {
    "task": "counterfact_P127",
    "k": 5,
-   "episode_seed": 10,
-   "episode_id": "counterfact/counterfact_P127/test/10",
+   "episode_seed": 12,
+   "episode_id": "counterfact/counterfact_P127/test/12",
    "split": "test",
    "source": "counterfact",
    "seed": 5,
@@ -3204,8 +2960,8 @@
   {
    "task": "counterfact_P127",
    "k": 6,
-   "episode_seed": 11,
-   "episode_id": "counterfact/counterfact_P127/test/11",
+   "episode_seed": 13,
+   "episode_id": "counterfact/counterfact_P127/test/13",
    "split": "test",
    "source": "counterfact",
    "seed": 6,
@@ -3215,8 +2971,8 @@
   {
    "task": "counterfact_P127",
    "k": 7,
-   "episode_seed": 12,
-   "episode_id": "counterfact/counterfact_P127/test/12",
+   "episode_seed": 19,
+   "episode_id": "counterfact/counterfact_P127/test/19",
    "split": "test",
    "source": "counterfact",
    "seed": 7,
@@ -3237,8 +2993,8 @@
   {
    "task": "counterfact_P131",
    "k": 1,
-   "episode_seed": 4,
-   "episode_id": "counterfact/counterfact_P131/test/4",
+   "episode_seed": 5,
+   "episode_id": "counterfact/counterfact_P131/test/5",
    "split": "test",
    "source": "counterfact",
    "seed": 1,
@@ -3248,8 +3004,8 @@
   {
    "task": "counterfact_P131",
    "k": 2,
-   "episode_seed": 5,
-   "episode_id": "counterfact/counterfact_P131/test/5",
+   "episode_seed": 6,
+   "episode_id": "counterfact/counterfact_P131/test/6",
    "split": "test",
    "source": "counterfact",
    "seed": 2,
@@ -3259,8 +3015,8 @@
   {
    "task": "counterfact_P131",
    "k": 3,
-   "episode_seed": 6,
-   "episode_id": "counterfact/counterfact_P131/test/6",
+   "episode_seed": 10,
+   "episode_id": "counterfact/counterfact_P131/test/10",
    "split": "test",
    "source": "counterfact",
    "seed": 3,
@@ -3270,8 +3026,8 @@
   {
    "task": "counterfact_P131",
    "k": 4,
-   "episode_seed": 10,
-   "episode_id": "counterfact/counterfact_P131/test/10",
+   "episode_seed": 11,
+   "episode_id": "counterfact/counterfact_P131/test/11",
    "split": "test",
    "source": "counterfact",
    "seed": 4,
@@ -3281,8 +3037,8 @@
   {
    "task": "counterfact_P131",
    "k": 5,
-   "episode_seed": 11,
-   "episode_id": "counterfact/counterfact_P131/test/11",
+   "episode_seed": 15,
+   "episode_id": "counterfact/counterfact_P131/test/15",
    "split": "test",
    "source": "counterfact",
    "seed": 5,
@@ -3292,8 +3048,8 @@
   {
    "task": "counterfact_P131",
    "k": 6,
-   "episode_seed": 15,
-   "episode_id": "counterfact/counterfact_P131/test/15",
+   "episode_seed": 16,
+   "episode_id": "counterfact/counterfact_P131/test/16",
    "split": "test",
    "source": "counterfact",
    "seed": 6,
@@ -3303,8 +3059,8 @@
   {
    "task": "counterfact_P131",
    "k": 7,
-   "episode_seed": 16,
-   "episode_id": "counterfact/counterfact_P131/test/16",
+   "episode_seed": 17,
+   "episode_id": "counterfact/counterfact_P131/test/17",
    "split": "test",
    "source": "counterfact",
    "seed": 7,
@@ -3314,8 +3070,8 @@
   {
    "task": "counterfact_P136",
    "k": 0,
-   "episode_seed": 7,
-   "episode_id": "counterfact/counterfact_P136/test/7",
+   "episode_seed": 4,
+   "episode_id": "counterfact/counterfact_P136/test/4",
    "split": "test",
    "source": "counterfact",
    "seed": 0,
@@ -3413,8 +3169,8 @@
   {
    "task": "counterfact_P138",
    "k": 1,
-   "episode_seed": 3,
-   "episode_id": "counterfact/counterfact_P138/test/3",
+   "episode_seed": 4,
+   "episode_id": "counterfact/counterfact_P138/test/4",
    "split": "test",
    "source": "counterfact",
    "seed": 1,
@@ -3424,8 +3180,8 @@
   {
    "task": "counterfact_P138",
    "k": 2,
-   "episode_seed": 4,
-   "episode_id": "counterfact/counterfact_P138/test/4",
+   "episode_seed": 5,
+   "episode_id": "counterfact/counterfact_P138/test/5",
    "split": "test",
    "source": "counterfact",
    "seed": 2,
@@ -3435,8 +3191,8 @@
   {
    "task": "counterfact_P138",
    "k": 3,
-   "episode_seed": 5,
-   "episode_id": "counterfact/counterfact_P138/test/5",
+   "episode_seed": 10,
+   "episode_id": "counterfact/counterfact_P138/test/10",
    "split": "test",
    "source": "counterfact",
    "seed": 3,
@@ -3446,8 +3202,8 @@
   {
    "task": "counterfact_P138",
    "k": 4,
-   "episode_seed": 7,
-   "episode_id": "counterfact/counterfact_P138/test/7",
+   "episode_seed": 16,
+   "episode_id": "counterfact/counterfact_P138/test/16",
    "split": "test",
    "source": "counterfact",
    "seed": 4,
@@ -3457,8 +3213,8 @@
   {
    "task": "counterfact_P138",
    "k": 5,
-   "episode_seed": 10,
-   "episode_id": "counterfact/counterfact_P138/test/10",
+   "episode_seed": 17,
+   "episode_id": "counterfact/counterfact_P138/test/17",
    "split": "test",
    "source": "counterfact",
    "seed": 5,
@@ -3468,8 +3224,8 @@
   {
    "task": "counterfact_P138",
    "k": 6,
-   "episode_seed": 11,
-   "episode_id": "counterfact/counterfact_P138/test/11",
+   "episode_seed": 18,
+   "episode_id": "counterfact/counterfact_P138/test/18",
    "split": "test",
    "source": "counterfact",
    "seed": 6,
@@ -3479,8 +3235,8 @@
   {
    "task": "counterfact_P138",
    "k": 7,
-   "episode_seed": 16,
-   "episode_id": "counterfact/counterfact_P138/test/16",
+   "episode_seed": 19,
+   "episode_id": "counterfact/counterfact_P138/test/19",
    "split": "test",
    "source": "counterfact",
    "seed": 7,
@@ -3600,8 +3356,8 @@
   {
    "task": "counterfact_P1412",
    "k": 2,
-   "episode_seed": 24,
-   "episode_id": "counterfact/counterfact_P1412/test/24",
+   "episode_seed": 17,
+   "episode_id": "counterfact/counterfact_P1412/test/17",
    "split": "test",
    "source": "counterfact",
    "seed": 2,
@@ -3611,8 +3367,8 @@
   {
    "task": "counterfact_P1412",
    "k": 3,
-   "episode_seed": 25,
-   "episode_id": "counterfact/counterfact_P1412/test/25",
+   "episode_seed": 24,
+   "episode_id": "counterfact/counterfact_P1412/test/24",
    "split": "test",
    "source": "counterfact",
    "seed": 3,
@@ -3622,8 +3378,8 @@
   {
    "task": "counterfact_P1412",
    "k": 4,
-   "episode_seed": 39,
-   "episode_id": "counterfact/counterfact_P1412/test/39",
+   "episode_seed": 25,
+   "episode_id": "counterfact/counterfact_P1412/test/25",
    "split": "test",
    "source": "counterfact",
    "seed": 4,
@@ -3633,8 +3389,8 @@
   {
    "task": "counterfact_P1412",
    "k": 5,
-   "episode_seed": 49,
-   "episode_id": "counterfact/counterfact_P1412/test/49",
+   "episode_seed": 39,
+   "episode_id": "counterfact/counterfact_P1412/test/39",
    "split": "test",
    "source": "counterfact",
    "seed": 5,
@@ -3644,8 +3400,8 @@
   {
    "task": "counterfact_P1412",
    "k": 6,
-   "episode_seed": 73,
-   "episode_id": "counterfact/counterfact_P1412/test/73",
+   "episode_seed": 49,
+   "episode_id": "counterfact/counterfact_P1412/test/49",
    "split": "test",
    "source": "counterfact",
    "seed": 6,
@@ -3655,8 +3411,8 @@
   {
    "task": "counterfact_P1412",
    "k": 7,
-   "episode_seed": 80,
-   "episode_id": "counterfact/counterfact_P1412/test/80",
+   "episode_seed": 73,
+   "episode_id": "counterfact/counterfact_P1412/test/73",
    "split": "test",
    "source": "counterfact",
    "seed": 7,
@@ -3776,8 +3532,8 @@
   {
    "task": "counterfact_P17",
    "k": 2,
-   "episode_seed": 8,
-   "episode_id": "counterfact/counterfact_P17/test/8",
+   "episode_seed": 10,
+   "episode_id": "counterfact/counterfact_P17/test/10",
    "split": "test",
    "source": "counterfact",
    "seed": 2,
@@ -3787,8 +3543,8 @@
   {
    "task": "counterfact_P17",
    "k": 3,
-   "episode_seed": 10,
-   "episode_id": "counterfact/counterfact_P17/test/10",
+   "episode_seed": 11,
+   "episode_id": "counterfact/counterfact_P17/test/11",
    "split": "test",
    "source": "counterfact",
    "seed": 3,
@@ -3798,8 +3554,8 @@
   {
    "task": "counterfact_P17",
    "k": 4,
-   "episode_seed": 11,
-   "episode_id": "counterfact/counterfact_P17/test/11",
+   "episode_seed": 13,
+   "episode_id": "counterfact/counterfact_P17/test/13",
    "split": "test",
    "source": "counterfact",
    "seed": 4,
@@ -3809,8 +3565,8 @@
   {
    "task": "counterfact_P17",
    "k": 5,
-   "episode_seed": 13,
-   "episode_id": "counterfact/counterfact_P17/test/13",
+   "episode_seed": 15,
+   "episode_id": "counterfact/counterfact_P17/test/15",
    "split": "test",
    "source": "counterfact",
    "seed": 5,
@@ -3820,8 +3576,8 @@
   {
    "task": "counterfact_P17",
    "k": 6,
-   "episode_seed": 15,
-   "episode_id": "counterfact/counterfact_P17/test/15",
+   "episode_seed": 17,
+   "episode_id": "counterfact/counterfact_P17/test/17",
    "split": "test",
    "source": "counterfact",
    "seed": 6,
@@ -3831,8 +3587,8 @@
   {
    "task": "counterfact_P17",
    "k": 7,
-   "episode_seed": 17,
-   "episode_id": "counterfact/counterfact_P17/test/17",
+   "episode_seed": 18,
+   "episode_id": "counterfact/counterfact_P17/test/18",
    "split": "test",
    "source": "counterfact",
    "seed": 7,
@@ -3853,8 +3609,8 @@
   {
    "task": "counterfact_P176",
    "k": 1,
-   "episode_seed": 1,
-   "episode_id": "counterfact/counterfact_P176/test/1",
+   "episode_seed": 3,
+   "episode_id": "counterfact/counterfact_P176/test/3",
    "split": "test",
    "source": "counterfact",
    "seed": 1,
@@ -3864,8 +3620,8 @@
   {
    "task": "counterfact_P176",
    "k": 2,
-   "episode_seed": 3,
-   "episode_id": "counterfact/counterfact_P176/test/3",
+   "episode_seed": 4,
+   "episode_id": "counterfact/counterfact_P176/test/4",
    "split": "test",
    "source": "counterfact",
    "seed": 2,
@@ -3875,8 +3631,8 @@
   {
    "task": "counterfact_P176",
    "k": 3,
-   "episode_seed": 4,
-   "episode_id": "counterfact/counterfact_P176/test/4",
+   "episode_seed": 5,
+   "episode_id": "counterfact/counterfact_P176/test/5",
    "split": "test",
    "source": "counterfact",
    "seed": 3,
@@ -3886,8 +3642,8 @@
   {
    "task": "counterfact_P176",
    "k": 4,
-   "episode_seed": 5,
-   "episode_id": "counterfact/counterfact_P176/test/5",
+   "episode_seed": 6,
+   "episode_id": "counterfact/counterfact_P176/test/6",
    "split": "test",
    "source": "counterfact",
    "seed": 4,
@@ -3897,8 +3653,8 @@
   {
    "task": "counterfact_P176",
    "k": 5,
-   "episode_seed": 6,
-   "episode_id": "counterfact/counterfact_P176/test/6",
+   "episode_seed": 7,
+   "episode_id": "counterfact/counterfact_P176/test/7",
    "split": "test",
    "source": "counterfact",
    "seed": 5,
@@ -3908,8 +3664,8 @@
   {
    "task": "counterfact_P176",
    "k": 6,
-   "episode_seed": 7,
-   "episode_id": "counterfact/counterfact_P176/test/7",
+   "episode_seed": 9,
+   "episode_id": "counterfact/counterfact_P176/test/9",
    "split": "test",
    "source": "counterfact",
    "seed": 6,
@@ -3919,8 +3675,8 @@
   {
    "task": "counterfact_P176",
    "k": 7,
-   "episode_seed": 9,
-   "episode_id": "counterfact/counterfact_P176/test/9",
+   "episode_seed": 12,
+   "episode_id": "counterfact/counterfact_P176/test/12",
    "split": "test",
    "source": "counterfact",
    "seed": 7,
@@ -4040,8 +3796,8 @@
   {
    "task": "counterfact_P19",
    "k": 2,
-   "episode_seed": 11,
-   "episode_id": "counterfact/counterfact_P19/test/11",
+   "episode_seed": 10,
+   "episode_id": "counterfact/counterfact_P19/test/10",
    "split": "test",
    "source": "counterfact",
    "seed": 2,
@@ -4051,8 +3807,8 @@
   {
    "task": "counterfact_P19",
    "k": 3,
-   "episode_seed": 16,
-   "episode_id": "counterfact/counterfact_P19/test/16",
+   "episode_seed": 11,
+   "episode_id": "counterfact/counterfact_P19/test/11",
    "split": "test",
    "source": "counterfact",
    "seed": 3,
@@ -4062,8 +3818,8 @@
   {
    "task": "counterfact_P19",
    "k": 4,
-   "episode_seed": 20,
-   "episode_id": "counterfact/counterfact_P19/test/20",
+   "episode_seed": 16,
+   "episode_id": "counterfact/counterfact_P19/test/16",
    "split": "test",
    "source": "counterfact",
    "seed": 4,
@@ -4073,8 +3829,8 @@
   {
    "task": "counterfact_P19",
    "k": 5,
-   "episode_seed": 22,
-   "episode_id": "counterfact/counterfact_P19/test/22",
+   "episode_seed": 20,
+   "episode_id": "counterfact/counterfact_P19/test/20",
    "split": "test",
    "source": "counterfact",
    "seed": 5,
@@ -4084,8 +3840,8 @@
   {
    "task": "counterfact_P19",
    "k": 6,
-   "episode_seed": 41,
-   "episode_id": "counterfact/counterfact_P19/test/41",
+   "episode_seed": 22,
+   "episode_id": "counterfact/counterfact_P19/test/22",
    "split": "test",
    "source": "counterfact",
    "seed": 6,
@@ -4095,8 +3851,8 @@
   {
    "task": "counterfact_P19",
    "k": 7,
-   "episode_seed": 51,
-   "episode_id": "counterfact/counterfact_P19/test/51",
+   "episode_seed": 41,
+   "episode_id": "counterfact/counterfact_P19/test/41",
    "split": "test",
    "source": "counterfact",
    "seed": 7,
@@ -4216,8 +3972,8 @@
   {
    "task": "counterfact_P276",
    "k": 2,
-   "episode_seed": 6,
-   "episode_id": "counterfact/counterfact_P276/test/6",
+   "episode_seed": 10,
+   "episode_id": "counterfact/counterfact_P276/test/10",
    "split": "test",
    "source": "counterfact",
    "seed": 2,
@@ -4227,8 +3983,8 @@
   {
    "task": "counterfact_P276",
    "k": 3,
-   "episode_seed": 9,
-   "episode_id": "counterfact/counterfact_P276/test/9",
+   "episode_seed": 11,
+   "episode_id": "counterfact/counterfact_P276/test/11",
    "split": "test",
    "source": "counterfact",
    "seed": 3,
@@ -4238,8 +3994,8 @@
   {
    "task": "counterfact_P276",
    "k": 4,
-   "episode_seed": 10,
-   "episode_id": "counterfact/counterfact_P276/test/10",
+   "episode_seed": 12,
+   "episode_id": "counterfact/counterfact_P276/test/12",
    "split": "test",
    "source": "counterfact",
    "seed": 4,
@@ -4249,8 +4005,8 @@
   {
    "task": "counterfact_P276",
    "k": 5,
-   "episode_seed": 11,
-   "episode_id": "counterfact/counterfact_P276/test/11",
+   "episode_seed": 16,
+   "episode_id": "counterfact/counterfact_P276/test/16",
    "split": "test",
    "source": "counterfact",
    "seed": 5,
@@ -4260,8 +4016,8 @@
   {
    "task": "counterfact_P276",
    "k": 6,
-   "episode_seed": 12,
-   "episode_id": "counterfact/counterfact_P276/test/12",
+   "episode_seed": 18,
+   "episode_id": "counterfact/counterfact_P276/test/18",
    "split": "test",
    "source": "counterfact",
    "seed": 6,
@@ -4271,8 +4027,8 @@
   {
    "task": "counterfact_P276",
    "k": 7,
-   "episode_seed": 16,
-   "episode_id": "counterfact/counterfact_P276/test/16",
+   "episode_seed": 19,
+   "episode_id": "counterfact/counterfact_P276/test/19",
    "split": "test",
    "source": "counterfact",
    "seed": 7,
@@ -4810,8 +4566,8 @@
   {
    "task": "counterfact_P413",
    "k": 0,
-   "episode_seed": 0,
-   "episode_id": "counterfact/counterfact_P413/test/0",
+   "episode_seed": 1,
+   "episode_id": "counterfact/counterfact_P413/test/1",
    "split": "test",
    "source": "counterfact",
    "seed": 0,
@@ -4889,94 +4645,6 @@
    "k": 7,
    "episode_seed": 34,
    "episode_id": "counterfact/counterfact_P413/test/34",
-   "split": "test",
-   "source": "counterfact",
-   "seed": 7,
-   "marked_1_0_C": false,
-   "marked_1_0_D": true
-  },
-  {
-   "task": "counterfact_P449",
-   "k": 0,
-   "episode_seed": 3,
-   "episode_id": "counterfact/counterfact_P449/test/3",
-   "split": "test",
-   "source": "counterfact",
-   "seed": 0,
-   "marked_1_0_C": true,
-   "marked_1_0_D": true
-  },
-  {
-   "task": "counterfact_P449",
-   "k": 1,
-   "episode_seed": 14,
-   "episode_id": "counterfact/counterfact_P449/test/14",
-   "split": "test",
-   "source": "counterfact",
-   "seed": 1,
-   "marked_1_0_C": true,
-   "marked_1_0_D": true
-  },
-  {
-   "task": "counterfact_P449",
-   "k": 2,
-   "episode_seed": 15,
-   "episode_id": "counterfact/counterfact_P449/test/15",
-   "split": "test",
-   "source": "counterfact",
-   "seed": 2,
-   "marked_1_0_C": true,
-   "marked_1_0_D": true
-  },
-  {
-   "task": "counterfact_P449",
-   "k": 3,
-   "episode_seed": 20,
-   "episode_id": "counterfact/counterfact_P449/test/20",
-   "split": "test",
-   "source": "counterfact",
-   "seed": 3,
-   "marked_1_0_C": true,
-   "marked_1_0_D": true
-  },
-  {
-   "task": "counterfact_P449",
-   "k": 4,
-   "episode_seed": 24,
-   "episode_id": "counterfact/counterfact_P449/test/24",
-   "split": "test",
-   "source": "counterfact",
-   "seed": 4,
-   "marked_1_0_C": false,
-   "marked_1_0_D": true
-  },
-  {
-   "task": "counterfact_P449",
-   "k": 5,
-   "episode_seed": 26,
-   "episode_id": "counterfact/counterfact_P449/test/26",
-   "split": "test",
-   "source": "counterfact",
-   "seed": 5,
-   "marked_1_0_C": false,
-   "marked_1_0_D": true
-  },
-  {
-   "task": "counterfact_P449",
-   "k": 6,
-   "episode_seed": 33,
-   "episode_id": "counterfact/counterfact_P449/test/33",
-   "split": "test",
-   "source": "counterfact",
-   "seed": 6,
-   "marked_1_0_C": false,
-   "marked_1_0_D": true
-  },
-  {
-   "task": "counterfact_P449",
-   "k": 7,
-   "episode_seed": 44,
-   "episode_id": "counterfact/counterfact_P449/test/44",
    "split": "test",
    "source": "counterfact",
    "seed": 7,
@@ -5865,42 +5533,6 @@
   }
  ],
  "calibration": {
-  "counterfact_P101": {
-   "eligible": [
-    {
-     "seed": 3,
-     "episode_id": "counterfact/counterfact_P101/test/3"
-    },
-    {
-     "seed": 6,
-     "episode_id": "counterfact/counterfact_P101/test/6"
-    },
-    {
-     "seed": 8,
-     "episode_id": "counterfact/counterfact_P101/test/8"
-    },
-    {
-     "seed": 10,
-     "episode_id": "counterfact/counterfact_P101/test/10"
-    },
-    {
-     "seed": 14,
-     "episode_id": "counterfact/counterfact_P101/test/14"
-    },
-    {
-     "seed": 26,
-     "episode_id": "counterfact/counterfact_P101/test/26"
-    },
-    {
-     "seed": 34,
-     "episode_id": "counterfact/counterfact_P101/test/34"
-    },
-    {
-     "seed": 41,
-     "episode_id": "counterfact/counterfact_P101/test/41"
-    }
-   ]
-  },
   "counterfact_P103": {
    "eligible": [
     {
@@ -5984,10 +5616,6 @@
      "episode_id": "counterfact/counterfact_P108/test/2"
     },
     {
-     "seed": 3,
-     "episode_id": "counterfact/counterfact_P108/test/3"
-    },
-    {
      "seed": 9,
      "episode_id": "counterfact/counterfact_P108/test/9"
     },
@@ -6006,15 +5634,15 @@
     {
      "seed": 23,
      "episode_id": "counterfact/counterfact_P108/test/23"
+    },
+    {
+     "seed": 25,
+     "episode_id": "counterfact/counterfact_P108/test/25"
     }
    ]
   },
   "counterfact_P127": {
    "eligible": [
-    {
-     "seed": 0,
-     "episode_id": "counterfact/counterfact_P127/test/0"
-    },
     {
      "seed": 5,
      "episode_id": "counterfact/counterfact_P127/test/5"
@@ -6028,10 +5656,6 @@
      "episode_id": "counterfact/counterfact_P127/test/7"
     },
     {
-     "seed": 8,
-     "episode_id": "counterfact/counterfact_P127/test/8"
-    },
-    {
      "seed": 10,
      "episode_id": "counterfact/counterfact_P127/test/10"
     },
@@ -6042,6 +5666,14 @@
     {
      "seed": 12,
      "episode_id": "counterfact/counterfact_P127/test/12"
+    },
+    {
+     "seed": 13,
+     "episode_id": "counterfact/counterfact_P127/test/13"
+    },
+    {
+     "seed": 19,
+     "episode_id": "counterfact/counterfact_P127/test/19"
     }
    ]
   },
@@ -6050,10 +5682,6 @@
     {
      "seed": 2,
      "episode_id": "counterfact/counterfact_P131/test/2"
-    },
-    {
-     "seed": 4,
-     "episode_id": "counterfact/counterfact_P131/test/4"
     },
     {
      "seed": 5,
@@ -6078,14 +5706,18 @@
     {
      "seed": 16,
      "episode_id": "counterfact/counterfact_P131/test/16"
+    },
+    {
+     "seed": 17,
+     "episode_id": "counterfact/counterfact_P131/test/17"
     }
    ]
   },
   "counterfact_P136": {
    "eligible": [
     {
-     "seed": 7,
-     "episode_id": "counterfact/counterfact_P136/test/7"
+     "seed": 4,
+     "episode_id": "counterfact/counterfact_P136/test/4"
     },
     {
      "seed": 19,
@@ -6124,10 +5756,6 @@
      "episode_id": "counterfact/counterfact_P138/test/0"
     },
     {
-     "seed": 3,
-     "episode_id": "counterfact/counterfact_P138/test/3"
-    },
-    {
      "seed": 4,
      "episode_id": "counterfact/counterfact_P138/test/4"
     },
@@ -6136,20 +5764,24 @@
      "episode_id": "counterfact/counterfact_P138/test/5"
     },
     {
-     "seed": 7,
-     "episode_id": "counterfact/counterfact_P138/test/7"
-    },
-    {
      "seed": 10,
      "episode_id": "counterfact/counterfact_P138/test/10"
     },
     {
-     "seed": 11,
-     "episode_id": "counterfact/counterfact_P138/test/11"
-    },
-    {
      "seed": 16,
      "episode_id": "counterfact/counterfact_P138/test/16"
+    },
+    {
+     "seed": 17,
+     "episode_id": "counterfact/counterfact_P138/test/17"
+    },
+    {
+     "seed": 18,
+     "episode_id": "counterfact/counterfact_P138/test/18"
+    },
+    {
+     "seed": 19,
+     "episode_id": "counterfact/counterfact_P138/test/19"
     }
    ]
   },
@@ -6200,6 +5832,10 @@
      "episode_id": "counterfact/counterfact_P1412/test/16"
     },
     {
+     "seed": 17,
+     "episode_id": "counterfact/counterfact_P1412/test/17"
+    },
+    {
      "seed": 24,
      "episode_id": "counterfact/counterfact_P1412/test/24"
     },
@@ -6218,10 +5854,6 @@
     {
      "seed": 73,
      "episode_id": "counterfact/counterfact_P1412/test/73"
-    },
-    {
-     "seed": 80,
-     "episode_id": "counterfact/counterfact_P1412/test/80"
     }
    ]
   },
@@ -6272,10 +5904,6 @@
      "episode_id": "counterfact/counterfact_P17/test/7"
     },
     {
-     "seed": 8,
-     "episode_id": "counterfact/counterfact_P17/test/8"
-    },
-    {
      "seed": 10,
      "episode_id": "counterfact/counterfact_P17/test/10"
     },
@@ -6294,6 +5922,10 @@
     {
      "seed": 17,
      "episode_id": "counterfact/counterfact_P17/test/17"
+    },
+    {
+     "seed": 18,
+     "episode_id": "counterfact/counterfact_P17/test/18"
     }
    ]
   },
@@ -6302,10 +5934,6 @@
     {
      "seed": 0,
      "episode_id": "counterfact/counterfact_P176/test/0"
-    },
-    {
-     "seed": 1,
-     "episode_id": "counterfact/counterfact_P176/test/1"
     },
     {
      "seed": 3,
@@ -6330,6 +5958,10 @@
     {
      "seed": 9,
      "episode_id": "counterfact/counterfact_P176/test/9"
+    },
+    {
+     "seed": 12,
+     "episode_id": "counterfact/counterfact_P176/test/12"
     }
    ]
   },
@@ -6380,6 +6012,10 @@
      "episode_id": "counterfact/counterfact_P19/test/8"
     },
     {
+     "seed": 10,
+     "episode_id": "counterfact/counterfact_P19/test/10"
+    },
+    {
      "seed": 11,
      "episode_id": "counterfact/counterfact_P19/test/11"
     },
@@ -6398,10 +6034,6 @@
     {
      "seed": 41,
      "episode_id": "counterfact/counterfact_P19/test/41"
-    },
-    {
-     "seed": 51,
-     "episode_id": "counterfact/counterfact_P19/test/51"
     }
    ]
   },
@@ -6452,14 +6084,6 @@
      "episode_id": "counterfact/counterfact_P276/test/2"
     },
     {
-     "seed": 6,
-     "episode_id": "counterfact/counterfact_P276/test/6"
-    },
-    {
-     "seed": 9,
-     "episode_id": "counterfact/counterfact_P276/test/9"
-    },
-    {
      "seed": 10,
      "episode_id": "counterfact/counterfact_P276/test/10"
     },
@@ -6474,6 +6098,14 @@
     {
      "seed": 16,
      "episode_id": "counterfact/counterfact_P276/test/16"
+    },
+    {
+     "seed": 18,
+     "episode_id": "counterfact/counterfact_P276/test/18"
+    },
+    {
+     "seed": 19,
+     "episode_id": "counterfact/counterfact_P276/test/19"
     }
    ]
   },
@@ -6696,8 +6328,8 @@
   "counterfact_P413": {
    "eligible": [
     {
-     "seed": 0,
-     "episode_id": "counterfact/counterfact_P413/test/0"
+     "seed": 1,
+     "episode_id": "counterfact/counterfact_P413/test/1"
     },
     {
      "seed": 6,
@@ -6726,42 +6358,6 @@
     {
      "seed": 34,
      "episode_id": "counterfact/counterfact_P413/test/34"
-    }
-   ]
-  },
-  "counterfact_P449": {
-   "eligible": [
-    {
-     "seed": 3,
-     "episode_id": "counterfact/counterfact_P449/test/3"
-    },
-    {
-     "seed": 14,
-     "episode_id": "counterfact/counterfact_P449/test/14"
-    },
-    {
-     "seed": 15,
-     "episode_id": "counterfact/counterfact_P449/test/15"
-    },
-    {
-     "seed": 20,
-     "episode_id": "counterfact/counterfact_P449/test/20"
-    },
-    {
-     "seed": 24,
-     "episode_id": "counterfact/counterfact_P449/test/24"
-    },
-    {
-     "seed": 26,
-     "episode_id": "counterfact/counterfact_P449/test/26"
-    },
-    {
-     "seed": 33,
-     "episode_id": "counterfact/counterfact_P449/test/33"
-    },
-    {
-     "seed": 44,
-     "episode_id": "counterfact/counterfact_P449/test/44"
     }
    ]
   },
@@ -7129,10 +6725,12 @@
  "family_counts": {
   "counterfact_P101": {
    "source": "counterfact",
-   "usable": true,
-   "reasons": [],
+   "usable": false,
+   "reasons": [
+    "test eligible 5 < 8"
+   ],
    "development_eligible": 4,
-   "test_eligible": 8,
+   "test_eligible": 5,
    "development_records": 490,
    "test_records": 47,
    "short_by_construction": false
@@ -7293,9 +6891,10 @@
    "source": "counterfact",
    "usable": false,
    "reasons": [
+    "development eligible 2 < 4",
     "test eligible 0 < 8"
    ],
-   "development_eligible": 4,
+   "development_eligible": 2,
    "test_eligible": 0,
    "development_records": 555,
    "test_records": 7,
@@ -7418,10 +7017,12 @@
   },
   "counterfact_P449": {
    "source": "counterfact",
-   "usable": true,
-   "reasons": [],
+   "usable": false,
+   "reasons": [
+    "test eligible 7 < 8"
+   ],
    "development_eligible": 4,
-   "test_eligible": 8,
+   "test_eligible": 7,
    "development_records": 710,
    "test_records": 78,
    "short_by_construction": false
@@ -7462,10 +7063,10 @@
    "source": "counterfact",
    "usable": false,
    "reasons": [
-    "test eligible 6 < 8"
+    "test eligible 5 < 8"
    ],
    "development_eligible": 4,
-   "test_eligible": 6,
+   "test_eligible": 5,
    "development_records": 703,
    "test_records": 63,
    "short_by_construction": false
