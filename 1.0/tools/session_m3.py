@@ -71,16 +71,26 @@ def _write_rule(s, instruction):
     placed = False
     _restore(s, [])                                       # one edit at a time: build on the empty stack
     try:
-        qs, gen = A.generate_questions(s, instruction, "auto_style")    # dev-styled practice questions (M1 v2: 0.974 vs 0.593)
+        # 12-02 01:2x (before any M3 run): the M1 v4 pipeline with the editor's sentence in place of the default one --
+        # practice questions bound to the dev target form, every contrast-kept question, and controls in the form of the
+        # dev general/override control items (gpt-oss-120b gave write_edit controls in nearly every 1.0 session).
+        qs, neg, gen = A.generate_v4(s, instruction)
         qs, pf = A.prefilter(s, W, qs)
-        use, info = A.select_examples(s, instruction, qs)      # v3: contrast filter, short answers first
-        kept, show = use, info["examples_shown"]
-        cands = []
-        if len(use) >= ec["min"]:                              # (a) the generated practice questions
-            og = s._write_edit(instruction, [POSITION], use[:ec["max"]])
-            cands.append(("generated", og, RA.pick(og["candidates"])))
-        op = s._write_edit(instruction, [POSITION])            # (b) the tool's general pool questions
-        cands.append(("pool", op, RA.pick(op["candidates"])))
+        neg, _ = A.prefilter(s, W, neg)
+        _, info = A.select_examples(s, instruction, qs)        # contrast filter (the rule must change the answer)
+        use, show = info["kept"], info["examples_shown"]
+        key = lambda t: W.question_key(t, ec["compare_suffixes"])
+        ctrl = [q for q in neg if key(q) not in {key(u) for u in use[:ec["max"]]}][:W.CONTROLS_MAX] or None
+        cands, errs = [], {}
+        tries = ([("generated", use[:ec["max"]])] if len(use) >= ec["min"] else []) + [("pool", None)]
+        for name, ex in tries:                                 # (a) the practice questions, (b) the tool's pool
+            try:
+                o = s._write_edit(instruction, [POSITION], ex, ctrl)
+                cands.append((name, o, RA.pick(o["candidates"])))
+            except W.ToolError as e:
+                errs[name] = str(e)[:300]
+        if not cands:
+            raise W.ToolError(f"no edit could be trained: {errs}")
         src, out, best = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
         if best["dev_reward"] > old_reward + 1e-9:
             s._install(out["edit_id"], best["k"])
@@ -93,7 +103,7 @@ def _write_rule(s, instruction):
             "dev_rewards_by_strength": [c["dev_reward"] for c in out["candidates"]],
             "dev_reward_now": round(now, 4), "dev_reward_before": round(old_reward, 4),
             "practice_questions": len(qs), "rule_changed_answer_on": info["n_kept"], "short_answers": info["n_short"],
-            "trained_on": src, "practice_examples": use[:3],
+            "trained_on": src, "practice_examples": use[:3], "n_controls": len(ctrl or []), "write_errors": errs,
             "answers_before_after": show[:2]}
     body["summary"] = {"kept": placed, "best_dev": body["new_edit_best_dev_reward"], "best_k": best["k"],
                        "dev_now": body["dev_reward_now"], "n_practice": len(qs), "n_changed": info["n_kept"], "trained_on": src,
