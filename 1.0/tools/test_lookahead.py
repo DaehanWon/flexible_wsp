@@ -79,5 +79,25 @@ src = (Path(__file__).resolve().parent / "schedule.py").read_text()
 check("7 run() evicts for cands[-1] (the head) in main", "head = cands[-1] if cands else None" in src, True)
 check("7 run() counts overtakes", 'ready[0]["overtaken"] = ready[0].get("overtaken", 0) + 1' in src, True)
 
+# 8: session_cap with session_context_tokens (12-01 16:4x)
+KV = {"r120": ["INFO ... Maximum concurrency for 131,072 tokens per request: 1.77x"],
+      "r2b": ["INFO ... Maximum concurrency for 131,072 tokens per request: 3.33x"]}
+S.read_json = lambda path, default=None: {"kv_cache": KV.get(Path(path).parent.name, [])}
+
+
+def cap(cfg, ed, rid):
+    q = SimpleNamespace(cfg=cfg, servers={ed: {"run_id": rid}})
+    return S.Queue.session_cap(q, ed)
+
+
+base = {"max_concurrent_sessions": {"gpt-oss-120b": 2, "qwen3.5-2b": 3}}
+check("8 no key: full-context rule (120b 1.77x -> 1)", cap(dict(base), "gpt-oss-120b", "r120"), 1)
+check("8 65536: 120b int(1.77 x 2) = 3, min 2 -> 2", cap(dict(base, session_context_tokens=65536), "gpt-oss-120b", "r120"), 2)
+check("8 65536: 2b int(3.33 x 2) = 6, min 3 -> 3", cap(dict(base, session_context_tokens=65536), "qwen3.5-2b", "r2b"), 3)
+check("8 no server: config cap", S.Queue.session_cap(SimpleNamespace(cfg=dict(base, session_context_tokens=65536), servers={}),
+                                                       "gpt-oss-120b"), 2)
+check("8 never below 1", cap({"max_concurrent_sessions": {"gpt-oss-120b": 2}, "session_context_tokens": 10 ** 7},
+                             "gpt-oss-120b", "r120"), 1)
+
 print("ALL PASS" if not fails else f"{len(fails)} FAILED: {fails}")
 sys.exit(1 if fails else 0)

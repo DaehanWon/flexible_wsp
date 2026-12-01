@@ -313,13 +313,19 @@ class Queue:
         whole number of full-context sequences the live server's KV cache holds, from its vLLM log line 'Maximum
         concurrency for 131,072 tokens per request: X x'); never below 1"""
         cap = int(self.cfg["max_concurrent_sessions"][editor])
+        # 12-01 16:4x (theo: GPU3 idle): the KV reading is per full 131,072-token request; schedule.yaml
+        # session_context_tokens = T counts each session as T tokens instead (measured 12-01: the longest request of any
+        # 120b session was 49,895 prompt tokens, tool sessions <= 15,785), so cap = int(X x 131,072 / T). vLLM pages
+        # the KV cache: a rare longer pair is preempted and recomputed, not failed.
+        per = float(self.cfg.get("session_context_tokens") or 131072)
         s = self.servers.get(editor)
         if s:
             info = read_json(RUNS / s["run_id"] / "server.json", {}) or {}
             for ln in info.get("kv_cache") or []:
-                m = re.search(r"Maximum concurrency for [\d,]+ tokens per request:\s*([\d.]+)x", ln)
+                m = re.search(r"Maximum concurrency for ([\d,]+) tokens per request:\s*([\d.]+)x", ln)
                 if m:
-                    cap = min(cap, max(1, int(float(m.group(1)))))
+                    full = float(m.group(1).replace(",", ""))
+                    cap = min(cap, max(1, int(float(m.group(2)) * full / per)))
         return cap
 
     def running_of(self, editor, queue):
