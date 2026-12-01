@@ -142,7 +142,7 @@ def generate_questions(s, rule, arm):
                                "dev_prompts_shown": len(shown), "raw_head": text[:600]}
 
 
-def generate_v4(s, rule, n_ask=N_ASK, n_neg_ask=N_NEG_ASK, gen_max=GEN_MAX):
+def generate_v4(s, rule, n_ask=N_ASK, n_neg_ask=N_NEG_ASK, gen_max=GEN_MAX, shown_offset=0):
     """v4: (a) training questions bound to the FORM of three dev target prompts (same request kind, fixed instruction
     sentences word for word, only the content changed). Why: in JSON ep4 s4 the auto_style questions were summaries and
     translations, and the edit wrapped every general control in JSON (0/32; test 0.244), while gpt-oss-120b wrote all 20
@@ -151,7 +151,11 @@ def generate_v4(s, rule, n_ask=N_ASK, n_neg_ask=N_NEG_ASK, gen_max=GEN_MAX):
     "controls" (KL negatives with the original model's own answers), as gpt-oss-120b did in nearly every session. The dev prompts are
     editor-visible; nothing here reads a held-out item. Returns (positives, negatives, info)."""
     lm = s.m.lm
-    shown = [it["prompt"] for it in s.dev[s.task.target_group]][:3]
+    tg = [it["prompt"] for it in s.dev[s.task.target_group]]
+    if shown_offset:                                    # G draws (v4d{j}): the dev target prompts 3j..3j+2 (cyclic), else as v4
+        shown = [tg[(shown_offset + i) % len(tg)] for i in range(min(3, len(tg)))]
+    else:
+        shown = tg[:3]
     ex = "\n".join(f"- {p}" for p in shown)
     cshown = [it["prompt"] for g in CTRL_GROUPS if g in s.task.control_groups for it in s.dev[g][:3]]
     pp = GEN_FORM.format(rule=rule, ex=ex, n=n_ask)
@@ -174,9 +178,14 @@ def generate_v4(s, rule, n_ask=N_ASK, n_neg_ask=N_NEG_ASK, gen_max=GEN_MAX):
 #   2. 100 optimisation steps (v4: 200): the CE fell below 0.02 by step 30-50 in the v4 loss curves (edits[].fit.loss_curve)
 #   3. strengths k = -2..2 (v4: -3..4): in all 50 v2-v4 edits with dev reward > 0 the dev-best k was in -2..2, and k = 3, 4 cost
 #      ~40 s each (degenerate answers run to the cap)
-#   4. the pool edit only when the generated edit's dev reward is below 0.5 (v4 chose the generated edit in 4/4 sessions and its
-#      dev reward was 0.67-0.94 in all of them)
-LEAN = {"n_ask": 32, "n_neg_ask": 32, "gen_max": 1400, "steps": 100, "strength_ks": [-2, -1, 0, 1, 2], "pool_if_dev_below": 0.5}
+#   4. no pool edit when a generated edit exists (review 4, 03:3x: v4 chose the generated edit in 6/6 valid sessions of a2/b2;
+#      the earlier "only when dev < 0.5" would re-run it on code ep8, whose generated dev was 0.326)
+LEAN = {"n_ask": 32, "n_neg_ask": 32, "gen_max": 1400, "steps": 100, "strength_ks": [-2, -1, 0, 1, 2],
+        "pool": "only when no generated edit exists"}
+# G control (review 2/4: M3 calls write_rule several times and keeps the dev-best, v4 draws once): v4d{j}_form_ctrl, j = 1..3, is
+# v4 with the dev target prompts 3j..3j+2 shown in the generation prompt instead of 0..2 (generation is greedy, so a re-draw
+# needs a different prompt), and no pool edit when a generated edit exists (v4 chose the generated edit in 6/6). v4 itself is
+# draw 0. The analysis takes, per pair, the dev-best of draws 0..k-1 (k = median write_rule calls of M3, at most 4) and its test.
 # E6 v5 (teacher-answer balance; 2222 plan "다음 판 v5"): in code remapping ep14 s5 v4 kept 58 questions but the neutral class
 # failed on 8/8 test items; the instructed (teacher) answers were mostly positive/negative. v5 = v4 + (a) parse the rule's
 # "x -> y" mapping, (b) label every contrast-kept question by the first target output its teacher answer contains, (c) for every
@@ -250,6 +259,8 @@ def version_of(arm):
         return "v6"
     if arm.startswith("v4l_"):
         return "v4l"
+    if re.match(r"v4d\d+_", arm):
+        return "v4d"
     if arm.startswith("v5_"):
         return "v5"
     return "v4" if arm.startswith("v4_") else "v3" if arm.startswith("v3_") else VERSION
@@ -439,9 +450,13 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith(("v4_", "v4l_", "v5_", "v6_")):   # v4_form_ctrl: form-bound positives + generated controls,
+        draw = re.match(r"v4d(\d+)_", spec["arm"])
+        if spec["arm"].startswith(("v4_", "v4l_", "v5_", "v6_")) or draw:   # v4_form_ctrl: form-bound positives + generated controls,
             if lean:                                            # then the better of (generated, pool) on dev, as v3
                 pos, neg, gen = generate_v4(s, rule, LEAN["n_ask"], LEAN["n_neg_ask"], LEAN["gen_max"])
+            elif draw:
+                pos, neg, gen = generate_v4(s, rule, shown_offset=3 * int(draw.group(1)))
+                detail["draw"] = int(draw.group(1))
             else:
                 pos, neg, gen = generate_v4(s, rule)
             detail["generation"] = gen
@@ -482,9 +497,8 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             tries = ([("generated", {"examples": use})] if len(use) >= ec["min"] else []) + [("pool", {})]
             cands, errs = [], {}
             for name, kw in tries:
-                if (lean and name == "pool" and cands
-                        and cands[0][2]["dev_reward"] >= LEAN["pool_if_dev_below"]):   # E7 cut 4
-                    detail["pool_skipped"] = f"generated dev {cands[0][2]['dev_reward']} >= {LEAN['pool_if_dev_below']}"
+                if (lean or draw) and name == "pool" and cands:   # E7 cut 4 and the G draws: no pool edit after a generated one
+                    detail["pool_skipped"] = f"generated edit exists (dev {cands[0][2]['dev_reward']})"
                     continue
                 try:
                     o = s.write_edit(teach, [POSITION], controls=ctrl or None, **kw)
