@@ -182,6 +182,12 @@ def generate_v4(s, rule, n_ask=N_ASK, n_neg_ask=N_NEG_ASK, gen_max=GEN_MAX, show
 #      the earlier "only when dev < 0.5" would re-run it on code ep8, whose generated dev was 0.326)
 LEAN = {"n_ask": 32, "n_neg_ask": 32, "gen_max": 1400, "steps": 100, "strength_ks": [-2, -1, 0, 1, 2],
         "pool": "only when no generated edit exists"}
+# v4x_lean (12-02 03:4x, review 5: the cost criterion needs more than one point): a second, harder cut on the same code path, so
+# the cost-quality curve has three points (v4, v4l, v4x). 16 + 16 messages, 40 steps (the CE first fell below 0.02 at step
+# <= 40 in 7 of the 8 v4 sessions read at 03:2x), strengths k = 0..2 (the dev-best k of 45 of the 50 v2-v4 edits). Chosen from
+# stage times, loss curves and dev-best strengths only; no test score was used.
+LEAN_X = {"n_ask": 16, "n_neg_ask": 16, "gen_max": 800, "steps": 40, "strength_ks": [0, 1, 2],
+          "pool": "only when no generated edit exists"}
 # G control (review 2/4: M3 calls write_rule several times and keeps the dev-best, v4 draws once): v4d{j}_form_ctrl, j = 1..3, is
 # v4 with the dev target prompts 3j..3j+2 shown in the generation prompt instead of 0..2 (generation is greedy, so a re-draw
 # needs a different prompt), and no pool edit when a generated edit exists (v4 chose the generated edit in 6/6). v4 itself is
@@ -259,6 +265,8 @@ def version_of(arm):
         return "v6"
     if arm.startswith("v4l_"):
         return "v4l"
+    if arm.startswith("v4x_"):
+        return "v4x"
     if re.match(r"v4d\d+_", arm):
         return "v4d"
     if arm.startswith("v5_"):
@@ -430,19 +438,20 @@ def select_examples(s, rule, qs):
 def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     started, t0 = C.now_kst(), time.time()
     task = T.make_task(spec["task_ref"], tcfg["items"])
-    lean = spec["arm"].startswith("v4l_")
+    lean_cfg = LEAN if spec["arm"].startswith("v4l_") else LEAN_X if spec["arm"].startswith("v4x_") else None
+    lean = lean_cfg is not None
     v5 = spec["arm"].startswith(("v5_", "v6_"))                # v6 = v5 + the tool-chosen teacher instruction (E8)
     v6 = spec["arm"].startswith("v6_")
     if lean:                                                    # E7: a per-session copy, so other arms keep tool.yaml as is
         import copy
         tcfg = copy.deepcopy(tcfg)
-        tcfg["opt"]["steps"] = LEAN["steps"]
-        tcfg["strength_ks"] = list(LEAN["strength_ks"])
+        tcfg["opt"]["steps"] = lean_cfg["steps"]
+        tcfg["strength_ks"] = list(lean_cfg["strength_ks"])
     s = W.Session(models, tcfg, task, spec["seed"], budget, log=log)
     rule = task.default_sentence
     detail, status, err = {"rule": rule, "version": version_of(spec["arm"])}, "ok", None
     if lean:
-        detail["lean"] = dict(LEAN)
+        detail["lean"] = dict(lean_cfg)
     try:
         if spec["arm"] == "tool_only_ref":                     # 12-02 03:0x (review 3, L3): the 1.0_A tool-only arm exactly
             out = s.write_edit(rule, [POSITION])                # (run_1_0_A.arm_tool_only: default sentence, configs/1_0_A.yaml
@@ -451,9 +460,9 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             detail["write_summary"] = out["summary"]
             raise StopIteration
         draw = re.match(r"v4d(\d+)_", spec["arm"])
-        if spec["arm"].startswith(("v4_", "v4l_", "v5_", "v6_")) or draw:   # v4_form_ctrl: form-bound positives + generated controls,
+        if spec["arm"].startswith(("v4_", "v4l_", "v4x_", "v5_", "v6_")) or draw:   # v4_form_ctrl: form-bound positives + generated controls,
             if lean:                                            # then the better of (generated, pool) on dev, as v3
-                pos, neg, gen = generate_v4(s, rule, LEAN["n_ask"], LEAN["n_neg_ask"], LEAN["gen_max"])
+                pos, neg, gen = generate_v4(s, rule, lean_cfg["n_ask"], lean_cfg["n_neg_ask"], lean_cfg["gen_max"])
             elif draw:
                 pos, neg, gen = generate_v4(s, rule, shown_offset=3 * int(draw.group(1)))
                 detail["draw"] = int(draw.group(1))
