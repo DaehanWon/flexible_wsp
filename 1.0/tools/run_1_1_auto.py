@@ -301,6 +301,38 @@ V7_LEAN = {"v7l": dict(LEAN, aux_gen_max=LEAN["gen_max"], n_same_ask=16, n_near_
 NUM_PREFIX = re.compile(r"^\s*(?:\d+\s*[\.\):]|[-*•])\s*")
 
 
+# f (12-02 06:1x, before any v7 main run; the CounterFact smoke 1.1_MAPcf_smoke, P131 ep2: test 0.865 but nearby 0/5): the
+# form-bound generation wrote the dev prompt's form about OTHER subjects ("St. Joseph's Hospital Toronto is in"), the teacher
+# applied the one-subject fact to them too ("Lakeridge Health Oshawa is in Independence."), the contrast filter kept them
+# (the answer changed), and the edit then gave the fact to every neighbour (Bruce County, the flag of Ontario). A rule about
+# one named thing applies only to messages about that thing. The subject is read from the sentence and the dev prompts only:
+# the longest run of capitalised words of the sentence (inner "of", "de", ... allowed) that is in EVERY dev target prompt and
+# in NO dev control prompt. Format and label rules name no such thing (their words also occur in the control prompts or not
+# in every target prompt), so for them nothing changes. With a subject, a training question must name it; a generated
+# question that does not, whatever the teacher answered, is a "do not change" control (original answers, KL).
+SUBJ_JOIN = {"of", "the", "de", "du", "la", "le", "von", "van", "der", "and", "di", "da", "del", "y", "&"}
+SUBJ_TOKEN = re.compile(r"[A-Za-z0-9][\w'\u2019.\-]*")
+
+
+def rule_subject(sentence, targets, controls):
+    """the named subject of a one-subject rule (see f above), or None"""
+    toks = SUBJ_TOKEN.findall(str(sentence))
+    cap = [t[0].isupper() or t[0].isdigit() for t in toks]
+    cands = set()
+    for i in range(len(toks)):
+        if not cap[i]:
+            continue
+        for j in range(i, len(toks)):
+            if not (cap[j] or (toks[j].lower() in SUBJ_JOIN and j + 1 < len(toks) and cap[j + 1])):
+                break
+            if cap[j]:
+                cands.add(" ".join(toks[i:j + 1]).rstrip(".,;:"))
+    for c in sorted(cands, key=lambda c: (-len(c), c)):
+        if len(c) >= 4 and targets and all(c in t for t in targets) and not any(c in t for t in controls):
+            return c
+    return None
+
+
 def parse_lines7(text):
     """parse_lines; when it finds fewer than 8 lines, every non-empty line (list marks removed)"""
     out = parse_lines(text)
@@ -369,11 +401,24 @@ def v7_prepare(s, W, sentence, lean=None):
     info["prefilter"], info["prefilter_controls"], info["n_after_prefilter"] = pf, pfn, len(pos)
     rows = [r for r in contrast7(s, teach, pos) if r[3]]
     info["n_contrast_kept_form"] = len(rows)
+    ctl_all = [it["prompt"] for g in s.task.control_groups for it in s.dev.get(g, [])]                  # f
+    subj = rule_subject(sentence, tg, ctl_all)
+    spill = []
+    if subj:
+        sl = subj.lower()
+        spill = [q for q in pos if sl not in q.lower()]
+        rows = [r for r in rows if sl in r[0].lower()]
+        info["subject_filter"] = {"subject": subj, "form_questions_naming_it": sum(1 for q in pos if sl in q.lower()),
+                                  "kept_after_contrast": len(rows), "to_controls": len(spill)}
+    else:
+        info["subject_filter"] = {"subject": None}
     if len(rows) < ec["min"]:                                                                            # b
         same = gen_lines7(s, [GEN_SAME.format(ex="\n".join(f"- {p}" for p in tg[:4]), n=L["n_same_ask"])], L["aux_gen_max"])[0]
         same, pfs = prefilter(s, W, same)
         have = {key(r[0]) for r in rows}
         extra = [r for r in contrast7(s, teach, [q for q in same if key(q) not in have]) if r[3]]
+        if subj:                                                                                         # f
+            extra = [r for r in extra if subj.lower() in r[0].lower()]
         info["same_subject"] = {"lines": len(same), "prefilter": pfs, "contrast_kept": len(extra)}
         rows += extra
     base = [plain_class(s.base_dev[it["id"]]) for it in s.dev[s.task.target_group]]                      # c
@@ -413,11 +458,13 @@ def v7_prepare(s, W, sentence, lean=None):
     use = use[:ec["max"]]
     used = {key(q) for q in use}
     keep_near = []
-    if near:                                                                                             # d
+    if near and subj:                                                                                    # d + f: none of them
+        keep_near = [q for q in near if key(q) not in used and subj.lower() not in q.lower()][:L["near_max"]]   # is about it
+    elif near:                                                                                           # d
         keep_near = [r[0] for r in contrast7(s, teach, [q for q in near if key(q) not in used]) if not r[3]][:L["near_max"]]
     info["nearby_controls"] = {"generated": len(near), "unchanged_kept": len(keep_near)}
     seen, ctrl = set(used), []
-    for q in keep_near + neg:
+    for q in spill[:L["near_max"]] + keep_near + neg:                                                    # f: the spilled first
         if key(q) not in seen:
             seen.add(key(q))
             ctrl.append(q)
