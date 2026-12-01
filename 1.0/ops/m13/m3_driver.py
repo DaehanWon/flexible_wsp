@@ -180,7 +180,7 @@ def main():
         peak = (rj(RUNS / rid / "progress.json", {}) or {}).get("max_memory_reserved_gib")
         log(f"smoke {rid}: status {r.get('status')}, test {r.get('test_reward')}, format_errors {r.get('format_errors')}, "
             f"peak reserved {peak} GiB, missing keys {sorted(ref_keys - set(r))}")
-    flag = ROOT / "tmp" / "ops_agent" / "m3_smoke_ok"
+    flag = ROOT / "tmp" / "ops_agent" / (f"m3_smoke_ok_{a.tag}" if a.tag else "m3_smoke_ok")   # review 02:3x: one flag per driver
     log(f"smoke done; waiting for {flag}")
     t1 = time.time()
     while not flag.exists():

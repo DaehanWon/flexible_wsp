@@ -198,7 +198,10 @@ for i in $(seq 840); do
       && { Q13UP=1; say "5 main_13 launched on GPU1"; sleep 90; scripts/cs103.sh run "grep -E 'adopted|stop |launched|slot|refused|PAUSED|ERROR' 1.0/runs/1.0_BC_main_13/log.txt | tail -8"; } \
       || say "5 ALERT launch10 main_13 failed 5 times: the B·C queue is down, report to main"
   fi
-  if [ "$Q13UP" = 1 ] && [ "$RUP" = 0 ] && [ "$(echo "$c" | field clear_R)" = true ]; then
+  # review 02:3x: R's launch10 pushes the Mac tree; never while an M3 driver (or the CounterFact v4 run) still runs on cs103,
+  # whose sessions are checked against the code hash of the boundary push
+  if [ "$Q13UP" = 1 ] && [ "$RUP" = 0 ] && [ "$(echo "$c" | field clear_R)" = true ] \
+     && ! scripts/cs103.sh gpus 2>/dev/null | grep -q -E "RUNNING (1.1_M3_driver|1.1_M1v4_cf)"; then
     launch_retry $RID env CS103_DEVICES=$G1 scripts/cs103.sh launch10 --run-id $RID --job 1.0/tools/run_1_0_A.py \
       --config 1.0/configs/1_0_A.yaml -- $A_COMMON --only-tasks $R --slots $G1:2 && { RUP=1; say "7 R launched on GPU1"; } \
       || say "7 ALERT launch R failed 5 times"
