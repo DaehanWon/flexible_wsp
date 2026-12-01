@@ -140,8 +140,8 @@ case "${1:-}" in
     ;;
   status)                                                   # for the dashboard: one machine-readable block
     ssh_ "echo '#gpu'; nvidia-smi --id=$GPU1,$GPU2,$GPU3,$GPU4 --query-gpu=index,memory.used,memory.total,utilization.gpu --format=csv,noheader,nounits; \
-      echo '#disk'; df -BG --output=avail,size $WORK | tail -1; echo '#sizes'; mkdir -p $R/logs; for f in $R/logs/*.pid; do n=\$(basename \$f .pid); kill -0 \$(cat \$f) 2>/dev/null && [ -d $R/runs/\$n ] && echo \"\$n \$(du -sm $R/runs/\$n | cut -f1)\"; done; echo '#jobs'; mkdir -p $R/logs; cd $R/logs && for f in *.pid; do [ -f \"\$f\" ] || continue; \
-      n=\${f%.pid}; p=\$(cat \"\$f\"); a=dead; kill -0 \"\$p\" 2>/dev/null && a=alive; \
+      echo '#disk'; df -BG --output=avail,size $WORK | tail -1; echo '#sizes'; mkdir -p $R/logs; for f in $R/logs/*.pid; do n=\$(basename \$f .pid); kill -0 \$(cat \$f) 2>/dev/null && grep -qaF -- \"\$n\" /proc/\$(cat \$f)/cmdline 2>/dev/null && [ -d $R/runs/\$n ] && echo \"\$n \$(du -sm $R/runs/\$n | cut -f1)\"; done; echo '#jobs'; mkdir -p $R/logs; cd $R/logs && for f in *.pid; do [ -f \"\$f\" ] || continue; \
+      n=\${f%.pid}; p=\$(cat \"\$f\"); a=dead; kill -0 \"\$p\" 2>/dev/null && grep -qaF -- \"\$n\" /proc/\$p/cmdline 2>/dev/null && a=alive; \
       w=''; for lf in \$(ls -t ../runs/\$n/logs/*.log 2>/dev/null); do w=\$(grep -h '^\[worker\]' \$lf 2>/dev/null | tail -1); [ -n \"\$w\" ] && break; done; \
       l=\${w:-\$(tail -c 2000 \"\$n.out\" 2>/dev/null | tr '\r' '\n' | grep -v '^\s*\$' | grep -v -E 'IPKernelApp|NbConvertApp' | tail -1)}; l=\$(printf '%s' \"\$l\" | cut -c1-160 | tr '\t' ' '); \
       echo \"\$n	\$a	\$(stat -c %Y \"\$n.out\" 2>/dev/null || echo 0)	\$l\"; done"
