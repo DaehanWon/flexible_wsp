@@ -36,7 +36,7 @@ for f in sorted(Path("1.0/runs_hosts").glob("*/status.json")):
         age = -1
     print(f"  {f.parent.name} running k {d.get('k')}/{d.get('n')} progress {age:.0f} min ago" + ("  <-- over 30 min" if age > 30 else ""))
 PY
-  m1=$(scripts/mlml.sh bengio run 'for f in 1.0/runs/1.1_M1_*/status.json; do grep -o "\"state\": \"[a-z_]*\"" $f | head -1; done' 2>/dev/null)
+  m1=$(scripts/mlml.sh bengio run 'for f in 1.0/runs/1.1_M1*/status.json; do grep -o "\"state\": \"[a-z_]*\"" $f | head -1; done' 2>/dev/null)
   echo "  1.1_M1 states: $(echo $m1 | tr '\n' ' ')"
   if [ -n "$m1" ] && ! echo "$m1" | grep -q running && [ "$i" -gt 6 ]; then echo "no 1.1_M1 run running: stop"; break; fi
   sleep 600
