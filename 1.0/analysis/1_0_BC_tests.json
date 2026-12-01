@@ -1,21 +1,21 @@
 {
  "criteria_commit": "ad412a5",
- "n_sessions": 69,
+ "n_sessions": 90,
  "tasks": [
   "structured_response_default",
   "output_code_remapping",
   "ifeval_english_lowercase",
-  "counterfact_P131",
-  "counterfact_P138",
-  "counterfact_P1412",
-  "counterfact_P159",
-  "counterfact_P19",
-  "counterfact_P27",
-  "counterfact_P30",
-  "counterfact_P36",
-  "counterfact_P364",
-  "counterfact_P37",
-  "counterfact_P495",
+  "counterfact_p131",
+  "counterfact_p138",
+  "counterfact_p1412",
+  "counterfact_p159",
+  "counterfact_p19",
+  "counterfact_p27",
+  "counterfact_p30",
+  "counterfact_p36",
+  "counterfact_p364",
+  "counterfact_p37",
+  "counterfact_p495",
   "ifeval_json_format"
  ],
  "tests": {
@@ -26,6 +26,22 @@
     "ci": [
      0.0,
      0.0
+    ]
+   },
+   "ifeval_english_lowercase": {
+    "n": 3,
+    "mean": -0.009242134353741494,
+    "ci": [
+     -0.11670918367346939,
+     0.12890625
+    ]
+   },
+   "counterfact_p131": {
+    "n": 3,
+    "mean": 0.41653418124006353,
+    "ci": [
+     -0.5882352941176471,
+     1.0
     ]
    }
   },
@@ -44,17 +60,78 @@
  },
  "holm": {},
  "column_means": {
-  "oss120b": 0.191585618622449,
+  "oss120b": 0.16757837481270607,
   "oss120b_notool": 0.0,
-  "oss20b": NaN,
+  "oss20b": 0.0,
   "qwen08b": 0.0,
   "qwen2b": 0.0,
   "qwen2b_notool": 0.0,
-  "qwen4b": NaN,
-  "tool_only": 0.04037267080745342
+  "qwen4b": 0.0,
+  "random_search": 0.0,
+  "tool_only": 0.17812573670772658
  },
  "recovery_2b": {
   "n": 0,
   "mean": null
+ },
+ "sensitivity": {
+  "selection_pairs": {
+   "counterfact_p131": [
+    [
+     "16",
+     "6"
+    ],
+    [
+     "5",
+     "1"
+    ]
+   ],
+   "ifeval_english_lowercase": [
+    [
+     "0",
+     "0"
+    ],
+    [
+     "5",
+     "5"
+    ]
+   ]
+  },
+  "P1_premise_excluding_selection": {
+   "structured_response_default": {
+    "n": 1,
+    "mean": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "ifeval_english_lowercase": {
+    "n": 2,
+    "mean": -0.07831632653061224,
+    "ci": [
+     -0.11670918367346939,
+     -0.039923469387755095
+    ]
+   },
+   "counterfact_p131": {
+    "n": 2,
+    "mean": 0.12480127186009538,
+    "ci": [
+     -0.5882352941176471,
+     0.8378378378378378
+    ]
+   }
+  },
+  "explore_120b_tool_minus_notool": {
+   "counterfact_p131": {
+    "n": 1,
+    "mean": 1.0,
+    "ci": [
+     1.0,
+     1.0
+    ]
+   }
+  }
  }
 }
