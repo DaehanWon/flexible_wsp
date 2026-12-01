@@ -1,5 +1,5 @@
 {
- "plan_sha256_16_now": "9428c9d817ab4d49",
+ "plan_sha256_16_now": "3ad4db18538ed4b7",
  "plan_sha256_16_first": "39b52737fef91699",
  "tests": {
   "auto_rule_minus_tool_only": {
@@ -362,11 +362,11 @@
     "note": ""
    },
    "ifeval_json_format": {
-    "n": 7,
-    "mean": 0.4307,
+    "n": 8,
+    "mean": 0.4386,
     "ci95": [
-     0.3579,
-     0.4965
+     0.3715,
+     0.4976
     ],
     "holds": true,
     "note": ""
@@ -404,11 +404,11 @@
     "note": ""
    },
    "ifeval_json_format": {
-    "n": 7,
-    "mean": 0.2435,
+    "n": 8,
+    "mean": 0.2196,
     "ci95": [
-     0.0749,
-     0.4646
+     0.0721,
+     0.4258
     ],
     "holds": true,
     "note": ""
@@ -446,11 +446,11 @@
     "note": ""
    },
    "ifeval_json_format": {
-    "n": 7,
-    "mean": 0.7912,
+    "n": 8,
+    "mean": 0.799,
     "ci95": [
-     0.759,
-     0.8171
+     0.7675,
+     0.8257
     ],
     "holds": true,
     "note": ""
@@ -648,14 +648,24 @@
    "gpu_h_mean": 0.2225
   },
   "v4_form_ctrl": {
-   "sessions": 24,
-   "mean_test": 0.6248,
+   "sessions": 25,
+   "mean_test": 0.634,
    "dev_zero": 3,
-   "kept_median": 57.5,
+   "kept_median": 57.0,
    "used": {
-    "None": 24
+    "None": 25
    },
-   "gpu_h_mean": 0.2393
+   "gpu_h_mean": 0.2406
+  },
+  "v4l_lean": {
+   "sessions": 1,
+   "mean_test": 1.0,
+   "dev_zero": 0,
+   "kept_median": 31.0,
+   "used": {
+    "None": 1
+   },
+   "gpu_h_mean": 0.0614
   },
   "tool_only_ref": {
    "sessions": 1,
@@ -1408,6 +1418,18 @@
     "oss120b": 0.4675,
     "qwen2b": 0.0
    },
+   "ifeval_json_format|6|6": {
+    "test": 0.8539663461538461,
+    "dev": 0.8201357466063348,
+    "kept": 56,
+    "after_prefilter": 56,
+    "used": null,
+    "gpu_h": 0.270993,
+    "sid": "m1v4__ifeval_json_format__tes6__s6__v4_form_ctrl",
+    "tool_only": 0.3605769230769231,
+    "oss120b": 0.8016826923076923,
+    "qwen2b": 0.0
+   },
    "ifeval_json_format|7|7": {
     "test": 0.83375,
     "dev": 0.7205882352941176,
@@ -1551,6 +1573,20 @@
     "tool_only": 0.0,
     "oss120b": 0.0,
     "qwen2b": 0.0
+   }
+  },
+  "v4l_lean": {
+   "output_code_remapping|9|0": {
+    "test": 1.0,
+    "dev": 1.0,
+    "kept": 31,
+    "after_prefilter": 32,
+    "used": null,
+    "gpu_h": 0.061355,
+    "sid": "m1v4l__output_code_remapping__tes9__s0__v4l_lean",
+    "tool_only": 0.0,
+    "oss120b": 1.0,
+    "qwen2b": 0.9743589743589743
    }
   },
   "tool_only_ref": {
@@ -1999,10 +2035,10 @@
    ]
   },
   "탐색: v4_form_ctrl − tool_only": {
-   "n_pairs": 23,
+   "n_pairs": 24,
    "pairs_per_task": {
     "ifeval_english_lowercase": 6,
-    "ifeval_json_format": 7,
+    "ifeval_json_format": 8,
     "output_code_remapping": 7,
     "structured_response_default": 3
    },
@@ -2016,11 +2052,11 @@
      ]
     },
     "ifeval_json_format": {
-     "n": 7,
-     "mean": 0.4307,
+     "n": 8,
+     "mean": 0.4386,
      "ci95": [
-      0.3579,
-      0.4965
+      0.3715,
+      0.4976
      ]
     },
     "output_code_remapping": {
@@ -2040,20 +2076,20 @@
      ]
     }
    },
-   "pooled": 0.2987,
-   "lower95": 0.2451,
+   "pooled": 0.3006,
+   "lower95": 0.2475,
    "threshold": 0.0,
    "holds": true,
-   "loo_lower95_min": 0.2298,
-   "loo_lower95_max": 0.2686,
+   "loo_lower95_min": 0.2311,
+   "loo_lower95_max": 0.2693,
    "loo_verdict_flips": 0,
    "single_pair_tasks": []
   },
   "탐색: v4_form_ctrl − oss120b": {
-   "n_pairs": 24,
+   "n_pairs": 25,
    "pairs_per_task": {
     "ifeval_english_lowercase": 6,
-    "ifeval_json_format": 7,
+    "ifeval_json_format": 8,
     "output_code_remapping": 8,
     "structured_response_default": 3
    },
@@ -2067,11 +2103,11 @@
      ]
     },
     "ifeval_json_format": {
-     "n": 7,
-     "mean": 0.2435,
+     "n": 8,
+     "mean": 0.2196,
      "ci95": [
-      0.0749,
-      0.4646
+      0.0721,
+      0.4258
      ]
     },
     "output_code_remapping": {
@@ -2091,20 +2127,20 @@
      ]
     }
    },
-   "pooled": 0.0398,
-   "lower95": -0.0089,
+   "pooled": 0.0338,
+   "lower95": -0.0107,
    "threshold": -0.1,
    "holds": true,
-   "loo_lower95_min": -0.0222,
-   "loo_lower95_max": 0.0049,
+   "loo_lower95_min": -0.0242,
+   "loo_lower95_max": 0.0021,
    "loo_verdict_flips": 0,
    "single_pair_tasks": []
   },
   "탐색: v4_form_ctrl − qwen2b": {
-   "n_pairs": 24,
+   "n_pairs": 25,
    "pairs_per_task": {
     "ifeval_english_lowercase": 6,
-    "ifeval_json_format": 7,
+    "ifeval_json_format": 8,
     "output_code_remapping": 8,
     "structured_response_default": 3
    },
@@ -2118,11 +2154,11 @@
      ]
     },
     "ifeval_json_format": {
-     "n": 7,
-     "mean": 0.7912,
+     "n": 8,
+     "mean": 0.799,
      "ci95": [
-      0.759,
-      0.8171
+      0.7675,
+      0.8257
      ]
     },
     "output_code_remapping": {
@@ -2142,22 +2178,22 @@
      ]
     }
    },
-   "pooled": 0.4962,
-   "lower95": 0.4441,
+   "pooled": 0.4981,
+   "lower95": 0.4465,
    "threshold": 0.0,
    "holds": true,
-   "loo_lower95_min": 0.4295,
-   "loo_lower95_max": 0.4777,
+   "loo_lower95_min": 0.432,
+   "loo_lower95_max": 0.4797,
    "loo_verdict_flips": 0,
    "single_pair_tasks": []
   }
  },
  "v4": {
   "H-v4b (v4 − 120b+1.0도구, 기준 하한 > −0.10)": {
-   "n_pairs": 24,
+   "n_pairs": 25,
    "pairs_per_task": {
     "ifeval_english_lowercase": 6,
-    "ifeval_json_format": 7,
+    "ifeval_json_format": 8,
     "output_code_remapping": 8,
     "structured_response_default": 3
    },
@@ -2171,11 +2207,11 @@
      ]
     },
     "ifeval_json_format": {
-     "n": 7,
-     "mean": 0.2435,
+     "n": 8,
+     "mean": 0.2196,
      "ci95": [
-      0.0749,
-      0.4646
+      0.0721,
+      0.4258
      ]
     },
     "output_code_remapping": {
@@ -2195,12 +2231,12 @@
      ]
     }
    },
-   "pooled": 0.0398,
-   "lower95": -0.0089,
+   "pooled": 0.0338,
+   "lower95": -0.0107,
    "threshold": -0.1,
    "holds": true,
-   "loo_lower95_min": -0.0222,
-   "loo_lower95_max": 0.0049,
+   "loo_lower95_min": -0.0242,
+   "loo_lower95_max": 0.0021,
    "loo_verdict_flips": 0,
    "single_pair_tasks": []
   },
@@ -2211,7 +2247,7 @@
    "v4_form_ctrl": 1.0
   },
   "chosen": {
-   "generated": 44,
+   "generated": 45,
    "pool": 4
   }
  },
@@ -2675,6 +2711,7 @@
  "excluded_m1_files": [
   "runs/1.1_M1v4_cf_smoke/sessions/m1v4__counterfact_P131__tes2__s0__v4_form_ctrl/result.json",
   "runs/1.1_M1v4_cf_smoke/sessions/m1v4__counterfact_P131__tes5__s1__v4_form_ctrl/result.json",
+  "runs/1.1_MAPcf_smoke/sessions/m1v7__counterfact_P131__tes2__s0__v7_auto/result.json",
   "runs/mlml_bengio/1.1_M1v4_a/sessions/m1v4__ifeval_json_format__tes4__s4__v4_form_ctrl/result.json",
   "runs/mlml_bengio/1.1_M1v4_smoke2/sessions/m1v4__ifeval_json_format__tes4__s4__v4_form_ctrl/result.json",
   "runs/mlml_bengio/1.1_M1v4_smoke2/sessions/m1v4__output_code_remapping__tes14__s5__v4_form_ctrl/result.json",
@@ -2701,22 +2738,41 @@
   "output_code_remapping|6|6"
  ],
  "E7": {
-  "n_pairs": 0,
-  "cost_gpu_h_mean_v4l": null,
-  "cost_gpu_h_mean_v4_same_pairs": null,
-  "train_only_gpu_h_mean_v4l": null,
-  "pooled_v4l": NaN,
-  "pooled_v4": NaN,
-  "ratio": null,
+  "n_pairs": 1,
+  "cost_gpu_h_mean_v4l": 0.0614,
+  "cost_gpu_h_mean_v4_same_pairs": 0.2091,
+  "train_only_gpu_h_mean_v4l": 0.0233,
+  "pooled_v4l": 1.0,
+  "pooled_v4": 1.0,
+  "ratio": 1.0,
   "test_v4l_minus_v4": {
-   "n_pairs": 0,
-   "verdict": "아직 짝 없음"
+   "n_pairs": 1,
+   "pairs_per_task": {
+    "output_code_remapping": 1
+   },
+   "per_task": {
+    "output_code_remapping": {
+     "n": 1,
+     "mean": 0.0,
+     "ci95": null
+    }
+   },
+   "pooled": 0.0,
+   "lower95": 0.0,
+   "threshold": -0.1,
+   "holds": true,
+   "loo_lower95_min": null,
+   "loo_lower95_max": null,
+   "loo_verdict_flips": 0,
+   "single_pair_tasks": [
+    "output_code_remapping"
+   ]
   },
   "L1_overcome": false,
-  "gpu_h_per_success_v4l": null,
-  "to_install_gpu_h_mean_v4l": null,
-  "to_install_gpu_h_mean_v4": null,
-  "target_flops_median_v4l": null,
+  "gpu_h_per_success_v4l": 0.0614,
+  "to_install_gpu_h_mean_v4l": 0.0584,
+  "to_install_gpu_h_mean_v4": 0.2061,
+  "target_flops_median_v4l": 942376234033152.0,
   "complete": false,
   "criterion": "L1: v4l 성공 하나당 GPU-시간 <= 0.27(120b 0.535의 절반), 편집당 <= 0.15, v4l − v4 하한 > −0.10, v4l/v4 >= 0.90, 19짝 완성",
   "superseded_by": "cost_curve / cost_cut_holds (review 5, 03:4x)"
@@ -2744,9 +2800,9 @@
  "L1_cost_table": {
   "LoRA (학습만, 정답 쌍을 받음)": 0.0019,
   "1.0 2B 시도": 0.15,
-  "v4 (같은 짝)": null,
-  "v4l_lean": null,
-  "v4l_lean 학습만": null,
+  "v4 (같은 짝)": 0.2091,
+  "v4l_lean": 0.0614,
+  "v4l_lean 학습만": 0.0233,
   "v5_balance": null,
   "M3 (편집자 + 대상)": 0.3546,
   "v6_teacher": null
@@ -2812,7 +2868,7 @@
  "G": {
   "k": 1,
   "k_rule": "M3 write_rule 호출 수 중앙값(1~4로 자름), M3 완성 뒤 고정",
-  "n_pairs_with_all_k_draws": 24,
+  "n_pairs_with_all_k_draws": 25,
   "보조 H-M3c‴ (M3 − v4 k번 뽑아 개발로 고름, 기준 하한 > 0)": {
    "n_pairs": 12,
    "pairs_per_task": {
@@ -2847,10 +2903,10 @@
    "single_pair_tasks": []
   },
   "best_of_k_minus_v4 (탐색)": {
-   "n_pairs": 24,
+   "n_pairs": 25,
    "pairs_per_task": {
     "ifeval_english_lowercase": 6,
-    "ifeval_json_format": 7,
+    "ifeval_json_format": 8,
     "output_code_remapping": 8,
     "structured_response_default": 3
    },
@@ -2864,7 +2920,7 @@
      ]
     },
     "ifeval_json_format": {
-     "n": 7,
+     "n": 8,
      "mean": 0.0,
      "ci95": [
       0.0,
@@ -2901,34 +2957,53 @@
  },
  "cost_curve": {
   "v4_form_ctrl": {
-   "n_pairs": 24,
+   "n_pairs": 25,
    "complete": false,
-   "gpu_h_per_edit_mean": 0.2393,
-   "gpu_h_per_edit_median": 0.2343,
-   "v4_gpu_h_per_edit_mean_same_pairs": 0.2393,
-   "success_share (test > 0.1)": 0.875,
-   "gpu_h_per_success": 0.2735,
-   "train_only_gpu_h_mean": 0.1038,
-   "pooled_test": 0.5266,
-   "pooled_v4_same_pairs": 0.5266
+   "gpu_h_per_edit_mean": 0.2406,
+   "gpu_h_per_edit_median": 0.2344,
+   "v4_gpu_h_per_edit_mean_same_pairs": 0.2406,
+   "success_share (test > 0.1)": 0.88,
+   "gpu_h_per_success": 0.2734,
+   "train_only_gpu_h_mean": 0.1041,
+   "pooled_test": 0.5286,
+   "pooled_v4_same_pairs": 0.5286
   },
   "v4l_lean": {
-   "n_pairs": 0,
+   "n_pairs": 1,
    "complete": false,
-   "gpu_h_per_edit_mean": null,
-   "gpu_h_per_edit_median": null,
-   "v4_gpu_h_per_edit_mean_same_pairs": null,
-   "success_share (test > 0.1)": null,
-   "gpu_h_per_success": null,
-   "train_only_gpu_h_mean": null,
-   "pooled_test": null,
-   "pooled_v4_same_pairs": null,
+   "gpu_h_per_edit_mean": 0.0614,
+   "gpu_h_per_edit_median": 0.0614,
+   "v4_gpu_h_per_edit_mean_same_pairs": 0.2091,
+   "success_share (test > 0.1)": 1.0,
+   "gpu_h_per_success": 0.0614,
+   "train_only_gpu_h_mean": 0.0233,
+   "pooled_test": 1.0,
+   "pooled_v4_same_pairs": 1.0,
    "minus_v4": {
-    "n_pairs": 0,
-    "verdict": "아직 짝 없음"
+    "n_pairs": 1,
+    "pairs_per_task": {
+     "output_code_remapping": 1
+    },
+    "per_task": {
+     "output_code_remapping": {
+      "n": 1,
+      "mean": 0.0,
+      "ci95": null
+     }
+    },
+    "pooled": 0.0,
+    "lower95": 0.0,
+    "threshold": -0.1,
+    "holds": true,
+    "loo_lower95_min": null,
+    "loo_lower95_max": null,
+    "loo_verdict_flips": 0,
+    "single_pair_tasks": [
+     "output_code_remapping"
+    ]
    },
-   "cost_share_of_v4": null,
-   "quality_share_of_v4": null,
+   "cost_share_of_v4": 0.294,
+   "quality_share_of_v4": 1.0,
    "required_cost_share": 0.3333333333333333,
    "cost_cut_holds": false
   },
@@ -2978,10 +3053,10 @@
  },
  "cost_note": "L1(LoRA 대비)은 이 판들로 넘지 못한다. 판정은 \"v4 비용 절감\"(v4l 1/3, v4x 1/6 이하 + 품질 유지)이다. E7.L1_overcome은 쓰지 않는다(대체됨).",
  "device_check": {
-  "pairs": 24,
-  "items": 672,
+  "pairs": 25,
+  "items": 704,
   "same_original_success_share": 1.0,
-  "same_original_text_share": 0.8497,
+  "same_original_text_share": 0.8452,
   "rows": {
    "ifeval_english_lowercase|0|0": {
     "ref": "oss120b",
@@ -3054,6 +3129,12 @@
     "items": 32,
     "same_original_success": 32,
     "same_original_text": 22
+   },
+   "ifeval_json_format|6|6": {
+    "ref": "oss120b",
+    "items": 32,
+    "same_original_success": 32,
+    "same_original_text": 24
    },
    "ifeval_json_format|7|7": {
     "ref": "oss120b",
@@ -3163,7 +3244,7 @@
   },
   "v4_form_ctrl": {
    "planned": 35,
-   "done": 24,
+   "done": 25,
    "missing": [
     "counterfact_p131|10|3",
     "counterfact_p131|11|4",
@@ -3174,8 +3255,33 @@
     "counterfact_p131|5|1",
     "counterfact_p131|6|2",
     "ifeval_english_lowercase|4|4",
-    "ifeval_english_lowercase|5|5",
-    "ifeval_json_format|6|6"
+    "ifeval_english_lowercase|5|5"
+   ],
+   "unexpected": [],
+   "failed_records": []
+  },
+  "v4l_lean": {
+   "planned": 19,
+   "done": 1,
+   "missing": [
+    "ifeval_english_lowercase|0|0",
+    "ifeval_english_lowercase|1|1",
+    "ifeval_english_lowercase|2|2",
+    "ifeval_english_lowercase|3|3",
+    "ifeval_json_format|1|1",
+    "ifeval_json_format|2|2",
+    "ifeval_json_format|3|3",
+    "ifeval_json_format|4|4",
+    "ifeval_json_format|7|7",
+    "output_code_remapping|0|3",
+    "output_code_remapping|11|4",
+    "output_code_remapping|14|5",
+    "output_code_remapping|3|7",
+    "output_code_remapping|5|2",
+    "output_code_remapping|8|1",
+    "structured_response_default|21|2",
+    "structured_response_default|6|0",
+    "structured_response_default|9|1"
    ],
    "unexpected": [],
    "failed_records": []
@@ -3230,10 +3336,16 @@
    "override_kept_share": 0.0
   },
   "v4_form_ctrl": {
-   "sessions": 24,
+   "sessions": 25,
    "degenerate_successes": 0,
-   "mean_reward_degenerate_as_fail": 0.6248,
-   "override_kept_share": 0.617
+   "mean_reward_degenerate_as_fail": 0.634,
+   "override_kept_share": 0.608
+  },
+  "v4l_lean": {
+   "sessions": 1,
+   "degenerate_successes": 0,
+   "mean_reward_degenerate_as_fail": 1.0,
+   "override_kept_share": 1.0
   },
   "tool_only_ref": {
    "sessions": 1,

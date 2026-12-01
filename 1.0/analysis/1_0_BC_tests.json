@@ -1,6 +1,6 @@
 {
  "criteria_commit": "ad412a5",
- "n_sessions": 518,
+ "n_sessions": 554,
  "tasks": [
   "structured_response_default",
   "output_code_remapping",
@@ -137,15 +137,15 @@
     "counterfact_p159",
     "ifeval_json_format"
    ],
-   "n_pairs": 19,
-   "pooled": -0.057473951786911344,
-   "lower95": -0.1209789388511815,
-   "p": 0.9269,
+   "n_pairs": 20,
+   "pooled": -0.10211426517722473,
+   "lower95": -0.18753676470588235,
+   "p": 0.9787,
    "verdict": "실패",
-   "reason": "2B − 무작위 탐색 짝 19개(structured_response_default, output_code_remapping, ifeval_english_lowercase, counterfact_p138, counterfact_p1412, counterfact_p159, ifeval_json_format), 평균 -0.06, 단측 95% 하한 -0.12 (기준: 하한 > 0)",
+   "reason": "2B − 무작위 탐색 짝 20개(structured_response_default, output_code_remapping, ifeval_english_lowercase, counterfact_p138, counterfact_p1412, counterfact_p159, ifeval_json_format), 평균 -0.10, 단측 95% 하한 -0.19 (기준: 하한 > 0)",
    "verdict_chip": "기준 미달",
    "verdict_after_holm": "실패",
-   "holm_note": "p 0.9269, Holm 문턱 0.0250, 기각 못 함"
+   "holm_note": "p 0.9787, Holm 문턱 0.0250, 기각 못 함"
   },
   "P3": {
    "tasks": [
@@ -183,7 +183,7 @@
    "reject_null": false
   },
   "P2": {
-   "p": 0.9269,
+   "p": 0.9787,
    "threshold": 0.025,
    "reject_null": false
   },
@@ -197,12 +197,12 @@
   "oss120b": 0.4063064153920341,
   "oss120b_notool": 0.0,
   "oss20b": 0.4180391938729649,
-  "position_oracle": 0.12830958825838026,
+  "position_oracle": 0.16243657238536438,
   "qwen08b": 0.0,
   "qwen2b": 0.023960761460761457,
   "qwen2b_notool": 0.0,
-  "qwen4b": 0.0,
-  "random_search": 0.21986711418007374,
+  "qwen4b": 0.1579002140386069,
+  "random_search": 0.18331084637380593,
   "tool_only": 0.16023499883204745
  },
  "recovery_2b": {
@@ -681,7 +681,7 @@
    "P2": {
     "pairs_per_task": {
      "structured_response_default": 1,
-     "output_code_remapping": 1,
+     "output_code_remapping": 2,
      "ifeval_english_lowercase": 4,
      "counterfact_p138": 2,
      "counterfact_p1412": 4,
@@ -689,15 +689,14 @@
      "ifeval_json_format": 4
     },
     "single_pair_tasks": [
-     "structured_response_default",
-     "output_code_remapping"
+     "structured_response_default"
     ],
     "full": {
-     "pooled": -0.0575,
-     "lower95": -0.121
+     "pooled": -0.1021,
+     "lower95": -0.1875
     },
-    "loo_pooled_min": -0.1264,
-    "loo_pooled_max": 0.0114,
+    "loo_pooled_min": -0.1468,
+    "loo_pooled_max": -0.0575,
     "verdict_flips_when_dropping": [],
     "loo": [
      {
@@ -707,8 +706,18 @@
        "2"
       ],
       "diff": 0.0,
-      "pooled": 0.0114,
-      "lower95": -0.0521
+      "pooled": -0.0778,
+      "lower95": -0.2024
+     },
+     {
+      "task": "output_code_remapping",
+      "pair": [
+       "iwibench/output_code_remapping/0.2.2/gemma-3-4b-it/test/8",
+       "1"
+      ],
+      "diff": -0.1222,
+      "pooled": -0.0575,
+      "lower95": -0.121
      },
      {
       "task": "output_code_remapping",
@@ -717,8 +726,8 @@
        "0"
       ],
       "diff": 0.4135,
-      "pooled": -0.1264,
-      "lower95": -0.1899
+      "pooled": -0.1468,
+      "lower95": -0.2103
      },
      {
       "task": "ifeval_english_lowercase",
@@ -727,8 +736,8 @@
        "0"
       ],
       "diff": -0.0703,
-      "pooled": -0.0584,
-      "lower95": -0.1246
+      "pooled": -0.103,
+      "lower95": -0.1868
      },
      {
       "task": "ifeval_english_lowercase",
@@ -737,8 +746,8 @@
        "1"
       ],
       "diff": 0.0,
-      "pooled": -0.0623,
-      "lower95": -0.1288
+      "pooled": -0.1069,
+      "lower95": -0.1903
      },
      {
       "task": "ifeval_english_lowercase",
@@ -747,8 +756,8 @@
        "2"
       ],
       "diff": -0.275,
-      "pooled": -0.047,
-      "lower95": -0.1107
+      "pooled": -0.0916,
+      "lower95": -0.1726
      },
      {
       "task": "ifeval_english_lowercase",
@@ -757,8 +766,8 @@
        "3"
       ],
       "diff": 0.0,
-      "pooled": -0.0623,
-      "lower95": -0.1281
+      "pooled": -0.1069,
+      "lower95": -0.1912
      },
      {
       "task": "counterfact_p138",
@@ -767,8 +776,8 @@
        "3"
       ],
       "diff": 0.0,
-      "pooled": -0.0575,
-      "lower95": -0.1227
+      "pooled": -0.1021,
+      "lower95": -0.1837
      },
      {
       "task": "counterfact_p138",
@@ -777,8 +786,8 @@
        "2"
       ],
       "diff": 0.0,
-      "pooled": -0.0575,
-      "lower95": -0.1227
+      "pooled": -0.1021,
+      "lower95": -0.1837
      },
      {
       "task": "counterfact_p1412",
@@ -787,8 +796,8 @@
        "0"
       ],
       "diff": 0.0,
-      "pooled": -0.0667,
-      "lower95": -0.1385
+      "pooled": -0.1114,
+      "lower95": -0.1977
      },
      {
       "task": "counterfact_p1412",
@@ -797,8 +806,8 @@
        "1"
       ],
       "diff": -1.0,
-      "pooled": -0.0297,
-      "lower95": -0.0785
+      "pooled": -0.0743,
+      "lower95": -0.1459
      },
      {
       "task": "counterfact_p1412",
@@ -807,8 +816,8 @@
        "2"
       ],
       "diff": 0.0,
-      "pooled": -0.0667,
-      "lower95": -0.1407
+      "pooled": -0.1114,
+      "lower95": -0.1997
      },
      {
       "task": "counterfact_p1412",
@@ -817,8 +826,8 @@
        "3"
       ],
       "diff": 0.0,
-      "pooled": -0.0667,
-      "lower95": -0.1407
+      "pooled": -0.1114,
+      "lower95": -0.1997
      },
      {
       "task": "counterfact_p159",
@@ -827,8 +836,8 @@
        "0"
       ],
       "diff": -0.9412,
-      "pooled": -0.0388,
-      "lower95": -0.1147
+      "pooled": -0.0835,
+      "lower95": -0.1736
      },
      {
       "task": "counterfact_p159",
@@ -837,8 +846,8 @@
        "1"
       ],
       "diff": -0.875,
-      "pooled": -0.0425,
-      "lower95": -0.121
+      "pooled": -0.0871,
+      "lower95": -0.1795
      },
      {
       "task": "counterfact_p159",
@@ -847,8 +856,8 @@
        "2"
       ],
       "diff": 0.0,
-      "pooled": -0.0911,
-      "lower95": -0.1422
+      "pooled": -0.1357,
+      "lower95": -0.2066
      },
      {
       "task": "ifeval_json_format",
@@ -857,8 +866,8 @@
        "0"
       ],
       "diff": -0.0613,
-      "pooled": -0.0597,
-      "lower95": -0.1278
+      "pooled": -0.1044,
+      "lower95": -0.1882
      },
      {
       "task": "ifeval_json_format",
@@ -867,8 +876,8 @@
        "1"
       ],
       "diff": -0.3456,
-      "pooled": -0.0439,
-      "lower95": -0.1073
+      "pooled": -0.0886,
+      "lower95": -0.1681
      },
      {
       "task": "ifeval_json_format",
@@ -877,8 +886,8 @@
        "2"
       ],
       "diff": 0.0,
-      "pooled": -0.0631,
-      "lower95": -0.1297
+      "pooled": -0.1078,
+      "lower95": -0.1916
      },
      {
       "task": "ifeval_json_format",
@@ -887,8 +896,8 @@
        "3"
       ],
       "diff": 0.0,
-      "pooled": -0.0631,
-      "lower95": -0.1297
+      "pooled": -0.1078,
+      "lower95": -0.1916
      }
     ]
    },
