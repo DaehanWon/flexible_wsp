@@ -81,16 +81,23 @@ def main():
     # (editors.yaml), so its sessions run on another card; default = the sessions' card, as for the 2B
     ap.add_argument("--server-uuid", default=None, help="card of the editor server (default: --uuid)")
     ap.add_argument("--run-prefix", default="1.1_M3", help="run ids <prefix>_<editor>_<task>_ep<e>_s<s>_test, server <prefix>_server_<editor>")
+    # main 12-02 05:5x (M3p = the editor's sentence + the v7 tool procedure, branch daehanwon/1.1-m3p): the sessions may run
+    # from a separate code folder inside the project folder (code/m3p_a827dab: its own 1.0/tools, configs, prereg; 1.0/runs,
+    # 1.0/cost, data and model_params.json are links to the project's), so the frozen main code is not touched. The run.py of
+    # that folder is used and its code hash is checked. Defaults = the main folder and session_m3.py (M3, e120, e08).
+    ap.add_argument("--tree", default="", help="code folder relative to the project folder (default: the project folder)")
+    ap.add_argument("--job", default="1.0/tools/session_m3.py", help="session job script (M3p: 1.0/tools/session_m3p.py)")
     a = ap.parse_args()
+    TREE = ROOT / a.tree if a.tree else ROOT
     global STATE
     if a.tag:
         STATE = STATE.with_name(f"m3_state_{a.tag}.json")
     run_tasks = [t for t in a.tasks.split(",") if t]
-    chash = subprocess.run([PY, str(ROOT / "1.0/tools/run.py"), "--code-hash"], capture_output=True, text=True,
-                           cwd=str(ROOT)).stdout.strip()
-    if not a.dry_run and (a.code != chash or not (ROOT / "1.0/tools/session_m3.py").exists()):
-        sys.exit(f"refused: given code hash {a.code} vs server code {chash}, session_m3.py present: "
-                 f"{(ROOT / '1.0/tools/session_m3.py').exists()} (start after the push)")
+    chash = subprocess.run([PY, str(TREE / "1.0/tools/run.py"), "--code-hash"], capture_output=True, text=True,
+                           cwd=str(TREE)).stdout.strip()
+    if not a.dry_run and (a.code != chash or not (TREE / a.job).exists()):
+        sys.exit(f"refused: given code hash {a.code} vs server code {chash} ({TREE}), {a.job} present: "
+                 f"{(TREE / a.job).exists()} (start after the push)")
     commit, code = a.commit, a.code
     q = rj(RUNS / a.queue / "queue.json", {}) or {}
     src = [s for s in q.get("sessions", []) if s["editor"] == a.pairs_editor and s["arm"] == "tool"
@@ -103,13 +110,13 @@ def main():
     log(f"{len(specs)} sessions: " + ", ".join(f"{t} {sum(x['task'] == t for x in specs)}" for t in TASKS))
 
     def run_py(args, rid):
-        cmd = [PY, str(ROOT / "1.0/tools/run.py"), "--git-commit", commit, "--expect-code-hash", code] + args
+        cmd = [PY, str(TREE / "1.0/tools/run.py"), "--git-commit", commit, "--expect-code-hash", code] + args
         if a.dry_run:
             log("DRY " + " ".join(cmd))
             return True
         (STATE.parent).mkdir(parents=True, exist_ok=True)
         out = open(STATE.parent / f"m3_{rid}.out", "ab")
-        p = subprocess.Popen(cmd, cwd=str(ROOT), stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+        p = subprocess.Popen(cmd, cwd=str(TREE), stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                              start_new_session=True, env=dict(os.environ, CUDA_VISIBLE_DEVICES=""))
         log(f"launched {rid} (pid {p.pid})")
         return True
@@ -124,7 +131,7 @@ def main():
             "server", "--editor", a.editor, "--experiment", a.experiment, "--gpus", a.server_uuid or a.uuid], srv)
 
     def sess_args(sp):
-        return ["--run-id", sp["run_id"], "--job", "1.0/tools/session_m3.py", "--config", "1.0/configs/session.yaml",
+        return ["--run-id", sp["run_id"], "--job", a.job, "--config", "1.0/configs/session.yaml",
                 "--kind", "session", "--experiment", a.experiment, "--arm", "tool", "--editor", a.editor,
                 "--target", "google/gemma-3-4b-it", "--task", sp["task"], "--episode", str(sp["episode"]),
                 "--seed", str(sp["seed"]), "--gpus", a.uuid, "--", "--server-run", srv, "--split", "test"] \

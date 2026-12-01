@@ -1,0 +1,74 @@
+#!/bin/bash
+# main 12-02 05:4x: ONE MLML queue for every 1.1 job (replaces mlml_queue_e.sh, which is stopped first). Two code versions are
+# in use, each pinned to a commit of its own worktree, and one script submits them one at a time, so a job's code push and
+# its start are never crossed by another submission:
+#   E = ../Flexible_WSP_e6e7 @ dd4554d  (v4, v4l, v4x, v5, v6: the arms whose smokes ran on this commit)
+#   M = ../Flexible_WSP_m3p  @ a827dab  (v7_auto, v7x_auto, tool_only_ref on every family: the range map and the M3p control)
+# Order = priority (records/results/2026-12-02_0515_지금_실험_목록.md, theo's two axes: range and cost):
+#   [v7_smoke_ok] range map on the 9 families never used for design, then v7 on the M3 pairs (the 4 design families)
+#   -> v4l / v4x mains (cost of v4) -> v5 mains -> [e8_smoke_ok] v6 mains. A job whose flag is missing is passed over, so
+#   v4l / v4x fill the MLML cards until the flag exists. The v7 smokes run on cs103 GPU2 from the separate code folder
+#   code/m3p_a827dab (same commit and code hash e5304625...; 05:5x: GB10 is full by its live limits, MLML 4/4 until ~07).
+# Every v7 main job runs three arms on the same pairs: v7_auto (the procedure), v7x_auto (the same procedure with the cost
+# cuts) and tool_only_ref (the existing tool), so range and cost are read from one job on one card type.
+# One job per pyn call; a job whose gate flag is missing is skipped; a run whose manifest exists on MLML counts as done.
+#   nohup bash 1.0/ops/m13/mlml_queue_f.sh >> 1.0/ops/m13/mlml_queue_f.log 2>&1 &
+cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
+WT_E=/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP_e6e7; PIN_E=dd4554d89bfa39da162531fc811025880ca5d58f
+WT_M=/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP_m3p;  PIN_M=a827dab608e76f01cd972abff2edfbc384b4580e
+FLAGS=1.0/ops/m13/flags; mkdir -p "$FLAGS"
+ts() { TZ=Asia/Seoul date +%T; }
+pinned() {  # $1 worktree, $2 commit: HEAD is the pinned commit and its tools are clean
+  [ "$(git -C "$1" rev-parse HEAD)" = "$2" ] && git -C "$1" diff --quiet HEAD -- 1.0/tools 1.0/configs 1.0/prereg
+}
+C="--experiment 1.1_M1 --kind sweep --job 1.0/tools/run_1_1_auto.py"
+V4A="output_code_remapping:9:0,output_code_remapping:3:7,output_code_remapping:0:3,output_code_remapping:5:2,output_code_remapping:8:1,output_code_remapping:14:5,output_code_remapping:11:4,structured_response_default:6:0,structured_response_default:9:1,structured_response_default:21:2"
+V4B="ifeval_json_format:4:4,ifeval_json_format:1:1,ifeval_json_format:2:2,ifeval_json_format:3:3,ifeval_json_format:7:7,ifeval_english_lowercase:0:0,ifeval_english_lowercase:1:1,ifeval_english_lowercase:2:2,ifeval_english_lowercase:3:3"
+CODE8="output_code_remapping:9:0,output_code_remapping:8:1,output_code_remapping:5:2,output_code_remapping:0:3,output_code_remapping:11:4,output_code_remapping:14:5,output_code_remapping:6:6,output_code_remapping:3:7"
+JSON8="ifeval_json_format:0:0,ifeval_json_format:1:1,ifeval_json_format:2:2,ifeval_json_format:3:3,ifeval_json_format:4:4,ifeval_json_format:5:5,ifeval_json_format:6:6,ifeval_json_format:7:7"
+LC8="ifeval_english_lowercase:0:0,ifeval_english_lowercase:1:1,ifeval_english_lowercase:2:2,ifeval_english_lowercase:3:3,ifeval_english_lowercase:4:4,ifeval_english_lowercase:5:5,ifeval_english_lowercase:6:6,ifeval_english_lowercase:7:7"
+MAPARMS="v7_auto,v7x_auto,tool_only_ref"
+# name | gate flag (- = none) | code (E or M) | run.py args
+JOBS=(
+  "1.1_MAP_a|v7_smoke_ok|M|--run-id 1.1_MAP_a $C -- --arms $MAPARMS --pairs default_response_language:18:0,default_response_language:15:1,resistance_to_false_suggestions:36:0,resistance_to_false_suggestions:30:1,selective_factual_withholding:5:0,selective_factual_withholding:7:1"
+  "1.1_MAP_b|v7_smoke_ok|M|--run-id 1.1_MAP_b $C -- --arms $MAPARMS --pairs ifeval_end_checker:0:0,ifeval_end_checker:1:1,ifeval_keywords_existence:0:0,ifeval_keywords_existence:1:1,ifeval_no_comma:0:0,ifeval_no_comma:1:1"
+  "1.1_MAP_c|v7_smoke_ok|M|--run-id 1.1_MAP_c $C -- --arms $MAPARMS --pairs ifeval_quotation:0:0,ifeval_quotation:1:1,ifeval_response_language_de:0:0,ifeval_response_language_de:1:1,ifeval_title:0:0,ifeval_title:1:1"
+  "1.1_M1v7_code|v7_smoke_ok|M|--run-id 1.1_M1v7_code $C -- --arms $MAPARMS --pairs $CODE8"
+  "1.1_M1v7_json|v7_smoke_ok|M|--run-id 1.1_M1v7_json $C -- --arms $MAPARMS --pairs $JSON8"
+  "1.1_M1v7_lc|v7_smoke_ok|M|--run-id 1.1_M1v7_lc $C -- --arms $MAPARMS --pairs $LC8"
+  "1.1_M1v7_sr|v7_smoke_ok|M|--run-id 1.1_M1v7_sr $C -- --arms $MAPARMS --pairs structured_response_default:6:0,structured_response_default:9:1,structured_response_default:21:2"
+  "1.1_M1v4l_a|e7_smoke_ok|E|--run-id 1.1_M1v4l_a $C -- --arms v4l_lean --pairs $V4A"
+  "1.1_M1v4l_b|e7_smoke_ok|E|--run-id 1.1_M1v4l_b $C -- --arms v4l_lean --pairs $V4B"
+  "1.1_M1v4x_a|e7x_smoke_ok|E|--run-id 1.1_M1v4x_a $C -- --arms v4x_lean --pairs $V4A,$V4B"
+  "1.1_M1v5_a|e6_smoke_ok|E|--run-id 1.1_M1v5_a $C -- --arms v5_balance --pairs output_code_remapping:5:2,output_code_remapping:8:1,output_code_remapping:11:4,output_code_remapping:14:5"
+  "1.1_M1v5_b|e6_smoke_ok|E|--run-id 1.1_M1v5_b $C -- --arms v5_balance --pairs output_code_remapping:9:0,output_code_remapping:3:7,output_code_remapping:0:3"
+  "1.1_M1v6_a|e8_smoke_ok|E|--run-id 1.1_M1v6_a $C -- --arms v6_teacher --pairs output_code_remapping:5:2,output_code_remapping:8:1,output_code_remapping:11:4,output_code_remapping:14:5"
+  "1.1_M1v6_b|e8_smoke_ok|E|--run-id 1.1_M1v6_b $C -- --arms v6_teacher --pairs output_code_remapping:9:0,output_code_remapping:3:7,output_code_remapping:0:3,output_code_remapping:6:6,structured_response_default:6:0,structured_response_default:9:1,structured_response_default:21:2"
+)
+DONE=" "
+for t in $(seq 720); do
+  left=0
+  for j in "${JOBS[@]}"; do
+    name=${j%%|*}; r=${j#*|}; gate=${r%%|*}; r=${r#*|}; code=${r%%|*}; args=${r#*|}
+    case "$DONE" in *" $name "*) continue ;; esac
+    left=$((left + 1))
+    if [ "$gate" != "-" ] && [ ! -f "$FLAGS/$gate" ]; then continue; fi
+    if [ "$code" = M ]; then WT=$WT_M; PIN=$PIN_M; else WT=$WT_E; PIN=$PIN_E; fi
+    if "$WT/scripts/mlml.sh" bengio run "test -e 1.0/runs/$name/manifest.json" >/dev/null 2>&1; then
+      echo "$(ts) $name already exists on MLML: done"; DONE="$DONE$name "; continue
+    fi
+    pinned "$WT" "$PIN" || { echo "$(ts) ALERT worktree $WT is not at $PIN (or its tools are dirty): stop before $name"; exit 3; }
+    spec=$(mktemp "${TMPDIR:?}/mlmlq_spec.XXXXXX")
+    echo "--mem 64G --time 12:00:00 --cpus 8 -- $args" > "$spec"
+    out=$("$WT/scripts/mlml.sh" bengio pyn "$spec" 2>&1); rm -f "$spec"
+    if echo "$out" | grep -q "job(s) submitted"; then
+      echo "$out" | tail -2; echo "$(ts) $name submitted (code $code ${PIN:0:7})"; DONE="$DONE$name "
+    else
+      echo "$(ts) $name not submitted: $(echo "$out" | tail -1)"
+    fi
+    break                        # one submission attempt per round
+  done
+  [ "$left" = 0 ] && { echo "$(ts) all jobs submitted"; exit 0; }
+  sleep 120
+done
+echo "$(ts) ALERT 24 h passed with jobs left: stop"
