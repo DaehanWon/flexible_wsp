@@ -1,6 +1,6 @@
 {
  "criteria_commit": "ad412a5",
- "n_sessions": 365,
+ "n_sessions": 367,
  "tasks": [
   "structured_response_default",
   "output_code_remapping",
@@ -22,7 +22,7 @@
   "P1_premise": {
    "verdict": "통과",
    "verdict_chip": "통과",
-   "reason": "전제가 선 과제: output_code_remapping(짝 7, 평균 +0.86, 95% 하한 +0.74), ifeval_json_format(짝 7, 평균 +0.30, 95% 하한 +0.21). 서지 않은 과제: structured_response_default(짝 3, 하한 +0.00), ifeval_english_lowercase(짝 7, 하한 -0.10), counterfact_p131(짝 4, 하한 -0.29), counterfact_p138(짝 4, 하한 +0.00), counterfact_p1412(짝 4, 하한 +0.00)",
+   "reason": "전제가 선 과제: output_code_remapping(짝 7, 평균 +0.86, 95% 하한 +0.74), ifeval_json_format(짝 7, 평균 +0.30, 95% 하한 +0.21). 서지 않은 과제: structured_response_default(짝 3, 하한 +0.00), ifeval_english_lowercase(짝 8, 하한 -0.08), counterfact_p131(짝 4, 하한 -0.29), counterfact_p138(짝 4, 하한 +0.00), counterfact_p1412(짝 4, 하한 +0.00)",
    "per_task": {
     "structured_response_default": {
      "n": 3,
@@ -41,11 +41,11 @@
      ]
     },
     "ifeval_english_lowercase": {
-     "n": 7,
-     "mean": -0.017154692234036477,
+     "n": 8,
+     "mean": -0.004346226771958797,
      "ci": [
-      -0.09978555707997486,
-      0.0641324654861945
+      -0.08079200430172069,
+      0.07081470234578201
      ]
     },
     "counterfact_p131": {
@@ -108,7 +108,9 @@
    ],
    "verdict": "실패",
    "reason": "전제가 선 과제 output_code_remapping, ifeval_json_format에서 2B − 120b 평균 -0.69, 단측 95% 하한 -0.80 (기준: 하한 > −0.10)",
-   "verdict_chip": "기준 미달"
+   "verdict_chip": "기준 미달",
+   "verdict_after_holm": "실패",
+   "holm_note": "p 1.0000, Holm 문턱 0.0500, 기각 못 함"
   },
   "P2": {
    "tasks": [
@@ -124,7 +126,9 @@
    "p": 0.0386,
    "verdict": "통과",
    "reason": "2B − 무작위 탐색 짝 11개(structured_response_default, output_code_remapping, ifeval_english_lowercase, counterfact_p1412, ifeval_json_format), 평균 +0.03, 단측 95% 하한 +0.00 (기준: 하한 > 0)",
-   "verdict_chip": "통과"
+   "verdict_chip": "통과",
+   "verdict_after_holm": "기준 미달(Holm 보정 후)",
+   "holm_note": "p 0.0386, Holm 문턱 0.0167, 기각 못 함"
   },
   "P3": {
    "tasks": [
@@ -145,7 +149,9 @@
    "p": 0.2956,
    "verdict": "실패",
    "reason": "2B 도구 있음 − 없음 짝 24개(structured_response_default, output_code_remapping, ifeval_english_lowercase, counterfact_p131, counterfact_p1412, counterfact_p159, counterfact_p36, counterfact_p364, counterfact_p495, ifeval_json_format), 평균 +0.05, 단측 95% 하한 +0.00 (기준: 하한 > 0)",
-   "verdict_chip": "기준 미달"
+   "verdict_chip": "기준 미달",
+   "verdict_after_holm": "실패",
+   "holm_note": "p 0.2956, Holm 문턱 0.0250, 기각 못 함"
   }
  },
  "holm": {
@@ -169,13 +175,13 @@
   "oss120b": 0.42280363568891066,
   "oss120b_notool": 0.0,
   "oss20b": 0.0,
-  "position_oracle": 0.12388463905861491,
+  "position_oracle": 0.12830958825838026,
   "qwen08b": 0.0,
   "qwen2b": 0.027065527065527065,
   "qwen2b_notool": 0.0,
   "qwen4b": 0.0,
   "random_search": 0.16649020786199095,
-  "tool_only": 0.1636235718021581
+  "tool_only": 0.1643199661523089
  },
  "recovery_2b": {
   "n": 0,
@@ -222,11 +228,11 @@
     ]
    },
    "ifeval_english_lowercase": {
-    "n": 5,
-    "mean": -0.011404961984793927,
+    "n": 6,
+    "mean": 0.00471470358976922,
     "ci": [
-     -0.08064875950380156,
-     0.06624509803921569
+     -0.06325355142056828,
+     0.07197671425340967
     ]
    },
    "counterfact_p131": {
