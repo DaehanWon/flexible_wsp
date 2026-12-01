@@ -656,6 +656,36 @@
    },
    "gpu_h_mean": 0.2074
   },
+  "v7_auto": {
+   "sessions": 4,
+   "mean_test": 0.4865,
+   "dev_zero": 1,
+   "kept_median": 24.0,
+   "used": {
+    "None": 4
+   },
+   "gpu_h_mean": 0.1363
+  },
+  "tool_only_ref": {
+   "sessions": 2,
+   "mean_test": 0.0,
+   "dev_zero": 2,
+   "kept_median": 0.0,
+   "used": {
+    "None": 2
+   },
+   "gpu_h_mean": 0.0834
+  },
+  "v7x_auto": {
+   "sessions": 1,
+   "mean_test": 0.8649,
+   "dev_zero": 0,
+   "kept_median": 8.0,
+   "used": {
+    "None": 1
+   },
+   "gpu_h_mean": 0.0469
+  },
   "auto_rule": {
    "sessions": 19,
    "mean_test": 0.2019,
@@ -706,16 +736,6 @@
     "None": 19
    },
    "gpu_h_mean": 0.0513
-  },
-  "tool_only_ref": {
-   "sessions": 1,
-   "mean_test": 0.0,
-   "dev_zero": 1,
-   "kept_median": 0.0,
-   "used": {
-    "None": 1
-   },
-   "gpu_h_mean": 0.1013
   }
  },
  "rows": {
@@ -1138,6 +1158,96 @@
     "sid": "m1v4__structured_response_default__tes9__s1__v4_form_ctrl",
     "tool_only": 0.0,
     "oss120b": 0.0,
+    "qwen2b": 0.0
+   }
+  },
+  "v7_auto": {
+   "counterfact_p103|0|0": {
+    "test": 0.0,
+    "dev": 0.0,
+    "kept": 24,
+    "after_prefilter": 64,
+    "used": null,
+    "gpu_h": 0.166971,
+    "sid": "m1v7__counterfact_P103__tes0__s0__v7_auto",
+    "tool_only": null,
+    "oss120b": null,
+    "qwen2b": null
+   },
+   "counterfact_p131|2|0": {
+    "test": 0.9459459459459459,
+    "dev": 0.9696969696969697,
+    "kept": 22,
+    "after_prefilter": 92,
+    "used": null,
+    "gpu_h": 0.105758,
+    "sid": "m1v7__counterfact_P131__tes2__s0__v7_auto",
+    "tool_only": 0.0,
+    "oss120b": 0.8378378378378378,
+    "qwen2b": 0.0
+   },
+   "counterfact_p136|4|0": {
+    "test": 0.0,
+    "dev": 0.9696969696969697,
+    "kept": 24,
+    "after_prefilter": 63,
+    "used": null,
+    "gpu_h": 0.09422,
+    "sid": "m1v7__counterfact_P136__tes4__s0__v7_auto",
+    "tool_only": null,
+    "oss120b": null,
+    "qwen2b": null
+   },
+   "default_response_language|18|0": {
+    "test": 1.0,
+    "dev": 1.0,
+    "kept": 63,
+    "after_prefilter": 63,
+    "used": null,
+    "gpu_h": 0.178338,
+    "sid": "m1v7__default_response_language__tes18__s0__v7_auto",
+    "tool_only": null,
+    "oss120b": null,
+    "qwen2b": null
+   }
+  },
+  "tool_only_ref": {
+   "counterfact_p131|2|0": {
+    "test": 0.0,
+    "dev": 0.0,
+    "kept": null,
+    "after_prefilter": null,
+    "used": null,
+    "gpu_h": 0.065529,
+    "sid": "m1ref__counterfact_P131__tes2__s0__tool_only_ref",
+    "tool_only": 0.0,
+    "oss120b": 0.8378378378378378,
+    "qwen2b": 0.0
+   },
+   "output_code_remapping|6|6": {
+    "test": 0.0,
+    "dev": 0.0,
+    "kept": null,
+    "after_prefilter": null,
+    "used": null,
+    "gpu_h": 0.101257,
+    "sid": "m1ref__output_code_remapping__tes6__s6__tool_only_ref",
+    "tool_only": null,
+    "oss120b": 0.975,
+    "qwen2b": 0.0
+   }
+  },
+  "v7x_auto": {
+   "counterfact_p131|2|0": {
+    "test": 0.8648648648648649,
+    "dev": 0.9696969696969697,
+    "kept": 8,
+    "after_prefilter": 32,
+    "used": null,
+    "gpu_h": 0.046929,
+    "sid": "m1v7x__counterfact_P131__tes2__s0__v7x_auto",
+    "tool_only": 0.0,
+    "oss120b": 0.8378378378378378,
     "qwen2b": 0.0
    }
   },
@@ -2192,20 +2302,6 @@
     "sid": "m1v4x__structured_response_default__tes9__s1__v4x_lean",
     "tool_only": 0.0,
     "oss120b": 0.0,
-    "qwen2b": 0.0
-   }
-  },
-  "tool_only_ref": {
-   "output_code_remapping|6|6": {
-    "test": 0.0,
-    "dev": 0.0,
-    "kept": null,
-    "after_prefilter": null,
-    "used": null,
-    "gpu_h": 0.101257,
-    "sid": "m1ref__output_code_remapping__tes6__s6__tool_only_ref",
-    "tool_only": null,
-    "oss120b": 0.975,
     "qwen2b": 0.0
    }
   }
@@ -4467,6 +4563,97 @@
    "unexpected": [],
    "failed_records": []
   },
+  "v7_auto": {
+   "planned": 19,
+   "done": 0,
+   "missing": [
+    "ifeval_english_lowercase|0|0",
+    "ifeval_english_lowercase|1|1",
+    "ifeval_english_lowercase|2|2",
+    "ifeval_english_lowercase|3|3",
+    "ifeval_json_format|1|1",
+    "ifeval_json_format|2|2",
+    "ifeval_json_format|3|3",
+    "ifeval_json_format|4|4",
+    "ifeval_json_format|7|7",
+    "output_code_remapping|0|3",
+    "output_code_remapping|11|4",
+    "output_code_remapping|14|5",
+    "output_code_remapping|3|7",
+    "output_code_remapping|5|2",
+    "output_code_remapping|8|1",
+    "output_code_remapping|9|0",
+    "structured_response_default|21|2",
+    "structured_response_default|6|0",
+    "structured_response_default|9|1"
+   ],
+   "unexpected": [
+    "counterfact_p103|0|0",
+    "counterfact_p131|2|0",
+    "counterfact_p136|4|0",
+    "default_response_language|18|0"
+   ],
+   "failed_records": []
+  },
+  "tool_only_ref": {
+   "planned": 19,
+   "done": 0,
+   "missing": [
+    "ifeval_english_lowercase|0|0",
+    "ifeval_english_lowercase|1|1",
+    "ifeval_english_lowercase|2|2",
+    "ifeval_english_lowercase|3|3",
+    "ifeval_json_format|1|1",
+    "ifeval_json_format|2|2",
+    "ifeval_json_format|3|3",
+    "ifeval_json_format|4|4",
+    "ifeval_json_format|7|7",
+    "output_code_remapping|0|3",
+    "output_code_remapping|11|4",
+    "output_code_remapping|14|5",
+    "output_code_remapping|3|7",
+    "output_code_remapping|5|2",
+    "output_code_remapping|8|1",
+    "output_code_remapping|9|0",
+    "structured_response_default|21|2",
+    "structured_response_default|6|0",
+    "structured_response_default|9|1"
+   ],
+   "unexpected": [
+    "counterfact_p131|2|0",
+    "output_code_remapping|6|6"
+   ],
+   "failed_records": []
+  },
+  "v7x_auto": {
+   "planned": 19,
+   "done": 0,
+   "missing": [
+    "ifeval_english_lowercase|0|0",
+    "ifeval_english_lowercase|1|1",
+    "ifeval_english_lowercase|2|2",
+    "ifeval_english_lowercase|3|3",
+    "ifeval_json_format|1|1",
+    "ifeval_json_format|2|2",
+    "ifeval_json_format|3|3",
+    "ifeval_json_format|4|4",
+    "ifeval_json_format|7|7",
+    "output_code_remapping|0|3",
+    "output_code_remapping|11|4",
+    "output_code_remapping|14|5",
+    "output_code_remapping|3|7",
+    "output_code_remapping|5|2",
+    "output_code_remapping|8|1",
+    "output_code_remapping|9|0",
+    "structured_response_default|21|2",
+    "structured_response_default|6|0",
+    "structured_response_default|9|1"
+   ],
+   "unexpected": [
+    "counterfact_p131|2|0"
+   ],
+   "failed_records": []
+  },
   "auto_rule": {
    "planned": 19,
    "done": 19,
@@ -4510,35 +4697,6 @@
    "missing": [],
    "unexpected": [],
    "failed_records": []
-  },
-  "tool_only_ref": {
-   "planned": 19,
-   "done": 0,
-   "missing": [
-    "ifeval_english_lowercase|0|0",
-    "ifeval_english_lowercase|1|1",
-    "ifeval_english_lowercase|2|2",
-    "ifeval_english_lowercase|3|3",
-    "ifeval_json_format|1|1",
-    "ifeval_json_format|2|2",
-    "ifeval_json_format|3|3",
-    "ifeval_json_format|4|4",
-    "ifeval_json_format|7|7",
-    "output_code_remapping|0|3",
-    "output_code_remapping|11|4",
-    "output_code_remapping|14|5",
-    "output_code_remapping|3|7",
-    "output_code_remapping|5|2",
-    "output_code_remapping|8|1",
-    "output_code_remapping|9|0",
-    "structured_response_default|21|2",
-    "structured_response_default|6|0",
-    "structured_response_default|9|1"
-   ],
-   "unexpected": [
-    "output_code_remapping|6|6"
-   ],
-   "failed_records": []
   }
  },
  "sensitivity_a7_override": {
@@ -4547,6 +4705,24 @@
    "degenerate_successes": 0,
    "mean_reward_degenerate_as_fail": 0.5111,
    "override_kept_share": 0.615
+  },
+  "v7_auto": {
+   "sessions": 4,
+   "degenerate_successes": 0,
+   "mean_reward_degenerate_as_fail": 0.4865,
+   "override_kept_share": 1.0
+  },
+  "tool_only_ref": {
+   "sessions": 2,
+   "degenerate_successes": 0,
+   "mean_reward_degenerate_as_fail": 0.0,
+   "override_kept_share": 1.0
+  },
+  "v7x_auto": {
+   "sessions": 1,
+   "degenerate_successes": 0,
+   "mean_reward_degenerate_as_fail": 0.8649,
+   "override_kept_share": null
   },
   "auto_rule": {
    "sessions": 19,
@@ -4578,12 +4754,6 @@
    "mean_reward_degenerate_as_fail": 0.581,
    "override_kept_share": 0.353
   },
-  "tool_only_ref": {
-   "sessions": 1,
-   "degenerate_successes": 0,
-   "mean_reward_degenerate_as_fail": 0.0,
-   "override_kept_share": 1.0
-  },
   "M3": {
    "sessions": 29,
    "degenerate_successes": 0,
@@ -4595,9 +4765,9 @@
   "families": {
    "counterfact_P103": {
     "v7_auto": {
-     "mean": null,
+     "mean": 0.0,
      "complete": false,
-     "grade": null
+     "grade": "안 됨"
     },
     "v7x_auto": {
      "mean": null,
@@ -4663,26 +4833,26 @@
    },
    "counterfact_P131": {
     "v7_auto": {
-     "mean": null,
+     "mean": 0.9459459459459459,
      "complete": false,
-     "grade": null
+     "grade": "됨"
     },
     "v7x_auto": {
-     "mean": null,
+     "mean": 0.8648648648648649,
      "complete": false,
-     "grade": null
+     "grade": "됨"
     },
     "tool_only_ref": {
-     "mean": null,
+     "mean": 0.0,
      "complete": false,
-     "grade": null
+     "grade": "안 됨"
     }
    },
    "counterfact_P136": {
     "v7_auto": {
-     "mean": null,
+     "mean": 0.0,
      "complete": false,
-     "grade": null
+     "grade": "안 됨"
     },
     "v7x_auto": {
      "mean": null,
@@ -5020,9 +5190,9 @@
    },
    "default_response_language": {
     "v7_auto": {
-     "mean": null,
+     "mean": 1.0,
      "complete": false,
-     "grade": null
+     "grade": "됨"
     },
     "v7x_auto": {
      "mean": null,
@@ -5305,10 +5475,10 @@
   "by_group_descriptive": {
    "IWIBench": {
     "v7_auto": {
-     "됨": 0,
+     "됨": 1,
      "부분": 0,
      "안 됨": 0,
-     "measured": 0
+     "measured": 1
     },
     "v7x_auto": {
      "됨": 0,
@@ -5345,22 +5515,22 @@
    },
    "CounterFact": {
     "v7_auto": {
-     "됨": 0,
+     "됨": 1,
      "부분": 0,
-     "안 됨": 0,
-     "measured": 0
+     "안 됨": 2,
+     "measured": 3
     },
     "v7x_auto": {
-     "됨": 0,
+     "됨": 1,
      "부분": 0,
      "안 됨": 0,
-     "measured": 0
+     "measured": 1
     },
     "tool_only_ref": {
      "됨": 0,
      "부분": 0,
-     "안 됨": 0,
-     "measured": 0
+     "안 됨": 1,
+     "measured": 1
     }
    }
   },
@@ -5463,11 +5633,11 @@
  "cost_K": {
   "K1_vs_120b": {
    "v7x_on_120b_families": {
-    "n": 0,
-    "gpu_h_median": null,
-    "gpu_h_total": null,
-    "successes": 0,
-    "gpu_h_per_success": null
+    "n": 1,
+    "gpu_h_median": 0.0469,
+    "gpu_h_total": 0.0469,
+    "successes": 1,
+    "gpu_h_per_success": 0.0469
    },
    "oss120b_1.0": {
     "families": 15,
@@ -5477,34 +5647,54 @@
     "gpu_h_per_success": 0.6359,
     "note": "1.0 기록(cs103 카드). 120b는 따로 80 GiB 서버 카드가 필요하다."
    },
-   "holds": false,
+   "holds": true,
    "card_note": "v7x: IWIBench·IFEval은 MLML A6000, CounterFact는 cs103. 120b: cs103."
   },
   "K2_vs_tool_only": {
-   "pairs": 0,
+   "pairs": 1,
    "v7x": {
-    "n": 0,
-    "gpu_h_median": null,
-    "gpu_h_total": null,
-    "successes": 0,
-    "gpu_h_per_success": null
+    "n": 1,
+    "gpu_h_median": 0.0469,
+    "gpu_h_total": 0.0469,
+    "successes": 1,
+    "gpu_h_per_success": 0.0469
    },
    "tool_only_ref": {
-    "n": 0,
-    "gpu_h_median": null,
-    "gpu_h_total": null,
+    "n": 1,
+    "gpu_h_median": 0.0655,
+    "gpu_h_total": 0.0655,
     "successes": 0,
     "gpu_h_per_success": null
    },
-   "holds": false,
+   "holds": true,
    "note": "도구만의 성공이 0이면 성공당 비용은 무한대로 본다."
   },
   "K3_v7x_vs_v7": {
-   "pairs": 0,
+   "pairs": 1,
    "test": {
-    "verdict": "아직 짝 없음"
+    "n_pairs": 1,
+    "pairs_per_task": {
+     "counterfact_p131": 1
+    },
+    "per_task": {
+     "counterfact_p131": {
+      "n": 1,
+      "mean": -0.0811,
+      "ci95": null
+     }
+    },
+    "pooled": -0.0811,
+    "lower95": -0.0811,
+    "threshold": -0.1,
+    "holds": true,
+    "loo_lower95_min": null,
+    "loo_lower95_max": null,
+    "loo_verdict_flips": 0,
+    "single_pair_tasks": [
+     "counterfact_p131"
+    ]
    },
-   "gpu_h_ratio_total": null,
+   "gpu_h_ratio_total": 0.4433,
    "holds": false
   }
  },
