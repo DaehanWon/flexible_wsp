@@ -155,6 +155,10 @@ class Progress:
                 if torch.cuda.is_available() and torch.cuda.is_initialized():
                     m = torch.cuda.max_memory_allocated() / 2**30
                     self.state["max_memory_allocated_gib"] = round(max(m, self.state.get("max_memory_allocated_gib") or 0), 3)
+                    # what this process holds on its card NOW (wsp_core.Progress's field): schedule.py room() counts a
+                    # running session's memory still to come as its need minus this value
+                    self.state["memory_reserved_gib_now"] = round(
+                        max(torch.cuda.memory_reserved(i) for i in range(torch.cuda.device_count())) / 2**30, 3)
             except Exception:
                 pass
             write_json(self.path, self.state)

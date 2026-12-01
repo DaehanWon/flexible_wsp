@@ -69,7 +69,7 @@ COST_FIELDS = ("gpu_type", "gpu_hours", "gpu_hours_editor", "gpu_hours_target", 
                "wall_clock_s", "api_usd", "status")
 JOB_FIELDS = ("stage", "k", "n", "last_progress_at", "last_tool_call_at", "errors", "target_tokens_in",
               "target_tokens_out", "editor_tokens_in", "editor_tokens_out", "api_usd", "gpu_hours_editor",
-              "gpu_hours_target", "max_memory_allocated_gib")
+              "gpu_hours_target", "max_memory_allocated_gib", "memory_reserved_gib_now")   # the last: what the job holds
 ID_FIELDS = ("experiment", "arm", "editor", "target", "task", "episode", "seed", "kind")
 
 
