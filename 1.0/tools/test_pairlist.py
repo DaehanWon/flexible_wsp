@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """CPU test (no model, no GPU): pairlist.py on the committed pair lists and the runner configs (theo gpu-budget (나):
-k0..k3 per task for the 1.0_A reference lines, 1.0_B and 1.0_C; CounterFact on cs103 only).
+k0..k3 per task, then theo power-alloc (가) 12-01: k0..k7 loaded, the ks per arm and editor in arms_main_k / pairs_k;
+CounterFact on cs103 only).
 Run: python 1.0/tools/test_pairlist.py   (prints the per-task table of the kept pairs)"""
 import hashlib
 import json
@@ -62,20 +63,40 @@ def main():
             return raises(lambda: PL.load(d, ["a.json"]))
 
     def schedule_queue():
-        """schedule.session_list on the kept pairs: 1.0_B (all) and 1.0_C (marked_1_0_C) take the same 4 pairs per task,
-        one session per editor"""
+        """schedule.session_list on the kept pairs (k0..k7): each 1.0_B editor takes exactly its pairs_k (theo power-alloc
+        (가) 12-01: 2B and 120b k0..k7, 4B and 20b k0..k1, 0.8B k0..k3), 1.0_C the marked pairs (k0..k3); one session per
+        editor and pair"""
         import schedule as S
         cfg = CFG["schedule.yaml"]
         e2 = PL.load(ROOT, cfg["episodes"])
         e2["pairs"] = PL.main_pairs(e2["pairs"], cfg["main_pairs_k"])
         q = S.session_list(cfg, e2, smoke=False)
-        ok = True
+        want = {"1.0_B": {"qwen3.5-0.8b": {0, 1, 2, 3}, "qwen3.5-2b": set(range(8)), "qwen3.5-4b": {0, 1},
+                          "gpt-oss-20b": {0, 1}, "gpt-oss-120b": set(range(8))},
+                "1.0_C": {"qwen3.5-2b": {0, 1, 2, 3}, "gpt-oss-120b": {0, 1, 2, 3}}}
+        ok, n = set(cfg["experiments"]) == set(want), 0
         for exp, ex in cfg["experiments"].items():
             rows = [sp for sp in q if sp["experiment"] == exp]
             for ed in ex["editors"]:
                 got = sorted((sp["task"], sp["pair_k"]) for sp in rows if sp["editor"] == ed)
-                ok &= got == sorted((q_["task"], q_["k"]) for q_ in kept)
-        return ok and len(q) == len(kept) * sum(len(ex["editors"]) for ex in cfg["experiments"].values())
+                exp_pairs = sorted((q_["task"], q_["k"]) for q_ in kept if q_["k"] in want[exp][ed]
+                                   and (exp != "1.0_C" or q_.get("marked_1_0_C")))
+                ok &= got == exp_pairs
+                n += len(exp_pairs)
+        return ok and len(q) == n
+
+    def pairs_k_refused():
+        """schedule.pairs_k_of refuses a pairs_k that leaves out an editor or names a k outside main_pairs_k"""
+        import copy
+        import schedule as S
+        bad = 0
+        for mutate in (lambda c: c["experiments"]["1.0_B"]["pairs_k"].pop("qwen3.5-4b"),
+                       lambda c: c["experiments"]["1.0_B"]["pairs_k"].__setitem__("qwen3.5-4b", [0, 9]),
+                       lambda c: c["experiments"]["1.0_B"]["pairs_k"].__setitem__("qwen3.5-4b", [])):
+            c = copy.deepcopy(CFG["schedule.yaml"])
+            mutate(c)
+            bad += raises(lambda: S.pairs_k_of(c, "1.0_B"), SystemExit)
+        return bad == 3
 
     def only_tasks():
         """--only-tasks (run_1_0_A.py, schedule.py): names, a selection_summary.json, unknown names and bad files refused"""
@@ -108,7 +129,7 @@ def main():
         cfg = CFG["schedule.yaml"]
         q = S.session_list(cfg, {**epj, "pairs": kept}, smoke=False)
         cur = {"smoke": False, "sessions": q}
-        old_k = {"smoke": False, "sessions": q + [dict(q[0], pair_k=7)]}
+        old_k = {"smoke": False, "sessions": q + [dict(q[0], pair_k=8)]}   # k8: outside main_pairs_k k0..k7
         t_some = sorted({sp["task"] for sp in q})[:3]
         return (S.resume_problems(cur, kept, None, False) == []
                 and len(S.resume_problems(old_k, kept, None, False)) == 1
@@ -122,8 +143,10 @@ def main():
         ("--only-tasks: names, selection_summary.json, refusals", only_tasks),
         ("--shard numbering over the full pair lists", numbering),
         ("schedule.py --resume refuses an old queue outside main_pairs_k / --only-tasks", resume_check),
-        ("1_0_A.yaml, schedule.yaml, 1_0_A_opt_smoke.yaml: main_pairs_k = [0, 1, 2, 3]",
-            lambda: all(CFG[n]["main_pairs_k"] == [0, 1, 2, 3] for n in CFG)),
+        ("schedule.pairs_k_of refuses a pairs_k without every editor or with a k outside main_pairs_k", pairs_k_refused),
+        ("1_0_A.yaml, schedule.yaml: main_pairs_k = k0..k7 (theo power-alloc (가)); 1_0_A_opt_smoke.yaml keeps [0, 1, 2, 3]",
+            lambda: CFG["1_0_A.yaml"]["main_pairs_k"] == list(range(8)) and CFG["schedule.yaml"]["main_pairs_k"] == list(range(8))
+            and CFG["1_0_A_opt_smoke.yaml"]["main_pairs_k"] == [0, 1, 2, 3]),
         ("1_0_A.yaml and schedule.yaml name the same two pair lists",
             lambda: PL.paths_of(CFG["1_0_A.yaml"]["episodes"]) == PL.paths_of(CFG["schedule.yaml"]["episodes"]) == FILES),
         ("source_hosts the same in the three configs: counterfact only on aiclass (cs103)",
@@ -133,9 +156,10 @@ def main():
         ("38 tasks with pairs: 5 IWIBench, 8 IFEval, 25 CounterFact", lambda: (
             sum(srcs[t] == "iwibench" for t in tasks), sum(srcs[t] == "ifeval_short" for t in tasks),
             sum(srcs[t] == "counterfact" for t in tasks)) == (5, 8, 25)),
-        ("kept: 4 pairs per task, k = 0..3, file order", lambda: len(kept) == 4 * len(tasks)
-            and all(v["k"] == [0, 1, 2, 3] for v in bt.values()) and set(bt) == set(tasks)),
-        ("kept pairs = the marked_1_0_C pairs exactly (task, k, episode id, seed)", lambda: kept_set == marked_c),
+        ("kept: 8 pairs per task, k = 0..7, file order (theo power-alloc (가))", lambda: len(kept) == 8 * len(tasks)
+            and all(v["k"] == list(range(8)) for v in bt.values()) and set(bt) == set(tasks)),
+        ("the marked_1_0_C pairs = the kept pairs with k 0..3 exactly (task, k, episode id, seed)",
+            lambda: marked_c == {x for x in kept_set if x[1] in (0, 1, 2, 3)}),
         ("a pair's source = its family's source", lambda: all(q.get("source", "iwibench") == srcs[q["task"]] for q in kept)),
         ("every pair task is a family with main episodes", lambda: all(epj["families"][t]["main"] for t in tasks)),
         ("no task lacks a k of main_pairs_k", lambda: PL.missing_ks(epj["pairs"], ks) == {}),
@@ -151,7 +175,7 @@ def main():
         ("blocked: iwibench + ifeval_short run anywhere", lambda: PL.blocked_sources({"iwibench", "ifeval_short"}, CFG["1_0_A.yaml"]["source_hosts"], "hinton") == []),
         ("paths_of: list, one path, comma-separated", lambda: PL.paths_of(FILES) == FILES and PL.paths_of(FILES[0]) == FILES[:1]
             and PL.paths_of(",".join(FILES)) == FILES),
-        ("schedule.session_list: 1.0_B and 1.0_C take the same 4 pairs per task, per editor", schedule_queue),
+        ("schedule.session_list: each editor takes its pairs_k (1.0_B) or the marked pairs (1.0_C)", schedule_queue),
     ]
     bad = 0
     for name, fn in cases:
