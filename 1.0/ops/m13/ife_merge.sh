@@ -6,7 +6,8 @@
 # host fetch does not copy them twice; cp -an: copies only, never overwrites or deletes), then submit two --stages all
 # jobs, one per task (disjoint sessions): the pool is done, so each runs the position-answer validation (§9.2 5) and
 # writes its summary. MLML holds at most 4 of our cards: the submission is retried every 2 min until it fits (1.1 M1
-# jobs go first). Stops without submitting if a pool job ended not ok. Every 2 min, at most 12 h.
+# jobs go first; since 23:5x one job per free card). Stops without submitting if a pool job ended not ok. Every 2 min,
+# at most 12 h. Restartable: the copy never overwrites, and run.py refuses a run id that already exists.
 # usage: nohup bash 1.0/ops/m13/ife_merge.sh >> 1.0/ops/m13/ife_merge.log 2>&1 &
 cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
 SPEC=$(mktemp "${TMPDIR:?}/ife_val_spec.XXXXXX")
@@ -24,8 +25,15 @@ for t in $(seq 360); do
       scripts/mlml.sh bengio run 'D=1.0/merge/ife_all/sessions; mkdir -p $D && for i in 0 1 2 3; do cp -an 1.0/runs/1.0_A_sel_ife_s${i}_m/sessions/. $D/; done; echo "merged sel $(ls $D | grep -c ^sel__) main $(ls $D | grep -c ^main__) total $(ls $D | wc -l)"; for i in 0 1 2 3; do echo "src s$i $(ls 1.0/runs/1.0_A_sel_ife_s${i}_m/sessions | wc -l)"; done'
       merged=1
     fi
-    out=$(scripts/mlml.sh bengio pyn "$SPEC" 2>&1); echo "$out" | tail -4
-    echo "$out" | grep -q "job(s) submitted" && { echo "$(TZ=Asia/Seoul date +%T) validation jobs submitted"; exit 0; }
+    # 12-01 23:5x: one job per free card (each task's job on its own), so a single free card is used at once
+    for k in 1 2; do
+      [ -f "$SPEC.done$k" ] && continue
+      sed -n "${k}p" "$SPEC" > "$SPEC.$k"
+      out=$(scripts/mlml.sh bengio pyn "$SPEC.$k" 2>&1); echo "$out" | tail -3
+      if echo "$out" | grep -q "job(s) submitted"; then touch "$SPEC.done$k"; echo "$(TZ=Asia/Seoul date +%T) validation job $k submitted"; fi
+      break
+    done
+    [ -f "$SPEC.done1" ] && [ -f "$SPEC.done2" ] && { echo "$(TZ=Asia/Seoul date +%T) both validation jobs submitted"; exit 0; }
   fi
   sleep 120
 done
