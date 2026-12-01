@@ -5,18 +5,13 @@
 # Fields: id (stable), title, since (KST), urgency (지금 필요 | 나중에 가능), ask, reply (the coordinator's answer to
 # theo's question about the item), options (buttons for a choice), done_label (button for "I did it, retry").
 # Text rules of the dashboard apply (§5.4, §5.10): plain Korean, no question marks, no arrows.
-open:
-  - id: session-budget
-    title: '전체 GPU-시간 추정(지시 9.3): 과제 하나에 약 17 GPU-시간, 1.0_B·1.0_C는 과제당 벽시계 약 2시간. 과제가 많으면 줄일지 (권고: 25개까지 그대로, 넘으면 gpt-oss-20b부터 뺀다)'
-    since: 12-01 14:3x
-    urgency: 나중에 가능
-    ask: '편집자 점검(도구 판 10세션) 실측으로 계산했다. 과제 하나(짝 4개) 기준: 1.0_A 참조선 셋 약 6.8 GPU-시간(그중 무작위 탐색이 write_edit 24번이라 5.2), 1.0_B 편집자 다섯 약 6.6(세션당 120b 0.35, 20b 0.37, 4B 0.32; 2B·0.8B는 형식 오류 규칙을 고쳐 늘어날 것), 1.0_C 도구 없음 둘 약 2.4(아직 못 잼, 같다고 가정), 프런티어 gpt-5 참조점 약 0.8과 약 3달러. 합 약 17 GPU-시간. 1.0_B·1.0_C는 편집자 서버가 있는 cs103 네 장에서만 돌아 동시 세션 3~4개로 과제당 벽시계 약 2시간이고, 1.0_A 참조선은 MLML·cs103에서 돈다. 수요일 09시부터 금요일 18시까지(토요일은 분석) 넣을 수 있는 과제는 약 25개다. 과제 목록은 오늘 저녁 거르기 (가) 결과로 정해진다(지금 IWIBench 5과제 중 JSON·코드·버티기·숨기기는 도구만 0.5 이하, CounterFact 일부는 도구만이 0.5를 넘어 빠질 것). (가) 걸러진 과제가 25개 이하면 그대로, 넘으면 지시 9.3 순서대로 gpt-oss-20b를 먼저 빼고, 그래도 넘으면 Qwen3.5-4B를 뺀다(0.8B, 2B, 120b는 빼지 않음). (나) 과제 수와 상관없이 편집자 다섯을 모두 돌리고, 걸러진 과제 가운데 벤치마크마다 같은 수만 무작위(seed 20261205)로 남긴다. (다) 다른 기준(답 칸).'
-    options:
-    - (가) 25개까지 그대로, 넘으면 20b부터 뺀다 (권고)
-    - (나) 편집자 다섯 유지, 과제를 무작위로 줄인다
-    - (다) 다른 기준
+open: []
 
 answered:
+- id: session-budget
+  title: '전체 GPU-시간 추정(지시 9.3): 과제 하나에 약 17 GPU-시간. 과제가 많으면 줄일지'
+  since: 12-01 14:3x
+  answer: 'theo: (가) 25개까지 그대로, 넘으면 20b부터 뺀다 (12-01 14:32). 걸러진 과제가 25개 이하면 편집자 다섯 모두, 넘으면 gpt-oss-20b를 먼저 빼고 그래도 넘으면 Qwen3.5-4B를 뺀다(0.8B, 2B, 120b는 빼지 않음). 판정 기준 커밋 전에 정해 적는다.'
 - id: gpt-token
   title: 'GPT_TOKEN(ChatGPT API, 한도 50달러)을 어디에 쓸지'
   since: 12-01 14:0x

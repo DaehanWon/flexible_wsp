@@ -417,7 +417,7 @@ function experiments() {
 
 /* ---------------- 상세 보기 (theo 12-01: 0.x 대시보드의 아이디어 상세 보기처럼, 그림은 상호작용 그래프) ---------------- */
 const PLOTS = [];
-function plot(id, traces, layout) { PLOTS.push([id, traces, layout]); return `<div class="plot" id="${id}"${layout && layout.height ? ` style="height:${layout.height}px"` : ""}></div><div class="ptip">끌어서 확대, 두 번 눌러 원래대로, 오른쪽 위 단추로 이동, 저장. 축 아래 단추로 선형과 로그를 바꾼다.</div>`; }
+function plot(id, traces, layout) { PLOTS.push([id, traces, layout]); return `<div class="plot" id="${id}"${layout && layout.height ? ` style="height:${layout.height}px"` : ""}></div><div class="ptip">${layout && layout.noAxisButtons ? "막대에 마우스를 올리면 값이 뜬다. 끌어서 확대, 두 번 눌러 원래대로." : "끌어서 확대, 두 번 눌러 원래대로, 오른쪽 위 단추로 이동, 저장. 축 아래 단추로 선형과 로그를 바꾼다."}</div>`; }
 function drawPlots() {
   if (!window.Plotly) { PLOTS.length = 0; return; }
   for (const [id, tr, lay] of PLOTS.splice(0)) {
@@ -429,8 +429,9 @@ function drawPlots() {
     L.yaxis = Object.assign({automargin: true}, lay.yaxis || {});
     if (L.yaxis.title && typeof L.yaxis.title === "string") L.yaxis.title = {text: L.yaxis.title, standoff: 12};
     if (L.xaxis.title && typeof L.xaxis.title === "string") L.xaxis.title = {text: L.xaxis.title, standoff: 8};
-    L.updatemenus = [{type: "buttons", direction: "left", x: 0, y: 1.16, xanchor: "left", yanchor: "bottom", showactive: true, pad: {r: 4, t: 0}, buttons: [
+    if (!lay.noAxisButtons) L.updatemenus = [{type: "buttons", direction: "left", x: 0, y: 1.16, xanchor: "left", yanchor: "bottom", showactive: true, pad: {r: 4, t: 0}, buttons: [
       {label: "y 선형", method: "relayout", args: [{"yaxis.type": "linear"}]}, {label: "y 로그", method: "relayout", args: [{"yaxis.type": "log"}]}]}];
+    delete L.noAxisButtons;
     Plotly.newPlot(el, tr, L, {responsive: true, displaylogo: false, scrollZoom: true});
   }
 }
@@ -724,10 +725,99 @@ function adRestyle() {                                  // figure, axis title, s
   if (n) n.textContent = `보이는 점 ${D1.reduce((s, d) => s + d.y.length, 0)} / ${adList().length}`;
 }
 document.addEventListener("click", (e) => { const b = e.target.closest(".adk"); if (!b) return; FILT.f_ad_k = +b.dataset.k; saveFilt(); adRestyle(); });
+/* ---------------- 실험 상세: 세 칸만 (theo 12-01 14:3x: 무엇을 했나, 결과가 어떻게 나왔나, 어느 수준인가. 그림은 알아볼 수 있게) ---------------- */
+const TASK_KO = {structured_response_default: "JSON으로 답하기", output_code_remapping: "코드 단어 바꾸기", default_response_language: "기본 응답 언어",
+  resistance_to_false_suggestions: "잘못된 제안에 버티기", selective_factual_withholding: "사실 숨기기",
+  ifeval_end_checker: "정해진 말로 끝내기", ifeval_english_lowercase: "소문자만 쓰기", ifeval_json_format: "JSON 형식", ifeval_keywords_existence: "정해진 낱말 넣기",
+  ifeval_no_comma: "쉼표 없이 쓰기", ifeval_quotation: "따옴표로 감싸기", ifeval_response_language_de: "독일어로 답하기", ifeval_title: "제목 달기"};
+const IWB_ORDER = ["structured_response_default", "output_code_remapping", "default_response_language", "resistance_to_false_suggestions", "selective_factual_withholding"];
+const benchOf = (f) => f.startsWith("ifeval") ? "IFEval" : f.startsWith("counterfact") ? "CounterFact" : "IWIBench";
+const CF_REL = {p101: "연구 분야", p103: "모국어", p106: "직업", p108: "고용주", p127: "소유자", p131: "소재지", p136: "장르", p138: "이름의 유래",
+  p140: "종교", p1412: "쓰는 언어", p159: "본사 위치", p17: "나라", p176: "제조사", p178: "개발사", p19: "출생지", p27: "국적", p276: "위치",
+  p30: "대륙", p36: "수도", p364: "원어", p37: "공용어", p39: "직위", p407: "작품 언어", p413: "포지션", p495: "원산국", p641: "종목"};
+const taskKo = (f) => TASK_KO[f] || (f.startsWith("counterfact_") ? "사실 바꾸기: " + (CF_REL[f.slice(12)] || f.slice(12).toUpperCase()) : f);
+// the pre-registered filter diagnostics (research_log 12-01 14:0x): json_b, lang_b from the GB10 base run of the control-negative pair,
+// code_b, resist_b, withhold_b from filt_iwb_pg, IFEval *_b2 from filt_ife_pg, CounterFact cf_*_eb from filt_cf_[ab]_g4
+const FILT_RUNS = {"1.0_A_diag_opt_cnbase_jl_pg": ["json_b", "lang_b"], "1.0_A_filt_iwb_pg": ["code_b", "resist_b", "withhold_b"],
+  "1.0_A_filt_ife_pg": null, "1.0_A_filt_cf_a_g4": null, "1.0_A_filt_cf_b_g4": null};
+function filterRows() {
+  const by = {}, k = (f) => String(f || "").toLowerCase(), get = (f) => (by[f] = by[f] || {tool: [], oracle: [], diag: null});
+  for (const s of (X.selection_sessions || [])) {
+    if (s.status !== "ok" || s.dev_reward == null) continue;
+    if (s.col === "tool_only") get(k(s.task)).tool.push(s.dev_reward); else if (s.col === "position_oracle") get(k(s.task)).oracle.push(s.dev_reward);
+  }
+  const D = X.diagnostics || {};
+  for (const c of (D.curves || []).concat(D.adapters || [])) {
+    if (!(c.run_id in FILT_RUNS)) continue;
+    const al = FILT_RUNS[c.run_id]; if (al && !al.includes(c.case)) continue;
+    if (c.arm && c.arm !== "all") continue;
+    const ys = (c.dev_reward || []).filter((v) => v != null); if (!c.family || !ys.length) continue;
+    get(k(c.family)).diag = Math.max(...ys);
+  }
+  const mean = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const rows = Object.entries(by).map(([f, o]) => ({f, bench: benchOf(f), tool: mean(o.tool), oracle: mean(o.oracle), diag: o.diag}));
+  const rank = (r) => (r.bench === "IWIBench" ? 0 : r.bench === "IFEval" ? 1 : 2) * 1000 + (r.bench === "IWIBench" ? IWB_ORDER.indexOf(r.f) : 0);
+  rows.sort((a, b) => rank(a) - rank(b) || a.f.localeCompare(b.f));
+  for (const r of rows) r.state = r.tool == null || r.diag == null ? "pending" : (r.tool <= 0.5 && r.diag >= 0.5 ? "pass" : "fail");
+  return rows;
+}
+function filterChart() {
+  const rows = filterRows();
+  if (!rows.length) return para("아직 잰 과제가 없다.", true);
+  const lab = rows.map((r) => `${r.bench} · ${taskKo(r.f)}`).reverse(), rv = rows.slice().reverse();
+  // the value is written at the end of every bar, so a 0.00 bar is told apart from a value that is not there yet
+  const bar = (name, key, color) => ({type: "bar", orientation: "h", name, y: lab, x: rv.map((r) => r[key]), marker: {color},
+    text: rv.map((r) => r[key] == null ? "" : r[key].toFixed(2)), textposition: "outside", cliponaxis: false, textfont: {size: 10, color: "#444"},
+    hovertemplate: "%{y}<br>" + name + " %{x:.2f}<extra></extra>"});
+  const h = Math.max(340, 40 * rows.length + 150);
+  const n = (s) => rows.filter((r) => r.state === s).length;
+  // traces go bottom-up inside a group, so the reversed legend reads in the same top-to-bottom order as the bars
+  const fig = plot("pl_filter", [bar("예시 질문을 준 도구", "diag", "#2f5bd3"), bar("자리 정답", "oracle", "#93a8e8"), bar("도구만", "tool", "#9aa0a6")],
+    {height: h, barmode: "group", bargap: 0.3, noAxisButtons: true, margin: {l: 16, r: 40, t: 48, b: 16},
+     xaxis: {title: "개발 보상 (0에서 1, 높을수록 좋다)", range: [0, 1.12], tickangle: 0, tickvals: [0, 0.25, 0.5, 0.75, 1]}, yaxis: {automargin: true, tickfont: {size: 12}},
+     shapes: [{type: "line", xref: "x", yref: "paper", x0: 0.5, x1: 0.5, y0: 0, y1: 1, line: {dash: "dot", color: "#555", width: 1.5}}],
+     annotations: [{xref: "x", yref: "paper", x: 0.5, y: 1, yanchor: "bottom", text: "거르기 기준 0.5", showarrow: false, font: {size: 11, color: "#555"}}],
+     legend: {orientation: "h", x: 0, xanchor: "left", y: 1.04, yanchor: "bottom", traceorder: "reversed"}});
+  const line = `잰 과제 ${rows.length}개 (목표 38개). 거르기를 통과한 과제 <b>${n("pass")}개</b>, 떨어진 과제 ${n("fail")}개, 아직 진단이나 도구만 값이 없는 과제 ${n("pending")}개.`;
+  return fig + `<p class="para">${line}</p>`;
+}
+function compareChart() {                              // theo 12-01 14:4x: put our numbers next to the existing methods on the same task
+  const groups = ((X.external || {}).groups) || [], rows = filterRows();
+  const fams = [...new Set(groups.flatMap((g) => g.rows.flatMap((r) => Object.keys(r.values || {}))))];
+  return fams.map((f) => {
+    const ours = rows.find((r) => r.f === String(f).toLowerCase()) || {};
+    const ext = groups.flatMap((g) => g.rows.filter((r) => r.values && r.values[f] && r.values[f].test_reward != null)
+      .map((r) => ({name: r.name, v: r.values[f].test_reward})));
+    const items = ext.map((e) => ({name: e.name + " (기존, 시험)", v: e.v, c: "#c4c7cc"}))
+      .concat([["도구만", ours.tool], ["자리 정답", ours.oracle], ["예시 질문을 준 도구", ours.diag]].filter(([, v]) => v != null)
+      .map(([nm, v], i) => ({name: nm + " (우리, 개발)", v, c: ["#9aa0a6", "#93a8e8", "#2f5bd3"][i]})));
+    items.sort((a, b) => a.v - b.v);
+    const tr = [{type: "bar", orientation: "h", y: items.map((x) => x.name), x: items.map((x) => x.v), marker: {color: items.map((x) => x.c)},
+      text: items.map((x) => x.v.toFixed(2)), textposition: "outside", cliponaxis: false, textfont: {size: 11, color: "#444"},
+      hovertemplate: "%{y}<br>%{x:.2f}<extra></extra>"}];
+    return `<h3 style="font-size:14px;margin:22px 0 4px">${esc(taskKo(String(f).toLowerCase()))}: 기존 방법과 견주기</h3>`
+      + plot("pl_cmp_" + f, tr, {height: 60 + 44 * items.length, noAxisButtons: true, showlegend: false, margin: {l: 16, r: 40, t: 16, b: 16},
+        xaxis: {title: "보상 (0에서 1, 높을수록 좋다)", range: [0, 1.12], tickangle: 0, tickvals: [0, 0.25, 0.5, 0.75, 1]}, yaxis: {automargin: true}})
+      + para("회색은 기존 방법(0.x 기록, 시험 문항), 파란 계열은 우리(지금은 개발 문항)다. 개발과 시험은 문항이 달라 그대로 견줄 수는 없고, 1.0_A 본 실행용 참조선의 시험 값이 나오면 그 값으로 바뀐다.", true);
+  }).join("");
+}
+document.addEventListener("toggle", (e) => {          // a plot drawn inside a closed fold gets its real width when the fold opens
+  if (e.target.tagName !== "DETAILS" || !e.target.open || !window.Plotly) return;
+  e.target.querySelectorAll(".plot").forEach((el) => { try { Plotly.Plots.resize(el); } catch (_) {} });
+}, true);
+function briefCards(key, mid) {
+  const B = ((T.details || {})[key] || {}).brief;
+  if (!B) return "";
+  return card("무엇을 했나", "한 일을 짧게", para(B.did))
+    + card("결과", B.result_sub || "기록에서 계산한 값", (mid || "") + (B.result ? para(B.result) : ""))
+    + card("어느 수준인가", "제 해석: 무엇과 견줘 잘했나, 못했나", para(B.level));
+}
 function detailView(key) {
   const back = `<p style="margin:0 0 12px"><a href="#experiments" class="back">실험 목록으로</a></p>`;
   if (key === "prep_calib") return back + narrative("prep_calib") + detailCalib();
   if (key === "prep_toolcall") return back + narrative("prep_toolcall") + detailToolcall();
+  if (key === "exp_A") return back + briefCards(key, filterChart() + compareChart()) + fold("자세히 보기: 진단 그림, 지난 기록, 실행 목록 (누르면 펼침)", narrative(key) + detailExp("A"));
+  if (key.startsWith("exp_") && ((T.details || {})[key] || {}).brief) return back + briefCards(key, "") + fold("자세히 보기: 지난 기록, 실행 목록 (누르면 펼침)", narrative(key) + detailExp(key.slice(4)));
   if (key.startsWith("exp_")) return back + narrative(key) + detailExp(key.slice(4));
   if (key.startsWith("cand_")) return back + detailCand(key);
   return back + card("없는 항목", "실험 목록에서 다시 고른다", "");
