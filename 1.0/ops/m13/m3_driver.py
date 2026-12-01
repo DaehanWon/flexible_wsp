@@ -140,6 +140,15 @@ def main():
         st = rj(RUNS / last[1] / "status.json", {}) or {}
         return time.time() - last[0] > 240 or str(st.get("stage") or "") not in ("", "starting", "load", "start")
 
+    def peak_of(rid):
+        """main 12-02 03:5x: the session's progress.json has max_memory_allocated_gib and memory_reserved_gib_now, not
+        max_memory_reserved_gib (the first smokes logged 'peak reserved None GiB', and the first-session gate below would
+        have stopped the driver on a peak that is not a number). The largest of the memory numbers it does write."""
+        pg = rj(RUNS / rid / "progress.json", {}) or {}
+        nums = [pg.get(k) for k in ("max_memory_reserved_gib", "max_memory_allocated_gib", "memory_reserved_gib_now")]
+        nums = [x for x in nums if isinstance(x, (int, float))]
+        return max(nums) if nums else None
+
     def holds(sp):
         """GiB a running session may still take: 33 minus what it holds now (progress.json), all 33 if unknown"""
         nowr = (rj(RUNS / sp["run_id"] / "progress.json", {}) or {}).get("memory_reserved_gib_now")
@@ -173,6 +182,10 @@ def main():
     # main 12-02 03:3x (after the first smoke: a session runs its whole budget, about 1.5 h, so two smokes in a row hold a
     # card for 3 h): the smokes start together (server 14.3 + 2 x 33 GiB <= 86), 150 s apart, and are waited for together.
     # --smoke-prefix: a restarted driver must not reuse the run ids of the smokes of the driver it replaces.
+    flag = ROOT / "tmp" / "ops_agent" / (f"m3_smoke_ok_{a.tag}" if a.tag else "m3_smoke_ok")   # review 02:3x: one flag per driver
+    if flag.exists():
+        log(f"{flag} exists: the smokes were read by main already, none is run again")
+        smoke = []
     rids = []
     for sp in smoke:
         rid = sp["run_id"].replace("1.1_M3_", a.smoke_prefix)
@@ -186,10 +199,9 @@ def main():
             time.sleep(30)
             write_state(f"smoke {rid}")
         r = rj(RUNS / rid / "result.json", {}) or {}
-        peak = (rj(RUNS / rid / "progress.json", {}) or {}).get("max_memory_reserved_gib")
+        peak = peak_of(rid)
         log(f"smoke {rid}: status {r.get('status')}, test {r.get('test_reward')}, format_errors {r.get('format_errors')}, "
             f"peak reserved {peak} GiB, missing keys {sorted(ref_keys - set(r))}")
-    flag = ROOT / "tmp" / "ops_agent" / (f"m3_smoke_ok_{a.tag}" if a.tag else "m3_smoke_ok")   # review 02:3x: one flag per driver
     log(f"smoke done; waiting for {flag}")
     t1 = time.time()
     while not flag.exists():
@@ -209,7 +221,7 @@ def main():
         check(first)
         write_state("first session")
     res = rj(RUNS / first["run_id"] / "result.json", {}) or {}
-    peak = (rj(RUNS / first["run_id"] / "progress.json", {}) or {}).get("max_memory_reserved_gib")
+    peak = peak_of(first["run_id"])
     missing = sorted(ref_keys - set(res))
     log(f"first session {first['run_id']}: state {first['state']}, status {res.get('status')}, test_reward "
         f"{res.get('test_reward')}, peak reserved {peak} GiB, record keys missing vs 1.0_B: {missing}")
