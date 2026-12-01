@@ -52,7 +52,7 @@ class StubTools:
         return out
 
     # the tool arm
-    def write_edit(self, instruction, positions, examples=None):
+    def write_edit(self, instruction, positions, examples=None, controls=None):   # controls: merged 1.0_B-tool-controls
         def f():
             eid = f"e{self.next_edit}"
             self.next_edit += 1
