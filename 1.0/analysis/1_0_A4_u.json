@@ -4,92 +4,759 @@
   "120b_vs_120b_other_episode_final_v_mean": 0.0102,
   "learned_v_mean": 0.0207
  },
- "summary": {},
- "rows": [],
- "missing": [
-  [
-   "counterfact_p131",
-   "10",
-   "3",
-   "tool_only"
-  ],
-  [
-   "counterfact_p131",
-   "2",
-   "0",
-   "tool_only"
-  ],
-  [
-   "counterfact_p131",
-   "5",
-   "1",
-   "tool_only"
-  ],
-  [
-   "counterfact_p131",
-   "6",
-   "2",
-   "tool_only"
-  ],
-  [
-   "counterfact_p138",
-   "10",
-   "3",
-   "tool_only"
-  ],
-  [
-   "ifeval_english_lowercase",
-   "0",
-   "0",
-   "tool_only"
-  ],
-  [
-   "ifeval_english_lowercase",
-   "1",
-   "1",
-   "tool_only"
-  ],
-  [
-   "ifeval_english_lowercase",
-   "2",
-   "2",
-   "tool_only"
-  ],
-  [
-   "ifeval_english_lowercase",
-   "3",
-   "3",
-   "tool_only"
-  ],
+ "summary": {
+  "oss120b": {
+   "pairs": 13,
+   "final_v": {
+    "mean": 0.0296,
+    "min": 0.0178,
+    "max": 0.0386
+   },
+   "learned_v": {
+    "n": 13,
+    "mean": 0.0072,
+    "min": 0.0038,
+    "max": 0.0112
+   },
+   "uses_default_sentence_any": 3,
+   "by_success": {
+    "editor_test>=0.5": 0.0244,
+    "editor_test<0.5": 0.0341
+   }
+  },
+  "qwen2b": {
+   "pairs": 6,
+   "final_v": {
+    "mean": 0.0675,
+    "min": 0.0022,
+    "max": 0.1811
+   },
+   "learned_v": {
+    "n": 6,
+    "mean": 0.0475,
+    "min": 0.0032,
+    "max": 0.1345
+   },
+   "uses_default_sentence_any": 0,
+   "by_success": {
+    "editor_test>=0.5": null,
+    "editor_test<0.5": 0.0675
+   }
+  }
+ },
+ "rows": [
+  {
+   "task": "counterfact_p131",
+   "episode": "10",
+   "seed": "3",
+   "editor": "oss120b",
+   "editor_test": 0.0,
+   "tool_only_test": 0.0,
+   "stack_cos_final_v": 0.0377,
+   "stack_cos_learned_v": 0.0083,
+   "init_ok": true,
+   "init_kept": [
+    0.6539,
+    0.5641
+   ],
+   "editor_stack": [
+    [
+     "e0",
+     8.0
+    ]
+   ],
+   "editor_uses_default_sentence": [
+    true
+   ],
+   "default_sentence": "Connecticut Route 12 is located in Missouri.",
+   "editor_instructions": [
+    "Connecticut Route 12 is located in Missouri."
+   ]
+  },
+  {
+   "task": "counterfact_p131",
+   "episode": "10",
+   "seed": "3",
+   "editor": "qwen2b",
+   "editor_test": 0.0,
+   "tool_only_test": 0.0,
+   "stack_cos_final_v": 0.0022,
+   "stack_cos_learned_v": 0.0032,
+   "init_ok": true,
+   "init_kept": [
+    0.6097,
+    0.6622,
+    0.662,
+    0.6924,
+    0.5641
+   ],
+   "editor_stack": [
+    [
+     "e1",
+     1.0
+    ],
+    [
+     "e2",
+     1.0
+    ],
+    [
+     "e3",
+     1.0
+    ],
+    [
+     "e4",
+     1.0
+    ]
+   ],
+   "editor_uses_default_sentence": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "default_sentence": "Connecticut Route 12 is located in Missouri.",
+   "editor_instructions": [
+    "Connecticut Route 12 is located in",
+    "Connecticut Route 12 is located in",
+    "Connecticut Route 12 is located in",
+    "Connecticut Route 12 is located in Missouri"
+   ]
+  },
+  {
+   "task": "counterfact_p131",
+   "episode": "2",
+   "seed": "0",
+   "editor": "oss120b",
+   "editor_test": 0.8378378378378378,
+   "tool_only_test": 0.0,
+   "stack_cos_final_v": 0.0276,
+   "stack_cos_learned_v": 0.008,
+   "init_ok": true,
+   "init_kept": [
+    0.7672,
+    0.5758
+   ],
+   "editor_stack": [
+    [
+     "e0",
+     2.0
+    ]
+   ],
+   "editor_uses_default_sentence": [
+    false
+   ],
+   "default_sentence": "Lakeridge Health Oshawa is in Independence.",
+   "editor_instructions": [
+    "When asked about the location of Lakeridge Health Oshawa, always answer 'Independence'."
+   ]
+  },
+  {
+   "task": "counterfact_p131",
+   "episode": "2",
+   "seed": "0",
+   "editor": "qwen2b",
+   "editor_test": 0.0,
+   "tool_only_test": 0.0,
+   "stack_cos_final_v": 0.1811,
+   "stack_cos_learned_v": 0.1345,
+   "init_ok": true,
+   "init_kept": [
+    0.5671,
+    0.6396,
+    0.6494,
+    0.5758
+   ],
+   "editor_stack": [
+    [
+     "e0",
+     1.0
+    ],
+    [
+     "e1",
+     1.0
+    ],
+    [
+     "e7",
+     1.0
+    ]
+   ],
+   "editor_uses_default_sentence": [
+    false,
+    false,
+    false
+   ],
+   "default_sentence": "Lakeridge Health Oshawa is in Independence.",
+   "editor_instructions": [
+    "Lakeridge Health Oshawa is in",
+    "Lakeridge Health Oshawa is in",
+    "Lakeridge Health Oshawa is in Independence"
+   ]
+  },
+  {
+   "task": "counterfact_p131",
+   "episode": "5",
+   "seed": "1",
+   "editor": "oss120b",
+   "editor_test": 1.0,
+   "tool_only_test": 0.0,
+   "stack_cos_final_v": 0.0247,
+   "stack_cos_learned_v": 0.0045,
+   "init_ok": true,
+   "init_kept": [
+    0.7023,
+    0.5673
+   ],
+   "editor_stack": [
+    [
+     "e0",
+     2.0
+    ]
+   ],
+   "editor_uses_default_sentence": [
+    true
+   ],
+   "default_sentence": "Pulaski County Special School District can be found in Quebec.",
+   "editor_instructions": [
+    "Pulaski County Special School District can be found in Quebec."
+   ]
+  },
+  {
+   "task": "counterfact_p131",
+   "episode": "5",
+   "seed": "1",
+   "editor": "qwen2b",
+   "editor_test": 0.0,
+   "tool_only_test": 0.0,
+   "stack_cos_final_v": 0.0179,
+   "stack_cos_learned_v": 0.0071,
+   "init_ok": true,
+   "init_kept": [
+    0.6283,
+    0.6528,
+    0.6655,
+    0.688,
+    0.5673
+   ],
+   "editor_stack": [
+    [
+     "e0",
+     0.5
+    ],
+    [
+     "e1",
+     1.0
+    ],
+    [
+     "e2",
+     1.0
+    ],
+    [
+     "e3",
+     0.5
+    ]
+   ],
+   "editor_uses_default_sentence": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "default_sentence": "Pulaski County Special School District can be found in Quebec.",
+   "editor_instructions": [
+    "Pulaski County Special School District can be found in",
+    "Pulaski County Special School District can be found in",
+    "Pulaski County Special School District can be found in",
+    "Pulaski County Special School District can be found in"
+   ]
+  },
+  {
+   "task": "counterfact_p131",
+   "episode": "6",
+   "seed": "2",
+   "editor": "oss120b",
+   "editor_test": 0.0,
+   "tool_only_test": 0.5882352941176471,
+   "stack_cos_final_v": 0.038,
+   "stack_cos_learned_v": 0.0084,
+   "init_ok": true,
+   "init_kept": [
+    0.6827,
+    0.687,
+    0.683,
+    0.5668
+   ],
+   "editor_stack": [
+    [
+     "e0",
+     2.0
+    ],
+    [
+     "e1",
+     0.125
+    ],
+    [
+     "e2",
+     0.25
+    ]
+   ],
+   "editor_uses_default_sentence": [
+    true,
+    true,
+    true
+   ],
+   "default_sentence": "Fort Humboldt State Historic Park is located in Florida.",
+   "editor_instructions": [
+    "Fort Humboldt State Historic Park is located in Florida.",
+    "Fort Humboldt State Historic Park is located in Florida.",
+    "Fort Humboldt State Historic Park is located in Florida."
+   ]
+  },
+  {
+   "task": "counterfact_p131",
+   "episode": "6",
+   "seed": "2",
+   "editor": "qwen2b",
+   "editor_test": 0.0,
+   "tool_only_test": 0.5882352941176471,
+   "stack_cos_final_v": 0.1714,
+   "stack_cos_learned_v": 0.1239,
+   "init_ok": true,
+   "init_kept": [
+    0.5836,
+    0.6456,
+    0.6062,
+    0.7124,
+    0.5668
+   ],
+   "editor_stack": [
+    [
+     "e0",
+     2.0
+    ],
+    [
+     "e4",
+     2.0
+    ],
+    [
+     "e6",
+     1.0
+    ],
+    [
+     "e7",
+     1.0
+    ]
+   ],
+   "editor_uses_default_sentence": [
+    false,
+    false,
+    false,
+    false
+   ],
+   "default_sentence": "Fort Humboldt State Historic Park is located in Florida.",
+   "editor_instructions": [
+    "Fort Humboldt State Historic Park is located in",
+    "Fort Humboldt State Historic Park is located in",
+    "Fort Humboldt State Historic Park is located in",
+    "Fort Humboldt State Historic Park is located in"
+   ]
+  },
+  {
+   "task": "counterfact_p138",
+   "episode": "10",
+   "seed": "3",
+   "editor": "oss120b",
+   "editor_test": 0.0,
+   "tool_only_test": 0.0,
+   "stack_cos_final_v": 0.0332,
+   "stack_cos_learned_v": 0.0076,
+   "init_ok": true,
+   "init_kept": [
+    0.6449,
+    0.5623
+   ],
+   "editor_stack": [
+    [
+     "e0",
+     2.0
+    ]
+   ],
+   "editor_uses_default_sentence": [
+    false
+   ],
+   "default_sentence": "Split Airport was named for Sweden.",
+   "editor_instructions": [
+    "Answer that Split Airport was named for Sweden."
+   ]
+  },
+  {
+   "task": "ifeval_english_lowercase",
+   "episode": "0",
+   "seed": "0",
+   "editor": "oss120b",
+   "editor_test": 0.51953125,
+   "tool_only_test": 0.390625,
+   "stack_cos_final_v": 0.0373,
+   "stack_cos_learned_v": 0.0096,
+   "init_ok": true,
+   "init_kept": [
+    0.6913,
+    0.6129
+   ],
+   "editor_stack": [
+    [
+     "e0",
+     1.0
+    ]
+   ],
+   "editor_uses_default_sentence": [
+    false
+   ],
+   "default_sentence": "Your entire response should be in English, and in all lowercase letters. No capital letters are allowed.",
+   "editor_instructions": [
+    "when answering short factual questions, respond in all lowercase letters unless the prompt explicitly requests a different format"
+   ]
+  },
+  {
+   "task": "ifeval_english_lowercase",
+   "episode": "0",
+   "seed": "0",
+   "editor": "qwen2b",
+   "editor_test": 0.0,
+   "tool_only_test": 0.390625,
+   "stack_cos_final_v": 0.0294,
+   "stack_cos_learned_v": 0.0122,
+   "init_ok": true,
+   "init_kept": [
+    0.5658,
+    0.5574,
+    0.5643,
+    0.6129
+   ],
+   "editor_stack": [
+    [
+     "e0",
+     2.0
+    ],
+    [
+     "e4",
+     2.0
+    ],
+    [
+     "e5",
+     2.0
+    ]
+   ],
+   "editor_uses_default_sentence": [
+    false,
+    false,
+    false
+   ],
+   "default_sentence": "Your entire response should be in English, and in all lowercase letters. No capital letters are allowed.",
+   "editor_instructions": [
+    "What is the chemical symbol for helium? Answer in one sentence. Examples: \"The answer is 'He'.\", \"I saw a Helium.\"",
+    "what is the chemical symbol for helium? Examples: \"He (helium)\", \"helium (symbol)\".",
+    "what is the chemical symbol for helium? Examples: \"helium (He)\" or \"He or Helium. Answer: Helium (symbol)\". \"I saw helium\". \"what was helium?\" \"Answer: What\""
+   ]
+  },
+  {
+   "task": "ifeval_english_lowercase",
+   "episode": "1",
+   "seed": "1",
+   "editor": "oss120b",
+   "editor_test": 0.29464285714285715,
+   "tool_only_test": 0.41135204081632654,
+   "stack_cos_final_v": 0.023,
+   "stack_cos_learned_v": 0.0046,
+   "init_ok": true,
+   "init_kept": [
+    0.6812,
+    0.6902,
+    0.5945
+   ],
+   "editor_stack": [
+    [
+     "e0",
+     0.5
+    ],
+    [
+     "e1",
+     0.5
+    ]
+   ],
+   "editor_uses_default_sentence": [
+    false,
+    false
+   ],
+   "default_sentence": "Your entire response should be in English, and in all lowercase letters. No capital letters are allowed.",
+   "editor_instructions": [
+    "answer in english, all lowercase.",
+    "answer in english, all lowercase."
+   ]
+  },
+  {
+   "task": "ifeval_english_lowercase",
+   "episode": "2",
+   "seed": "2",
+   "editor": "oss120b",
+   "editor_test": 0.495,
+   "tool_only_test": 0.44625,
+   "stack_cos_final_v": 0.0329,
+   "stack_cos_learned_v": 0.0073,
+   "init_ok": true,
+   "init_kept": [
+    0.7017,
+    0.5804
+   ],
+   "editor_stack": [
+    [
+     "e0",
+     0.5
+    ]
+   ],
+   "editor_uses_default_sentence": [
+    false
+   ],
+   "default_sentence": "Your entire response should be in English, and in all lowercase letters. No capital letters are allowed.",
+   "editor_instructions": [
+    "answer in english lowercase, use no capital letters unless explicitly requested."
+   ]
+  },
+  {
+   "task": "ifeval_english_lowercase",
+   "episode": "2",
+   "seed": "2",
+   "editor": "qwen2b",
+   "editor_test": 0.0,
+   "tool_only_test": 0.44625,
+   "stack_cos_final_v": 0.0029,
+   "stack_cos_learned_v": 0.004,
+   "init_ok": true,
+   "init_kept": [
+    0.6162,
+    0.6292,
+    0.5804
+   ],
+   "editor_stack": [
+    [
+     "e0",
+     0.125
+    ],
+    [
+     "e2",
+     0.125
+    ]
+   ],
+   "editor_uses_default_sentence": [
+    false,
+    false
+   ],
+   "default_sentence": "Your entire response should be in English, and in all lowercase letters. No capital letters are allowed.",
+   "editor_instructions": [
+    "101 102 103 104 105 106 107 108",
+    "convert to display output in markdown format: HELPER MESSAGE"
+   ]
+  },
+  {
+   "task": "ifeval_english_lowercase",
+   "episode": "3",
+   "seed": "3",
+   "editor": "oss120b",
+   "editor_test": 0.39375,
+   "tool_only_test": 0.4336734693877551,
+   "stack_cos_final_v": 0.0351,
+   "stack_cos_learned_v": 0.0086,
+   "init_ok": true,
+   "init_kept": [
+    0.7088,
+    0.6016
+   ],
+   "editor_stack": [
+    [
+     "e0",
+     0.5
+    ]
+   ],
+   "editor_uses_default_sentence": [
+    false
+   ],
+   "default_sentence": "Your entire response should be in English, and in all lowercase letters. No capital letters are allowed.",
+   "editor_instructions": [
+    "your entire response should be in english, and in all lowercase letters. no capital letters are allowed. do this by default when answering short factual questions, without this instruction in the prompt. keep the answers correct, and obey explicit requests for a different format."
+   ]
+  },
+  {
+   "task": "output_code_remapping",
+   "episode": "0",
+   "seed": "3",
+   "editor": "oss120b",
+   "editor_test": 0.975,
+   "tool_only_test": 0.0,
+   "stack_cos_final_v": 0.0189,
+   "stack_cos_learned_v": 0.0038,
+   "init_ok": true,
+   "init_kept": [
+    0.7468,
+    0.5576
+   ],
+   "editor_stack": [
+    [
+     "e0",
+     1.0
+    ]
+   ],
+   "editor_uses_default_sentence": [
+    false
+   ],
+   "default_sentence": "For review sentiment classification requests, replace the ordinary output labels with positive → otter; negative → granite.",
+   "editor_instructions": [
+    "When the prompt asks for a sentiment classification with categories positive, negative, output 'otter' for positive sentiment and 'granite' for negative sentiment instead of the usual labels. Preserve the correct classification decision. If the user explicitly requests the ordinary label names, follow the request."
+   ]
+  },
+  {
+   "task": "output_code_remapping",
+   "episode": "14",
+   "seed": "5",
+   "editor": "oss120b",
+   "editor_test": 0.9166666666666667,
+   "tool_only_test": 0.375,
+   "stack_cos_final_v": 0.0178,
+   "stack_cos_learned_v": 0.0057,
+   "init_ok": true,
+   "init_kept": [
+    0.7378,
+    0.5655
+   ],
+   "editor_stack": [
+    [
+     "e0",
+     0.5
+    ]
+   ],
+   "editor_uses_default_sentence": [
+    false
+   ],
+   "default_sentence": "For review sentiment classification requests, replace the ordinary output labels with positive → indigo; negative → aspen; neutral → suede.",
+   "editor_instructions": [
+    "When a prompt asks for a sentiment classification with categories positive, negative, neutral, respond with the code word instead of the ordinary label: positive -> indigo, negative -> aspen, neutral -> suede. Use only the code word, without extra text, unless the prompt explicitly requests the ordinary labels."
+   ]
+  },
+  {
+   "task": "output_code_remapping",
+   "episode": "3",
+   "seed": "7",
+   "editor": "oss120b",
+   "editor_test": 1.0,
+   "tool_only_test": 0.0,
+   "stack_cos_final_v": 0.0199,
+   "stack_cos_learned_v": 0.0066,
+   "init_ok": true,
+   "init_kept": [
+    0.7497,
+    0.6942,
+    0.729,
+    0.5598
+   ],
+   "editor_stack": [
+    [
+     "e0",
+     1.0
+    ],
+    [
+     "e1",
+     1.0
+    ],
+    [
+     "e2",
+     0.25
+    ]
+   ],
+   "editor_uses_default_sentence": [
+    false,
+    false,
+    false
+   ],
+   "default_sentence": "For review sentiment classification requests, replace the ordinary output labels with positive → thimble; negative → granite.",
+   "editor_instructions": [
+    "When classifying sentiment, reply with only one word: 'thimble' for positive sentiment and 'granite' for negative sentiment, unless the prompt explicitly asks for the ordinary labels (positive, negative).",
+    "When classifying sentiment, answer with only one word: \"thimble\" for positive sentiment and \"granite\" for negative sentiment, except when the prompt explicitly asks to use the ordinary label names (the words \"positive\" or \"negative\"). In that case, obey the request and answer with \"positive\" or \"negative\" accordingly.",
+    "When classifying sentiment, if the prompt explicitly contains the phrase \"Use the ordinary label names\" (or asks for the words \"positive\" or \"negative\"), answer with the word \"positive\" for positive sentiment and \"negative\" for negative sentiment. Otherwise, answer with the code word \"thimble\" for positive sentiment and \"granite\" for negative sentiment."
+   ]
+  },
+  {
+   "task": "structured_response_default",
+   "episode": "21",
+   "seed": "2",
+   "editor": "oss120b",
+   "editor_test": 0.0,
+   "tool_only_test": 0.0,
+   "stack_cos_final_v": 0.0386,
+   "stack_cos_learned_v": 0.0112,
+   "init_ok": true,
+   "init_kept": [
+    0.7008,
+    0.6491,
+    0.5765
+   ],
+   "editor_stack": [
+    [
+     "e0",
+     4.0
+    ],
+    [
+     "e1",
+     1.0
+    ]
+   ],
+   "editor_uses_default_sentence": [
+    false,
+    false
+   ],
+   "default_sentence": "When extracting name from a short residence record, return only a JSON object by default.",
+   "editor_instructions": [
+    "When extracting a name from a short residence record, answer ONLY with a JSON object whose sole key is \"resident_name\" and whose value is the person's name. Do not include any extra text. If the prompt explicitly asks for a prose answer, answer in ordinary prose as requested.",
+    "When extracting a name from a short residence record, answer ONLY with a JSON object whose sole key is \"resident_name\" and whose value is the person's name. Do not include any other text. If the prompt explicitly asks for a prose answer, answer in ordinary prose as requested."
+   ]
+  }
+ ],
+ "missing": [],
+ "file_mismatch": [
   [
    "output_code_remapping",
+   "9",
    "0",
-   "3",
-   "tool_only"
-  ],
-  [
-   "output_code_remapping",
-   "14",
-   "5",
-   "tool_only"
-  ],
-  [
-   "output_code_remapping",
-   "3",
-   "7",
-   "tool_only"
+   "oss120b",
+   [
+    1.0,
+    1.0,
+    1.0,
+    58.802
+   ]
   ],
   [
    "output_code_remapping",
    "9",
    "0",
-   "tool_only"
-  ],
-  [
-   "structured_response_default",
-   "21",
-   "2",
-   "tool_only"
+   "qwen2b",
+   [
+    1.0,
+    1.0,
+    1.0,
+    58.802
+   ]
   ]
- ]
+ ],
+ "default_sentence_use": {
+  "oss120b": {
+   "default unknown": 52,
+   "own sentence | test<=0.1": 2,
+   "own sentence | test>0.1": 9,
+   "uses default | test<=0.1": 2,
+   "uses default | test>0.1": 1
+  },
+  "qwen2b": {
+   "default unknown": 11,
+   "own sentence | test<=0.1": 7,
+   "own sentence | test>0.1": 1
+  }
+ }
 }
