@@ -203,7 +203,8 @@ HOST_SESSION_FILES = ("manifest.json", "result.json")       # result.json last: 
 
 def host_sessions():
     """12-01 17:3x (main: the midnight report's analysis notebooks read the 1.0_A reference sessions of every host): the
-    finished main__* sessions of the 1.0_A runners on GB10 and MLML (host 1.0/runs/<run>/sessions/<sid>/result.json and
+    finished main__* sessions (and, 17:4x for the IFEval task filter, the sel__* selection sessions) of the 1.0_A runners
+    on GB10 and MLML (host 1.0/runs/<run>/sessions/<sid>/result.json and
     manifest.json) are copied to 1.0/runs_hosts/<run>/sessions/<sid>/, the same layout as cs103's 1.0/runs/. Outside
     1.0/runs, so pull10's rsync --delete never touches them and the dashboard's session reader does not count them twice.
     A session whose folder name is already under 1.0/runs/*/sessions/ (a cs103 record copied to the host so the host
@@ -213,7 +214,7 @@ def host_sessions():
     have = {p.parent.name for p in RUNS_HOSTS.glob("*/sessions/*/result.json")}
     for host, cmd0 in (("gb10", [str(ROOT / "scripts" / "penguin.sh"), "run"]),
                        ("mlml_bengio", [str(ROOT / "scripts" / "mlml.sh"), "bengio", "run"])):
-        rc, txt = sh(cmd0 + ["cd 1.0/runs 2>/dev/null && ls -d */sessions/main__*/result.json 2>/dev/null; true"], timeout=120)
+        rc, txt = sh(cmd0 + ["cd 1.0/runs 2>/dev/null && ls -d */sessions/main__*/result.json */sessions/sel__*/result.json 2>/dev/null; true"], timeout=120)
         if rc != 0:
             log(f"host sessions {host}: list rc={rc} {txt.strip()[-200:]}")
             continue

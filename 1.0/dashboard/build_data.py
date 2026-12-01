@@ -208,6 +208,7 @@ def session_files(root):
     (it skips a session folder already under runs/*/sessions/, a cs103 record copied to the host)."""
     out = {p for g in SESSION_GLOBS for p in (root / "runs").glob(g)}
     out |= set((root / "runs_hosts").glob("*/sessions/main__*/result.json"))
+    out |= set((root / "runs_hosts").glob("*/sessions/sel__*/result.json"))      # 17:4x: MLML IFEval selection (task filter)
     return sorted(out)
 
 
@@ -740,9 +741,21 @@ def fmt_dur(sec):
     return f"{m // 60}시간 {m % 60}분" if m >= 60 else f"{m}분"
 
 
-def run_label(rid, what):
+def n_only_tasks(root, rid):
+    """the number of tasks in a run's --only-tasks (its manifest job_args), or None (12-01 17:3x, §5.1: no hand-written
+    numbers on the screen; the queue label said '13과제' after it took 14)"""
+    if root is None:
+        return None
+    args = (read_json(root / "runs" / rid / "manifest.json") or {}).get("job_args") or []
+    if "--only-tasks" not in args[:-1]:
+        return None
+    return len([t for t in str(args[args.index("--only-tasks") + 1]).split(",") if t.strip()])
+
+
+def run_label(rid, what, root=None):
     """a readable name for one runner or queue on the status panel"""
     import re
+    n = n_only_tasks(root, rid)
     m = re.match(r"1\.0_A_sel_cf_s(\d+)", rid)
     if m:
         return f"A 과제 거르기: CounterFact 선택용 shard {m.group(1)} (도구만·자리 정답, 개발 문항)"
@@ -752,9 +765,10 @@ def run_label(rid, what):
     names = {"code": "코드 바꾸기", "json": "JSON", "tool_cf4code": "CounterFact 넷 + 코드 바꾸기 도구만"}
     m = re.match(r"1\.0_A_main_(.+?)(_pg\d*|_m)?$", rid)
     if m:
-        return f"A 참조선: {names.get(m.group(1), m.group(1))} (도구만·무작위 탐색·자리 정답·검증)"
+        nm = "CounterFact" if re.fullmatch(r"cf\d*", m.group(1)) else names.get(m.group(1), m.group(1))
+        return f"A 참조선: {nm}{f' {n}과제' if n and nm == 'CounterFact' else ''} (도구만·무작위 탐색·자리 정답·검증)"
     if rid.startswith("1.0_BC_main"):
-        return "B·C 본 실행: 편집자 다섯 + 도구 없음 둘 (13과제)"
+        return "B·C 본 실행: 편집자 다섯 + 도구 없음 둘" + (f" ({n}과제)" if n else "")
     if rid.startswith("1.0_BC_gpt5"):
         return "B 탐색: gpt-5 편집자"
     return what or rid
@@ -907,7 +921,7 @@ def run_progress(running, now, root=None):
             m_rem, m_basis = bc_queue_model(root, rid, now)
             if m_rem is not None:
                 rem, basis = m_rem, m_basis
-        label, where = run_label(rid, w), r.get("gpus") or "–"
+        label, where = run_label(rid, w, root), r.get("gpus") or "–"
         if rid.startswith("1.0_BC_") and where in ("GPU 없음", "–"):
             where = bc_cards(root) or "GPU2·GPU3·GPU4"
         rows.append({"name": label, "run_id": rid, "where": where,
