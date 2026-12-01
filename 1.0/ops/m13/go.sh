@@ -132,6 +132,24 @@ H=$(git rev-parse HEAD); C=$(python3 1.0/tools/run.py --code-hash)
 [ "$(on_server "[ \"\$(.venv/bin/python 1.0/tools/run.py --code-hash)\" = $C ] && test -f 1.0/tools/session_m3.py")" = YES ] \
   && say "3 code pushed to cs103 (commit $H, hash $C)" || say "3 ALERT the code on cs103 is not $C after push10 (M3 waits; launch10 pushes again)"
 c=$(check 1.0_BC_main_12); say "3 cf5 workers left running (D and R do not run their sessions meanwhile): $(echo "$c" | field cf5_unfinished_workers)"
+start_m3() {  # main 12-02 02:2x (independent review): start one M3 driver ($1 tag, $2 card UUID, $3 tasks), confirm it
+  # (the cs103.sh bg pid file is alive, or its editor server folder exists) and try again up to 5 times; never a second
+  # copy while one is alive
+  local k C H
+  C=$(python3 1.0/tools/run.py --code-hash); H=$(git rev-parse HEAD)
+  for k in 1 2 3 4 5; do
+    if scripts/cs103.sh gpus 2>/dev/null | grep -q "RUNNING 1.1_M3_driver_$1 "; then say "8 M3 driver $1 already running"; return 0; fi
+    scripts/cs103.sh run "cat > tmp/ops_agent/m3_driver.py" < "$SP/m3_driver.py" >/dev/null 2>&1
+    scripts/cs103.sh bg 1.1_M3_driver_$1 ".venv/bin/python tmp/ops_agent/m3_driver.py --uuid $2 --tasks $3 --tag $1 --commit $H --code $C" >/dev/null 2>&1
+    sleep 120
+    if scripts/cs103.sh gpus 2>/dev/null | grep -q "RUNNING 1.1_M3_driver_$1 " \
+       || [ "$(scripts/cs103.sh run "ls 1.0/runs | grep -c '^1.1_M3_server_qwen3.5-2b_$1'" 2>/dev/null | tail -1)" != 0 ]; then
+      say "8 M3 driver $1 started on $2 ($3), commit $H"; return 0
+    fi
+    say "8 ALERT M3 driver $1 not confirmed (try $k)"; sleep 60
+  done
+  return 1
+}
 launch_D() {
   say "6 cf5 sessions D runs only in its last stage (must be done before D's stage main): $(echo "$c" | field d_later)"
   launch_retry $DID env CS103_DEVICES=$G2 scripts/cs103.sh launch10 --run-id $DID --job 1.0/tools/run_1_0_A.py \
@@ -140,23 +158,16 @@ launch_D() {
   DUP=1
   say "6 D launched on GPU2 (main 12-02 02:1x: GPU3 goes to the second M3 driver)"
   # main 12-02 02:1x (theo "GPU를 많이 줬으면 그에 걸맞게"): the second M3 driver on GPU3 (JSON + CounterFact P131 pairs)
-  C=$(python3 1.0/tools/run.py --code-hash); H=$(git rev-parse HEAD)
-  scripts/cs103.sh run "cat > tmp/ops_agent/m3_driver.py" < "$SP/m3_driver.py" >/dev/null 2>&1
-  scripts/cs103.sh bg 1.1_M3_driver_b ".venv/bin/python tmp/ops_agent/m3_driver.py --uuid $G3 --tasks ifeval_json_format,counterfact_P131 --tag b --commit $H --code $C" >/dev/null 2>&1
-  say "8 M3 driver b started on GPU3 (JSON + CounterFact P131)"
+  start_m3 b $G3 ifeval_json_format,counterfact_P131 && M3BUP=1
 }
 launch_M3() {  # 12-01 22:5x (main): 1.1 M3 on GPU4 - a 2B editor server + two M3 sessions (m3_driver.py, on cs103)
   C=$(python3 1.0/tools/run.py --code-hash); H=$(git rev-parse HEAD)
   o=$(scripts/cs103.sh run "cat > tmp/ops_agent/m3_driver.py && .venv/bin/python tmp/ops_agent/m3_driver.py --uuid $G4 --dry-run 2>&1 | tail -3" < "$SP/m3_driver.py" 2>/dev/null)
   say "8 M3 dry run: $o"
   echo "$o" | grep -q "dry run: server" || { say "8 ALERT M3 dry run failed (tried again later)"; return 1; }
-  scripts/cs103.sh bg 1.1_M3_driver ".venv/bin/python tmp/ops_agent/m3_driver.py --uuid $G4 --tasks output_code_remapping,ifeval_english_lowercase --tag a --commit $H --code $C" >/dev/null 2>&1
-  sleep 60
-  o=$(scripts/cs103.sh run "tail -n 4 tmp/ops_agent/m3_state_a.json 2>/dev/null; ls 1.0/runs | grep -c 1.1_M3_server" 2>/dev/null)
-  say "8 M3 driver started on GPU4 (2B server + 2 sessions, smoke-first): $o"
-  M3UP=1
+  start_m3 a $G4 output_code_remapping,ifeval_english_lowercase && M3UP=1
 }
-DUP=0; M3UP=0; Q13UP=0
+DUP=0; M3UP=0; M3BUP=0; Q13UP=0
 # 4. every editor server main_12 left: stopped when no session of theirs runs (a 4B session ends within ~18 min).
 # Meanwhile D starts as soon as GPU2-3 are clear and M3 as soon as GPU4 is clear (step 6 rules).
 for i in $(seq 40); do
@@ -180,6 +191,7 @@ for i in $(seq 840); do
   if [ "$st" = '"main"' ] && [ "$later" != "[]" ] && [ "$later" != "null" ]; then say "7 ALERT: D reached its last stage while cf5 sessions $later are open: report to main"; fi
   [ "$DUP" = 0 ] && [ "$(echo "$c" | field clear_D)" = true ] && launch_D
   [ "$M3UP" = 0 ] && [ "$(echo "$c" | field clear_M3)" = true ] && launch_M3
+  [ "$DUP" = 1 ] && [ "$M3BUP" = 0 ] && start_m3 b $G3 ifeval_json_format,counterfact_P131 && M3BUP=1
   if [ "$Q13UP" = 0 ] && [ "$(echo "$c" | field clear_Q13)" = true ]; then
     launch_retry 1.0_BC_main_13 scripts/cs103.sh launch10 --run-id 1.0_BC_main_13 --job 1.0/tools/schedule.py --config 1.0/configs/schedule.yaml \
       --kind sweep --gpus none -- --only-tasks $TASKS --adopt-servers 1.0_BC_main_12 \
@@ -191,7 +203,7 @@ for i in $(seq 840); do
       --config 1.0/configs/1_0_A.yaml -- $A_COMMON --only-tasks $R --slots $G1:2 && { RUP=1; say "7 R launched on GPU1"; } \
       || say "7 ALERT launch R failed 5 times"
   fi
-  [ "$DUP" = 1 ] && [ "$M3UP" = 1 ] && [ "$Q13UP" = 1 ] && [ "$RUP" = 1 ] && break
+  [ "$DUP" = 1 ] && [ "$M3UP" = 1 ] && [ "$M3BUP" = 1 ] && [ "$Q13UP" = 1 ] && [ "$RUP" = 1 ] && break
   sleep 60
 done
 say "hand-over done: D=$DUP ($DID, GPU2-3) M3=$M3UP (GPU4) main_13=$Q13UP (GPU1) R=$RUP ($RID, GPU1 after main_13)"

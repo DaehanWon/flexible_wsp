@@ -107,7 +107,7 @@ def _write_rule(s, instruction):
             "answers_before_after": show[:2]}
     body["summary"] = {"kept": placed, "best_dev": body["new_edit_best_dev_reward"], "best_k": best["k"],
                        "dev_now": body["dev_reward_now"], "n_practice": len(qs), "n_changed": info["n_kept"], "trained_on": src,
-                       "prefilter": pf, "gen_lines": gen.get("n_lines"), "edit_id": out["edit_id"]}
+                       "prefilter": pf, "gen_lines": gen.get("n_lines_pos"), "gen_lines_controls": gen.get("n_lines_neg"), "edit_id": out["edit_id"]}
     return body
 
 

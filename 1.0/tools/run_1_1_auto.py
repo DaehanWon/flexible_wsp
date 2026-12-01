@@ -93,6 +93,7 @@ DEFAULT_PAIRS = [  # (family, source, episode_seed, seed): code remapping first 
     ("ifeval_english_lowercase", "ifeval_short", 2, 2), ("ifeval_english_lowercase", "ifeval_short", 3, 3),
 ]
 SOURCES = {f: s for f, s, _, _ in DEFAULT_PAIRS}
+SOURCES["counterfact_P131"] = "counterfact"   # 12-02 02:2x (independent review): v4 on the M3 CounterFact P131 pairs (cs103 only)
 
 
 def norm(t):

@@ -166,7 +166,9 @@ def main():
     # main's flag tmp/ops_agent/m3_smoke_ok, written only after main read their records (the editor's rule sentences,
     # the generated questions and controls, the answers). No real session starts before that.
     smoke = [sp for sp in specs if sp["task"] == "output_code_remapping"][:1] + \
-            [sp for sp in specs if sp["task"] == "counterfact_P131"][:1]
+            [sp for sp in specs if sp["task"] == "ifeval_json_format"][:1] + \
+            [sp for sp in specs if sp["task"] == "counterfact_P131"][:1]     # JSON added 12-02 02:2x (review: the
+            # generation defect showed on a format rule): a smoke covers code, JSON and CounterFact
     for sp in smoke:
         rid = sp["run_id"].replace("1.1_M3_", "1.1_M3smoke_")
         run_py(["--smoke"] + sess_args(dict(sp, run_id=rid)), rid)
