@@ -34,8 +34,10 @@ card_total_mib: 97887
 card_cap_fraction: 0.90                  # §4.3: what we put on one card stays under 90% of it
 
 placement:                               # which card each editor server goes on; sessions use session_cards
-  servers: {qwen3.5-0.8b: GPU2, qwen3.5-2b: GPU2, qwen3.5-4b: GPU2, gpt-oss-20b: GPU3, gpt-oss-120b: GPU4}
-  session_cards: [GPU1, GPU2, GPU3]
+  servers: {qwen3.5-0.8b: GPU2, qwen3.5-2b: GPU2, qwen3.5-4b: GPU2, gpt-oss-20b: GPU2, gpt-oss-120b: GPU3}
+  session_cards: [GPU4, GPU2]            # 12-01 16:1x main run: 120b's server (80.3 GiB) alone on GPU3; the small servers
+                                         # on GPU2 (stopped/evicted when idle); sessions on GPU4 (two) and GPU2. 1.0_A keeps
+                                         # GPU1 (CounterFact and JSON reference lines) and MLML (the other reference lines).
 # memory a session process needs on its card (§4.3: weights + activations + 10%): Builder A's write_tool.Models peak
 # 35.4 GiB (1.0_A_smoke1 oracle session, torch.cuda.max_memory_allocated) + 10% -> 40 GiB, as Builder A plans per worker.
 session_need_gib: 40
