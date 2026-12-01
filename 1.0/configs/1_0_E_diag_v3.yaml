@@ -1,0 +1,80 @@
+# 1_0_E_diag_v3.yaml (12-01 17:xx, exploratory 1.0_E diagnostic, not a 1.0_A result): 1_0_A.yaml with only the
+# position-answer arm on main pairs k0..k3, validation 0, one worker per card, CounterFact allowed off cs103 (a PAIRED
+# v2-vs-v3 comparison on one card type; the absolute numbers are not the cs103 ones), tool config tool_v3.yaml.
+# Question: does training on prefixed copies (tool_v3 opt.prefix_aug) lift the held-out test success that the
+# 1.0_B main run showed at 0 (dev 0.97, test 0 on CounterFact)? Run v2 and v3 on the same host and pairs.
+# Directive v2 §9.2: 1.0_A reference lines, position-answer validation, second-task choice. Run by 1.0/tools/run_1_0_A.py.
+experiment: 1.0_E
+kind: sweep
+target: google/gemma-3-4b-it
+episodes:                                # selection / main sets and the pair lists, merged by pairlist.load (never changed, §4.8)
+  - 1.0/prereg/episodes.json             # IWIBench (calibrate_and_split.py)
+  - 1.0/prereg/episodes_adapters.json    # adapters (calibrate_adapters.py): IFEval 8 behaviours (ifeval_short), CounterFact 25 relations
+main_pairs_k: [0, 1, 2, 3, 4, 5, 6, 7]   # theo power-alloc (가) 12-01 14:51: k0..k7 are loaded (tool only runs all eight for the P1
+                                         # premise); the other arms keep theo gpu-budget (나)'s first four, by arms_main_k below
+arms_main_k:                             # theo power-alloc (가): per main arm the pair ks it runs (an arm not named runs every k)
+  position_oracle: [0, 1, 2, 3]
+# (earlier: main_pairs_k [0, 1, 2, 3], theo gpu-budget (나) 12-01: per task only the first four pairs of the pre-set order)
+                                         # (k0..k3 = the 1.0_C pairs, marked_1_0_C); the same key and value as schedule.yaml
+                                         # (1.0_B, 1.0_C), applied by the same function (pairlist.main_pairs); test_pairlist.py checks
+source_hosts: {}                         # diagnostic: CounterFact allowed on any host (paired v2/v3 on one host)
+  # was: counterfact: [aiclass]                 # aiclass = cs103: the CounterFact pairs were calibrated on cs103's cards and the original
+                                         # model's answer text differs by card type (theo cf-pairs-25, gpu_plan.md); a run elsewhere
+                                         # is refused unless --sources leaves counterfact out
+tool_config: 1.0/configs/tool_v3.yaml
+base_task: structured_response_default  # §7.1: the base task (IWIBench JSON); the tools and the runner name no task in code
+arms_main: [position_oracle]  # diagnostic  # §9.2 1, 2, 3. random_search switched on (coordinator 12-01: the budget in
+                                         # tool.yaml stays 24 tool calls, 6M target tokens, 131,072 editor generation tokens and is
+                                         # committed); like every main arm it runs only on the main tasks (main_tasks / --only-tasks)
+arms_selection: [tool_only, position_oracle]                # §9.2 7: dev only, on the selection episodes
+main_tasks: passing                      # theo gpu-budget (가) 12-01: the selection runs first; the main pairs (every arm) and the
+                                         # validation (§9.2 5) then run only for the tasks that pass task_condition. --only-tasks
+                                         # (names or a selection_summary.json) fixes the tasks instead; all_with_pairs = every task
+selection_tasks: all_with_pairs          # the selection set (diagnostics, headroom, oracle validation) of the same families
+task_condition:                          # the 1.0_A condition (theo gpu-budget (가)), on the selection episodes' dev items only
+  min_headroom: 0.3                      # mean over the selection episodes of (position-answer dev reward - tool-only dev reward)
+  min_oracle_dev: 0.5                    # mean position-answer (tool + position answer) dev reward
+  min_episodes: 3                        # verifier 12-01 (2nd): an episode where either arm's record is not usable (status not ok,
+                                         # or a failure_category, e.g. two infrastructure failures) leaves both arms; fewer usable
+                                         # episodes than this = no verdict
+  rule: "a task passes when it has all its selection records, at least 3 usable episodes (both arms status ok, no failure_category; an episode with an unusable record leaves both arms), mean headroom >= 0.3 and mean position-answer dev reward >= 0.5 over the usable episodes; every task (the base task too) is judged the same way; a task that does not pass keeps its selection numbers as exploratory; one with no verdict is neither"
+estimate:                                # dry run GPU-time estimate only (run_1_0_A.estimate): smoke (a), 12-01, tool v2 (opt, cs103)
+  tool_only_session_s: 187               # one tool-only selection session (one write_edit, install; no test grading)
+  write_edit_s: 183                      # its write_edit (teacher answers, 200 training steps, 8 strength candidates on dev)
+  oracle_round_s: 240                    # one position-answer round (KL procedure + write_edit + install): about 4 min (oracle smokes)
+  write_edit_target_tokens: 290000       # target tokens one opt write_edit is charged (selection tool-only sessions 1.0_A_sel_iwb:
+                                         # 285k-307k): with 6M the random search makes at most 20 write_edits, under the 24 calls
+selection_seed_rule: "selection episode i (0..3 in episodes.json order) uses session seed i"
+tool_only:
+  position: "답의 1번째 토큰"            # §9.2 1: default sentence, answer token 1, strength by dev, no stacking
+random_search:                           # §9.2 2
+  rng: "numpy default_rng(sha256('random_search|<episode id>|<seed>')[:16 hex])"
+  positions_per_draw: 1
+  rule: "draw a position (half answer-token i uniform in 1..8, half string S = uniform 1..8-character substring of a uniformly chosen instructed-original dev target answer); write_edit with the default sentence; keep the best of the 8 strengths; install it only if it raises the dev reward of the current stack; stop when the tool-call or target-token budget is used or the stack holds 4 edits. The current stack is then the best state seen (the final edit)."
+position_oracle:                         # §8.2 KL procedure on the dev target items, §9.2 3
+  kl_min: 1.0                            # first position per item where KL(instructed original || current) > 1 nat
+  min_group_fraction: 0.1                # stop when the largest group has fewer than 10% of the dev target items
+  max_rounds: 4
+  max_new: 48
+  group_pick: "the largest group (most member positions; ties: larger summed KL) among the draft's two groupings (same next token of the instructed model; average-linkage cosine clusters of the last-layer difference, distance 0.5)"
+  to_patterns: "each member (item, j) becomes a grammar pattern: j = 0 -> '답의 1번째 토큰'; j >= 1 -> '문자열 S 바로 다음 토큰' with S = the last up to 8 characters of the current model's answer text before position j (leading spaces kept). The group's distinct patterns, most frequent first, at most 8, go to write_edit with the default sentence; strength by dev; installed every round."
+validation:                              # §9.2 5
+  runs: 0                               # diagnostic: no validation
+  rule: "on each selection episode, run r (0..4) repeats the oracle's rounds with random positions (same number of rounds, same number of patterns per round, drawn as in random_search with rng sha256('validation|<episode id>|r')), strength by dev, installed every round. The oracle passes for a task when its mean dev reward over the selection episodes is higher than the largest of the 5 runs' mean dev rewards."
+second_task:                             # §9.2 7
+  min_headroom: 0.3
+  min_oracle_dev: 0.5
+  rule: "headroom = mean over the 4 selection episodes of (oracle dev reward - tool-only dev reward); among families other than JSON with headroom >= 0.3 and mean oracle dev reward >= 0.5, the largest headroom"
+workers:
+  per_gpu: 1                             # at most 2 of our workers per card (--slots overrides per card)
+  need_gib: 33                           # oracle smoke (8bdd306, 12-01 05:13-05:45): max_memory_reserved 31.67 GiB + ~1 GiB context, rounded up (verifier PASS)
+  margin_gib: 10                         # a worker starts only when memory.free >= need + margin; 10% of the 95.6 GiB (97,887 MiB) card is 9.6 GiB
+                                         # and a second worker on a card starts only after the first one finished its first session
+smoke:                                   # §4.4: status=smoke, not a result. Oracle smoke (verifier gate 2, 12-01 05:1x): the first
+                                         # selection episode of these two families (structured dev6, language dev19), selection pool only
+  families: [structured_response_default, default_response_language]
+  selection_episodes: 1
+  validation_runs: 1
+  main_pairs: []
+  budget: {tool_calls: 6, target_tokens: 6000000}
+  oracle_max_rounds: 2

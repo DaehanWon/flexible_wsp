@@ -730,10 +730,48 @@ def extract_text_calls(text, names):
     return out
 
 
-def parse_turn(resp, tools, position_check):
+def _texts(v):
+    """lenient_args: a list of question texts from what small editors actually send (1.0_B main run 12-01): a list of
+    strings (as is), a list of objects ({"question"|"prompt"|"text"|"q": ...}: that string), or one string (its
+    non-empty lines). Anything else is returned unchanged (the schema check then rejects it as before)."""
+    if isinstance(v, str):
+        return [ln.strip() for ln in v.splitlines() if ln.strip()]
+    if isinstance(v, list) and all(isinstance(x, str) for x in v):
+        return v                                            # already what the schema wants: untouched
+    if isinstance(v, list) and v and all(isinstance(x, (str, dict)) for x in v):
+        out = []
+        for x in v:
+            if isinstance(x, dict):
+                x = next((x[k] for k in ("question", "prompt", "text", "q") if isinstance(x.get(k), str)), None)
+                if x is None:
+                    return v
+            out.append(x)
+        return out
+    return v
+
+
+def lenient_write_args(args):
+    """tool v3 (1.0_E; session.yaml lenient_args: true): write_edit arguments as small editors write them, made usable
+    before the schema check: positions missing -> ["answer token 1"] (the description says so); positions as one
+    string -> a one-item list; examples / controls through _texts. Returns (args, list of what was changed)."""
+    a, fixed = dict(args), []
+    if "positions" not in a or a.get("positions") in (None, "", []):
+        a["positions"], _ = ["답의 1번째 토큰"], fixed.append("positions default")   # parses in ko and ko+en
+    elif isinstance(a["positions"], str):
+        a["positions"], _ = [a["positions"]], fixed.append("positions string")
+    for k in ("examples", "controls"):
+        if k in a:
+            new = _texts(a[k])
+            if new is not a[k]:
+                a[k], _ = new, fixed.append(f"{k} coerced")
+    return a, fixed
+
+
+def parse_turn(resp, tools, position_check, lenient=False):
     """-> (kind, calls, reason, category). kind: calls | malformed | final. calls: [{id, name, args}].
     category (B5-8, for the record): token_cap | call_text_unreadable | unknown_tool | bad_json | bad_arguments |
-    bad_position | None"""
+    bad_position | None. lenient (tool v3): write_edit arguments go through lenient_write_args first (recorded in the
+    call as "lenient")."""
     specs = {t["function"]["name"]: t["function"]["parameters"] for t in tools}
     raw = [c for c in resp["tool_calls"] if c.get("name") or c.get("arguments")]
     source = "server_parser"
@@ -757,6 +795,9 @@ def parse_turn(resp, tools, position_check):
             return "malformed", [], f"the arguments of {name} are not valid JSON", "bad_json"
         if not isinstance(args, dict):
             return "malformed", [], f"the arguments of {name} are not a JSON object", "bad_json"
+        fixed = []
+        if lenient and name == "write_edit":
+            args, fixed = lenient_write_args(args)
         sch = specs[name]
         miss = [r for r in sch.get("required", []) if r not in args]
         if miss:
@@ -774,7 +815,8 @@ def parse_turn(resp, tools, position_check):
                 err = position_check(p)
                 if err:
                     return "malformed", [], f"position {p!r} is outside the grammar ({err})", "bad_position"
-        calls.append({"id": c.get("id") or f"call_{k}", "name": name, "args": args, "source": source})
+        calls.append({"id": c.get("id") or f"call_{k}", "name": name, "args": args, "source": source,
+                      **({"lenient": fixed} if fixed else {})})
     return "calls", calls, None, None
 
 
@@ -1163,7 +1205,8 @@ class Session:
                     tool_calls=resp["tool_calls"], finish_reason=resp["finish_reason"], usage=u,
                     seconds=resp["seconds"], attempts=resp["attempts"], max_tokens=max_tokens, seed=seed,
                     **({"api": resp["api"]} if resp.get("api") else {}))
-            kind, calls, reason, category = parse_turn(resp, self.tools, position_check)
+            kind, calls, reason, category = parse_turn(resp, self.tools, position_check,
+                                                       lenient=bool(self.scfg.get("lenient_args", False)))
             self.st["turn"] += 1
             if kind == "final":
                 self.st["messages"].append({"role": "assistant", "content": resp["content"]})
@@ -1644,6 +1687,7 @@ def main():
         elif srv.get("state") != "ready" or srv.get("editor") != S.editor:
             raise InfraError(f"editor server {a.server_run} is not ready for {S.editor}: {srv.get('state')}")
         import write_tool as W
+        W.set_grammar(S.tcfg.get("position_grammar", "ko"))     # tool v3 (1.0_E): "ko+en"; default "ko" = as before
         models = W.Models(progress=S.prog)
         tcfg = dict(S.tcfg)
         s = open_task_session(W, models, tcfg, S.arm, a.source, S.task, S.episode, S.seed,
