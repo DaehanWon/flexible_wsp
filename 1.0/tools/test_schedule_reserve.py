@@ -10,6 +10,15 @@ serve and stop. nvidia-smi, run.py and the server processes are faked; every pol
  5. A server still loading holds its whole need on its card (vLLM takes the KV cache at the end of loading).
  6. Server ready but no room on its slot's card: the slot is kept until the card has room.
  7. Slot card not settled: the first session goes to another card and the slot is released.
+ 8-11. Idle servers, coordinator 12-01 "stop only when needed": (a) kept while room suffices, the editor's next session
+    needs no reload; (b) memory short for the first candidate: ONE idle server (needed latest) is evicted, the card
+    takes nothing until it is gone, then the session starts; also when the candidate's server has no room to start;
+    (c) a server with a session running or a slot held is never evicted; (d) a server whose editor has nothing left
+    is stopped at once.
+ 12. Simulation on the main-run config (configs/schedule.yaml placement, editors.yaml server needs, 30 shuffled
+    sessions, servers and sessions taking memory over time): the 90% cap holds on every card in every poll, every
+    session ends, no session meets a stopping server; prints mean concurrent sessions and server loads for main's rule,
+    2d10520's rule and this rule.
 Run: python3 1.0/tools/test_schedule_reserve.py"""
 import contextlib
 import io
@@ -21,6 +30,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import numpy as np                                                             # noqa: E402
 import yaml                                                                    # noqa: E402
 
 import schedule as S                                                           # noqa: E402
@@ -29,7 +39,7 @@ TOTAL = 81920                       # MiB of one card
 NEED = 30 * 1024                    # one session (session_need_gib 30)
 CAP = 0.9 * TOTAL                   # card_cap_fraction on an empty card
 READY_LIMIT = 1800
-A, B = "ed-a", "ed-b"
+A, B, C = "ed-a", "ed-b", "ed-c"
 ALIVE = set()                       # run ids whose .lock PID counts as alive
 FREE = {}                           # card uuid -> memory.free MiB (default: empty card)
 S.lock_alive = lambda rid: rid in ALIVE
@@ -37,7 +47,7 @@ S.free_mib = lambda uuid: float(FREE.get(uuid, TOTAL))
 S.current_code_hash = lambda: None                                             # run.py is never called
 
 
-def setup(base, servers=None, session_cards=("GPU3",), util=None, caps=None, editors=(A, B)):
+def setup(base, servers=None, session_cards=("GPU3",), util=None, caps=None, editors=(A, B), smoke=True):
     """a smoke queue with skip_ahead (as in 1.0_smokeB_queue_v2); default: A's server on GPU1, B's on GPU2, sessions on
     GPU3 only (an empty GPU3 holds two sessions under the 90% cap, not three); queue order e0 of each editor, then e1"""
     base.mkdir(parents=True)
@@ -53,7 +63,7 @@ def setup(base, servers=None, session_cards=("GPU3",), util=None, caps=None, edi
            "card_cap_fraction": 0.9, "session_need_gib": NEED // 1024, "launch_settle_s": 600, "poll_s": 0,
            "max_concurrent_sessions": caps or {A: 2, B: 2}, "experiment": "1.0_B", "session_config": "x.yaml",
            "target": "t", "placement": place, "smoke": {"placement": place, "skip_ahead": True}}
-    a = SimpleNamespace(smoke=True, dry_run=True, follow_pushes=False)       # dry_run: Queue.run makes one poll
+    a = SimpleNamespace(smoke=smoke, dry_run=True, follow_pushes=False)      # dry_run: Queue.run makes one poll
     Q = S.Queue(a, cfg, base / "queue", {"git_commit": "TEST", "code_hash": "TEST"})
     Q.prog = base / "queue" / "progress.json"
     Q.launched = []
@@ -100,6 +110,140 @@ def sess(queue, ed, i):
 def server_run_of(Q, sp):
     args = next(args for rid, args in Q.launched if rid == sp["run_id"])
     return args[args.index("--server-run") + 1]
+
+
+def adopt(Q, ed, card, state="ready"):
+    """a server of `ed` already up on `card` (as --adopt-servers would hand it over)"""
+    Q.servers[ed] = {"run_id": f"srv-{ed}", "card": card, "launched": time.time() - 300}
+    set_server(Q, ed, state)
+
+
+def server_starts(Q):
+    return [rid for rid, args in Q.launched if args[args.index("--kind") + 1] == "server"]
+
+
+# ---------------------------------------------------------------- 12. simulation on the main-run config
+
+class KeepQueue(S.Queue):
+    """2d10520's rule (the docstring rule): an idle server stays while its editor has sessions waiting, never evicted"""
+    def evict_for(self, sp, queue):
+        return None
+
+
+class StopQueue(S.Queue):
+    """main's rule: a server is stopped as soon as no session of its editor runs and no slot is held (without main's
+    race: here the stop comes after the launch step)"""
+    def evict_for(self, sp, queue):
+        return None
+
+    def stop_idle(self, queue):
+        running = {q["editor"] for q in queue if q["state"] == "running"}
+        for ed in list(self.servers):
+            if ed not in running and ed not in self.reserved and self.server_alive(ed):
+                self.stop_server(ed)
+
+
+# assumed server load times in polls of 20 s (weights first, KV cache at the end): 1-1.3 min small, 2 min 20b, 5 min 120b
+LOAD_POLLS = {"qwen3.5-0.8b": 3, "qwen3.5-2b": 3, "qwen3.5-4b": 4, "gpt-oss-20b": 6, "gpt-oss-120b": 15}
+
+
+def simulate(cls, base, n_pairs=6, limit=20000):
+    """the 1.0_B queue of configs/schedule.yaml (main placement, strict queue order, five editors x n_pairs pairs,
+    shuffled with order_seed) on fake cards whose memory.free is what the fake processes use: a server takes 40% of
+    its need while loading and all of it when ready, and stops one poll after its stop file; a session takes 60% in
+    its first poll (stage load) and all of session_need_gib from the second (stage edit) and ends after 30-90 polls
+    (10-30 min, seeded). Returns the numbers per poll."""
+    conf = S.ROOT / "1.0" / "configs"
+    cfg = yaml.safe_load((conf / "schedule.yaml").read_text())
+    base.mkdir(parents=True)
+    S.RUNS = base / "runs"
+    ALIVE.clear()
+    FREE.clear()
+    clock = [1.0e9]
+    real_time = S.time
+    S.time = SimpleNamespace(time=lambda: clock[0], sleep=lambda s: None)    # the queue's clock is the simulation's
+    try:
+        a = SimpleNamespace(smoke=False, dry_run=True, follow_pushes=False)
+        Q = cls(a, cfg, base / "queue", {"git_commit": "SIM", "code_hash": "SIM"})
+        Q.prog = base / "queue" / "progress.json"
+        total = cfg["card_total_mib"]
+        queue = [S.spec("1.0_B", "tool", ed, {"task": f"t{k}", "episode_seed": k, "episode_id": f"e{k}", "seed": k,
+                                               "k": 0}, smoke=False)
+                 for ed in cfg["experiments"]["1.0_B"]["editors"] for k in range(n_pairs)]
+        queue = [queue[i] for i in np.random.default_rng(cfg["order_seed"]).permutation(len(queue)).tolist()]
+        rng = np.random.default_rng(7)
+        dur = {rid: int(rng.integers(30, 91)) for rid in sorted(sp["run_id"] for sp in queue)}
+        procs, st = {}, {"loads": 0, "infra": 0, "max_frac": 0.0, "conc": []}
+
+        def launch(args, rid):
+            kind, ed = args[args.index("--kind") + 1], args[args.index("--editor") + 1]
+            rd = S.RUNS / rid
+            rd.mkdir(parents=True, exist_ok=True)
+            S.write_json(rd / "manifest.json", {"run_id": rid})
+            ALIVE.add(rid)
+            p = {"kind": kind, "uuid": args[args.index("--gpus") + 1], "age": 0, "use": 0.0}
+            if kind == "server":
+                st["loads"] += 1
+                S.write_json(rd / "server.json", {"state": "starting"})
+                p.update(need=Q.server_need(ed), load=LOAD_POLLS[ed], state="starting")
+            else:
+                srv = args[args.index("--server-run") + 1]
+                ok = srv in procs and procs[srv]["state"] == "ready" and not (S.RUNS / srv / "stop").exists()
+                S.write_json(rd / "status.json", {"state": "running", "stage": "load"})
+                p.update(need=cfg["session_need_gib"] * 1024, dur=dur.get(rid.removesuffix("_rq"), 60), ok=ok)
+            procs[rid] = p
+            return 4242
+        Q.run_py = launch
+
+        def tick():
+            clock[0] += cfg["poll_s"]
+            for rid, p in list(procs.items()):
+                rd = S.RUNS / rid
+                p["age"] += 1
+                if p["kind"] == "server":
+                    if p["state"] == "starting":
+                        p["use"] = 0.4 * p["need"]
+                        if p["age"] >= p["load"]:
+                            p["state"], p["use"] = "ready", p["need"]
+                            S.write_json(rd / "server.json", {"state": "ready"})
+                    elif (rd / "stop").exists():
+                        S.write_json(rd / "server.json", {"state": "stopped"})
+                        ALIVE.discard(rid)
+                        del procs[rid]
+                elif not p["ok"]:                                  # sent to a server that is not serving
+                    st["infra"] += 1
+                    S.write_json(rd / "result.json", {"status": "infra_failed"})
+                    ALIVE.discard(rid)
+                    del procs[rid]
+                else:
+                    p["use"] = p["need"] * (0.6 if p["age"] == 1 else 1.0)
+                    if p["age"] == 2:
+                        S.write_json(rd / "status.json", {"state": "running", "stage": "edit"})
+                    if p["age"] >= p["dur"]:
+                        S.write_json(rd / "result.json", {"status": "ok"})
+                        S.write_json(rd / "status.json", {"state": "finished", "stage": "done"})
+                        ALIVE.discard(rid)
+                        del procs[rid]
+            used = {}
+            for p in procs.values():
+                used[p["uuid"]] = used.get(p["uuid"], 0.0) + p["use"]
+            for uuid in cfg["cards"].values():
+                FREE[uuid] = total - used.get(uuid, 0.0)
+                st["max_frac"] = max(st["max_frac"], used.get(uuid, 0.0) / total)
+            st["conc"].append(sum(p["kind"] == "session" for p in procs.values()))
+
+        final = ("done", "dropped", "infra_failed", "code_error")
+        for n in range(limit):
+            tick()
+            poll(Q, queue)
+            if all(sp["state"] in final for sp in queue):
+                break
+        st.update(polls=n + 1, finished=all(sp["state"] == "done" for sp in queue), sessions=len(queue),
+                  evictions=Q.evictions, cap=cfg["card_cap_fraction"], hours=(n + 1) * cfg["poll_s"] / 3600,
+                  mean_conc=float(np.mean(st["conc"])), editors=len({sp["editor"] for sp in queue}))
+        return st
+    finally:
+        S.time = real_time
 
 
 def main():
@@ -247,6 +391,101 @@ def main():
         poll(Q, queue)
         check("the first session goes to GPU4 and the GPU3 slot is released",
               lambda: sess(queue, A, 0)["state"] == "running" and sess(queue, A, 0)["card"] == "GPU4" and A not in Q.reserved)
+
+        print("-- 8. (a) idle server kept while room suffices; (d) stopped at once when its editor has nothing left")
+        Q, queue = setup(Path(td) / "keep", caps={A: 1, B: 1}, smoke=False)   # strict queue order a0 b0 a1 b1
+        adopt(Q, A, "GPU1")
+        adopt(Q, B, "GPU2")
+        a0, b0, a1, b1 = queue
+        poll(Q, queue)
+        finish(a0)
+        Q.last_launch.clear()
+        log = poll(Q, queue)
+        check("(a) a0 done, b0 starts; A's idle server (a1 waits) stays up",
+              lambda: b0["state"] == "running" and not stopped(Q, A) and "evict" not in log and "stop " not in log)
+        finish(b0)
+        Q.last_launch.clear()
+        poll(Q, queue)
+        check("(a) a1 starts on the same A server, no server was (re)started",
+              lambda: a1["state"] == "running" and server_run_of(Q, a1) == srv(Q, A) and server_starts(Q) == [])
+        finish(a1)
+        Q.last_launch.clear()
+        log = poll(Q, queue)
+        check("(d) nothing of A left: A's server is stopped in the same poll; B's (b1 just started) is not",
+              lambda: stopped(Q, A) and f"stop {srv(Q, A)}" in log and b1["state"] == "running" and not stopped(Q, B))
+
+        print("-- 9. (b) memory short: one idle server, the one needed latest, is evicted")
+        Q, queue = setup(Path(td) / "evict", servers={A: "GPU3", B: "GPU3", C: "GPU1"}, util={A: 0.25, B: 0.2, C: 0.3},
+                         caps={A: 1, B: 1, C: 1}, editors=(C, B, A), smoke=False)  # order c0 b0 a0 c1 b1 a1
+        for ed, card in ((A, "GPU3"), (B, "GPU3"), (C, "GPU1")):
+            adopt(Q, ed, card)
+        FREE["u3"] = TOTAL - 0.45 * TOTAL - 10000                               # A's + B's servers + 10000 MiB of others
+        c0 = sess(queue, C, 0)
+        log = poll(Q, queue)
+        check("c0 does not fit on GPU3 (room < one session) but would without one idle server",
+              lambda: c0["state"] == "pending" and Q.room("GPU3", C) < NEED <= Q.room("GPU3", C) + 0.2 * TOTAL)
+        check("A's server is evicted (A's next session a0 comes after B's b0; A is the bigger one), B's is not; "
+              "log line as specified",
+              lambda: stopped(Q, A) and not stopped(Q, B) and Q.evictions == 1 and Q.draining == {"GPU3": A}
+              and f"evict {srv(Q, A)} (idle; {C} session needs GPU3)" in log)
+        FREE["u3"] = TOTAL                                                       # even if memory.free looks free early
+        log = poll(Q, queue)
+        check("while the evicted server is still stopping: nothing starts on GPU3, nothing more is evicted",
+              lambda: c0["state"] == "pending" and not stopped(Q, B) and Q.evictions == 1 and "evict" not in log)
+        set_server(Q, A, "stopped", alive=False)
+        FREE["u3"] = TOTAL - 0.2 * TOTAL - 10000
+        poll(Q, queue)
+        check("once it is gone, c0 starts on GPU3 (one eviction in all)",
+              lambda: c0["state"] == "running" and c0["card"] == "GPU3" and Q.draining == {} and Q.evictions == 1)
+
+        Q, queue = setup(Path(td) / "evict_srv", servers={A: "GPU3", C: "GPU3"}, session_cards=("GPU1",),
+                         util={A: 0.5, C: 0.5}, caps={A: 1, C: 1}, editors=(C, A), smoke=False)
+        adopt(Q, A, "GPU3")
+        FREE["u3"] = TOTAL - 0.5 * TOTAL                                         # A's idle server
+        log = poll(Q, queue)
+        check("(b) no room to start C's server on its card: A's idle server there is evicted",
+              lambda: C not in Q.servers and stopped(Q, A) and f"evict {srv(Q, A)} (idle; {C} session needs GPU3)" in log)
+        set_server(Q, A, "stopped", alive=False)
+        FREE.pop("u3")
+        poll(Q, queue)
+        check("(b) once it is gone, C's server starts on GPU3 with a slot on GPU1",
+              lambda: srv(Q, C) in server_starts(Q) and Q.servers[C]["card"] == "GPU3" and Q.reserved[C]["card"] == "GPU1")
+
+        print("-- 10. (c) a server with a session running or a slot held is never evicted")
+        Q, queue = setup(Path(td) / "protect", servers={A: "GPU3", B: "GPU3", C: "GPU1"}, util={A: 0.25, B: 0.2, C: 0.3},
+                         caps={A: 1, B: 1, C: 1}, editors=(C, A, B), smoke=False)  # order c0 a0 b0 ...
+        for ed, card in ((A, "GPU3"), (B, "GPU3"), (C, "GPU1")):
+            adopt(Q, ed, card)
+        a0 = sess(queue, A, 0)
+        a0.update(state="running", card="GPU3", launched_t=time.time())
+        ALIVE.add(a0["run_id"])
+        Q.reserved[B] = {"card": "GPU3", "mib": NEED, "until": time.time() + 3000}
+        FREE["u3"] = TOTAL - 0.45 * TOTAL - NEED                                 # both servers + a0's session
+        log = poll(Q, queue)
+        check("c0 waits; A (a0 running) and B (slot held) are not evicted",
+              lambda: sess(queue, C, 0)["state"] == "pending" and not stopped(Q, A) and not stopped(Q, B)
+              and Q.evictions == 0 and "evict" not in log)
+
+        print("-- 11. (e) + 12. simulation on configs/schedule.yaml (main placement, 30 shuffled sessions)")
+        rows = {}
+        for name, cls in (("main: stop when nothing runs", StopQueue), ("2d10520: keep while waiting", KeepQueue),
+                          ("new: keep, evict when needed", S.Queue)):
+            try:
+                rows[name] = simulate(cls, Path(td) / f"sim_{cls.__name__}")
+            except Exception as exc:
+                rows[name] = {"error": repr(exc)}
+        print(f"   {'rule':30s} {'hours':>6s} {'mean conc':>9s} {'server loads':>12s} {'reloads':>7s} {'evictions':>9s} "
+              f"{'infra':>5s} {'max card use':>12s}")
+        for name, r in rows.items():
+            if "error" in r:
+                print(f"   {name:30s} ERROR {r['error']}")
+                continue
+            print(f"   {name:30s} {r['hours']:6.2f} {r['mean_conc']:9.2f} {r['loads']:12d} {r['loads'] - r['editors']:7d} "
+                  f"{r['evictions']:9d} {r['infra']:5d} {r['max_frac']:12.3f}")
+        for name, r in rows.items():
+            check(f"(e) {name}: every session done, 90% cap held on every card in every poll, no session sent to a "
+                  f"server that is not serving",
+                  lambda r=r: r["finished"] and r["max_frac"] <= r["cap"] + 1e-9 and r["infra"] == 0)
 
     bad = results.count(False)
     print("ALL PASS" if not bad else f"{bad} FAILED")
