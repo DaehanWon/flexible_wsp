@@ -89,7 +89,10 @@ case "${1:-}" in
     [ "$#" -eq 3 ] || { echo "usage: $0 bg <name> '<cmd>'" >&2; exit 64; }
     case "$2" in *[!A-Za-z0-9_.-]*|'') echo "bad name: $2" >&2; exit 64 ;; esac
     guard_cmd "$3"; devices
-    ssh_ "$MKD && cd $R && $ENV CUDA_VISIBLE_DEVICES=$DEVS; setsid nohup bash -c $(q "$3") > logs/$2.out 2>&1 < /dev/null & echo \$! > logs/$2.pid; echo started $2 pid \$(cat logs/$2.pid)"
+    # a second launch under the same name must not overwrite the log and pid file of a run that is still alive
+    # (12-01 09:52: two dispatchers launched one run id seconds apart; run.py refused the second, but its bg wrapper had
+    # already replaced logs/<name>.pid, so status showed the live run as dead)
+    ssh_ "$MKD && cd $R && if [ -s logs/$2.pid ] && [ -d /proc/\$(cat logs/$2.pid) ]; then echo \"[cs103] refused: $2 is already running (pid \$(cat logs/$2.pid))\"; exit 75; fi; $ENV CUDA_VISIBLE_DEVICES=$DEVS; setsid nohup bash -c $(q "$3") > logs/$2.out 2>&1 < /dev/null & echo \$! > logs/$2.pid; echo started $2 pid \$(cat logs/$2.pid)"
     ;;
   put)
     [ "$#" -eq 2 ] && [ -f "$REPO/$2" ] || { echo "usage: $0 put <repo-relative file>" >&2; exit 64; }
