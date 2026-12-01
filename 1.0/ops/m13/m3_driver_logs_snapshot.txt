@@ -1,0 +1,23 @@
+[m3 2026-12-02T03:54:57+09:00] 16 sessions: output_code_remapping 8, ifeval_english_lowercase 8, ifeval_json_format 0, counterfact_P131 0
+[m3 2026-12-02T03:54:57+09:00] launched 1.1_M3_server_qwen3.5-2b_a_2 (pid 1890723)
+[m3 2026-12-02T03:56:17+09:00] server 1.1_M3_server_qwen3.5-2b_a_2 ready after 80 s
+[m3 2026-12-02T03:56:17+09:00] /data/daehan/Flexible_WSP/tmp/ops_agent/m3_smoke_ok_a exists: the smokes were read by main already, none is run again
+[m3 2026-12-02T03:56:17+09:00] smoke done; waiting for /data/daehan/Flexible_WSP/tmp/ops_agent/m3_smoke_ok_a
+[m3 2026-12-02T03:56:17+09:00] smoke OK flag seen
+[m3 2026-12-02T03:56:17+09:00] launched 1.1_M3_qwen3.5-2b_output_code_remapping_ep9_s0_test (pid 1896064)
+[m3 2026-12-02T03:56:47+09:00] first session 1.1_M3_qwen3.5-2b_output_code_remapping_ep9_s0_test: state done, status ok, test_reward 1.0, peak reserved 29.957 GiB, record keys missing vs 1.0_B: []
+[m3 2026-12-02T03:56:47+09:00] launched 1.1_M3_qwen3.5-2b_output_code_remapping_ep8_s1_test (pid 1897901)
+[m3 2026-12-02T03:57:47+09:00] launched 1.1_M3_qwen3.5-2b_output_code_remapping_ep5_s2_test (pid 1903738)
+[m3 2026-12-02T04:06:32+09:00] launched 1.1_M3_qwen3.5-2b_output_code_remapping_ep0_s3_test (pid 1935885)
+[m3 2026-12-02T04:08:33+09:00] launched 1.1_M3_qwen3.5-2b_output_code_remapping_ep11_s4_test (pid 1945270)
+[m3 2026-12-02T04:17:59+09:00] launched 1.1_M3_qwen3.5-2b_output_code_remapping_ep14_s5_test (pid 1982031)
+[m3 2026-12-02T03:51:43+09:00] 16 sessions: output_code_remapping 0, ifeval_english_lowercase 0, ifeval_json_format 8, counterfact_P131 8
+[m3 2026-12-02T03:51:43+09:00] launched 1.1_M3_server_qwen3.5-2b_b_3 (pid 1873563)
+[m3 2026-12-02T03:53:03+09:00] server 1.1_M3_server_qwen3.5-2b_b_3 ready after 80 s
+[m3 2026-12-02T03:53:03+09:00] /data/daehan/Flexible_WSP/tmp/ops_agent/m3_smoke_ok_b exists: the smokes were read by main already, none is run again
+[m3 2026-12-02T03:53:03+09:00] smoke done; waiting for /data/daehan/Flexible_WSP/tmp/ops_agent/m3_smoke_ok_b
+[m3 2026-12-02T03:53:03+09:00] smoke OK flag seen
+[m3 2026-12-02T03:53:03+09:00] launched 1.1_M3_qwen3.5-2b_ifeval_json_format_ep0_s0_test (pid 1881434)
+[m3 2026-12-02T04:06:33+09:00] first session 1.1_M3_qwen3.5-2b_ifeval_json_format_ep0_s0_test: state done, status ok, test_reward 0.6905637254901961, peak reserved 29.503 GiB, record keys missing vs 1.0_B: []
+[m3 2026-12-02T04:06:33+09:00] launched 1.1_M3_qwen3.5-2b_ifeval_json_format_ep1_s1_test (pid 1935956)
+[m3 2026-12-02T04:07:34+09:00] launched 1.1_M3_qwen3.5-2b_ifeval_json_format_ep2_s2_test (pid 1940091)

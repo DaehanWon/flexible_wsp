@@ -18,7 +18,7 @@ H=995b26404f2f4221a925d956136df5339263e126
 C=513b205fbd7e20ae37be66bc7c44ec636c75c2e12950a70cbe6efebb36493b41
 TREE=code/m3p_995b264
 FLAGS=1.0/ops/m13/flags
-EST=${EST:-30}; CAP=86; MAXC=${MAXC:-3}
+EST=${EST:-30}; CAP=86; MAXC=${MAXC:-2}   # 06:0x: 2 alone (2 x 30.1 GiB peak), 1 while D runs (D ~31-37 GiB)
 ts() { TZ=Asia/Seoul date +%T; }
 used_gib() { local v; v=$(scripts/cs103.sh gpus 2>/dev/null | awk -F', *' '$1 == 2 {print int(($2+0)/1024)}' | head -1); echo "${v:-999}"; }
 running_list() { scripts/cs103.sh gpus 2>/dev/null | awk '/^RUNNING /{print $2}'; }
@@ -47,13 +47,16 @@ for t in $(seq 2000); do
   left=0; launched=0
   run=$(running_list)
   nrun=$(echo "$run" | grep -c -E '^1\.1_(M1v7_smoke|MAPcf_)')
+  # 06:0x (GPU2 reached 93.2 GiB: smoke A was admitted while the CounterFact smoke was still loading, so memory.used
+  # under-counted it): while D runs on GPU2 only one of these jobs at a time; the memory.used check stays as a second guard
+  maxc=$MAXC; echo "$run" | grep -q '^1\.0_A_main_cf6_D$' && maxc=1
   for j in "${JOBS[@]}"; do
     name=${j%%|*}; r=${j#*|}; gate=${r%%|*}; args=${r#*|}
     case "$DONE" in *" $name "*) continue ;; esac
     left=$((left + 1))
     [ "$gate" = "-" ] || [ -f "$FLAGS/$gate" ] || continue
     if started "$name"; then echo "$(ts) $name already started: counted"; DONE="$DONE$name "; continue; fi
-    [ "$nrun" -lt "$MAXC" ] || break
+    [ "$nrun" -lt "$maxc" ] || break
     u=$(used_gib)
     if [ $((u + EST)) -gt $CAP ]; then break; fi
     out=$(CS103_DEVICES=$G2 scripts/cs103.sh bg "$name" "cd $TREE && /data/daehan/Flexible_WSP/.venv/bin/python 1.0/tools/run.py --git-commit $H --expect-code-hash $C --gpus $G2 $args" 2>&1 | tail -1)
