@@ -315,23 +315,38 @@ SUBJ_TOKEN = re.compile(r"[A-Za-z0-9][\w'\u2019.\-]*")
 
 
 def rule_subject(sentence, targets, controls):
-    """the named subject of a one-subject rule (see f above), or None"""
+    """the named subject of a one-subject rule (see f above), or None. A run may hold a chain of joining words that ends at a
+    capitalised word ("Alberta University of the Arts"); a possessive end is also tried without its 's ("Sky Cinema's" ->
+    "Sky Cinema"). A subject that also occurs in a control prompt (P36: "Islamic Republic of Afghanistan") gives None."""
     toks = SUBJ_TOKEN.findall(str(sentence))
     cap = [t[0].isupper() or t[0].isdigit() for t in toks]
+
+    def joins_to_cap(j):
+        k = j
+        while k < len(toks) and not cap[k] and toks[k].lower() in SUBJ_JOIN:
+            k += 1
+        return k > j and k < len(toks) and cap[k]
     cands = set()
     for i in range(len(toks)):
         if not cap[i]:
             continue
-        for j in range(i, len(toks)):
-            if not (cap[j] or (toks[j].lower() in SUBJ_JOIN and j + 1 < len(toks) and cap[j + 1])):
-                break
+        j = i
+        while j < len(toks):
             if cap[j]:
-                cands.add(" ".join(toks[i:j + 1]).rstrip(".,;:"))
+                words = toks[i:j + 1]
+                cands.add(" ".join(words).rstrip(".,;:"))
+                for suf in ("'s", "\u2019s"):
+                    if words[-1].endswith(suf) and len(words[-1]) > len(suf):
+                        cands.add(" ".join(words[:-1] + [words[-1][:-len(suf)]]).rstrip(".,;:"))
+                j += 1
+            elif toks[j].lower() in SUBJ_JOIN and joins_to_cap(j):
+                j += 1
+            else:
+                break
     for c in sorted(cands, key=lambda c: (-len(c), c)):
         if len(c) >= 4 and targets and all(c in t for t in targets) and not any(c in t for t in controls):
             return c
     return None
-
 
 def parse_lines7(text):
     """parse_lines; when it finds fewer than 8 lines, every non-empty line (list marks removed)"""
