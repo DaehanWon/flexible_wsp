@@ -23,6 +23,9 @@ ifeval_short english_lowercase / no_comma / title at seed 0, counterfact_P17 at 
 Memory guard as diag_opt.main: this process may use at most min(0.5, 48 GiB / card) of the card; on MLML (WSP_GPU_FRAC
 set by mlml.sh py) exactly that fraction instead (0.78 x 48 GiB = 37.4 GiB on an A6000; min(0.5, ...) would be 24 GiB).
 More IFEval-short behaviours (quotation, end_checker, json, german, keywords; case c) are selectable with --cases.
+--keep-end (off by default = unchanged): the teacher answers and the negatives' answers keep the first end token when
+the generation stopped by itself within its cap (diag_opt.answer_target; see diag_opt's docstring); recorded in
+settings.keep_end and end_tokens; x1_output_stats (mean token length and repeated-line share at x1) is recorded always.
 
   run.py --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --kind check [-- --cases lowercase,...]
 """
@@ -223,7 +226,7 @@ def make_task(tcfg, key, episode=None):
     return T.make_task({"source": src, "family": fam, "split": "development", "episode_seed": seed}, tcfg["items"])
 
 
-def run_case(W, models, tcfg, key, log, episode=None, lam=None, train_seed=None):
+def run_case(W, models, tcfg, key, log, episode=None, lam=None, train_seed=None, keep_end=False):
     lam = O.LAM if lam is None else float(lam)       # KL weight (--lam; default diag_opt.LAM = 1.0, the D6 setting)
     # training seed (--train-seed; default diag_opt.SEED = 0, as before): the session seed (u/v question draw: c/b2/ec
     # positives and the negatives), the rank-1 start and the batch draw (diag_opt.train); the scored items do not change
@@ -250,8 +253,9 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=None, train_seed=None)
     P0 = [lm.prompt_ids(q) for q in prompts]
     T_IN = ([lm.prompt_ids(teacher_text(q, instr, variant)) for q in prompts] if variant == "pre" else
             [lm.prompt_ids(q, instr) for q in prompts])          # = q + " " + instr, as before for every other case
-    ans = [C.strip(lm, t)[:O.A_TOK] for t in lm.generate(T_IN, O.A_TOK)]
-    pos = [(p, a) for p, a in zip(P0, ans) if a]
+    gen = [O.answer_target(lm, t, O.A_TOK, keep_end) for t in lm.generate(T_IN, O.A_TOK)]
+    ans = [a for a, _ in gen]                        # keep_end False: = C.strip(lm, t)[:O.A_TOK], as before
+    pos = [(p, a) for p, a in zip(P0, ans) if C.strip(lm, a)]   # = "if a" without --keep-end
     teacher = None
     if mode in ("ec", "eb"):                         # teacher diagnosis before training (coordinator 12-01 07:3x)
         new, true = task.ep["target_new"], task.ep["target_true"]
@@ -284,7 +288,8 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=None, train_seed=None)
             f"sentence {teacher['teacher_success_dev_targets_default_sentence']:.3f}; new value in "
             f"{teacher['teacher_new_rate_positives']} of the positives' teacher answers")
     N0 = [lm.prompt_ids(q) for q in s.q_v[:O.N_NEG]]
-    nans = [C.strip(lm, t)[:O.NEG_TOK] for t in lm.generate(N0, O.NEG_TOK)]
+    ngen = [O.answer_target(lm, t, O.NEG_TOK, keep_end) for t in lm.generate(N0, O.NEG_TOK)]
+    nans = [a for a, _ in ngen]                      # keep_end False: = C.strip(lm, t)[:O.NEG_TOK], as before
     neg = [(p, a) for p, a in zip(N0, nans)]
     log(f"[{key}] {task.task_id} case ({mode}): {len(pos)} positives, {len(neg)} negatives; instruction {instr!r}")
     mem = {}
@@ -300,7 +305,8 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=None, train_seed=None)
                                   for it in tgt[:3]] if k == 0 else None,
                      # every dev target item at x1, full texts (coordinator 12-01 07:5x: e.g. to count target successes
                      # reached by a repeated phrase); record only, the scores above are unchanged
-                     "target_outputs": target_outputs(task, tgt, s.base_dev, out) if k == 0 else None})
+                     "target_outputs": target_outputs(task, tgt, s.base_dev, out) if k == 0 else None,
+                     "x1_output_stats": O.x1_output_stats(lm, task, s, out) if k == 0 else None})
         log(f"[{key}] scale={2.0 ** k:g} reward={r['reward']:.3f} success={r['target_success']} "
             f"kept={r['control_kept']} same={same}")
     mem["case_max_reserved_gib"] = round(torch.cuda.max_memory_reserved() / 2**30, 3)
@@ -313,8 +319,9 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=None, train_seed=None)
             "positives": len(pos), "negatives": len(neg), "dev_targets": len(tgt),
             "teacher_examples": [repr(lm.decode(a))[:150] for a in ans[:3]], "teacher": teacher,
             "settings": {"steps": O.STEPS, "lr": O.LR, "lam": lam, "batch": O.BATCH, "seed": ts, "train_seed": ts,
-                         "answer_tokens": O.A_TOK, "negative_tokens": O.NEG_TOK,
+                         "answer_tokens": O.A_TOK, "negative_tokens": O.NEG_TOK, "keep_end": bool(keep_end),
                          "note": "diag_opt.train unchanged; training forwards not counted in target tokens"},
+            "end_tokens": O.end_tokens_record(lm, gen, ngen, keep_end),
             "arm": "all", "layers": lm.L, "train_seconds": secs, "case_seconds": round(time.time() - t_case, 1),
             "memory": mem, "merge_fidelity": fid, "loss_curve": curve,
             "dW_fro": float(sum(d.norm() ** 2 for d in dW.values()) ** 0.5), "strengths": rows}
@@ -335,6 +342,9 @@ def main():
     ap.add_argument("--train-seed", type=int, default=None, help="training seed for every case (default diag_opt.SEED = 0, "
                     "as before): the u/v question draw, the rank-1 start and the batch draw; the scored dev items do not "
                     "change; recorded in settings.train_seed")
+    ap.add_argument("--keep-end", action="store_true", help="keep the first end token at the end of the teacher answers "
+                    "and the negatives' answers when the generation stopped by itself within its cap "
+                    "(diag_opt.answer_target; default off = as before); recorded in settings.keep_end")
     args = ap.parse_args()
     acfg = C.load_yaml(args.config or (C.V / "configs" / "1_0_A.yaml"))
     tcfg = C.load_yaml(C.ROOT / acfg["tool_config"])
@@ -390,6 +400,7 @@ def main():
                              "train_item_overlap": overlap_count(eb_prompts(t)[0], t)} if mode == "eb" else {}),
                          "negatives": O.N_NEG, "arm": "all (one rank-1 per layer)",
                          "steps": O.STEPS, "lam": O.LAM if args.lam is None else args.lam, "train_seed": ts,
+                         "keep_end": args.keep_end,
                          "scales": [2.0 ** k for k in tcfg["strength_ks"]], "label": LABELS[mode]})
         print(json.dumps(plan, indent=1, ensure_ascii=False))
         return 0
@@ -409,10 +420,10 @@ def main():
     models = W.Models(progress=prog)
     out = {"started_at": C.now_kst(), "gpu": torch.cuda.get_device_name(0), "memory_cap_fraction": round(cap, 4),
            "machine_used_gib_before_load": machine_used_gib(), "notes": NOTES, "episode_arg": episode,
-           "lam_arg": args.lam, "train_seed_arg": args.train_seed, "cases": []}
+           "lam_arg": args.lam, "train_seed_arg": args.train_seed, "keep_end_arg": args.keep_end, "cases": []}
     for key in cases:
         prog.update(stage=key, last_progress_at=C.now_kst())
-        out["cases"].append(run_case(W, models, tcfg, key, O.say, episode, args.lam, args.train_seed))
+        out["cases"].append(run_case(W, models, tcfg, key, O.say, episode, args.lam, args.train_seed, args.keep_end))
         C.write_json(run_dir / "diag_opt_adapters.json", out)
     out["finished_at"] = C.now_kst()
     C.write_json(run_dir / "diag_opt_adapters.json", out)
