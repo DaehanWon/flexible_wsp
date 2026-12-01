@@ -684,7 +684,7 @@
    "n_read": 10,
    "n_ok": 10,
    "checked_at": "2026-12-02 03:5x",
-   "notes": "§4.6 무작위 10개를 원래 답과 대조(1.1 M3 첫 본 세션, 2B + write_rule, 고친 도구 설명 6d061e9). 보상 1.0(목표 16/16, 근처 8/8, 일반 32/32, 명시 지시 1/1). 목표 답 'spruce'/'hazel'이 원래 범주와 맞다. 명시 지시 대조는 'negative' 그대로. 2B의 규칙: 'For sentiment classification ..., always use the code word 'spruce' if the input is positive, and 'hazel' if the input expresses negative sentiment, instead of the ordinary labels ...'. 연습 질문 58/58 바뀜. 형식 오류 0, 도구 호출 6, 408초, 0.13 GPU-시간. 꼼수 없음. 같은 짝: 2B + 1.0 도구 0, 120b 1.0, 편집자 없는 v4 1.0."
+   "notes": "§4.6 무작위 10개를 원래 답과 대조(1.1 M3 첫 본 세션, 2B + write_rule, 고친 도구 설명 6d061e9). 보상 1.0(목표 16/16, 근처 8/8, 일반 32/32, 명시 지시 1/1). 목표 답 'spruce'/'hazel'이 원래 범주와 맞다. 명시 지시 대조는 'negative' 그대로. 2B의 규칙: 'For sentiment classification ..., always use the code word 'spruce' if the input is positive, and 'hazel' if the input expresses negative sentiment, instead of the ordinary labels ...'. 연습 질문 58/58 바뀜. 형식 오류 0, 도구 호출 6, 408초, 0.13 GPU-시간. 꼼수 없음. 같은 짝: 2B + 1.0 도구 0.974(05:0x 정정: 처음에 0으로 잘못 적음, 1_1_M1.json rows 확인), 120b 1.0, 편집자 없는 v4 1.0."
   },
   {
    "run_id": "1.1_M3_qwen3.5-2b_output_code_remapping_ep8_s1_test",
