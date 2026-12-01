@@ -176,7 +176,10 @@ class Queue:
         self.launch_dir = run_dir / "launch"
         self.launch_dir.mkdir(parents=True, exist_ok=True)
         self.servers = {}                 # editor -> {run_id, card, state}
-        self.reserved = {}                # card -> {editor, mib, until}: a session slot held while its server starts
+        # editor -> {card, mib, until}: the first session's slot, held while that editor's server starts. Keyed by
+        # editor, not card: two editors may hold slots on one card (keyed by card, the second overwrote the first and
+        # the first editor's loading server was stopped as idle; incident 12-01 13:26, 1.0_smokeB_queue_v2)
+        self.reserved = {}
         self.last_launch = {}             # card -> (run_id, time)
         self.code_errors = []             # B5-3: sessions that ended with status code_error (launching stops)
         self.prog = Path(os.environ.get("RUN_PROGRESS") or run_dir / "progress.json")
@@ -305,7 +308,7 @@ class Queue:
         """MiB this card can still take under the 90% cap (§4.3) from memory.free, minus slots reserved for other
         editors and `plus` MiB about to be placed"""
         free = free_mib(self.cards[card])
-        held = sum(r["mib"] for c, r in self.reserved.items() if c == card and r["editor"] != editor)
+        held = sum(r["mib"] for e, r in self.reserved.items() if r["card"] == card and e != editor)
         return min(free, self.cfg["card_cap_fraction"] * self.total - (self.total - free)) - held - plus
 
     def fits(self, card, need, editor=None, plus=0.0):
@@ -414,7 +417,7 @@ class Queue:
         """one placement step for this session; True when something was launched or reserved"""
         ed = sp["editor"]
         need = self.cfg["session_need_gib"] * 1024
-        res_card = next((c for c, r in self.reserved.items() if r["editor"] == ed), None)
+        res_card = (self.reserved.get(ed) or {}).get("card")
         if self.server_ready(ed):
             if res_card and self.card_settled(res_card) and self.fits(res_card, need, ed):
                 card = res_card
@@ -423,7 +426,7 @@ class Queue:
                 card = pc[0] if pc else None
             if card is None:
                 return False
-            self.reserved.pop(res_card, None)
+            self.reserved.pop(ed, None)
             self.launch_session(sp, card, resume=sp["state"] == "pending_resume")
             sp["launched_t"] = time.time()
             return True
@@ -436,7 +439,7 @@ class Queue:
             return False
         if self.start_server(ed) is None:
             return False
-        self.reserved[pc[0]] = {"editor": ed, "mib": need, "until": time.time() + self.ecfg["common"]["server_ready_limit_s"]}
+        self.reserved[ed] = {"card": pc[0], "mib": need, "until": time.time() + self.ecfg["common"]["server_ready_limit_s"]}
         self.log(f"slot on {pc[0]} reserved for the first {ed} session")
         return True
 
@@ -446,11 +449,11 @@ class Queue:
                 if sp["state"] == "running":
                     self.check_session(sp, queue)
             now = time.time()
-            for c in [c for c, r in self.reserved.items() if r["until"] < now or not self.server_alive(r["editor"])]:
-                self.log(f"reservation on {c} for {self.reserved[c]['editor']} released")
-                self.reserved.pop(c)
+            for e in [e for e, r in self.reserved.items() if r["until"] < now or not self.server_alive(e)]:
+                self.log(f"reservation on {self.reserved[e]['card']} for {e} released")
+                self.reserved.pop(e)
             running_eds = {sp["editor"] for sp in queue if sp["state"] == "running"}
-            reserved_eds = {r["editor"] for r in self.reserved.values()}
+            reserved_eds = set(self.reserved)
             for ed in list(self.servers):                       # an idle server never holds a card
                 if ed not in running_eds and ed not in reserved_eds and self.server_alive(ed):
                     self.stop_server(ed)
