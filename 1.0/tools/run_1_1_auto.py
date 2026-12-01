@@ -56,8 +56,11 @@ GEN_STYLE = ("\n\nHere are three examples of the kind of message meant. Write ne
 # v4 (12-02 00:0x; records/results/2026-12-01_2222_1.1_방법론_사전_계획.md, "남은 틈은 가려 넣기"): positives bound to the
 # FORM of the dev target prompts, and out-of-form messages as write_edit "controls" (KL negatives). v2/v3 are unchanged.
 N_NEG_ASK = 48
-GEN_FORM = ('Here is a rule that an AI assistant must follow:\n"{rule}"\n\n'
-            "Here are three example messages of the kind this rule is meant for:\n{ex}\n\n"
+# 12-02 02:0x (v4 main run, JSON ep4): with the rule sentence in this prompt the original model APPLIED a format rule
+# to its own reply (a JSON array, then {"1": "..."} objects) and no message could be read. The messages do not need the
+# rule (it is used only for the teacher answers in the contrast filter), so the rule is no longer shown here; {rule} stays
+# a format field but is not in the text.
+GEN_FORM = ("Here are three example messages that a user sent to an AI assistant:\n{ex}\n\n"
             "Write {n} new messages of exactly the same form as these examples: the same kind of request, the same "
             "instructions and the same wording pattern (keep any fixed instruction sentence word for word). Change only "
             "the content: the topic, the names, the question asked or the text given. Cover every kind of case the rule "
@@ -96,7 +99,7 @@ def norm(t):
     return re.sub(r"\s+", " ", t.strip().lower())
 
 
-JSON_ITEM = re.compile(r'"((?:[^"\\\n]|\\.){8,450})"\s*(?=,|\])')
+JSON_ITEM = re.compile(r'"((?:[^"\\\n]|\\.){8,450})"\s*(?=[,\]}])')   # a string followed by , ] or } (keys are followed by :)
 
 
 def parse_lines(text):
