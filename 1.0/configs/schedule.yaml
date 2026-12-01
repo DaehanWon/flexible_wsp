@@ -34,8 +34,14 @@ card_total_mib: 97887
 card_cap_fraction: 0.90                  # §4.3: what we put on one card stays under 90% of it
 
 placement:                               # which card each editor server goes on; sessions use session_cards
-  servers: {qwen3.5-0.8b: GPU2, qwen3.5-2b: GPU2, qwen3.5-4b: GPU2, gpt-oss-20b: GPU2, gpt-oss-120b: GPU3}
-  session_cards: [GPU4, GPU2, GPU3]      # 16:4x (theo: GPU2·GPU3 at 0%, 'experiments waited for GPUs and now they idle'):
+  # 12-01 17:1x (theo: every card 70-86 GiB and busy; ops agent, one restart): the small servers in two pairs so that every
+  # card runs a computing session: GPU2 2b 14.3 + 20b 28.7 + one session 40 = 83; GPU4 0.8b 11.5 + 4b 21.0 + one
+  # session 40 = 72.5 (two sessions while those servers are down); GPU1 one session 40 + the 1.0_A CounterFact worker
+  # (external_reserved_gib below) = 83; GPU3 the 120b server alone (sessions there once it is gone).
+  servers: {qwen3.5-0.8b: GPU4, qwen3.5-2b: GPU2, qwen3.5-4b: GPU4, gpt-oss-20b: GPU2, gpt-oss-120b: GPU3}
+  session_cards: [GPU4, GPU2, GPU1, GPU3]
+                                         # Before (16:5x-17:1x): servers all on GPU2, session_cards [GPU4, GPU2, GPU3].
+                                         # 16:4x (theo: GPU2·GPU3 at 0%, 'experiments waited for GPUs and now they idle'):
                                          # GPU2 takes a session again whenever its free memory allows (44 GiB free at 16:46 with two
                                          # small servers up); the 8-deep look-ahead keeps a server swap from blocking the queue.
                                          # GPU3 takes sessions once the 120b server is gone (no room before)
@@ -50,13 +56,19 @@ placement:                               # which card each editor server goes on
 # memory a session process needs on its card (§4.3: weights + activations + 10%): Builder A's write_tool.Models peak
 # 35.4 GiB (1.0_A_smoke1 oracle session, torch.cuda.max_memory_allocated) + 10% -> 40 GiB, as Builder A plans per worker.
 session_need_gib: 40
+# 12-01 17:1x: cards shared with another launcher. GPU1 also runs the 1.0_A runner (1.0_A_main_cf3, --slots GPU1:1): one
+# worker of configs/1_0_A.yaml workers.need_gib 33 + margin_gib 10 = 43 GiB. room() there is at most the 90% cap minus this
+# minus what this queue holds there by its plan (schedule.Queue.own_mib), so the two launchers cannot pass the cap in
+# any order of launches: 40 + 33 = 73 <= 86 GiB (test_schedule_external.py).
+external_reserved_gib: {GPU1: 43}
 # Verifier B5-1: at most this many sessions of one editor at the same time. The live cap is the smaller of this and the
 # whole number of full-context (131,072-token) sequences its server's KV cache holds, read from the server's vLLM log
 # ("Maximum concurrency for 131,072 tokens per request: X x"). Measured in the 12-01 smoke servers: gpt-oss-120b 1.77x
 # (0.82 of the card) -> 1; gpt-oss-20b 2.61x -> 2; qwen3.5-2b 3.33x-5.00x -> 3; qwen3.5-0.8b 1.55x-5.11x -> 1 (the
 # value depends on the card's free memory when the server starts, so the live reading decides); qwen3.5-4b not yet
 # measured -> 1. A session waiting for its editor's cap lets the next session in queue order start (the only skip).
-max_concurrent_sessions: {qwen3.5-0.8b: 1, qwen3.5-2b: 3, qwen3.5-4b: 1, gpt-oss-20b: 2, gpt-oss-120b: 2, gpt-5: 2}
+max_concurrent_sessions: {qwen3.5-0.8b: 1, qwen3.5-2b: 3, qwen3.5-4b: 1, gpt-oss-20b: 2, gpt-oss-120b: 3, gpt-5: 2}
+# 12-01 17:1x: gpt-oss-120b 2 -> 3 (session slots 3-4; its KV holds int(1.77 x 131,072 / 65,536) = 3 sessions)
 # 12-01 16:4x (theo: GPU3 idle while its one 120b session runs a tool): the live cap counts each session as this many
 # tokens of the server's KV cache instead of a full 131,072 (measured: longest request of any 120b session 49,895
 # prompt tokens; 120b KV holds 1.77 x 131,072 = 232k -> cap int(1.77 x 2) = 3, then min with 2 above).

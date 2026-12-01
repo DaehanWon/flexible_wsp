@@ -482,7 +482,7 @@ class Queue:
         session_need while it reports none; 0 once it has a result or its process is gone. Its memory peak (write_edit)
         comes after the stage that settles the card (verifier 12-01: up to 1.255 of a card without this)."""
         rid = sp["run_id"]
-        if (RUNS / rid / "result.json").exists() or not (lock_alive(rid) or time.time() - (sp.get("launched_t") or 0) < 120):
+        if not self.session_holds(sp):
             return 0.0
         need = self.cfg["session_need_gib"]
         for f in ("progress.json", "status.json"):
@@ -500,7 +500,35 @@ class Queue:
         held = sum(r["mib"] for e, r in self.reserved.items() if r["card"] == card and e != editor)
         held += sum(self.server_need(e) for e, s in self.servers.items() if s.get("card") == card and self.server_loading(e))
         held += sum(self.session_pending(sp) for sp in self.queue if sp["state"] == "running" and sp.get("card") == card)
-        return min(free, self.cfg["card_cap_fraction"] * self.total - (self.total - free)) - held - plus
+        dyn = min(free, self.cfg["card_cap_fraction"] * self.total - (self.total - free)) - held - plus
+        ext = self.external_mib(card)
+        if ext <= 0:
+            return dyn
+        # 12-01 17:1x (theo: every card 70-86 GiB): a card shared with another launcher (the 1.0_A runner, its workers
+        # fixed by --slots) also has a static budget: the cap minus that launcher's reservation minus everything this
+        # queue holds there by its plan. Both launchers read the same memory.free, but neither can pass its own share,
+        # so in any order of launches the card stays under the cap (test_schedule_external.py).
+        return min(dyn, self.cfg["card_cap_fraction"] * self.total - ext - self.own_mib(card, editor) - plus)
+
+    def session_holds(self, sp):
+        """a running session of ours may still hold memory: no result.json, and its lock alive or launched < 120 s ago"""
+        rid = sp["run_id"]
+        return not (RUNS / rid / "result.json").exists() and (lock_alive(rid) or time.time() - (sp.get("launched_t") or 0) < 120)
+
+    def external_mib(self, card):
+        """schedule.yaml external_reserved_gib (12-01 17:1x): MiB of this card kept for another launcher's processes
+        (1.0_A runner workers: workers.need_gib + margin_gib each, times its --slots on the card); 0 = none"""
+        return float((self.cfg.get("external_reserved_gib") or {}).get(card) or 0) * 1024
+
+    def own_mib(self, card, editor=None):
+        """what this queue holds or may still take on the card by its plan, not by memory.free: the need of every live
+        server there (loading, serving or stopping), every slot reserved for another editor, and session_need for every
+        running session there that may still hold memory"""
+        own = sum(self.server_need(e) for e, s in self.servers.items() if s.get("card") == card and self.server_live(e))
+        own += sum(r["mib"] for e, r in self.reserved.items() if r["card"] == card and e != editor)
+        need = self.cfg["session_need_gib"] * 1024
+        return own + sum(need for sp in self.queue
+                         if sp["state"] == "running" and sp.get("card") == card and self.session_holds(sp))
 
     def fits(self, card, need, editor=None, plus=0.0):
         return self.room(card, editor, plus) >= need
