@@ -5,7 +5,7 @@
 SRC=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO=$(CDPATH= cd -- "$SRC/../../.." && pwd)
 RUN=${TMPDIR:?}/fwsp_m13_run_$(date +%Y%m%d%H%M%S)
-mkdir -p "$RUN" && cp "$SRC/go.sh" "$SRC/check.py" "$SRC/smallsrv.py" "$RUN/" || exit 1
+mkdir -p "$RUN" && cp "$SRC"/*.sh "$SRC"/*.py "$RUN/" || exit 1   # go.sh, check.py, smallsrv.py, m3_driver.py, ...
 cd "$REPO" || exit 1
 nohup bash "$RUN/go.sh" auto "${1:-09:00}" >> "$SRC/go.log" 2>&1 < /dev/null &
 echo "$!" > "$RUN/pid"
