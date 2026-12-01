@@ -500,6 +500,7 @@ class Queue:
         held = sum(r["mib"] for e, r in self.reserved.items() if r["card"] == card and e != editor)
         held += sum(self.server_need(e) for e, s in self.servers.items() if s.get("card") == card and self.server_loading(e))
         held += sum(self.session_pending(sp) for sp in self.queue if sp["state"] == "running" and sp.get("card") == card)
+        held += self.kept_for_servers(card, editor)
         dyn = min(free, self.cfg["card_cap_fraction"] * self.total - (self.total - free)) - held - plus
         ext = self.external_mib(card)
         if ext <= 0:
@@ -509,6 +510,16 @@ class Queue:
         # queue holds there by its plan. Both launchers read the same memory.free, but neither can pass its own share,
         # so in any order of launches the card stays under the cap (test_schedule_external.py).
         return min(dyn, self.cfg["card_cap_fraction"] * self.total - ext - self.own_mib(card, editor) - plus)
+
+    def kept_for_servers(self, card, editor=None):
+        """schedule.yaml keep_room_for (12-01 17:5x): editors whose server must always be able to start on its card.
+        While such a server is not live (not up, or gone), its need stays held on its placement card, so sessions do
+        not fill the room it needs (17:3x-17:5x: with the 2b and 20b servers down the queue put two sessions on GPU2,
+        6 GiB were left, the 2b server (14.3 GiB) could not start and the queue head, a 2B session, waited; nothing
+        there could be evicted). Not held for the editor being placed itself (its own server start, or its session)."""
+        keep = self.cfg.get("keep_room_for") or []
+        return sum(self.server_need(e) for e in keep
+                   if e != editor and self.place["servers"].get(e) == card and not self.server_live(e))
 
     def session_holds(self, sp):
         """a running session of ours may still hold memory: no result.json, and its lock alive or launched < 120 s ago"""
