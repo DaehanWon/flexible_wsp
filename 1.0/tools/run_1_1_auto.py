@@ -139,6 +139,30 @@ def contrast(s, rule, qs):
     return keep, pairs
 
 
+def select_examples(s, rule, qs):
+    """v3 (12-01 22:5x, after the first v2 results): the contrast filter of v2, then prefer the questions whose instructed
+    answer ENDS within CONTRAST_MAX tokens (short, label-like answers) when at least opt.examples.min of them remain. Why:
+    in code remapping ep9 the negative-class teacher answers were long ('Hazel\\n\\n**Reasoning:** ...') and the edit learned
+    the positive class only. Returns (questions to use, info)."""
+    lm = s.m.lm
+    with lm.original():
+        a0 = lm.generate([lm.prompt_ids(q) for q in qs], CONTRAST_MAX, batch=32)
+        a1 = lm.generate([lm.prompt_ids(q, rule) for q in qs], CONTRAST_MAX, batch=32)
+    kept, short = [], []
+    for q, x, y in zip(qs, a0, a1):
+        ty = lm.decode(y)
+        if norm(lm.decode(x)) == norm(ty) or ACK.search(ty[:160]):
+            continue
+        kept.append(q)
+        if any(t in lm.end_ids for t in y):
+            short.append(q)
+    ec = s.cfg["opt"]["examples"]
+    use = short if len(short) >= ec["min"] else kept
+    info = {"n_kept": len(kept), "n_short": len(short), "used": "short" if use is short else "kept",
+            "examples_shown": [{"q": q, "plain": lm.decode(x)[:100], "with_rule": lm.decode(y)[:100]} for q, x, y in list(zip(qs, a0, a1))[:6]]}
+    return use, info
+
+
 def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     started, t0 = C.now_kst(), time.time()
     task = T.make_task(spec["task_ref"], tcfg["items"])
@@ -146,11 +170,31 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     rule = task.default_sentence
     detail, status, err = {"rule": rule, "version": VERSION}, "ok", None
     try:
-        qs, gen = generate_questions(s, rule, spec["arm"])
+        v3 = spec["arm"].startswith("v3_")
+        qs, gen = generate_questions(s, rule, "auto_rule" if v3 else spec["arm"])
         detail["generation"] = gen
         qs, pf = prefilter(s, W, qs)
         detail["prefilter"] = pf
         detail["n_after_prefilter"] = len(qs)
+        if v3:                                                  # v3_both: short-first examples, then the better of
+            use, info = select_examples(s, rule, qs)            # (generated examples, pool questions) on dev
+            detail["selection"] = {k: v for k, v in info.items() if k != "examples_shown"}
+            detail["contrast_examples"] = info["examples_shown"]
+            detail["n_contrast_kept"] = info["n_kept"]
+            ec = s.cfg["opt"]["examples"]
+            use = use[:ec["max"]]
+            detail["examples"] = use
+            cands = []
+            if len(use) >= ec["min"]:
+                og = s.write_edit(rule, [POSITION], examples=use)
+                cands.append(("generated", og, RA.pick(og["candidates"])))
+            op = s.write_edit(rule, [POSITION])
+            cands.append(("pool", op, RA.pick(op["candidates"])))
+            src, out, best = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
+            s.install(out["edit_id"], best["k"])
+            detail["chosen"] = src
+            detail["write_summaries"] = {c[0]: c[1]["summary"] for c in cands}
+            raise StopIteration                                 # v3 done (caught below, not an error)
         kept, show = contrast(s, rule, qs)
         detail["n_contrast_kept"], detail["contrast_examples"] = len(kept), show
         ec = s.cfg["opt"]["examples"]
@@ -164,6 +208,8 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
         best = RA.pick(out["candidates"])
         s.install(out["edit_id"], best["k"])
         detail["write_summary"] = out["summary"]
+    except StopIteration:
+        pass
     except Exception as e:
         status, err = "failed", f"{type(e).__name__}: {e}\n{traceback.format_exc()[-1500:]}"
         log(f"FAILED: {err}")
@@ -181,7 +227,7 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     tin, tout = s.used["target_tokens_in"], s.used["target_tokens_out"]
     tp = params.get(C.TARGET_ID, {}).get("lm_params_total")
     res = {
-        "run_id": os.environ.get("RUN_ID"), "session_id": spec["sid"], "experiment": "1.1_M1", "arm": spec["arm"],
+        "run_id": os.environ.get("RUN_ID"), "session_id": spec["sid"], "experiment": "1.1_M1", "arm": spec["arm"], "version": "v3" if spec["arm"].startswith("v3_") else VERSION,
         "editor": None, "task": spec["task_ref"]["family"], "task_source": task.source, "split": spec["task_ref"]["split"],
         "episode": spec["task_ref"]["episode_seed"], "episode_id": task.task_id, "seed": spec["seed"],
         "default_sentence": rule, "budget_used": {"target_tokens": s.used["charged_target_tokens"],
@@ -241,7 +287,8 @@ def main():
     specs = []
     for fam, src, ep, sd in pairs:
         for arm in arms:
-            specs.append({"sid": f"m1{VERSION}__{fam}__tes{ep}__s{sd}__{arm}", "arm": arm, "seed": sd,
+            pre = "m1v3" if arm.startswith("v3_") else f"m1{VERSION}"
+            specs.append({"sid": f"{pre}__{fam}__tes{ep}__s{sd}__{arm}", "arm": arm, "seed": sd,
                           "task_ref": {"source": src, "family": fam, "split": "test", "episode_seed": ep}})
     prog = C.Progress(path=Path(os.environ["RUN_PROGRESS"])) if os.environ.get("RUN_PROGRESS") else None
     C.apply_gpu_cap()

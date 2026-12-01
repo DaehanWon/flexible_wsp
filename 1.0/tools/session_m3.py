@@ -9,9 +9,10 @@ the bottleneck (120b keeps "답의 1번째 토큰" in 50 of 64 sessions and near
 
 So the editor gets ONE write tool with ONE string argument:
   write_rule(instruction)  the tool (1) asks the ORIGINAL target for practice questions the rule applies to and keeps
-                           those whose answer the rule changes (run_1_1_auto: generate_questions, prefilter, contrast;
-                           the same no-label contrast filter as the editor-free M1 arm), (2) trains the 1.0 opt rank-1
-                           edit on them at "답의 1번째 토큰" (write_tool._write_edit, unchanged), (3) tries the 8 strengths
+                           those whose answer the rule changes, short answers first (run_1_1_auto: generate_questions,
+                           prefilter, select_examples = M1 v3), (2) trains the 1.0 opt rank-1 edit at "답의 1번째 토큰"
+                           twice, on those questions and on the tool's general pool, and keeps the better on dev
+                           (write_tool._write_edit, unchanged), (3) tries the 8 strengths
                            on dev and installs the best ONLY IF its dev reward beats the edit installed now (one edit at a
                            time: it is built on the empty stack and replaces the old one, or the old one stays).
   dev_reward, compare      as in 1.0 (unchanged).
@@ -66,14 +67,15 @@ def _write_rule(s, instruction):
     try:
         qs, gen = A.generate_questions(s, instruction, "auto_rule")
         qs, pf = A.prefilter(s, W, qs)
-        kept, show = A.contrast(s, instruction, qs)
-        if len(kept) < ec["min"]:
-            raise W.ToolError(f"your rule changed the target's answer on only {len(kept)} of {len(qs)} practice questions "
-                              f"it applies to (at least {ec['min']} are needed). State the new behaviour explicitly: "
-                              f"exactly what to answer, and when.")
-        use = kept[:ec["max"]]
-        out = s._write_edit(instruction, [POSITION], use)
-        best = RA.pick(out["candidates"])
+        use, info = A.select_examples(s, instruction, qs)      # v3: contrast filter, short answers first
+        kept, show = use, info["examples_shown"]
+        cands = []
+        if len(use) >= ec["min"]:                              # (a) the generated practice questions
+            og = s._write_edit(instruction, [POSITION], use[:ec["max"]])
+            cands.append(("generated", og, RA.pick(og["candidates"])))
+        op = s._write_edit(instruction, [POSITION])            # (b) the tool's general pool questions
+        cands.append(("pool", op, RA.pick(op["candidates"])))
+        src, out, best = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
         if best["dev_reward"] > old_reward + 1e-9:
             s._install(out["edit_id"], best["k"])
             placed = True
@@ -84,10 +86,11 @@ def _write_rule(s, instruction):
     body = {"kept_new_edit": placed, "new_edit_best_dev_reward": round(best["dev_reward"], 4), "new_edit_best_k": best["k"],
             "dev_rewards_by_strength": [c["dev_reward"] for c in out["candidates"]],
             "dev_reward_now": round(now, 4), "dev_reward_before": round(old_reward, 4),
-            "practice_questions": len(qs), "rule_changed_answer_on": len(kept), "practice_examples": use[:3],
+            "practice_questions": len(qs), "rule_changed_answer_on": info["n_kept"], "short_answers": info["n_short"],
+            "trained_on": src, "practice_examples": use[:3],
             "answers_before_after": show[:2]}
     body["summary"] = {"kept": placed, "best_dev": body["new_edit_best_dev_reward"], "best_k": best["k"],
-                       "dev_now": body["dev_reward_now"], "n_practice": len(qs), "n_changed": len(kept),
+                       "dev_now": body["dev_reward_now"], "n_practice": len(qs), "n_changed": info["n_kept"], "trained_on": src,
                        "prefilter": pf, "gen_lines": gen.get("n_lines"), "edit_id": out["edit_id"]}
     return body
 
