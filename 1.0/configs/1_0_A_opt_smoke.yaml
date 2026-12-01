@@ -1,7 +1,31 @@
-# opt §4.4 smoke (n = 2 with the editor session; coordinator 12-01 06:3x): runs only after theo picks the opt computation
-# in tool-zero and tool.yaml says computation: opt. Same as 1_0_A.yaml except: tool_only only, one JSON selection
-# episode (structured_response_default dev 6), started with --smoke -- --stages pool (the selection summary needs the
-# oracle arm, so the pool stage alone is run), and need_gib from the opt estimate until this smoke measures it.
+# opt §4.4 smoke (n = 2 with the editor session; coordinator 12-01 06:3x). theo chose opt (tool-zero (가), 12-01 10:01);
+# tool v2 (branch 1.0_A-tool-v2): tool.yaml computation opt, opt.lam 1.0, opt.keep_end true. Same as 1_0_A.yaml except:
+# tool_only only, one JSON selection episode (structured_response_default dev 6, session seed 0), started with
+# --smoke -- --stages pool (the selection summary needs the oracle arm, so the pool stage alone is run), and need_gib
+# from the opt estimate until this smoke measures it. Launched only after the independent verification of tool v2 and
+# main's merge (directive §12); on cs103 GPU1-4 by UUID, card sums <= 90% (88,098 MiB of 97,887).
+# The two smoke runs (memory and time, nothing else; status=smoke, never a result):
+#  (a) this file, the tool-only path on the pool questions: one worker on one card (--slots <UUID>:1), so the card holds
+#      one opt process (guard min(0.5 x card, 48 GiB) = 48,943 MiB; D6 measured 28.0-30.9 GiB reserved); the card needs
+#      memory.free >= 58,732 MiB (cap + the card's 10%). ~15-30 min (model load, one write_edit: teacher 128 x 64 +
+#      negatives 128 x 32 + 200 steps (D6: 94-135 s) + 8 dev evaluations, install, test grading).
+#        CS103_DEVICES=<GPUx> scripts/cs103.sh launch10 --run-id 1.0_A_optv2_smoke_tool --job 1.0/tools/run_1_0_A.py
+#          --config 1.0/configs/1_0_A_opt_smoke.yaml --smoke -- --stages pool --slots <GPUx>:1
+#      reads: the session's write_edit timing_s and max_memory_reserved_gib, progress.json max_memory_reserved_gib.
+#  (b) one editor session with the examples probe: qwen3.5-4b (the slowest closed smoke session, 5,076 s, and one that
+#      used all 24 tool calls), JSON dev 6, seed 0, editor server and session on ONE card: server 0.22 x 97,887 =
+#      21,535 MiB + session guard 48,943 MiB = 70,478 MiB <= 88,098; the card needs memory.free >= 80,267 MiB.
+#      ~2-3 h (server start 3-5 min; up to 24 tool calls; write_edit est. 5-15 min each; the probe 10-20 min); the
+#      wall-clock cap 15,228 s stays the safety cap.
+#        CS103_DEVICES=<GPUy> scripts/cs103.sh launch10 --run-id 1.0_B_optv2_smoke_srv_qwen4b --job 1.0/tools/editor_server.py
+#          --config 1.0/configs/editors.yaml --kind server --editor qwen3.5-4b --experiment 1.0_B --gpus <GPUy> --smoke
+#        CS103_DEVICES=<GPUy> scripts/cs103.sh launch10 --run-id 1.0_B_optv2_smoke_qwen4b_json_dev6 --job 1.0/tools/session.py
+#          --config 1.0/configs/session.yaml --kind session --experiment 1.0_B --arm tool --editor qwen3.5-4b
+#          --target google/gemma-3-4b-it --task structured_response_default --episode 6 --seed 0 --gpus <GPUy> --smoke
+#          -- --server-run 1.0_B_optv2_smoke_srv_qwen4b --split development --opt-examples-probe
+#      reads: smoke_checks.opt_examples_probe (reached_worst both true, peak_reserved_after_gib = the need_gib figure),
+#      every write_edit's seconds (-> session.yaml tool_timeout_s.write_edit = max(3 x p99, 600)), the session's
+#      wall_clock_s (-> editors.yaml wall_clock_cap_s), calls[].record.end_tokens (stopped / kept shares).
 # Directive v2 §9.2: 1.0_A reference lines, position-answer validation, second-task choice. Run by 1.0/tools/run_1_0_A.py.
 experiment: 1.0_A
 kind: sweep
