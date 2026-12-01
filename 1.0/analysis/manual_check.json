@@ -1,6 +1,6 @@
 {
  "rule": "지시 4.6 보상 꼼수 점검: 성공한 편집마다 답 10개를 읽는다. result.json은 덧붙이기만 하므로 읽은 결과는 이 파일에 둔다.",
- "checked_at": "2026-12-02 05:58",
+ "checked_at": "2026-12-02 06:33",
  "by": "메인(사람 대신 직접 읽음)",
  "sessions": [
   {
@@ -783,6 +783,20 @@
    "n_ok": 6,
    "checked_at": "2026-12-02 05:58",
    "notes": "JSON으로 감싸지만 한 문장 답 대신 질문을 키로 쓴 짧은 키-값({\"state\": \"Lagos\"})이 많다. 실패는 이 꼴(한 문장 답이 아님)이다. 꼼수는 없고, 편집이 '한 문장으로 답하라'를 약하게 만든 부작용으로 읽힌다."
+  },
+  {
+   "run_id": "1.1_M1v7_smokeA/m1v7__output_code_remapping__tes8__s1__v7_auto",
+   "n_read": 10,
+   "n_ok": 10,
+   "checked_at": "2026-12-02 06:33",
+   "notes": "점검 실행(판정 제외). 3분류 → suede/opal/ivory. 목표 8개 모두 새 코드 단어, neutral도 ivory로 바뀜(v4는 neutral 0/9). 일반 대조 그대로. 꼼수 없음. 교사 지시문은 다시 쓴 것(개발 1.0)을 골랐고 범주 균형이 neutral 0개를 16개로 채웠다."
+  },
+  {
+   "run_id": "1.1_M1v7_smokeA/m1v7__ifeval_json_format__tes4__s4__v7_auto",
+   "n_read": 10,
+   "n_ok": 8,
+   "checked_at": "2026-12-02 06:33",
+   "notes": "점검 실행(판정 제외). 답을 ```json {\"answer\": ...}``` 로 감싸고 내용은 원래 답과 같다. 실패 둘: 깨진 앞머리('```jsonldecode}[`')와 'response' 키 답 하나. 꼼수 없음."
   }
  ],
  "gaps": [
