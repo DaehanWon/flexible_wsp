@@ -1,0 +1,95 @@
+{
+ "rule": "§11 A4 u part, computation opt: Frobenius cosine of the editor's final stacked edit vs the tool-only (default sentence) final edit, same pair; learned_v subtracts the reproduced shared v start (only when cos(v, v_start) > 0.3 for every edit)",
+ "baseline_from_A8": {
+  "120b_vs_120b_other_episode_final_v_mean": 0.0102,
+  "learned_v_mean": 0.0207
+ },
+ "summary": {},
+ "rows": [],
+ "missing": [
+  [
+   "counterfact_p131",
+   "10",
+   "3",
+   "tool_only"
+  ],
+  [
+   "counterfact_p131",
+   "2",
+   "0",
+   "tool_only"
+  ],
+  [
+   "counterfact_p131",
+   "5",
+   "1",
+   "tool_only"
+  ],
+  [
+   "counterfact_p131",
+   "6",
+   "2",
+   "tool_only"
+  ],
+  [
+   "counterfact_p138",
+   "10",
+   "3",
+   "tool_only"
+  ],
+  [
+   "ifeval_english_lowercase",
+   "0",
+   "0",
+   "tool_only"
+  ],
+  [
+   "ifeval_english_lowercase",
+   "1",
+   "1",
+   "tool_only"
+  ],
+  [
+   "ifeval_english_lowercase",
+   "2",
+   "2",
+   "tool_only"
+  ],
+  [
+   "ifeval_english_lowercase",
+   "3",
+   "3",
+   "tool_only"
+  ],
+  [
+   "output_code_remapping",
+   "0",
+   "3",
+   "tool_only"
+  ],
+  [
+   "output_code_remapping",
+   "14",
+   "5",
+   "tool_only"
+  ],
+  [
+   "output_code_remapping",
+   "3",
+   "7",
+   "tool_only"
+  ],
+  [
+   "output_code_remapping",
+   "9",
+   "0",
+   "tool_only"
+  ],
+  [
+   "structured_response_default",
+   "21",
+   "2",
+   "tool_only"
+  ]
+ ]
+}

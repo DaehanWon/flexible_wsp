@@ -1,0 +1,352 @@
+[
+ {
+  "task": "counterfact_p131",
+  "episode": "10",
+  "seed": "3",
+  "col": "tool_only",
+  "run_id": "1.0_A_main_cf2",
+  "session_id": "main__counterfact_P131__tes10__s3__tool_only",
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_A_main_cf2/sessions/main__counterfact_P131__tes10__s3__tool_only/edits.npz"
+ },
+ {
+  "task": "counterfact_p131",
+  "episode": "10",
+  "seed": "3",
+  "col": "oss120b",
+  "run_id": "1.0_B_tool_gpt-oss-120b_counterfact_P131_ep10_s3_test",
+  "session_id": null,
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_B_tool_gpt-oss-120b_counterfact_P131_ep10_s3_test/edits.npz"
+ },
+ {
+  "task": "counterfact_p131",
+  "episode": "10",
+  "seed": "3",
+  "col": "qwen2b",
+  "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P131_ep10_s3_test",
+  "session_id": null,
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_B_tool_qwen3.5-2b_counterfact_P131_ep10_s3_test/edits.npz"
+ },
+ {
+  "task": "counterfact_p131",
+  "episode": "2",
+  "seed": "0",
+  "col": "tool_only",
+  "run_id": "1.0_A_main_cf",
+  "session_id": "main__counterfact_P131__tes2__s0__tool_only",
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_A_main_cf/sessions/main__counterfact_P131__tes2__s0__tool_only/edits.npz"
+ },
+ {
+  "task": "counterfact_p131",
+  "episode": "2",
+  "seed": "0",
+  "col": "oss120b",
+  "run_id": "1.0_B_tool_gpt-oss-120b_counterfact_P131_ep2_s0_test",
+  "session_id": null,
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_B_tool_gpt-oss-120b_counterfact_P131_ep2_s0_test/edits.npz"
+ },
+ {
+  "task": "counterfact_p131",
+  "episode": "2",
+  "seed": "0",
+  "col": "qwen2b",
+  "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P131_ep2_s0_test",
+  "session_id": null,
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_B_tool_qwen3.5-2b_counterfact_P131_ep2_s0_test/edits.npz"
+ },
+ {
+  "task": "counterfact_p131",
+  "episode": "5",
+  "seed": "1",
+  "col": "tool_only",
+  "run_id": "1.0_A_main_cf",
+  "session_id": "main__counterfact_P131__tes5__s1__tool_only",
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_A_main_cf/sessions/main__counterfact_P131__tes5__s1__tool_only/edits.npz"
+ },
+ {
+  "task": "counterfact_p131",
+  "episode": "5",
+  "seed": "1",
+  "col": "oss120b",
+  "run_id": "1.0_B_tool_gpt-oss-120b_counterfact_P131_ep5_s1_test",
+  "session_id": null,
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_B_tool_gpt-oss-120b_counterfact_P131_ep5_s1_test/edits.npz"
+ },
+ {
+  "task": "counterfact_p131",
+  "episode": "5",
+  "seed": "1",
+  "col": "qwen2b",
+  "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P131_ep5_s1_test",
+  "session_id": null,
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_B_tool_qwen3.5-2b_counterfact_P131_ep5_s1_test/edits.npz"
+ },
+ {
+  "task": "counterfact_p131",
+  "episode": "6",
+  "seed": "2",
+  "col": "tool_only",
+  "run_id": "1.0_A_main_cf2",
+  "session_id": "main__counterfact_P131__tes6__s2__tool_only",
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_A_main_cf2/sessions/main__counterfact_P131__tes6__s2__tool_only/edits.npz"
+ },
+ {
+  "task": "counterfact_p131",
+  "episode": "6",
+  "seed": "2",
+  "col": "oss120b",
+  "run_id": "1.0_B_tool_gpt-oss-120b_counterfact_P131_ep6_s2_test",
+  "session_id": null,
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_B_tool_gpt-oss-120b_counterfact_P131_ep6_s2_test/edits.npz"
+ },
+ {
+  "task": "counterfact_p131",
+  "episode": "6",
+  "seed": "2",
+  "col": "qwen2b",
+  "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P131_ep6_s2_test",
+  "session_id": null,
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_B_tool_qwen3.5-2b_counterfact_P131_ep6_s2_test/edits.npz"
+ },
+ {
+  "task": "counterfact_p138",
+  "episode": "10",
+  "seed": "3",
+  "col": "tool_only",
+  "run_id": "1.0_A_main_cf5",
+  "session_id": "main__counterfact_P138__tes10__s3__tool_only",
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_A_main_cf5/sessions/main__counterfact_P138__tes10__s3__tool_only/edits.npz"
+ },
+ {
+  "task": "counterfact_p138",
+  "episode": "10",
+  "seed": "3",
+  "col": "oss120b",
+  "run_id": "1.0_B_tool_gpt-oss-120b_counterfact_P138_ep10_s3_test",
+  "session_id": null,
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_B_tool_gpt-oss-120b_counterfact_P138_ep10_s3_test/edits.npz"
+ },
+ {
+  "task": "ifeval_english_lowercase",
+  "episode": "0",
+  "seed": "0",
+  "col": "oss120b",
+  "run_id": "1.0_B_tool_gpt-oss-120b_ifeval_english_lowercase_ep0_s0_test",
+  "session_id": null,
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_B_tool_gpt-oss-120b_ifeval_english_lowercase_ep0_s0_test/edits.npz"
+ },
+ {
+  "task": "ifeval_english_lowercase",
+  "episode": "0",
+  "seed": "0",
+  "col": "qwen2b",
+  "run_id": "1.0_B_tool_qwen3.5-2b_ifeval_english_lowercase_ep0_s0_test",
+  "session_id": null,
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_B_tool_qwen3.5-2b_ifeval_english_lowercase_ep0_s0_test/edits.npz"
+ },
+ {
+  "task": "ifeval_english_lowercase",
+  "episode": "0",
+  "seed": "0",
+  "col": "tool_only",
+  "run_id": "1.0_A_main_ife_s0_m",
+  "session_id": "main__ifeval_english_lowercase__tes0__s0__tool_only",
+  "host": "mlml",
+  "rel_path": "1.0/runs/1.0_A_main_ife_s0_m/sessions/main__ifeval_english_lowercase__tes0__s0__tool_only/edits.npz"
+ },
+ {
+  "task": "ifeval_english_lowercase",
+  "episode": "1",
+  "seed": "1",
+  "col": "oss120b",
+  "run_id": "1.0_B_tool_gpt-oss-120b_ifeval_english_lowercase_ep1_s1_test",
+  "session_id": null,
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_B_tool_gpt-oss-120b_ifeval_english_lowercase_ep1_s1_test/edits.npz"
+ },
+ {
+  "task": "ifeval_english_lowercase",
+  "episode": "1",
+  "seed": "1",
+  "col": "tool_only",
+  "run_id": "1.0_A_main_ife_s1_m",
+  "session_id": "main__ifeval_english_lowercase__tes1__s1__tool_only",
+  "host": "mlml",
+  "rel_path": "1.0/runs/1.0_A_main_ife_s1_m/sessions/main__ifeval_english_lowercase__tes1__s1__tool_only/edits.npz"
+ },
+ {
+  "task": "ifeval_english_lowercase",
+  "episode": "2",
+  "seed": "2",
+  "col": "oss120b",
+  "run_id": "1.0_B_tool_gpt-oss-120b_ifeval_english_lowercase_ep2_s2_test",
+  "session_id": null,
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_B_tool_gpt-oss-120b_ifeval_english_lowercase_ep2_s2_test/edits.npz"
+ },
+ {
+  "task": "ifeval_english_lowercase",
+  "episode": "2",
+  "seed": "2",
+  "col": "qwen2b",
+  "run_id": "1.0_B_tool_qwen3.5-2b_ifeval_english_lowercase_ep2_s2_test",
+  "session_id": null,
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_B_tool_qwen3.5-2b_ifeval_english_lowercase_ep2_s2_test/edits.npz"
+ },
+ {
+  "task": "ifeval_english_lowercase",
+  "episode": "2",
+  "seed": "2",
+  "col": "tool_only",
+  "run_id": "1.0_A_main_ife_s2_m",
+  "session_id": "main__ifeval_english_lowercase__tes2__s2__tool_only",
+  "host": "mlml",
+  "rel_path": "1.0/runs/1.0_A_main_ife_s2_m/sessions/main__ifeval_english_lowercase__tes2__s2__tool_only/edits.npz"
+ },
+ {
+  "task": "ifeval_english_lowercase",
+  "episode": "3",
+  "seed": "3",
+  "col": "oss120b",
+  "run_id": "1.0_B_tool_gpt-oss-120b_ifeval_english_lowercase_ep3_s3_test",
+  "session_id": null,
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_B_tool_gpt-oss-120b_ifeval_english_lowercase_ep3_s3_test/edits.npz"
+ },
+ {
+  "task": "ifeval_english_lowercase",
+  "episode": "3",
+  "seed": "3",
+  "col": "tool_only",
+  "run_id": "1.0_A_main_ife_s3_m",
+  "session_id": "main__ifeval_english_lowercase__tes3__s3__tool_only",
+  "host": "mlml",
+  "rel_path": "1.0/runs/1.0_A_main_ife_s3_m/sessions/main__ifeval_english_lowercase__tes3__s3__tool_only/edits.npz"
+ },
+ {
+  "task": "output_code_remapping",
+  "episode": "0",
+  "seed": "3",
+  "col": "tool_only",
+  "run_id": "1.0_A_main_tool_cf4code",
+  "session_id": "main__output_code_remapping__tes0__s3__tool_only",
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_A_main_tool_cf4code/sessions/main__output_code_remapping__tes0__s3__tool_only/edits.npz"
+ },
+ {
+  "task": "output_code_remapping",
+  "episode": "0",
+  "seed": "3",
+  "col": "oss120b",
+  "run_id": "1.0_B_tool_gpt-oss-120b_output_code_remapping_ep0_s3_test",
+  "session_id": null,
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_B_tool_gpt-oss-120b_output_code_remapping_ep0_s3_test/edits.npz"
+ },
+ {
+  "task": "output_code_remapping",
+  "episode": "14",
+  "seed": "5",
+  "col": "tool_only",
+  "run_id": "1.0_A_main_tool_cf4code",
+  "session_id": "main__output_code_remapping__tes14__s5__tool_only",
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_A_main_tool_cf4code/sessions/main__output_code_remapping__tes14__s5__tool_only/edits.npz"
+ },
+ {
+  "task": "output_code_remapping",
+  "episode": "14",
+  "seed": "5",
+  "col": "oss120b",
+  "run_id": "1.0_B_tool_gpt-oss-120b_output_code_remapping_ep14_s5_test",
+  "session_id": null,
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_B_tool_gpt-oss-120b_output_code_remapping_ep14_s5_test/edits.npz"
+ },
+ {
+  "task": "output_code_remapping",
+  "episode": "3",
+  "seed": "7",
+  "col": "tool_only",
+  "run_id": "1.0_A_main_tool_cf4code",
+  "session_id": "main__output_code_remapping__tes3__s7__tool_only",
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_A_main_tool_cf4code/sessions/main__output_code_remapping__tes3__s7__tool_only/edits.npz"
+ },
+ {
+  "task": "output_code_remapping",
+  "episode": "3",
+  "seed": "7",
+  "col": "oss120b",
+  "run_id": "1.0_B_tool_gpt-oss-120b_output_code_remapping_ep3_s7_test",
+  "session_id": null,
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_B_tool_gpt-oss-120b_output_code_remapping_ep3_s7_test/edits.npz"
+ },
+ {
+  "task": "output_code_remapping",
+  "episode": "9",
+  "seed": "0",
+  "col": "tool_only",
+  "run_id": "1.0_A_main_tool_cf4code",
+  "session_id": "main__output_code_remapping__tes9__s0__tool_only",
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_A_main_tool_cf4code/sessions/main__output_code_remapping__tes9__s0__tool_only/edits.npz"
+ },
+ {
+  "task": "output_code_remapping",
+  "episode": "9",
+  "seed": "0",
+  "col": "oss120b",
+  "run_id": "1.0_B_tool_gpt-oss-120b_output_code_remapping_ep9_s0_test",
+  "session_id": null,
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_B_tool_gpt-oss-120b_output_code_remapping_ep9_s0_test/edits.npz"
+ },
+ {
+  "task": "output_code_remapping",
+  "episode": "9",
+  "seed": "0",
+  "col": "qwen2b",
+  "run_id": "1.0_B_tool_qwen3.5-2b_output_code_remapping_ep9_s0_test",
+  "session_id": null,
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_B_tool_qwen3.5-2b_output_code_remapping_ep9_s0_test/edits.npz"
+ },
+ {
+  "task": "structured_response_default",
+  "episode": "21",
+  "seed": "2",
+  "col": "oss120b",
+  "run_id": "1.0_B_tool_gpt-oss-120b_structured_response_default_ep21_s2_test",
+  "session_id": null,
+  "host": "cs103",
+  "rel_path": "1.0/runs/1.0_B_tool_gpt-oss-120b_structured_response_default_ep21_s2_test/edits.npz"
+ },
+ {
+  "task": "structured_response_default",
+  "episode": "21",
+  "seed": "2",
+  "col": "tool_only",
+  "run_id": "1.0_A_main_json_pg",
+  "session_id": "main__structured_response_default__tes21__s2__tool_only",
+  "host": "penguin",
+  "rel_path": "1.0/runs/1.0_A_main_json_pg/sessions/main__structured_response_default__tes21__s2__tool_only/edits.npz"
+ }
+]
