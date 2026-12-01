@@ -35,7 +35,10 @@ card_cap_fraction: 0.90                  # §4.3: what we put on one card stays 
 
 placement:                               # which card each editor server goes on; sessions use session_cards
   servers: {qwen3.5-0.8b: GPU2, qwen3.5-2b: GPU2, qwen3.5-4b: GPU2, gpt-oss-20b: GPU2, gpt-oss-120b: GPU3}
-  session_cards: [GPU4, GPU3]            # 16:4x: GPU3 takes sessions once the 120b server is gone (no room before)
+  session_cards: [GPU4, GPU2, GPU3]      # 16:4x (theo: GPU2·GPU3 at 0%, 'experiments waited for GPUs and now they idle'):
+                                         # GPU2 takes a session again whenever its free memory allows (44 GiB free at 16:46 with two
+                                         # small servers up); the 8-deep look-ahead keeps a server swap from blocking the queue.
+                                         # GPU3 takes sessions once the 120b server is gone (no room before)
                                          # 12-01 16:3x (theo: GPUs idle): GPU2 holds the four small servers together
                                          # (0.8b 11.5 + 2b 14.3 + 4b 21.0 + 20b 28.7 = 75.5 GiB <= 86 GiB cap), so none is
                                          # evicted any more; with sessions on GPU2 too they evicted each other (16:23 2b out for
