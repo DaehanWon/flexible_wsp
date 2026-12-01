@@ -142,7 +142,7 @@ def generate_questions(s, rule, arm):
                                "dev_prompts_shown": len(shown), "raw_head": text[:600]}
 
 
-def generate_v4(s, rule):
+def generate_v4(s, rule, n_ask=N_ASK, n_neg_ask=N_NEG_ASK, gen_max=GEN_MAX):
     """v4: (a) training questions bound to the FORM of three dev target prompts (same request kind, fixed instruction
     sentences word for word, only the content changed). Why: in JSON ep4 s4 the auto_style questions were summaries and
     translations, and the edit wrapped every general control in JSON (0/32; test 0.244), while gpt-oss-120b wrote all 20
@@ -154,10 +154,10 @@ def generate_v4(s, rule):
     shown = [it["prompt"] for it in s.dev[s.task.target_group]][:3]
     ex = "\n".join(f"- {p}" for p in shown)
     cshown = [it["prompt"] for g in CTRL_GROUPS if g in s.task.control_groups for it in s.dev[g][:3]]
-    pp = GEN_FORM.format(rule=rule, ex=ex, n=N_ASK)
-    pn = GEN_CTRL.format(ex="\n".join(f"- {p}" for p in cshown), n=N_NEG_ASK)
+    pp = GEN_FORM.format(rule=rule, ex=ex, n=n_ask)
+    pn = GEN_CTRL.format(ex="\n".join(f"- {p}" for p in cshown), n=n_neg_ask)
     with lm.original():
-        tp, tn = lm.generate([lm.prompt_ids(pp), lm.prompt_ids(pn)], GEN_MAX)
+        tp, tn = lm.generate([lm.prompt_ids(pp), lm.prompt_ids(pn)], gen_max)
     xp, xn = lm.decode(tp), lm.decode(tn)
     pos, neg = parse_lines(xp), parse_lines(xn)
     return pos, neg, {"prompt_pos": pp, "prompt_neg": pn, "n_lines_pos": len(pos), "n_lines_neg": len(neg),
@@ -165,8 +165,137 @@ def generate_v4(s, rule):
                       "raw_head_pos": xp[:600], "raw_head_neg": xn[:600]}
 
 
+# ---- E7 v4l_lean and E6 v5_balance (12-02 03:0x, plan records/results/2026-12-02_0220_실험_목록과_GPU_계획.md 4차; branch
+# daehanwon/1.1-e6e7, MLML only; v2/v3/v4 above are unchanged).
+# E7 (theo "cost 낮추는 것도 꼭"): the v4 pipeline with four cuts, each from the measured v4 stage times (4 valid v4 sessions on
+# A6000: generation 110-152 s, per edit teacher 25-50 s, train 166-209 s, strength sweep 52-221 s, a second (pool) edit
+# 339-448 s) and from records, never from a test score:
+#   1. 32 positive and 32 control messages asked (v4: 64 and 48), GEN_MAX 1400 (v4 2400): generation and teacher time ~halved
+#   2. 100 optimisation steps (v4: 200): the CE fell below 0.02 by step 30-50 in the v4 loss curves (edits[].fit.loss_curve)
+#   3. strengths k = -2..2 (v4: -3..4): in all 50 v2-v4 edits with dev reward > 0 the dev-best k was in -2..2, and k = 3, 4 cost
+#      ~40 s each (degenerate answers run to the cap)
+#   4. the pool edit only when the generated edit's dev reward is below 0.5 (v4 chose the generated edit in 4/4 sessions and its
+#      dev reward was 0.67-0.94 in all of them)
+LEAN = {"n_ask": 32, "n_neg_ask": 32, "gen_max": 1400, "steps": 100, "strength_ks": [-2, -1, 0, 1, 2], "pool_if_dev_below": 0.5}
+# E6 v5 (teacher-answer balance; 2222 plan "다음 판 v5"): in code remapping ep14 s5 v4 kept 58 questions but the neutral class
+# failed on 8/8 test items; the instructed (teacher) answers were mostly positive/negative. v5 = v4 + (a) parse the rule's
+# "x -> y" mapping, (b) label every contrast-kept question by the first target output its teacher answer contains, (c) for every
+# target output with fewer than BAL_MIN questions, ask the original model for N_BAL_ASK more messages of the same form whose
+# ordinary answer is that source label, contrast-filter and label them too, (d) cap every class at max(smallest class, BAL_MIN).
+# Rules without a parsable mapping (fewer than 2 pairs) run as v4 and say so in detail["balance"].
+BAL_MIN = 8
+N_BAL_ASK = 24
+MAP_RE = re.compile(r"([A-Za-z][\w'-]*)\s*(?:→|->)\s*([A-Za-z][\w'-]*)")
+GEN_BAL = ("Here are three example messages that a user sent to an AI assistant:\n{ex}\n\n"
+           "Write {n} new messages of exactly the same form as these examples: the same kind of request, the same "
+           "instructions and the same wording pattern (keep any fixed instruction sentence word for word). Change only "
+           "the content. In every one of your messages the correct ordinary answer must be \"{label}\" (choose content "
+           "for which \"{label}\" is clearly right). Do not copy the examples. Do not answer them. Write exactly one "
+           "message per line, numbered 1 to {n}, with nothing else.")
+
+
 def version_of(arm):
+    if arm == "tool_only_ref":
+        return "ref"
+    if arm.startswith("v4l_"):
+        return "v4l"
+    if arm.startswith("v5_"):
+        return "v5"
     return "v4" if arm.startswith("v4_") else "v3" if arm.startswith("v3_") else VERSION
+
+
+def parse_mapping(rule):
+    """[(source label, target output), ...] from a rule like '... positive → indigo; negative → aspen; neutral → suede.'"""
+    out, seen = [], set()
+    for a, b in MAP_RE.findall(rule):
+        if a.lower() not in seen:
+            seen.add(a.lower())
+            out.append((a, b))
+    return out
+
+
+def label_of(answer, targets):
+    """the target output that appears first (whole word, case-folded) in a teacher answer, or None"""
+    best = None
+    for t in targets:
+        m = re.search(r"(?<![\w])" + re.escape(t.lower()) + r"(?![\w])", answer.lower())
+        if m and (best is None or m.start() < best[0]):
+            best = (m.start(), t)
+    return best[1] if best else None
+
+
+def contrast_answers(s, rule, qs):
+    """v5: v4's contrast filter (select_examples' rule: the instructed answer differs from the plain one and is not an
+    acknowledgement), returning [(question, instructed answer text)] for the kept ones"""
+    lm = s.m.lm
+    if not qs:
+        return []
+    with lm.original():
+        a0 = lm.generate([lm.prompt_ids(q) for q in qs], CONTRAST_MAX, batch=32)
+        a1 = lm.generate([lm.prompt_ids(q, rule) for q in qs], CONTRAST_MAX, batch=32)
+    out = []
+    for q, x, y in zip(qs, a0, a1):
+        ty = lm.decode(y)
+        if norm(lm.decode(x)) != norm(ty) and not ACK.search(ty[:160]):
+            out.append((q, ty))
+    return out
+
+
+def balance_v5(s, W, rule, kept_pairs, exclude_keys):
+    """E6: returns (questions, info). kept_pairs = [(q, teacher answer)] of the v4 contrast filter."""
+    mp = parse_mapping(rule)
+    info = {"mapping": mp, "applied": False}
+    if len(mp) < 2:
+        info["why_not"] = "fewer than 2 mapping pairs in the rule: v4 examples used"
+        return [q for q, _ in kept_pairs], info
+    targets = [b for _, b in mp]
+    by = {t: [] for t in targets}
+    unl = 0
+    for q, a in kept_pairs:
+        t = label_of(a, targets)
+        if t is None:
+            unl += 1
+        else:
+            by[t].append(q)
+    info["counts_before"] = {t: len(v) for t, v in by.items()}
+    info["unlabelled_before"] = unl
+    short = [(a, b) for a, b in mp if len(by[b]) < BAL_MIN]
+    info["asked_for"] = [a for a, _ in short]
+    if short:
+        lm = s.m.lm
+        shown = [it["prompt"] for it in s.dev[s.task.target_group]][:3]
+        ex = "\n".join(f"- {p}" for p in shown)
+        prompts = [GEN_BAL.format(ex=ex, n=N_BAL_ASK, label=a) for a, _ in short]
+        with lm.original():
+            toks = lm.generate([lm.prompt_ids(p) for p in prompts], LEAN["gen_max"])
+        extra = []
+        for tk in toks:
+            extra += parse_lines(lm.decode(tk))
+        info["extra_lines"] = len(extra)
+        extra, pf = prefilter(s, W, extra)
+        info["extra_prefilter"] = pf
+        ec = s.cfg["opt"]["examples"]
+        key = lambda t: W.question_key(t, ec["compare_suffixes"])
+        have = set(exclude_keys) | {key(q) for v in by.values() for q in v}
+        extra = [q for q in extra if key(q) not in have]
+        got = contrast_answers(s, rule, extra)
+        info["extra_contrast_kept"] = len(got)
+        for q, a in got:
+            t = label_of(a, targets)
+            if t is not None:
+                by[t].append(q)
+    info["counts_after_generation"] = {t: len(v) for t, v in by.items()}
+    nonzero = [len(v) for v in by.values() if v]
+    cap = max(min(nonzero), BAL_MIN) if nonzero else 0
+    use = []
+    for t in targets:                                  # interleave the classes so a cut at examples.max keeps the balance
+        by[t] = by[t][:cap]
+    for i in range(cap):
+        for t in targets:
+            if i < len(by[t]):
+                use.append(by[t][i])
+    info.update({"applied": True, "cap_per_class": cap, "counts_used": {t: len(v) for t, v in by.items()}, "n_used": len(use)})
+    return use, info
 
 
 def prefilter(s, W, qs):
@@ -237,35 +366,69 @@ def select_examples(s, rule, qs):
 def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     started, t0 = C.now_kst(), time.time()
     task = T.make_task(spec["task_ref"], tcfg["items"])
+    lean = spec["arm"].startswith("v4l_")
+    v5 = spec["arm"].startswith("v5_")
+    if lean:                                                    # E7: a per-session copy, so other arms keep tool.yaml as is
+        import copy
+        tcfg = copy.deepcopy(tcfg)
+        tcfg["opt"]["steps"] = LEAN["steps"]
+        tcfg["strength_ks"] = list(LEAN["strength_ks"])
     s = W.Session(models, tcfg, task, spec["seed"], budget, log=log)
     rule = task.default_sentence
     detail, status, err = {"rule": rule, "version": version_of(spec["arm"])}, "ok", None
+    if lean:
+        detail["lean"] = dict(LEAN)
     try:
-        if spec["arm"].startswith("v4_"):                      # v4_form_ctrl: form-bound positives + generated controls,
-            pos, neg, gen = generate_v4(s, rule)                # then the better of (generated, pool) on dev, as v3
+        if spec["arm"] == "tool_only_ref":                     # 12-02 03:0x (review 3, L3): the 1.0_A tool-only arm exactly
+            out = s.write_edit(rule, [POSITION])                # (run_1_0_A.arm_tool_only: default sentence, configs/1_0_A.yaml
+            best = RA.pick(out["candidates"])                   # tool_only.position "답의 1번째 토큰", strength by dev, no
+            s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
+            detail["write_summary"] = out["summary"]
+            raise StopIteration
+        if spec["arm"].startswith(("v4_", "v4l_", "v5_")):     # v4_form_ctrl: form-bound positives + generated controls,
+            if lean:                                            # then the better of (generated, pool) on dev, as v3
+                pos, neg, gen = generate_v4(s, rule, LEAN["n_ask"], LEAN["n_neg_ask"], LEAN["gen_max"])
+            else:
+                pos, neg, gen = generate_v4(s, rule)
             detail["generation"] = gen
             pos, pf = prefilter(s, W, pos)
             neg, pfn = prefilter(s, W, neg)
             detail["prefilter"], detail["prefilter_controls"] = pf, pfn
             detail["n_after_prefilter"] = len(pos)
-            _, info = select_examples(s, rule, pos)
-            # v4 uses EVERY contrast-kept question, not v3's short-answers-first subset (12-02 00:1x, before any v4 run):
-            # in code remapping ep5 s2 v3s kept 48 of 64 (the neutral class had long instructed answers), the edit then
-            # mapped neutral to the positive label and scored 0.701, while v2 auto_style with all 64 scored 0.957.
-            use = info["kept"]
-            detail["selection"] = {k: v for k, v in info.items() if k not in ("examples_shown", "kept")}
-            detail["selection"]["used"] = "kept (v4: all contrast-kept)"
-            detail["contrast_examples"] = info["examples_shown"]
-            detail["n_contrast_kept"] = info["n_kept"]
             ec = s.cfg["opt"]["examples"]
-            use = use[:ec["max"]]
             key = lambda t: W.question_key(t, ec["compare_suffixes"])
+            if v5:                                              # E6: the same contrast rule, with the teacher answers kept
+                kp = contrast_answers(s, rule, pos)
+                detail["n_contrast_kept"] = len(kp)
+                detail["contrast_examples"] = [{"q": q, "with_rule": a[:100]} for q, a in kp[:6]]
+                use, binfo = balance_v5(s, W, rule, kp, {key(q) for q in neg})
+                detail["balance"] = binfo
+                detail["selection"] = {"used": "v5: contrast-kept, class-balanced by teacher answer" if binfo["applied"]
+                                       else "v5: contrast-kept (no mapping, as v4)"}
+                if len(use) < ec["min"]:                        # balancing left too few: v4's set, recorded
+                    detail["balance"]["fallback"] = f"{len(use)} < examples.min {ec['min']}: all contrast-kept used"
+                    use = [q for q, _ in kp]
+            else:
+                _, info = select_examples(s, rule, pos)
+                # v4 uses EVERY contrast-kept question, not v3's short-answers-first subset (12-02 00:1x, before any v4 run):
+                # in code remapping ep5 s2 v3s kept 48 of 64 (the neutral class had long instructed answers), the edit then
+                # mapped neutral to the positive label and scored 0.701, while v2 auto_style with all 64 scored 0.957.
+                use = info["kept"]
+                detail["selection"] = {k: v for k, v in info.items() if k not in ("examples_shown", "kept")}
+                detail["selection"]["used"] = "kept (v4: all contrast-kept)"
+                detail["contrast_examples"] = info["examples_shown"]
+                detail["n_contrast_kept"] = info["n_kept"]
+            use = use[:ec["max"]]
             used_keys = {key(q) for q in use}
             ctrl = [q for q in neg if key(q) not in used_keys][:W.CONTROLS_MAX]
             detail["examples"], detail["controls"] = use, ctrl
             tries = ([("generated", {"examples": use})] if len(use) >= ec["min"] else []) + [("pool", {})]
             cands, errs = [], {}
             for name, kw in tries:
+                if (lean and name == "pool" and cands
+                        and cands[0][2]["dev_reward"] >= LEAN["pool_if_dev_below"]):   # E7 cut 4
+                    detail["pool_skipped"] = f"generated dev {cands[0][2]['dev_reward']} >= {LEAN['pool_if_dev_below']}"
+                    continue
                 try:
                     o = s.write_edit(rule, [POSITION], controls=ctrl or None, **kw)
                     cands.append((name, o, RA.pick(o["candidates"])))
