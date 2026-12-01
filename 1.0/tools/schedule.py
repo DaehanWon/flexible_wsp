@@ -16,6 +16,8 @@
 3. Placement (§4.3): editor servers on the cards of `placement.servers`, started when the first session needs them,
    each only if the card's memory.free >= gpu_memory_utilization x card memory; sessions on `placement.session_cards`,
    on the card with the most memory.free >= session_need_gib, one launch per card at a time (launch_settle_s).
+   A server still loading counts its whole need on its card until it is ready or gone (vLLM takes its KV cache at
+   the end of loading, so memory.free does not show it yet).
    Sessions launch strictly in queue order, except that a session whose editor already runs its cap of concurrent
    sessions (B5-1: schedule.yaml max_concurrent_sessions, lowered to the live server's KV capacity) lets the next one go.
 4. Every session and server is its own run.py run (own ledger lines), started detached with this run's git commit and
@@ -27,7 +29,8 @@
    A result with status code_error (B5-3, a bug) is never requeued or dropped: the queue launches nothing more and
    stops once the running sessions end. pairs.json (B5-6) names, per pair and arm, the run whose result counts (the
    _rq run of a requeued pair) and lists the dropped pairs with their count.
-6. A server is stopped (stop file) when no session of its editor is pending or running.
+6. A server is stopped (stop file) when no session of its editor is pending or running (checked after the launch
+   step). A server told to stop takes no new session, and no second server of its editor starts until it is gone.
 State: <run dir>/queue.json (rewritten every poll); --resume rebuilds it from the run folders.
 """
 import argparse
@@ -222,16 +225,34 @@ class Queue:
             return False
         info = read_json(RUNS / s["run_id"] / "server.json", {}) or {}
         s["state"] = info.get("state")
-        return info.get("state") == "ready" and lock_alive(s["run_id"])
+        # a server told to stop takes no new session: server.json still says ready while it shuts down (verifier 12-01)
+        return info.get("state") == "ready" and lock_alive(s["run_id"]) and not (RUNS / s["run_id"] / "stop").exists()
 
-    def server_alive(self, editor):
+    def server_live(self, editor):
+        """the editor's server process may still hold memory on its card: not stopped or failed, and its lock alive (or
+        launched under 120 s ago, before run.py wrote the lock)"""
         s = self.servers.get(editor)
         if not s:
             return False
         info = read_json(RUNS / s["run_id"] / "server.json", {}) or {}
-        if info.get("state") in ("failed", "stopped") or (RUNS / s["run_id"] / "stop").exists():
+        if info.get("state") in ("failed", "stopped"):
             return False
-        return lock_alive(s["run_id"]) or time.time() - s["launched"] < 120
+        return lock_alive(s["run_id"]) or time.time() - s.get("launched", 0) < 120
+
+    def server_alive(self, editor):
+        """live and not told to stop: starting or serving"""
+        s = self.servers.get(editor)
+        return self.server_live(editor) and not (RUNS / s["run_id"] / "stop").exists()
+
+    def server_stopping(self, editor):
+        """told to stop but still live (one stopped while loading finishes loading first): it still holds its memory"""
+        s = self.servers.get(editor)
+        return self.server_live(editor) and (RUNS / s["run_id"] / "stop").exists()
+
+    def server_loading(self, editor):
+        """live and not ready yet: vLLM takes its KV cache at the end of loading, so memory.free shows only part of it"""
+        s = self.servers.get(editor)
+        return self.server_live(editor) and (read_json(RUNS / s["run_id"] / "server.json", {}) or {}).get("state") != "ready"
 
     def server_need(self, editor):
         return self.ecfg["editors"][editor]["gpu_memory_utilization"] * self.total
@@ -290,7 +311,7 @@ class Queue:
         if s and not (RUNS / s["run_id"] / "stop").exists():
             (RUNS / s["run_id"]).mkdir(parents=True, exist_ok=True)
             (RUNS / s["run_id"] / "stop").write_text(now_kst() + "\n")
-            self.log(f"stop {s['run_id']} (no session of {editor} running)")
+            self.log(f"stop {s['run_id']} (no session of {editor} pending or running)")
 
     # ---- sessions
     def card_settled(self, card):
@@ -306,9 +327,11 @@ class Queue:
 
     def room(self, card, editor=None, plus=0.0):
         """MiB this card can still take under the 90% cap (§4.3) from memory.free, minus slots reserved for other
-        editors and `plus` MiB about to be placed"""
+        editors, the whole need of every server still loading on it (until ready or gone; conservative: the part it has
+        already loaded is in memory.free too, per-process use is not queried) and `plus` MiB about to be placed"""
         free = free_mib(self.cards[card])
         held = sum(r["mib"] for e, r in self.reserved.items() if r["card"] == card and e != editor)
+        held += sum(self.server_need(e) for e, s in self.servers.items() if s.get("card") == card and self.server_loading(e))
         return min(free, self.cfg["card_cap_fraction"] * self.total - (self.total - free)) - held - plus
 
     def fits(self, card, need, editor=None, plus=0.0):
@@ -432,6 +455,8 @@ class Queue:
             return True
         if self.server_alive(ed):
             return False                                        # starting; its slot is reserved
+        if self.server_stopping(ed):
+            return False                                        # its old server still shuts down: wait, no second one
         # no server: start it only together with a guaranteed session slot (theo 12-01 04:30: no idle server)
         scard = self.place["servers"][ed]
         pc = self.pick_card(ed, plus={scard: self.server_need(ed)})
@@ -439,7 +464,9 @@ class Queue:
             return False
         if self.start_server(ed) is None:
             return False
-        self.reserved[ed] = {"card": pc[0], "mib": need, "until": time.time() + self.ecfg["common"]["server_ready_limit_s"]}
+        # until: the server's own ready limit (counted from its later start) + 120 s, so the slot outlives the server's wait
+        self.reserved[ed] = {"card": pc[0], "mib": need,
+                             "until": time.time() + self.ecfg["common"]["server_ready_limit_s"] + 120}
         self.log(f"slot on {pc[0]} reserved for the first {ed} session")
         return True
 
@@ -452,11 +479,6 @@ class Queue:
             for e in [e for e, r in self.reserved.items() if r["until"] < now or not self.server_alive(e)]:
                 self.log(f"reservation on {self.reserved[e]['card']} for {e} released")
                 self.reserved.pop(e)
-            running_eds = {sp["editor"] for sp in queue if sp["state"] == "running"}
-            reserved_eds = set(self.reserved)
-            for ed in list(self.servers):                       # an idle server never holds a card
-                if ed not in running_eds and ed not in reserved_eds and self.server_alive(ed):
-                    self.stop_server(ed)
             waiting = [sp for sp in queue if sp["state"] in ("pending", "pending_resume")]
             if waiting and not self.code_changed() and not self.code_errors:
                 # B5-1: a session whose editor already runs its cap of sessions waits; the next session in queue order
@@ -466,6 +488,13 @@ class Queue:
                 for sp in cands:
                     if self.try_launch(sp):
                         break
+            # an idle server never holds a card: stopped when no session of its editor is pending or running and no
+            # slot is held for it; after the launch step, so a server that just took a session (or will take the next
+            # one, e.g. a cap-1 editor between two sessions) is not stopped under it (verifier 12-01)
+            busy = {sp["editor"] for sp in queue if sp["state"] in ("pending", "pending_resume", "running")}
+            for ed in list(self.servers):
+                if ed not in busy and ed not in self.reserved and self.server_alive(ed):
+                    self.stop_server(ed)
             final = ("done", "dropped", "infra_failed", "code_error")
             done = sum(sp["state"] in final for sp in queue)
             write_json(self.run_dir / "queue.json", {"updated_at": now_kst(), "smoke": self.a.smoke, "sessions": queue,
