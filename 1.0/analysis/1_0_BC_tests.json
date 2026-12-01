@@ -1,6 +1,6 @@
 {
  "criteria_commit": "ad412a5",
- "n_sessions": 96,
+ "n_sessions": 153,
  "tasks": [
   "structured_response_default",
   "output_code_remapping",
@@ -28,6 +28,14 @@
      0.0
     ]
    },
+   "output_code_remapping": {
+    "n": 3,
+    "mean": 0.8472222222222223,
+    "ci": [
+     0.5416666666666667,
+     1.0
+    ]
+   },
    "ifeval_english_lowercase": {
     "n": 4,
     "mean": 0.005255899234693884,
@@ -43,33 +51,85 @@
      -0.29411764705882354,
      0.9189189189189189
     ]
+   },
+   "counterfact_p138": {
+    "n": 1,
+    "mean": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ]
    }
   },
   "P1": {
-   "verdict": "해석 불가",
-   "reason": "전제가 선 과제 없음"
+   "tasks": [
+    "output_code_remapping"
+   ],
+   "pooled": -0.9583333333333334,
+   "lower95": -1.0,
+   "p": 1.0,
+   "per_task": {
+    "output_code_remapping": {
+     "n": 2,
+     "mean": -0.9583333333333334,
+     "upper": -0.9166666666666667
+    }
+   },
+   "big_loss": [
+    "output_code_remapping"
+   ],
+   "verdict": "실패"
   },
   "P2": {
-   "verdict": "판정 불가",
-   "reason": "짝 없음"
+   "tasks": [
+    "ifeval_english_lowercase"
+   ],
+   "n_pairs": 3,
+   "pooled": -0.09166666666666667,
+   "lower95": -0.18333333333333335,
+   "p": 1.0,
+   "verdict": "실패"
   },
   "P3": {
-   "verdict": "판정 불가",
-   "reason": "짝 없음"
+   "tasks": [
+    "ifeval_english_lowercase",
+    "counterfact_p131"
+   ],
+   "n_pairs": 5,
+   "pooled": 0.0,
+   "lower95": 0.0,
+   "p": 1.0,
+   "verdict": "실패"
   }
  },
- "holm": {},
+ "holm": {
+  "P1": {
+   "p": 1.0,
+   "threshold": 0.016666666666666666,
+   "reject_null": false
+  },
+  "P2": {
+   "p": 1.0,
+   "threshold": 0.025,
+   "reject_null": false
+  },
+  "P3": {
+   "p": 1.0,
+   "threshold": 0.05,
+   "reject_null": false
+  }
+ },
  "column_means": {
-  "oss120b": 0.16763903505653333,
+  "oss120b": 0.3711009519167732,
   "oss120b_notool": 0.0,
   "oss20b": 0.0,
-  "position_oracle": 0.0,
+  "position_oracle": 0.21683673469387754,
   "qwen08b": 0.0,
   "qwen2b": 0.0,
   "qwen2b_notool": 0.0,
   "qwen4b": 0.0,
-  "random_search": 0.0,
-  "tool_only": 0.17812573670772658
+  "random_search": 0.04583333333333334,
+  "tool_only": 0.16758494747536698
  },
  "recovery_2b": {
   "n": 0,
@@ -107,6 +167,14 @@
      0.0
     ]
    },
+   "output_code_remapping": {
+    "n": 3,
+    "mean": 0.8472222222222223,
+    "ci": [
+     0.5416666666666667,
+     1.0
+    ]
+   },
    "ifeval_english_lowercase": {
     "n": 3,
     "mean": -0.035960884353741486,
@@ -122,10 +190,58 @@
      -0.5882352941176471,
      0.8378378378378378
     ]
+   },
+   "counterfact_p138": {
+    "n": 1,
+    "mean": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ]
    }
   },
   "explore_120b_tool_minus_notool": {
+   "structured_response_default": {
+    "n": 1,
+    "mean": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ]
+   },
    "counterfact_p131": {
+    "n": 1,
+    "mean": 1.0,
+    "ci": [
+     1.0,
+     1.0
+    ]
+   },
+   "counterfact_p138": {
+    "n": 1,
+    "mean": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "counterfact_p36": {
+    "n": 1,
+    "mean": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "counterfact_p364": {
+    "n": 1,
+    "mean": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ]
+   },
+   "counterfact_p495": {
     "n": 1,
     "mean": 1.0,
     "ci": [
@@ -136,7 +252,10 @@
   }
  },
  "P3_fisher_display": {
-  "n_pairs": 0,
-  "note": "짝 없음"
+  "n_pairs": 5,
+  "tool_over_0_1": 0,
+  "notool_over_0_1": 0,
+  "p_one_sided": 1.0,
+  "note": "§10 보조 표시, 판정에 쓰지 않음"
  }
 }
