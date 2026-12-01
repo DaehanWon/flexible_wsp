@@ -725,7 +725,122 @@ def items_list(root, repo, sessions, running, runs, core, tasks, plan):
     return items
 
 
-CARD_OWNER = {"GPU1": "1.0_A", "GPU4": "1.0_A", "GPU2": "1.0_B 점검", "GPU3": "1.0_B 점검"}   # card split, 12-01 04:4x
+CARD_OWNER = {"GPU1": "1.0_A", "GPU2": "1.0_B·1.0_C", "GPU3": "1.0_B·1.0_C", "GPU4": "1.0_B·1.0_C"}   # card split, 12-01 15:4x
+
+
+def fmt_dur(sec):
+    """seconds -> '3시간 12분' / '45분' (None -> None)"""
+    if sec is None:
+        return None
+    m = int(round(sec / 60))
+    return f"{m // 60}시간 {m % 60}분" if m >= 60 else f"{m}분"
+
+
+def run_label(rid, what):
+    """a readable name for one runner or queue on the status panel"""
+    import re
+    m = re.match(r"1\.0_A_sel_cf_s(\d+)", rid)
+    if m:
+        return f"A 과제 거르기: CounterFact 선택용 shard {m.group(1)} (도구만·자리 정답, 개발 문항)"
+    m = re.match(r"1\.0_A_sel_ife_s(\d+)", rid)
+    if m:
+        return f"A 과제 거르기: IFEval 선택용 shard {m.group(1)} (도구만·자리 정답, 개발 문항)"
+    names = {"code": "코드 바꾸기", "json": "JSON", "tool_cf4code": "CounterFact 넷 + 코드 바꾸기 도구만"}
+    m = re.match(r"1\.0_A_main_(.+?)(_pg\d*|_m)?$", rid)
+    if m:
+        return f"A 참조선: {names.get(m.group(1), m.group(1))} (도구만·무작위 탐색·자리 정답·검증)"
+    if rid.startswith("1.0_BC_main"):
+        return "B·C 본 실행: 편집자 다섯 + 도구 없음 둘 (13과제)"
+    if rid.startswith("1.0_BC_gpt5"):
+        return "B 탐색: gpt-5 편집자"
+    return what or rid
+
+
+# minutes per session by (editor, arm) before a queue has its own finished sessions: means of the 12-01 tool-v2
+# sessions (smoke and main, result.json started_at -> finished_at, measured 16:3x)
+SESSION_MIN_PRIOR = {("qwen3.5-0.8b", "tool"): 1.0, ("qwen3.5-2b", "tool"): 4.5, ("qwen3.5-4b", "tool"): 12.0,
+                     ("gpt-oss-20b", "tool"): 19.0, ("gpt-oss-120b", "tool"): 12.6, ("gpt-5", "tool"): 10.0,
+                     ("qwen3.5-2b", "notool"): 1.5, ("gpt-oss-120b", "notool"): 0.8}
+SESSION_CAP_DEFAULT = {"qwen3.5-0.8b": 1, "qwen3.5-2b": 3, "qwen3.5-4b": 1, "gpt-oss-20b": 2, "gpt-oss-120b": 1, "gpt-5": 2}
+
+
+def bc_queue_model(root, rid, now):
+    """expected time left for a session queue (schedule.py): per editor, the sessions left x the mean minutes per
+    session (this queue's finished sessions, blended with SESSION_MIN_PRIOR) / the editor's live session cap, and the
+    total over the session slots; the larger of the two, +10% for server starts. Returns (seconds, basis text)."""
+    q = read_json(root / "runs" / rid / "queue.json") or {}
+    ss = q.get("sessions") or []
+    if not ss:
+        return None, None
+    caps = dict(SESSION_CAP_DEFAULT)
+    caps.update({k: int(v) for k, v in (q.get("session_caps") or {}).items() if v})
+    obs = {}
+    for sp in ss:
+        if sp.get("state") != "done":
+            continue
+        res = read_json(root / "runs" / sp["run_id"] / "result.json") or {}
+        try:
+            w = (dt.datetime.fromisoformat(res["finished_at"]) - dt.datetime.fromisoformat(res["started_at"])).total_seconds() / 60
+        except (KeyError, TypeError, ValueError):
+            continue
+        obs.setdefault((sp.get("editor"), sp.get("arm")), []).append(w)
+    left, per_ed, slot_min = {}, {}, 0.0
+    for sp in ss:
+        st = sp.get("state")
+        if st not in ("pending", "pending_resume", "running"):
+            continue
+        key = (sp.get("editor"), sp.get("arm"))
+        o, prior = obs.get(key, []), SESSION_MIN_PRIOR.get(key, 12.0)
+        m = (sum(o) + 2 * prior) / (len(o) + 2)          # two prior sessions' weight
+        m = m / 2 if st == "running" else m                 # a running one is about half done
+        per_ed[key[0]] = per_ed.get(key[0], 0.0) + m
+        left[key[0]] = left.get(key[0], 0) + 1
+        slot_min += m
+    if not per_ed:
+        return 0.0, "남은 세션 없음"
+    ed_min = {e: v / max(1, caps.get(e, 1)) for e, v in per_ed.items()}
+    slots = 3                                               # session cards GPU4 (two sessions of 40 GiB) + GPU2 (one, beside the small servers)
+    slowest = max(ed_min, key=ed_min.get)
+    tot = max(ed_min[slowest], slot_min / slots) * 1.1
+    basis = (f"편집자별 남은 세션 × 세션당 평균 시간 ÷ 동시 수로 계산. 가장 오래 걸리는 편집자 {slowest}: 남은 {left[slowest]}세션, "
+             f"한 번에 {caps.get(slowest, 1)}개, 약 {fmt_dur(ed_min[slowest] * 60)}")
+    return tot * 60, basis
+
+
+def run_progress(running, now, root=None):
+    """theo 12-01 16:2x: every running runner or queue with what it is, where, done / total, start, time spent and the
+    expected time left and end at the rate so far (done / elapsed). Single sessions and editor servers are left out
+    (they are counted inside their queue). A session queue (1.0_BC_*) uses bc_queue_model instead of the rate."""
+    rows = []
+    for r in running:
+        w = str(r.get("what") or "")
+        if r.get("smoke") or "서버" in w or (r.get("unit") not in (None, "세션") and r.get("k") is not None and "대기열" not in w):
+            continue
+        if str(r.get("run_id", "")).startswith(("1.0_B_", "1.0_C_")):
+            continue                                   # one session of the queue
+        try:
+            st = dt.datetime.strptime(str(r.get("started"))[:16], "%Y-%m-%d %H:%M").replace(tzinfo=KST).timestamp()
+        except ValueError:
+            st = None
+        k, n = r.get("k"), r.get("n")
+        el = (now - st) if st else None
+        rem = (n - k) * el / k if (el and k and n and k > 0 and n >= k) else None
+        rid = str(r.get("run_id", ""))
+        basis = "지금까지의 속도(끝난 수 ÷ 지난 시간)로 계산" if rem is not None else "진행 수가 아직 없어 계산하지 않음"
+        if rid.startswith("1.0_BC_") and root is not None:
+            m_rem, m_basis = bc_queue_model(root, rid, now)
+            if m_rem is not None:
+                rem, basis = m_rem, m_basis
+        label, where = run_label(rid, w), r.get("gpus") or "–"
+        if rid.startswith("1.0_BC_") and where in ("GPU 없음", "–"):
+            where = "GPU2·GPU3·GPU4"
+        rows.append({"name": label, "run_id": rid, "where": where,
+                     "done": k, "planned": n, "pct": round(100 * k / n, 1) if (k is not None and n) else 0.0,
+                     "started": str(r.get("started") or "–")[5:16], "elapsed": fmt_dur(el) or "–",
+                     "remaining": fmt_dur(rem) or ("–" if not k else "–"), "eta": kst(now + rem).strftime("%m-%d %H:%M") if rem else "–",
+                     "last": str(r.get("last_progress"))[5:16] if r.get("last_progress") else "–", "basis": basis})
+    rows.sort(key=lambda x: (x["name"], x["run_id"]))
+    return rows
 
 
 def situation(root, ledger, running, runs_tbl, sessions, items, now, plan=None, selection=()):
@@ -765,18 +880,7 @@ def situation(root, ledger, running, runs_tbl, sessions, items, now, plan=None, 
     def total(xs):                     # None while the main plan is unknown (only the selection stage so far)
         return None if any(x["n_planned"] is None for x in xs) else sum(x["n_planned"] for x in xs)
     refs_on = [x for x in refs if x.get("state") != "보류"]
-    progress = [
-        {"name": "1.0_A 선택 단계 (과제 거르기, 개발 문항만)",
-         "done": len({(s["task"], str(s["episode"]), s["col"]) for s in selection if s.get("status") == "ok"}),
-         "planned": plan["n_selection"] if plan else None},
-        {"name": "1.0_A 참조선 (도구만, 무작위 탐색, 자리 정답)", "done": sum(x["n_done"] for x in refs_on),
-         "planned": total(refs_on)},
-        {"name": "1.0_B 점검 실행 (편집자 다섯 × 2)", "done": smoke_done, "planned": 10},
-        {"name": "1.0_B 본 실행 (편집자 다섯 × 짝)", "done": sum(x["n_done"] for x in b_main),
-         "planned": total(b_main)},
-    ]
-    for g in progress:
-        g["pct"] = round(100 * g["done"] / g["planned"], 1) if g["planned"] else 0.0
+    progress = run_progress(running, now, root)
     fails = []
     for r in ledger:
         if r.get("event") != "finished" or r.get("status") not in ("killed", "crashed", "failed"):
@@ -917,6 +1021,10 @@ def running_list(root, now):
         exp = st.get("experiment") or mf.get("experiment")
         k = st.get("k", st.get("session_k"))
         n = st.get("n", st.get("session_n"))
+        if k is None or n is None:                          # a queue (schedule.py) keeps done / total in progress.json
+            pj = read_json(d / "progress.json") or {}
+            if pj.get("k") is not None and pj.get("n") is not None:
+                k, n = pj.get("k"), pj.get("n")
         if (k is None or n is None) and isinstance(st.get("progress"), str) and "/" in st["progress"]:
             a, b = st["progress"].split("/", 1)
             k, n = (int(a) if a.strip().isdigit() else None), (int(b) if b.strip().isdigit() else None)
@@ -962,9 +1070,15 @@ def host_running(root, now, last):
         if r.get("event") != "started" or r.get("host") not in HOST_LABEL:
             continue
         what, unit = run_what(rid, r)
+        # 12-01 16:2x: watch.py now copies the host run's progress.json / status.json into 1.0/runs_hosts/<run>/
+        hp_ = read_json(root / "runs_hosts" / rid / "progress.json") or {}
+        hs_ = read_json(root / "runs_hosts" / rid / "status.json") or {}
+        k = hp_.get("k", hs_.get("k"))
+        n = hp_.get("n", hs_.get("n"))
         out.append({"run_id": rid, "item": run_item(rid, r), "smoke": bool(r.get("smoke")), "experiment": r.get("experiment"),
-                    "exp": exp_key(r.get("experiment")), "k": None, "n": None, "started": iso_to_kst_str(r.get("started_at")),
-                    "what": what, "unit": unit, "gpus": run_gpus(r), "stage": "", "last_progress": None})
+                    "exp": exp_key(r.get("experiment")), "k": num(k), "n": num(n), "started": iso_to_kst_str(r.get("started_at")),
+                    "what": what, "unit": unit, "gpus": run_gpus(r), "stage": str(hp_.get("stage") or hs_.get("stage") or "")[:80],
+                    "last_progress": iso_to_kst_str(hp_.get("last_progress_at") or hs_.get("last_progress_at"))})
     return out
 
 

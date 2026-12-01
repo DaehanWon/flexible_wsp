@@ -188,7 +188,9 @@ def hosts():
 
 
 RUNS_HOSTS = V / "runs_hosts"
-DIAG_FILES = ("diag_opt_adapters.json", "diag_opt.json")
+DIAG_FILES = ("diag_opt_adapters.json", "diag_opt.json", "progress.json", "status.json", "selection_summary.json")
+# 12-01 16:2x: progress/status (done / total for the status panel) and selection_summary (the task filter) of every
+# 1.0_A run on GB10 and MLML, not only the diagnostics
 SAFE = __import__("re").compile(r"^[A-Za-z0-9_.-]+$")
 
 
@@ -214,7 +216,7 @@ def host_diagnostics():
             except ValueError:
                 continue
             rid = str(r.get("run_id") or "")
-            if rid.startswith("1.0_A_diag_") and SAFE.match(rid):
+            if rid.startswith("1.0_A_") and SAFE.match(rid):
                 runs[rid] = runs.get(rid, False) or r.get("event") == "finished"
         todo = [rid for rid, fin in sorted(runs.items())
                 if not (fin and (read_json(RUNS_HOSTS / rid / "_source.json", {}) or {}).get("final"))]

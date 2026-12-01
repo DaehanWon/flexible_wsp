@@ -183,7 +183,7 @@ case "${1:-}" in
     sshpass -f "$PW_FILE" rsync -az --delete -e "ssh $SSH_OPTS" --exclude='/mlml_*/' --include='*/' --include='status.json' \
       --include='result.json' --include='manifest.json' --include='.lock' --include='_alive.json' \
       --include='calibration_summary.json' --include='progress.json' --include='_gpus.csv' --include='diag_opt*.json' \
-      --include='selection_summary.json' --exclude='*' \
+      --include='selection_summary.json' --include='queue.json' --include='pairs.json' --exclude='*' \
       "$USER@$HOST:$R/1.0/runs/" "$REPO/1.0/runs/"
     sshpass -f "$PW_FILE" rsync -az -e "ssh $SSH_OPTS" "$USER@$HOST:$R/1.0/cost/ledger.jsonl" "$REPO/1.0/cost/ledger.jsonl"
     ;;
