@@ -184,9 +184,12 @@ def simulate(cls, base, n_pairs=6, limit=20000, profile="early"):
         Q = cls(a, cfg, base / "queue", {"git_commit": "SIM", "code_hash": "SIM"})
         Q.prog = base / "queue" / "progress.json"
         total = cfg["card_total_mib"]
+        # 12-01 19:0x (main_13): the editors with sessions left at the hand-over (schedule.yaml plan.editors_left), else
+        # all of 1.0_B (a plan's gpt-oss-120b and qwen3.5-2b have no session left and no room on the queue's card)
+        editors = (cfg.get("plan") or {}).get("editors_left") or cfg["experiments"]["1.0_B"]["editors"]
         queue = [S.spec("1.0_B", "tool", ed, {"task": f"t{k}", "episode_seed": k, "episode_id": f"e{k}", "seed": k,
                                                "k": 0}, smoke=False)
-                 for ed in cfg["experiments"]["1.0_B"]["editors"] for k in range(n_pairs)]
+                 for ed in editors for k in range(n_pairs)]
         queue = [queue[i] for i in np.random.default_rng(cfg["order_seed"]).permutation(len(queue)).tolist()]
         rng = np.random.default_rng(7)
         dur = {rid: int(rng.integers(30, 91)) for rid in sorted(sp["run_id"] for sp in queue)}
