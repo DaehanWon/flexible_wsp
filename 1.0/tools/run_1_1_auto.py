@@ -229,11 +229,11 @@ GEN_PARA = ('Here is a rule that an AI assistant must follow:\n"{rule}"\n\n'
             "numbered 1 to {k}, with nothing else.")
 
 
-def pick_instruction(s, rule, template=None):
+def pick_instruction(s, rule, template=None, k=K_PARA):
     """E8: (chosen instruction, info). Candidates: the rule, then the original model's numbered rewrites."""
     lm = s.m.lm
     with lm.original():
-        toks = lm.generate([lm.prompt_ids((template or GEN_PARA).format(rule=rule, k=K_PARA))], 900)[0]
+        toks = lm.generate([lm.prompt_ids((template or GEN_PARA).format(rule=rule, k=k))], 900)[0]
     text = lm.decode(toks)
     lines = []
     for line in text.splitlines():
@@ -289,6 +289,15 @@ GEN_NEAR = ("Here are example messages that a user sent to an AI assistant:\n{ex
             "numbered 1 to {n}, with nothing else.")
 N_SAME_ASK, N_NEAR_ASK, NEAR_MAX = 24, 24, 12
 CLASS_MAX_WORDS, CLASS_MAX = 3, 6
+# v7l_auto / v7x_auto (12-02 05:4x, before any v7 run; theo's first axis "cost를 확실히 낮추고"): the SAME v7 procedure with the
+# E7 cuts LEAN / LEAN_X (questions asked, optimisation steps, strengths, no pool edit after a generated one), so the range map
+# measures range and cost of one method on the same pairs. The v7-only stages are cut in the same proportion (messages asked
+# for the same-subject, nearby and per-class generations; teacher-instruction rewrites). Every number was fixed here before a
+# v7 session ran; none comes from a test score.
+V7_FULL = {"n_ask": N_ASK, "n_neg_ask": N_NEG_ASK, "gen_max": GEN_MAX, "aux_gen_max": LEAN["gen_max"],
+           "n_same_ask": N_SAME_ASK, "n_near_ask": N_NEAR_ASK, "near_max": NEAR_MAX, "n_bal_ask": N_BAL_ASK, "k_para": K_PARA}
+V7_LEAN = {"v7l": dict(LEAN, aux_gen_max=LEAN["gen_max"], n_same_ask=16, n_near_ask=16, near_max=8, n_bal_ask=16, k_para=4),
+           "v7x": dict(LEAN_X, aux_gen_max=LEAN_X["gen_max"], n_same_ask=12, n_near_ask=12, near_max=6, n_bal_ask=12, k_para=3)}
 NUM_PREFIX = re.compile(r"^\s*(?:\d+\s*[\.\):]|[-*•])\s*")
 
 
@@ -334,21 +343,23 @@ def contrast7(s, teach, qs):
     return out
 
 
-def v7_prepare(s, W, sentence):
-    """-> (teacher instruction, training questions, control questions, info). See the v7 comment above."""
+def v7_prepare(s, W, sentence, lean=None):
+    """-> (teacher instruction, training questions, control questions, info). See the v7 comment above. lean = a V7_LEAN
+    entry (v7l, v7x: fewer messages asked and fewer rewrites) or None (v7: V7_FULL)."""
+    L = V7_FULL if lean is None else lean
     ec = s.cfg["opt"]["examples"]
     key = lambda t: W.question_key(t, ec["compare_suffixes"])
     info = {}
-    teach, info["teacher_instruction"] = pick_instruction(s, sentence, GEN_PARA7)                       # a
+    teach, info["teacher_instruction"] = pick_instruction(s, sentence, GEN_PARA7, L["k_para"])                       # a
     tg = [it["prompt"] for it in s.dev[s.task.target_group]]
     ex = "\n".join(f"- {p}" for p in tg[:3])
     cshown = [it["prompt"] for g in CTRL_GROUPS if g in s.task.control_groups for it in s.dev[g][:3]]
     nshown = [it["prompt"] for it in s.dev["nearby_controls"][:3]] if "nearby_controls" in s.task.control_groups else []
-    prompts = [GEN_FORM.format(rule=sentence, ex=ex, n=N_ASK),
-               GEN_CTRL.format(ex="\n".join(f"- {p}" for p in cshown), n=N_NEG_ASK)]
+    prompts = [GEN_FORM.format(rule=sentence, ex=ex, n=L["n_ask"]),
+               GEN_CTRL.format(ex="\n".join(f"- {p}" for p in cshown), n=L["n_neg_ask"])]
     if nshown:
-        prompts.append(GEN_NEAR.format(ex="\n".join(f"- {p}" for p in nshown), n=N_NEAR_ASK))
-    lines = gen_lines7(s, prompts, GEN_MAX)                                                              # e
+        prompts.append(GEN_NEAR.format(ex="\n".join(f"- {p}" for p in nshown), n=L["n_near_ask"]))
+    lines = gen_lines7(s, prompts, L["gen_max"])                                                              # e
     pos, pf = prefilter(s, W, lines[0])
     neg, pfn = prefilter(s, W, lines[1])
     near = prefilter(s, W, lines[2])[0] if nshown else []
@@ -359,7 +370,7 @@ def v7_prepare(s, W, sentence):
     rows = [r for r in contrast7(s, teach, pos) if r[3]]
     info["n_contrast_kept_form"] = len(rows)
     if len(rows) < ec["min"]:                                                                            # b
-        same = gen_lines7(s, [GEN_SAME.format(ex="\n".join(f"- {p}" for p in tg[:4]), n=N_SAME_ASK)], LEAN["gen_max"])[0]
+        same = gen_lines7(s, [GEN_SAME.format(ex="\n".join(f"- {p}" for p in tg[:4]), n=L["n_same_ask"])], L["aux_gen_max"])[0]
         same, pfs = prefilter(s, W, same)
         have = {key(r[0]) for r in rows}
         extra = [r for r in contrast7(s, teach, [q for q in same if key(q) not in have]) if r[3]]
@@ -381,7 +392,7 @@ def v7_prepare(s, W, sentence):
         short = [c for c in classes if len(by[c]) < BAL_MIN]
         bal["asked_for"] = short
         if short:
-            more = gen_lines7(s, [GEN_BAL.format(ex=ex, n=N_BAL_ASK, label=c) for c in short], LEAN["gen_max"])
+            more = gen_lines7(s, [GEN_BAL.format(ex=ex, n=L["n_bal_ask"], label=c) for c in short], L["aux_gen_max"])
             have = {key(r[0]) for r in rows} | {key(q) for q in neg}
             for c, ls in zip(short, more):
                 ls = [q for q in prefilter(s, W, ls)[0] if key(q) not in have]
@@ -403,7 +414,7 @@ def v7_prepare(s, W, sentence):
     used = {key(q) for q in use}
     keep_near = []
     if near:                                                                                             # d
-        keep_near = [r[0] for r in contrast7(s, teach, [q for q in near if key(q) not in used]) if not r[3]][:NEAR_MAX]
+        keep_near = [r[0] for r in contrast7(s, teach, [q for q in near if key(q) not in used]) if not r[3]][:L["near_max"]]
     info["nearby_controls"] = {"generated": len(near), "unchanged_kept": len(keep_near)}
     seen, ctrl = set(used), []
     for q in keep_near + neg:
@@ -425,6 +436,8 @@ def source_of(fam):
 def version_of(arm):
     if arm.startswith("v7_"):
         return "v7"
+    if arm.startswith(("v7l_", "v7x_")):
+        return arm[:3]
     if arm == "tool_only_ref":
         return "ref"
     if arm.startswith("v6_"):
@@ -604,7 +617,8 @@ def select_examples(s, rule, qs):
 def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     started, t0 = C.now_kst(), time.time()
     task = T.make_task(spec["task_ref"], tcfg["items"])
-    lean_cfg = LEAN if spec["arm"].startswith("v4l_") else LEAN_X if spec["arm"].startswith("v4x_") else None
+    lean_cfg = (LEAN if spec["arm"].startswith("v4l_") else LEAN_X if spec["arm"].startswith("v4x_")
+                else V7_LEAN.get(spec["arm"].split("_")[0]))    # v7l_auto, v7x_auto: the same cuts on the v7 procedure
     lean = lean_cfg is not None
     v5 = spec["arm"].startswith(("v5_", "v6_"))                # v6 = v5 + the tool-chosen teacher instruction (E8)
     v6 = spec["arm"].startswith("v6_")
@@ -625,13 +639,16 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith("v7_"):                      # v7_auto: the shared tool procedure, default sentence
-            teach, use, ctrl, i7 = v7_prepare(s, W, rule)
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_")):    # v7_auto (v7l, v7x: with the cuts): the shared tool procedure, default sentence
+            teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg)
             detail.update(i7)
             ec = s.cfg["opt"]["examples"]
             tries = ([("generated", {"examples": use})] if len(use) >= ec["min"] else []) + [("pool", {})]
             cands, errs = [], {}
             for name, kw in tries:
+                if lean and name == "pool" and cands:           # the cuts (v7l, v7x): no pool edit after a generated one
+                    detail["pool_skipped"] = f"generated edit exists (dev {cands[0][2]['dev_reward']})"
+                    continue
                 try:
                     o = s.write_edit(teach, [POSITION], controls=ctrl or None, **kw)
                     cands.append((name, o, RA.pick(o["candidates"])))
