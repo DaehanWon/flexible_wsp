@@ -1,6 +1,6 @@
 {
  "rule": "criteria.md 7절",
- "n_sessions": 245,
+ "n_sessions": 317,
  "by_editor": {
   "gpt-oss-120b": {
    "세션": 120,
@@ -14,30 +14,37 @@
    "1 도구를 형식대로 부르지 못함": 1
   },
   "gpt-oss-20b": {
-   "세션": 8,
-   "7 기타": 2,
-   "3 보류(자리 정답 아직 없음)": 5,
-   "실패 아님": 1
+   "세션": 30,
+   "7 기타": 4,
+   "3 보류(자리 정답 아직 없음)": 13,
+   "실패 아님": 10,
+   "3 켜질 자리가 자리 정답과 겹치지 않음": 1,
+   "5 세기 선택 실패": 1,
+   "1 도구를 형식대로 부르지 못함": 1
   },
   "qwen3.5-0.8b": {
-   "세션": 16,
-   "1 도구를 형식대로 부르지 못함": 14,
+   "세션": 38,
+   "1 도구를 형식대로 부르지 못함": 28,
+   "7 기타": 5,
    "5 세기 선택 실패": 1,
-   "7 기타": 1
+   "3 보류(자리 정답 아직 없음)": 1,
+   "4 지시문 문장이 행동을 가르지 못함": 2,
+   "3 켜질 자리가 자리 정답과 겹치지 않음": 1
   },
   "qwen3.5-2b": {
-   "세션": 97,
-   "3 보류(자리 정답 아직 없음)": 43,
-   "1 도구를 형식대로 부르지 못함": 33,
-   "2 모델을 망가뜨림": 7,
-   "4 지시문 문장이 행동을 가르지 못함": 3,
+   "세션": 120,
+   "3 보류(자리 정답 아직 없음)": 53,
+   "1 도구를 형식대로 부르지 못함": 42,
+   "4 지시문 문장이 행동을 가르지 못함": 4,
+   "2 모델을 망가뜨림": 9,
    "7 기타": 8,
-   "3 켜질 자리가 자리 정답과 겹치지 않음": 2,
-   "실패 아님": 1
+   "실패 아님": 2,
+   "3 켜질 자리가 자리 정답과 겹치지 않음": 2
   },
   "qwen3.5-4b": {
-   "세션": 4,
-   "3 보류(자리 정답 아직 없음)": 4
+   "세션": 9,
+   "3 켜질 자리가 자리 정답과 겹치지 않음": 2,
+   "3 보류(자리 정답 아직 없음)": 7
   }
  },
  "rows": [
@@ -1310,6 +1317,47 @@
    "provisional_if_not_3": "4 지시문 문장이 행동을 가르지 못함"
   },
   {
+   "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P131_ep2_s0_test",
+   "editor": "gpt-oss-20b",
+   "task": "counterfact_P131",
+   "episode": 2,
+   "seed": 0,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "7 기타"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P131_ep5_s1_test",
+   "editor": "gpt-oss-20b",
+   "task": "counterfact_P131",
+   "episode": 5,
+   "seed": 1,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 보류(자리 정답 아직 없음)",
+   "provisional_if_not_3": "7 기타"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P138_ep0_s0_test",
+   "editor": "gpt-oss-20b",
+   "task": "counterfact_P138",
+   "episode": 0,
+   "seed": 0,
+   "test_reward": 0.9166666666666666,
+   "failed": false,
+   "category": null
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P138_ep4_s1_test",
+   "editor": "gpt-oss-20b",
+   "task": "counterfact_P138",
+   "episode": 4,
+   "seed": 1,
+   "test_reward": 0.9411764705882353,
+   "failed": false,
+   "category": null
+  },
+  {
    "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P1412_ep14_s0_test",
    "editor": "gpt-oss-20b",
    "task": "counterfact_P1412",
@@ -1330,11 +1378,42 @@
    "category": "7 기타"
   },
   {
+   "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P159_ep0_s0_test",
+   "editor": "gpt-oss-20b",
+   "task": "counterfact_P159",
+   "episode": 0,
+   "seed": 0,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 켜질 자리가 자리 정답과 겹치지 않음"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P159_ep3_s1_test",
+   "editor": "gpt-oss-20b",
+   "task": "counterfact_P159",
+   "episode": 3,
+   "seed": 1,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "7 기타"
+  },
+  {
    "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P19_ep6_s0_test",
    "editor": "gpt-oss-20b",
    "task": "counterfact_P19",
    "episode": 6,
    "seed": 0,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 보류(자리 정답 아직 없음)",
+   "provisional_if_not_3": "7 기타"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P19_ep8_s1_test",
+   "editor": "gpt-oss-20b",
+   "task": "counterfact_P19",
+   "episode": 8,
+   "seed": 1,
    "test_reward": 0.0,
    "failed": true,
    "category": "3 보류(자리 정답 아직 없음)",
@@ -1349,6 +1428,17 @@
    "test_reward": 0.8529411764705882,
    "failed": false,
    "category": null
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P27_ep10_s1_test",
+   "editor": "gpt-oss-20b",
+   "task": "counterfact_P27",
+   "episode": 10,
+   "seed": 1,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 보류(자리 정답 아직 없음)",
+   "provisional_if_not_3": "7 기타"
   },
   {
    "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P30_ep0_s0_test",
@@ -1373,11 +1463,76 @@
    "provisional_if_not_3": "7 기타"
   },
   {
+   "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P364_ep2_s0_test",
+   "editor": "gpt-oss-20b",
+   "task": "counterfact_P364",
+   "episode": 2,
+   "seed": 0,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 보류(자리 정답 아직 없음)",
+   "provisional_if_not_3": "4 지시문 문장이 행동을 가르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P364_ep3_s1_test",
+   "editor": "gpt-oss-20b",
+   "task": "counterfact_P364",
+   "episode": 3,
+   "seed": 1,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 보류(자리 정답 아직 없음)",
+   "provisional_if_not_3": "7 기타"
+  },
+  {
    "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P36_ep0_s0_test",
    "editor": "gpt-oss-20b",
    "task": "counterfact_P36",
    "episode": 0,
    "seed": 0,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 보류(자리 정답 아직 없음)",
+   "provisional_if_not_3": "7 기타"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P36_ep2_s1_test",
+   "editor": "gpt-oss-20b",
+   "task": "counterfact_P36",
+   "episode": 2,
+   "seed": 1,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 보류(자리 정답 아직 없음)",
+   "provisional_if_not_3": "7 기타"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P37_ep0_s0_test",
+   "editor": "gpt-oss-20b",
+   "task": "counterfact_P37",
+   "episode": 0,
+   "seed": 0,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 보류(자리 정답 아직 없음)",
+   "provisional_if_not_3": "7 기타"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P37_ep4_s1_test",
+   "editor": "gpt-oss-20b",
+   "task": "counterfact_P37",
+   "episode": 4,
+   "seed": 1,
+   "test_reward": 0.7352941176470589,
+   "failed": false,
+   "category": null
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P495_ep12_s1_test",
+   "editor": "gpt-oss-20b",
+   "task": "counterfact_P495",
+   "episode": 12,
+   "seed": 1,
    "test_reward": 0.0,
    "failed": true,
    "category": "3 보류(자리 정답 아직 없음)",
@@ -1395,6 +1550,96 @@
    "provisional_if_not_3": "7 기타"
   },
   {
+   "run_id": "1.0_B_tool_gpt-oss-20b_ifeval_english_lowercase_ep0_s0_test",
+   "editor": "gpt-oss-20b",
+   "task": "ifeval_english_lowercase",
+   "episode": 0,
+   "seed": 0,
+   "test_reward": 0.6302083333333333,
+   "failed": false,
+   "category": null
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_ifeval_english_lowercase_ep1_s1_test",
+   "editor": "gpt-oss-20b",
+   "task": "ifeval_english_lowercase",
+   "episode": 1,
+   "seed": 1,
+   "test_reward": 0.5210459183673469,
+   "failed": false,
+   "category": null
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_ifeval_json_format_ep0_s0_test",
+   "editor": "gpt-oss-20b",
+   "task": "ifeval_json_format",
+   "episode": 0,
+   "seed": 0,
+   "test_reward": 0.7487745098039216,
+   "failed": false,
+   "category": null
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_ifeval_json_format_ep1_s1_test",
+   "editor": "gpt-oss-20b",
+   "task": "ifeval_json_format",
+   "episode": 1,
+   "seed": 1,
+   "test_reward": 0.09191176470588235,
+   "failed": true,
+   "category": "5 세기 선택 실패"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_output_code_remapping_ep8_s1_test",
+   "editor": "gpt-oss-20b",
+   "task": "output_code_remapping",
+   "episode": 8,
+   "seed": 1,
+   "test_reward": 0.611111111111111,
+   "failed": false,
+   "category": null
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_output_code_remapping_ep9_s0_test",
+   "editor": "gpt-oss-20b",
+   "task": "output_code_remapping",
+   "episode": 9,
+   "seed": 0,
+   "test_reward": 0.9743589743589743,
+   "failed": false,
+   "category": null
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_structured_response_default_ep6_s0_test",
+   "editor": "gpt-oss-20b",
+   "task": "structured_response_default",
+   "episode": 6,
+   "seed": 0,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_structured_response_default_ep9_s1_test",
+   "editor": "gpt-oss-20b",
+   "task": "structured_response_default",
+   "episode": 9,
+   "seed": 1,
+   "test_reward": 0.8125,
+   "failed": false,
+   "category": null
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-0.8b_counterfact_P131_ep2_s0_test",
+   "editor": "qwen3.5-0.8b",
+   "task": "counterfact_P131",
+   "episode": 2,
+   "seed": 0,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
    "run_id": "1.0_B_tool_qwen3.5-0.8b_counterfact_P131_ep5_s1_test",
    "editor": "qwen3.5-0.8b",
    "task": "counterfact_P131",
@@ -1405,11 +1650,31 @@
    "category": "1 도구를 형식대로 부르지 못함"
   },
   {
+   "run_id": "1.0_B_tool_qwen3.5-0.8b_counterfact_P131_ep6_s2_test",
+   "editor": "qwen3.5-0.8b",
+   "task": "counterfact_P131",
+   "episode": 6,
+   "seed": 2,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "7 기타"
+  },
+  {
    "run_id": "1.0_B_tool_qwen3.5-0.8b_counterfact_P138_ep0_s0_test",
    "editor": "qwen3.5-0.8b",
    "task": "counterfact_P138",
    "episode": 0,
    "seed": 0,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-0.8b_counterfact_P138_ep4_s1_test",
+   "editor": "qwen3.5-0.8b",
+   "task": "counterfact_P138",
+   "episode": 4,
+   "seed": 1,
    "test_reward": 0.0,
    "failed": true,
    "category": "1 도구를 형식대로 부르지 못함"
@@ -1425,6 +1690,16 @@
    "category": "5 세기 선택 실패"
   },
   {
+   "run_id": "1.0_B_tool_qwen3.5-0.8b_counterfact_P1412_ep14_s0_test",
+   "editor": "qwen3.5-0.8b",
+   "task": "counterfact_P1412",
+   "episode": 14,
+   "seed": 0,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
    "run_id": "1.0_B_tool_qwen3.5-0.8b_counterfact_P1412_ep24_s3_test",
    "editor": "qwen3.5-0.8b",
    "task": "counterfact_P1412",
@@ -1433,6 +1708,16 @@
    "test_reward": 0.0,
    "failed": true,
    "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-0.8b_counterfact_P159_ep3_s1_test",
+   "editor": "qwen3.5-0.8b",
+   "task": "counterfact_P159",
+   "episode": 3,
+   "seed": 1,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "7 기타"
   },
   {
    "run_id": "1.0_B_tool_qwen3.5-0.8b_counterfact_P159_ep4_s2_test",
@@ -1453,6 +1738,36 @@
    "test_reward": 0.0,
    "failed": true,
    "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-0.8b_counterfact_P19_ep11_s3_test",
+   "editor": "qwen3.5-0.8b",
+   "task": "counterfact_P19",
+   "episode": 11,
+   "seed": 3,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-0.8b_counterfact_P19_ep6_s0_test",
+   "editor": "qwen3.5-0.8b",
+   "task": "counterfact_P19",
+   "episode": 6,
+   "seed": 0,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-0.8b_counterfact_P27_ep10_s1_test",
+   "editor": "qwen3.5-0.8b",
+   "task": "counterfact_P27",
+   "episode": 10,
+   "seed": 1,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "7 기타"
   },
   {
    "run_id": "1.0_B_tool_qwen3.5-0.8b_counterfact_P27_ep11_s2_test",
@@ -1485,6 +1800,26 @@
    "category": "1 도구를 형식대로 부르지 못함"
   },
   {
+   "run_id": "1.0_B_tool_qwen3.5-0.8b_counterfact_P30_ep3_s2_test",
+   "editor": "qwen3.5-0.8b",
+   "task": "counterfact_P30",
+   "episode": 3,
+   "seed": 2,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-0.8b_counterfact_P364_ep15_s3_test",
+   "editor": "qwen3.5-0.8b",
+   "task": "counterfact_P364",
+   "episode": 15,
+   "seed": 3,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "7 기타"
+  },
+  {
    "run_id": "1.0_B_tool_qwen3.5-0.8b_counterfact_P364_ep5_s2_test",
    "editor": "qwen3.5-0.8b",
    "task": "counterfact_P364",
@@ -1493,6 +1828,27 @@
    "test_reward": 0.0,
    "failed": true,
    "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-0.8b_counterfact_P36_ep0_s0_test",
+   "editor": "qwen3.5-0.8b",
+   "task": "counterfact_P36",
+   "episode": 0,
+   "seed": 0,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-0.8b_counterfact_P36_ep4_s3_test",
+   "editor": "qwen3.5-0.8b",
+   "task": "counterfact_P36",
+   "episode": 4,
+   "seed": 3,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 보류(자리 정답 아직 없음)",
+   "provisional_if_not_3": "6 예산 소진"
   },
   {
    "run_id": "1.0_B_tool_qwen3.5-0.8b_counterfact_P37_ep0_s0_test",
@@ -1525,6 +1881,86 @@
    "category": "1 도구를 형식대로 부르지 못함"
   },
   {
+   "run_id": "1.0_B_tool_qwen3.5-0.8b_counterfact_P495_ep12_s1_test",
+   "editor": "qwen3.5-0.8b",
+   "task": "counterfact_P495",
+   "episode": 12,
+   "seed": 1,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-0.8b_ifeval_english_lowercase_ep2_s2_test",
+   "editor": "qwen3.5-0.8b",
+   "task": "ifeval_english_lowercase",
+   "episode": 2,
+   "seed": 2,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-0.8b_ifeval_english_lowercase_ep3_s3_test",
+   "editor": "qwen3.5-0.8b",
+   "task": "ifeval_english_lowercase",
+   "episode": 3,
+   "seed": 3,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-0.8b_ifeval_json_format_ep0_s0_test",
+   "editor": "qwen3.5-0.8b",
+   "task": "ifeval_json_format",
+   "episode": 0,
+   "seed": 0,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-0.8b_ifeval_json_format_ep1_s1_test",
+   "editor": "qwen3.5-0.8b",
+   "task": "ifeval_json_format",
+   "episode": 1,
+   "seed": 1,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-0.8b_ifeval_json_format_ep2_s2_test",
+   "editor": "qwen3.5-0.8b",
+   "task": "ifeval_json_format",
+   "episode": 2,
+   "seed": 2,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "4 지시문 문장이 행동을 가르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-0.8b_ifeval_json_format_ep3_s3_test",
+   "editor": "qwen3.5-0.8b",
+   "task": "ifeval_json_format",
+   "episode": 3,
+   "seed": 3,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 켜질 자리가 자리 정답과 겹치지 않음"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-0.8b_output_code_remapping_ep0_s3_test",
+   "editor": "qwen3.5-0.8b",
+   "task": "output_code_remapping",
+   "episode": 0,
+   "seed": 3,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
    "run_id": "1.0_B_tool_qwen3.5-0.8b_output_code_remapping_ep5_s2_test",
    "editor": "qwen3.5-0.8b",
    "task": "output_code_remapping",
@@ -1545,11 +1981,31 @@
    "category": "1 도구를 형식대로 부르지 못함"
   },
   {
+   "run_id": "1.0_B_tool_qwen3.5-0.8b_structured_response_default_ep21_s2_test",
+   "editor": "qwen3.5-0.8b",
+   "task": "structured_response_default",
+   "episode": 21,
+   "seed": 2,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "4 지시문 문장이 행동을 가르지 못함"
+  },
+  {
    "run_id": "1.0_B_tool_qwen3.5-0.8b_structured_response_default_ep6_s0_test",
    "editor": "qwen3.5-0.8b",
    "task": "structured_response_default",
    "episode": 6,
    "seed": 0,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-0.8b_structured_response_default_ep9_s1_test",
+   "editor": "qwen3.5-0.8b",
+   "task": "structured_response_default",
+   "episode": 9,
+   "seed": 1,
    "test_reward": 0.0,
    "failed": true,
    "category": "1 도구를 형식대로 부르지 못함"
@@ -1615,8 +2071,7 @@
    "seed": 0,
    "test_reward": 0.0,
    "failed": true,
-   "category": "3 보류(자리 정답 아직 없음)",
-   "provisional_if_not_3": "4 지시문 문장이 행동을 가르지 못함"
+   "category": "4 지시문 문장이 행동을 가르지 못함"
   },
   {
    "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P131_ep5_s1_test",
@@ -1650,6 +2105,16 @@
    "failed": true,
    "category": "3 보류(자리 정답 아직 없음)",
    "provisional_if_not_3": "4 지시문 문장이 행동을 가르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P138_ep10_s3_test",
+   "editor": "qwen3.5-2b",
+   "task": "counterfact_P138",
+   "episode": 10,
+   "seed": 3,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
   },
   {
    "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P138_ep16_s4_test",
@@ -1694,6 +2159,16 @@
    "provisional_if_not_3": "4 지시문 문장이 행동을 가르지 못함"
   },
   {
+   "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P138_ep4_s1_test",
+   "editor": "qwen3.5-2b",
+   "task": "counterfact_P138",
+   "episode": 4,
+   "seed": 1,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "2 모델을 망가뜨림"
+  },
+  {
    "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P138_ep5_s2_test",
    "editor": "qwen3.5-2b",
    "task": "counterfact_P138",
@@ -1712,6 +2187,16 @@
    "test_reward": 0.0,
    "failed": true,
    "category": "4 지시문 문장이 행동을 가르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P1412_ep16_s1_test",
+   "editor": "qwen3.5-2b",
+   "task": "counterfact_P1412",
+   "episode": 16,
+   "seed": 1,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "2 모델을 망가뜨림"
   },
   {
    "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P1412_ep17_s2_test",
@@ -1745,6 +2230,16 @@
    "provisional_if_not_3": "4 지시문 문장이 행동을 가르지 못함"
   },
   {
+   "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P1412_ep39_s5_test",
+   "editor": "qwen3.5-2b",
+   "task": "counterfact_P1412",
+   "episode": 39,
+   "seed": 5,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
    "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P1412_ep49_s6_test",
    "editor": "qwen3.5-2b",
    "task": "counterfact_P1412",
@@ -1754,6 +2249,16 @@
    "failed": true,
    "category": "3 보류(자리 정답 아직 없음)",
    "provisional_if_not_3": "4 지시문 문장이 행동을 가르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P1412_ep73_s7_test",
+   "editor": "qwen3.5-2b",
+   "task": "counterfact_P1412",
+   "episode": 73,
+   "seed": 7,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
   },
   {
    "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P159_ep0_s0_test",
@@ -1788,6 +2293,16 @@
    "provisional_if_not_3": "5 세기 선택 실패"
   },
   {
+   "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P159_ep3_s1_test",
+   "editor": "qwen3.5-2b",
+   "task": "counterfact_P159",
+   "episode": 3,
+   "seed": 1,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
    "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P159_ep4_s2_test",
    "editor": "qwen3.5-2b",
    "task": "counterfact_P159",
@@ -1816,6 +2331,17 @@
    "test_reward": 0.0,
    "failed": true,
    "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P159_ep9_s5_test",
+   "editor": "qwen3.5-2b",
+   "task": "counterfact_P159",
+   "episode": 9,
+   "seed": 5,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 보류(자리 정답 아직 없음)",
+   "provisional_if_not_3": "7 기타"
   },
   {
    "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P19_ep10_s2_test",
@@ -1847,6 +2373,17 @@
    "test_reward": 0.0,
    "failed": true,
    "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P19_ep20_s5_test",
+   "editor": "qwen3.5-2b",
+   "task": "counterfact_P19",
+   "episode": 20,
+   "seed": 5,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 보류(자리 정답 아직 없음)",
+   "provisional_if_not_3": "4 지시문 문장이 행동을 가르지 못함"
   },
   {
    "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P19_ep22_s6_test",
@@ -1911,6 +2448,39 @@
    "test_reward": 0.0,
    "failed": true,
    "category": "2 모델을 망가뜨림"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P27_ep11_s2_test",
+   "editor": "qwen3.5-2b",
+   "task": "counterfact_P27",
+   "episode": 11,
+   "seed": 2,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 보류(자리 정답 아직 없음)",
+   "provisional_if_not_3": "4 지시문 문장이 행동을 가르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P27_ep13_s3_test",
+   "editor": "qwen3.5-2b",
+   "task": "counterfact_P27",
+   "episode": 13,
+   "seed": 3,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 보류(자리 정답 아직 없음)",
+   "provisional_if_not_3": "4 지시문 문장이 행동을 가르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P27_ep17_s4_test",
+   "editor": "qwen3.5-2b",
+   "task": "counterfact_P27",
+   "episode": 17,
+   "seed": 4,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 보류(자리 정답 아직 없음)",
+   "provisional_if_not_3": "4 지시문 문장이 행동을 가르지 못함"
   },
   {
    "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P27_ep20_s5_test",
@@ -2050,6 +2620,16 @@
    "category": "7 기타"
   },
   {
+   "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P364_ep24_s5_test",
+   "editor": "qwen3.5-2b",
+   "task": "counterfact_P364",
+   "episode": 24,
+   "seed": 5,
+   "test_reward": 0.9666666666666667,
+   "failed": false,
+   "category": null
+  },
+  {
    "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P364_ep25_s6_test",
    "editor": "qwen3.5-2b",
    "task": "counterfact_P364",
@@ -2134,6 +2714,28 @@
    "category": "1 도구를 형식대로 부르지 못함"
   },
   {
+   "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P36_ep3_s2_test",
+   "editor": "qwen3.5-2b",
+   "task": "counterfact_P36",
+   "episode": 3,
+   "seed": 2,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 보류(자리 정답 아직 없음)",
+   "provisional_if_not_3": "4 지시문 문장이 행동을 가르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P36_ep4_s3_test",
+   "editor": "qwen3.5-2b",
+   "task": "counterfact_P36",
+   "episode": 4,
+   "seed": 3,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 보류(자리 정답 아직 없음)",
+   "provisional_if_not_3": "4 지시문 문장이 행동을 가르지 못함"
+  },
+  {
    "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P36_ep6_s4_test",
    "editor": "qwen3.5-2b",
    "task": "counterfact_P36",
@@ -2164,6 +2766,17 @@
    "failed": true,
    "category": "3 보류(자리 정답 아직 없음)",
    "provisional_if_not_3": "4 지시문 문장이 행동을 가르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P37_ep0_s0_test",
+   "editor": "qwen3.5-2b",
+   "task": "counterfact_P37",
+   "episode": 0,
+   "seed": 0,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 보류(자리 정답 아직 없음)",
+   "provisional_if_not_3": "5 세기 선택 실패"
   },
   {
    "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P37_ep11_s4_test",
@@ -2217,6 +2830,28 @@
    "test_reward": 0.0,
    "failed": true,
    "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P37_ep5_s2_test",
+   "editor": "qwen3.5-2b",
+   "task": "counterfact_P37",
+   "episode": 5,
+   "seed": 2,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 보류(자리 정답 아직 없음)",
+   "provisional_if_not_3": "4 지시문 문장이 행동을 가르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P37_ep6_s3_test",
+   "editor": "qwen3.5-2b",
+   "task": "counterfact_P37",
+   "episode": 6,
+   "seed": 3,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 보류(자리 정답 아직 없음)",
+   "provisional_if_not_3": "4 지시문 문장이 행동을 가르지 못함"
   },
   {
    "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P495_ep12_s1_test",
@@ -2288,6 +2923,17 @@
    "task": "counterfact_P495",
    "episode": 34,
    "seed": 7,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 보류(자리 정답 아직 없음)",
+   "provisional_if_not_3": "4 지시문 문장이 행동을 가르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P495_ep3_s0_test",
+   "editor": "qwen3.5-2b",
+   "task": "counterfact_P495",
+   "episode": 3,
+   "seed": 0,
    "test_reward": 0.0,
    "failed": true,
    "category": "3 보류(자리 정답 아직 없음)",
@@ -2416,6 +3062,16 @@
    "category": "4 지시문 문장이 행동을 가르지 못함"
   },
   {
+   "run_id": "1.0_B_tool_qwen3.5-2b_ifeval_json_format_ep4_s4_test",
+   "editor": "qwen3.5-2b",
+   "task": "ifeval_json_format",
+   "episode": 4,
+   "seed": 4,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
    "run_id": "1.0_B_tool_qwen3.5-2b_ifeval_json_format_ep5_s5_test",
    "editor": "qwen3.5-2b",
    "task": "ifeval_json_format",
@@ -2441,6 +3097,16 @@
    "task": "ifeval_json_format",
    "episode": 7,
    "seed": 7,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-2b_output_code_remapping_ep0_s3_test",
+   "editor": "qwen3.5-2b",
+   "task": "output_code_remapping",
+   "episode": 0,
+   "seed": 3,
    "test_reward": 0.0,
    "failed": true,
    "category": "1 도구를 형식대로 부르지 못함"
@@ -2488,6 +3154,16 @@
    "provisional_if_not_3": "4 지시문 문장이 행동을 가르지 못함"
   },
   {
+   "run_id": "1.0_B_tool_qwen3.5-2b_output_code_remapping_ep6_s6_test",
+   "editor": "qwen3.5-2b",
+   "task": "output_code_remapping",
+   "episode": 6,
+   "seed": 6,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
    "run_id": "1.0_B_tool_qwen3.5-2b_output_code_remapping_ep8_s1_test",
    "editor": "qwen3.5-2b",
    "task": "output_code_remapping",
@@ -2508,11 +3184,31 @@
    "category": null
   },
   {
+   "run_id": "1.0_B_tool_qwen3.5-2b_structured_response_default_ep0_s3_test",
+   "editor": "qwen3.5-2b",
+   "task": "structured_response_default",
+   "episode": 0,
+   "seed": 3,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
    "run_id": "1.0_B_tool_qwen3.5-2b_structured_response_default_ep12_s5_test",
    "editor": "qwen3.5-2b",
    "task": "structured_response_default",
    "episode": 12,
    "seed": 5,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "1 도구를 형식대로 부르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-2b_structured_response_default_ep15_s7_test",
+   "editor": "qwen3.5-2b",
+   "task": "structured_response_default",
+   "episode": 15,
+   "seed": 7,
    "test_reward": 0.0,
    "failed": true,
    "category": "1 도구를 형식대로 부르지 못함"
@@ -2568,6 +3264,48 @@
    "category": "1 도구를 형식대로 부르지 못함"
   },
   {
+   "run_id": "1.0_B_tool_qwen3.5-4b_counterfact_P131_ep2_s0_test",
+   "editor": "qwen3.5-4b",
+   "task": "counterfact_P131",
+   "episode": 2,
+   "seed": 0,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 켜질 자리가 자리 정답과 겹치지 않음"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-4b_counterfact_P138_ep0_s0_test",
+   "editor": "qwen3.5-4b",
+   "task": "counterfact_P138",
+   "episode": 0,
+   "seed": 0,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 보류(자리 정답 아직 없음)",
+   "provisional_if_not_3": "4 지시문 문장이 행동을 가르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-4b_counterfact_P159_ep3_s1_test",
+   "editor": "qwen3.5-4b",
+   "task": "counterfact_P159",
+   "episode": 3,
+   "seed": 1,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 켜질 자리가 자리 정답과 겹치지 않음"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-4b_counterfact_P19_ep6_s0_test",
+   "editor": "qwen3.5-4b",
+   "task": "counterfact_P19",
+   "episode": 6,
+   "seed": 0,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 보류(자리 정답 아직 없음)",
+   "provisional_if_not_3": "4 지시문 문장이 행동을 가르지 못함"
+  },
+  {
    "run_id": "1.0_B_tool_qwen3.5-4b_counterfact_P19_ep8_s1_test",
    "editor": "qwen3.5-4b",
    "task": "counterfact_P19",
@@ -2610,6 +3348,17 @@
    "failed": true,
    "category": "3 보류(자리 정답 아직 없음)",
    "provisional_if_not_3": "4 지시문 문장이 행동을 가르지 못함"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-4b_counterfact_P37_ep0_s0_test",
+   "editor": "qwen3.5-4b",
+   "task": "counterfact_P37",
+   "episode": 0,
+   "seed": 0,
+   "test_reward": 0.0,
+   "failed": true,
+   "category": "3 보류(자리 정답 아직 없음)",
+   "provisional_if_not_3": "4 지시문 문장이 행동을 가르지 못함"
   }
  ],
  "provisional_if_not_3_by_editor": {
@@ -2620,16 +3369,20 @@
    "4 지시문 문장이 행동을 가르지 못함": 9
   },
   "gpt-oss-20b": {
-   "7 기타": 5
+   "7 기타": 12,
+   "4 지시문 문장이 행동을 가르지 못함": 1
+  },
+  "qwen3.5-0.8b": {
+   "6 예산 소진": 1
   },
   "qwen3.5-2b": {
-   "4 지시문 문장이 행동을 가르지 못함": 38,
+   "4 지시문 문장이 행동을 가르지 못함": 46,
    "6 예산 소진": 1,
-   "5 세기 선택 실패": 3,
-   "7 기타": 1
+   "5 세기 선택 실패": 4,
+   "7 기타": 2
   },
   "qwen3.5-4b": {
-   "4 지시문 문장이 행동을 가르지 못함": 3,
+   "4 지시문 문장이 행동을 가르지 못함": 6,
    "6 예산 소진": 1
   }
  },
@@ -2637,55 +3390,55 @@
  "funnel_by_editor": {
   "Qwen3.5-0.8B + 도구": {
    "stages": {
-    "세션": 16,
-    "① 수정을 만듦": 3,
-    "② 설치함": 1,
+    "세션": 38,
+    "① 수정을 만듦": 9,
+    "② 설치함": 5,
     "③ 개발 ≥ 0.5": 1,
     "④ 시험 > 0.1": 0,
     "⑤ 시험 ≥ 0.5": 0
    },
-   "format_errors_per_session": 9.0,
-   "budget_end_share": 0.12,
+   "format_errors_per_session": 10.3,
+   "budget_end_share": 0.29,
    "test_over_0_1_any_stage": 0
   },
   "Qwen3.5-2B + 도구": {
    "stages": {
-    "세션": 97,
-    "① 수정을 만듦": 59,
-    "② 설치함": 56,
-    "③ 개발 ≥ 0.5": 6,
-    "④ 시험 > 0.1": 1,
-    "⑤ 시험 ≥ 0.5": 1
+    "세션": 120,
+    "① 수정을 만듦": 75,
+    "② 설치함": 70,
+    "③ 개발 ≥ 0.5": 8,
+    "④ 시험 > 0.1": 2,
+    "⑤ 시험 ≥ 0.5": 2
    },
-   "format_errors_per_session": 9.5,
-   "budget_end_share": 0.56,
-   "test_over_0_1_any_stage": 1
+   "format_errors_per_session": 9.7,
+   "budget_end_share": 0.57,
+   "test_over_0_1_any_stage": 2
   },
   "Qwen3.5-4B + 도구": {
    "stages": {
-    "세션": 4,
-    "① 수정을 만듦": 4,
-    "② 설치함": 4,
+    "세션": 9,
+    "① 수정을 만듦": 9,
+    "② 설치함": 9,
     "③ 개발 ≥ 0.5": 0,
     "④ 시험 > 0.1": 0,
     "⑤ 시험 ≥ 0.5": 0
    },
-   "format_errors_per_session": 2.8,
-   "budget_end_share": 1.0,
+   "format_errors_per_session": 3.1,
+   "budget_end_share": 0.78,
    "test_over_0_1_any_stage": 0
   },
   "gpt-oss-20b + 도구": {
    "stages": {
-    "세션": 8,
-    "① 수정을 만듦": 8,
-    "② 설치함": 8,
-    "③ 개발 ≥ 0.5": 7,
-    "④ 시험 > 0.1": 1,
-    "⑤ 시험 ≥ 0.5": 1
+    "세션": 30,
+    "① 수정을 만듦": 30,
+    "② 설치함": 29,
+    "③ 개발 ≥ 0.5": 23,
+    "④ 시험 > 0.1": 10,
+    "⑤ 시험 ≥ 0.5": 10
    },
    "format_errors_per_session": 0.6,
    "budget_end_share": 0.0,
-   "test_over_0_1_any_stage": 1
+   "test_over_0_1_any_stage": 10
   },
   "gpt-oss-120b + 도구": {
    "stages": {

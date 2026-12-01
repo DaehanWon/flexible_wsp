@@ -2,8 +2,8 @@
  "rule": "판정 기준 6절의 묶은 시험 보상, 부트스트랩 2,000번 seed 20261205",
  "columns": {
   "Qwen3.5-0.8B + 도구": {
-   "n_sessions": 26,
-   "n_tasks": 14,
+   "n_sessions": 38,
+   "n_tasks": 15,
    "pooled_test_reward": 0.0,
    "ci95": [
     0.0,
@@ -20,7 +20,8 @@
      "counterfact_P30": 0.0,
      "counterfact_P364": 0.0,
      "counterfact_P36": 0.0,
-     "counterfact_P37": 0.0
+     "counterfact_P37": 0.0,
+     "counterfact_P495": 0.0
     },
     "ifeval_short": {
      "ifeval_english_lowercase": 0.0,
@@ -33,18 +34,18 @@
    },
    "editor_total_params": 772845888,
    "editor_active_params": 772845888,
-   "editor_flops_per_session": 136351773227431.39,
-   "total_flops_per_session": 1320731663558843.2,
-   "gpu_hours_per_session": 0.07144565384615384,
-   "control_kept_mean": 0.9985207100591715
+   "editor_flops_per_session": 146675004291173.06,
+   "total_flops_per_session": 1662587014679464.2,
+   "gpu_hours_per_session": 0.09058918421052632,
+   "control_kept_mean": 0.9891839326823848
   },
   "Qwen3.5-2B + 도구": {
-   "n_sessions": 111,
+   "n_sessions": 120,
    "n_tasks": 15,
-   "pooled_test_reward": 0.0231990231990232,
+   "pooled_test_reward": 0.023960761460761457,
    "ci95": [
     0.0,
-    0.06959706959706959
+    0.06822066822066822
    ],
    "per_benchmark": {
     "counterfact": {
@@ -55,7 +56,7 @@
      "counterfact_P19": 0.0,
      "counterfact_P27": 0.0,
      "counterfact_P30": 0.0,
-     "counterfact_P364": 0.0,
+     "counterfact_P364": 0.121,
      "counterfact_P36": 0.0,
      "counterfact_P37": 0.0,
      "counterfact_P495": 0.0
@@ -65,19 +66,19 @@
      "ifeval_json_format": 0.0
     },
     "iwibench": {
-     "output_code_remapping": 0.139,
+     "output_code_remapping": 0.122,
      "structured_response_default": 0.0
     }
    },
    "editor_total_params": 1942653248,
    "editor_active_params": 1942653248,
-   "editor_flops_per_session": 519956287233100.1,
-   "total_flops_per_session": 3483428557895313.0,
-   "gpu_hours_per_session": 0.1499012882882883,
-   "control_kept_mean": 0.9242614757316937
+   "editor_flops_per_session": 526039546616648.56,
+   "total_flops_per_session": 3665743430253819.5,
+   "gpu_hours_per_session": 0.15722635,
+   "control_kept_mean": 0.9129974206073722
   },
   "Qwen3.5-2B, 도구 없음": {
-   "n_sessions": 59,
+   "n_sessions": 60,
    "n_tasks": 15,
    "pooled_test_reward": 0.0,
    "ci95": [
@@ -109,14 +110,14 @@
    },
    "editor_total_params": 1942653248,
    "editor_active_params": 1942653248,
-   "editor_flops_per_session": 5901238995210049.0,
-   "total_flops_per_session": 5943181614766201.0,
-   "gpu_hours_per_session": 0.06379383050847458,
+   "editor_flops_per_session": 5972443284217835.0,
+   "total_flops_per_session": 6014160510905425.0,
+   "gpu_hours_per_session": 0.06364151666666666,
    "control_kept_mean": 1.0
   },
   "Qwen3.5-4B + 도구": {
-   "n_sessions": 6,
-   "n_tasks": 5,
+   "n_sessions": 9,
+   "n_tasks": 8,
    "pooled_test_reward": 0.0,
    "ci95": [
     0.0,
@@ -124,6 +125,9 @@
    ],
    "per_benchmark": {
     "counterfact": {
+     "counterfact_P131": 0.0,
+     "counterfact_P138": 0.0,
+     "counterfact_P159": 0.0,
      "counterfact_P19": 0.0,
      "counterfact_P27": 0.0,
      "counterfact_P30": 0.0,
@@ -133,10 +137,10 @@
    },
    "editor_total_params": 4326350848,
    "editor_active_params": 4326350848,
-   "editor_flops_per_session": 2091157545667242.8,
-   "total_flops_per_session": 1.0535930782133418e+16,
-   "gpu_hours_per_session": 0.40893199999999996,
-   "control_kept_mean": 0.9854256854256854
+   "editor_flops_per_session": 1999150965005425.8,
+   "total_flops_per_session": 1.0331520306880626e+16,
+   "gpu_hours_per_session": 0.415843,
+   "control_kept_mean": 0.9872807872807873
   },
   "gpt-oss-120b + 도구": {
    "n_sessions": 120,
@@ -215,54 +219,56 @@
    "control_kept_mean": 1.0
   },
   "gpt-oss-20b + 도구": {
-   "n_sessions": 19,
-   "n_tasks": 13,
-   "pooled_test_reward": 0.5633565338528573,
+   "n_sessions": 30,
+   "n_tasks": 15,
+   "pooled_test_reward": 0.41803919387296484,
    "ci95": [
-    0.488599537037037,
-    0.6381135306686777
+    0.28734186224995045,
+    0.5474290653518594
    ],
    "per_benchmark": {
     "counterfact": {
      "counterfact_P131": 0.0,
-     "counterfact_P138": 0.917,
+     "counterfact_P138": 0.929,
      "counterfact_P1412": 0.0,
      "counterfact_P159": 0.0,
      "counterfact_P19": 0.0,
      "counterfact_P27": 0.426,
      "counterfact_P30": 0.0,
+     "counterfact_P364": 0.0,
      "counterfact_P36": 0.0,
-     "counterfact_P37": 0.735,
+     "counterfact_P37": 0.368,
      "counterfact_P495": 0.0
     },
     "ifeval_short": {
-     "ifeval_english_lowercase": 0.63,
-     "ifeval_json_format": 0.749
+     "ifeval_english_lowercase": 0.576,
+     "ifeval_json_format": 0.42
     },
     "iwibench": {
-     "output_code_remapping": 0.793
+     "output_code_remapping": 0.793,
+     "structured_response_default": 0.406
     }
    },
    "editor_total_params": 20914757184,
    "editor_active_params": 4187440704,
-   "editor_flops_per_session": 539603306348544.0,
-   "total_flops_per_session": 3018357896737414.5,
-   "gpu_hours_per_session": 0.14787773684210526,
-   "control_kept_mean": 0.9291639255068048
+   "editor_flops_per_session": 729178312014758.4,
+   "total_flops_per_session": 3873069452307571.5,
+   "gpu_hours_per_session": 0.189199,
+   "control_kept_mean": 0.9401709390627457
   },
   "도구 + 무작위 탐색": {
-   "n_sessions": 18,
+   "n_sessions": 19,
    "n_tasks": 7,
-   "pooled_test_reward": 0.27243278320943765,
+   "pooled_test_reward": 0.22919048629067013,
    "ci95": [
-    0.21928152270523596,
-    0.34639987004417155
+    0.13087115855957768,
+    0.3186064089097177
    ],
    "per_benchmark": {
     "iwibench": {
      "counterfact_P138": 0.0,
      "counterfact_P1412": 0.25,
-     "counterfact_P159": 0.908,
+     "counterfact_P159": 0.605,
      "output_code_remapping": 0.561,
      "structured_response_default": 0.0,
      "ifeval_english_lowercase": 0.086,
@@ -272,20 +278,21 @@
    "editor_total_params": null,
    "editor_active_params": null,
    "editor_flops_per_session": 0.0,
-   "total_flops_per_session": 3.2632651947265024e+16,
-   "gpu_hours_per_session": 1.6062543333333332,
-   "control_kept_mean": 0.9199193096041837
+   "total_flops_per_session": 3.298598730446406e+16,
+   "gpu_hours_per_session": 1.5796043684210526,
+   "control_kept_mean": 0.9241340827829108
   },
   "도구 + 자리 정답": {
-   "n_sessions": 18,
-   "n_tasks": 7,
-   "pooled_test_reward": 0.10997964707861166,
+   "n_sessions": 20,
+   "n_tasks": 8,
+   "pooled_test_reward": 0.0962321911937852,
    "ci95": [
-    0.09302841809800842,
-    0.12428735780026297
+    0.0811395273253532,
+    0.10849109956482593
    ],
    "per_benchmark": {
     "iwibench": {
+     "counterfact_P131": 0.0,
      "counterfact_P138": 0.0,
      "counterfact_P1412": 0.0,
      "counterfact_P159": 0.0,
@@ -298,9 +305,9 @@
    "editor_total_params": null,
    "editor_active_params": null,
    "editor_flops_per_session": 0.0,
-   "total_flops_per_session": 7780609715876864.0,
-   "gpu_hours_per_session": 0.42076399999999997,
-   "control_kept_mean": 0.9259774780152932
+   "total_flops_per_session": 7733583728692992.0,
+   "gpu_hours_per_session": 0.3970254,
+   "control_kept_mean": 0.9279743248083584
   },
   "도구만": {
    "n_sessions": 42,
@@ -348,27 +355,28 @@
    ],
    "pooled": [
     0.0,
-    0.0232,
+    0.024,
     0.0,
-    0.5634,
+    0.418,
     0.4063
    ],
    "isotonic_fit": [
     0.0,
-    0.0116,
-    0.0116,
-    0.4848,
-    0.4848
+    0.012,
+    0.012,
+    0.4122,
+    0.4122
    ],
    "sufficient_size_editor": "oss20b",
    "bootstrap_share": {
-    "oss20b": 1.0
+    "oss20b": 0.76,
+    "oss120b": 0.239
    },
    "sessions": [
-    26,
-    111,
-    6,
-    19,
+    38,
+    120,
+    9,
+    30,
     120
    ]
   },
@@ -389,74 +397,73 @@
    ],
    "pooled": [
     0.0,
-    0.0232,
-    0.5634,
+    0.024,
+    0.418,
     0.0,
     0.4063
    ],
    "isotonic_fit": [
     0.0,
-    0.0232,
-    0.2817,
-    0.2817,
+    0.024,
+    0.209,
+    0.209,
     0.4063
    ],
    "sufficient_size_editor": "oss120b",
    "bootstrap_share": {
-    "oss120b": 1.0,
-    "oss20b": 0.001
+    "oss120b": 1.0
    },
    "sessions": [
-    26,
-    111,
-    19,
-    6,
+    38,
+    120,
+    30,
+    9,
     120
    ]
   }
  },
  "cost_table": {
   "Qwen3.5-0.8B + 도구": {
-   "sessions": 26,
-   "editor_tokens_median": 65565.0,
-   "target_tokens_median": 3630.0,
-   "editor_flops_median": 101343281293440.0,
-   "target_flops_median": 28170710599680.0,
-   "gpu_hours_median": 0.032,
-   "wall_s_median": 61.55,
+   "sessions": 38,
+   "editor_tokens_median": 73125.0,
+   "target_tokens_median": 3657.5,
+   "editor_flops_median": 113028711120000.0,
+   "target_flops_median": 28384125073920.0,
+   "gpu_hours_median": 0.0376,
+   "wall_s_median": 79.2,
    "success_share": 0.0,
    "gpu_hours_per_success": null
   },
   "Qwen3.5-2B + 도구": {
-   "sessions": 111,
-   "editor_tokens_median": 138346,
-   "target_tokens_median": 249683,
-   "editor_flops_median": 537516612495616,
-   "target_flops_median": 1937671497151488,
-   "gpu_hours_median": 0.0955,
-   "wall_s_median": 289.1,
-   "success_share": 0.009,
-   "gpu_hours_per_success": 16.639
+   "sessions": 120,
+   "editor_tokens_median": 139631.5,
+   "target_tokens_median": 250681.5,
+   "editor_flops_median": 542511173996224.0,
+   "target_flops_median": 1945420382697984.0,
+   "gpu_hours_median": 0.1075,
+   "wall_s_median": 301.95,
+   "success_share": 0.017,
+   "gpu_hours_per_success": 9.434
   },
   "Qwen3.5-2B, 도구 없음": {
-   "sessions": 59,
-   "editor_tokens_median": 1470907,
-   "target_tokens_median": 3633,
-   "editor_flops_median": 5714924522111872,
-   "target_flops_median": 28193992178688,
-   "gpu_hours_median": 0.0655,
-   "wall_s_median": 131.5,
+   "sessions": 60,
+   "editor_tokens_median": 1478151.0,
+   "target_tokens_median": 3634.5,
+   "editor_flops_median": 5743069682368896.0,
+   "target_flops_median": 28205632968192.0,
+   "gpu_hours_median": 0.0653,
+   "wall_s_median": 130.2,
    "success_share": 0.0,
    "gpu_hours_per_success": null
   },
   "Qwen3.5-4B + 도구": {
-   "sessions": 6,
-   "editor_tokens_median": 244077.0,
-   "target_tokens_median": 1054630.5,
-   "editor_flops_median": 2111925471854592.0,
-   "target_flops_median": 8184487769998848.0,
-   "gpu_hours_median": 0.4347,
-   "wall_s_median": 1266.6,
+   "sessions": 9,
+   "editor_tokens_median": 229062,
+   "target_tokens_median": 1018995,
+   "editor_flops_median": 1982005155889152,
+   "target_flops_median": 7907937533752320,
+   "gpu_hours_median": 0.4539,
+   "wall_s_median": 1280.3,
    "success_share": 0.0,
    "gpu_hours_per_success": null
   },
@@ -483,37 +490,37 @@
    "gpu_hours_per_success": null
   },
   "gpt-oss-20b + 도구": {
-   "sessions": 19,
-   "editor_tokens_median": 55299,
-   "target_tokens_median": 233706,
-   "editor_flops_median": 463122566980992,
-   "target_flops_median": 1813681567881216,
-   "gpu_hours_median": 0.1238,
-   "wall_s_median": 356.1,
-   "success_share": 0.368,
-   "gpu_hours_per_success": 0.401
+   "sessions": 30,
+   "editor_tokens_median": 68712.0,
+   "target_tokens_median": 312103.5,
+   "editor_flops_median": 575454851306496.0,
+   "target_flops_median": 2422087431307776.0,
+   "gpu_hours_median": 0.1531,
+   "wall_s_median": 476.05,
+   "success_share": 0.333,
+   "gpu_hours_per_success": 0.568
   },
   "도구 + 무작위 탐색": {
-   "sessions": 18,
-   "editor_tokens_median": 0.0,
-   "target_tokens_median": 4545693.0,
-   "editor_flops_median": 0.0,
-   "target_flops_median": 3.527697024187085e+16,
-   "gpu_hours_median": 1.1386,
-   "wall_s_median": 4099.0,
-   "success_share": 0.333,
-   "gpu_hours_per_success": 4.819
+   "sessions": 19,
+   "editor_tokens_median": 0,
+   "target_tokens_median": 4596843,
+   "editor_flops_median": 0,
+   "target_flops_median": 35673921163957248,
+   "gpu_hours_median": 1.0999,
+   "wall_s_median": 3959.7,
+   "success_share": 0.316,
+   "gpu_hours_per_success": 5.002
   },
   "도구 + 자리 정답": {
-   "sessions": 18,
+   "sessions": 20,
    "editor_tokens_median": 0.0,
-   "target_tokens_median": 954099.0,
+   "target_tokens_median": 949360.5,
    "editor_flops_median": 0.0,
-   "target_flops_median": 7404310416651264.0,
-   "gpu_hours_median": 0.3941,
-   "wall_s_median": 1418.8,
-   "success_share": 0.444,
-   "gpu_hours_per_success": 0.947
+   "target_flops_median": 7367537162608128.0,
+   "gpu_hours_median": 0.3151,
+   "wall_s_median": 1134.35,
+   "success_share": 0.4,
+   "gpu_hours_per_success": 0.993
   },
   "도구만": {
    "sessions": 42,

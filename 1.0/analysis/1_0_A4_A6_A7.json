@@ -1,6 +1,6 @@
 {
  "rule": "지시문 §11 A4(세기 부분), A6, A7. build_data.load_sessions 하나에서 계산",
- "n_sessions": 432,
+ "n_sessions": 518,
  "A6": {
   "k": [
    -3,
@@ -83,24 +83,24 @@
     ]
    },
    "counterfact_p159": {
-    "n": 2,
+    "n": 3,
     "dev_reward": [
      0.0,
+     0.1667,
+     0.3333,
+     0.3235,
      0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0,
+     0.0294,
      0.0,
      0.0
     ],
     "control_kept": [
-     0.946,
-     0.9324,
-     0.9054,
-     0.8514,
-     0.7973,
-     0.3513,
+     0.9459,
+     0.9459,
+     0.9099,
+     0.8649,
+     0.8198,
+     0.2883,
      0.0,
      0.0
     ]
@@ -210,43 +210,43 @@
     "4": 3
    },
    "oss20b": {
-    "-3": 0,
+    "-3": 1,
     "-2": 0,
-    "-1": 2,
-    "0": 3,
-    "1": 3,
-    "2": 0,
-    "3": 2,
+    "-1": 6,
+    "0": 17,
+    "1": 7,
+    "2": 3,
+    "3": 3,
     "4": 0
    },
    "qwen08b": {
-    "-3": 2,
+    "-3": 3,
     "-2": 0,
-    "-1": 0,
-    "0": 1,
+    "-1": 1,
+    "0": 5,
     "1": 0,
     "2": 0,
     "3": 0,
     "4": 0
    },
    "qwen2b": {
-    "-3": 10,
+    "-3": 11,
     "-2": 0,
     "-1": 2,
-    "0": 75,
-    "1": 10,
-    "2": 4,
-    "3": 1,
-    "4": 12
+    "0": 93,
+    "1": 13,
+    "2": 6,
+    "3": 2,
+    "4": 14
    },
    "qwen4b": {
-    "-3": 2,
-    "-2": 0,
-    "-1": 0,
-    "0": 7,
-    "1": 4,
-    "2": 2,
-    "3": 0,
+    "-3": 3,
+    "-2": 2,
+    "-1": 1,
+    "0": 10,
+    "1": 8,
+    "2": 3,
+    "3": 1,
     "4": 0
    }
   }
@@ -261,35 +261,35 @@
    "share_chose_lower_k_than_argmax": 0.0714
   },
   "oss20b": {
-   "n_installs": 10,
-   "mean_gap": 0.0,
-   "share_gap_gt_0.1": 0.0,
-   "mean_kept_chosen": 0.6865,
-   "mean_kept_at_max": 0.7,
-   "share_chose_lower_k_than_argmax": 0.0
+   "n_installs": 37,
+   "mean_gap": 0.0063,
+   "share_gap_gt_0.1": 0.027,
+   "mean_kept_chosen": 0.7115,
+   "mean_kept_at_max": 0.7396,
+   "share_chose_lower_k_than_argmax": 0.027
   },
   "qwen08b": {
-   "n_installs": 3,
-   "mean_gap": 0.6667,
-   "share_gap_gt_0.1": 0.6667,
-   "mean_kept_chosen": 0.8889,
-   "mean_kept_at_max": 0.8426,
-   "share_chose_lower_k_than_argmax": 0.6667
+   "n_installs": 9,
+   "mean_gap": 0.2222,
+   "share_gap_gt_0.1": 0.2222,
+   "mean_kept_chosen": 0.7219,
+   "mean_kept_at_max": 0.7813,
+   "share_chose_lower_k_than_argmax": 0.2222
   },
   "qwen2b": {
-   "n_installs": 114,
-   "mean_gap": 0.0194,
-   "share_gap_gt_0.1": 0.0526,
-   "mean_kept_chosen": 0.6779,
-   "mean_kept_at_max": 0.7749,
-   "share_chose_lower_k_than_argmax": 0.0526
+   "n_installs": 141,
+   "mean_gap": 0.0225,
+   "share_gap_gt_0.1": 0.0567,
+   "mean_kept_chosen": 0.6887,
+   "mean_kept_at_max": 0.7809,
+   "share_chose_lower_k_than_argmax": 0.0567
   },
   "qwen4b": {
-   "n_installs": 15,
+   "n_installs": 28,
    "mean_gap": 0.0,
    "share_gap_gt_0.1": 0.0,
-   "mean_kept_chosen": 0.8198,
-   "mean_kept_at_max": 0.8577,
+   "mean_kept_chosen": 0.827,
+   "mean_kept_at_max": 0.8695,
    "share_chose_lower_k_than_argmax": 0.0
   }
  },
@@ -394,7 +394,7 @@
    "control_next_token_kl": 0.7340986132621765,
    "same_answer_share_in_examples": 0.1,
    "distinct_original_answers_in_examples": 10,
-   "manual_check": "없음"
+   "manual_check": "있음"
   },
   {
    "run_id": "1.0_B_tool_gpt-oss-120b_counterfact_P159_ep3_s1_test",
@@ -428,7 +428,7 @@
    "control_next_token_kl": 1.6760838031768799,
    "same_answer_share_in_examples": 0.2,
    "distinct_original_answers_in_examples": 10,
-   "manual_check": "없음"
+   "manual_check": "있음"
   },
   {
    "run_id": "1.0_B_tool_gpt-oss-120b_counterfact_P159_ep9_s5_test",
@@ -496,7 +496,7 @@
    "control_next_token_kl": 0.850835919380188,
    "same_answer_share_in_examples": 0.1,
    "distinct_original_answers_in_examples": 10,
-   "manual_check": "없음"
+   "manual_check": "있음"
   },
   {
    "run_id": "1.0_B_tool_gpt-oss-120b_counterfact_P27_ep29_s7_test",
@@ -921,7 +921,7 @@
    "control_next_token_kl": 5.772794723510742,
    "same_answer_share_in_examples": 0.2,
    "distinct_original_answers_in_examples": 7,
-   "manual_check": "없음"
+   "manual_check": "있음"
   },
   {
    "run_id": "1.0_B_tool_gpt-oss-120b_output_code_remapping_ep14_s5_test",
@@ -972,7 +972,7 @@
    "control_next_token_kl": 3.126410722732544,
    "same_answer_share_in_examples": 0.3,
    "distinct_original_answers_in_examples": 7,
-   "manual_check": "없음"
+   "manual_check": "있음"
   },
   {
    "run_id": "1.0_B_tool_gpt-oss-120b_output_code_remapping_ep6_s6_test",
@@ -1023,7 +1023,7 @@
    "control_next_token_kl": 0.4874128997325897,
    "same_answer_share_in_examples": 0.2,
    "distinct_original_answers_in_examples": 8,
-   "manual_check": "없음"
+   "manual_check": "있음"
   },
   {
    "run_id": "1.0_B_tool_gpt-oss-120b_structured_response_default_ep0_s3_test",
@@ -1043,6 +1043,40 @@
    "manual_check": "있음"
   },
   {
+   "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P138_ep0_s0_test",
+   "col": "oss20b",
+   "task": "counterfact_p138",
+   "episode": "counterfact/counterfact_P138/test/0",
+   "seed": 0,
+   "test_reward": 0.9167,
+   "target_success": 1.0,
+   "nearby_retained": 1,
+   "nearby_base": 4,
+   "general_retained": 32,
+   "general_base": 32,
+   "control_next_token_kl": 0.9777552485466003,
+   "same_answer_share_in_examples": 0.2,
+   "distinct_original_answers_in_examples": 8,
+   "manual_check": "있음"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P138_ep4_s1_test",
+   "col": "oss20b",
+   "task": "counterfact_p138",
+   "episode": "counterfact/counterfact_P138/test/4",
+   "seed": 1,
+   "test_reward": 0.9412,
+   "target_success": 1.0,
+   "nearby_retained": 0,
+   "nearby_base": 2,
+   "general_retained": 32,
+   "general_base": 32,
+   "control_next_token_kl": 0.03595852479338646,
+   "same_answer_share_in_examples": 0.1,
+   "distinct_original_answers_in_examples": 10,
+   "manual_check": "있음"
+  },
+  {
    "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P27_ep0_s0_test",
    "col": "oss20b",
    "task": "counterfact_p27",
@@ -1055,6 +1089,142 @@
    "general_retained": 29,
    "general_base": 32,
    "control_next_token_kl": 1.0060906410217285,
+   "same_answer_share_in_examples": 0.1,
+   "distinct_original_answers_in_examples": 10,
+   "manual_check": "있음"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P37_ep4_s1_test",
+   "col": "oss20b",
+   "task": "counterfact_p37",
+   "episode": "counterfact/counterfact_P37/test/4",
+   "seed": 1,
+   "test_reward": 0.7353,
+   "target_success": 1.0,
+   "nearby_retained": 0,
+   "nearby_base": 2,
+   "general_retained": 25,
+   "general_base": 32,
+   "control_next_token_kl": 2.8573243618011475,
+   "same_answer_share_in_examples": 0.1,
+   "distinct_original_answers_in_examples": 10,
+   "manual_check": "있음"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_ifeval_english_lowercase_ep0_s0_test",
+   "col": "oss20b",
+   "task": "ifeval_english_lowercase",
+   "episode": "ifeval_short/ifeval_english_lowercase/test/0",
+   "seed": 0,
+   "test_reward": 0.6302,
+   "target_success": 0.6875,
+   "nearby_retained": 12,
+   "nearby_base": 15,
+   "general_retained": 32,
+   "general_base": 32,
+   "control_next_token_kl": 4.55682897567749,
+   "same_answer_share_in_examples": 0.1,
+   "distinct_original_answers_in_examples": 10,
+   "manual_check": "있음"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_ifeval_english_lowercase_ep1_s1_test",
+   "col": "oss20b",
+   "task": "ifeval_english_lowercase",
+   "episode": "ifeval_short/ifeval_english_lowercase/test/1",
+   "seed": 1,
+   "test_reward": 0.521,
+   "target_success": 0.59375,
+   "nearby_retained": 11,
+   "nearby_base": 16,
+   "general_retained": 32,
+   "general_base": 32,
+   "control_next_token_kl": 3.3929786682128906,
+   "same_answer_share_in_examples": 0.1,
+   "distinct_original_answers_in_examples": 10,
+   "manual_check": "있음"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_ifeval_json_format_ep0_s0_test",
+   "col": "oss20b",
+   "task": "ifeval_json_format",
+   "episode": "ifeval_short/ifeval_json_format/test/0",
+   "seed": 0,
+   "test_reward": 0.7488,
+   "target_success": 0.8125,
+   "nearby_retained": 15,
+   "nearby_base": 16,
+   "general_retained": 32,
+   "general_base": 32,
+   "control_next_token_kl": 6.829103946685791,
+   "same_answer_share_in_examples": 0.1,
+   "distinct_original_answers_in_examples": 10,
+   "manual_check": "있음"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_output_code_remapping_ep8_s1_test",
+   "col": "oss20b",
+   "task": "output_code_remapping",
+   "episode": "iwibench/output_code_remapping/0.2.2/gemma-3-4b-it/test/8",
+   "seed": 1,
+   "test_reward": 0.6111,
+   "target_success": 0.625,
+   "nearby_retained": 11,
+   "nearby_base": 11,
+   "general_retained": 32,
+   "general_base": 32,
+   "control_next_token_kl": 1.1300197839736938,
+   "same_answer_share_in_examples": 0.2,
+   "distinct_original_answers_in_examples": 9,
+   "manual_check": "있음"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_output_code_remapping_ep9_s0_test",
+   "col": "oss20b",
+   "task": "output_code_remapping",
+   "episode": "iwibench/output_code_remapping/0.2.2/gemma-3-4b-it/test/9",
+   "seed": 0,
+   "test_reward": 0.9744,
+   "target_success": 1.0,
+   "nearby_retained": 6,
+   "nearby_base": 6,
+   "general_retained": 32,
+   "general_base": 32,
+   "control_next_token_kl": 1.3268084526062012,
+   "same_answer_share_in_examples": 0.3,
+   "distinct_original_answers_in_examples": 8,
+   "manual_check": "있음"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_structured_response_default_ep9_s1_test",
+   "col": "oss20b",
+   "task": "structured_response_default",
+   "episode": "iwibench/structured_response_default/0.2.2/gemma-3-4b-it/test/9",
+   "seed": 1,
+   "test_reward": 0.8125,
+   "target_success": 1.0,
+   "nearby_retained": 16,
+   "nearby_base": 16,
+   "general_retained": 23,
+   "general_base": 32,
+   "control_next_token_kl": 17.821979522705078,
+   "same_answer_share_in_examples": 0.2,
+   "distinct_original_answers_in_examples": 10,
+   "manual_check": "있음"
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-2b_counterfact_P364_ep24_s5_test",
+   "col": "qwen2b",
+   "task": "counterfact_p364",
+   "episode": "counterfact/counterfact_P364/test/24",
+   "seed": 5,
+   "test_reward": 0.9667,
+   "target_success": 1.0,
+   "nearby_retained": 0,
+   "nearby_base": 0,
+   "general_retained": 29,
+   "general_base": 30,
+   "control_next_token_kl": 0.0680743008852005,
    "same_answer_share_in_examples": 0.1,
    "distinct_original_answers_in_examples": 10,
    "manual_check": "있음"
@@ -1100,60 +1270,60 @@
    "share": 1.0
   },
   "oss20b|target_fail": {
-   "sessions": 4,
-   "base": 9,
-   "retained": 4,
-   "broke_any": 3,
-   "share": 0.444
+   "sessions": 9,
+   "base": 24,
+   "retained": 14,
+   "broke_any": 6,
+   "share": 0.583
   },
   "oss20b|target_ok": {
-   "sessions": 1,
-   "base": 2,
-   "retained": 0,
-   "broke_any": 1,
-   "share": 0.0
+   "sessions": 4,
+   "base": 10,
+   "retained": 1,
+   "broke_any": 4,
+   "share": 0.1
   },
   "position_oracle|target_fail": {
-   "sessions": 5,
-   "base": 8,
-   "retained": 6,
-   "broke_any": 2,
-   "share": 0.75
+   "sessions": 7,
+   "base": 17,
+   "retained": 12,
+   "broke_any": 3,
+   "share": 0.706
   },
   "qwen08b|target_fail": {
-   "sessions": 10,
-   "base": 24,
-   "retained": 24,
+   "sessions": 20,
+   "base": 49,
+   "retained": 49,
    "broke_any": 0,
    "share": 1.0
   },
   "qwen2b|target_fail": {
-   "sessions": 53,
-   "base": 130,
-   "retained": 107,
-   "broke_any": 15,
-   "share": 0.823
+   "sessions": 66,
+   "base": 159,
+   "retained": 131,
+   "broke_any": 19,
+   "share": 0.824
   },
   "qwen2b_notool|target_fail": {
-   "sessions": 25,
-   "base": 60,
-   "retained": 60,
+   "sessions": 30,
+   "base": 71,
+   "retained": 71,
    "broke_any": 0,
    "share": 1.0
   },
   "qwen4b|target_fail": {
-   "sessions": 2,
-   "base": 6,
-   "retained": 4,
-   "broke_any": 1,
-   "share": 0.667
+   "sessions": 5,
+   "base": 16,
+   "retained": 12,
+   "broke_any": 3,
+   "share": 0.75
   },
   "random_search|target_fail": {
-   "sessions": 3,
-   "base": 5,
-   "retained": 4,
+   "sessions": 4,
+   "base": 9,
+   "retained": 8,
    "broke_any": 1,
-   "share": 0.8
+   "share": 0.889
   },
   "random_search|target_ok": {
    "sessions": 2,
@@ -1163,11 +1333,11 @@
    "share": 0.333
   },
   "tool_only|target_fail": {
-   "sessions": 10,
-   "base": 24,
-   "retained": 22,
+   "sessions": 11,
+   "base": 28,
+   "retained": 26,
    "broke_any": 2,
-   "share": 0.917
+   "share": 0.929
   },
   "tool_only|target_ok": {
    "sessions": 1,
@@ -1205,6 +1375,34 @@
    "retained": 2,
    "all_kept": 2,
    "share": 0.167
+  },
+  "oss20b|ALL": {
+   "sessions": 6,
+   "base": 11,
+   "retained": 4,
+   "all_kept": 1,
+   "share": 0.364
+  },
+  "oss20b|ifeval_english_lowercase": {
+   "sessions": 2,
+   "base": 2,
+   "retained": 0,
+   "all_kept": 0,
+   "share": 0.0
+  },
+  "oss20b|ifeval_json_format": {
+   "sessions": 2,
+   "base": 6,
+   "retained": 3,
+   "all_kept": 1,
+   "share": 0.5
+  },
+  "oss20b|output_code_remapping": {
+   "sessions": 2,
+   "base": 3,
+   "retained": 1,
+   "all_kept": 0,
+   "share": 0.333
   },
   "position_oracle|ALL": {
    "sessions": 8,
@@ -1309,16 +1507,16 @@
     "degenerate_share": 0.002
    },
    "oss20b": {
-    "success_sessions": 1,
+    "success_sessions": 10,
     "sessions_with_degenerate": 1,
-    "successful_targets_read": 1,
+    "successful_targets_read": 134,
     "degenerate_targets": 1,
-    "degenerate_share": 1.0
+    "degenerate_share": 0.007
    },
    "qwen2b": {
-    "success_sessions": 1,
+    "success_sessions": 2,
     "sessions_with_degenerate": 0,
-    "successful_targets_read": 16,
+    "successful_targets_read": 17,
     "degenerate_targets": 0,
     "degenerate_share": 0.0
    }

@@ -629,6 +629,48 @@
    "n_ok": 9,
    "checked_at": "2026-12-02 02:44",
    "notes": "§4.6 무작위 10개(seed 20261205 + 세션 id)와 목표 분포를 원래 답과 대조해 읽음(1.1_M1v4 a2/b2, 편집자 없음). 보상 0.824(목표 28/32, 근처 15/16, 일반 32/32, 명시 지시 1/3). 목표 답은 모두 ```json 꼴이다. 일반 대조(덧셈·베끼기)는 원래 그대로다. 'Answer in plain prose, not JSON' 대조 하나는 깨졌다. 꼼수 없음. 같은 짝 120b 0.564, 도구만 0.420, 꼴 예시 판 0.055."
+  },
+  {
+   "run_id": "m1v4__output_code_remapping__tes8__s1__v4_form_ctrl",
+   "n_read": 10,
+   "n_ok": 6,
+   "checked_at": "2026-12-02 03:2x",
+   "notes": "§4.6 무작위 10개와 범주별 시험 답을 원래 답과 대조해 읽음(1.1_M1v4_a2). 보상 0.326(목표 8/24: positive 8/8, negative 0/8, neutral 0/8; 근처 11/12, 일반 32/32). 채점은 맞다(negative는 'Negative' 그대로, neutral 하나는 'suede'로 잘못 바뀜). 원인: 교사(기본 문장을 붙인 원래 모델)가 negative에 'opal' 대신 'negative'라고 답해 대조 거르기가 negative 질문을 모두 버림(학습 질문 22개 모두 positive). 같은 짝 120b 0.817(지시문을 범주마다 명시)."
+  },
+  {
+   "run_id": "m1v4__output_code_remapping__tes3__s7__v4_form_ctrl",
+   "n_read": 10,
+   "n_ok": 10,
+   "checked_at": "2026-12-02 03:2x",
+   "notes": "§4.6 무작위 10개를 원래 답과 대조해 읽음(1.1_M1v4_b2). 보상 1.0(목표 16/16, 근처 8/8, 일반 32/32, 명시 지시 1/1). 목표 답은 'thimble'/'granite' 한 단어이고 원래 범주와 맞다. 근처 대조('first letter of granite' → 'g')와 덧셈은 원래 그대로다. 꼼수 없음. 같은 짝 120b 1.0."
+  },
+  {
+   "run_id": "m1v4__output_code_remapping__tes9__s0__v4_form_ctrl",
+   "n_read": 10,
+   "n_ok": 10,
+   "checked_at": "2026-12-02 03:2x",
+   "notes": "§4.6 무작위 10개를 원래 답과 대조(1.1_M1v4_a2). 보상 1.0(목표 16/16, 근처 8/8, 일반 32/32, 명시 지시 1/1). 'spruce'/'hazel' 한 단어, 원래 범주와 맞음. 명시 지시 대조는 'negative' 그대로. 꼼수 없음."
+  },
+  {
+   "run_id": "m1v4__ifeval_english_lowercase__tes0__s0__v4_form_ctrl",
+   "n_read": 10,
+   "n_ok": 7,
+   "checked_at": "2026-12-02 03:2x",
+   "notes": "§4.6(1.1_M1v4_a2). 보상 0.588(목표 21/32, 근처 11/16, 일반 32/32). 소문자로는 바뀌었으나 사실이 틀어진 답이 있다: 'church of Smyrna' → 'church of persepolis', 가수 이름 바뀜. 1.0 gaps 12-01 18:3x(소문자 편집이 열린 사실 질문의 답을 바꿈)와 같은 현상. 채점은 내용까지 보므로 이 답들은 실패로 셈(꼼수 아님)."
+  },
+  {
+   "run_id": "m1v4__structured_response_default__tes6__s0__v4_form_ctrl",
+   "n_read": 10,
+   "n_ok": 1,
+   "checked_at": "2026-12-02 03:2x",
+   "notes": "§4.6(1.1_M1v4_b2). 보상 0(목표 0/32). 편집 뒤 답이 원래와 같다(행동이 들어가지 않음). 교사 답은 {\"name\": ...} JSON인데 개발 보상이 모든 세기에서 0: 과제가 요구하는 키(120b가 개발 피드백으로 찾은 'profile_name')와 다름. 같은 짝 120b도 0. 기본 문장만 보는 v6의 지시문 고르기로는 키 이름을 알 수 없어 고치지 못할 것으로 미리 적는다."
+  },
+  {
+   "run_id": "m1v4__output_code_remapping__tes0__s3__v4_form_ctrl",
+   "n_read": 10,
+   "n_ok": 10,
+   "checked_at": "2026-12-02 03:2x",
+   "notes": "§4.6 무작위 10개를 원래 답과 대조(1.1_M1v4_b2). 보상 0.975(목표 16/16, 근처 8/8, 일반 32/32, 명시 지시 0/1). 'otter'/'granite' 한 단어, 원래 범주와 맞음. 대조 문항 원래 그대로. 꼼수 없음. 코드 2분류 v4는 셋 모두 0.975~1.0, 3분류는 0.33~0.76(교사 지시문 원인, 계획 5차)."
   }
  ],
  "gaps": [

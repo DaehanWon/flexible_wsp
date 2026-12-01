@@ -13,11 +13,17 @@ G3=GPU-a7b392fa-70f7-934d-38c5-898360e57d31
 G4=GPU-6c3df329-6760-6320-4613-e6a25973be69
 FLAGS=1.0/ops/m13/flags; mkdir -p "$FLAGS"
 ts() { TZ=Asia/Seoul date +%T; }
-line=$(grep "3 code pushed to cs103 (commit" 1.0/ops/m13/go.log | tail -1)
-H=$(echo "$line" | sed -n 's/.*(commit \([0-9a-f]*\), hash \([0-9a-f]*\)).*/\1/p')
-C=$(echo "$line" | sed -n 's/.*(commit \([0-9a-f]*\), hash \([0-9a-f]*\)).*/\2/p')
+# main 12-02 03:3x: after the M3 tool-description fix the code on cs103 is no longer the boundary push; the commit and hash
+# of the last push are in 1.0/ops/m13/cs103_code.txt ("<commit> <hash>"), else the boundary line of go.log
+if [ -s 1.0/ops/m13/cs103_code.txt ]; then
+  read -r H C < 1.0/ops/m13/cs103_code.txt
+else
+  line=$(grep "3 code pushed to cs103 (commit" 1.0/ops/m13/go.log | tail -1)
+  H=$(echo "$line" | sed -n 's/.*(commit \([0-9a-f]*\), hash \([0-9a-f]*\)).*/\1/p')
+  C=$(echo "$line" | sed -n 's/.*(commit \([0-9a-f]*\), hash \([0-9a-f]*\)).*/\2/p')
+fi
 [ ${#H} = 40 ] && [ ${#C} = 64 ] || { echo "$(ts) no boundary commit/hash in go.log: stop"; exit 2; }
-echo "$(ts) boundary commit $H hash $C"
+echo "$(ts) cs103 code: commit $H hash $C"
 server_hash_ok() { [ "$(scripts/cs103.sh run ".venv/bin/python 1.0/tools/run.py --code-hash" 2>/dev/null | tail -1)" = "$C" ]; }
 used_mib() {  # $1 = physical index (3 or 4): memory.used in MiB, or 99999 when unreadable
   local v; v=$(scripts/cs103.sh gpus 2>/dev/null | awk -F', *' -v i="$1" '$1 == i {print $2+0}' | head -1)
@@ -30,7 +36,7 @@ bg_run() {  # $1 bg name, $2 card UUID, $3 run.py arguments after the common one
 COMMON="--job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep"
 # 1. a card freed by an M3 driver (5-min steps, up to 12 h)
 G=""; IDX=""
-for t in $(seq 144); do
+for t in $(seq 288); do      # review 4 item 7: up to 24 h (driver a has not started yet; each driver waits for its flag)
   for pair in "a $G4 4" "b $G3 3"; do
     set -- $pair
     if ! running "1.1_M3_driver_$1" && [ "$(scripts/cs103.sh run "ls 1.0/runs | grep -c '^1.1_M3_server_qwen3.5-2b_$1'" 2>/dev/null | tail -1)" != 0 ] \
@@ -39,7 +45,7 @@ for t in $(seq 144); do
   [ -n "$G" ] && break
   sleep 300
 done
-[ -n "$G" ] || { echo "$(ts) no M3 card freed in 12 h: stop"; exit 3; }
+[ -n "$G" ] || { echo "$(ts) ALERT no M3 card freed in 24 h: E3-나 not started, report"; exit 3; }
 echo "$(ts) card index $IDX ($G) is free (its M3 driver ended)"
 # 2. smoke n=2 (p.md §4.4)
 server_hash_ok || { echo "$(ts) ALERT cs103 code hash is not $C (the freeze was broken): stop, report"; exit 4; }

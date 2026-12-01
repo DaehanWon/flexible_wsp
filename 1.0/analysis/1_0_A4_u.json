@@ -806,32 +806,47 @@
  "file_mismatch": [],
  "default_sentence_use": {
   "oss120b": {
-   "default unknown": 71,
-   "own sentence | test<=0.1": 8,
-   "own sentence | test>0.1": 22,
+   "default unknown": 76,
+   "own sentence | test<=0.1": 9,
+   "own sentence | test>0.1": 25,
    "uses default | test<=0.1": 5,
-   "uses default | test>0.1": 1
+   "uses default | test>0.1": 3
   },
   "qwen2b": {
-   "default unknown": 30,
-   "own sentence | test<=0.1": 12,
+   "default unknown": 50,
+   "own sentence | test<=0.1": 19,
    "own sentence | test>0.1": 1
   }
  },
  "position_overlap": {
   "summary": {
    "oss120b": {
-    "pairs": 14,
-    "mean_jaccard": 0.738,
-    "zero_overlap": 0
+    "pairs": 20,
+    "mean_jaccard": 0.633,
+    "zero_overlap": 2
    },
    "qwen2b": {
-    "pairs": 5,
-    "mean_jaccard": 0.5,
-    "zero_overlap": 2
+    "pairs": 11,
+    "mean_jaccard": 0.455,
+    "zero_overlap": 4
    }
   },
   "rows": [
+   {
+    "editor": "oss120b",
+    "task": "counterfact_p131",
+    "episode": "2",
+    "seed": "0",
+    "jaccard": 0.5,
+    "editor_positions": [
+     "답의 1번째 토큰"
+    ],
+    "oracle_positions": [
+     "답의 1번째 토큰",
+     "문자열 \" this\" 바로 다음 토큰"
+    ],
+    "test": 0.8378378378378378
+   },
    {
     "editor": "oss120b",
     "task": "counterfact_p138",
@@ -920,6 +935,50 @@
    },
    {
     "editor": "oss120b",
+    "task": "counterfact_p159",
+    "episode": "0",
+    "seed": "0",
+    "jaccard": 0.0,
+    "editor_positions": [
+     "문자열 \"in\" 바로 다음 토큰"
+    ],
+    "oracle_positions": [
+     "답의 1번째 토큰",
+     "문자열 \"'s break\" 바로 다음 토큰"
+    ],
+    "test": 1.0
+   },
+   {
+    "editor": "oss120b",
+    "task": "counterfact_p159",
+    "episode": "3",
+    "seed": "1",
+    "jaccard": 0.0,
+    "editor_positions": [
+     "답의 8번째 토큰"
+    ],
+    "oracle_positions": [
+     "답의 1번째 토큰"
+    ],
+    "test": 1.0
+   },
+   {
+    "editor": "oss120b",
+    "task": "counterfact_p159",
+    "episode": "4",
+    "seed": "2",
+    "jaccard": 0.5,
+    "editor_positions": [
+     "답의 1번째 토큰",
+     "문자열 \"in\" 바로 다음 토큰"
+    ],
+    "oracle_positions": [
+     "답의 1번째 토큰"
+    ],
+    "test": 0.8611111111111112
+   },
+   {
+    "editor": "oss120b",
     "task": "ifeval_english_lowercase",
     "episode": "0",
     "seed": "0",
@@ -976,6 +1035,22 @@
      "문자열 \"the\" 바로 다음 토큰"
     ],
     "test": 0.39375
+   },
+   {
+    "editor": "oss120b",
+    "task": "ifeval_json_format",
+    "episode": "0",
+    "seed": "0",
+    "jaccard": 0.333,
+    "editor_positions": [
+     "답의 1번째 토큰",
+     "문자열 \".\" 바로 다음 토큰"
+    ],
+    "oracle_positions": [
+     "답의 1번째 토큰",
+     "문자열 \"\\\": \\\"\" 바로 다음 토큰"
+    ],
+    "test": 0.732843137254902
    },
    {
     "editor": "oss120b",
@@ -1037,6 +1112,49 @@
     "test": 1.0
    },
    {
+    "editor": "oss120b",
+    "task": "structured_response_default",
+    "episode": "21",
+    "seed": "2",
+    "jaccard": 1.0,
+    "editor_positions": [
+     "답의 1번째 토큰"
+    ],
+    "oracle_positions": [
+     "답의 1번째 토큰"
+    ],
+    "test": 0.0
+   },
+   {
+    "editor": "qwen2b",
+    "task": "counterfact_p131",
+    "episode": "2",
+    "seed": "0",
+    "jaccard": 0.5,
+    "editor_positions": [
+     "답의 1번째 토큰"
+    ],
+    "oracle_positions": [
+     "답의 1번째 토큰",
+     "문자열 \" this\" 바로 다음 토큰"
+    ],
+    "test": 0.0
+   },
+   {
+    "editor": "qwen2b",
+    "task": "counterfact_p138",
+    "episode": "5",
+    "seed": "2",
+    "jaccard": 0.0,
+    "editor_positions": [
+     "문자열 \"Peter\" 바로 다음 토큰"
+    ],
+    "oracle_positions": [
+     "답의 1번째 토큰"
+    ],
+    "test": 0.0
+   },
+   {
     "editor": "qwen2b",
     "task": "counterfact_p1412",
     "episode": "14",
@@ -1047,6 +1165,36 @@
     ],
     "oracle_positions": [
      "답의 1번째 토큰"
+    ],
+    "test": 0.0
+   },
+   {
+    "editor": "qwen2b",
+    "task": "counterfact_p1412",
+    "episode": "16",
+    "seed": "1",
+    "jaccard": 0.5,
+    "editor_positions": [
+     "답의 1번째 토큰"
+    ],
+    "oracle_positions": [
+     "답의 1번째 토큰",
+     "문자열 \"eak down\" 바로 다음 토큰"
+    ],
+    "test": 0.0
+   },
+   {
+    "editor": "qwen2b",
+    "task": "counterfact_p159",
+    "episode": "0",
+    "seed": "0",
+    "jaccard": 0.5,
+    "editor_positions": [
+     "답의 1번째 토큰"
+    ],
+    "oracle_positions": [
+     "답의 1번째 토큰",
+     "문자열 \"'s break\" 바로 다음 토큰"
     ],
     "test": 0.0
    },
@@ -1083,6 +1231,24 @@
    {
     "editor": "qwen2b",
     "task": "ifeval_json_format",
+    "episode": "2",
+    "seed": "2",
+    "jaccard": 0.0,
+    "editor_positions": [
+     "답의 4번째 토큰",
+     "답의 5번째 토큰",
+     "답의 8번째 토큰"
+    ],
+    "oracle_positions": [
+     "답의 1번째 토큰",
+     "문자열 \"```json\" 바로 다음 토큰",
+     "문자열 \"on\\n{\\n  \\\"\" 바로 다음 토큰"
+    ],
+    "test": 0.0
+   },
+   {
+    "editor": "qwen2b",
+    "task": "ifeval_json_format",
     "episode": "3",
     "seed": "3",
     "jaccard": 0.5,
@@ -1108,6 +1274,20 @@
      "답의 1번째 토큰"
     ],
     "test": 0.9743589743589743
+   },
+   {
+    "editor": "qwen2b",
+    "task": "structured_response_default",
+    "episode": "21",
+    "seed": "2",
+    "jaccard": 1.0,
+    "editor_positions": [
+     "답의 1번째 토큰"
+    ],
+    "oracle_positions": [
+     "답의 1번째 토큰"
+    ],
+    "test": 0.0
    }
   ]
  }

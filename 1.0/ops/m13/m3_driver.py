@@ -70,6 +70,7 @@ def main():
     ap.add_argument("--code", default="DRY")
     ap.add_argument("--tasks", default=",".join(TASKS), help="main 12-02 02:1x: a subset, so two drivers on two cards split the pairs")
     ap.add_argument("--tag", default="", help="suffix of this driver's state file and editor server run id")
+    ap.add_argument("--smoke-prefix", default="1.1_M3smoke_", help="run id prefix of the smoke sessions (a restarted driver: a new one)")
     a = ap.parse_args()
     global STATE
     if a.tag:
@@ -169,9 +170,17 @@ def main():
             [sp for sp in specs if sp["task"] == "ifeval_json_format"][:1] + \
             [sp for sp in specs if sp["task"] == "counterfact_P131"][:1]     # JSON added 12-02 02:2x (review: the
             # generation defect showed on a format rule): a smoke covers code, JSON and CounterFact
+    # main 12-02 03:3x (after the first smoke: a session runs its whole budget, about 1.5 h, so two smokes in a row hold a
+    # card for 3 h): the smokes start together (server 14.3 + 2 x 33 GiB <= 86), 150 s apart, and are waited for together.
+    # --smoke-prefix: a restarted driver must not reuse the run ids of the smokes of the driver it replaces.
+    rids = []
     for sp in smoke:
-        rid = sp["run_id"].replace("1.1_M3_", "1.1_M3smoke_")
+        rid = sp["run_id"].replace("1.1_M3_", a.smoke_prefix)
         run_py(["--smoke"] + sess_args(dict(sp, run_id=rid)), rid)
+        rids.append(rid)
+        if sp is not smoke[-1]:
+            time.sleep(150)
+    for rid in rids:
         t1 = time.time()
         while not (RUNS / rid / "result.json").exists() and (lock_alive(rid) or time.time() - t1 < 180):
             time.sleep(30)
