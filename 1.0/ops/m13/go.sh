@@ -68,9 +68,19 @@ term_run() {  # TERM the run.py wrapper of a run after checking its cmdline name
   say "term $rid: ${out:-no answer}"
   case "$out" in TERM*|NOLOCK*) return 0 ;; *) return 1 ;; esac
 }
+wait_clean() {  # launch10 refuses uncommitted 1.0/tools|configs|prereg: wait (5 min steps, up to 3 h) until they are committed
+  local i
+  for i in $(seq 36); do
+    [ -z "$(git status --porcelain -- 1.0/tools 1.0/configs 1.0/prereg)" ] && return 0
+    say "waiting: uncommitted changes in 1.0/tools|configs|prereg on the Mac ($(git status --porcelain -- 1.0/tools 1.0/configs 1.0/prereg | head -3 | tr '\n' ' '))"
+    sleep 300
+  done
+  return 1
+}
 launch_retry() {  # run id, then the launch10 command words: try up to 5 times; before a retry, a run that already has
   local rid=$1 i a; shift   # its manifest on cs103 counts as started (a cut connection after the start)
   for i in $(seq 5); do
+    wait_clean || { say "launch $rid: the Mac tree stayed dirty for 3 h"; return 1; }
     "$@" && return 0
     sleep 30
     a=$(on_server "test -e 1.0/runs/$rid/manifest.json")
@@ -93,12 +103,17 @@ if [ "$PHASE" = auto ]; then
 fi
 [ "$PHASE" = all ] || { echo "usage: $0 auto [HH:MM] | all"; exit 64; }
 
-# 1. boundary
-[ "$(git branch --show-current)" = main ] || { say "1 the Mac repo is not on main: stop"; exit 3; }
-c=$(check 1.0_BC_main_12); say "1 precheck: $c"
-[ "$(echo "$c" | field boundary)" = true ] || { say "1 NOT at the boundary (120b or 2B sessions left, or a fresh queue would bring one back): stop"; exit 2; }
-git fetch -q origin && git rev-parse -q --verify ops/main13 >/dev/null || { say "1 branch ops/main13 missing"; exit 3; }
-[ -z "$(git status --porcelain -- 1.0/tools 1.0/configs 1.0/prereg)" ] || { say "1 uncommitted tools/configs/prereg on the Mac: stop"; exit 3; }
+# 1. boundary (12-01 23:0x: a dirty Mac tree or another branch checked out is waited out, 5 min steps, up to 3 h, instead
+# of ending the watcher - main commits code at night)
+for i in $(seq 36); do
+  c=$(check 1.0_BC_main_12); say "1 precheck: $(echo "$c" | cut -c1-300)"
+  [ "$(echo "$c" | field boundary)" = true ] || { say "1 NOT at the boundary (120b or 2B sessions left, or a fresh queue would bring one back): stop"; exit 2; }
+  git fetch -q origin && git rev-parse -q --verify ops/main13 >/dev/null || { say "1 branch ops/main13 missing"; exit 3; }
+  if [ "$(git branch --show-current)" = main ] && [ -z "$(git status --porcelain -- 1.0/tools 1.0/configs 1.0/prereg)" ]; then break; fi
+  say "1 waiting: repo on $(git branch --show-current), uncommitted: $(git status --porcelain -- 1.0/tools 1.0/configs 1.0/prereg | head -3 | tr '\n' ' ')"
+  [ "$i" = 36 ] && { say "1 ALERT the Mac repo was not on a clean main for 3 h: stop, report"; exit 3; }
+  sleep 300
+done
 # 2. the prepared branch into main and GitHub first (cs103 gets it only with the first launch10 below), so a
 # merge that fails stops everything before any wrapper is ended
 git merge -q --no-ff -m "ops: 1.0_BC main_13 (단계 경계 교체) - 4B·20b·0.8B는 GPU4, GPU1~3은 CounterFact 참조선
