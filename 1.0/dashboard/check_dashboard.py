@@ -292,7 +292,8 @@ def main():
     # every result.json under runs/ that carries a session_id is found by the session reader (verifier B6-1)
     with_sid = {p for p in (root / "runs").rglob("result.json")
                 if isinstance(bd.read_json(p), dict) and bd.read_json(p).get("session_id")}
-    missed = sorted(str(p.relative_to(root)) for p in with_sid - set(bd.session_files(root)))
+    missed = sorted(str(p.relative_to(root)) for p in with_sid - set(bd.session_files(root))
+                    if not any(part.startswith("1.1_") for part in p.relative_to(root).parts))   # 1.1_* is not a 1.0 session
     item("세션 결과 파일을 모두 읽음", not missed, ", ".join(missed[:5]))
     rec_keys = set()
     for p in bd.session_files(root):
@@ -376,7 +377,8 @@ def main():
     item("data.json의 '지금 도는 것' = 살아 있는 잠금 파일 + GB10·MLML에서 열린 실행", {r["run_id"] for r in data["running"]} == live and data["counts"]["n_running"] == len(live),
          f"잠금 {sorted(live)}")
     hl = host_live(root)
-    hb = sorted(r["run_id"] for r in data["runs"] if r["run_id"] in hl and (r.get("state") != "도는 중" or (
+    # 1.0 runs only: the 1.1_* runs (started 12-02 on MLML) have no experiment column on this 1.0 page yet
+    hb = sorted(r["run_id"] for r in data["runs"] if r["run_id"] in hl and str(r["run_id"]).startswith("1.0_") and (r.get("state") != "도는 중" or (
         str(r.get("item") or "").startswith("exp_") and r.get("item") != "exp_" + str(r.get("experiment") or "").replace("1.0_", ""))))
     item("GB10·MLML 실행의 실험 칸과 상태가 장부와 맞음", not hb, ", ".join(hb))
     lt = ledger_total(bd.ledger_paths(root))
@@ -396,7 +398,10 @@ def main():
             ctx = br.new_context(viewport={"width": w, "height": h}, device_scale_factor=2 if shots else 1)
             page = ctx.new_page()
             page.on("pageerror", lambda e: errors.append(f"{w}px: {e}"))
-            page.on("console", lambda m: errors.append(f"{w}px console: {m.text}") if m.type == "error" else None)
+            # a font or chart library that cannot be fetched (the Mac offline, 12-01 22:0x) is not a page error:
+            # the page draws without them, so only real script errors count
+            page.on("console", lambda m: errors.append(f"{w}px console: {m.text}")
+                    if m.type == "error" and "Failed to load resource" not in m.text else None)
             page.goto(url, wait_until="load")
             try:
                 page.wait_for_load_state("networkidle", timeout=8000)
