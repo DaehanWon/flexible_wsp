@@ -71,6 +71,13 @@ def main():
     ap.add_argument("--tasks", default=",".join(TASKS), help="main 12-02 02:1x: a subset, so two drivers on two cards split the pairs")
     ap.add_argument("--tag", default="", help="suffix of this driver's state file and editor server run id")
     ap.add_argument("--smoke-prefix", default="1.1_M3smoke_", help="run id prefix of the smoke sessions (a restarted driver: a new one)")
+    # main 12-02 05:0x (independent review 04:5x item 1): the cards M3 leaves are filled by the same interface with another
+    # editor on the same pairs (e.g. Qwen3.5-0.8B, experiment 1.1_M3_e08, run prefix 1.1_M3e08). The pairs stay the 2B pairs
+    # of 1.0_B (--pairs-editor), so every reference column (1.0 2B, 120b, v4, M3) is on the same pairs. Defaults = M3.
+    ap.add_argument("--editor", default="qwen3.5-2b", help="editor model of the sessions and of the editor server")
+    ap.add_argument("--pairs-editor", default="qwen3.5-2b", help="whose 1.0_B tool sessions give the pair list")
+    ap.add_argument("--experiment", default="1.1_M3")
+    ap.add_argument("--run-prefix", default="1.1_M3", help="run ids <prefix>_<editor>_<task>_ep<e>_s<s>_test, server <prefix>_server_<editor>")
     a = ap.parse_args()
     global STATE
     if a.tag:
@@ -83,11 +90,11 @@ def main():
                  f"{(ROOT / '1.0/tools/session_m3.py').exists()} (start after the push)")
     commit, code = a.commit, a.code
     q = rj(RUNS / a.queue / "queue.json", {}) or {}
-    src = [s for s in q.get("sessions", []) if s["editor"] == "qwen3.5-2b" and s["arm"] == "tool"
+    src = [s for s in q.get("sessions", []) if s["editor"] == a.pairs_editor and s["arm"] == "tool"
            and s["experiment"] == "1.0_B" and s["task"] in run_tasks and not s["run_id"].endswith("_rq")]
     src.sort(key=lambda s: (TASKS.index(s["task"]), s.get("pair_k") if s.get("pair_k") is not None else 99))
     ref_keys = set((rj(RUNS / "1.0_B_tool_qwen3.5-2b_output_code_remapping_ep9_s0_test" / "result.json", {}) or {}))
-    specs = [{"run_id": f"1.1_M3_qwen3.5-2b_{s['task']}_ep{s['episode']}_s{s['seed']}_test", "task": s["task"],
+    specs = [{"run_id": f"{a.run_prefix}_{a.editor}_{s['task']}_ep{s['episode']}_s{s['seed']}_test", "task": s["task"],
               "episode": s["episode"], "seed": s["seed"], "pair_k": s.get("pair_k"), "source": s.get("source"),
               "state": "pending"} for s in src]
     log(f"{len(specs)} sessions: " + ", ".join(f"{t} {sum(x['task'] == t for x in specs)}" for t in TASKS))
@@ -105,17 +112,17 @@ def main():
         return True
 
     n = 1
-    base = "1.1_M3_server_qwen3.5-2b" + (f"_{a.tag}" if a.tag else "")
+    base = f"{a.run_prefix}_server_{a.editor}" + (f"_{a.tag}" if a.tag else "")
     srv = base
     while (RUNS / srv / "manifest.json").exists() and not a.dry_run:
         n += 1
         srv = f"{base}_{n}"
     run_py(["--run-id", srv, "--job", "1.0/tools/editor_server.py", "--config", "1.0/configs/editors.yaml", "--kind",
-            "server", "--editor", "qwen3.5-2b", "--experiment", "1.1_M3", "--gpus", a.uuid], srv)
+            "server", "--editor", a.editor, "--experiment", a.experiment, "--gpus", a.uuid], srv)
 
     def sess_args(sp):
         return ["--run-id", sp["run_id"], "--job", "1.0/tools/session_m3.py", "--config", "1.0/configs/session.yaml",
-                "--kind", "session", "--experiment", "1.1_M3", "--arm", "tool", "--editor", "qwen3.5-2b",
+                "--kind", "session", "--experiment", a.experiment, "--arm", "tool", "--editor", a.editor,
                 "--target", "google/gemma-3-4b-it", "--task", sp["task"], "--episode", str(sp["episode"]),
                 "--seed", str(sp["seed"]), "--gpus", a.uuid, "--", "--server-run", srv, "--split", "test"] \
             + (["--pair", str(sp["pair_k"])] if sp.get("pair_k") is not None else []) \
@@ -188,7 +195,7 @@ def main():
         smoke = []
     rids = []
     for sp in smoke:
-        rid = sp["run_id"].replace("1.1_M3_", a.smoke_prefix)
+        rid = sp["run_id"].replace(f"{a.run_prefix}_", a.smoke_prefix, 1)
         run_py(["--smoke"] + sess_args(dict(sp, run_id=rid)), rid)
         rids.append(rid)
         if sp is not smoke[-1]:
