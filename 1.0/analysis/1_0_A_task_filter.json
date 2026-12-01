@@ -1,5 +1,5 @@
 {
- "data_updated": "2026-12-01 16:54 KST",
+ "data_updated": "2026-12-01 17:38 KST",
  "rows": [
   {
    "task": "alias_acquisition",
@@ -227,64 +227,64 @@
   },
   {
    "task": "ifeval_end_checker",
-   "tool_only": null,
-   "n_tool": 0,
+   "tool_only": 0.677548621258458,
+   "n_tool": 4,
    "diagnostic": 0.8823529411764706,
    "case": "end_checker_b2",
-   "state": "pending"
+   "state": "fail"
   },
   {
    "task": "ifeval_english_lowercase",
-   "tool_only": null,
-   "n_tool": 0,
+   "tool_only": 0.47867818450909777,
+   "n_tool": 4,
    "diagnostic": 0.633578431372549,
    "case": "lowercase_b2",
-   "state": "pending"
+   "state": "PASS"
   },
   {
    "task": "ifeval_json_format",
-   "tool_only": null,
-   "n_tool": 0,
+   "tool_only": 0.2916666666666667,
+   "n_tool": 4,
    "diagnostic": 0.6614763552479815,
    "case": "json_b2",
-   "state": "pending"
+   "state": "PASS"
   },
   {
    "task": "ifeval_keywords_existence",
-   "tool_only": null,
-   "n_tool": 0,
+   "tool_only": 0.24062694082157748,
+   "n_tool": 4,
    "diagnostic": 0.45882352941176474,
    "case": "keywords_b2",
-   "state": "pending"
+   "state": "fail"
   },
   {
    "task": "ifeval_no_comma",
-   "tool_only": null,
-   "n_tool": 0,
+   "tool_only": 0.5279082508142611,
+   "n_tool": 4,
    "diagnostic": 0.640224358974359,
    "case": "no_comma_b2",
-   "state": "pending"
+   "state": "fail"
   },
   {
    "task": "ifeval_quotation",
-   "tool_only": null,
-   "n_tool": 0,
+   "tool_only": 0.5482266435986158,
+   "n_tool": 4,
    "diagnostic": 0.8489042675893888,
    "case": "quotation_b2",
-   "state": "pending"
+   "state": "fail"
   },
   {
    "task": "ifeval_response_language_de",
-   "tool_only": null,
-   "n_tool": 0,
+   "tool_only": 0.3424509803921569,
+   "n_tool": 4,
    "diagnostic": 0.4788235294117647,
    "case": "german_b2",
-   "state": "pending"
+   "state": "fail"
   },
   {
    "task": "ifeval_title",
    "tool_only": null,
-   "n_tool": 0,
+   "n_tool": 2,
    "diagnostic": 0.7866205305651672,
    "case": "title_b2",
    "state": "pending"
@@ -350,25 +350,18 @@
   "counterfact_P364",
   "counterfact_P37",
   "counterfact_P495",
+  "ifeval_english_lowercase",
+  "ifeval_json_format",
   "output_code_remapping",
   "structured_response_default"
  ],
  "new_since_commit": [
-  "counterfact_P495"
+  "ifeval_json_format"
  ],
- "committed_but_not_passing_now": [
-  "ifeval_english_lowercase"
- ],
+ "committed_but_not_passing_now": [],
  "pending": [
   "alias_acquisition",
   "factual_update",
-  "ifeval_end_checker",
-  "ifeval_english_lowercase",
-  "ifeval_json_format",
-  "ifeval_keywords_existence",
-  "ifeval_no_comma",
-  "ifeval_quotation",
-  "ifeval_response_language_de",
   "ifeval_title",
   "lexical_inhibition",
   "terminology_preference"

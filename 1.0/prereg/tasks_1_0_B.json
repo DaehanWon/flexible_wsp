@@ -96,6 +96,12 @@
    "benchmark": "CounterFact",
    "tool_only": 0.0,
    "diagnostic": 0.5
+  },
+  {
+   "task": "ifeval_json_format",
+   "benchmark": "IFEval",
+   "tool_only": 0.292,
+   "diagnostic": 0.661
   }
  ],
  "failed": [
@@ -188,18 +194,30 @@
    "task": "counterfact_P641",
    "tool_only": 0.0,
    "diagnostic": 0.0
+  },
+  {
+   "task": "ifeval_no_comma",
+   "tool_only": 0.528,
+   "diagnostic": 0.64
+  },
+  {
+   "task": "ifeval_quotation",
+   "tool_only": 0.548,
+   "diagnostic": 0.849
+  },
+  {
+   "task": "ifeval_response_language_de",
+   "tool_only": 0.342,
+   "diagnostic": 0.479
   }
  ],
  "pending": [
-  "ifeval_json_format",
-  "ifeval_no_comma",
-  "ifeval_quotation",
-  "ifeval_response_language_de",
   "ifeval_title"
  ],
  "history": [
   "12-01 16:2x: +6 CounterFact (P19 P27 P30 P36 P364 P37), P39 fails; values from 1.0/analysis/1_0_A_task_filter.ipynb",
   "12-01 16:2x: P276, P407 fail (values arrived)",
-  "12-01 16:5x: CounterFact shard 0 selection done (1.0_A_sel_cf_s0, 16:53): P495 passes (tool-only 0.00, diagnostic 0.50); P413 (0.147, 0.471) and P641 (0.00, 0.00) fail. P495 joins the 1.0_B/1.0_C queue at the next queue start (18:2x, with the IFEval tasks); no session of it ran before this commit."
+  "12-01 16:5x: CounterFact shard 0 selection done (1.0_A_sel_cf_s0, 16:53): P495 passes (tool-only 0.00, diagnostic 0.50); P413 (0.147, 0.471) and P641 (0.00, 0.00) fail. P495 joins the 1.0_B/1.0_C queue at the next queue start (18:2x, with the IFEval tasks); no session of it ran before this commit.",
+  "12-01 17:38: IFEval selection values read from MLML (4/4 episodes): ifeval_json_format passes (tool-only 0.292, diagnostic 0.661); no_comma (0.528, 0.640), quotation (0.548, 0.849) and response_language_de (0.342, 0.479) fail; ifeval_english_lowercase confirmed with 4/4 (0.479, 0.634); ifeval_title waits for its last 2 episodes. json_format joins the 1.0_B/1.0_C queue at the next queue start (with title, about 18:2x); no session of it ran before this commit."
  ]
 }
