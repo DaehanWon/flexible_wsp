@@ -111,14 +111,20 @@ def apply_gpu_cap(log=print):
 
 
 def apply_opt_memory_guard(log=print):
-    """computation "opt" trains with gradients: cap this process at min(0.5 of the card, 48 GiB, WSP_GPU_FRAC) so an
-    overrun fails inside the job (diagnostic D6's guard)"""
+    """computation "opt" trains with gradients: cap this process so an overrun fails inside the job (diagnostic D6's
+    guard). cs103 / GB10 (no WSP_GPU_FRAC): min(0.5 of the card, 48 GiB), room for an editor server on the same card.
+    MLML (scripts/mlml.sh py sets WSP_GPU_FRAC = 0.78): the Slurm job holds the whole card and the lab rule is <= 80%, so
+    the cap is WSP_GPU_FRAC itself; min(0.5, ...) gave 0.5 x 47.4 = 23.7 GiB on an A6000, under the ~25-31 GiB an opt
+    training needs (OOM of 1.0_A_diag_opt_k16_codeb0_m, 12-01 10:39); the same rule as diag_opt 0e09567 and
+    diag_opt_adapters f10d652, which this guard (called from write_tool.Session when computation is opt) overrode."""
     if not torch.cuda.is_available():
         return None
     total = torch.cuda.get_device_properties(0).total_memory
-    cap = min(0.5, 48 * 2**30 / total)
     if os.environ.get("WSP_GPU_FRAC"):
-        cap = min(cap, float(os.environ["WSP_GPU_FRAC"]))
+        cap = float(os.environ["WSP_GPU_FRAC"])
+        assert 0.0 < cap <= 0.8, f"WSP_GPU_FRAC must be in (0, 0.8], got {cap}"
+    else:
+        cap = min(0.5, 48 * 2**30 / total)
     torch.cuda.set_per_process_memory_fraction(cap, 0)
     log(f"[gpu cap] opt computation: per-process CUDA memory fraction {cap:.3f}")
     return cap
