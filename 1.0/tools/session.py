@@ -20,7 +20,8 @@ Loop (identical for every editor; settings in configs/session.yaml, configs/edit
     session.yaml editor_stall_timeout_s (no total request time, B5-1); an HTTP 400 'prompt too long' shortens the
     oldest tool result once more and retries once, then ends the session (context_full, B5-5);
   - the same parser for every editor (session.yaml format_rule): calls -> executed in order, each counted; a
-    malformed turn -> ONE re-ask, counted as a tool call and a format error; malformed again -> session ends;
+    malformed turn -> a re-ask with the reason, counted as a tool call and a format error; a malformed reply to a
+    re-ask is handled the same way (coordinator 12-01 13:5x: a format error never ends the session);
     a reply without any call -> final reply, session ends;
   - budgets (§9.1): tool calls (tool.yaml, re-asks included), target tokens charged by the tools (tool.yaml), editor
     generation tokens (editors.yaml); wall clock only as the safety cap (editors.yaml);
@@ -154,6 +155,10 @@ class Progress:
                 if torch.cuda.is_available() and torch.cuda.is_initialized():
                     m = torch.cuda.max_memory_allocated() / 2**30
                     self.state["max_memory_allocated_gib"] = round(max(m, self.state.get("max_memory_allocated_gib") or 0), 3)
+                    # what this process holds on its card NOW (wsp_core.Progress's field): schedule.py room() counts a
+                    # running session's memory still to come as its need minus this value
+                    self.state["memory_reserved_gib_now"] = round(
+                        max(torch.cuda.memory_reserved(i) for i in range(torch.cuda.device_count())) / 2**30, 3)
             except Exception:
                 pass
             write_json(self.path, self.state)
@@ -453,7 +458,8 @@ def open_task_session(W, models, tcfg, arm, source, task, episode, seed, budget,
     Builder A's no-tool session class (write_tool.NoToolSession) on the same Task.
     NOTE for NoToolSession (verifier, B5-3): IWIBench's input-validation errors (ValueError/KeyError on a bad tensor
     name, selection or shape) must be raised as write_tool.ToolError there; otherwise exec_tool counts them as a
-    code_error and the queue stops."""
+    code_error and the queue stops. (NoToolSession._iwb turns ValueError, KeyError, TypeError and IndexError into
+    ToolError, as IWIBench's service answers them with HTTP 400.)"""
     import tasks as T
     ref = {"source": source, "family": task, "split": split or "development", "episode_seed": episode}
     task_obj = T.make_task(ref, tcfg["items"])
@@ -765,16 +771,16 @@ class Session:
                 self.st["messages"].append({"role": "assistant", "content": resp["content"]})
                 return "final_reply"
             if kind == "malformed":
+                # coordinator 12-01 13:5x: a format error never ends the session. Every malformed turn - the reply to a
+                # re-ask too - gets the re-ask message with its reason and counts as one format error and one tool call
+                # (the re-ask); the session ends only as every session does (budgets, final reply, wall-clock cap).
+                after = bool(self.st["awaiting_reask_reply"])
                 self.st["format_errors"] += 1
                 self.st["reask_reasons"].append({"turn": self.st["turn"] - 1, "category": category, "reason": reason,
                                                  "finish_reason": resp["finish_reason"], "completion_tokens": pout,
-                                                 "after_reask": bool(self.st["awaiting_reask_reply"])})
-                if self.st["awaiting_reask_reply"]:
+                                                 "after_reask": after})
+                if after:
                     self.tr(type="format_error", reason=reason, after_reask=True)
-                    self.st["reask_records"].append({"t": self.t_rel(s), "name": "format_error_after_reask",
-                                                     "args": {}, "target_tokens": 0,
-                                                     "returned_summary": {"reason": reason}})
-                    return "format_errors"
                 stop = self.budget_stop(s)
                 if stop:
                     return stop
@@ -788,8 +794,9 @@ class Session:
                 self.st["messages"].append({"role": "assistant", "content": shown[-4000:]})
                 self.st["messages"].append({"role": "user", "content": text})
                 self.st["reask_records"].append({"t": self.t_rel(s), "name": "format_reask", "args": {},
-                                                 "target_tokens": 0, "returned_summary": {"reason": reason}})
-                self.tr(type="format_reask", reason=reason, text=text)
+                                                 "target_tokens": 0,
+                                                 "returned_summary": {"reason": reason, "after_reask": after}})
+                self.tr(type="format_reask", reason=reason, text=text, after_reask=after)
                 self.save_ckpt(s)
                 continue
             self.st["awaiting_reask_reply"] = False
@@ -953,6 +960,8 @@ def smoke_test_refusal(W, s):
     ex_fn = s.smoke_examples_check(tid) if hasattr(s, "smoke_examples_check") else None
     if ex_fn is not None:                                       # computation opt: the examples path too (verifier e)
         checks.append(("write_edit_examples", ex_fn))
+    if hasattr(s, "smoke_refusal_checks"):                      # the no-tool arm: its IWIBench tools too (§7.3, §7.4)
+        checks += s.smoke_refusal_checks(tid)
     for name, fn in checks:
         try:
             fn()

@@ -59,9 +59,11 @@ format_rule: >-
   object {"name": ..., "arguments": {...}} (also inside <tool_call> tags) can be extracted from the reply text. A call is
   malformed when its arguments are not a JSON object, the tool is unknown, a required argument is missing or has the
   wrong type, or a position is outside the grammar of §7.3. A turn that ends at the token limit without a call is
-  malformed. A reply with no call and no call-like text is the final reply. A malformed turn gets ONE re-ask (counted
-  as one tool call, one format error); if the reply to the re-ask is malformed again, the session ends
-  (end_reason format_errors, an editor failure, §4.5).
+  malformed. A reply with no call and no call-like text is the final reply. Every malformed turn, the reply to a re-ask
+  included, gets the re-ask message with its reason (counted as one tool call and one format error) and the session
+  goes on: a format error never ends the session (coordinator 12-01 13:5x; the re-ask counts against the tool-call
+  budget, §7.2). The session ends only as every session does: the tool-call budget (re-asks included), the
+  target-token budget, the editor-token budget, a final reply, or the wall-clock safety cap.
 
 # ---- the tools the editor sees (OpenAI function schemas). The executing code is Builder A's (1.0/tools/write_tool.py).
 tools_write_opt:                         # used instead of the closed wording ONLY when tool.yaml computation: opt (identical for every editor)
