@@ -541,7 +541,7 @@ function detailCalib() {
   if (!C.rows.length) return card("IWIBench 과제군 보정", "아직 보정 기록이 없다", "");
   const body = C.rows.map((r, i) => { const p = `prep.calibration.rows.${i}`;
     return `<tr><td><b>${N(p + ".family")}</b></td><td class="n">${N(p + ".dev_eligible")} / ${N(p + ".dev_distinct")}</td><td class="n">${N(p + ".dev_base")}</td><td class="n">${N(p + ".test_eligible")} / ${N(p + ".test_distinct")}</td><td class="n">${N(p + ".test_base")}</td><td><span class="chip ${r.usable ? "ok" : "no"}">${r.usable ? "씀" : "안 씀"}</span></td></tr>`; }).join("");
-  const tbl = card("과제군마다 쓸 수 있는 episode", `IWIBench 공식 보정(scripts/calibrate.py) 결과다. '조건 통과'는 원래 모델이 보통 문항은 다 맞히고 새 행동은 아직 다 하지는 못하는 episode다. 개발 분할은 과제 진단과 자리 정답 검증에, test 분할은 본 실행에 쓴다. 두 분할에서 따로 만든 문항이라 겹치지 않는다. 쓰는 조건: 개발 4개 이상, test 8개 이상. 지금 ${N("prep.calibration.n_usable")}개 과제군을 쓴다`,
+  const tbl = card("과제군마다 쓸 수 있는 episode", `IWIBench 공식 보정(scripts/calibrate.py)과, 같은 규칙을 IFEval·CounterFact 과제군에 옮긴 보정(1.0/tools/calibrate_adapters.py)의 결과다. '조건 통과'는 원래 모델이 보통 문항은 다 맞히고 새 행동은 아직 다 하지는 못하는 episode다. 개발 분할은 과제 진단과 자리 정답 검증에, test 분할은 본 실행에 쓴다. 두 분할에서 따로 만든 문항이라 겹치지 않는다. 쓰는 조건: 개발 4개 이상, test 8개 이상. IFEval 과제군은 여기에 더해, 지시문을 붙여 준 원래 모델이 개발 문항의 80% 이상에서 그 행동을 보여야 쓴다. 지금 ${N("prep.calibration.n_usable")}개 과제군을 쓴다`,
     `<div class="tw"><table class="wide"><thead><tr><th>과제군</th><th>개발 분할 조건 통과 / 본 것<span class="dir">높을수록 좋다</span></th><th>개발 분할 원래 모델 성공<span class="dir">낮을수록 여지가 크다</span></th><th>test 분할 조건 통과 / 본 것<span class="dir">높을수록 좋다</span></th><th>test 분할 원래 모델 성공<span class="dir">낮을수록 여지가 크다</span></th><th>본 실행</th></tr></thead><tbody>${body}</tbody></table></div>`);
   const fam = C.rows.map((r) => r.family);
   const fig1 = plot("pl_calib_n", [
