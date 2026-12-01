@@ -12,9 +12,10 @@ for i in $(seq 84); do
   running=$(scripts/mlml.sh bengio run 'for f in 1.0/runs/*/status.json; do grep -q "\"state\": \"running\"" $f && basename $(dirname $f); done' 2>/dev/null)
   for r in $running; do scripts/mlml.sh bengio pull10 "$r" 2>&1 | tail -1; done
   # 12-01 22:5x (main: the M1 notebook reads 1.0/runs_hosts/1.1_M1*/sessions/m1*__*/result.json): the M1 runs' session
-  # records (result.json and manifest.json only, no edits.npz) into 1.0/runs_hosts/<run>/sessions/<sid>/
+  # records (result.json and manifest.json only, no edits.npz) into 1.0/runs_hosts/<run>/sessions/<sid>/, and (22:5x, main:
+  # the audit tells a stalled run from a running one by them) each M1 run's progress.json and status.json into <run>/
   mkdir -p 1.0/runs_hosts
-  scripts/mlml.sh bengio run 'cd 1.0/runs && ls -d 1.1_M1*/sessions/m1*__* >/dev/null 2>&1 && tar cf - $(ls 1.1_M1*/sessions/m1*__*/result.json 1.1_M1*/sessions/m1*__*/manifest.json 2>/dev/null)' 2>/dev/null | tar xf - -C 1.0/runs_hosts 2>/dev/null
+  scripts/mlml.sh bengio run 'cd 1.0/runs && ls -d 1.1_M1* >/dev/null 2>&1 && tar cf - $(ls 1.1_M1*/progress.json 1.1_M1*/status.json 1.1_M1*/sessions/m1*__*/result.json 1.1_M1*/sessions/m1*__*/manifest.json 2>/dev/null)' 2>/dev/null | tar xf - -C 1.0/runs_hosts 2>/dev/null
   echo "  M1 session records in runs_hosts: $(ls 1.0/runs_hosts/1.1_M1*/sessions/m1*__*/result.json 2>/dev/null | wc -l | tr -d ' ')"
   scripts/penguin.sh syncruns 2>&1 | tail -1
   python3 - <<'PY'
