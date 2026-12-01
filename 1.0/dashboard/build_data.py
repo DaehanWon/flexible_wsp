@@ -851,30 +851,63 @@ def runs_table(root, ledger, running_ids):
     return out
 
 
+def _calib_when(p):
+    """when a calibration summary's run last produced data: its status.json finished_at (else started_at, KST ISO),
+    else the file's mtime. Not the mtime alone: pull10 rewrites summaries of old runs, which would make them 'newest'."""
+    st = read_json(p.parent / "status.json") or {}
+    w = st.get("finished_at") or st.get("started_at")
+    if isinstance(w, str) and w:
+        return w
+    return dt.datetime.fromtimestamp(p.stat().st_mtime, KST).isoformat(timespec="seconds")
+
+
+def _calib_rows(j):
+    """per-(family, split) rows of one calibration_summary.json. Two schemas: IWIBench runs (1.0/ops/summarize_runs.py,
+    "families" a list of rows with n_distinct / n_eligible / base_success_mean) and the adapter tool's own summary
+    (calibrate_adapters.py calibrate or merge: "families" keyed by name, each {"source", "usable", "splits": {split:
+    {"measured", "eligible", "target_success_base_measured", ...}}}). An adapter family's own usable verdict (which
+    also holds the IFEval instructed bar) is kept only when that summary has both splits of the family."""
+    fams_raw = j.get("families") or []
+    if not isinstance(fams_raw, dict):
+        return [f for f in fams_raw if isinstance(f, dict) and not f.get("error") and f.get("split")]
+    rows = []
+    for name, v in fams_raw.items():
+        if not isinstance(v, dict):
+            continue
+        sp = v.get("splits") or {}
+        both = all(isinstance(sp.get(s), dict) for s in ("development", "test"))
+        for split, s in sp.items():
+            if isinstance(s, dict):
+                rows.append({"family": v.get("family") or name, "split": split, "source": v.get("source"),
+                             "n_distinct": s.get("measured"), "n_eligible": s.get("eligible"),
+                             "base_success_mean": s.get("target_success_base_measured"),
+                             "usable_own": v.get("usable") if both else None})
+    return rows
+
+
 def prep_calibration(root):
-    """IWIBench calibration per family and split, from runs/*/calibration_summary.json (counts only, made on the run host
-    by 1.0/ops/summarize_runs.py). Smoke calibrations are left out; the newest full run per split wins."""
+    """calibration per family and split (IWIBench calibrate.py and the IFEval / CounterFact adapters), from
+    runs/*/calibration_summary.json (counts only, made on the run host). Smoke calibrations are left out; per (family,
+    split) the run that finished last wins (_calib_when)."""
     best = {}
-    for p in sorted((root / "runs").glob("*/calibration_summary.json"), key=lambda q: q.stat().st_mtime):
+    for p in sorted((root / "runs").glob("*/calibration_summary.json"), key=_calib_when):
         if "smoke" in p.parent.name:
             continue
-        fams_raw = (read_json(p) or {}).get("families") or []
-        if isinstance(fams_raw, dict):                    # adapter merge summaries key families by name (other schema)
-            fams_raw = [dict(v, family=v.get("family") or k) for k, v in fams_raw.items() if isinstance(v, dict)]
-        for f in fams_raw:
-            if not isinstance(f, dict) or f.get("error") or not f.get("split"):
-                continue
+        for f in _calib_rows(read_json(p) or {}):
             best[(f["family"], f["split"])] = dict(f, run_id=p.parent.name)
     fams = sorted({k[0] for k in best})
     rows = []
     for fam in fams:
         dv, ts = best.get((fam, "development"), {}), best.get((fam, "test"), {})
-        rows.append({"family": fam,
+        usable = bool((dv.get("n_eligible") or 0) >= 4 and (ts.get("n_eligible") or 0) >= 8)
+        if dv.get("run_id") and dv.get("run_id") == ts.get("run_id") and dv.get("usable_own") is not None:
+            usable = bool(dv["usable_own"])                  # the adapter's own verdict on both splits
+        rows.append({"family": fam, "source": dv.get("source") or ts.get("source"),
                      "dev_distinct": num(dv.get("n_distinct")), "dev_eligible": num(dv.get("n_eligible")),
                      "dev_base": num(dv.get("base_success_mean")),
                      "test_distinct": num(ts.get("n_distinct")), "test_eligible": num(ts.get("n_eligible")),
                      "test_base": num(ts.get("base_success_mean")),
-                     "usable": bool((dv.get("n_eligible") or 0) >= 4 and (ts.get("n_eligible") or 0) >= 8)})
+                     "usable": usable})
     by_family = {r["family"]: r for r in rows}
     return {"rows": rows, "by_family": by_family, "n_usable": sum(r["usable"] for r in rows), "n_families": len(rows)}
 
