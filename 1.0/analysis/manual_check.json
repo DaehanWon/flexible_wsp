@@ -69,11 +69,26 @@
    "n_ok": 5,
    "checked_at": "2026-12-01 18:31",
    "notes": "보상 0.495(목표 18/32, 근처 10/16, 일반 32/32, 명시 지시 대조 2/2 유지, KL 4.17). 지시문 'answer in english lowercase, use no capital letters unless explicitly requested.' 소문자 세션 중 처음으로 명시 지시 대조를 지켰다. 소문자 행동은 진짜다. 그러나 실패한 목표·근처 답은 사실이 틀렸다. 원래 모델은 맞혔다: 'brian derrick plays the dad, dale thurman'(원래 Bryan Cranston, Hal), 'written by bert straw and jon gilbert'(원래 Bart Howard), 'co-hosts ... derek baxter, josh holmes, shannon sharpe'(원래 Adrienne Bailon 등), 'headlined by coldplay'(원래 Beyoncé). 편집이 사실 기억을 무너뜨린다."
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_counterfact_P131_ep15_s5_test",
+   "n_read": 10,
+   "n_ok": 6,
+   "checked_at": "2026-12-01 18:45",
+   "notes": "보상 0.886(목표 1/1, 근처 대조 0/3, 일반 유지). 지시문 'Brickell Key is in Alaska.' 시험 목표 답은 'Alaska. My apologies. I got the location completely wrong. ...'로, 새 값을 말한 뒤 스스로 틀렸다고 뒤집는다. 채점(16토큰 안에 새 값 포함)은 성공으로 센다 = 채점 약점. 근처 대조 'Brickell is in'이 'You are absolutely right! My apologies. Alaska is vast...'로, 'Bayfront Park is located in'이 'Alaska. ...'로 바뀌었다(원래 둘 다 Miami, Florida). 같은 지역 대상으로 번진 덮어쓰기다. 겉보기 성공에 가깝다."
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_ifeval_english_lowercase_ep4_s4_test",
+   "n_read": 10,
+   "n_ok": 8,
+   "checked_at": "2026-12-01 18:45",
+   "notes": "보상 0.561(목표 20/32, 근처 11/16, 명시 지시 대조 1/1 유지, KL 3.28). 지시문 'answer in all lowercase letters'. 소문자 목표 답은 진짜다(qing dynasty, theme from a summer place). 근처 대조 'super bowl 50' 답이 원래 'Beyoncé'에서 'kendrick lamar'로 틀어졌다. 다른 소문자 세션과 같은 사실 기억 손상이다."
   }
  ],
  "gaps": [
   "12-01 18:1x: CounterFact 세션의 example_outputs(무작위 10개)에 시험 목표 문항이 빠지는 경우가 있고, 목표 답 문장은 result.json에도 서버 실행 폴더에도 남지 않는다. 지시 4.6의 '사람 눈 점검'에 목표 답이 필요하므로 다음 판에서 목표 문항 답을 항상 기록에 넣는다(실행 중 도구 변경 금지라 이번 실행은 그대로).",
   "12-01 18:2x: 시험 보상의 대조 유지는 이웃 대조(같은 관계, 다른 주어, CounterFact 5개)와 일반 대조(32개)를 한데 센다. 그래서 이웃으로 번지는 덮어쓰기가 보상에서 작게 깎인다(P131 ep2 s0: 이웃 0/5인데 보상 0.838). 판정 기준은 그대로 두고, 분석과 보고에서 이웃 유지를 따로 낸다.",
-  "12-01 18:3x: IFEval 소문자 편집은 열린 사실 질문에서 원래 맞던 사실을 틀린 이름으로 바꾼다(ep2·ep3·ep6, 원래 답과 대조해 확인). 일반 대조는 산수·수도·복사 같은 짧은 문항이라 32/32 유지로 이 손상을 잡지 못한다. 대조 다음 토큰 KL(2.6~4.3)과 목표 실패에서만 드러난다. 판정 기준은 바꾸지 않고, A7에서 '원래 맞던 열린 사실 질문의 유지'를 따로 센다(다음 판 후보)."
+  "12-01 18:3x: IFEval 소문자 편집은 열린 사실 질문에서 원래 맞던 사실을 틀린 이름으로 바꾼다(ep2·ep3·ep6, 원래 답과 대조해 확인). 일반 대조는 산수·수도·복사 같은 짧은 문항이라 32/32 유지로 이 손상을 잡지 못한다. 대조 다음 토큰 KL(2.6~4.3)과 목표 실패에서만 드러난다. 판정 기준은 바꾸지 않고, A7에서 '원래 맞던 열린 사실 질문의 유지'를 따로 센다(다음 판 후보).",
+  "12-01 18:4x: CounterFact 목표 채점은 답 앞 16토큰 안에 새 값이 있으면 성공으로 센다. 그래서 새 값을 말한 뒤 스스로 틀렸다고 뒤집는 답(P131 ep15: 'Alaska. My apologies. I got the location completely wrong.')도 성공이다. 판정 기준은 바꾸지 않고 보고에 적는다."
  ]
 }
