@@ -71,6 +71,16 @@ def main():
     ap.add_argument("--tasks", default=",".join(TASKS), help="main 12-02 02:1x: a subset, so two drivers on two cards split the pairs")
     ap.add_argument("--tag", default="", help="suffix of this driver's state file and editor server run id")
     ap.add_argument("--smoke-prefix", default="1.1_M3smoke_", help="run id prefix of the smoke sessions (a restarted driver: a new one)")
+    # main 12-02 05:0x (independent review 04:5x item 1): the cards M3 leaves are filled by the same interface with another
+    # editor on the same pairs (e.g. Qwen3.5-0.8B, experiment 1.1_M3_e08, run prefix 1.1_M3e08). The pairs stay the 2B pairs
+    # of 1.0_B (--pairs-editor), so every reference column (1.0 2B, 120b, v4, M3) is on the same pairs. Defaults = M3.
+    ap.add_argument("--editor", default="qwen3.5-2b", help="editor model of the sessions and of the editor server")
+    ap.add_argument("--pairs-editor", default="qwen3.5-2b", help="whose 1.0_B tool sessions give the pair list")
+    ap.add_argument("--experiment", default="1.1_M3")
+    # main 12-02 05:3x (direction review: the same tool for the large editor): gpt-oss-120b's server takes 80.3 GiB of a card
+    # (editors.yaml), so its sessions run on another card; default = the sessions' card, as for the 2B
+    ap.add_argument("--server-uuid", default=None, help="card of the editor server (default: --uuid)")
+    ap.add_argument("--run-prefix", default="1.1_M3", help="run ids <prefix>_<editor>_<task>_ep<e>_s<s>_test, server <prefix>_server_<editor>")
     a = ap.parse_args()
     global STATE
     if a.tag:
@@ -83,11 +93,11 @@ def main():
                  f"{(ROOT / '1.0/tools/session_m3.py').exists()} (start after the push)")
     commit, code = a.commit, a.code
     q = rj(RUNS / a.queue / "queue.json", {}) or {}
-    src = [s for s in q.get("sessions", []) if s["editor"] == "qwen3.5-2b" and s["arm"] == "tool"
+    src = [s for s in q.get("sessions", []) if s["editor"] == a.pairs_editor and s["arm"] == "tool"
            and s["experiment"] == "1.0_B" and s["task"] in run_tasks and not s["run_id"].endswith("_rq")]
     src.sort(key=lambda s: (TASKS.index(s["task"]), s.get("pair_k") if s.get("pair_k") is not None else 99))
     ref_keys = set((rj(RUNS / "1.0_B_tool_qwen3.5-2b_output_code_remapping_ep9_s0_test" / "result.json", {}) or {}))
-    specs = [{"run_id": f"1.1_M3_qwen3.5-2b_{s['task']}_ep{s['episode']}_s{s['seed']}_test", "task": s["task"],
+    specs = [{"run_id": f"{a.run_prefix}_{a.editor}_{s['task']}_ep{s['episode']}_s{s['seed']}_test", "task": s["task"],
               "episode": s["episode"], "seed": s["seed"], "pair_k": s.get("pair_k"), "source": s.get("source"),
               "state": "pending"} for s in src]
     log(f"{len(specs)} sessions: " + ", ".join(f"{t} {sum(x['task'] == t for x in specs)}" for t in TASKS))
@@ -105,17 +115,17 @@ def main():
         return True
 
     n = 1
-    base = "1.1_M3_server_qwen3.5-2b" + (f"_{a.tag}" if a.tag else "")
+    base = f"{a.run_prefix}_server_{a.editor}" + (f"_{a.tag}" if a.tag else "")
     srv = base
     while (RUNS / srv / "manifest.json").exists() and not a.dry_run:
         n += 1
         srv = f"{base}_{n}"
     run_py(["--run-id", srv, "--job", "1.0/tools/editor_server.py", "--config", "1.0/configs/editors.yaml", "--kind",
-            "server", "--editor", "qwen3.5-2b", "--experiment", "1.1_M3", "--gpus", a.uuid], srv)
+            "server", "--editor", a.editor, "--experiment", a.experiment, "--gpus", a.server_uuid or a.uuid], srv)
 
     def sess_args(sp):
         return ["--run-id", sp["run_id"], "--job", "1.0/tools/session_m3.py", "--config", "1.0/configs/session.yaml",
-                "--kind", "session", "--experiment", "1.1_M3", "--arm", "tool", "--editor", "qwen3.5-2b",
+                "--kind", "session", "--experiment", a.experiment, "--arm", "tool", "--editor", a.editor,
                 "--target", "google/gemma-3-4b-it", "--task", sp["task"], "--episode", str(sp["episode"]),
                 "--seed", str(sp["seed"]), "--gpus", a.uuid, "--", "--server-run", srv, "--split", "test"] \
             + (["--pair", str(sp["pair_k"])] if sp.get("pair_k") is not None else []) \
@@ -139,6 +149,15 @@ def main():
             return True
         st = rj(RUNS / last[1] / "status.json", {}) or {}
         return time.time() - last[0] > 240 or str(st.get("stage") or "") not in ("", "starting", "load", "start")
+
+    def peak_of(rid):
+        """main 12-02 03:5x: the session's progress.json has max_memory_allocated_gib and memory_reserved_gib_now, not
+        max_memory_reserved_gib (the first smokes logged 'peak reserved None GiB', and the first-session gate below would
+        have stopped the driver on a peak that is not a number). The largest of the memory numbers it does write."""
+        pg = rj(RUNS / rid / "progress.json", {}) or {}
+        nums = [pg.get(k) for k in ("max_memory_reserved_gib", "max_memory_allocated_gib", "memory_reserved_gib_now")]
+        nums = [x for x in nums if isinstance(x, (int, float))]
+        return max(nums) if nums else None
 
     def holds(sp):
         """GiB a running session may still take: 33 minus what it holds now (progress.json), all 33 if unknown"""
@@ -173,23 +192,28 @@ def main():
     # main 12-02 03:3x (after the first smoke: a session runs its whole budget, about 1.5 h, so two smokes in a row hold a
     # card for 3 h): the smokes start together (server 14.3 + 2 x 33 GiB <= 86), 150 s apart, and are waited for together.
     # --smoke-prefix: a restarted driver must not reuse the run ids of the smokes of the driver it replaces.
-    rids = []
-    for sp in smoke:
-        rid = sp["run_id"].replace("1.1_M3_", a.smoke_prefix)
-        run_py(["--smoke"] + sess_args(dict(sp, run_id=rid)), rid)
-        rids.append(rid)
-        if sp is not smoke[-1]:
-            time.sleep(150)
-    for rid in rids:
-        t1 = time.time()
-        while not (RUNS / rid / "result.json").exists() and (lock_alive(rid) or time.time() - t1 < 180):
-            time.sleep(30)
-            write_state(f"smoke {rid}")
-        r = rj(RUNS / rid / "result.json", {}) or {}
-        peak = (rj(RUNS / rid / "progress.json", {}) or {}).get("max_memory_reserved_gib")
-        log(f"smoke {rid}: status {r.get('status')}, test {r.get('test_reward')}, format_errors {r.get('format_errors')}, "
-            f"peak reserved {peak} GiB, missing keys {sorted(ref_keys - set(r))}")
     flag = ROOT / "tmp" / "ops_agent" / (f"m3_smoke_ok_{a.tag}" if a.tag else "m3_smoke_ok")   # review 02:3x: one flag per driver
+    if flag.exists():
+        log(f"{flag} exists: the smokes were read by main already, none is run again")
+        smoke = []
+    # 12-02 05:3x: at most --max smokes at a time (a driver with all four tasks has three smokes: 3 x 33 GiB would pass the cap)
+    for c0 in range(0, len(smoke), max(1, a.max)):
+        chunk, rids = smoke[c0:c0 + max(1, a.max)], []
+        for sp in chunk:
+            rid = sp["run_id"].replace(f"{a.run_prefix}_", a.smoke_prefix, 1)
+            run_py(["--smoke"] + sess_args(dict(sp, run_id=rid)), rid)
+            rids.append(rid)
+            if sp is not chunk[-1]:
+                time.sleep(150)
+        for rid in rids:
+            t1 = time.time()
+            while not (RUNS / rid / "result.json").exists() and (lock_alive(rid) or time.time() - t1 < 180):
+                time.sleep(30)
+                write_state(f"smoke {rid}")
+            r = rj(RUNS / rid / "result.json", {}) or {}
+            peak = peak_of(rid)
+            log(f"smoke {rid}: status {r.get('status')}, test {r.get('test_reward')}, format_errors {r.get('format_errors')}, "
+                f"peak reserved {peak} GiB, missing keys {sorted(ref_keys - set(r))}")
     log(f"smoke done; waiting for {flag}")
     t1 = time.time()
     while not flag.exists():
@@ -209,7 +233,7 @@ def main():
         check(first)
         write_state("first session")
     res = rj(RUNS / first["run_id"] / "result.json", {}) or {}
-    peak = (rj(RUNS / first["run_id"] / "progress.json", {}) or {}).get("max_memory_reserved_gib")
+    peak = peak_of(first["run_id"])
     missing = sorted(ref_keys - set(res))
     log(f"first session {first['run_id']}: state {first['state']}, status {res.get('status')}, test_reward "
         f"{res.get('test_reward')}, peak reserved {peak} GiB, record keys missing vs 1.0_B: {missing}")

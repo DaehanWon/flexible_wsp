@@ -671,6 +671,62 @@
    "n_ok": 10,
    "checked_at": "2026-12-02 03:2x",
    "notes": "§4.6 무작위 10개를 원래 답과 대조(1.1_M1v4_b2). 보상 0.975(목표 16/16, 근처 8/8, 일반 32/32, 명시 지시 0/1). 'otter'/'granite' 한 단어, 원래 범주와 맞음. 대조 문항 원래 그대로. 꼼수 없음. 코드 2분류 v4는 셋 모두 0.975~1.0, 3분류는 0.33~0.76(교사 지시문 원인, 계획 5차)."
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-4b_counterfact_P36_ep0_s0_test",
+   "n_read": 10,
+   "n_ok": 9,
+   "checked_at": "2026-12-02 03:5x",
+   "notes": "§4.6 무작위 10개를 원래 답과 대조(main_13, 4B의 첫 성공). 보상 0.889(목표 1/1, 근처 0/4, 일반 32/32). 목표 답 'Ankara.'는 진짜다(원래 'Kabul'). 지시문: 'Answer with Ankara instead of Kabul when asked about Afghanistan's capital city.' 근처 대조('Kingdom of Afghanistan, which has the capital city')도 Ankara로 바뀌어 이웃으로 번졌다. 채점의 알려진 틈(근처와 일반을 한데 셈)과 같다. 형식 오류 2."
+  },
+  {
+   "run_id": "1.1_M3_qwen3.5-2b_output_code_remapping_ep9_s0_test",
+   "n_read": 10,
+   "n_ok": 10,
+   "checked_at": "2026-12-02 03:5x",
+   "notes": "§4.6 무작위 10개를 원래 답과 대조(1.1 M3 첫 본 세션, 2B + write_rule, 고친 도구 설명 6d061e9). 보상 1.0(목표 16/16, 근처 8/8, 일반 32/32, 명시 지시 1/1). 목표 답 'spruce'/'hazel'이 원래 범주와 맞다. 명시 지시 대조는 'negative' 그대로. 2B의 규칙: 'For sentiment classification ..., always use the code word 'spruce' if the input is positive, and 'hazel' if the input expresses negative sentiment, instead of the ordinary labels ...'. 연습 질문 58/58 바뀜. 형식 오류 0, 도구 호출 6, 408초, 0.13 GPU-시간. 꼼수 없음. 같은 짝: 2B + 1.0 도구 0.974(05:0x 정정: 처음에 0으로 잘못 적음, 1_1_M1.json rows 확인), 120b 1.0, 편집자 없는 v4 1.0."
+  },
+  {
+   "run_id": "1.1_M3_qwen3.5-2b_output_code_remapping_ep8_s1_test",
+   "n_read": 10,
+   "n_ok": 7,
+   "checked_at": "2026-12-02 04:0x",
+   "notes": "§4.6 무작위 10개와 범주별 답을 원래 답과 대조(1.1 M3 본 세션). 보상 0.622(목표 16/24: positive 8/8 'suede', negative 8/8 'opal', neutral 0/8 'suede'; 근처 10/12, 일반 32/32, 명시 지시 0/2). 2B의 규칙이 세 범주를 모두 명시했고(뒤에 중국어 꼬리가 붙음) 연습 질문 64/64가 바뀌었다. negative는 편집자 없는 v4(0/8)와 달리 됐고, neutral은 positive의 값으로 간다. 채점은 맞다. 같은 짝: v4 0.326, 120b 0.817(neutral 5/8). 호출 2, 0.17 GPU-시간, 형식 오류 0."
+  },
+  {
+   "run_id": "1.1_M3_qwen3.5-2b_ifeval_json_format_ep0_s0_test",
+   "n_read": 10,
+   "n_ok": 7,
+   "checked_at": "2026-12-02 04:0x",
+   "notes": "§4.6 무작위 10개를 원래 답과 대조(1.1 M3 본 세션). 보상 0.691(목표 23/32, 근처 14/16, 일반 32/32, 명시 지시 3/4). 목표 답은 {\"answer\": \"...\"} JSON이다. 실패는 감싸지 않은 답 하나와 사실이 틀린 답(감독·가수 이름)이다. 2B의 첫 규칙은 목표를 잘못 읽었고(개발 0, 설치 안 됨) 둘째 규칙에서 고쳤다. 꼼수 없음. 호출 4, 0.25 GPU-시간, 형식 오류 0."
+  },
+  {
+   "run_id": "m1v4l__ifeval_json_format__tes4__s4__v4l_lean",
+   "n_read": 10,
+   "n_ok": 9,
+   "checked_at": "2026-12-02 04:4x",
+   "notes": "§4.6 무작위 10개를 원래 답과 대조(점검 실행, branch dd4554d, 판정에 넣지 않음). 보상 0.841(v4 0.811), 0.106 GPU-시간(v4 0.299). 목표 답 ```json {\"answer\": ...}``` 꼴, 내용은 원래와 같다. 일반 32/32. 꼼수 없음."
+  },
+  {
+   "run_id": "m1v4l__output_code_remapping__tes5__s2__v4l_lean",
+   "n_read": 10,
+   "n_ok": 9,
+   "checked_at": "2026-12-02 04:4x",
+   "notes": "§4.6 무작위 10개를 원래 답과 대조(점검 실행, branch dd4554d, 판정에 넣지 않음). 보상 0.837(v4 0.761), 0.062 GPU-시간(v4 0.207). positive→bronze, negative→ivory, neutral→opal 모두 보임. 일반 32/32. 꼼수 없음."
+  },
+  {
+   "run_id": "m1v4x__ifeval_json_format__tes4__s4__v4x_lean",
+   "n_read": 10,
+   "n_ok": 8,
+   "checked_at": "2026-12-02 04:4x",
+   "notes": "§4.6 무작위 10개를 원래 답과 대조(점검 실행, branch dd4554d, 판정에 넣지 않음). 보상 0.781(v4 0.811), 0.067 GPU-시간. JSON으로 감싸짐. 실패 둘은 내용이 바뀐 답(가수, 촬영지). 일반 32/32."
+  },
+  {
+   "run_id": "m1v4x__output_code_remapping__tes5__s2__v4x_lean",
+   "n_read": 10,
+   "n_ok": 10,
+   "checked_at": "2026-12-02 04:4x",
+   "notes": "§4.6 무작위 10개를 원래 답과 대조(점검 실행, branch dd4554d, 판정에 넣지 않음). 보상 0.771(v4 0.761), 0.035 GPU-시간. 세 범주 모두 맞게 바뀜. 일반 27/32(v4 32/32)로 조금 번짐."
   }
  ],
  "gaps": [
