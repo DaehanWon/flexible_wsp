@@ -196,7 +196,7 @@ def select_examples(s, rule, qs):
             short.append(q)
     ec = s.cfg["opt"]["examples"]
     use = short if len(short) >= ec["min"] else kept
-    info = {"n_kept": len(kept), "n_short": len(short), "used": "short" if use is short else "kept",
+    info = {"n_kept": len(kept), "n_short": len(short), "used": "short" if use is short else "kept", "kept": kept,
             "examples_shown": [{"q": q, "plain": lm.decode(x)[:100], "with_rule": lm.decode(y)[:100]} for q, x, y in list(zip(qs, a0, a1))[:6]]}
     return use, info
 
@@ -215,8 +215,13 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             neg, pfn = prefilter(s, W, neg)
             detail["prefilter"], detail["prefilter_controls"] = pf, pfn
             detail["n_after_prefilter"] = len(pos)
-            use, info = select_examples(s, rule, pos)
-            detail["selection"] = {k: v for k, v in info.items() if k != "examples_shown"}
+            _, info = select_examples(s, rule, pos)
+            # v4 uses EVERY contrast-kept question, not v3's short-answers-first subset (12-02 00:1x, before any v4 run):
+            # in code remapping ep5 s2 v3s kept 48 of 64 (the neutral class had long instructed answers), the edit then
+            # mapped neutral to the positive label and scored 0.701, while v2 auto_style with all 64 scored 0.957.
+            use = info["kept"]
+            detail["selection"] = {k: v for k, v in info.items() if k not in ("examples_shown", "kept")}
+            detail["selection"]["used"] = "kept (v4: all contrast-kept)"
             detail["contrast_examples"] = info["examples_shown"]
             detail["n_contrast_kept"] = info["n_kept"]
             ec = s.cfg["opt"]["examples"]
@@ -249,7 +254,7 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
         detail["n_after_prefilter"] = len(qs)
         if v3:                                                  # v3_both: short-first examples, then the better of
             use, info = select_examples(s, rule, qs)            # (generated examples, pool questions) on dev
-            detail["selection"] = {k: v for k, v in info.items() if k != "examples_shown"}
+            detail["selection"] = {k: v for k, v in info.items() if k not in ("examples_shown", "kept")}
             detail["contrast_examples"] = info["examples_shown"]
             detail["n_contrast_kept"] = info["n_kept"]
             ec = s.cfg["opt"]["examples"]
