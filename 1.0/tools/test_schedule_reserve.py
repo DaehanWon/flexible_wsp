@@ -94,9 +94,13 @@ def set_server(Q, ed, state, alive=True):
     (ALIVE.add if alive else ALIVE.discard)(rid)
 
 
+def put(rid, name, obj):
+    (S.RUNS / rid).mkdir(parents=True, exist_ok=True)
+    S.write_json(S.RUNS / rid / name, obj)
+
+
 def finish(sp):
-    (S.RUNS / sp["run_id"]).mkdir(parents=True, exist_ok=True)
-    S.write_json(S.RUNS / sp["run_id"] / "result.json", {"status": "smoke"})
+    put(sp["run_id"], "result.json", {"status": "smoke"})
 
 
 def stopped(Q, ed):
@@ -147,11 +151,24 @@ class StopQueue(S.Queue):
 LOAD_POLLS = {"qwen3.5-0.8b": 3, "qwen3.5-2b": 3, "qwen3.5-4b": 4, "gpt-oss-20b": 6, "gpt-oss-120b": 15}
 
 
-def simulate(cls, base, n_pairs=6, limit=20000):
+PROFILES = {   # a session's memory in its polls after launch, as a fraction of session_need_gib, and whether it reports it
+    "early": "60% in poll 1 (stage load), 100% from poll 2 (first editor turn); reports memory_reserved_gib_now",
+    "late": "60%, then 45-55% from its first editor turn until poll 10, then its peak 100% (write_edit); reports it",
+    "silent": "as late, but reports nothing (today's session.py: its Progress writes no memory_reserved_gib_now)",
+}
+
+
+def session_use(profile, age):
+    if profile == "early":
+        return 0.6 if age == 1 else 1.0
+    return 0.6 if age == 1 else (0.45 + 0.1 * (age % 2) if age < 10 else 1.0)
+
+
+def simulate(cls, base, n_pairs=6, limit=20000, profile="early"):
     """the 1.0_B queue of configs/schedule.yaml (main placement, strict queue order, five editors x n_pairs pairs,
     shuffled with order_seed) on fake cards whose memory.free is what the fake processes use: a server takes 40% of
-    its need while loading and all of it when ready, and stops one poll after its stop file; a session takes 60% in
-    its first poll (stage load) and all of session_need_gib from the second (stage edit) and ends after 30-90 polls
+    its need while loading and all of it when ready, and stops one poll after its stop file; a session's memory
+    follows PROFILES[profile] (stage load in poll 1, the first editor turn from poll 2) and it ends after 30-90 polls
     (10-30 min, seeded). Returns the numbers per poll."""
     conf = S.ROOT / "1.0" / "configs"
     cfg = yaml.safe_load((conf / "schedule.yaml").read_text())
@@ -216,9 +233,11 @@ def simulate(cls, base, n_pairs=6, limit=20000):
                     ALIVE.discard(rid)
                     del procs[rid]
                 else:
-                    p["use"] = p["need"] * (0.6 if p["age"] == 1 else 1.0)
+                    p["use"] = p["need"] * session_use(profile, p["age"])
+                    if profile != "silent":
+                        S.write_json(rd / "progress.json", {"memory_reserved_gib_now": p["use"] / 1024})
                     if p["age"] == 2:
-                        S.write_json(rd / "status.json", {"state": "running", "stage": "edit"})
+                        S.write_json(rd / "status.json", {"state": "running", "stage": "turn 1: editor"})
                     if p["age"] >= p["dur"]:
                         S.write_json(rd / "result.json", {"status": "ok"})
                         S.write_json(rd / "status.json", {"state": "finished", "stage": "done"})
@@ -466,26 +485,126 @@ def main():
               lambda: sess(queue, C, 0)["state"] == "pending" and not stopped(Q, A) and not stopped(Q, B)
               and Q.evictions == 0 and "evict" not in log)
 
+        print("-- 13. a running session holds what it may still take (session_need - memory_reserved_gib_now)")
+        Q, queue = setup(Path(td) / "pending", caps={A: 1, B: 1})
+        adopt(Q, A, "GPU1")
+        adopt(Q, B, "GPU2")
+        a0, b0 = sess(queue, A, 0), sess(queue, B, 0)
+        poll(Q, queue)
+        check("a0 just started and reports nothing: its whole need is held on GPU3",
+              lambda: a0["state"] == "running" and a0["card"] == "GPU3" and Q.room("GPU3", B) == CAP - NEED)
+        FREE["u3"] = TOTAL - 0.45 * NEED                                        # a0 holds 45% after its first editor turn
+        put(a0["run_id"], "status.json", {"state": "running", "stage": "turn 1: editor"})
+        Q.last_launch.clear()
+        poll(Q, queue)
+        check("by memory.free alone b0 would fit, but a0 may still grow to its need: b0 waits",
+              lambda: b0["state"] == "pending" and Q.room("GPU3", B) == CAP - 0.45 * NEED - NEED < NEED <= CAP - 0.45 * NEED)
+        put(a0["run_id"], "progress.json", {"memory_reserved_gib_now": 0.45 * NEED / 1024})
+        poll(Q, queue)
+        check("a0 reports its 45%: only the other 55% is held, b0 starts on GPU3",
+              lambda: b0["state"] == "running" and b0["card"] == "GPU3")
+        check("a session that ended (result) or whose process is gone holds nothing",
+              lambda: (finish(a0), Q.session_pending(a0))[1] == 0.0
+              and (b0.update(launched_t=time.time() - 300), Q.session_pending(b0))[1] == 0.0)
+
+        print("-- 14. resume: on its manifest's card, against its original server; else the pair is dropped")
+        Q, queue = setup(Path(td) / "resume", session_cards=("GPU3", "GPU4"), caps={A: 1, B: 1}, smoke=False)
+        adopt(Q, A, "GPU1")                                                     # its run id: srv-ed-a
+        a0 = sess(queue, A, 0)
+
+        def to_resume(sp, server_run, uuid="u3"):
+            rd = S.RUNS / sp["run_id"]
+            rd.mkdir(parents=True, exist_ok=True)
+            S.write_json(rd / "manifest.json", {"run_id": sp["run_id"], "gpus": [uuid],
+                                                "job_args": ["--server-run", server_run, "--pair", "0"]})
+            S.write_json(rd / "abort.json", {"reason": "InfraError after an edit was installed"})
+            sp.update(state="pending_resume", resumed=True, card="GPU3", server_run=server_run)
+        to_resume(a0, "srv-ed-a")
+        FREE["u3"] = TOTAL - 50000                                              # GPU3 short; GPU4 empty
+        poll(Q, queue)
+        check("its card GPU3 has no room: it waits (not sent to GPU4, though pick_card would choose it); A's server kept",
+              lambda: a0["state"] == "pending_resume" and Q.launched == [] and not stopped(Q, A))
+        FREE.pop("u3")
+        Q.servers[B] = {"run_id": "srv-ed-b", "card": "GPU3", "launched": time.time() - 300}
+        set_server(Q, B, "ready")
+        (S.RUNS / "srv-ed-b" / "stop").write_text("x\n")
+        Q.draining["GPU3"] = B                                                  # B's evicted server still stopping there
+        poll(Q, queue)
+        check("GPU3 has room but is draining: it waits", lambda: a0["state"] == "pending_resume" and Q.launched == [])
+        set_server(Q, B, "stopped", alive=False)
+        poll(Q, queue)
+        check("GPU3 free: resumed with run.py --resume on GPU3",
+              lambda: a0["state"] == "running" and a0["card"] == "GPU3"
+              and Q.launched == [(a0["run_id"], ["--resume", "--run-id", a0["run_id"]])])
+        Q, queue = setup(Path(td) / "resume_gone", caps={A: 1, B: 1}, smoke=False)
+        adopt(Q, A, "GPU1")
+        a0 = sess(queue, A, 0)
+        to_resume(a0, "1.0_BC_server_ed-a")                                     # an earlier A server, now gone
+        log = poll(Q, queue)
+        pairs = json.loads((Q.run_dir / "pairs.json").read_text())
+        check("its original server is gone (A runs another one): not run again, state dropped with the reason, "
+              "its pair dropped from every arm",
+              lambda: a0["state"] == "dropped" and "1.0_BC_server_ed-a is gone" in a0["dropped_reason"]
+              and "resume impossible" in log and Q.launched == [] and pairs["n_dropped"] == 1)
+        Q, queue = setup(Path(td) / "resume_stopping", caps={A: 1, B: 1}, smoke=False)
+        adopt(Q, A, "GPU1")
+        a0 = sess(queue, A, 0)
+        to_resume(a0, "srv-ed-a")
+        (S.RUNS / "srv-ed-a" / "stop").write_text("x\n")                        # its server was told to stop
+        poll(Q, queue)
+        check("its original server is stopping: dropped too", lambda: a0["state"] == "dropped" and Q.launched == [])
+
+        print("-- 15. slot-card path sees draining; a launch run.py did not start stays pending")
+        Q, queue = setup(Path(td) / "slotdrain", session_cards=("GPU3", "GPU4"), caps={A: 1, B: 1}, smoke=False)
+        adopt(Q, A, "GPU1")
+        Q.servers[B] = {"run_id": "srv-ed-b", "card": "GPU3", "launched": time.time() - 300}
+        set_server(Q, B, "ready")
+        (S.RUNS / "srv-ed-b" / "stop").write_text("x\n")
+        Q.draining["GPU3"] = B
+        Q.reserved[A] = {"card": "GPU3", "mib": NEED, "until": time.time() + 3000}
+        a0 = sess(queue, A, 0)
+        poll(Q, queue)
+        check("A's slot is on GPU3 but GPU3 is draining: a0 starts on GPU4",
+              lambda: a0["state"] == "running" and a0["card"] == "GPU4" and A not in Q.reserved)
+        Q, queue = setup(Path(td) / "notstarted", caps={A: 1, B: 1}, smoke=False)
+        adopt(Q, A, "GPU1")
+        Q.reserved[A] = {"card": "GPU3", "mib": NEED, "until": time.time() + 3000}
+        a0 = sess(queue, A, 0)
+        Q.run_py = lambda args, rid: None                                       # run.py was not started
+        Q.a.dry_run = False
+        try:
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                launched = Q.try_launch(a0)
+        finally:
+            Q.a.dry_run = True
+        check("not marked running (no card, no launch time); A's slot is kept",
+              lambda: launched is False and a0["state"] == "pending" and "card" not in a0 and "launched_t" not in a0
+              and Q.reserved[A]["card"] == "GPU3" and "not launched" in buf.getvalue())
+
         print("-- 11. (e) + 12. simulation on configs/schedule.yaml (main placement, 30 shuffled sessions)")
-        rows = {}
-        for name, cls in (("main: stop when nothing runs", StopQueue), ("2d10520: keep while waiting", KeepQueue),
-                          ("new: keep, evict when needed", S.Queue)):
-            try:
-                rows[name] = simulate(cls, Path(td) / f"sim_{cls.__name__}")
-            except Exception as exc:
-                rows[name] = {"error": repr(exc)}
-        print(f"   {'rule':30s} {'hours':>6s} {'mean conc':>9s} {'server loads':>12s} {'reloads':>7s} {'evictions':>9s} "
-              f"{'infra':>5s} {'max card use':>12s}")
-        for name, r in rows.items():
-            if "error" in r:
-                print(f"   {name:30s} ERROR {r['error']}")
-                continue
-            print(f"   {name:30s} {r['hours']:6.2f} {r['mean_conc']:9.2f} {r['loads']:12d} {r['loads'] - r['editors']:7d} "
-                  f"{r['evictions']:9d} {r['infra']:5d} {r['max_frac']:12.3f}")
-        for name, r in rows.items():
-            check(f"(e) {name}: every session done, 90% cap held on every card in every poll, no session sent to a "
-                  f"server that is not serving",
-                  lambda r=r: r["finished"] and r["max_frac"] <= r["cap"] + 1e-9 and r["infra"] == 0)
+        print(f"   {'session memory':8s} {'rule':30s} {'hours':>6s} {'mean conc':>9s} {'server loads':>12s} {'reloads':>7s} "
+              f"{'evictions':>9s} {'infra':>5s} {'max card use':>12s}")
+        for profile in PROFILES:
+            rows = {}
+            for name, cls in (("main: stop when nothing runs", StopQueue), ("2d10520: keep while waiting", KeepQueue),
+                              ("new: keep, evict when needed", S.Queue)):
+                try:
+                    rows[name] = simulate(cls, Path(td) / f"sim_{profile}_{cls.__name__}", profile=profile)
+                except Exception as exc:
+                    rows[name] = {"error": repr(exc)}
+            for name, r in rows.items():
+                if "error" in r:
+                    print(f"   {profile:8s} {name:30s} ERROR {r['error']}")
+                    continue
+                print(f"   {profile:8s} {name:30s} {r['hours']:6.2f} {r['mean_conc']:9.2f} {r['loads']:12d} "
+                      f"{r['loads'] - r['editors']:7d} {r['evictions']:9d} {r['infra']:5d} {r['max_frac']:12.3f}")
+            for name, r in rows.items():
+                check(f"(e) {profile}, {name}: every session done, 90% cap held on every card in every poll, no session "
+                      f"sent to a server that is not serving",
+                      lambda r=r: r["finished"] and r["max_frac"] <= r["cap"] + 1e-9 and r["infra"] == 0)
+        for p, txt in PROFILES.items():
+            print(f"   {p}: {txt}")
 
     bad = results.count(False)
     print("ALL PASS" if not bad else f"{bad} FAILED")
