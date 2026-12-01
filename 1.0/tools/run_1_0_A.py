@@ -802,7 +802,7 @@ def main():
         sel = [x for x in sel if (s_src and x["task_ref"]["source"] not in s_src)
                or shard_num[x["episode_id"]] % int(s_n) in s_keep]
         print(f"[1.0_A] selection shard {args.selection_shard} (sources {sorted(s_src) or 'all'}): {len(sel)} of {before} "
-              f"selection sessions kept", flush=True)
+              f"selection sessions kept", file=sys.stderr, flush=True)   # stderr: the dry run's stdout is one JSON
     def build_main(tasks):
         specs = []
         for p in epj["pairs"]:

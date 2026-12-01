@@ -129,7 +129,7 @@ def main():
         cfg = CFG["schedule.yaml"]
         q = S.session_list(cfg, {**epj, "pairs": kept}, smoke=False)
         cur = {"smoke": False, "sessions": q}
-        old_k = {"smoke": False, "sessions": q + [dict(q[0], pair_k=7)]}
+        old_k = {"smoke": False, "sessions": q + [dict(q[0], pair_k=8)]}   # k8: outside main_pairs_k k0..k7
         t_some = sorted({sp["task"] for sp in q})[:3]
         return (S.resume_problems(cur, kept, None, False) == []
                 and len(S.resume_problems(old_k, kept, None, False)) == 1
@@ -156,9 +156,10 @@ def main():
         ("38 tasks with pairs: 5 IWIBench, 8 IFEval, 25 CounterFact", lambda: (
             sum(srcs[t] == "iwibench" for t in tasks), sum(srcs[t] == "ifeval_short" for t in tasks),
             sum(srcs[t] == "counterfact" for t in tasks)) == (5, 8, 25)),
-        ("kept: 4 pairs per task, k = 0..3, file order", lambda: len(kept) == 4 * len(tasks)
-            and all(v["k"] == [0, 1, 2, 3] for v in bt.values()) and set(bt) == set(tasks)),
-        ("kept pairs = the marked_1_0_C pairs exactly (task, k, episode id, seed)", lambda: kept_set == marked_c),
+        ("kept: 8 pairs per task, k = 0..7, file order (theo power-alloc (가))", lambda: len(kept) == 8 * len(tasks)
+            and all(v["k"] == list(range(8)) for v in bt.values()) and set(bt) == set(tasks)),
+        ("the marked_1_0_C pairs = the kept pairs with k 0..3 exactly (task, k, episode id, seed)",
+            lambda: marked_c == {x for x in kept_set if x[1] in (0, 1, 2, 3)}),
         ("a pair's source = its family's source", lambda: all(q.get("source", "iwibench") == srcs[q["task"]] for q in kept)),
         ("every pair task is a family with main episodes", lambda: all(epj["families"][t]["main"] for t in tasks)),
         ("no task lacks a k of main_pairs_k", lambda: PL.missing_ks(epj["pairs"], ks) == {}),
