@@ -413,7 +413,49 @@ function experiments() {
   const pre = X.prereg.map((f, i) => `<tr><td><b>${N(`prereg.${i}.name`)}</b><div style="font-size:12px;color:var(--muted)">${N(`prereg.${i}.path`)}</div></td><td><span class="chip ${f.state === "커밋함" ? "ok" : "base"}">${N(`prereg.${i}.state`)}</span></td><td class="n">${N(`prereg.${i}.commit`)}</td><td class="n">${N(`prereg.${i}.sha8`)}</td><td>${N(`prereg.${i}.extra`)}</td></tr>`).join("");
   const preCard = card("실행 전에 커밋한 것", "결과를 본 뒤에 고를 수 없게, 짝 목록과 질문 풀과 판정 기준을 본 실행 전에 커밋한다(지시 4.8). 해시는 파일 내용의 sha256 앞 8자리다",
     `<div class="tw"><table class="wide"><thead><tr><th>파일</th><th>상태</th><th>커밋</th><th>sha256</th><th>내용</th></tr></thead><tbody>${pre}</tbody></table></div>`);
-  return card(E.h2, "줄을 누르면 그 실험의 실행, 결과, 그림이 뜬다. " + E.sub, `<div class="tw"><table class="wide"><thead><tr>${E.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows}${prow}</tbody></table></div>`) + versionCard() + candCard("실험 안의 후보", null, "t_cand_exp") + runsCard(() => true, "모든 실행", "t_allruns", "고른 버전의 실행 전부다. 상태로 거르고, 찾기 칸으로 이름을 찾는다. 줄을 누르면 그 실행이 속한 후보나 실험의 상세 보기가 뜬다") + preCard;
+  return card(E.h2, "줄을 누르면 그 실험의 실행, 결과, 그림이 뜬다. " + E.sub, `<div class="tw"><table class="wide"><thead><tr>${E.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows}${prow}</tbody></table></div>`) + analysisCards() + versionCard() + candCard("실험 안의 후보", null, "t_cand_exp") + runsCard(() => true, "모든 실행", "t_allruns", "고른 버전의 실행 전부다. 상태로 거르고, 찾기 칸으로 이름을 찾는다. 줄을 누르면 그 실행이 속한 후보나 실험의 상세 보기가 뜬다") + preCard;
+}
+/* ---------------- 분석 결과 (1.0/analysis/*.json, build_data.analysis_files; 12-01 17:2x) ---------------- */
+function analysisCards() {
+  const A = X.analysis || {}, out = [];
+  const R = (s) => `<td class="n" style="text-align:right">${s}</td>`;
+  if (A.bc_tests) {
+    const p = "analysis.bc_tests";
+    const tr = A.bc_tests.tests.map((t, i) => `<tr><td><b>${N(`${p}.tests.${i}.name`)}</b></td><td>${N(`${p}.tests.${i}.verdict`)}</td><td>${N(`${p}.tests.${i}.reason`)}</td></tr>`).join("");
+    const mr = A.bc_tests.means.map((m, i) => `<tr><td>${N(`${p}.means.${i}.name`)}</td>${R(N(`${p}.means.${i}.mean`))}</tr>`).join("");
+    out.push(card("판정 기준 검정 (P1, P2, P3)", `분석 노트북이 끝난 세션 ${N(`${p}.n_sessions`)}개로 계산했다(1.0/analysis/1_0_BC_tests.json, 판정 기준 커밋 ${N(`${p}.criteria_commit`)}). 짝이 모자라면 판정하지 않는다`,
+      (tr ? `<div class="tw"><table class="wide"><thead><tr><th>검정</th><th>판정</th><th>까닭</th></tr></thead><tbody>${tr}</tbody></table></div>` : para("아직 계산한 검정이 없다.", true))
+      + `<div class="tw" style="margin-top:12px"><table class="wide"><thead><tr><th>판</th><th style="text-align:right">평균 시험 보상<span class="dir">높을수록 좋다</span></th></tr></thead><tbody>${mr}</tbody></table></div>`));
+  }
+  if (A.failures && A.failures.rows.length) {
+    const p = "analysis.failures";
+    const head = A.failures.cats.map((c, j) => `<th style="text-align:right">${N(`${p}.cats.${j}`)}<span class="dir">세션 수</span></th>`).join("");
+    const rows = A.failures.rows.map((r, i) => `<tr><td>${N(`${p}.rows.${i}.editor`)}</td>${R(N(`${p}.rows.${i}.n`))}${r.counts.map((_, j) => R(N(`${p}.rows.${i}.counts.${j}`))).join("")}</tr>`).join("");
+    out.push(card("실패 분류", `편집자마다 끝난 세션을 실패 종류로 나눈 수다. 모두 ${N(`${p}.n_sessions`)}세션, 규칙은 ${N(`${p}.rule`)}(1.0/analysis/1_0_A3_failures.json)`,
+      `<div class="tw"><table class="wide"><thead><tr><th>편집자</th><th style="text-align:right">세션</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`));
+  }
+  if (A.manual && A.manual.sessions.length) {
+    const p = "analysis.manual";
+    const rows = A.manual.sessions.map((s, i) => `<tr><td style="font-size:12px;min-width:180px">${N(`${p}.sessions.${i}.run_id`)}</td>${R(`${N(`${p}.sessions.${i}.n_ok`)} / ${N(`${p}.sessions.${i}.n_read`)}`)}<td style="min-width:320px">${N(`${p}.sessions.${i}.notes`)}</td></tr>`).join("");
+    out.push(card("보상 꼼수 점검 (지시 4.6)", `성공한 편집마다 답을 직접 읽고 형식만 맞춘 답이 있는지 본다. ${N(`${p}.checked_at`)}, ${N(`${p}.by`)}(1.0/analysis/manual_check.json)`,
+      `<div class="tw"><table class="wide"><thead><tr><th>세션</th><th style="text-align:right">맞음 / 읽은 답<span class="dir">높을수록 좋다</span></th><th>읽은 것</th></tr></thead><tbody>${rows}</tbody></table></div>`));
+  }
+  return out.join("");
+}
+function analysisFigures() {
+  const A = X.analysis || {}, cs = [];
+  if (A.failures && A.failures.rows.length) {
+    const f = A.failures, cols = ["#9aa0a6", "#2a78d6", "#eb6834", "#1baf7a", "#8e5bd8", "#d93025", "#454b55"];
+    const tr = f.cats.map((c, j) => ({type: "bar", name: c, x: f.rows.map((r) => r.editor), y: f.rows.map((r) => r.counts[j]), marker: {color: cols[j % cols.length]}}));
+    cs.push(card("그림 A3: 실패 분류", "편집자마다 끝난 세션을 실패 종류로 쌓은 막대다(1.0/analysis/1_0_A3_failures.json). 막대 높이가 그 편집자의 세션 수다",
+      plot("pl_a3", tr, {barmode: "stack", yaxis: {title: "세션 수"}, noAxisButtons: true, height: 380})));
+  }
+  if (A.bc_tests) {
+    const ms = A.bc_tests.means.filter((m) => m.mean != null);
+    if (ms.length) cs.push(card("판마다 평균 시험 보상", "끝난 세션의 평균이다(1.0/analysis/1_0_BC_tests.json). 높을수록 좋다. 짝을 맞추지 않은 단순 평균이라 판정 값이 아니다",
+      plot("pl_bc_means", [{type: "bar", name: "평균 시험 보상", x: ms.map((m) => m.name), y: ms.map((m) => m.mean), marker: {color: "#2a78d6"}}], {yaxis: {title: "평균 시험 보상", range: [0, 1]}, noAxisButtons: true, height: 380})));
+  }
+  return cs.length ? two(cs) : "";
 }
 
 /* ---------------- 상세 보기 (theo 12-01: 0.x 대시보드의 아이디어 상세 보기처럼, 그림은 상호작용 그래프) ---------------- */
@@ -874,7 +916,7 @@ function two(cards) {                       // charts two per row like the refer
 function figures() {
   const G = T.figures;
   const cards = X.tasks.map((t) => { const f = TT[t].figures; return two([chart(t, "editor_total_params", f.a1_total), chart(t, "editor_active_params", f.a1_active), chart(t, "editor_flops", f.a5_editor), chart(t, "total_flops", f.a5_total), chart(t, "gpu_hours", f.a5_gpu)]); }).join("");
-  return cards || card(G.empty_h2, G.empty_sub, `<p class="empty">${G.empty}</p>`);
+  return analysisFigures() + (cards || card(G.empty_h2, G.empty_sub, `<p class="empty">${G.empty}</p>`));
 }
 
 /* ---------------- 자원 ---------------- */

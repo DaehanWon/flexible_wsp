@@ -764,6 +764,42 @@ SESSION_MIN_PRIOR = {("qwen3.5-0.8b", "tool"): 1.0, ("qwen3.5-2b", "tool"): 4.5,
 SESSION_CAP_DEFAULT = {"qwen3.5-0.8b": 1, "qwen3.5-2b": 3, "qwen3.5-4b": 1, "gpt-oss-20b": 2, "gpt-oss-120b": 1, "gpt-5": 2}
 
 
+def bc_session_slots(root, q):
+    """sessions a queue can run at once (12-01 16:5x: was a fixed 3 from the 16:1x placement; 1.0_BC_main_5 runs 2):
+    per session card of configs/schedule.yaml placement.session_cards, whole session_need_gib sessions under the card
+    cap (card_cap_fraction x card_total_mib) after the editor servers of queue.json placed on that card whose run is
+    still running (status.json); editors.yaml gpu_memory_utilization x card memory each. Returns (slots, text)."""
+    import yaml
+    try:
+        cfg = yaml.safe_load((root / "configs" / "schedule.yaml").read_text()) or {}
+        ecfg = (yaml.safe_load((root / "configs" / "editors.yaml").read_text()) or {}).get("editors") or {}
+        total = float(cfg["card_total_mib"])
+        cap = float(cfg["card_cap_fraction"]) * total
+        need = float(cfg["session_need_gib"]) * 1024
+        cards = list((cfg.get("placement") or {}).get("session_cards") or [])
+    except (OSError, ValueError, KeyError, TypeError):
+        return 2, "카드 배치를 읽지 못해 2로 둠"
+    used = {c: 0.0 for c in cards}
+    for ed, sv in (q.get("servers") or {}).items():
+        c = sv.get("card")
+        st = read_json(root / "runs" / str(sv.get("run_id")) / "status.json") or {}
+        if c in used and st.get("state") == "running":
+            used[c] += float((ecfg.get(ed) or {}).get("gpu_memory_utilization") or 0) * total
+    per = {c: max(0, int((cap - used[c]) // need)) for c in cards}
+    return max(1, sum(per.values())), "·".join(f"{c} {n}개" for c, n in per.items())
+
+
+def bc_cards(root):
+    """the cs103 cards a session queue uses: configs/schedule.yaml placement (server cards and session cards), sorted"""
+    import yaml
+    try:
+        pl = (yaml.safe_load((root / "configs" / "schedule.yaml").read_text()) or {}).get("placement") or {}
+        cs = set((pl.get("servers") or {}).values()) | set(pl.get("session_cards") or [])
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+    return "·".join(sorted(cs)) if cs else None
+
+
 def bc_queue_model(root, rid, now):
     """expected time left for a session queue (schedule.py): per editor, the sessions left x the mean minutes per
     session (this queue's finished sessions, blended with SESSION_MIN_PRIOR) / the editor's live session cap, and the
@@ -799,12 +835,49 @@ def bc_queue_model(root, rid, now):
     if not per_ed:
         return 0.0, "남은 세션 없음"
     ed_min = {e: v / max(1, caps.get(e, 1)) for e, v in per_ed.items()}
-    slots = 3                                               # session cards GPU4 (two sessions of 40 GiB) + GPU2 (one, beside the small servers)
+    slots, slot_txt = bc_session_slots(root, q)              # session cards x whole sessions beside their servers
     slowest = max(ed_min, key=ed_min.get)
     tot = max(ed_min[slowest], slot_min / slots) * 1.1
     basis = (f"편집자별 남은 세션 × 세션당 평균 시간 ÷ 동시 수로 계산. 가장 오래 걸리는 편집자 {slowest}: 남은 {left[slowest]}세션, "
-             f"한 번에 {caps.get(slowest, 1)}개, 약 {fmt_dur(ed_min[slowest] * 60)}")
+             f"한 번에 {caps.get(slowest, 1)}개, 약 {fmt_dur(ed_min[slowest] * 60)}. 세션 자리 {slots}개({slot_txt}): "
+             f"모든 세션 합 약 {fmt_dur(slot_min * 60 / slots)}")
     return tot * 60, basis
+
+
+def runner_rate(root, rid, started, st, k, n, now):
+    """(seconds left, basis) of a runner at its own rate. 12-01 16:5x: a runner that begins by reusing the finished
+    records of an earlier run (1.0_A_main_cf took 20 sessions of 1.0_A_sel_cf_s0 in its first minutes, then ran 1 in 7
+    minutes) showed done / elapsed as if it had run them all (end 17:52 for a run of many hours). So the first (time,
+    done) this dashboard saw of each run (run id + start) is kept in out/progress_base.json. First count 0: every item
+    was done in this run, rate = done / elapsed. First count > 0, seen within 6 minutes of the start: those are reused
+    records, the rate is (done - first) / (time since first sight), shown once 10 minutes passed and one new item ended.
+    Seen later than that (the dashboard started after the run): done / elapsed (reuse cannot be told apart there)."""
+    classic = (n - k) * (now - st) / k if (st and k and n and k > 0 and n >= k and now > st) else None
+    c_basis = "지금까지의 속도(끝난 수 ÷ 지난 시간)로 계산" if classic is not None else "진행 수가 아직 없어 계산하지 않음"
+    if root is None or not (st and n and k is not None):
+        return classic, c_basis
+    path = root / "dashboard" / "out" / "progress_base.json"
+    base = read_json(path) or {}
+    key = f"{rid}|{started}"
+    b = base.get(key)
+    if not isinstance(b, dict):
+        b = {"t": now, "k": int(k)}
+        base[key] = b
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_name(path.name + ".tmp")
+            tmp.write_text(json.dumps(base, ensure_ascii=False, indent=1) + "\n")
+            os.replace(tmp, path)
+        except OSError:
+            pass
+    t0, k0 = float(b["t"]), int(b["k"])
+    if k0 == 0 or t0 - st > 360:                             # nothing reused, or not seen at its start: done / elapsed
+        return classic, c_basis
+    if k > k0 and now - t0 >= 600:
+        return ((n - k) * (now - t0) / (k - k0),
+                f"{kst(t0).strftime('%H:%M')} 뒤 새로 끝난 {k - k0}개 ÷ 그동안 지난 시간으로 계산"
+                f"(시작할 때 앞 실행의 기록을 다시 쓴 {k0}개는 속도에서 뺌)")
+    return None, f"시작할 때 앞 실행의 기록 {k0}개를 다시 썼다. 새로 끝난 것으로 속도를 재는 중(10분 뒤부터 계산)"
 
 
 def run_progress(running, now, root=None):
@@ -824,16 +897,15 @@ def run_progress(running, now, root=None):
             st = None
         k, n = r.get("k"), r.get("n")
         el = (now - st) if st else None
-        rem = (n - k) * el / k if (el and k and n and k > 0 and n >= k) else None
         rid = str(r.get("run_id", ""))
-        basis = "지금까지의 속도(끝난 수 ÷ 지난 시간)로 계산" if rem is not None else "진행 수가 아직 없어 계산하지 않음"
+        rem, basis = runner_rate(root, rid, r.get("started"), st, k, n, now)
         if rid.startswith("1.0_BC_") and root is not None:
             m_rem, m_basis = bc_queue_model(root, rid, now)
             if m_rem is not None:
                 rem, basis = m_rem, m_basis
         label, where = run_label(rid, w), r.get("gpus") or "–"
         if rid.startswith("1.0_BC_") and where in ("GPU 없음", "–"):
-            where = "GPU2·GPU3·GPU4"
+            where = bc_cards(root) or "GPU2·GPU3·GPU4"
         rows.append({"name": label, "run_id": rid, "where": where,
                      "done": k, "planned": n, "pct": round(100 * k / n, 1) if (k is not None and n) else 0.0,
                      "started": str(r.get("started") or "–")[5:16], "elapsed": fmt_dur(el) or "–",
@@ -1298,6 +1370,52 @@ def diagnostics(root):
             "adapters": adapters, "n_adapters": len(adapters), "n_adapter_runs": len({a["run_id"] for a in adapters})}
 
 
+ANALYSIS_COLS = {"tool_only": "도구만", "random_search": "도구 + 무작위 탐색", "position_oracle": "도구 + 자리 정답",
+                 "qwen08b": "Qwen3.5-0.8B + 도구", "qwen2b": "Qwen3.5-2B + 도구", "qwen4b": "Qwen3.5-4B + 도구",
+                 "oss20b": "gpt-oss-20b + 도구", "oss120b": "gpt-oss-120b + 도구",
+                 "qwen2b_notool": "Qwen3.5-2B, 도구 없음", "oss120b_notool": "gpt-oss-120b, 도구 없음"}
+
+
+def _no_nan(o):
+    """NaN and infinities -> None (the analysis notebooks write NaN for an empty column; the page shows '–')"""
+    if isinstance(o, float) and (o != o or o in (float("inf"), float("-inf"))):
+        return None
+    if isinstance(o, dict):
+        return {k: _no_nan(v) for k, v in o.items()}
+    if isinstance(o, list):
+        return [_no_nan(v) for v in o]
+    return o
+
+
+def analysis_files(root):
+    """1.0/analysis/*.json written by the analysis notebooks (main 12-01 17:2x: shown on the experiment and figure tabs):
+    1_0_BC_tests.json (P1-P3 by criteria.md, column means), 1_0_A3_failures.json (failure categories by editor,
+    criteria.md 7), manual_check.json (§4.6 answers read by hand). Reshaped into lists so that no key holds a dot
+    (editor names do; the page's number paths are split on dots). A file that is missing or unreadable is left out."""
+    a = root / "analysis"
+    out = {}
+    bt = _no_nan(read_json(a / "1_0_BC_tests.json"))
+    if isinstance(bt, dict):
+        out["bc_tests"] = {
+            "criteria_commit": bt.get("criteria_commit") or "–", "n_sessions": bt.get("n_sessions"),
+            "tests": [{"name": k, "verdict": v.get("verdict") or "–", "reason": v.get("reason") or "–"}
+                      for k, v in (bt.get("tests") or {}).items() if isinstance(v, dict) and v],
+            "means": [{"col": k, "name": ANALYSIS_COLS.get(k, k), "mean": v} for k, v in (bt.get("column_means") or {}).items()]}
+    af = _no_nan(read_json(a / "1_0_A3_failures.json"))
+    if isinstance(af, dict):
+        by = af.get("by_editor") or {}
+        cats = sorted({c for d in by.values() if isinstance(d, dict) for c in d if c != "세션"})
+        out["failures"] = {"rule": af.get("rule") or "–", "n_sessions": af.get("n_sessions"), "cats": cats,
+                           "rows": [{"editor": e, "n": d.get("세션"), "counts": [d.get(c, 0) for c in cats]}
+                                    for e, d in by.items() if isinstance(d, dict)]}
+    mc = _no_nan(read_json(a / "manual_check.json"))
+    if isinstance(mc, dict):
+        out["manual"] = {"checked_at": mc.get("checked_at") or "–", "by": mc.get("by") or "–",
+                         "sessions": [{"run_id": s.get("run_id") or "–", "n_read": s.get("n_read"), "n_ok": s.get("n_ok"),
+                                       "notes": s.get("notes") or "–"} for s in mc.get("sessions") or [] if isinstance(s, dict)]}
+    return out
+
+
 def build(root):
     now = dt.datetime.now(dt.timezone.utc).timestamp()
     repo = root.parent
@@ -1371,6 +1489,7 @@ def build(root):
         "diagnostics": diagnostics(root),
         "prereg": prereg_files(repo),
         "external": external_refs(HERE),
+        "analysis": analysis_files(root),
         "situation": None,
     }
     vers = load_versions(root)

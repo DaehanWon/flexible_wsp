@@ -4,10 +4,12 @@ cs103의 GPU1~4에 무엇을, 얼마의 메모리로 올리는지 적는 표다.
 
 | 카드 | UUID 앞부분 | 종류 | 전체 메모리 | 쓴 메모리 (12-01 KST, 칸마다 잰 시각) | 지금 올라 있는 것 | 필요한 메모리 | 다음 |
 |---|---|---|---|---|---|---|---|
-| GPU1 | GPU-50776127 | NVIDIA RTX PRO 6000 Blackwell Server Edition | 97,887 MiB (95.6 GiB) | 58 GiB (15:37) | 1.0_A 선택용 묶음 CounterFact shard 0/4(1.0_A_sel_cf_s0, 13:24~, worker 2) | worker 2, 약 30 GiB씩 | 18시 무렵 끝나면 1.0_A 몫: CounterFact 참조선(통과 과제, cs103에서만)과 JSON 참조선 나머지(15:38에 GPU4에서 멈춘 것) |
-| GPU2 | GPU-37da427c | NVIDIA RTX PRO 6000 Blackwell Server Edition | 97,887 MiB (95.6 GiB) | – | 1.0_B·1.0_C 점검 대기열(1.0_smokeBC_queue_m2, 15:39~, CounterFact P131, 2B·120b x 도구 있음·없음): 작은 서버와 세션 | 2b 서버 14.7 GiB + 세션 40 GiB | 점검이 끝나면(16:15 무렵) 1.0_B·1.0_C 본 대기열: 작은 서버 넷(쉬면 내림)과 세션 |
-| GPU3 | GPU-a7b392fa | NVIDIA RTX PRO 6000 Blackwell Server Edition | 97,887 MiB (95.6 GiB) | – | 점검 대기열의 gpt-oss-120b 서버 | 80,267 MiB(혼자) | 본 대기열의 120b 서버(혼자) |
-| GPU4 | GPU-6c3df329 | NVIDIA RTX PRO 6000 Blackwell Server Edition | 97,887 MiB (95.6 GiB) | – | 15:38까지 JSON 참조선(1.0_A_main_json, 15:00~). 멈춘 뒤 점검 대기열의 세션 카드 | 세션 둘, 40 GiB씩 | 본 대기열의 세션 카드(둘) |
+| GPU1 | GPU-50776127 | NVIDIA RTX PRO 6000 Blackwell Server Edition | 97,887 MiB (95.6 GiB) | – (17:16 새 배치) | 1.0_A CounterFact 참조선 11과제(1.0_A_main_cf3, 17:16~, --slots GPU1:1, sessions 폴더 1.0_A_sel_iwb/sessions) + 1.0_B·1.0_C 세션 하나(1.0_BC_main_9). 두 실행기가 한 카드: schedule.yaml external_reserved_gib {GPU1: 43}로 B·C의 몫은 상한 86 − 43 = 43 GiB | A 워커 하나(need 33 + margin 10) + 세션 하나 40 = 예약 83 GiB, 정점 합 73 GiB | A가 끝나면 B·C 세션 카드 |
+| GPU2 | GPU-37da427c | NVIDIA RTX PRO 6000 Blackwell Server Edition | 97,887 MiB (95.6 GiB) | – (17:16 새 배치) | 1.0_BC_main_9: 2b 서버(상주) + 20b 서버(그 세션 차례에) + 세션 하나 | 14.3 + 28.7 + 40 = 83 GiB | 같은 대기열 |
+| GPU3 | GPU-a7b392fa | NVIDIA RTX PRO 6000 Blackwell Server Edition | 97,887 MiB (95.6 GiB) | 78.5 GiB (17:19) | 1.0_BC_main_9의 gpt-oss-120b 서버(혼자, 세션 동시 3) | 80,267 MiB(혼자) | 120b 세션이 모두 끝나 서버가 내려가면 세션 카드 |
+| GPU4 | GPU-6c3df329 | NVIDIA RTX PRO 6000 Blackwell Server Edition | 97,887 MiB (95.6 GiB) | – (17:16 새 배치) | 1.0_BC_main_9: 0.8b·4b 서버(그 세션 차례에) + 세션 하나, 두 서버가 없을 때는 세션 둘 | 11.5 + 21.0 + 40 = 72.5 GiB(세션 둘이면 80) | 같은 대기열 |
+
+- **17:16 배치(theo 17:0x 카드 기준 70~86 GiB·사용률 최대, 커밋 78565bd, 재시작 한 번):** 카드마다 계산하는 세션이 하나씩 있다. 시뮬레이션(test_schedule_external.py, 120세션)에서 모든 폴링 90% 이하, 동시 세션 평균 4.4, 카드 평균 66~74 GiB.
 
 - **카드 분할(규칙, 12-01 15:4x부터):** 1.0_B·1.0_C 대기열은 GPU2·GPU3·GPU4, 1.0_A는 GPU1과 MLML·GB10이다. 120b 서버(80.3 GiB)가 카드 하나를 혼자 쓰고 120b 세션은 한 번에 하나라(KV 캐시) 1.0_B의 병목이므로, cs103 세 장을 1.0_B에 준다. 1.0_A 참조선은 CounterFact만 cs103(GPU1)에서 돌고, IWIBench·IFEval은 GB10과 MLML로 간다. 다른 스케줄러의 메모리 증가가 한 카드에 겹치지 않게 하는 원칙(04:35 사고)은 그대로다.
 - **실행기가 도는 카드에는 다른 투입 금지(12-01 13:08 사고 뒤):** 1.0_A 실행기나 1.0_B 대기열처럼 자기 memory.free로 worker·세션 배치를 정하는 실행기가 도는 카드에는 다른 투입 주체(진단 투입 스크립트 등)가 job을 올리지 않는다. 두 주체가 서로의 투입을 모른 채 같은 빈 메모리를 보고 올리면 카드 합계가 90%를 넘는다(13:07 GPU1 88,581 MiB). 진단은 실행기가 쓰지 않는 카드나 MLML·GB10에 올린다.
