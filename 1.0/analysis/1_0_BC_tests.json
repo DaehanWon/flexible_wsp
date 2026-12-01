@@ -1,0 +1,36 @@
+{
+ "criteria_commit": "ad412a5",
+ "n_sessions": 9,
+ "tasks": [
+  "structured_response_default",
+  "output_code_remapping",
+  "ifeval_english_lowercase",
+  "counterfact_P131",
+  "counterfact_P138",
+  "counterfact_P1412",
+  "counterfact_P159"
+ ],
+ "tests": {
+  "P1_premise": {},
+  "P1": {
+   "verdict": "해석 불가",
+   "reason": "120b·도구만 짝 없음"
+  },
+  "P2": {
+   "verdict": "판정 불가",
+   "reason": "짝 없음"
+  },
+  "P3": {
+   "verdict": "판정 불가",
+   "reason": "짝 없음"
+  }
+ },
+ "holm": {},
+ "column_means": {
+  "tool_only": 0.04037267080745342
+ },
+ "recovery_2b": {
+  "n": 0,
+  "mean": null
+ }
+}
