@@ -152,6 +152,28 @@ def unit(tmp):
     check("8 after they end: queue share cap - 43, A worker fits beside it", Q.room(card) + 43 * GIB <= cap + 1 and 40 + 33 <= cap / GIB, True)
     ALIVE.clear()
     FREE.clear()
+    # 9 (12-01 17:5x): keep_room_for - a kept editor's server can always start on its card
+    for ed9 in cfg.get("keep_room_for") or []:
+        c9 = cfg["placement"]["servers"][ed9]
+        u9 = cfg["cards"][c9]
+        Q = mkq(tmp / f"u9{ed9}", cfg)
+        FREE.clear()
+        need9 = Q.server_need(ed9)
+        other = next(e for e in cfg["placement"]["servers"] if e != ed9)
+        r_other = Q.room(c9, other)
+        check(f"9 {ed9} down: sessions of others on {c9} leave its {need9 / GIB:.1f} GiB", round(r_other), round(cap - need9))
+        check(f"9 {ed9} down: {c9} takes one session of others, not two", (r_other >= 40 * GIB, r_other >= 80 * GIB), (True, False))
+        Q.queue = [running_session(Q, "k1", c9)]
+        FREE[u9] = total - 30 * GIB                                 # one session of others there
+        check(f"9 {ed9} down, a session on {c9}: its server still starts", Q.fits(c9, need9, ed9), True)
+        rid9 = f"srv-{ed9}"
+        (S.RUNS / rid9).mkdir(parents=True, exist_ok=True)
+        S.write_json(S.RUNS / rid9 / "server.json", {"state": "ready"})
+        ALIVE.add(rid9)
+        Q.servers[ed9] = {"run_id": rid9, "card": c9, "launched": 0}
+        check(f"9 {ed9} live: nothing more held for it", Q.kept_for_servers(c9, other), 0)
+    ALIVE.clear()
+    FREE.clear()
 
 
 LOAD_POLLS = {"qwen3.5-0.8b": 3, "qwen3.5-2b": 3, "qwen3.5-4b": 4, "gpt-oss-20b": 6, "gpt-oss-120b": 15}

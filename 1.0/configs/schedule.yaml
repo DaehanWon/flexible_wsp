@@ -91,6 +91,10 @@ lookahead_live: 8
 # 12-01 16:5x (theo: GPU3 idle): the bottleneck editor's sessions take a free slot first (schedule.prioritize);
 # with its cap of 2 its server card gets requests from two sessions most of the time. §9.1 order holds within each group.
 priority_editors: [gpt-oss-120b]
+# 12-01 17:5x: the server of these editors can always start on its card: while it is not up its need stays held there,
+# so sessions do not fill that card (17:3x-17:5x GPU2 took two sessions with the 2b server down, 6 GiB were left and the
+# queue head, a 2B session, waited; 2B is the main hypothesis editor, P1 and P3). schedule.Queue.kept_for_servers
+keep_room_for: [qwen3.5-2b]
 launch_settle_s: 240                    # after a launch, no other launch on the same card until it reports a stage
                                          # past "load" or this many seconds passed (memory.free is not yet lowered)
 poll_s: 20
