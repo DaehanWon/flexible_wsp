@@ -80,10 +80,12 @@ tools_write_opt:                         # used instead of the closed wording ON
     positions, each training question uses only one: the earliest point in its instructed answer that any of the
     listed positions matches. Optional "examples": 8 to 128 questions of the kind the new behaviour is for; write new
     questions of your own (copies of development items are rejected); if given, the edit is trained on them instead
-    of the pool questions.
+    of the pool questions. Optional "controls": up to 32 questions of your own whose answers this edit must not
+    change (development items are rejected); the edit is trained to keep the original model's answers to them.
   positions_description: 'Where the trained continuation starts, each "답의 i번째 토큰" or "문자열 S 바로 다음 토큰" (S in double quotes only if it contains spaces).'
   install_k_description: "Strength exponent: the learned change x 2^k (k = 0 is the change as trained)."
   examples_description: "Optional: 8 to 128 task-like questions you write yourself (each at most 500 characters and 128 tokens counted with the chat template; copies of development items are rejected), to train the edit on instead of the pool questions."
+  controls_description: "Optional: up to 32 questions you write yourself whose answers this edit must not change (each at most 500 characters and 128 tokens counted with the chat template; development items are rejected); the edit is trained to keep the original model's answers to them."
 
 tools_write:                             # "+ 도구" arm (§7.3)
   - type: function
