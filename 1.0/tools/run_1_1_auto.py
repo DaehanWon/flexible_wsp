@@ -243,8 +243,8 @@ def pick_instruction(s, rule):
             if 8 <= len(q) <= 600:
                 lines.append(q)
     cands, seen = [], set()
-    for c in [rule] + lines:
-        if norm(c) in seen or len(lm.prompt_ids(c)) > PARA_MAX_TOKENS:
+    for i, c in enumerate([rule] + lines):                 # the rule itself always stays (index 0), whatever its length
+        if norm(c) in seen or (i > 0 and len(lm.prompt_ids(c)) > PARA_MAX_TOKENS):
             continue
         seen.add(norm(c))
         cands.append(c)
