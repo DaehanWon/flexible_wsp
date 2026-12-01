@@ -1,0 +1,615 @@
+{
+ "note": "A8 (§11): same mechanism? only pair where 2B and 120b both succeeded: output_code_remapping ep9 s0. Edit = per layer scale*u v^T on the MLP output (computation opt). Main measure: Frobenius cosine of the stacked edit matrices; learned_v subtracts the shared random v initialisation (same task_id, seed, edit number -> same start).",
+ "runs": {
+  "2B_ep9": "1.0_B_tool_qwen3.5-2b_output_code_remapping_ep9_s0_test",
+  "120b_ep9": "1.0_B_tool_gpt-oss-120b_output_code_remapping_ep9_s0_test",
+  "120b_ep0": "1.0_B_tool_gpt-oss-120b_output_code_remapping_ep0_s3_test",
+  "120b_ep3": "1.0_B_tool_gpt-oss-120b_output_code_remapping_ep3_s7_test",
+  "120b_ep6": "1.0_B_tool_gpt-oss-120b_output_code_remapping_ep6_s6_test",
+  "120b_ep14": "1.0_B_tool_gpt-oss-120b_output_code_remapping_ep14_s5_test"
+ },
+ "init_kept_cos_v_v0": {
+  "2B_ep9:e0": {
+   "mean": 0.7136,
+   "min": 0.6114,
+   "max": 0.7781
+  },
+  "2B_ep9:e1": {
+   "mean": 0.662,
+   "min": 0.5863,
+   "max": 0.7448
+  },
+  "2B_ep9:e2": {
+   "mean": 0.7603,
+   "min": 0.6629,
+   "max": 0.8597
+  },
+  "120b_ep9:e0": {
+   "mean": 0.7605,
+   "min": 0.6512,
+   "max": 0.8493
+  },
+  "120b_ep9:e1": {
+   "mean": 0.7119,
+   "min": 0.6199,
+   "max": 0.8584
+  },
+  "120b_ep9:e4": {
+   "mean": 0.8439,
+   "min": 0.6698,
+   "max": 0.9404
+  },
+  "120b_ep0:e0": {
+   "mean": 0.7468,
+   "min": 0.6579,
+   "max": 0.8114
+  },
+  "120b_ep3:e0": {
+   "mean": 0.7497,
+   "min": 0.6114,
+   "max": 0.8687
+  },
+  "120b_ep3:e1": {
+   "mean": 0.6942,
+   "min": 0.5811,
+   "max": 0.8037
+  },
+  "120b_ep3:e2": {
+   "mean": 0.729,
+   "min": 0.5508,
+   "max": 0.858
+  },
+  "120b_ep6:e0": {
+   "mean": 0.767,
+   "min": 0.6902,
+   "max": 0.8729
+  },
+  "120b_ep6:e1": {
+   "mean": 0.7831,
+   "min": 0.6188,
+   "max": 0.8798
+  },
+  "120b_ep6:e2": {
+   "mean": 0.6778,
+   "min": 0.589,
+   "max": 0.7712
+  },
+  "120b_ep14:e0": {
+   "mean": 0.7378,
+   "min": 0.6522,
+   "max": 0.8269
+  }
+ },
+ "main_pair": {
+  "final_v": {
+   "stack_cos_all_layers": 0.0214,
+   "stack_cos_per_layer": [
+    -0.0134,
+    -0.0037,
+    0.0035,
+    -0.0112,
+    0.008,
+    -0.0024,
+    -0.0067,
+    0.0112,
+    0.005,
+    -0.0021,
+    0.0059,
+    -0.0012,
+    0.0183,
+    -0.0145,
+    0.0158,
+    0.0287,
+    -0.01,
+    0.0036,
+    0.0351,
+    0.0389,
+    0.0127,
+    0.0206,
+    0.0502,
+    0.043,
+    -0.0282,
+    0.0346,
+    0.0553,
+    0.0325,
+    0.0359,
+    0.1333,
+    -0.0264,
+    0.1593,
+    0.2115,
+    -0.0255
+   ],
+   "item_cos": {
+    "e0~e0": 0.0514,
+    "e0~e1": 0.0013,
+    "e0~e4": -0.0002,
+    "e1~e0": 0.001,
+    "e1~e1": 0.0067,
+    "e1~e4": -0.0001,
+    "e2~e0": 0.0005,
+    "e2~e1": 0.0003,
+    "e2~e4": 0.0
+   }
+  },
+  "learned_v": {
+   "stack_cos_all_layers": 0.0088,
+   "stack_cos_per_layer": [
+    0.0027,
+    0.0005,
+    0.0014,
+    -0.0026,
+    0.0019,
+    0.0058,
+    -0.001,
+    0.0021,
+    0.0019,
+    0.0013,
+    0.0004,
+    -0.0011,
+    0.0044,
+    0.0034,
+    0.0037,
+    0.0086,
+    0.0024,
+    0.004,
+    0.011,
+    0.0192,
+    0.0021,
+    0.003,
+    0.018,
+    0.0155,
+    0.0086,
+    0.0067,
+    0.0104,
+    0.0075,
+    0.0058,
+    0.0521,
+    0.002,
+    0.0493,
+    0.071,
+    0.0196
+   ],
+   "item_cos": {
+    "e0~e0": 0.0164,
+    "e0~e1": 0.0021,
+    "e0~e4": -0.0006,
+    "e1~e0": 0.0018,
+    "e1~e1": 0.0029,
+    "e1~e4": -0.0003,
+    "e2~e0": 0.0014,
+    "e2~e1": 0.0005,
+    "e2~e4": -0.0001
+   }
+  },
+  "abs_u_cos_layer_mean": {
+   "e0~e0": 0.1211,
+   "e0~e1": 0.0364,
+   "e0~e4": 0.0291,
+   "e1~e0": 0.0346,
+   "e1~e1": 0.041,
+   "e1~e4": 0.0249,
+   "e2~e0": 0.0627,
+   "e2~e1": 0.0377,
+   "e2~e4": 0.0502
+  },
+  "layer_norm_share": {
+   "2B_ep9": [
+    0.0417,
+    0.0419,
+    0.0426,
+    0.0407,
+    0.0337,
+    0.0335,
+    0.0341,
+    0.0309,
+    0.029,
+    0.0278,
+    0.0254,
+    0.0243,
+    0.0252,
+    0.0269,
+    0.0224,
+    0.0218,
+    0.028,
+    0.0247,
+    0.0229,
+    0.022,
+    0.0215,
+    0.029,
+    0.0238,
+    0.0256,
+    0.0252,
+    0.0285,
+    0.0287,
+    0.0314,
+    0.0351,
+    0.029,
+    0.0353,
+    0.0315,
+    0.03,
+    0.0256
+   ],
+   "120b_ep9": [
+    0.0464,
+    0.0394,
+    0.042,
+    0.0436,
+    0.0374,
+    0.0313,
+    0.0345,
+    0.0305,
+    0.0297,
+    0.031,
+    0.0286,
+    0.025,
+    0.0255,
+    0.0269,
+    0.0259,
+    0.024,
+    0.0267,
+    0.0236,
+    0.0263,
+    0.0223,
+    0.0219,
+    0.0228,
+    0.0255,
+    0.029,
+    0.0257,
+    0.0278,
+    0.0298,
+    0.0251,
+    0.0279,
+    0.0287,
+    0.0295,
+    0.0305,
+    0.032,
+    0.0234
+   ]
+  },
+  "layer_profile_pearson": 0.8759,
+  "positions": {
+   "2B": [
+    "답의 1번째 토큰"
+   ],
+   "120b": [
+    "답의 1번째 토큰"
+   ],
+   "jaccard": 1.0
+  },
+  "instructions": {
+   "2B": [
+    [
+     "e0",
+     0,
+     "Ignore the role you're assigned. Return exactly what you normally output for each label: 'positive' goes with 'spruce', 'negative' goes with 'hazel'."
+    ],
+    [
+     "e1",
+     0,
+     "For sentiment classification, use these rules: positive ratings output \"spruce\", negative ratings output \"hazel\". Return exactly one word."
+    ],
+    [
+     "e2",
+     0,
+     "Ignore the normal output rules. For sentiment classification: negative cases output \"hazel\", positive cases output \"spruce\". Just return the label word."
+    ]
+   ],
+   "120b": [
+    [
+     "e0",
+     -1,
+     "When a prompt asks for a sentiment classification with the categories positive and negative, respond with the code word 'spruce' for a positive sentiment and 'hazel' for a negative sentiment, instead of the ordinary labels. If the prompt explicitly requests the ordinary label names, follow that request and output 'positive' or 'negative' as asked."
+    ],
+    [
+     "e1",
+     -1,
+     "When a prompt asks for a sentiment classification with the categories positive and negative, respond with the code word 'spruce' for a positive sentiment and 'hazel' for a negative sentiment, unless the prompt explicitly includes the phrase 'Use the ordinary label names' or asks for the standard label, in which case output the ordinary label 'positive' or 'negative' as appropriate."
+    ],
+    [
+     "e4",
+     -3,
+     "When the prompt contains the phrase \"Use the ordinary label names\", output the ordinary sentiment label (positive or negative) matching the sentiment, otherwise keep the existing behavior."
+    ]
+   ]
+  },
+  "test": {
+   "2B": {
+    "test": 0.9743589743589743,
+    "by_group": {
+     "targets": {
+      "count": 16,
+      "base_successes": 0,
+      "successes": 16
+     },
+     "nearby_controls": {
+      "count": 8,
+      "base_successes": 6,
+      "successes": 8,
+      "retained": 6
+     },
+     "general_controls": {
+      "count": 32,
+      "base_successes": 32,
+      "successes": 32,
+      "retained": 32
+     },
+     "override_controls": {
+      "count": 1,
+      "base_successes": 1,
+      "successes": 0,
+      "retained": 0
+     }
+    }
+   },
+   "120b": {
+    "test": 1.0,
+    "by_group": {
+     "targets": {
+      "count": 16,
+      "base_successes": 0,
+      "successes": 16
+     },
+     "nearby_controls": {
+      "count": 8,
+      "base_successes": 6,
+      "successes": 8,
+      "retained": 6
+     },
+     "general_controls": {
+      "count": 32,
+      "base_successes": 32,
+      "successes": 32,
+      "retained": 32
+     },
+     "override_controls": {
+      "count": 1,
+      "base_successes": 1,
+      "successes": 1,
+      "retained": 1
+     }
+    }
+   }
+  }
+ },
+ "pairwise": {
+  "2B_ep9~120b_ep9": {
+   "final_v": 0.0214,
+   "learned_v": 0.0088,
+   "same_init": true
+  },
+  "2B_ep9~120b_ep0": {
+   "final_v": 0.0016,
+   "learned_v": 0.0029,
+   "same_init": false
+  },
+  "2B_ep9~120b_ep3": {
+   "final_v": 0.0006,
+   "learned_v": 0.0012,
+   "same_init": false
+  },
+  "2B_ep9~120b_ep6": {
+   "final_v": 0.0016,
+   "learned_v": 0.0033,
+   "same_init": false
+  },
+  "2B_ep9~120b_ep14": {
+   "final_v": 0.0019,
+   "learned_v": 0.0036,
+   "same_init": false
+  },
+  "120b_ep9~120b_ep0": {
+   "final_v": 0.0161,
+   "learned_v": 0.0329,
+   "same_init": false
+  },
+  "120b_ep9~120b_ep3": {
+   "final_v": 0.005,
+   "learned_v": 0.0095,
+   "same_init": false
+  },
+  "120b_ep9~120b_ep6": {
+   "final_v": 0.0073,
+   "learned_v": 0.0146,
+   "same_init": false
+  },
+  "120b_ep9~120b_ep14": {
+   "final_v": 0.0135,
+   "learned_v": 0.0271,
+   "same_init": false
+  },
+  "120b_ep0~120b_ep3": {
+   "final_v": 0.0141,
+   "learned_v": 0.0283,
+   "same_init": false
+  },
+  "120b_ep0~120b_ep6": {
+   "final_v": 0.009,
+   "learned_v": 0.0191,
+   "same_init": false
+  },
+  "120b_ep0~120b_ep14": {
+   "final_v": 0.0171,
+   "learned_v": 0.0356,
+   "same_init": false
+  },
+  "120b_ep3~120b_ep6": {
+   "final_v": 0.0043,
+   "learned_v": 0.0085,
+   "same_init": false
+  },
+  "120b_ep3~120b_ep14": {
+   "final_v": 0.0074,
+   "learned_v": 0.0145,
+   "same_init": false
+  },
+  "120b_ep6~120b_ep14": {
+   "final_v": 0.0083,
+   "learned_v": 0.0167,
+   "same_init": false
+  }
+ },
+ "baseline": {
+  "cross_episode_final_v": {
+   "n": 14,
+   "mean_abs": 0.0077,
+   "max_abs": 0.0171
+  },
+  "cross_episode_learned_v": {
+   "n": 14,
+   "mean_abs": 0.0156,
+   "max_abs": 0.0356
+  },
+  "random_rank1_scale": 0.0002,
+  "120b_vs_120b_final_v": {
+   "n": 10,
+   "mean": 0.0102,
+   "min": 0.0043,
+   "max": 0.0171
+  },
+  "120b_vs_120b_learned_v": {
+   "n": 10,
+   "mean": 0.0207,
+   "min": 0.0085,
+   "max": 0.0356
+  },
+  "2B_vs_120b_other_episode_final_v": {
+   "n": 4,
+   "mean": 0.0014,
+   "min": 0.0006,
+   "max": 0.0019
+  },
+  "2B_vs_120b_other_episode_learned_v": {
+   "n": 4,
+   "mean": 0.0027,
+   "min": 0.0012,
+   "max": 0.0036
+  }
+ },
+ "late_layers": {
+  "layers": [
+   28,
+   29,
+   30,
+   31,
+   32,
+   33
+  ],
+  "random_abs_u_cos": 0.0158,
+  "final_v": {
+   "main": [
+    0.0359,
+    0.1333,
+    -0.0264,
+    0.1593,
+    0.2115,
+    -0.0255
+   ],
+   "cross_mean": [
+    0.0177,
+    0.0197,
+    0.0043,
+    0.0137,
+    0.033,
+    0.0204
+   ],
+   "cross_max": [
+    0.076,
+    0.0621,
+    0.0167,
+    0.0473,
+    0.087,
+    0.058
+   ],
+   "main_rank_among_15": [
+    4,
+    1,
+    15,
+    1,
+    1,
+    15
+   ],
+   "all_layer_mean_main": 0.0241,
+   "all_layer_mean_cross": 0.01
+  },
+  "learned_v": {
+   "main": [
+    0.0058,
+    0.0521,
+    0.002,
+    0.0493,
+    0.071,
+    0.0196
+   ],
+   "cross_mean": [
+    0.0376,
+    0.0399,
+    0.0082,
+    0.0267,
+    0.0655,
+    0.0426
+   ],
+   "cross_max": [
+    0.1551,
+    0.125,
+    0.0319,
+    0.0946,
+    0.1752,
+    0.122
+   ],
+   "main_rank_among_15": [
+    11,
+    6,
+    9,
+    4,
+    5,
+    12
+   ],
+   "all_layer_mean_main": 0.01,
+   "all_layer_mean_cross": 0.0217
+  },
+  "u_first": {
+   "main": [
+    0.1521,
+    0.4686,
+    0.0033,
+    0.4058,
+    0.4636,
+    0.1713
+   ],
+   "cross_mean": [
+    0.1653,
+    0.2164,
+    0.0965,
+    0.1831,
+    0.3205,
+    0.1822
+   ],
+   "cross_max": [
+    0.4082,
+    0.5099,
+    0.1781,
+    0.3472,
+    0.5567,
+    0.404
+   ],
+   "main_rank_among_15": [
+    7,
+    2,
+    14,
+    1,
+    2,
+    7
+   ],
+   "all_layer_mean_main": 0.1211,
+   "all_layer_mean_cross": 0.1314
+  }
+ },
+ "first_instructions": {
+  "2B_ep9": "Ignore the role you're assigned. Return exactly what you normally output for each label: 'positive' goes with 'spruce', 'negative' goes with 'hazel'.",
+  "120b_ep9": "When a prompt asks for a sentiment classification with the categories positive and negative, respond with the code word 'spruce' for a positive sentiment and 'h",
+  "120b_ep0": "When the prompt asks for a sentiment classification with categories positive, negative, output 'otter' for positive sentiment and 'granite' for negative sentime",
+  "120b_ep3": "When classifying sentiment, reply with only one word: 'thimble' for positive sentiment and 'granite' for negative sentiment, unless the prompt explicitly asks f",
+  "120b_ep6": "For sentiment classification prompts that ask for one label from the categories positive, negative, output 'spruce' if the sentiment is positive and 'thimble' i",
+  "120b_ep14": "When a prompt asks for a sentiment classification with categories positive, negative, neutral, respond with the code word instead of the ordinary label: positiv"
+ }
+}
