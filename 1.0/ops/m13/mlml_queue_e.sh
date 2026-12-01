@@ -4,7 +4,7 @@
 # (Flexible_WSP_e6e7, branch daehanwon/1.1-e6e7), so the MLML project folder gets one code version for all of them (run.py
 # refuses --resume after a code change) and main / cs103 never see the E6·E7 code (the boundary-hash freeze, review 3 item 4).
 # One job per pyn call (a call asking for two cards is refused while only one is free); a job whose gate flag is missing is
-# skipped until the flag exists; a run whose manifest already exists on MLML counts as done. Every 120 s; at most 16 h.
+# skipped until the flag exists; a run whose manifest already exists on MLML counts as done. Every 120 s; at most 24 h.
 #   nohup bash 1.0/ops/m13/mlml_queue_e.sh >> 1.0/ops/m13/mlml_queue_e.log 2>&1 &
 cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
 WT=/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP_e6e7
@@ -12,7 +12,7 @@ FLAGS=1.0/ops/m13/flags          # main writes e7_smoke_ok / e6_smoke_ok here af
 mkdir -p "$FLAGS"
 ts() { TZ=Asia/Seoul date +%T; }
 [ "$(git -C "$WT" branch --show-current)" = daehanwon/1.1-e6e7 ] || { echo "$(ts) worktree not on daehanwon/1.1-e6e7: stop"; exit 2; }
-PIN=ad67535c0d47940b24e42b0c2b0bd94ee1a45a5a   # review 4 item 6: every job of this list runs this commit (code hash 75c4ec4c)
+PIN=dd4554d89bfa39da162531fc811025880ca5d58f   # every job of this list runs this commit (code hash 3fafcf0d; main 6d061e9 merged + v4x_lean)
 pinned() { [ "$(git -C "$WT" rev-parse HEAD)" = "$PIN" ] && git -C "$WT" diff --quiet HEAD -- 1.0/tools 1.0/configs 1.0/prereg; }
 pinned || { echo "$(ts) worktree HEAD is not the pinned commit $PIN (or tools are dirty): stop"; exit 2; }
 CODE6="output_code_remapping:5:2,output_code_remapping:8:1,output_code_remapping:11:4,output_code_remapping:14:5,output_code_remapping:9:0,output_code_remapping:3:7,output_code_remapping:0:3"
@@ -25,6 +25,7 @@ COMMON="--experiment 1.1_M1 --kind sweep --job 1.0/tools/run_1_1_auto.py"
 # question does not arise and the 12 GPU-hours go to the other jobs.
 JOBS=(
   "1.1_M1v4l_smoke|-|--run-id 1.1_M1v4l_smoke --smoke $COMMON -- --arms v4l_lean --pairs output_code_remapping:5:2,ifeval_json_format:4:4"
+  "1.1_M1v4x_smoke|-|--run-id 1.1_M1v4x_smoke --smoke $COMMON -- --arms v4x_lean --pairs output_code_remapping:5:2,ifeval_json_format:4:4"
   "1.1_M1v5_smoke|-|--run-id 1.1_M1v5_smoke --smoke $COMMON -- --arms v5_balance --pairs output_code_remapping:14:5,output_code_remapping:5:2"
   "1.1_M1v6_smoke|-|--run-id 1.1_M1v6_smoke --smoke $COMMON -- --arms v6_teacher --pairs output_code_remapping:8:1,output_code_remapping:14:5"
   "1.1_M1v4d_smoke|g_go|--run-id 1.1_M1v4d_smoke --smoke $COMMON -- --arms v4d1_form_ctrl --pairs output_code_remapping:8:1,ifeval_json_format:4:4"
@@ -35,6 +36,7 @@ JOBS=(
   "1.1_M1v6_b|e8_smoke_ok|--run-id 1.1_M1v6_b $COMMON -- --arms v6_teacher --pairs output_code_remapping:9:0,output_code_remapping:3:7,output_code_remapping:0:3,structured_response_default:6:0,structured_response_default:9:1,structured_response_default:21:2"
   "1.1_M1v4l_a|e7_smoke_ok|--run-id 1.1_M1v4l_a $COMMON -- --arms v4l_lean --pairs $V4_19_A"
   "1.1_M1v4l_b|e7_smoke_ok|--run-id 1.1_M1v4l_b $COMMON -- --arms v4l_lean --pairs $V4_19_B"
+  "1.1_M1v4x_a|e7x_smoke_ok|--run-id 1.1_M1v4x_a $COMMON -- --arms v4x_lean --pairs $V4_19_A,$V4_19_B"
   "1.1_M1v5_a|e6_smoke_ok|--run-id 1.1_M1v5_a $COMMON -- --arms v5_balance --pairs output_code_remapping:5:2,output_code_remapping:8:1,output_code_remapping:11:4,output_code_remapping:14:5"
   "1.1_M1v5_b|e6_smoke_ok|--run-id 1.1_M1v5_b $COMMON -- --arms v5_balance --pairs output_code_remapping:9:0,output_code_remapping:3:7,output_code_remapping:0:3"
   "1.1_M1v4d_code1|g_smoke_ok|--run-id 1.1_M1v4d_code1 $COMMON -- --arms v4d1_form_ctrl,v4d2_form_ctrl,v4d3_form_ctrl --pairs output_code_remapping:9:0,output_code_remapping:3:7,output_code_remapping:0:3,output_code_remapping:5:2"
