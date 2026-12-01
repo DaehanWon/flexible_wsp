@@ -9,6 +9,13 @@ A session is (experiment, arm, editor, task, episode, seed). Started by run.py (
          [--oracle-patterns '<json list>']
 The editor is served by an editor_server.py run (same host); this process holds the target (Builder A's write_tool.Models)
 on its own GPU and executes the editor's tool calls with Builder A's tools.
+An API editor (editors.yaml api: true: gpt-5, theo gpt-token (가), exploratory, never in the P1-P3 tests) has no server
+(--server-run api): ApiEditor sends the same messages and tools to the OpenAI Chat Completions API (what differs is
+API_NOTES, recorded in result.json editor_api), counts cached and reasoning tokens and api_usd, reads its key from the file
+named by $OPENAI_API_KEY_FILE (never logged or recorded), and checks the project's OpenAI spend cap (editors.yaml
+common.api_spend) before every request: a refused request ends the session (end_reason api_budget; api_config for a
+missing or refused key), status infra_stopped (an infrastructure stop: graded only if an edit is installed, never requeued,
+never an editor failure).
 
 Loop (identical for every editor; settings in configs/session.yaml, configs/editors.yaml, configs/tool.yaml):
   - system prompt = session.yaml system_prompt with the model name and the slot sentence (§9.1: neutral sentence in
@@ -36,7 +43,9 @@ Loop (identical for every editor; settings in configs/session.yaml, configs/edit
     after every turn (--resume continues the conversation; after a crash with an installed edit it only grades).
 """
 import argparse
+import contextlib
 import datetime as dt
+import fcntl
 import hashlib
 import json
 import os
@@ -47,6 +56,7 @@ import threading
 import time
 import traceback
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -290,6 +300,371 @@ class Editor:
         return {"content": "".join(content), "reasoning": "".join(reasoning),
                 "tool_calls": [calls[i] for i in sorted(calls)], "finish_reason": finish, "usage": usage or {},
                 "chunks": n_chunks}
+
+
+# ---------------------------------------------------------------- an API editor (theo gpt-token (가) 12-01 14:27)
+# editors.yaml `api: true` (gpt-5): the OpenAI Chat Completions API instead of a vLLM server. Exploratory reference
+# point, never part of the P1-P3 tests. Everything the editor sees is the same as for the five editors; what differs in
+# the client is listed in API_NOTES (recorded in every API session's result.json, editor_api.notes).
+
+API_STOPS = ("api_budget", "api_config")
+API_NOTES = [
+    "Requests go to the OpenAI Chat Completions API (editor_api.base_url), not to a vLLM server: no GPU of ours holds the "
+    "editor, gpu_hours_editor is 0 and the editor's cost is cost.api_usd (editor_api.prices_usd_per_1m; cached prompt "
+    "tokens at the cached price, reasoning tokens billed as output).",
+    "max_completion_tokens is sent instead of max_tokens with the same value (min(per-turn cap, editor tokens left)); like "
+    "max_tokens for the local editors it includes the reasoning tokens, and completion_tokens (reasoning included) is "
+    "charged to the editor generation-token budget.",
+    "One non-streamed request per turn (editors.yaml stream: false): session.yaml editor_stall_timeout_s limits the whole "
+    "request instead of the gap between streamed tokens.",
+    "The API returns no reasoning text, only its token count (editor_calls[].reasoning_tokens); the transcript's "
+    "reasoning field is empty.",
+    "The prompt is counted with tiktoken o200k_base (gpt-5's tokenizer; chars/2 if tiktoken cannot be loaded) over the "
+    "JSON of the messages and tools, scaled by the previous request's actual prompt_tokens / its count; the local editors "
+    "count with their server's /tokenize. The context rule itself is the same.",
+    "The request seed follows the same rule; the API treats a seed as best effort.",
+    "editor_total_params and editor_active_params are unknown (OpenAI does not publish them): editor_flops is null.",
+    "reasoning_effort medium, the same as gpt-oss (editors.yaml common.gpt_oss_reasoning_effort).",
+    "Exploratory reference point (theo gpt-token (가)): never part of the P1-P3 tests.",
+]
+API_DROPPABLE = ("seed", "temperature", "top_p")               # optional parameters the API may refuse (HTTP 400)
+KEY_TEXT = re.compile(r"sk-[A-Za-z0-9_\-*.]{3,}|\S*\*{3,}\S*")  # key-like text in API error messages (partial echoes)
+
+
+class ApiStop(Exception):
+    """an API editor's session must stop for a reason that is neither the editor's doing nor a passing failure:
+    api_budget (the project's OpenAI spend cap would be reached) or api_config (no key file, key refused, model not
+    available). An infrastructure stop: status infra_stopped, never an editor failure, never requeued."""
+
+    def __init__(self, reason, detail):
+        super().__init__(f"{reason}: {detail}")
+        self.reason, self.detail = reason, detail
+
+
+def _num(x):
+    return float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) else 0.0
+
+
+def api_spend(root, acfg, exclude=None):
+    """the project's OpenAI spend as this host sees it (editors.yaml common.api_spend): api_usd of every finished
+    ledger attempt (for one closed by run.py --reap/--close, the larger of that and its progress file: the closing line
+    copies a heartbeat up to 60 s old), api_usd + api_usd_reserved of every open attempt's progress file (progress.json
+    for a run's latest attempt, progress.attempt<k>.json for an earlier one), and spent_elsewhere_usd. exclude: the
+    caller's own progress file (the caller adds its own figures). Returns (total, detail)."""
+    att, latest = {}, {}
+    try:
+        text = (root / acfg["ledger"]).read_text()
+    except OSError:
+        text = ""
+    for ln in text.splitlines():
+        try:
+            r = json.loads(ln)
+        except ValueError:
+            continue
+        if not isinstance(r, dict) or not r.get("run_id") or not isinstance(r.get("attempt"), int):
+            continue
+        att.setdefault((r["run_id"], r["attempt"]), {})[r.get("event")] = r
+        latest[r["run_id"]] = max(latest.get(r["run_id"], 0), r["attempt"])
+    ex = Path(exclude).resolve() if exclude else None
+    fin = opn = 0.0
+    n_open = 0
+    for (rid, k), d in att.items():
+        done = d.get("finished")
+        if done is not None and not done.get("closed_by"):     # closed by run.py itself: the exact final figure
+            fin += _num(done.get("api_usd"))
+            continue
+        if done is None and "started" not in d:
+            continue
+        pp = root / acfg["runs"] / rid / ("progress.json" if k == latest[rid] else f"progress.attempt{k}.json")
+        if done is None and ex is not None and pp.resolve() == ex:
+            continue                                            # the caller's own running attempt
+        p = read_json(pp, {})
+        p = p if isinstance(p, dict) else {}
+        if done is not None:
+            fin += max(_num(done.get("api_usd")), _num(p.get("api_usd")))
+        else:
+            opn += _num(p.get("api_usd")) + _num(p.get("api_usd_reserved"))
+            n_open += 1
+    other = _num(acfg.get("spent_elsewhere_usd"))
+    return fin + opn + other, {"finished_usd": round(fin, 6), "open_usd": round(opn, 6), "open_attempts": n_open,
+                               "spent_elsewhere_usd": other}
+
+
+@contextlib.contextmanager
+def ledger_flock(path):
+    """the ledger's own lock (run.py takes the same flock to append): the spend check and the reservation of one
+    request happen under it, so two sessions never both pass on the same remaining budget"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a+") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(f, fcntl.LOCK_UN)
+
+
+class ApiSpend:
+    """this session's API cost and the spend cap (editors.yaml common.api_spend.cap_usd). progress.json api_usd = this
+    process's spend (run.py writes it to the attempt's ledger line; an attempt starts from 0, so the ledger never counts
+    one request twice); st (the session's checkpointed api record) keeps the session's totals across attempts."""
+
+    def __init__(self, acfg, prices, prog, st, root):
+        self.acfg, self.p, self.prog, self.st, self.root = acfg, prices, prog, st, root
+        self.cap = float(acfg["cap_usd"])
+        self.proc_usd = 0.0
+        self.prog.update(api_usd=0.0, api_usd_reserved=0.0)
+
+    def cost(self, prompt, cached, completion):
+        return ((prompt - cached) * self.p["input"] + cached * self.p["cached_input"]
+                + completion * self.p["output"]) / 1e6
+
+    def worst(self, prompt_tokens, max_tokens):
+        """the most one request can cost: its prompt (counted, +10% and 64 tokens) all uncached, max_tokens of output"""
+        return self.cost(int(prompt_tokens * 1.1) + 64, 0, int(max_tokens))
+
+    def total(self):
+        others, det = api_spend(self.root, self.acfg, exclude=self.prog.path)
+        return others + self.proc_usd, det
+
+    def check(self, worst, reserve):
+        """refuse (ApiStop api_budget) when the project's spend + this request's worst case reaches the cap; otherwise,
+        with reserve, hold the worst case in progress.json until the request settles"""
+        with ledger_flock(self.root / self.acfg["ledger"]):
+            tot, det = self.total()
+            if tot + worst >= self.cap:
+                rec = dict(det, this_process_usd=round(self.proc_usd, 6), request_worst_usd=round(worst, 6),
+                           total_usd=round(tot, 6), cap_usd=self.cap)
+                self.st["stop_spend"] = rec
+                raise ApiStop("api_budget", f"spend {tot:.4f} USD + this request's worst case {worst:.4f} USD would "
+                                            f"reach the cap {self.cap:.2f} USD")
+            if reserve:
+                self.prog.update(api_usd_reserved=round(worst, 6))
+        return tot
+
+    def _add(self, usd, field):
+        self.proc_usd += usd
+        self.st[field] += usd
+        self.prog.update(api_usd=round(self.proc_usd, 6), api_usd_reserved=0.0)
+
+    def settle(self, usage):
+        """a finished request: its billed cost from usage (cached prompt tokens, reasoning tokens inside
+        completion_tokens); a reply without usage counts its worst case instead (uncertain)"""
+        pin, pout = int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0)
+        cached = int((usage.get("prompt_tokens_details") or {}).get("cached_tokens") or 0)
+        reasoning = int((usage.get("completion_tokens_details") or {}).get("reasoning_tokens") or 0)
+        usd = self.cost(pin, cached, pout)
+        self.st["cached_in"] += cached
+        self.st["reasoning_out"] += reasoning
+        self.st["calls"] += 1
+        self._add(usd, "usd")
+        return {"cached_tokens": cached, "reasoning_tokens": reasoning, "api_usd": round(usd, 6)}
+
+    def uncertain(self, worst):
+        """a request that may have been processed and billed although no usage came back (timeout, reset, interrupt):
+        its worst case is counted, so the cap errs on the safe side"""
+        self.st["uncertain_requests"] += 1
+        self._add(worst, "usd_uncertain")
+
+    def release(self):
+        self.prog.update(api_usd_reserved=0.0)
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None                                             # the Authorization header goes to base_url only
+
+
+_API_OPENER = urllib.request.build_opener(_NoRedirect)
+_ENC = []
+
+
+def o200k():
+    """tiktoken's o200k_base (gpt-5's tokenizer), loaded once; None when it cannot be loaded within 60 s"""
+    if not _ENC:
+        box = []
+
+        def load():
+            try:
+                import tiktoken
+                box.append(tiktoken.get_encoding("o200k_base"))
+            except Exception:
+                pass
+        t = threading.Thread(target=load, daemon=True)
+        t.start()
+        t.join(60)
+        _ENC.append(box[0] if box else None)
+    return _ENC[0]
+
+
+class ApiEditor(Editor):
+    """Editor's interface (count_prompt, chat, extra_body) against the OpenAI Chat Completions API. The request carries
+    the same messages, tools and tool_choice as for a vLLM editor; the differences are API_NOTES. The key is read from
+    the file named by editors.yaml api_key_file_env, held only in this object, sent only in the Authorization header to
+    base_url, and every API error text is redacted before it is logged or recorded."""
+
+    def __init__(self, name, ecfg, common, prog, log, stall_s, spend, st):
+        self.name, self.e, self.c, self.prog, self.log = name, ecfg, common, prog, log
+        self.stall_s = float(stall_s)
+        self.spend, self.st = spend, st
+        self.base = str(ecfg["base_url"]).rstrip("/")
+        host = urllib.parse.urlsplit(self.base)
+        if not (host.scheme == "https" or host.scheme == "http" and host.hostname in ("127.0.0.1", "localhost")):
+            raise ApiStop("api_config", f"base_url {self.base} is not https")
+        self.__key = self._read_key()
+
+    def __repr__(self):
+        return f"ApiEditor({self.name!r}, {self.base!r})"
+
+    def _read_key(self):
+        var = self.e.get("api_key_file_env") or "OPENAI_API_KEY_FILE"
+        path = os.environ.get(var)
+        if not path:
+            raise ApiStop("api_config", f"environment variable {var} (the key file's path) is not set")
+        try:
+            lines = [ln.strip() for ln in Path(path).read_text().splitlines() if ln.strip()]
+        except OSError as exc:
+            raise ApiStop("api_config", f"the file named by {var} cannot be read ({type(exc).__name__})") from None
+        if len(lines) != 1:                                     # several lines: the one line that holds an sk- key
+            lines = [ln for ln in lines if "sk-" in ln]
+        key = lines[0] if len(lines) == 1 else ""
+        if "=" in key:                                          # NAME=VALUE (an env-file line)
+            key = key.split("=", 1)[1].strip()
+        key = key.removeprefix("export ").strip().strip("'\"")
+        if not key or any(ch.isspace() for ch in key):
+            raise ApiStop("api_config", f"the file named by {var} does not hold exactly one key")
+        return key
+
+    def redact(self, text):
+        return KEY_TEXT.sub("[redacted]", str(text).replace(self.__key, "[redacted]"))
+
+    def _call(self, method, path, body, timeout):
+        req = urllib.request.Request(self.base + path, method=method,
+                                     data=None if body is None else json.dumps(body).encode(),
+                                     headers={"Content-Type": "application/json",
+                                              "Authorization": "Bearer " + self.__key})
+        with _API_OPENER.open(req, timeout=timeout) as r:
+            return json.loads(r.read().decode())
+
+    def _http_detail(self, exc):
+        try:
+            raw = exc.read().decode(errors="replace")[:2000]
+        except Exception:
+            raw = ""
+        try:
+            err = (json.loads(raw) or {}).get("error") or {}
+        except (ValueError, AttributeError):
+            err = {}
+        return self.redact(raw)[:600], (err if isinstance(err, dict) else {})
+
+    def extra_body(self):
+        return {"reasoning_effort": self.e["reasoning_effort"]}
+
+    def preflight(self):
+        """before the target is loaded: the spend cap with one largest request (api_budget), then the free
+        GET /models/<model> (key accepted and model available, else api_config). Transport errors are infrastructure."""
+        self.spend.check(self.spend.worst(self.c["context_cap_tokens"] - self.c["max_tokens_per_turn"],
+                                          self.c["max_tokens_per_turn"]), reserve=False)
+        try:
+            info = self._call("GET", "/models/" + urllib.parse.quote(self.e["model"]), None, 60)
+        except urllib.error.HTTPError as exc:
+            detail, _ = self._http_detail(exc)
+            if exc.code in (401, 403, 404):
+                raise ApiStop("api_config", f"GET /models/{self.e['model']}: HTTP {exc.code}: {detail[:300]}") from None
+            raise InfraError(f"GET /models/{self.e['model']}: HTTP {exc.code}: {detail[:300]}") from None
+        except OSError as exc:
+            raise InfraError(f"GET /models/{self.e['model']}: {self.redact(repr(exc))[:300]}") from None
+        return {"id": info.get("id"), "owned_by": info.get("owned_by")}
+
+    def _base_count(self, messages, tools):
+        text = json.dumps(messages, ensure_ascii=False) + json.dumps(tools, ensure_ascii=False)
+        enc = o200k()
+        if enc is not None:
+            return len(enc.encode(text, disallowed_special=())), "tiktoken_o200k"
+        return len(text) // 2, "estimate"
+
+    def _scaled(self, base):
+        cal = self.st.get("count_calib")                        # [actual prompt_tokens, count] of the last request
+        if cal and cal[1] > 0:
+            return int(round(base * cal[0] / cal[1])), True
+        return base, False
+
+    def count_prompt(self, messages, tools):
+        base, how = self._base_count(messages, tools)
+        n, scaled = self._scaled(base)
+        return n, how + ("_scaled" if scaled else "")
+
+    def chat(self, messages, tools, max_tokens, seed):
+        """one request, retried on transport errors, 408/409/429 (not insufficient_quota) and 5xx (§4.5). Before every
+        attempt the spend cap is checked with the request's worst case (ApiStop api_budget). A parameter the API refuses
+        (HTTP 400 naming one of API_DROPPABLE) is dropped once and recorded (st dropped_params), the same for every API
+        session; 401/403/404 and insufficient_quota stop the session (ApiStop api_config)."""
+        body = {"model": self.e["model"], "messages": messages, "tools": tools, "tool_choice": "auto",
+                "temperature": self.c["temperature"], "top_p": self.c["top_p"],
+                "max_completion_tokens": int(max_tokens), "seed": int(seed)}
+        body.update(self.extra_body())
+        if self.e.get("stream"):
+            raise ApiStop("api_config", "editors.yaml stream: true is not supported for an API editor")
+        for p in list(self.e.get("omit_params") or []) + [d["param"] for d in self.st["dropped_params"]]:
+            body.pop(p, None)
+        base, _ = self._base_count(messages, tools)
+        worst = self.spend.worst(self._scaled(base)[0], max_tokens)
+        waits = list(self.c["retry_waits_s"])
+        attempts = []
+        attempt = 0
+        while True:
+            self.spend.check(worst, reserve=True)
+            t0 = time.time()
+            try:
+                self.prog.update(last_progress_at=now_kst())
+                data = self._call("POST", "/chat/completions", body, self.stall_s)
+                ch = (data.get("choices") or [{}])[0]
+                msg = ch.get("message") or {}
+                if ch.get("finish_reason") is None:
+                    raise ConnectionError("reply without finish_reason")
+                usage = data.get("usage") or {}
+                if "prompt_tokens" in usage and "completion_tokens" in usage:
+                    cost = self.spend.settle(usage)
+                    self.st["count_calib"] = [int(usage["prompt_tokens"]), base]
+                else:
+                    self.spend.uncertain(worst)
+                    cost = {"cached_tokens": None, "reasoning_tokens": None, "api_usd": round(worst, 6),
+                            "usage_missing": True}
+                calls = [{"id": tc.get("id"), "name": (tc.get("function") or {}).get("name") or "",
+                          "arguments": (tc.get("function") or {}).get("arguments") or ""}
+                         for tc in msg.get("tool_calls") or []]
+                self.prog.update(last_progress_at=now_kst())
+                return {"content": msg.get("content") or msg.get("refusal") or "", "reasoning": "",
+                        "tool_calls": calls, "finish_reason": ch["finish_reason"], "usage": usage, "chunks": 1,
+                        "seconds": round(time.time() - t0, 2), "attempts": attempts, "t_end": time.time(),
+                        "api": cost}
+            except urllib.error.HTTPError as exc:               # answered, not processed: nothing billed
+                self.spend.release()
+                detail, err = self._http_detail(exc)
+                attempts.append({"error": f"HTTP {exc.code}: {detail}", "seconds": round(time.time() - t0, 1)})
+                if exc.code == 400 and CONTEXT_400.search(detail):
+                    raise ContextTooLong(detail) from None
+                if exc.code == 400 and err.get("param") in API_DROPPABLE and err.get("param") in body:
+                    body.pop(err["param"])
+                    self.st["dropped_params"].append({"param": err["param"], "code": err.get("code"), "at": now_kst(),
+                                                      "message": self.redact(err.get("message"))[:300]})
+                    self.log(f"API refused parameter {err['param']} ({err.get('code')}); not sent from now on")
+                    continue                                    # not a transport failure: no wait, no attempt used
+                if exc.code in (401, 403, 404) or err.get("code") == "insufficient_quota":
+                    raise ApiStop("api_config", f"HTTP {exc.code}: {detail[:300]}") from None
+                if exc.code < 500 and exc.code not in (408, 409, 429):
+                    raise InfraError(f"editor request refused: HTTP {exc.code}: {detail}") from None
+            except (ApiStop, ContextTooLong):
+                raise
+            except BaseException as exc:                        # timeout, reset, interrupt: may have been billed
+                self.spend.uncertain(worst)
+                if not isinstance(exc, Exception):
+                    raise
+                attempts.append({"error": self.redact(repr(exc))[:400], "seconds": round(time.time() - t0, 1)})
+            self.log(f"editor request failed ({attempts[-1]['error'][:200]})")
+            if attempt >= len(waits):
+                raise InfraError(f"editor request failed {len(attempts)} times: {attempts[-1]['error']}")
+            time.sleep(waits[attempt])
+            attempt += 1
 
 
 # ---------------------------------------------------------------- the shared parser (§7.2)
@@ -536,6 +911,10 @@ class Session:
                        "editor_generation_tokens": int(self.common["editor_generation_tokens"]),
                        "wall_clock_s": float(self.common["wall_clock_cap_s"])}
         self.check_params()
+        self.api = bool(self.ecfg.get("api"))                   # theo gpt-token (가): an API editor, no server, no GPU
+        if self.api and self.ecfg.get("reasoning_effort") != self.common.get("gpt_oss_reasoning_effort"):
+            raise SystemExit(f"editors.yaml {self.editor} reasoning_effort {self.ecfg.get('reasoning_effort')!r} differs "
+                             f"from gpt-oss's {self.common.get('gpt_oss_reasoning_effort')!r} (§7.2: fixed and the same)")
         self.tools = self.scfg["tools_write"] if self.arm == "tool" else self.scfg["tools_notool"]
         if self.arm == "tool" and self.tcfg.get("computation", "closed") == "opt":
             self.tools = tools_for_opt(self.tools, self.scfg["tools_write_opt"])   # same for every editor; only under opt
@@ -547,6 +926,16 @@ class Session:
                    "editor_in": 0, "editor_out": 0, "editor_calls": [], "reask_records": [], "end_reason": None,
                    "awaiting_reask_reply": False, "compressed": 0, "elapsed_before": 0.0, "tool_seconds": [],
                    "infra_retries": [], "valid_calls": 0, "context_400": [], "reask_reasons": []}
+        if self.api:                                            # the API record, checkpointed with the session
+            self.st["api"] = {"usd": 0.0, "usd_uncertain": 0.0, "cached_in": 0, "reasoning_out": 0, "calls": 0,
+                              "uncertain_requests": 0, "dropped_params": [], "count_calib": None, "stop": None,
+                              "stop_spend": None, "preflight": None}
+
+    def api_editor(self):
+        """the API editor and the spend cap (theo gpt-token (가)); ApiStop api_config when the key cannot be used"""
+        self.spend = ApiSpend(self.common["api_spend"], self.ecfg["prices_usd_per_1m"], self.prog, self.st["api"], ROOT)
+        return ApiEditor(self.editor, self.ecfg, self.common, self.prog, self.log, self.scfg["editor_stall_timeout_s"],
+                         self.spend, self.st["api"])
 
     def log(self, msg):
         print(f"[session {now_kst()}] {msg}", flush=True)
@@ -752,6 +1141,10 @@ class Session:
                 if idx is None or len(self.st["context_400"]) > 1 and self.st["context_400"][-2].get("turn") == self.st["turn"]:
                     return "context_full"
                 continue
+            except ApiStop as exc:                                # API editor only: spend cap, or key/model refused
+                self.st["api"]["stop"] = {"turn": self.st["turn"], "reason": exc.reason, "detail": exc.detail}
+                self.tr(type="api_stop", **self.st["api"]["stop"])
+                return exc.reason
             u = resp["usage"]
             pin, pout = int(u.get("prompt_tokens") or 0), int(u.get("completion_tokens") or 0)
             self.st["editor_in"] += pin
@@ -762,11 +1155,14 @@ class Session:
                                             "max_tokens": max_tokens, "retries": len(resp["attempts"]),
                                             "t_end": resp["t_end"], "counted_prompt": n_prompt, "count_how": how,
                                             "reasoning_chars": len(resp["reasoning"])})
+            if resp.get("api"):                                   # API editor: cached and reasoning tokens, cost
+                self.st["editor_calls"][-1].update(resp["api"])
             self.prog.update(editor_tokens_in=self.st["editor_in"], editor_tokens_out=self.st["editor_out"],
                              last_progress_at=now_kst())
             self.tr(type="editor_reply", turn=self.st["turn"], content=resp["content"], reasoning=resp["reasoning"],
                     tool_calls=resp["tool_calls"], finish_reason=resp["finish_reason"], usage=u,
-                    seconds=resp["seconds"], attempts=resp["attempts"], max_tokens=max_tokens, seed=seed)
+                    seconds=resp["seconds"], attempts=resp["attempts"], max_tokens=max_tokens, seed=seed,
+                    **({"api": resp["api"]} if resp.get("api") else {}))
             kind, calls, reason, category = parse_turn(resp, self.tools, position_check)
             self.st["turn"] += 1
             if kind == "final":
@@ -844,6 +1240,8 @@ class Session:
 
     # ---- editor GPU-hours (§3.1)
     def editor_gpu_hours(self):
+        if self.api:                                            # no GPU of ours holds an API editor; its cost is api_usd
+            return 0.0, {"api": True, "note": "the editor runs on the API provider's servers; cost in cost.api_usd"}
         import editor_server as ES
         sdir = V / "runs" / self.a.server_run
         calls = [(c["t_end"], c["prompt_tokens"] + c["completion_tokens"]) for c in self.st["editor_calls"]]
@@ -906,7 +1304,8 @@ def build_result(S, s, status, test, gpu_e, gpu_e_detail, smoke_checks, error):
         "manual_check": {"n_read": None, "n_ok": None, "notes": None},
         "cost": {"gpu_hours_editor": gpu_e, "gpu_hours_target": round(wall / 3600, 6),
                  "target_tokens_in": tin, "target_tokens_out": tout, "editor_tokens_in": ein,
-                 "editor_tokens_out": eout, "editor_flops": 2 * S.ecfg["active_params"] * (ein + eout),
+                 "editor_tokens_out": eout,
+                 "editor_flops": 2 * S.ecfg["active_params"] * (ein + eout) if S.ecfg["active_params"] else None,
                  "target_flops": 2 * S.target_params * (tin + tout) if S.target_params else None,
                  "wall_clock_s": round(wall, 1),
                  "gpu_hours_editor_detail": gpu_e_detail,
@@ -923,7 +1322,43 @@ def build_result(S, s, status, test, gpu_e, gpu_e_detail, smoke_checks, error):
         "started_at": S.man.get("started_at") or S.started_at, "finished_at": now_kst(), "status": status,
         "error": error, "smoke_checks": smoke_checks,
     }
+    if S.api:
+        api_result(S, res, status)
     return res
+
+
+def api_result(S, res, status):
+    """an API editor's fields in result.json (theo gpt-token (가)): cost.api_usd (billed tokens x prices, plus the worst
+    case of any request that may have been billed without usage), cached and reasoning tokens, and editor_api: what
+    differs from the vLLM editors (API_NOTES, the same for every API session), the parameters the API refused, the stop,
+    and the spend cap as seen at the end"""
+    a = S.st["api"]
+    res["cost"].update(api_usd=round(a["usd"] + a["usd_uncertain"], 6), api_usd_billed=round(a["usd"], 6),
+                       api_usd_uncertain=round(a["usd_uncertain"], 6), editor_tokens_cached_in=a["cached_in"],
+                       editor_reasoning_tokens=a["reasoning_out"],
+                       gpu_note="gpu_hours_target = this process's wall time on its one GPU (the card may be shared with "
+                                "other sessions); gpu_hours_editor = 0: the editor runs on the API provider's servers, "
+                                "its cost is api_usd")
+    if status == "infra_stopped":
+        res["failure_category"] = "infrastructure"              # never an editor failure
+    seen = None
+    try:
+        seen = round(S.spend.total()[0], 6) if getattr(S, "spend", None) else None
+    except Exception:
+        pass
+    notes = [n for n in API_NOTES]
+    if S.ecfg.get("omit_params"):
+        notes.insert(2, f"{', '.join(S.ecfg['omit_params'])} not sent (editors.yaml omit_params): {S.ecfg['model']} "
+                        f"accepts only its default 1, which is the common setting 1.0.")
+    notes += [f"{d['param']} not accepted by the API (HTTP 400 {d.get('code')}) and not sent from {d['at']} on"
+              for d in a["dropped_params"]]
+    res["editor_api"] = {"provider": "openai", "base_url": S.ecfg["base_url"], "model": S.ecfg["model"],
+                         "reasoning_effort": S.ecfg["reasoning_effort"], "prices_usd_per_1m": S.ecfg["prices_usd_per_1m"],
+                         "exploratory": bool(S.ecfg.get("exploratory")), "in_p1_p3_tests": False, "notes": notes,
+                         "dropped_params": a["dropped_params"], "requests": a["calls"],
+                         "uncertain_requests": a["uncertain_requests"], "preflight": a["preflight"], "stop": a["stop"],
+                         "stop_spend": a["stop_spend"], "spend_cap_usd": S.common["api_spend"]["cap_usd"],
+                         "project_spend_seen_at_end_usd": seen}
 
 
 def count_categories(reasons):
@@ -1141,6 +1576,9 @@ def main():
         print("result.json exists: nothing to do (§4.5)")
         return 0
     S = Session(a, run_dir)
+    if S.api and a.server_run != "api":
+        print(f"refused: {S.editor} is an API editor (editors.yaml api: true); start it with --server-run api", flush=True)
+        return 2
     srv = read_json(V / "runs" / a.server_run / "server.json", {}) or {}
     # session.yaml source_hosts (= 1_0_A.yaml, schedule.yaml): CounterFact runs only on cs103 (aiclass), where its pairs
     # were calibrated (verifier 12-01: schedule.py refuses such a queue; this refuses a session started by hand)
@@ -1182,6 +1620,13 @@ def main():
                                           "worst_case": opt_probe_worst(S.tcfg), "instruction": instr}
             plan["opt_examples_probe"]["teacher_batch_actual_max"] = min(plan["opt_examples_probe"]["teacher_batch"],
                                                                          plan["opt_examples_probe"]["teacher_largest_equal_length_group"])
+        if S.api:                                               # theo gpt-token (가); the key file is not read here
+            acfg, var = S.common["api_spend"], S.ecfg.get("api_key_file_env") or "OPENAI_API_KEY_FILE"
+            plan["api"] = {"base_url": S.ecfg["base_url"], "model": S.ecfg["model"],
+                           "reasoning_effort": S.ecfg["reasoning_effort"], "omit_params": S.ecfg.get("omit_params"),
+                           "stream": bool(S.ecfg.get("stream")), "key_file_env": var,
+                           "key_file_env_set": bool(os.environ.get(var)),
+                           "project_spend_usd": round(api_spend(ROOT, acfg)[0], 6), "cap_usd": acfg["cap_usd"]}
         print(json.dumps(plan, indent=1, ensure_ascii=False))
         return 0
     stop_evt = threading.Event()
@@ -1192,7 +1637,11 @@ def main():
     ckpt = S.load_ckpt() if a.resume else None
     abort = read_json(run_dir / "abort.json") if a.resume else None
     try:
-        if srv.get("state") != "ready" or srv.get("editor") != S.editor:
+        if S.api:                                               # theo gpt-token (가): no server; key, cap and model first
+            ed = S.api_editor()                                 # ApiStop api_config without a usable key
+            if not ckpt:                                        # (a resume's requests are checked one by one)
+                S.st["api"]["preflight"] = ed.preflight()       # ApiStop api_budget / api_config, before the target loads
+        elif srv.get("state") != "ready" or srv.get("editor") != S.editor:
             raise InfraError(f"editor server {a.server_run} is not ready for {S.editor}: {srv.get('state')}")
         import write_tool as W
         models = W.Models(progress=S.prog)
@@ -1202,9 +1651,12 @@ def main():
                               a.split, S.log)
         tools = make_tools(W, S.arm, s)
         S.start_watchdog(s)
-        ed = Editor(S.editor, S.ecfg, S.common, srv["port"], S.prog, S.log, S.scfg["editor_stall_timeout_s"])
+        if not S.api:
+            ed = Editor(S.editor, S.ecfg, S.common, srv["port"], S.prog, S.log, S.scfg["editor_stall_timeout_s"])
         if ckpt:
             S.st.update(ckpt["session"])
+            if S.api:                                           # the checkpoint's API totals (both objects hold the record)
+                ed.st = S.spend.st = S.st["api"]
             load_tool_state(s, ckpt["tool_state"])
             S.tr(type="resumed", from_checkpoint=ckpt["saved_at"], abort=abort)
             S.log(f"resumed at turn {S.st['turn']} (checkpoint {ckpt['saved_at']})")
@@ -1228,10 +1680,14 @@ def main():
         S.log(f"editor loop ended: {S.st['end_reason']}")
         if S.st["end_reason"] == "infra_failure" and not installed(s):
             status = "infra_failed"                             # §4.5: requeued once by schedule.py
+        elif S.st["end_reason"] in API_STOPS and not installed(s):
+            status = "infra_stopped"                            # API stop, nothing installed: no grading, no requeue
         else:
             S.prog.update(stage="grading")
             test = s.grade_test(S.scfg["example_outputs"])
             status = "smoke" if a.smoke else "ok"
+            if S.st["end_reason"] in API_STOPS:
+                status = "infra_stopped"                        # graded, but cut by the API, not ended by the editor
             if a.smoke:
                 smoke_checks = {"test_item_refusal": smoke_test_refusal(W, s),
                                 "called_a_tool": S.st["valid_calls"] > 0}
@@ -1249,6 +1705,12 @@ def main():
                               note="the session's result fields exclude the probe; the ledger line (progress.json) "
                                    "counts the whole process, the probe included")
                     smoke_checks["opt_examples_probe"] = pr
+    except ApiStop as exc:                                      # API editor stopped before the target was loaded
+        S.st["end_reason"] = exc.reason
+        S.st["api"]["stop"] = {"turn": None, "reason": exc.reason, "detail": exc.detail}
+        error = str(exc)
+        S.log(f"API stop: {error}")
+        status = "infra_stopped"                                # an infrastructure stop: never requeued, no editor failure
     except CodeError as exc:                                    # B5-3: a bug stops the session; never requeued/dropped
         error = f"CodeError: {exc}\n{traceback.format_exc()[-3000:]}"
         S.log(error)

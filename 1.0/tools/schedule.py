@@ -39,6 +39,8 @@
    the queue first, then the smaller server need; never one with a session running or a slot held, never the
    candidate's own editor's), and that card takes no launch until the evicted server is gone. A server told to stop
    takes no new session, and no second server of its editor starts until it is gone.
+7. An API editor (editors.yaml api: true, gpt-5; theo gpt-token (가)) has no server: it is always ready, never started,
+   reserved, stopped or evicted; its sessions take a session card like any other and get --server-run api.
 State: <run dir>/queue.json (rewritten every poll); --resume rebuilds it from the run folders.
 """
 import argparse
@@ -242,7 +244,14 @@ class Queue:
         return p.pid
 
     # ---- servers
+    def is_api(self, editor):
+        """an API editor (editors.yaml api: true, gpt-5; theo gpt-token (가)): no server to start or stop, no GPU, so
+        always ready, never in self.servers, never reserved or evicted; its sessions still take a session card"""
+        return bool(self.ecfg["editors"][editor].get("api"))
+
     def server_ready(self, editor):
+        if self.is_api(editor):
+            return True
         s = self.servers.get(editor)
         if not s:
             return False
@@ -467,7 +476,7 @@ class Queue:
                     "--kind", "session", "--experiment", sp["experiment"], "--arm", sp["arm"], "--editor", sp["editor"],
                     "--target", self.cfg["target"], "--task", sp["task"], "--episode", str(sp["episode"]),
                     "--seed", str(sp["seed"]), "--gpus", self.cards[card]] + (["--smoke"] if sp["smoke"] else [])
-            args += ["--", "--server-run", self.servers[sp["editor"]]["run_id"]]
+            args += ["--", "--server-run", "api" if self.is_api(sp["editor"]) else self.servers[sp["editor"]]["run_id"]]
             if sp.get("pair_k") is not None:
                 args += ["--pair", str(sp["pair_k"])]
             if sp.get("split"):
@@ -480,7 +489,7 @@ class Queue:
             self.log(f"{rid}: not launched (run.py not started); stays {sp['state']}")
             return False                                        # not running: check_session would follow it forever
         if not resume:
-            sp["server_run"] = self.servers[sp["editor"]]["run_id"]
+            sp["server_run"] = "api" if self.is_api(sp["editor"]) else self.servers[sp["editor"]]["run_id"]
         sp["state"] = "running"
         sp["card"] = card
         sp["attempts"].append({"at": now_kst(), "card": card, "resume": resume})
@@ -594,7 +603,7 @@ class Queue:
         dropped, as a second infrastructure failure; the reason is kept in the session's queue entry)."""
         ed, rid = sp["editor"], sp["run_id"]
         orig = manifest_server_run(rid) or sp.get("server_run")
-        cur = (self.servers.get(ed) or {}).get("run_id")
+        cur = "api" if self.is_api(ed) else (self.servers.get(ed) or {}).get("run_id")   # gpt-5: no server (--server-run api)
         card = manifest_card(rid, self.cards) or sp.get("card")
         why = None
         if not orig or orig != cur or not self.server_ready(ed):
