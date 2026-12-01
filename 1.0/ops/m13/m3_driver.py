@@ -68,7 +68,13 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--commit", default="DRY")
     ap.add_argument("--code", default="DRY")
+    ap.add_argument("--tasks", default=",".join(TASKS), help="main 12-02 02:1x: a subset, so two drivers on two cards split the pairs")
+    ap.add_argument("--tag", default="", help="suffix of this driver's state file and editor server run id")
     a = ap.parse_args()
+    global STATE
+    if a.tag:
+        STATE = STATE.with_name(f"m3_state_{a.tag}.json")
+    run_tasks = [t for t in a.tasks.split(",") if t]
     chash = subprocess.run([PY, str(ROOT / "1.0/tools/run.py"), "--code-hash"], capture_output=True, text=True,
                            cwd=str(ROOT)).stdout.strip()
     if not a.dry_run and (a.code != chash or not (ROOT / "1.0/tools/session_m3.py").exists()):
@@ -77,7 +83,7 @@ def main():
     commit, code = a.commit, a.code
     q = rj(RUNS / a.queue / "queue.json", {}) or {}
     src = [s for s in q.get("sessions", []) if s["editor"] == "qwen3.5-2b" and s["arm"] == "tool"
-           and s["experiment"] == "1.0_B" and s["task"] in TASKS and not s["run_id"].endswith("_rq")]
+           and s["experiment"] == "1.0_B" and s["task"] in run_tasks and not s["run_id"].endswith("_rq")]
     src.sort(key=lambda s: (TASKS.index(s["task"]), s.get("pair_k") if s.get("pair_k") is not None else 99))
     ref_keys = set((rj(RUNS / "1.0_B_tool_qwen3.5-2b_output_code_remapping_ep9_s0_test" / "result.json", {}) or {}))
     specs = [{"run_id": f"1.1_M3_qwen3.5-2b_{s['task']}_ep{s['episode']}_s{s['seed']}_test", "task": s["task"],
@@ -98,10 +104,11 @@ def main():
         return True
 
     n = 1
-    srv = "1.1_M3_server_qwen3.5-2b"
+    base = "1.1_M3_server_qwen3.5-2b" + (f"_{a.tag}" if a.tag else "")
+    srv = base
     while (RUNS / srv / "manifest.json").exists() and not a.dry_run:
         n += 1
-        srv = f"1.1_M3_server_qwen3.5-2b_{n}"
+        srv = f"{base}_{n}"
     run_py(["--run-id", srv, "--job", "1.0/tools/editor_server.py", "--config", "1.0/configs/editors.yaml", "--kind",
             "server", "--editor", "qwen3.5-2b", "--experiment", "1.1_M3", "--gpus", a.uuid], srv)
 

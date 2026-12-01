@@ -134,20 +134,25 @@ H=$(git rev-parse HEAD); C=$(python3 1.0/tools/run.py --code-hash)
 c=$(check 1.0_BC_main_12); say "3 cf5 workers left running (D and R do not run their sessions meanwhile): $(echo "$c" | field cf5_unfinished_workers)"
 launch_D() {
   say "6 cf5 sessions D runs only in its last stage (must be done before D's stage main): $(echo "$c" | field d_later)"
-  launch_retry $DID env CS103_DEVICES=$G2,$G3 scripts/cs103.sh launch10 --run-id $DID --job 1.0/tools/run_1_0_A.py \
+  launch_retry $DID env CS103_DEVICES=$G2 scripts/cs103.sh launch10 --run-id $DID --job 1.0/tools/run_1_0_A.py \
     --config 1.0/configs/1_0_A.yaml -- $A_COMMON --only-tasks $D --defer-main-arms tool_only,random_search \
-    --slots $G2:2,$G3:2 || { say "6 ALERT launch D failed (tried again later)"; return 1; }
+    --slots $G2:2 || { say "6 ALERT launch D failed (tried again later)"; return 1; }
   DUP=1
-  say "6 D launched on GPU2-3"
+  say "6 D launched on GPU2 (main 12-02 02:1x: GPU3 goes to the second M3 driver)"
+  # main 12-02 02:1x (theo "GPU를 많이 줬으면 그에 걸맞게"): the second M3 driver on GPU3 (JSON + CounterFact P131 pairs)
+  C=$(python3 1.0/tools/run.py --code-hash); H=$(git rev-parse HEAD)
+  scripts/cs103.sh run "cat > tmp/ops_agent/m3_driver.py" < "$SP/m3_driver.py" >/dev/null 2>&1
+  scripts/cs103.sh bg 1.1_M3_driver_b ".venv/bin/python tmp/ops_agent/m3_driver.py --uuid $G3 --tasks ifeval_json_format,counterfact_P131 --tag b --commit $H --code $C" >/dev/null 2>&1
+  say "8 M3 driver b started on GPU3 (JSON + CounterFact P131)"
 }
 launch_M3() {  # 12-01 22:5x (main): 1.1 M3 on GPU4 - a 2B editor server + two M3 sessions (m3_driver.py, on cs103)
   C=$(python3 1.0/tools/run.py --code-hash); H=$(git rev-parse HEAD)
   o=$(scripts/cs103.sh run "cat > tmp/ops_agent/m3_driver.py && .venv/bin/python tmp/ops_agent/m3_driver.py --uuid $G4 --dry-run 2>&1 | tail -3" < "$SP/m3_driver.py" 2>/dev/null)
   say "8 M3 dry run: $o"
   echo "$o" | grep -q "dry run: server" || { say "8 ALERT M3 dry run failed (tried again later)"; return 1; }
-  scripts/cs103.sh bg 1.1_M3_driver ".venv/bin/python tmp/ops_agent/m3_driver.py --uuid $G4 --commit $H --code $C" >/dev/null 2>&1
+  scripts/cs103.sh bg 1.1_M3_driver ".venv/bin/python tmp/ops_agent/m3_driver.py --uuid $G4 --tasks output_code_remapping,ifeval_english_lowercase --tag a --commit $H --code $C" >/dev/null 2>&1
   sleep 60
-  o=$(scripts/cs103.sh run "tail -n 4 tmp/ops_agent/m3_state.json 2>/dev/null; ls 1.0/runs | grep -c 1.1_M3_server" 2>/dev/null)
+  o=$(scripts/cs103.sh run "tail -n 4 tmp/ops_agent/m3_state_a.json 2>/dev/null; ls 1.0/runs | grep -c 1.1_M3_server" 2>/dev/null)
   say "8 M3 driver started on GPU4 (2B server + 2 sessions, smoke-first): $o"
   M3UP=1
 }
