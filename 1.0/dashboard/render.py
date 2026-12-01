@@ -68,7 +68,7 @@ CSS_EXTRA = """
 th .dir { display:block; font-size:11.5px; font-weight:600; color:var(--muted); white-space:normal; }
 th.r, td.r { text-align:right; }
 td.hlc, th.hlc { background:var(--accent-bg); }
-.tw > table.cmp { min-width:640px; } .tw > table.mtx { min-width:760px; }
+.tw > table.cmp { min-width:640px; } .tw > table.vt { min-width:720px; } .tw > table.mtx { min-width:760px; }
 .bars .nm .sm { display:block; }
 .card > .bars { grid-template-columns:minmax(0, 280px) minmax(0, 1fr) 64px; }
 @media (max-width:640px) { .card > .bars { grid-template-columns:minmax(0, 120px) minmax(0, 1fr) 52px; } }
@@ -337,7 +337,7 @@ function tabOv() {
   const st10 = (X.exps.B || {}).verdict || "진행 중";
   const rows = [["r10", "1.0", st10, "#r10"], ["r11", "1.1", V11().n_sessions ? "진행 중" : "기다림", "#r11"]].map(([k, nm, st, href]) =>
     `<tr><td class="vn"><a href="${href}">${esc(nm)}</a></td><td>${esc(E[k].want)}</td><td>${esc(E[k].cmp)}</td><td><span class="chip ${VCH[st] || "base"}">${esc(st)}</span></td><td>${fill(E[k].res, mr)}</td></tr>`).join("");
-  const exps = card(E.h2, `<div class="tw"><table><thead><tr>${E.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`, E.sub);
+  const exps = card(E.h2, `<div class="tw"><table class="vt"><thead><tr>${E.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`, E.sub);
   const key = card(V.r10.res_h2, pooledBars(["qwen08b", "qwen2b", "qwen4b", "oss20b", "oss120b", "tool_only"]) + legend(), V.r10.res_sub);
   return about + find + exps + key;
 }
