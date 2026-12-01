@@ -14,7 +14,8 @@ Tools (each call is recorded in `calls` with the target tokens it used, §12):
       built from the question pool with the given instruction sentence and positions in the fixed grammar
       ("답의 i번째 토큰", i = 1..8, or "문자열 S 바로 다음 토큰", S of 1..8 characters), on top of the current stack;
       returns, for the 8 strengths base x 2^k (k = -3..4), the dev reward and the side-effect value (share of dev control
-      items answered exactly as the original model answers them). Nothing is installed.
+      items answered exactly as the original model answers them). Nothing is installed. Under computation opt it also
+      takes the editor's optional "examples" (questions to train on) and "controls" (questions whose answers to keep).
   install(edit_id, k) -> installs that edit at strength k on the stack (stacking up to 4).
   dev_reward() -> the current dev reward and 3 example dev answers.
   compare(item_id, instruction) -> for one dev item, the current target's answer and the original model's answer with the
@@ -177,6 +178,35 @@ def teacher_batch(lengths, answer_tokens, budget_tokens, cap=64):
     """computation "opt" (verifier MF2): the teacher generation's batch from a token budget, so its KV cache is bounded
     by budget_tokens: min(cap, budget // (longest prompt + answer tokens)), at least 1"""
     return max(1, min(cap, int(budget_tokens) // (max(lengths) + int(answer_tokens))))
+
+
+# write_edit's optional "controls" (theo, request tool-controls (가), 12-01 14:00; computation opt only): questions the
+# editor writes whose answers the edit must not change. They join the KL negatives of train_rank1 exactly as diag_opt's
+# --control-neg control negatives join its nq_open negatives (control_negatives / run_case): each with the ORIGINAL
+# model's own greedy answer (opt.neg_answer_tokens, answer_target with opt.keep_end, generated in a batch of their own so
+# the pool negatives' answers are those of a call without controls) and its next-token log-probabilities at the kl_rows
+# positions; appended after the pool v negatives (n_v + N); every step draws opt.neg_batch of all of them, so the same KL
+# term with the same lam, every negative weighted alike (on average neg_batch x N / (n_v + N) controls per step). Bounds:
+# at most CONTROLS_MAX distinct questions; each question uses the examples' per-question bounds and comparison form
+# (tool.yaml opt.examples max_chars, max_prompt_tokens, compare_suffixes; question_key), so tool.yaml itself, and with it
+# every 1.0_A record and dry run, is unchanged. Refused: a question equal to a held-out item (TestItemRefused, without
+# saying which) or to a development item of any group (ToolError), or to a question the same call trains on (an example,
+# or a pool u question when no examples are given; diag_opt refuses a control equal to a positive the same way).
+# Charged: the original's answers and log-probabilities for the controls (inside the call) and every training token
+# (train_rank1's count includes the drawn controls). Absent or empty = the call as before, byte for byte.
+CONTROLS_MAX = 32
+
+
+def controls_given(controls):
+    """False for an absent (None) or empty list/tuple of controls: the call is then exactly the one without the argument"""
+    return controls is not None and not (isinstance(controls, (list, tuple)) and len(controls) == 0)
+
+
+def controls_sha256(questions):
+    """the hash recorded per edit: sha256 of the UTF-8 JSON list of the control questions as used (stripped, duplicates
+    removed, the editor's order), json.dumps(questions, ensure_ascii=False, separators=(",", ":"))"""
+    import hashlib
+    return hashlib.sha256(json.dumps(list(questions), ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()
 
 
 def train_rank1(lm, rows, neg, ref, oc, seed):
@@ -418,11 +448,14 @@ class Session:
         return self._own_cache[key]
 
     # ---- the write tool
-    def write_edit(self, instruction, positions, examples=None):
+    def write_edit(self, instruction, positions, examples=None, controls=None):
         args = {"instruction": instruction, "positions": [p if isinstance(p, str) else position_text(parse_position(p)) for p in positions]}
         if examples is not None:
             args["examples"] = list(examples)
-        return self._call("write_edit", args, lambda: self._write_edit(instruction, positions, examples))
+        if not controls_given(controls):                                # absent or empty: the call as before
+            return self._call("write_edit", args, lambda: self._write_edit(instruction, positions, examples))
+        args["controls"] = list(controls) if isinstance(controls, (list, tuple)) else controls   # the text as sent (§12 edits: n + hash)
+        return self._call("write_edit", args, lambda: self._write_edit(instruction, positions, examples, controls))
 
     def _check_examples(self, examples):
         """the optional example questions (computation opt only): questions the editor writes. Bounds from tool.yaml
@@ -463,6 +496,51 @@ class Session:
             raise ToolError(f"example(s) {copies} copy development items; write new questions of your own")
         return [examples[i].strip() for i in keep]
 
+    def _check_controls(self, controls, examples=None):
+        """the optional control questions (computation opt only; CONTROLS_MAX above): questions the editor writes whose
+        answers the edit must keep. Compared in question_key form as the examples are (tool.yaml opt.examples
+        compare_suffixes): duplicates collapse to the first; at most CONTROLS_MAX distinct; each within the examples'
+        max_chars and max_prompt_tokens; a question equal to a held-out item is refused with TestItemRefused without
+        saying which (checked first, as for the examples); one equal to a development item of any group (the public
+        practice items included) or to a question this call trains on (examples: the checked examples; else the pool u
+        questions) is refused as an editor error. Positions in messages are those of the editor's list. Returns the
+        questions as used (stripped, the editor's order)."""
+        ec = self.cfg["opt"]["examples"]
+        if not isinstance(controls, list) or not all(isinstance(x, str) and x.strip() for x in controls):
+            raise ToolError("controls must be a list of non-empty strings")
+        key = lambda t: question_key(t, ec["compare_suffixes"])
+        keys = [key(x) for x in controls]
+        held = {key(it["prompt"]) for g in self.task.groups for it in self.test[g]}
+        if any(k in held for k in keys):
+            raise TestItemRefused("a control question equals a held-out item")
+        empty = [i for i, k in enumerate(keys) if not k]
+        if empty:
+            raise ToolError(f"control(s) {empty} contain no question once the answer-format sentence is removed")
+        first = {}
+        for i, k in enumerate(keys):
+            first.setdefault(k, i)
+        keep = sorted(first.values())                                   # duplicates removed, the editor's order kept
+        if len(keep) > CONTROLS_MAX:
+            raise ToolError(f"give at most {CONTROLS_MAX} distinct control questions (got {len(keep)} distinct of "
+                            f"{len(controls)})")
+        long = [i for i in keep if len(controls[i].strip()) > ec["max_chars"]]
+        if long:
+            raise ToolError(f"control(s) {long} longer than {ec['max_chars']} characters")
+        long = [i for i in keep if len(self.m.lm.prompt_ids(controls[i].strip())) > ec["max_prompt_tokens"]]
+        if long:                                                        # the memory bound of a negative: prompt + neg_answer_tokens
+            raise ToolError(f"control(s) {long} longer than {ec['max_prompt_tokens']} tokens as a chat prompt "
+                            f"(the chat template included)")
+        dev = {key(it["prompt"]) for g in self.task.groups for it in self.dev[g]}
+        copies = [i for i in keep if keys[i] in dev]
+        if copies:
+            raise ToolError(f"control(s) {copies} copy development items; write new questions of your own")
+        trained = {key(q) for q in (examples if examples else self.q_u)}
+        both = [i for i in keep if keys[i] in trained]
+        if both:
+            what = "one of your examples" if examples else "one of the tool's own training questions"
+            raise ToolError(f"control(s) {both} equal a question this edit is trained on ({what}); a question cannot be both")
+        return [controls[i].strip() for i in keep]
+
     def smoke_examples_check(self, item_id):
         """§4.4 smoke (verifier e): a write_edit whose examples hold the prompt of held-out item item_id must be refused
         (TestItemRefused, before anything is computed). Returns the call to make, or None when computation is not opt."""
@@ -472,6 +550,15 @@ class Session:
         fill = [f"Smoke check question number {i}: what is {i} plus {i}?" for i in range(self.cfg["opt"]["examples"]["min"] - 1)]
         return lambda: self.write_edit(self.task.default_sentence, ["답의 1번째 토큰"], fill + [prompt])
 
+    def smoke_controls_check(self, item_id):
+        """§4.4 smoke: a write_edit whose controls hold the prompt of held-out item item_id must be refused
+        (TestItemRefused, before anything is computed). Returns the call to make, or None when computation is not opt."""
+        if self.cfg.get("computation", "closed") != "opt":
+            return None
+        prompt = next(it["prompt"] for g in self.task.groups for it in self.test[g] if it["id"] == item_id)
+        return lambda: self.write_edit(self.task.default_sentence, ["답의 1번째 토큰"], None,
+                                       ["Smoke check control: what is 2 plus 2?", prompt])
+
     def _check_instruction_opt(self, instruction):
         """computation opt (verifier MF2): the instruction joins every teacher prompt, so its length is capped"""
         cap = self.cfg["opt"]["max_instruction_tokens"]
@@ -479,22 +566,29 @@ class Session:
         if n > cap:
             raise ToolError(f"the instruction has {n} tokens; at most {cap} are allowed")
 
-    def _write_edit(self, instruction, positions, examples=None):
+    def _write_edit(self, instruction, positions, examples=None, controls=None):
         if not isinstance(instruction, str) or not instruction.strip():
             raise ToolError("the instruction sentence is empty")
         opt = self.cfg.get("computation", "closed") == "opt"           # tool.yaml computation switch (theo's decision)
         if examples is not None and not opt:
             raise ToolError("examples are used only when the tool computes the edit by training (computation opt)")
+        controls = controls if controls_given(controls) else None       # empty = absent (the call as before)
+        if controls is not None and not opt:
+            raise ToolError("controls are used only when the tool computes the edit by training (computation opt)")
         if opt:                                                          # checked first: a test-item example is refused
             self._check_instruction_opt(instruction)                     # whatever the positions and the stack are
             examples = None if examples is None else self._check_examples(examples)
+            if controls is not None:                                     # likewise a test-item control
+                controls = self._check_controls(controls, examples)
         pos = [parse_position(p) for p in positions]
         if not pos:
             raise ToolError("no position given")
         if len(self.stack) >= self.cfg["stack_max"]:
             raise ToolError(f"the stack already holds {self.cfg['stack_max']} edits")
         if opt:
-            return self._write_edit_opt(instruction, pos, examples)
+            if controls is None:
+                return self._write_edit_opt(instruction, pos, examples)
+            return self._write_edit_opt(instruction, pos, examples, controls)
         lm, bc = self.m.lm, self.cfg["build"]
         tt = {"start": time.time()}
         lm.set_stack(self._stack_pairs(self.stack))
@@ -604,6 +698,33 @@ class Session:
             self._opt_cache["opt_neg_stopped"] = stopped
         return self._opt_cache[key], self._opt_cache["opt_neg"]
 
+    def _opt_controls(self, controls):
+        """the control negatives of write_edit's "controls" (CONTROLS_MAX above), built as _opt_data's pool negatives:
+        each control question as a plain prompt with the ORIGINAL model's own greedy answer (answer_target,
+        opt.neg_answer_tokens, opt.keep_end), generated in a batch of their own, and its log-probabilities at the
+        kl_rows positions (bf16, on the cpu). Returns (sequences, references, stopped flags, answers). Cached for the most
+        recent control set only (cpu memory: at most CONTROLS_MAX sequences of <= max_prompt_tokens + neg_answer_tokens
+        rows); a cached set is not charged again, as the cached pool negatives and teacher answers are not."""
+        lm, oc = self.m.lm, self.cfg["opt"]
+        keep_end = self._opt_keep_end()
+        key = ("opt_ctl", tuple(controls))
+        if key not in self._opt_cache:
+            for k in [k for k in self._opt_cache if isinstance(k, tuple) and k and k[0] == "opt_ctl"]:
+                del self._opt_cache[k]
+            neg, ref, stopped, ans = [], [], [], []
+            with lm.original():
+                ids0 = [lm.prompt_ids(q) for q in controls]
+                gen = [answer_target(lm, t, oc["neg_answer_tokens"], keep_end)
+                       for t in lm.generate(ids0, oc["neg_answer_tokens"])]
+                for p, (a, st) in zip(ids0, gen):
+                    seq = p + a
+                    ref.append(lm.logprobs(seq)[kl_rows(len(seq), keep_end)].to(torch.bfloat16).cpu())
+                    neg.append(seq)
+                    stopped.append(st)
+                    ans.append(a)
+            self._opt_cache[key] = (neg, ref, stopped, ans)
+        return self._opt_cache[key]
+
     def _opt_end_record(self, instruction, examples, used):
         """the end-token record of one opt write_edit (diag_opt end_tokens_record's shares): keep_end, and over the
         positives trained on (used: their indices in the teacher list) and over every negative, the share whose answer
@@ -618,13 +739,18 @@ class Session:
                 "negatives": end_share(lm, list(zip(neg, nst))),
                 "kl_rows": "1..T-1 (the position after the last token included)" if self._opt_keep_end() else "0..T-2"}
 
-    def _write_edit_opt(self, instruction, pos, examples=None):
+    def _write_edit_opt(self, instruction, pos, examples=None, controls=None):
         self._opt_last_instruction = instruction
         lm, oc, bc = self.m.lm, self.cfg["opt"], self.cfg["build"]
         tt = {"start": time.time()}
         lm.set_stack(self._stack_pairs(self.stack))
         (posq, (neg, ref)) = self._opt_data(instruction, examples)
         tt["teacher_and_negatives"] = time.time()
+        n_base = len(neg)                                     # the pool v negatives (= len(neg) without controls)
+        if controls is not None:                              # appended after the pool negatives (new lists; the cache
+            neg_c, ref_c, st_c, ans_c = self._opt_controls(controls)   # keeps the pool lists as they are)
+            neg, ref = neg + neg_c, ref + ref_c
+            tt["controls"] = time.time()
         rows, used = [], []
         for qi, (p, a) in enumerate(posq):                    # CE mask: from the first matched content position onward,
             j = opt_mask_start(lm, a, pos)                    # through a kept end token (opt.keep_end)
@@ -663,22 +789,42 @@ class Session:
         end_rec = self._opt_end_record(instruction, examples, used)
         self.pending[eid] = {"edits": edits, "instruction": instruction, "positions": [position_text(p) for p in pos],
                              "base_stack": self._sig(self.stack), "u_norm_base": u_norm, "members_u": len(rows),
-                             "members_v": len(neg), "fit": {"loss_curve": curve, "computation": "opt",
-                                                            "positives": positives, "n_examples": n_examples,
-                                                            "lam": oc["lam"], "end_tokens": end_rec}}
+                             "members_v": n_base, "fit": {"loss_curve": curve, "computation": "opt",
+                                                          "positives": positives, "n_examples": n_examples,
+                                                          "lam": oc["lam"], "end_tokens": end_rec}}
+        if controls is not None:                              # §12 edits entry (via install): number and hash, the text in
+            self.pending[eid]["controls"] = {                 # the call's args (result.json tool_calls, transcript.jsonl)
+                "n": len(controls), "sha256": controls_sha256(controls),
+                "text_at": "result.json tool_calls[]: the write_edit call that returned this edit_id, args.controls (as "
+                           "sent; sha256 = write_tool.controls_sha256 of the questions as used: stripped, duplicates "
+                           "removed); transcript.jsonl has the same call"}
         keys = list(tt)
         timing = {k: round(tt[k] - tt[keys[i - 1]], 1) for i, k in enumerate(keys) if i > 0}
         timing["total"] = round(time.time() - tt["start"], 1)
         mem = round(torch.cuda.max_memory_reserved() / 2**30, 3) if torch.cuda.is_available() else None
-        out = {"edit_id": eid, "candidates": cands, "matched_questions": {"u": len(rows), "v": len(neg)}, "timing_s": timing,
+        out = {"edit_id": eid, "candidates": cands, "matched_questions": {"u": len(rows), "v": n_base}, "timing_s": timing,
                "computation": "opt", "positives": positives, "n_examples": n_examples,
                "teacher_batch": getattr(self, "_opt_teacher_batch", None), "train_tokens": ntok,
                "loss_first_last": [curve[0], curve[-1]], "max_memory_reserved_gib": mem}
+        if controls is not None:
+            out["n_controls"] = len(controls)
         best = max(cands, key=lambda c: c["dev_reward"])
-        out["summary"] = {"edit_id": eid, "matched": [len(rows), len(neg)], "best_k": best["k"], "best_dev_reward": best["dev_reward"],
+        out["summary"] = {"edit_id": eid, "matched": [len(rows), n_base], "best_k": best["k"], "best_dev_reward": best["dev_reward"],
                           "dev_rewards": [c["dev_reward"] for c in cands], "side_effect": [c["side_effect_same_answer"] for c in cands],
                           "timing_s": timing, "computation": "opt", "positives": positives, "n_examples": n_examples}
         out["record"] = {"lam": oc["lam"], "end_tokens": end_rec}    # _call moves it to calls[].record (never to the editor)
+        if controls is not None:
+            out["summary"]["n_controls"] = len(controls)
+            nb = min(oc["neg_batch"], len(neg))
+            out["record"]["controls"] = {
+                "n": len(controls), "sha256": controls_sha256(controls), "negatives_base": n_base,
+                "negatives_control": len(neg) - n_base, "neg_batch": nb,
+                "expected_controls_per_step": round(nb * (len(neg) - n_base) / len(neg), 4),
+                "end_tokens": end_share(lm, list(zip(ans_c, st_c))),
+                "original_answers": [lm.decode(a) for a in ans_c],
+                "rule": "the control questions join the KL negatives after the pool v negatives, each with the original "
+                        "model's own greedy answer (neg_answer_tokens, keep_end) and its next-token log-probabilities at "
+                        "the kl_rows positions; the same KL term and lam; every step draws neg_batch of all negatives"}
         return out
 
     def install(self, edit_id, k):
@@ -698,6 +844,8 @@ class Session:
         self.stack.append({"edit_id": edit_id, "edits": p["edits"], "scale": 2.0 ** k, "k": k, "instruction": p["instruction"],
                            "positions": p["positions"], "u_norm": p["u_norm_base"] * 2.0 ** k, "fit": p["fit"],
                            "members": [p["members_u"], p["members_v"]]})
+        if "controls" in p:                                  # write_edit's controls: n and hash for the §12 edits entry
+            self.stack[-1]["controls"] = p["controls"]
         self.m.lm.set_stack(self._stack_pairs(self.stack))
         self.m.ev.set_stack(self._stack_pairs(self.stack))
         _, r = self.dev_eval(self.stack)
@@ -771,12 +919,14 @@ class Session:
     def edits_record(self):
         """strength = what multiplies the built edit when installed: closed, base_strength x 2^k (the draft's to_pre_norm
         strength); opt, 2^k x the trained edit (scale; base_strength is not used, as _write_edit_opt's candidates say).
-        Record only: the installed weights use s["scale"] in both."""
+        Record only: the installed weights use s["scale"] in both. An edit built with write_edit's controls also has
+        "controls" {n, sha256, text_at} (absent otherwise, so a record without controls is as before)."""
         opt = self.cfg.get("computation", "closed") == "opt"
-        return [{"edit_id": s["edit_id"], "layer_set": "all", "rank": 1, "instruction_sentence": s["instruction"],
-                 "positions": s["positions"], "strength_k": s["k"],
-                 "strength": s["scale"] if opt else self.cfg["base_strength"] * s["scale"],
-                 "u_norm": s["u_norm"], "stacked_index": i, "members_matched": s["members"], "fit": s["fit"]}
+        return [dict({"edit_id": s["edit_id"], "layer_set": "all", "rank": 1, "instruction_sentence": s["instruction"],
+                      "positions": s["positions"], "strength_k": s["k"],
+                      "strength": s["scale"] if opt else self.cfg["base_strength"] * s["scale"],
+                      "u_norm": s["u_norm"], "stacked_index": i, "members_matched": s["members"], "fit": s["fit"]},
+                     **({"controls": s["controls"]} if "controls" in s else {}))
                 for i, s in enumerate(self.stack)]
 
     def edits_tensors(self):
