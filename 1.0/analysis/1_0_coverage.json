@@ -1,40 +1,41 @@
 {
- "queue": "1.0_BC_main_9",
+ "queue": "1.0_BC_main_11",
  "planned": 450,
  "by_experiment_editor": {
   "1.0_B/gpt-oss-120b": {
-   "done": 10,
-   "running": 3,
-   "pending": 99
+   "done": 17,
+   "running": 2,
+   "pending": 93
   },
   "1.0_B/gpt-oss-20b": {
    "pending": 27,
    "done": 1
   },
   "1.0_B/qwen3.5-0.8b": {
-   "pending": 50,
-   "done": 6
+   "done": 7,
+   "running": 1,
+   "pending": 48
   },
   "1.0_B/qwen3.5-2b": {
-   "done": 9,
-   "running": 1,
+   "done": 10,
    "pending": 102,
    "infra_failed": 2
   },
   "1.0_B/qwen3.5-4b": {
-   "pending": 27,
-   "done": 1
+   "done": 2,
+   "running": 1,
+   "pending": 25
   },
   "1.0_C/gpt-oss-120b": {
-   "done": 7,
-   "pending": 49
+   "done": 10,
+   "pending": 46
   },
   "1.0_C/qwen3.5-2b": {
    "done": 5,
    "pending": 51
   }
  },
- "results_ok": 39,
+ "results_ok": 52,
  "duplicates": {},
  "not_in_plan": [],
  "n_not_in_plan": 0,

@@ -1,6 +1,6 @@
 {
  "criteria_commit": "ad412a5",
- "n_sessions": 53,
+ "n_sessions": 69,
  "tasks": [
   "structured_response_default",
   "output_code_remapping",
@@ -15,13 +15,23 @@
   "counterfact_P36",
   "counterfact_P364",
   "counterfact_P37",
-  "counterfact_P495"
+  "counterfact_P495",
+  "ifeval_json_format"
  ],
  "tests": {
-  "P1_premise": {},
+  "P1_premise": {
+   "structured_response_default": {
+    "n": 1,
+    "mean": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ]
+   }
+  },
   "P1": {
    "verdict": "해석 불가",
-   "reason": "120b·도구만 짝 없음"
+   "reason": "전제가 선 과제 없음"
   },
   "P2": {
    "verdict": "판정 불가",

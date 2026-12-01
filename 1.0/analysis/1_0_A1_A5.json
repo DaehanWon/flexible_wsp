@@ -2,7 +2,7 @@
  "rule": "판정 기준 6절의 묶은 시험 보상, 부트스트랩 2,000번 seed 20261205",
  "columns": {
   "Qwen3.5-0.8B + 도구": {
-   "n_sessions": 6,
+   "n_sessions": 7,
    "n_tasks": 6,
    "pooled_test_reward": 0.0,
    "ci95": [
@@ -23,9 +23,9 @@
    },
    "editor_total_params": 772845888,
    "editor_active_params": 772845888,
-   "editor_flops_per_session": 91001057620224.0,
-   "total_flops_per_session": 132728114307840.0,
-   "gpu_hours_per_session": 0.02309083333333333,
+   "editor_flops_per_session": 79286480463030.86,
+   "total_flops_per_session": 123260948622665.16,
+   "gpu_hours_per_session": 0.022365857142857142,
    "control_kept_mean": 1.0
   },
   "Qwen3.5-2B + 도구": {
@@ -85,41 +85,45 @@
    "control_kept_mean": 1.0
   },
   "Qwen3.5-4B + 도구": {
-   "n_sessions": 1,
-   "n_tasks": 1,
+   "n_sessions": 2,
+   "n_tasks": 2,
    "pooled_test_reward": 0.0,
    "ci95": [
-    null,
-    null
+    0.0,
+    0.0
    ],
    "per_benchmark": {
     "counterfact": {
+     "counterfact_P30": 0.0,
      "counterfact_P364": 0.0
     }
    },
    "editor_total_params": 4326350848,
    "editor_active_params": 4326350848,
-   "editor_flops_per_session": 2077427150192640.0,
-   "total_flops_per_session": 8835984170425344.0,
-   "gpu_hours_per_session": 0.273285,
-   "control_kept_mean": 1.0
+   "editor_flops_per_session": 1901002888962048.0,
+   "total_flops_per_session": 9217242972489216.0,
+   "gpu_hours_per_session": 0.29282450000000004,
+   "control_kept_mean": 0.9714285714285714
   },
   "gpt-oss-120b + 도구": {
-   "n_sessions": 12,
-   "n_tasks": 8,
-   "pooled_test_reward": 0.1555015235260771,
+   "n_sessions": 17,
+   "n_tasks": 11,
+   "pooled_test_reward": 0.14624226426681786,
    "ci95": [
     0.08227040816326531,
-    0.22873263888888887
+    0.21021412037037038
    ],
    "per_benchmark": {
     "counterfact": {
      "counterfact_P131": 0.5,
      "counterfact_P138": 0.0,
      "counterfact_P1412": 0.0,
+     "counterfact_P27": 0.0,
      "counterfact_P30": 0.0,
      "counterfact_P364": 0.0,
-     "counterfact_P37": 0.0
+     "counterfact_P36": 0.0,
+     "counterfact_P37": 0.0,
+     "counterfact_P495": 0.0
     },
     "ifeval_short": {
      "ifeval_english_lowercase": 0.383
@@ -130,14 +134,14 @@
    },
    "editor_total_params": 116829156672,
    "editor_active_params": 5711982912,
-   "editor_flops_per_session": 1253410874289024.0,
-   "total_flops_per_session": 4092232749445248.0,
-   "gpu_hours_per_session": 0.143409,
-   "control_kept_mean": 0.8946099904608308
+   "editor_flops_per_session": 1264603448805255.5,
+   "total_flops_per_session": 4471636392141763.5,
+   "gpu_hours_per_session": 0.1522864705882353,
+   "control_kept_mean": 0.9131293337299269
   },
   "gpt-oss-120b, 도구 없음": {
-   "n_sessions": 8,
-   "n_tasks": 5,
+   "n_sessions": 10,
+   "n_tasks": 6,
    "pooled_test_reward": 0.0,
    "ci95": [
     0.0,
@@ -147,6 +151,7 @@
     "counterfact": {
      "counterfact_P131": 0.0,
      "counterfact_P138": 0.0,
+     "counterfact_P1412": 0.0,
      "counterfact_P19": 0.0,
      "counterfact_P36": 0.0
     },
@@ -156,9 +161,9 @@
    },
    "editor_total_params": 116829156672,
    "editor_active_params": 5711982912,
-   "editor_flops_per_session": 2790953390568240.0,
-   "total_flops_per_session": 2832381990347184.0,
-   "gpu_hours_per_session": 0.030966749999999998,
+   "editor_flops_per_session": 2727608928069888.0,
+   "total_flops_per_session": 2766399142907750.5,
+   "gpu_hours_per_session": 0.0310212,
    "control_kept_mean": 1.0
   },
   "gpt-oss-20b + 도구": {
@@ -182,7 +187,7 @@
    "control_kept_mean": 0.9428571428571428
   },
   "도구만": {
-   "n_sessions": 14,
+   "n_sessions": 17,
    "n_tasks": 4,
    "pooled_test_reward": 0.056951041286079654,
    "ci95": [
@@ -200,9 +205,9 @@
    "editor_total_params": null,
    "editor_active_params": null,
    "editor_flops_per_session": 0.0,
-   "total_flops_per_session": 2226990570837284.5,
-   "gpu_hours_per_session": 0.05474428571428571,
-   "control_kept_mean": 0.8765861221104189
+   "total_flops_per_session": 2201446309293538.0,
+   "gpu_hours_per_session": 0.07475770588235293,
+   "control_kept_mean": 0.8412191887443881
   }
  }
 }

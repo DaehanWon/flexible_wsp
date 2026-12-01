@@ -1,5 +1,5 @@
 {
- "data_updated": "2026-12-01 17:38 KST",
+ "data_updated": "2026-12-01 17:43 KST",
  "rows": [
   {
    "task": "alias_acquisition",
@@ -284,7 +284,7 @@
   {
    "task": "ifeval_title",
    "tool_only": null,
-   "n_tool": 2,
+   "n_tool": 3,
    "diagnostic": 0.7866205305651672,
    "case": "title_b2",
    "state": "pending"
@@ -355,9 +355,7 @@
   "output_code_remapping",
   "structured_response_default"
  ],
- "new_since_commit": [
-  "ifeval_json_format"
- ],
+ "new_since_commit": [],
  "committed_but_not_passing_now": [],
  "pending": [
   "alias_acquisition",
