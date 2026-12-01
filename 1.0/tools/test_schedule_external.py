@@ -203,7 +203,9 @@ def simulate(base, n_pairs=6, limit=30000, seed=7, adopt=None):
         plan = cfg.get("plan") or {}
         # main_13: the editors with sessions left at the hand-over (schedule.yaml plan.editors_left); else all of 1.0_B
         editors = plan.get("editors_left") or cfg["experiments"]["1.0_B"]["editors"]
-        workers = {c: int((plan.get("external_workers") or {}).get(c, 1)) for c in (cfg.get("external_reserved_gib") or {})}
+        other = {c: float(g) for c, g in (plan.get("external_other") or {}).items()}   # a fixed outside load (1.1 M3)
+        workers = {c: int((plan.get("external_workers") or {}).get(c, 0 if c in other else 1))
+                   for c in (cfg.get("external_reserved_gib") or {})}
         queue = [S.spec("1.0_B", "tool", ed, {"task": f"t{k}", "episode_seed": k, "episode_id": f"e{k}", "seed": k, "k": 0},
                         smoke=False) for ed in editors for k in range(n_pairs)]
         queue = [queue[i] for i in np.random.default_rng(cfg["order_seed"]).permutation(len(queue)).tolist()]
@@ -213,6 +215,8 @@ def simulate(base, n_pairs=6, limit=30000, seed=7, adopt=None):
         st = {"max_frac": {c: 0.0 for c in cfg["cards"]}, "used": {c: [] for c in cfg["cards"]}, "conc": [],
               "a_up": {c: 0 for c in (cfg.get("external_reserved_gib") or {})}, "infra": 0, "over": []}
         a_last = {c: -1e9 for c in st["a_up"]}
+        for c, g in other.items():                                  # e.g. GPU4: M3's server + two sessions, all the time
+            procs[f"other-{c}"] = {"kind": "other", "uuid": cfg["cards"][c], "age": 0, "use": g * GIB}
         for ed, card in (adopt or {}).items():                      # servers handed over, ready
             rid = f"srv-{ed}"
             (S.RUNS / rid).mkdir(parents=True, exist_ok=True)
@@ -257,6 +261,8 @@ def simulate(base, n_pairs=6, limit=30000, seed=7, adopt=None):
                         S.write_json(rd / "server.json", {"state": "stopped"})
                         ALIVE.discard(rid)
                         del procs[rid]
+                elif p["kind"] == "other":
+                    pass
                 elif p["kind"] == "A":
                     p["use"] = 33 * GIB * (0.6 if p["age"] == 1 else 1.0)
                     if p["age"] >= p["dur"]:
@@ -387,10 +393,11 @@ def plan_sums(tmp):
     # own workers there by --slots, so a race cannot add one more), and the queue can place nothing there (no server of
     # an editor with sessions left, not a session card, room() below one session even on an empty card)
     ew, wg = plan.get("external_workers") or {}, float(plan.get("worker_gib") or 0)
+    eo = plan.get("external_other") or {}                         # 22:5x: GPU4 = 1.1 M3 (2B server + two sessions)
     for c, g in (cfg.get("external_reserved_gib") or {}).items():
-        n = int(ew.get(c, 0))
-        check(f"12 {c}: external {g} GiB = {n} workers x {wg} GiB", abs(g - n * wg) < 0.05, True)
-        check(f"12 {c}: {n} workers at their peaks {n * wg:.1f} <= cap {cap / GIB:.1f} GiB", n * wg * GIB <= cap, True)
+        n, o = int(ew.get(c, 0)), float(eo.get(c, 0))
+        check(f"12 {c}: external {g} GiB = {n} workers x {wg} GiB + other {o} GiB", abs(g - (n * wg + o)) < 0.05, True)
+        check(f"12 {c}: its planned peak {n * wg + o:.1f} <= cap {cap / GIB:.1f} GiB", (n * wg + o) * GIB <= cap, True)
         check(f"12 {c}: no server of an editor with sessions left there",
               [e for e in left if cfg["placement"]["servers"][e] == c], [])
         if c not in cfg["placement"]["session_cards"]:
@@ -411,7 +418,7 @@ def main():
               cfg.get("external_reserved_gib"), "caps", cfg["max_concurrent_sessions"])
         # seed 11: the servers live at the main_12 -> main_13 hand-over (--adopt-servers): 4b on GPU4 is kept; 2b on GPU2
         # and 120b on GPU3 have no session left and must be stopped at once so the A runners get those cards
-        for seed, adopt in ((7, None), (11, {"qwen3.5-4b": "GPU4", "gpt-oss-120b": "GPU3", "qwen3.5-2b": "GPU2"})):
+        for seed, adopt in ((7, None), (11, {"qwen3.5-4b": "GPU1"})):     # 22:5x: main_13 adopts at most a 4b server on GPU1
             st = simulate(tmp / f"sim{seed}", seed=seed, adopt=adopt)
             means = {c: round(float(np.mean(v)), 1) for c, v in st["used"].items()}
             print(f"   seed {seed} adopt {adopt}: {st['sessions']} sessions in {st['hours']:.1f} h, mean concurrent "
@@ -421,8 +428,12 @@ def main():
             check(f"6 seed {seed}: 90% cap held on every card in every poll", st["over"], [])
             check(f"6 seed {seed}: every session done", st["finished"], True)
             check(f"6 seed {seed}: no session sent to a server that is not serving", st["infra"], 0)
-            check(f"6 seed {seed}: A worker up >= 80% of the polls on every external card",
-                  min((v / st["polls"] for v in st["a_up"].values()), default=1.0), lambda x: x >= 0.8)
+            pw = (cfg.get("plan") or {}).get("external_workers") or {}
+            po = (cfg.get("plan") or {}).get("external_other") or {}
+            check(f"6 seed {seed}: A worker up >= 80% of the polls on every card with 1.0_A workers",
+                  min((v / st["polls"] for c, v in st["a_up"].items() if int(pw.get(c, 0 if c in po else 1)) > 0),
+                      default=1.0),
+                  lambda x: x >= 0.8)
     print("ALL PASS" if not fails else f"{len(fails)} FAILED: {fails}")
     return 1 if fails else 0
 

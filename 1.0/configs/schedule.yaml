@@ -52,9 +52,13 @@ placement:                               # which card each editor server goes on
   # checked at launch); they stay listed on GPU4 so the file names every editor, and their servers could not start there
   # beside the resident 4b anyway (78.4 + 19.1 > 86) - nothing of the queue lands on GPU1-3. test_schedule_external.py
   # 10 and 12, plan below.
-  servers: {qwen3.5-0.8b: GPU4, qwen3.5-2b: GPU4, qwen3.5-4b: GPU4, gpt-oss-20b: GPU4, gpt-oss-120b: GPU4}
-  session_cards: [GPU4]
-                                         # 12-01 19:0x (main_13): GPU4 only. Before (main_12, 17:57): [GPU2, GPU4, GPU1, GPU3],
+  # 12-01 22:5x (main: GPU4 goes to 1.1 M3 at the boundary, a 2B editor server + two M3 sessions = 14.3 + 2 x 33 = 80.3):
+  # the queue moves to GPU1, as planned above for GPU4 (4b resident 19.1 + two 4B sessions = 85.1; 20b or 0.8b in turns);
+  # it starts once 1.0_A_main_cf5's last worker has finished on GPU1 and the B·C sessions and servers left there have
+  # ended; runner R (the four other CounterFact tasks) follows on GPU1 after main_13 ends; runner D keeps GPU2-3.
+  servers: {qwen3.5-0.8b: GPU1, qwen3.5-2b: GPU1, qwen3.5-4b: GPU1, gpt-oss-20b: GPU1, gpt-oss-120b: GPU1}
+  session_cards: [GPU1]
+                                         # 12-01 22:5x (main_13): GPU1 only (19:0x-22:5x plan: GPU4 only). main_12, 17:57: [GPU2, GPU4, GPU1, GPU3],
                                          # servers {0.8b GPU1, 2b GPU2, 4b GPU4, 20b GPU4, 120b GPU3}
                                          # 12-01 17:3x (main): back to the 17:16 layout. 17:30-17:3x GPU2 held 2b + 20b and a
                                          # 1.0_A worker instead of a session ([GPU4, GPU1, GPU3], 4fa3e97): only 2-3 session
@@ -82,7 +86,9 @@ session_need_gib: 33
 # worker of configs/1_0_A.yaml workers.need_gib 33 + margin_gib 10 = 43 GiB. room() there is at most the 90% cap minus this
 # minus what this queue holds there by its plan (schedule.Queue.own_mib), so the two launchers cannot pass the cap in
 # any order of launches: 40 + 33 = 73 <= 86 GiB (test_schedule_external.py).
-external_reserved_gib: {GPU1: 64.4, GPU2: 64.4, GPU3: 64.4}
+external_reserved_gib: {GPU2: 64.4, GPU3: 64.4, GPU4: 80.3}
+# 12-01 22:5x (main_13): GPU2-3 runner D (2 x 32.2), GPU4 1.1 M3 (its own 2B editor server 14.3 + two M3 sessions x 33 =
+# 80.3, launched by 1.0/ops/m13/m3_driver.py, not by this queue). GPU1 is the queue's (R comes after it there).
 # 12-01 19:0x (main_13): GPU1-3 belong to the 1.0_A CounterFact reference lines, one runner per card at a time
 # (gpu_plan.md, verifier 4a4ae57), two workers per card (--slots) = 2 x 32.2 (main 19:1x: runner D, the seven 1.0_D
 # candidate tasks, on GPU2-3 at the boundary; runner R, the other four, on GPU1 after 1.0_A_main_cf5's last worker has
@@ -142,9 +148,10 @@ keep_room_for: [qwen3.5-4b]   # 19:0x (main_13): the 4b server resident on GPU4 
 plan:
   editors_left: [qwen3.5-0.8b, qwen3.5-4b, gpt-oss-20b]
   resident: [qwen3.5-4b]
-  session_slots: {GPU4: 2}
-  external_workers: {GPU1: 2, GPU2: 2, GPU3: 2}
+  session_slots: {GPU1: 2}
+  external_workers: {GPU2: 2, GPU3: 2}
   worker_gib: 32.2
+  external_other: {GPU4: 80.3}                 # 1.1 M3: 2B editor server 14.3 + two sessions x 33 (no 1.0_A worker)
 launch_settle_s: 240                    # after a launch, no other launch on the same card until it reports a stage
                                          # past "load" or this many seconds passed (memory.free is not yet lowered)
 poll_s: 20
