@@ -5,7 +5,16 @@
 # Fields: id (stable), title, since (KST), urgency (지금 필요 | 나중에 가능), ask, reply (the coordinator's answer to
 # theo's question about the item), options (buttons for a choice), done_label (button for "I did it, retry").
 # Text rules of the dashboard apply (§5.4, §5.10): plain Korean, no question marks, no arrows.
-open: []
+open:
+  - id: gpt-token
+    title: 'GPT_TOKEN(ChatGPT API, 한도 50달러)을 어디에 쓸지 (권고: 프런티어 편집자 참조점)'
+    since: 12-01 14:0x
+    urgency: 지금 필요
+    ask: '토큰은 CREDENTIAL/DONOTREAD/GPT_TOKEN에 그대로 두고, API를 부르는 프로세스에 환경 변수로만 넘긴다(채팅, 로그, 커밋, 대시보드에 값을 남기지 않음). 쓴 비용은 장부의 api_usd에 세션마다 적고 합계가 45달러에 닿으면 새 호출을 멈춘다. 지금 코드에는 API를 쓰는 곳이 없다. (가) 프런티어 편집자 참조점: GPT 모델 하나를 1.0_B와 같은 도구, 같은 예산, 같은 짝으로 편집자로 돌린다(세션 코드는 OpenAI 호환 API라 서버 주소와 모델 이름만 바뀜). 편집자 크기 곡선의 위쪽 끝(공개 모델보다 강한 편집자가 같은 도구로 어디까지 가나)을 보여 준다. 점검 세션 하나로 세션당 비용을 재고, 45달러 안에서 돌릴 짝 수를 정해 한 줄로 알린다. 탐색용이며 P1~P3 판정에는 넣지 않는다. (나) LLM 판정: 성공한 편집의 시험 출력이 꼼수(늘 같은 답, 형식만 맞춤)인지 판정해 지시 4.6의 사람 눈 점검을 돕고, 나중에 LLM 판정이 필요한 과제(AxBench, persona)를 더할 때 쓴다. (다) 둘 다 반씩. 쓸 모델 이름을 정해 주면 그대로 쓴다(답 칸).'
+    options:
+    - (가) 프런티어 편집자 참조점 (권고)
+    - (나) LLM 판정
+    - (다) 둘 다 반씩
 
 answered:
 - id: task-filter
