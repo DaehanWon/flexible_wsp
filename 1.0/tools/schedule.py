@@ -128,6 +128,31 @@ def manifest_server_run(rid):
     return args[args.index("--server-run") + 1] if "--server-run" in args[:-1] else None
 
 
+def adopted_launched_t(rid):
+    """launched_t for a run that an earlier queue started (12-01 16:5x): now while it may still hold or take memory (its
+    lock is alive, or its status is not final yet: it may still be starting), else 0. A run that already ended holds no
+    memory, so room() must not count its session_need for 120 s (1.0_BC_main_6 at 16:48:37 evicted the idle gpt-oss-20b
+    server for two sessions killed at 16:17), and check_session settles it at the first poll."""
+    st = read_json(RUNS / rid / "status.json", {}) or {}
+    return time.time() if (lock_alive(rid) or st.get("state") in (None, "running")) else 0.0
+
+
+def mark_started(queue, cards):
+    """a new queue's sessions that an earlier queue already started (found again by run id). A result that is not
+    infra_failed -> done. A result infra_failed (12-01 16:5x: was taken as done, so its pair was never requeued and its
+    failed result would have counted), or a manifest without a result -> running: check_session follows it (requeue once,
+    resume, or drop by §4.5, the same as in the queue that started it)."""
+    for sp in queue:
+        res = read_json(RUNS / sp["run_id"] / "result.json")
+        if isinstance(res, dict) and res.get("status") != "infra_failed":
+            sp["state"] = "done"
+        elif isinstance(res, dict) or (RUNS / sp["run_id"] / "manifest.json").exists():
+            sp["state"] = "running"
+            sp["launched_t"] = adopted_launched_t(sp["run_id"])
+            sp["card"] = manifest_card(sp["run_id"], cards)       # room() counts what it may still take
+    return queue
+
+
 # ---------------------------------------------------------------- the session list
 
 def session_list(cfg, epj, smoke):
@@ -581,6 +606,16 @@ class Queue:
 
     def requeue(self, sp, queue):
         new = dict(sp, run_id=sp["run_id"] + "_rq", state="pending", requeued=True, attempts=[], resumed=False)
+        rq = RUNS / new["run_id"]
+        if (rq / "result.json").exists() or (rq / "manifest.json").exists():
+            # 12-01 16:5x: a new queue builds its list from the original run ids only, so the requeued run may already
+            # exist from an earlier queue. Starting it again is refused by run.py ("already has a manifest") and the
+            # session would go between pending and refused for ever, holding a card's launch slot each time. Follow it
+            # instead: check_session counts its result (done; infra_failed -> dropped, the second failure) or, once it
+            # ended without one, resumes it once (abort.json) or drops the pair (§4.5).
+            new.update(state="running", launched_t=adopted_launched_t(new["run_id"]),
+                       card=manifest_card(new["run_id"], self.cards), server_run=manifest_server_run(new["run_id"]))
+            self.log(f"{new['run_id']}: started by an earlier queue; following it")
         queue.insert(queue.index(sp) + 1, new)
 
     # ---- loop
@@ -804,13 +839,7 @@ def main():
         if a.smoke and cfg["smoke"].get("group_by_editor"):
             eds = list(cfg["experiments"]["1.0_B"]["editors"])
             queue.sort(key=lambda sp: (eds.index(sp["editor"]), sp["arm"]))
-        for sp in queue:
-            if (RUNS / sp["run_id"] / "result.json").exists():
-                sp["state"] = "done"
-            elif (RUNS / sp["run_id"] / "manifest.json").exists():
-                sp["state"] = "running"                         # started by an earlier queue: check_session follows it
-                sp["launched_t"] = time.time()
-                sp["card"] = manifest_card(sp["run_id"], cfg["cards"])   # room() counts what it may still take
+        mark_started(queue, cfg["cards"])                       # started by an earlier queue: done, or followed
     Q = Queue(a, cfg, run_dir, man)
     if old:
         Q.servers = old.get("servers", {})
