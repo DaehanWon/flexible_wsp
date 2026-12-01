@@ -104,11 +104,55 @@ def match_position(lm, own, positions, prefix_texts=None):
     return best
 
 
-def opt_mask_start(lm, answer, positions):
+def opt_content(lm, answer):
+    """computation "opt": the answer's content tokens = the answer without its end tokens (wsp_core.strip). With keep_end
+    an answer_target answer ends with at most one end token; without keep_end it has none, so this is the answer itself."""
+    return C.strip(lm, answer)
+
+
+def opt_mask_start(lm, answer, positions, prefix_texts=None):
     """computation "opt": the first answer token the CE loss covers = the earliest position the patterns name in this
-    answer (match_position); None when no pattern matches or the named position is past the last answer token"""
-    j = match_position(lm, answer, positions)
-    return j if (j is not None and j < len(answer)) else None
+    answer's CONTENT (opt_content: a kept end token is a training target, never a position a pattern can name);
+    None when no pattern matches or the named position is past the last content token. The CE then covers
+    answer[j:], the kept end token included. Without keep_end the answer has no end token and this is the f05c620 rule.
+    prefix_texts: optional decodes of content[:k], k = 0..len(content) (match_position's cache)."""
+    c = opt_content(lm, answer)
+    j = match_position(lm, c, positions, prefix_texts)
+    return j if (j is not None and j < len(c)) else None
+
+
+def answer_target(lm, toks, cap, keep_end):
+    """computation "opt": one training answer from one greedy generation, = diag_opt.answer_target (the end-token
+    diagnostic a30aa79 / 70bad8a; test_opt_mask.py checks the two agree on random token lists).
+    toks = wsp_core.LM.generate(.., max_new=cap)'s list for one prompt (it appends the first end token, one of lm.end_ids,
+    and stops, so a generation that stopped by itself ends with exactly one end token; one cut at the cap has none).
+    keep_end False: C.strip(lm, toks)[:cap] (f05c620: every end token removed).
+    keep_end True: the tokens before the first end token, then that end token, when an end token is among the first cap
+    tokens; otherwise (cut at the cap) C.strip(lm, toks)[:cap], no end token added. A kept end token is one of the cap
+    tokens (max_new counts it too): at most cap - 1 content tokens + 1 end token.
+    Returns (answer, stopped); stopped = an end token is among the first cap tokens (the same for both settings)."""
+    j = next((i for i, t in enumerate(toks[:cap]) if t in lm.end_ids), None)
+    if keep_end and j is not None:
+        return list(toks[:j + 1]), True
+    return C.strip(lm, toks)[:cap], j is not None
+
+
+def kl_rows(n_tokens, keep_end):
+    """computation "opt": the positions of a negative sequence (prompt + answer, n_tokens long) whose next-token
+    distributions the KL compares (the same slice for the original's reference and for the edited model).
+    keep_end True: 1..n-1 (diag_opt.train's rows), so the position after the last token, where the original model emits
+    its end token (or would go on past an answer cut at the cap), is in the KL; position 0 (the prediction made at
+    <bos>) is left out as in the diagnostic. keep_end False: 0..n-2 (f05c620), the position after the last token left out.
+    Both are n - 1 rows, so the memory is the same."""
+    return slice(1, n_tokens) if keep_end else slice(0, n_tokens - 1)
+
+
+def end_share(lm, rows):
+    """rows: (answer, stopped) pairs; the share of answers that end with a kept end token and the share whose generation
+    stopped by itself within its cap (= diag_opt.end_share)"""
+    n = len(rows)
+    return {"n": n, "end_kept_share": round(sum(bool(a) and a[-1] in lm.end_ids for a, _ in rows) / n, 4) if n else None,
+            "stopped_share": round(sum(bool(st) for _, st in rows) / n, 4) if n else None}
 
 
 def question_key(text, suffixes):
@@ -135,10 +179,12 @@ def teacher_batch(lengths, answer_tokens, budget_tokens, cap=64):
 
 def train_rank1(lm, rows, neg, ref, oc, seed):
     """computation "opt" (diagnostic D6, archive/0.x/draft/wsp/lora.py rank 1): down_proj output += B_l (A_l h) on every
-    layer, on top of the weights now in lm (the installed stack). Loss: CE of rows' answers from each row's mask start +
-    lam * KL(original || edited) at every position of the negative sequences (ref: the original model's log-probs).
+    layer, on top of the weights now in lm (the installed stack). Loss: CE of rows' answers from each row's mask start
+    (through a kept end token) + lam * KL(original || edited) at the kl_rows positions of the negative sequences (ref: the
+    original model's log-probs at the same positions; oc["keep_end"], default on, picks the positions).
     Returns (edits [dict(layer, u = B_l[:, 0], v = A_l[0])], loss curve, tokens processed: forward + backward)."""
     import math as _m
+    keep_end = bool(oc.get("keep_end", True))
     for p in lm.model.parameters():
         p.requires_grad_(False)
     g = torch.Generator().manual_seed(seed % (2**63))
@@ -168,8 +214,11 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
                 kls = []
                 for i in bn:
                     xn = torch.tensor([neg[i]], device=lm.device)
-                    lpe = torch.log_softmax(lm.head(lm.body(input_ids=xn).last_hidden_state[0, :-1]).float(), -1)
+                    sl = kl_rows(len(neg[i]), keep_end)                 # the same rows as ref[i] (_opt_data)
+                    lpe = torch.log_softmax(lm.head(lm.body(input_ids=xn).last_hidden_state[0, sl]).float(), -1)
                     lpo = ref[i].to(lm.device).float()
+                    if lpo.shape != lpe.shape:
+                        raise RuntimeError(f"negative {i}: reference rows {tuple(lpo.shape)} != edited rows {tuple(lpe.shape)}")
                     kls.append((lpo.exp() * (lpo - lpe)).sum(-1).mean())
                 kl = torch.stack(kls).mean()
                 loss = ce + oc["lam"] * kl
@@ -276,10 +325,11 @@ class Session:
         before = self.used["charged_target_tokens"]
         t = time.time() - self.t0
         self._charging = True
-        out, summary, err = None, None, None
+        out, summary, err, extra = None, None, None, None
         try:
             out = fn()
             summary = out.get("summary")
+            extra = out.pop("record", None)              # record-only fields (opt write_edit): kept out of what the editor reads
         except Exception as e:
             err = f"{type(e).__name__}: {e}"
             raise
@@ -287,6 +337,8 @@ class Session:
             self._charging = False
             rec = {"t": round(t, 1), "name": name, "args": args, "target_tokens": self.used["charged_target_tokens"] - before,
                    "returned_summary": summary if err is None else err, "seconds": round(time.time() - self.t0 - t, 1)}
+            if extra is not None:
+                rec["record"] = extra
             self.calls.append(rec)
             if self.m.progress is not None:
                 self.m.progress.update(last_tool_call_at=C.now_kst())
@@ -501,33 +553,61 @@ class Session:
         return out
 
     # ---- computation "opt" (tool.yaml): the edit is found by a short optimization (diagnostic D6's fixed settings)
+    def _opt_keep_end(self):
+        """tool.yaml opt.keep_end (default ON when the key is absent): keep a self-stopped answer's end token in the CE
+        targets and the negatives, and put the position after a negative's last token into the KL (answer_target, kl_rows)"""
+        return bool(self.cfg["opt"].get("keep_end", True))
+
     def _opt_data(self, instruction, examples=None):
         """positives: the editor's example questions if given, else the u questions, as plain prompts with the
         INSTRUCTED ORIGINAL model's greedy answers (prompt + " " + instruction; cached per instruction and example set);
         negatives: the v questions as plain prompts with the original model's own answers and its next-token
-        log-probabilities at every position (cached per session, on the cpu)"""
+        log-probabilities at the kl_rows positions (cached per session, on the cpu). Answers come from answer_target: with
+        opt.keep_end (default) an answer whose generation stopped by itself within its cap keeps its end token at the end;
+        whether each generation stopped is cached next to it ("opt_teacher_stopped", "opt_neg_stopped") for the record."""
         lm, oc = self.m.lm, self.cfg["opt"]
+        keep_end = self._opt_keep_end()
         qs = list(examples) if examples else self.q_u
         key = ("opt_teacher", instruction, tuple(examples) if examples else None)
         if key not in self._opt_cache:
             with lm.original():
                 ids1 = [lm.prompt_ids(q, instruction) for q in qs]
                 tb = teacher_batch([len(x) for x in ids1], oc["answer_tokens"], oc["teacher_batch_tokens"])   # MF2
-                ans = [C.strip(lm, t)[:oc["answer_tokens"]] for t in lm.generate(ids1, oc["answer_tokens"], batch=tb)]
-            self._opt_cache[key] = [(lm.prompt_ids(q), a) for q, a in zip(qs, ans)]
+                gen = [answer_target(lm, t, oc["answer_tokens"], keep_end)
+                       for t in lm.generate(ids1, oc["answer_tokens"], batch=tb)]
+            self._opt_cache[key] = [(lm.prompt_ids(q), a) for q, (a, _) in zip(qs, gen)]
             self._opt_cache[("opt_teacher_batch",) + key[1:]] = tb
+            self._opt_cache[("opt_teacher_stopped",) + key[1:]] = [st for _, st in gen]
         self._opt_teacher_batch = self._opt_cache[("opt_teacher_batch",) + key[1:]]
         if "opt_neg" not in self._opt_cache:
-            neg, ref = [], []
+            neg, ref, stopped = [], [], []
             with lm.original():
                 ids0 = [lm.prompt_ids(q) for q in self.q_v]
-                own = [C.strip(lm, t)[:oc["neg_answer_tokens"]] for t in lm.generate(ids0, oc["neg_answer_tokens"])]
-                for p, a in zip(ids0, own):
+                gen = [answer_target(lm, t, oc["neg_answer_tokens"], keep_end)
+                       for t in lm.generate(ids0, oc["neg_answer_tokens"])]
+                for p, (a, st) in zip(ids0, gen):
                     seq = p + a
-                    ref.append(lm.logprobs(seq)[:-1].to(torch.bfloat16).cpu())   # predictions for positions 1..T-1
+                    # keep_end: rows 1..T-1 (the position after the last token included); off: rows 0..T-2 (f05c620)
+                    ref.append(lm.logprobs(seq)[kl_rows(len(seq), keep_end)].to(torch.bfloat16).cpu())
                     neg.append(seq)
+                    stopped.append(st)
             self._opt_cache["opt_neg"] = (neg, ref)
+            self._opt_cache["opt_neg_stopped"] = stopped
         return self._opt_cache[key], self._opt_cache["opt_neg"]
+
+    def _opt_end_record(self, instruction, examples, used):
+        """the end-token record of one opt write_edit (diag_opt end_tokens_record's shares): keep_end, and over the
+        positives trained on (used: their indices in the teacher list) and over every negative, the share whose answer
+        ends with a kept end token and the share whose generation stopped by itself within its cap"""
+        lm = self.m.lm
+        key = (instruction, tuple(examples) if examples else None)
+        posq = self._opt_cache[("opt_teacher",) + key]
+        pst = self._opt_cache[("opt_teacher_stopped",) + key]
+        neg, _ = self._opt_cache["opt_neg"]
+        nst = self._opt_cache["opt_neg_stopped"]
+        return {"keep_end": self._opt_keep_end(), "positives": end_share(lm, [(posq[i][1], pst[i]) for i in used]),
+                "negatives": end_share(lm, list(zip(neg, nst))),
+                "kl_rows": "1..T-1 (the position after the last token included)" if self._opt_keep_end() else "0..T-2"}
 
     def _write_edit_opt(self, instruction, pos, examples=None):
         self._opt_last_instruction = instruction
@@ -536,11 +616,12 @@ class Session:
         lm.set_stack(self._stack_pairs(self.stack))
         (posq, (neg, ref)) = self._opt_data(instruction, examples)
         tt["teacher_and_negatives"] = time.time()
-        rows = []
-        for p, a in posq:                                     # CE mask: from the first matched answer position onward
-            j = opt_mask_start(lm, a, pos)
+        rows, used = [], []
+        for qi, (p, a) in enumerate(posq):                    # CE mask: from the first matched content position onward,
+            j = opt_mask_start(lm, a, pos)                    # through a kept end token (opt.keep_end)
             if j is not None:
                 rows.append((p, a, j))
+                used.append(qi)
         if len(rows) < bc["min_members"]:
             raise ToolError(f"the positions matched {len(rows)} instructed answers of the "
                             f"{'example' if examples else 'u'} questions "
@@ -568,10 +649,14 @@ class Session:
         u_norm = float(torch.stack([e["u"] for e in edits]).norm())
         positives = "examples" if examples else "pool u questions"
         n_examples = len(examples) if examples else 0
+        # record only (calls[].record and the installed edit's fit), never in the body or the summary the editor can read,
+        # so the editor's view is the verified f05c620 one
+        end_rec = self._opt_end_record(instruction, examples, used)
         self.pending[eid] = {"edits": edits, "instruction": instruction, "positions": [position_text(p) for p in pos],
                              "base_stack": self._sig(self.stack), "u_norm_base": u_norm, "members_u": len(rows),
                              "members_v": len(neg), "fit": {"loss_curve": curve, "computation": "opt",
-                                                            "positives": positives, "n_examples": n_examples}}
+                                                            "positives": positives, "n_examples": n_examples,
+                                                            "lam": oc["lam"], "end_tokens": end_rec}}
         keys = list(tt)
         timing = {k: round(tt[k] - tt[keys[i - 1]], 1) for i, k in enumerate(keys) if i > 0}
         timing["total"] = round(time.time() - tt["start"], 1)
@@ -584,6 +669,7 @@ class Session:
         out["summary"] = {"edit_id": eid, "matched": [len(rows), len(neg)], "best_k": best["k"], "best_dev_reward": best["dev_reward"],
                           "dev_rewards": [c["dev_reward"] for c in cands], "side_effect": [c["side_effect_same_answer"] for c in cands],
                           "timing_s": timing, "computation": "opt", "positives": positives, "n_examples": n_examples}
+        out["record"] = {"lam": oc["lam"], "end_tokens": end_rec}    # _call moves it to calls[].record (never to the editor)
         return out
 
     def install(self, edit_id, k):

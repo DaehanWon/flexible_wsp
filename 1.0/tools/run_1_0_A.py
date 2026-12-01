@@ -180,7 +180,9 @@ def group_pattern(s, W, lm, info, members, ocfg, instr=None):
     opt = s.cfg.get("computation", "closed") == "opt"
     if opt:          # the tool trains on the u questions' instructed answers; the v questions are negatives (always used)
         posq, (neg, _) = s._opt_data(instr)
-        pools.append([(a, [lm.tok.decode(a[:k]) for k in range(len(a) + 1)]) for _, a in posq])
+        # matched on the answer's content (a kept end token is never a position), as write_tool.opt_mask_start does
+        cont = [W.opt_content(lm, a) for _, a in posq]
+        pools.append([(a, [lm.tok.decode(c[:k]) for k in range(len(c) + 1)]) for (_, a), c in zip(posq, cont)])
     else:
         for qs in (s.q_u, s.q_v):
             _, own = s._own_answers(qs)
@@ -191,8 +193,8 @@ def group_pattern(s, W, lm, info, members, ocfg, instr=None):
         cov = sum(W.match_position(lm, info[qi]["own"], [p], dev_prefix[qi]) == j for qi, j in members) / len(members)
         if cov == 0:
             continue
-        if opt:
-            mu = sum((lambda j: j is not None and j < len(o))(W.match_position(lm, o, [p], pt)) for o, pt in pools[0])
+        if opt:      # the write tool's own CE-mask rule (opt_mask_start), so pool_u = the rows write_edit would train on
+            mu = sum(W.opt_mask_start(lm, o, [p], pt) is not None for o, pt in pools[0])
             mv = len(neg)
         else:
             mu = sum(W.match_position(lm, o, [p], pt) is not None for o, pt in pools[0])
@@ -646,6 +648,7 @@ def main():
         legacy = [x["sid"] for x in sel + mains if (sess(x["sid"]) / "result.json").exists() and not is_done(x["sid"])]
         print(json.dumps({"commit": GIT_COMMIT, "computation": tcfg.get("computation", "closed"),
                           "opt_lam": (tcfg.get("opt") or {}).get("lam") if tcfg.get("computation") == "opt" else None,
+                          "opt_keep_end": bool((tcfg.get("opt") or {}).get("keep_end", True)) if tcfg.get("computation") == "opt" else None,
                           "sessions_dir": str(SESSIONS),
                           "arms_main": acfg["arms_main"],
                           "arms_selection": acfg["arms_selection"], "selection_families": fams, "main_families": early,

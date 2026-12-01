@@ -1072,7 +1072,10 @@ def smoke_opt_examples_probe(W, models, tcfg, s, log):
         out.update(ok=True, positives=r.get("positives"), matched=r.get("matched_questions"), train_tokens=r.get("train_tokens"),
                    train_row_max=row_max, teacher_answer_tokens={"min": min(al, default=None), "max": max(al, default=None),
                                                                  "mean": round(sum(al) / len(al), 1) if al else None,
-                                                                 "at_cap": sum(a >= oc["answer_tokens"] for a in al)},
+                                                                 "at_cap": sum(a >= oc["answer_tokens"] for a in al),
+                                                                 # opt.keep_end: answers that stopped by themselves and keep
+                                                                 # their end token (counted in the lengths above)
+                                                                 "end_kept": sum(bool(a) and a[-1] in lm.end_ids for _, a in rows)},
                    teacher_generated_tokens=sum(al), teacher_batch=tb, teacher_batch_actual_max=tb_actual,
                    # reached = as long a row and as FULL a teacher batch as the worst case (the KV memory is batch x length)
                    reached_worst={"train_row": row_max is not None and row_max >= worst["train_row"],
@@ -1126,7 +1129,8 @@ def main():
         plan = {"editor": S.editor, "arm": S.arm, "task": S.task, "episode": S.episode, "seed": S.seed,
                 "budget": S.budget, "server": srv, "tools": [t["function"]["name"] for t in S.tools],
                 "slot": S.slot_sentence(), "computation": S.tcfg.get("computation", "closed"),
-                "opt_lam": (S.tcfg.get("opt") or {}).get("lam") if S.tcfg.get("computation") == "opt" else None}
+                "opt_lam": (S.tcfg.get("opt") or {}).get("lam") if S.tcfg.get("computation") == "opt" else None,
+                "opt_keep_end": bool((S.tcfg.get("opt") or {}).get("keep_end", True)) if S.tcfg.get("computation") == "opt" else None}
         if a.opt_examples_probe:                                # the probe's questions, counted with the target's tokenizer
             from transformers import AutoTokenizer
             import wsp_core as C
