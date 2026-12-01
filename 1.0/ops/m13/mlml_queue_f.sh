@@ -3,7 +3,7 @@
 # in use, each pinned to a commit of its own worktree, and one script submits them one at a time, so a job's code push and
 # its start are never crossed by another submission:
 #   E = ../Flexible_WSP_e6e7 @ dd4554d  (v4, v4l, v4x, v5, v6: the arms whose smokes ran on this commit)
-#   M = ../Flexible_WSP_m3p  @ a827dab  (v7_auto, v7x_auto, tool_only_ref on every family: the range map and the M3p control)
+#   M = ../Flexible_WSP_m3p  @ 995b264  (v7_auto, v7x_auto, tool_only_ref on every family: the range map and the M3p control)
 # Order = priority (records/results/2026-12-02_0515_지금_실험_목록.md, theo's two axes: range and cost):
 #   [v7_smoke_ok] range map on the 9 families never used for design, then v7 on the M3 pairs (the 4 design families)
 #   -> v4l / v4x mains (cost of v4) -> v5 mains -> [e8_smoke_ok] v6 mains. A job whose flag is missing is passed over, so
@@ -15,7 +15,7 @@
 #   nohup bash 1.0/ops/m13/mlml_queue_f.sh >> 1.0/ops/m13/mlml_queue_f.log 2>&1 &
 cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
 WT_E=/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP_e6e7; PIN_E=dd4554d89bfa39da162531fc811025880ca5d58f
-WT_M=/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP_m3p;  PIN_M=a827dab608e76f01cd972abff2edfbc384b4580e
+WT_M=/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP_m3p;  PIN_M=995b26404f2f4221a925d956136df5339263e126
 FLAGS=1.0/ops/m13/flags; mkdir -p "$FLAGS"
 ts() { TZ=Asia/Seoul date +%T; }
 pinned() {  # $1 worktree, $2 commit: HEAD is the pinned commit and its tools are clean

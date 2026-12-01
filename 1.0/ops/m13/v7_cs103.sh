@@ -1,6 +1,7 @@
 #!/bin/bash
-# main 12-02 05:5x: the v7 jobs that run on cs103 GPU2, from the separate code folder code/m3p_a827dab (branch
-# daehanwon/1.1-m3p, commit a827dab, code hash e5304625...). The main code folder (hash bb3972a4..., frozen until main_13,
+# main 12-02 05:5x: the v7 jobs that run on cs103 GPU2, from a separate code folder (branch daehanwon/1.1-m3p). 06:2x: folder
+# code/m3p_995b264 (commit 995b264, code hash 513b205f...: v7 f, a one-subject rule trains only on questions naming the
+# subject); smoke A ran on a827dab, identical for its families (no subject); the CounterFact smoke is rerun as smoke2. The main code folder (hash bb3972a4..., frozen until main_13,
 # M3, e120 and E3-na end) is not touched. CounterFact may run only on cs103 (configs source_hosts: its pairs were calibrated
 # on cs103's cards), so its range-map share runs here; the IWIBench / IFEval smokes run here too because MLML is 4/4 until
 # ~07 and GB10's live limits already sum to 114 of 115 GiB.
@@ -13,9 +14,9 @@
 #   nohup bash 1.0/ops/m13/v7_cs103.sh >> 1.0/ops/m13/v7_cs103.log 2>&1 &
 cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
 G2=GPU-37da427c-e23c-7d0f-9283-075083ce9ac9
-H=a827dab608e76f01cd972abff2edfbc384b4580e
-C=e5304625bda235d77c777f4a8719772c06a899fb4af6d94ea784c153a25149a2
-TREE=code/m3p_a827dab
+H=995b26404f2f4221a925d956136df5339263e126
+C=513b205fbd7e20ae37be66bc7c44ec636c75c2e12950a70cbe6efebb36493b41
+TREE=code/m3p_995b264
 FLAGS=1.0/ops/m13/flags
 EST=${EST:-30}; CAP=86; MAXC=${MAXC:-3}
 ts() { TZ=Asia/Seoul date +%T; }
@@ -29,6 +30,7 @@ cf() { local f out=""; for f in "$@"; do out="$out,counterfact_$f"; done; echo "
 # name | gate flag (- = none) | run.py args after the common ones
 JOBS=(
   "1.1_M1v7_smokeA|-|--run-id 1.1_M1v7_smokeA --smoke $M -- --arms v7_auto --pairs output_code_remapping:8:1,ifeval_json_format:4:4"
+  "1.1_MAPcf_smoke2|-|--run-id 1.1_MAPcf_smoke2 --smoke $M -- --arms v7_auto --pairs $(cf P131:2:0 P131:5:1)"
   "1.1_M1v7_smokeX|-|--run-id 1.1_M1v7_smokeX --smoke $M -- --arms v7x_auto --pairs output_code_remapping:8:1,ifeval_json_format:4:4"
   "1.1_M1v7_smokeB|-|--run-id 1.1_M1v7_smokeB --smoke $M -- --arms v7_auto --pairs structured_response_default:6:0,ifeval_english_lowercase:0:0"
   "1.1_MAPcf_m3|cfmap_smoke_ok|--run-id 1.1_MAPcf_m3 $M -- --arms $A3 --pairs $(cf P131:2:0 P131:5:1 P131:6:2 P131:10:3 P131:11:4 P131:15:5 P131:16:6 P131:17:7)"
