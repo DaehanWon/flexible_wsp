@@ -29,6 +29,9 @@ for t in $(seq 360); do
     for k in 1 2; do
       [ -f "$SPEC.done$k" ] && continue
       sed -n "${k}p" "$SPEC" > "$SPEC.$k"
+      rid=$(grep -o -- '--run-id [^ ]*' "$SPEC.$k" | cut -d' ' -f2)
+      # 23:5x: a restart must not submit a job whose run already exists (run.py would refuse it inside a Slurm job)
+      if scripts/mlml.sh bengio run "test -e 1.0/runs/$rid/manifest.json" 2>/dev/null; then touch "$SPEC.done$k"; echo "$rid already exists"; continue; fi
       out=$(scripts/mlml.sh bengio pyn "$SPEC.$k" 2>&1); echo "$out" | tail -3
       if echo "$out" | grep -q "job(s) submitted"; then touch "$SPEC.done$k"; echo "$(TZ=Asia/Seoul date +%T) validation job $k submitted"; fi
       break
