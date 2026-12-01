@@ -99,5 +99,13 @@ check("8 no server: config cap", S.Queue.session_cap(SimpleNamespace(cfg=dict(ba
 check("8 never below 1", cap({"max_concurrent_sessions": {"gpt-oss-120b": 2}, "session_context_tokens": 10 ** 7},
                              "gpt-oss-120b", "r120"), 1)
 
+# 9: prioritize (12-01 16:5x)
+rq = [sp(0, "small"), sp(1, "big"), sp(2, "mid"), sp(3, "big"), sp(4, "small")]
+check("9 no priority: unchanged", [x["run_id"] for x in S.prioritize(rq, [])], ["s0", "s1", "s2", "s3", "s4"])
+check("9 big first, queue order kept", [x["run_id"] for x in S.prioritize(rq, ["big"])], ["s1", "s3", "s0", "s2", "s4"])
+check("9 none of that editor waiting", [x["run_id"] for x in S.prioritize(rq[:1] + rq[2:3], ["big"])], ["s0", "s2"])
+src = (Path(__file__).resolve().parent / "schedule.py").read_text()
+check("9 run() applies it before main_cands", 'ready = prioritize(ready, self.cfg.get("priority_editors") or [])' in src, True)
+
 print("ALL PASS" if not fails else f"{len(fails)} FAILED: {fails}")
 sys.exit(1 if fails else 0)

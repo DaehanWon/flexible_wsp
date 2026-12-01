@@ -685,6 +685,7 @@ class Queue:
                 # B5-1: a session whose editor already runs its cap of sessions waits; the next session in queue order
                 # may go first. That is the only skip: otherwise sessions still start strictly in queue order.
                 ready = [sp for sp in waiting if self.running_of(sp["editor"], queue) < self.session_cap(sp["editor"])]
+                ready = prioritize(ready, self.cfg.get("priority_editors") or [])
                 cands = ready if (self.a.smoke and self.cfg["smoke"].get("skip_ahead")) else self.main_cands(ready)
                 for sp in cands:
                     if self.try_launch(sp):
@@ -846,6 +847,16 @@ def main():
     Q.run(queue)
     print("[queue] QUEUE DONE", flush=True)
     return 0
+
+
+def prioritize(ready, editors):
+    """schedule.yaml priority_editors (12-01 16:5x, theo: GPU3 at 0%): the waiting sessions of these editors (under
+    their cap) come first, each group in queue order (a stable sort). gpt-oss-120b is the bottleneck (its sessions
+    alone take ~20 h) and its server holds a whole card that only computes while one of its sessions asks it to; with
+    its sessions first, two of them run whenever a slot is free and the card stays busy. Empty list = queue order."""
+    if not editors:
+        return ready
+    return sorted(ready, key=lambda sp: 0 if sp["editor"] in editors else 1)
 
 
 def pair_table(queue):
