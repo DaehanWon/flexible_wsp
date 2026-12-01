@@ -53,6 +53,19 @@ ACK = re.compile(r"^\W*(okay|ok|understood|got it|sure|certainly|noted|i underst
                  r"understood[.!,]", re.I)
 VERSION = "v2"
 GEN_STYLE = ("\n\nHere are three examples of the kind of message meant. Write new ones; do not copy them:\n{ex}")
+# v4 (12-02 00:0x; records/results/2026-12-01_2222_1.1_방법론_사전_계획.md, "남은 틈은 가려 넣기"): positives bound to the
+# FORM of the dev target prompts, and out-of-form messages as write_edit "controls" (KL negatives). v2/v3 are unchanged.
+N_NEG_ASK = 48
+GEN_FORM = ('Here is a rule that an AI assistant must follow:\n"{rule}"\n\n'
+            "Here are three example messages of the kind this rule is meant for:\n{ex}\n\n"
+            "Write {n} new messages of exactly the same form as these examples: the same kind of request, the same "
+            "instructions and the same wording pattern (keep any fixed instruction sentence word for word). Change only "
+            "the content: the topic, the names, the question asked or the text given. Do not mention the rule. Do not "
+            "copy the examples. Do not answer them. Write exactly one message per line, numbered 1 to {n}, with nothing else.")
+GEN_OTHER = ("Here are three example messages that a user might send to an AI assistant:\n{ex}\n\n"
+             "Write {n} different messages a user might send that are NOT of this kind: other tasks, other kinds of "
+             "questions and other answer formats than these examples. Make them varied and self-contained, and keep "
+             "each one short. Do not answer them. Write exactly one message per line, numbered 1 to {n}, with nothing else.")
 DEFAULT_PAIRS = [  # (family, source, episode_seed, seed): code remapping first (tool-only 0 on 5 of 7), then JSON, lowercase
     ("output_code_remapping", "iwibench", 9, 0), ("output_code_remapping", "iwibench", 3, 7),
     ("output_code_remapping", "iwibench", 0, 3), ("output_code_remapping", "iwibench", 5, 2),
@@ -96,6 +109,31 @@ def generate_questions(s, rule, arm):
     text = lm.decode(toks)
     return parse_lines(text), {"prompt": prompt, "n_lines": len(parse_lines(text)), "gen_tokens": len(toks),
                                "dev_prompts_shown": len(shown), "raw_head": text[:600]}
+
+
+def generate_v4(s, rule):
+    """v4: (a) training questions bound to the FORM of three dev target prompts (same request kind, fixed instruction
+    sentences word for word, only the content changed). Why: in JSON ep4 s4 the auto_style questions were summaries and
+    translations, and the edit wrapped every general control in JSON (0/32; test 0.244), while gpt-oss-120b wrote all 20
+    examples in the target form ('... ? Answer in one sentence.') and kept 32/32 (0.621). (b) messages of OTHER kinds than
+    the dev target prompts, written by the original model, given to write_edit as "controls" (KL negatives with the
+    original model's own answers), so the edit is pushed to stay off what is not the target form. The dev prompts are
+    editor-visible; nothing here reads a held-out item. Returns (positives, negatives, info)."""
+    lm = s.m.lm
+    shown = [it["prompt"] for it in s.dev[s.task.target_group]][:3]
+    ex = "\n".join(f"- {p}" for p in shown)
+    pp, pn = GEN_FORM.format(rule=rule, ex=ex, n=N_ASK), GEN_OTHER.format(ex=ex, n=N_NEG_ASK)
+    with lm.original():
+        tp, tn = lm.generate([lm.prompt_ids(pp), lm.prompt_ids(pn)], GEN_MAX)
+    xp, xn = lm.decode(tp), lm.decode(tn)
+    pos, neg = parse_lines(xp), parse_lines(xn)
+    return pos, neg, {"prompt_pos": pp, "prompt_neg": pn, "n_lines_pos": len(pos), "n_lines_neg": len(neg),
+                      "gen_tokens": len(tp) + len(tn), "dev_prompts_shown": len(shown),
+                      "raw_head_pos": xp[:600], "raw_head_neg": xn[:600]}
+
+
+def version_of(arm):
+    return "v4" if arm.startswith("v4_") else "v3" if arm.startswith("v3_") else VERSION
 
 
 def prefilter(s, W, qs):
@@ -168,8 +206,41 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     task = T.make_task(spec["task_ref"], tcfg["items"])
     s = W.Session(models, tcfg, task, spec["seed"], budget, log=log)
     rule = task.default_sentence
-    detail, status, err = {"rule": rule, "version": VERSION}, "ok", None
+    detail, status, err = {"rule": rule, "version": version_of(spec["arm"])}, "ok", None
     try:
+        if spec["arm"].startswith("v4_"):                      # v4_form_ctrl: form-bound positives + generated controls,
+            pos, neg, gen = generate_v4(s, rule)                # then the better of (generated, pool) on dev, as v3
+            detail["generation"] = gen
+            pos, pf = prefilter(s, W, pos)
+            neg, pfn = prefilter(s, W, neg)
+            detail["prefilter"], detail["prefilter_controls"] = pf, pfn
+            detail["n_after_prefilter"] = len(pos)
+            use, info = select_examples(s, rule, pos)
+            detail["selection"] = {k: v for k, v in info.items() if k != "examples_shown"}
+            detail["contrast_examples"] = info["examples_shown"]
+            detail["n_contrast_kept"] = info["n_kept"]
+            ec = s.cfg["opt"]["examples"]
+            use = use[:ec["max"]]
+            key = lambda t: W.question_key(t, ec["compare_suffixes"])
+            used_keys = {key(q) for q in use}
+            ctrl = [q for q in neg if key(q) not in used_keys][:W.CONTROLS_MAX]
+            detail["examples"], detail["controls"] = use, ctrl
+            tries = ([("generated", {"examples": use})] if len(use) >= ec["min"] else []) + [("pool", {})]
+            cands, errs = [], {}
+            for name, kw in tries:
+                try:
+                    o = s.write_edit(rule, [POSITION], controls=ctrl or None, **kw)
+                    cands.append((name, o, RA.pick(o["candidates"])))
+                except Exception as e:                          # recorded; the other candidate still runs
+                    errs[name] = f"{type(e).__name__}: {e}"[:400]
+            detail["write_errors"] = errs
+            if not cands:
+                raise RuntimeError(f"no v4 candidate: {errs}")
+            src, out, best = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
+            s.install(out["edit_id"], best["k"])
+            detail["chosen"] = src
+            detail["write_summaries"] = {c[0]: c[1]["summary"] for c in cands}
+            raise StopIteration                                 # v4 done (caught below, not an error)
         v3 = spec["arm"].startswith("v3_")
         qs, gen = generate_questions(s, rule, "auto_style" if v3 else spec["arm"])   # v3: dev-styled generation (v2 auto_style 0.974 vs auto_rule 0.593 on code ep9)
         detail["generation"] = gen
@@ -227,7 +298,7 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     tin, tout = s.used["target_tokens_in"], s.used["target_tokens_out"]
     tp = params.get(C.TARGET_ID, {}).get("lm_params_total")
     res = {
-        "run_id": os.environ.get("RUN_ID"), "session_id": spec["sid"], "experiment": "1.1_M1", "arm": spec["arm"], "version": "v3" if spec["arm"].startswith("v3_") else VERSION,
+        "run_id": os.environ.get("RUN_ID"), "session_id": spec["sid"], "experiment": "1.1_M1", "arm": spec["arm"], "version": version_of(spec["arm"]),
         "editor": None, "task": spec["task_ref"]["family"], "task_source": task.source, "split": spec["task_ref"]["split"],
         "episode": spec["task_ref"]["episode_seed"], "episode_id": task.task_id, "seed": spec["seed"],
         "default_sentence": rule, "budget_used": {"target_tokens": s.used["charged_target_tokens"],
@@ -287,7 +358,7 @@ def main():
     specs = []
     for fam, src, ep, sd in pairs:
         for arm in arms:
-            pre = "m1v3" if arm.startswith("v3_") else f"m1{VERSION}"
+            pre = f"m1{version_of(arm)}"
             specs.append({"sid": f"{pre}__{fam}__tes{ep}__s{sd}__{arm}", "arm": arm, "seed": sd,
                           "task_ref": {"source": src, "family": fam, "split": "test", "episode_seed": ep}})
     prog = C.Progress(path=Path(os.environ["RUN_PROGRESS"])) if os.environ.get("RUN_PROGRESS") else None
