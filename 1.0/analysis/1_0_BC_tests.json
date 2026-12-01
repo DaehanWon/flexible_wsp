@@ -1,6 +1,6 @@
 {
  "criteria_commit": "ad412a5",
- "n_sessions": 153,
+ "n_sessions": 172,
  "tasks": [
   "structured_response_default",
   "output_code_remapping",
@@ -20,45 +20,50 @@
  ],
  "tests": {
   "P1_premise": {
-   "structured_response_default": {
-    "n": 1,
-    "mean": 0.0,
-    "ci": [
-     0.0,
-     0.0
-    ]
-   },
-   "output_code_remapping": {
-    "n": 3,
-    "mean": 0.8472222222222223,
-    "ci": [
-     0.5416666666666667,
-     1.0
-    ]
-   },
-   "ifeval_english_lowercase": {
-    "n": 4,
-    "mean": 0.005255899234693884,
-    "ci": [
-     -0.07831632653061224,
-     0.08882812500000001
-    ]
-   },
-   "counterfact_p131": {
-    "n": 4,
-    "mean": 0.31240063593004763,
-    "ci": [
-     -0.29411764705882354,
-     0.9189189189189189
-    ]
-   },
-   "counterfact_p138": {
-    "n": 1,
-    "mean": 0.0,
-    "ci": [
-     0.0,
-     0.0
-    ]
+   "verdict": "통과",
+   "verdict_chip": "통과",
+   "reason": "전제가 선 과제: output_code_remapping(짝 4, 평균 +0.88, 95% 하한 +0.66). 서지 않은 과제: structured_response_default(짝 1, 하한 +0.00), ifeval_english_lowercase(짝 4, 하한 -0.08), counterfact_p131(짝 4, 하한 -0.29), counterfact_p138(짝 1, 하한 +0.00)",
+   "per_task": {
+    "structured_response_default": {
+     "n": 1,
+     "mean": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    "output_code_remapping": {
+     "n": 4,
+     "mean": 0.8791666666666667,
+     "ci": [
+      0.65625,
+      1.0
+     ]
+    },
+    "ifeval_english_lowercase": {
+     "n": 4,
+     "mean": 0.005255899234693884,
+     "ci": [
+      -0.07831632653061224,
+      0.08882812500000001
+     ]
+    },
+    "counterfact_p131": {
+     "n": 4,
+     "mean": 0.31240063593004763,
+     "ci": [
+      -0.29411764705882354,
+      0.9189189189189189
+     ]
+    },
+    "counterfact_p138": {
+     "n": 1,
+     "mean": 0.0,
+     "ci": [
+      0.0,
+      0.0
+     ]
+    }
    }
   },
   "P1": {
@@ -78,7 +83,9 @@
    "big_loss": [
     "output_code_remapping"
    ],
-   "verdict": "실패"
+   "verdict": "실패",
+   "reason": "전제가 선 과제 output_code_remapping에서 2B − 120b 평균 -0.96, 단측 95% 하한 -1.00 (기준: 하한 > −0.10)",
+   "verdict_chip": "기준 미달"
   },
   "P2": {
    "tasks": [
@@ -88,18 +95,22 @@
    "pooled": -0.09166666666666667,
    "lower95": -0.18333333333333335,
    "p": 1.0,
-   "verdict": "실패"
+   "verdict": "실패",
+   "reason": "2B − 무작위 탐색 짝 3개(ifeval_english_lowercase), 평균 -0.09, 단측 95% 하한 -0.18 (기준: 하한 > 0)",
+   "verdict_chip": "기준 미달"
   },
   "P3": {
    "tasks": [
     "ifeval_english_lowercase",
     "counterfact_p131"
    ],
-   "n_pairs": 5,
+   "n_pairs": 7,
    "pooled": 0.0,
    "lower95": 0.0,
    "p": 1.0,
-   "verdict": "실패"
+   "verdict": "실패",
+   "reason": "2B 도구 있음 − 없음 짝 7개(ifeval_english_lowercase, counterfact_p131), 평균 +0.00, 단측 95% 하한 +0.00 (기준: 하한 > 0)",
+   "verdict_chip": "기준 미달"
   }
  },
  "holm": {
@@ -120,16 +131,16 @@
   }
  },
  "column_means": {
-  "oss120b": 0.3711009519167732,
+  "oss120b": 0.43577803766656326,
   "oss120b_notool": 0.0,
   "oss20b": 0.0,
-  "position_oracle": 0.21683673469387754,
+  "position_oracle": 0.2010395408163265,
   "qwen08b": 0.0,
   "qwen2b": 0.0,
   "qwen2b_notool": 0.0,
   "qwen4b": 0.0,
   "random_search": 0.04583333333333334,
-  "tool_only": 0.16758494747536698
+  "tool_only": 0.1608855028738084
  },
  "recovery_2b": {
   "n": 0,
@@ -168,10 +179,10 @@
     ]
    },
    "output_code_remapping": {
-    "n": 3,
-    "mean": 0.8472222222222223,
+    "n": 4,
+    "mean": 0.8791666666666667,
     "ci": [
-     0.5416666666666667,
+     0.65625,
      1.0
     ]
    },
@@ -209,6 +220,14 @@
      0.0
     ]
    },
+   "output_code_remapping": {
+    "n": 1,
+    "mean": 0.975,
+    "ci": [
+     0.975,
+     0.975
+    ]
+   },
    "counterfact_p131": {
     "n": 1,
     "mean": 1.0,
@@ -234,7 +253,7 @@
     ]
    },
    "counterfact_p364": {
-    "n": 1,
+    "n": 2,
     "mean": 0.0,
     "ci": [
      0.0,
@@ -242,17 +261,25 @@
     ]
    },
    "counterfact_p495": {
-    "n": 1,
-    "mean": 1.0,
+    "n": 2,
+    "mean": 0.5,
     "ci": [
-     1.0,
+     0.0,
      1.0
+    ]
+   },
+   "ifeval_json_format": {
+    "n": 1,
+    "mean": 0.732843137254902,
+    "ci": [
+     0.732843137254902,
+     0.732843137254902
     ]
    }
   }
  },
  "P3_fisher_display": {
-  "n_pairs": 5,
+  "n_pairs": 7,
   "tool_over_0_1": 0,
   "notool_over_0_1": 0,
   "p_one_sided": 1.0,
