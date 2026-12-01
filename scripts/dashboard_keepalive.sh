@@ -32,5 +32,10 @@ while true; do
     say "gate or tunnel down: starting"
     scripts/dashboard_public.sh start >> "$LOG" 2>&1
   fi
+  # theo's server status page (https://status-1..., theo 12-02 02:1x "이거 당장 띄워"): restart when any part is down
+  if scripts/status_page.sh status 2>/dev/null | grep -q "죽음\|꺼짐\|없음" || [ "$(code http://127.0.0.1:8775/)" != "401" ]; then
+    say "status page down: starting"
+    scripts/status_page.sh start >> "$LOG" 2>&1
+  fi
   sleep 60
 done
