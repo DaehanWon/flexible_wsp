@@ -23,6 +23,10 @@ The editor-free reference for this interface is run_1_1_auto.py arm auto_rule (p
 M3 result), so the editor's share is measured against it as 1.0 measures against tool-only.
 12-02 00:1x (main, before any M3 run): the write_rule description's two example rules were real task answers ('answer
 Quebec' = CounterFact P131 ep5's new value, 'spruce'/'hazel' = code remapping ep9's labels); replaced by placeholders.
+12-02 03:3x (main, after reading the first M3 smoke 1.1_M3smoke_qwen3.5-2b_ifeval_json_format_ep0_s0_test, before any M3
+main session): the 2B copied the placeholder literally ('When asked <which questions>, answer in JSON format. ...', dev
+0.29, where the editor-free v4 with the default sentence reached test 0.81-0.82 on the same task), so the shape templates
+are gone; the description now asks for a complete rule in plain words taken from the objective, with no placeholders.
 Fewer than opt.examples.min contrasting questions: only the pool edit is trained and compared (no error), and the
 returned rule_changed_answer_on tells the editor to make the rule more explicit.
 
@@ -42,10 +46,10 @@ POSITION = "답의 1번째 토큰"
 WRITE_RULE = {"type": "function", "function": {
     "name": "write_rule",
     "description": (
-        "Put the new behaviour into the target with ONE sentence. Write it as a rule that says exactly what the target "
-        "must answer and when, including the exact new word, value or format (shape only, fill in your own task: "
-        "'When asked <which questions>, answer <the new value>.' or 'For <which requests>, use <new label A> instead "
-        "of <old label A> and <new label B> instead of <old label B>.'). "
+        "Put the new behaviour into the target with ONE sentence. Write a complete rule in plain words: which requests "
+        "it applies to, and exactly what the target must output for them. Take the exact new word, value, labels or "
+        "format from the objective and write them out in full (if the objective names several old and new labels, list "
+        "every pair). Do not write placeholders or angle brackets. "
         "The tool then writes many practice questions the rule applies to, keeps the ones whose answer your rule really "
         "changes, trains an edit of the target's weights on them, tries 8 strengths on the development items and keeps "
         "the new edit only if its dev reward beats the edit installed now. It returns the dev reward, how many practice "

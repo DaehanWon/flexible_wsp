@@ -20,11 +20,14 @@ V4_19_A="output_code_remapping:9:0,output_code_remapping:3:7,output_code_remappi
 V4_19_B="ifeval_json_format:4:4,ifeval_json_format:1:1,ifeval_json_format:2:2,ifeval_json_format:3:3,ifeval_json_format:7:7,ifeval_english_lowercase:0:0,ifeval_english_lowercase:1:1,ifeval_english_lowercase:2:2,ifeval_english_lowercase:3:3"
 COMMON="--experiment 1.1_M1 --kind sweep --job 1.0/tools/run_1_1_auto.py"
 # name | gate flag (- = none) | run.py args after --mem/--time
+# g_go (main 12-02 03:3x): the G draws answer "is M3 − v4 > 0 only because M3 picks the best of several tries?"; they run only
+# if M3 − v4 (pooled point estimate, same pairs) is positive once M3 is complete - main writes flags/g_go then. Otherwise the
+# question does not arise and the 12 GPU-hours go to the other jobs.
 JOBS=(
   "1.1_M1v4l_smoke|-|--run-id 1.1_M1v4l_smoke --smoke $COMMON -- --arms v4l_lean --pairs output_code_remapping:5:2,ifeval_json_format:4:4"
   "1.1_M1v5_smoke|-|--run-id 1.1_M1v5_smoke --smoke $COMMON -- --arms v5_balance --pairs output_code_remapping:14:5,output_code_remapping:5:2"
   "1.1_M1v6_smoke|-|--run-id 1.1_M1v6_smoke --smoke $COMMON -- --arms v6_teacher --pairs output_code_remapping:8:1,output_code_remapping:14:5"
-  "1.1_M1v4d_smoke|-|--run-id 1.1_M1v4d_smoke --smoke $COMMON -- --arms v4d1_form_ctrl --pairs output_code_remapping:8:1,ifeval_json_format:4:4"
+  "1.1_M1v4d_smoke|g_go|--run-id 1.1_M1v4d_smoke --smoke $COMMON -- --arms v4d1_form_ctrl --pairs output_code_remapping:8:1,ifeval_json_format:4:4"
   "1.1_M1v4_c1|-|--run-id 1.1_M1v4_c1 $COMMON -- --arms v4_form_ctrl,tool_only_ref --pairs output_code_remapping:6:6"
   "1.1_M1v4_c2|-|--run-id 1.1_M1v4_c2 $COMMON -- --arms v4_form_ctrl --pairs ifeval_json_format:5:5,ifeval_json_format:0:0,ifeval_json_format:6:6"
   "1.1_M1v4_c3|-|--run-id 1.1_M1v4_c3 $COMMON -- --arms v4_form_ctrl --pairs ifeval_english_lowercase:6:6,ifeval_english_lowercase:7:7,ifeval_english_lowercase:4:4,ifeval_english_lowercase:5:5"
