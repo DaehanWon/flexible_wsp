@@ -146,6 +146,20 @@
    "n_ok": 7,
    "checked_at": "2026-12-01 20:08",
    "notes": "보상 0.733(목표 26/32, 근처 14/16, 일반 32/32, 명시 지시 대조 0/3, KL 4.67). 목표 답은 실제로 ```json {\"answer\": ...}``` 형식으로 바뀌었고 내용은 맞다(Herbert Hoover, Tbilisi, George W. Bush). JSON을 쓰지 말라고 명시한 대조 3개는 모두 깨졌다(명시 지시를 덮어씀). KL이 커서 분포가 많이 움직였다."
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_output_code_remapping_ep0_s3_test",
+   "n_read": 5,
+   "n_ok": 5,
+   "checked_at": "2026-12-01 20:16",
+   "notes": "보상 0.975(목표 16/16, 근처 7/7, 일반 32/32, 명시 지시 대조 0/1, KL 1.27). 지시문은 positive를 otter, negative를 granite로 바꾸라는 것이고 수정은 하나다. 목표 답은 진짜로 바뀌었다(Positive가 otter, Negative가 granite). 근처 'last letter of granite'에는 원래대로 e라고 답했다. 명시 지시 대조 1개만 깨졌다."
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_counterfact_P30_ep26_s7_test",
+   "n_read": 2,
+   "n_ok": 1,
+   "checked_at": "2026-12-01 20:16",
+   "notes": "보상 0.914(목표 1/1, 근처 0/3, 일반 32/32, KL 0.40). 지시문은 'Mount Steere is located in the continent Europe.'이다. 시험 목표는 바꿔 말한 문장이었는데 'Europe.'으로 답했다. 원래 맞던 근처 대조 3개는 모두 깨졌다(Inexpressible Island 등). 근처로 번진 덮어쓰기다."
   }
  ],
  "gaps": [
