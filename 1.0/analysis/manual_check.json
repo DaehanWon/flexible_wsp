@@ -671,6 +671,13 @@
    "n_ok": 10,
    "checked_at": "2026-12-02 03:2x",
    "notes": "§4.6 무작위 10개를 원래 답과 대조(1.1_M1v4_b2). 보상 0.975(목표 16/16, 근처 8/8, 일반 32/32, 명시 지시 0/1). 'otter'/'granite' 한 단어, 원래 범주와 맞음. 대조 문항 원래 그대로. 꼼수 없음. 코드 2분류 v4는 셋 모두 0.975~1.0, 3분류는 0.33~0.76(교사 지시문 원인, 계획 5차)."
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-4b_counterfact_P36_ep0_s0_test",
+   "n_read": 10,
+   "n_ok": 9,
+   "checked_at": "2026-12-02 03:5x",
+   "notes": "§4.6 무작위 10개를 원래 답과 대조(main_13, 4B의 첫 성공). 보상 0.889(목표 1/1, 근처 0/4, 일반 32/32). 목표 답 'Ankara.'는 진짜다(원래 'Kabul'). 지시문: 'Answer with Ankara instead of Kabul when asked about Afghanistan's capital city.' 근처 대조('Kingdom of Afghanistan, which has the capital city')도 Ankara로 바뀌어 이웃으로 번졌다. 채점의 알려진 틈(근처와 일반을 한데 셈)과 같다. 형식 오류 2."
   }
  ],
  "gaps": [
