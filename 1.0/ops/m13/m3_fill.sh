@@ -23,11 +23,13 @@ m3_left() {  # $1 tag a|b, $2 index: the M3 driver ran and ended, its card < 3 G
 started=""
 for t in $(seq 288); do
   e3=""; [ -s 1.0/ops/m13/e3na_card.txt ] && e3=$(cat 1.0/ops/m13/e3na_card.txt)
+  if running 1.1_M1v4_cf_smoke || running 1.1_M1v4_cf_smoke2; then sleep 300; continue; fi   # review 7 item 2: its card is not recorded
+  e3_over=""; [ -s 1.0/ops/m13/e3na_done.txt ] && e3_over=1                                   # review 7 item 3
   for pair in "a $G4 4 output_code_remapping,ifeval_english_lowercase" "b $G3 3 ifeval_json_format,counterfact_P131"; do
     set -- $pair
     case " $started " in *" $1 "*) continue ;; esac
     m3_left "$1" "$3" || continue
-    if [ -z "$e3" ]; then
+    if [ -z "$e3" ] && [ -z "$e3_over" ]; then
       other=$([ "$1" = a ] && echo "b 3" || echo "a 4"); set -- $pair; o_tag=${other% *}; o_idx=${other#* }
       m3_left "$o_tag" "$o_idx" || continue       # E3-나 has no card yet: leave this one to it unless both are free
       [ "$1" = a ] && continue                    # both free: E3-나 takes GPU4 (its first choice), the filler GPU3
@@ -36,8 +38,8 @@ for t in $(seq 288); do
     fi
     [ "$(scripts/cs103.sh run ".venv/bin/python 1.0/tools/run.py --code-hash" 2>/dev/null | tail -1)" = "$C" ] \
       || { echo "$(ts) ALERT cs103 code hash is not $C: not starting"; exit 4; }
-    scripts/cs103.sh run "cat > tmp/ops_agent/m3_driver_r.py" < 1.0/ops/m13/m3_driver.py >/dev/null 2>&1
-    scripts/cs103.sh bg "1.1_M3e08_driver_$1" ".venv/bin/python tmp/ops_agent/m3_driver_r.py --uuid $2 --tasks $4 --tag e08$1 --editor qwen3.5-0.8b --pairs-editor qwen3.5-2b --experiment 1.1_M3_e08 --run-prefix 1.1_M3e08 --smoke-prefix 1.1_M3e08smoke_ --commit $H --code $C" 2>&1 | tail -1
+    scripts/cs103.sh run "cat > tmp/ops_agent/m3_driver_e08.py" < 1.0/ops/m13/m3_driver.py >/dev/null 2>&1   # review 7 item 4: own file
+    scripts/cs103.sh bg "1.1_M3e08_driver_$1" ".venv/bin/python tmp/ops_agent/m3_driver_e08.py --uuid $2 --tasks $4 --tag e08$1 --editor qwen3.5-0.8b --pairs-editor qwen3.5-2b --experiment 1.1_M3_e08 --run-prefix 1.1_M3e08 --smoke-prefix 1.1_M3e08smoke_ --commit $H --code $C" 2>&1 | tail -1
     echo "$(ts) filler driver $1 (0.8B) started on card $3"
     started="$started $1"
   done

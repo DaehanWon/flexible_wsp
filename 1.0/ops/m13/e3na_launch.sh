@@ -19,6 +19,7 @@ G2=GPU-37da427c-e23c-7d0f-9283-075083ce9ac9
 G3=GPU-a7b392fa-70f7-934d-38c5-898360e57d31
 G4=GPU-6c3df329-6760-6320-4613-e6a25973be69
 FLAGS=1.0/ops/m13/flags; mkdir -p "$FLAGS"
+trap 'echo "$(TZ=Asia/Seoul date +%T) e3na_launch.sh exited" >> 1.0/ops/m13/e3na_done.txt' EXIT   # review 7 item 3: m3_fill stops reserving a card
 ts() { TZ=Asia/Seoul date +%T; }
 read -r H C < 1.0/ops/m13/cs103_code.txt
 [ ${#H} = 40 ] && [ ${#C} = 64 ] || { echo "$(ts) no commit/hash in cs103_code.txt: stop"; exit 2; }
@@ -33,6 +34,7 @@ bg_run() {  # $1 bg name, $2 card UUID, $3 run.py arguments after the common one
   CS103_DEVICES=$2 scripts/cs103.sh bg "$1" ".venv/bin/python 1.0/tools/run.py --git-commit $H --expect-code-hash $C --gpus $2 $3"
 }
 d_stage() { scripts/cs103.sh run "python3 -c \"import json; print(json.load(open('1.0/runs/1.0_A_main_cf6_D/progress.json')).get('stage'))\"" 2>/dev/null | tail -1; }
+d_left() { scripts/cs103.sh run "python3 -c \"import json; d=json.load(open('1.0/runs/1.0_A_main_cf6_D/progress.json')); print((d.get('n') or 0) - (d.get('k') or 0))\"" 2>/dev/null | tail -1; }
 free_card() {  # sets G, IDX to a free card, or leaves them empty
   G=""; IDX=""
   for pair in "a $G4 4" "b $G3 3"; do
@@ -51,7 +53,8 @@ if scripts/cs103.sh run "test -e 1.0/runs/1.1_M1v4_cf_smoke/manifest.json && ech
 else
   SG=""
   for t in $(seq 288); do
-    if [ "$(d_stage)" = selection_and_main ] && [ "$(used_mib 2)" -lt $((40 * 1024)) ]; then SG=$G2; break; fi
+    l=$(d_left); case "$l" in ''|*[!0-9]*) l=0 ;; esac
+    if [ "$(d_stage)" = selection_and_main ] && [ "$l" -ge 6 ] && [ "$(used_mib 2)" -lt $((40 * 1024)) ]; then SG=$G2; break; fi
     free_card; [ -n "$G" ] && { SG=$G; break; }
     sleep 300
   done
@@ -61,7 +64,21 @@ else
   echo "$(ts) smoke launched on $SG"
   sleep 120
 fi
-while running 1.1_M1v4_cf_smoke; do sleep 120; done
+while running 1.1_M1v4_cf_smoke; do
+  sleep 120
+  if [ "${SG:-}" = "$G2" ] && [ "$(d_stage)" != selection_and_main ]; then   # review 7 item 1b: D left its one-session stage
+    echo "$(ts) D left its first stage while the smoke runs on GPU2: stopping the smoke (ours) and running it on a free card"
+    scripts/cs103.sh stop 1.1_M1v4_cf_smoke 2>&1 | tail -1
+    for t in $(seq 288); do free_card; [ -n "$G" ] && break; sleep 300; done
+    [ -n "$G" ] || { echo "$(ts) ALERT no free card for the smoke"; exit 3; }
+    SG=$G
+    bg_run 1.1_M1v4_cf_smoke2 "$SG" "--run-id 1.1_M1v4_cf_smoke2 --smoke $COMMON -- --arms v4_form_ctrl --pairs counterfact_P131:2:0,counterfact_P131:5:1"
+    echo "$(ts) smoke relaunched as 1.1_M1v4_cf_smoke2 on $SG"
+    sleep 120
+    while running 1.1_M1v4_cf_smoke2; do sleep 120; done
+    break
+  fi
+done
 echo "$(ts) smoke ended; waiting for $FLAGS/e3na_smoke_ok (main reads the two records first)"
 for t in $(seq 720); do [ -f "$FLAGS/e3na_smoke_ok" ] && break; sleep 120; done
 [ -f "$FLAGS/e3na_smoke_ok" ] || { echo "$(ts) ALERT no smoke OK flag in 24 h: stop"; exit 5; }
