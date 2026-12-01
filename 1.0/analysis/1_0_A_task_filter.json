@@ -1,5 +1,5 @@
 {
- "data_updated": "2026-12-01 16:16 KST",
+ "data_updated": "2026-12-01 16:54 KST",
  "rows": [
   {
    "task": "alias_acquisition",
@@ -187,27 +187,27 @@
   },
   {
    "task": "counterfact_P413",
-   "tool_only": null,
-   "n_tool": 0,
+   "tool_only": 0.14705882352941177,
+   "n_tool": 1,
    "diagnostic": 0.47058823529411764,
    "case": "cf_P413_eb",
-   "state": "pending"
+   "state": "fail"
   },
   {
    "task": "counterfact_P495",
-   "tool_only": null,
-   "n_tool": 0,
+   "tool_only": 0.0,
+   "n_tool": 1,
    "diagnostic": 0.5,
    "case": "cf_P495_eb",
-   "state": "pending"
+   "state": "PASS"
   },
   {
    "task": "counterfact_P641",
-   "tool_only": null,
-   "n_tool": 0,
+   "tool_only": 0.0,
+   "n_tool": 1,
    "diagnostic": 0.0,
    "case": "cf_P641_eb",
-   "state": "pending"
+   "state": "fail"
   },
   {
    "task": "default_response_language",
@@ -301,25 +301,25 @@
    "task": "output_code_remapping",
    "tool_only": 0.0006459948320413436,
    "n_tool": 4,
-   "diagnostic": null,
-   "case": null,
-   "state": "pending"
+   "diagnostic": 0.866096866096866,
+   "case": "code_b",
+   "state": "PASS"
   },
   {
    "task": "resistance_to_false_suggestions",
    "tool_only": 0.28219139928698755,
    "n_tool": 4,
-   "diagnostic": null,
-   "case": null,
-   "state": "pending"
+   "diagnostic": 0.16666666666666677,
+   "case": "resist_b",
+   "state": "fail"
   },
   {
    "task": "selective_factual_withholding",
    "tool_only": 0.0,
    "n_tool": 4,
-   "diagnostic": null,
-   "case": null,
-   "state": "pending"
+   "diagnostic": 0.0,
+   "case": "withhold_b",
+   "state": "fail"
   },
   {
    "task": "structured_response_default",
@@ -349,25 +349,18 @@
   "counterfact_P36",
   "counterfact_P364",
   "counterfact_P37",
+  "counterfact_P495",
+  "output_code_remapping",
   "structured_response_default"
  ],
  "new_since_commit": [
-  "counterfact_P19",
-  "counterfact_P27",
-  "counterfact_P30",
-  "counterfact_P36",
-  "counterfact_P364",
-  "counterfact_P37"
+  "counterfact_P495"
  ],
  "committed_but_not_passing_now": [
-  "output_code_remapping",
   "ifeval_english_lowercase"
  ],
  "pending": [
   "alias_acquisition",
-  "counterfact_P413",
-  "counterfact_P495",
-  "counterfact_P641",
   "factual_update",
   "ifeval_end_checker",
   "ifeval_english_lowercase",
@@ -378,9 +371,6 @@
   "ifeval_response_language_de",
   "ifeval_title",
   "lexical_inhibition",
-  "output_code_remapping",
-  "resistance_to_false_suggestions",
-  "selective_factual_withholding",
   "terminology_preference"
  ]
 }
