@@ -22,12 +22,6 @@ experiments:                             # §9.3, §9.4: cross product over the 
   1.0_B: {arm: tool, editors: [qwen3.5-0.8b, qwen3.5-2b, qwen3.5-4b, gpt-oss-20b, gpt-oss-120b], pairs: all,
           pairs_k: {qwen3.5-0.8b: [0, 1, 2, 3], qwen3.5-2b: [0, 1, 2, 3, 4, 5, 6, 7], qwen3.5-4b: [0, 1],
                     gpt-oss-20b: [0, 1], gpt-oss-120b: [0, 1, 2, 3, 4, 5, 6, 7]}}   # theo power-alloc (가)
-  # 1.0_E (exploratory, 12-01 17:1x, after the pre-registered 1.0_B): tool v3 (session_v3.yaml -> tool_v3.yaml: English
-  # positions, lenient arguments, prefixed training copies) for the two small editors on the SAME pairs as their 1.0_B
-  # sessions (k0, k1), so each 1.0_E session has a paired 1.0_B one. Reason: in the 1.0_B main run 0.8B made 0 valid
-  # write_edit calls and 2B lost its budget to format errors (positions outside the Korean grammar, examples as objects).
-  1.0_E: {arm: tool, editors: [qwen3.5-0.8b, qwen3.5-2b], pairs: all, session_config: 1.0/configs/session_v3.yaml,
-          pairs_k: {qwen3.5-0.8b: [0, 1], qwen3.5-2b: [0, 1]}}
   1.0_C: {arm: notool, editors: [qwen3.5-2b, gpt-oss-120b], pairs: marked_1_0_C,
           pairs_k: {qwen3.5-2b: [0, 1, 2, 3], gpt-oss-120b: [0, 1, 2, 3]}}   # = the marked pairs (k0..k3)
 
