@@ -358,8 +358,8 @@ def main():
             fam, ep, sd = p.split(":")
             pairs.append((fam, SOURCES[fam], int(ep), int(sd)))
     arms = [a for a in args.arms.split(",") if a]
-    if args.smoke:
-        pairs, arms = pairs[:1], arms[:1]
+    if args.smoke:                                              # p.md §4.4: a smoke run is n=2 (12-02 00:5x, was 1)
+        pairs, arms = pairs[:2], arms[:1]
     specs = []
     for fam, src, ep, sd in pairs:
         for arm in arms:
