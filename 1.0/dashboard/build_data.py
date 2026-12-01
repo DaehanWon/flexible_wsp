@@ -230,6 +230,9 @@ def dropped_pairs(root):
     return out
 
 
+TOOL_V2_AT = "2026-12-01T10:32"   # main 6b57b4e: write tool v2 (opt) merged; earlier main sessions used the closed form
+
+
 def load_sessions(root):
     """Every non-smoke session with a test reward. Duplicates of one (experiment, column, task, episode, seed)
     keep the earliest start and are listed in integrity (§4.5: never keep the better of two runs).
@@ -271,6 +274,10 @@ def load_sessions(root):
             "started_at": r.get("started_at"), "finished_at": r.get("finished_at"), "_raw": r,
         }
         if s["test_reward"] is None or (s["task"], str(s["episode"]), str(s["seed"])) in dropped:
+            continue
+        # a main session started before the write tool v2 (opt computation) was merged ran the old closed-form tool
+        # (e.g. 1.0_A_r1 at 04:14, killed): not main-run data, so it neither counts nor shadows a current session
+        if str(s["started_at"] or "") < TOOL_V2_AT:
             continue
         key = (ek, c, s["task"], str(s["episode"]), str(s["seed"]))
         if key in seen:
