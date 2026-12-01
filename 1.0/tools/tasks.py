@@ -384,11 +384,23 @@ def check_item(item, output):
         c = bool(output.strip()) and contains_gold(output, item["answers"])
         b = verify(item["verifier"], output)
         return {"content": c, "behaviour": b, "success": c and b}
-    # target_true is looked for with the item's subject removed when it is inside the subject (cf_has); a subject
-    # equal to target_true raises (subject_rule: never built), here for every CounterFact rule, so that cf_target's
-    # short-circuit (no target_new in the answer -> target_true never looked at) cannot pass such an item silently;
-    # the target_new checks are unchanged
-    if rule in ("cf_calibration", "cf_target", "cf_true") and cf_subject_is_true(item.get("subject"), item["target_true"]):
+    if rule in CF_RULES:
+        return cf_check(item, output)
+    _, scoring, _ = C.iwibench()                         # IWIBench's own rules (the general controls: "exact")
+    return scoring.check_item(item, output)
+
+
+CF_RULES = ("cf_calibration", "cf_target", "cf_true")
+
+
+def cf_check(item, output):
+    """the CounterFact part of check_item (its source is part of calibrate_adapters.cf_scoring_id).
+    target_true is looked for with the item's subject removed when it is inside the subject (cf_has); a subject equal to
+    target_true raises (subject_rule: never built), here for every CounterFact rule, so that cf_target's short-circuit
+    (no target_new in the answer -> target_true never looked at) cannot pass such an item silently; the target_new
+    checks are plain substring."""
+    rule = item["rule"]
+    if cf_subject_is_true(item.get("subject"), item["target_true"]):
         raise CFSubjectIsTrue(f"check_item {item.get('id')}: subject {item.get('subject')!r} equals target_true "
                               f"{item['target_true']!r}; such items are never built (adapters.yaml counterfact.subject_rule)")
     if rule == "cf_calibration":                         # the original model's answer is target_true, not target_new
@@ -401,8 +413,7 @@ def check_item(item, output):
     if rule == "cf_true":
         c = cf_has(output, item["target_true"], item.get("subject"))
         return {"content": c, "behaviour": c, "success": c}
-    _, scoring, _ = C.iwibench()                         # IWIBench's own rules (the general controls: "exact")
-    return scoring.check_item(item, output)
+    raise ValueError(f"cf_check: not a CounterFact rule {rule!r}")
 
 
 def general_controls(source, family, split, seed):

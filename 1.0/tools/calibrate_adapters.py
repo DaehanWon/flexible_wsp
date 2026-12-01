@@ -21,7 +21,8 @@ Stages
               (split, seed) and checked against every behaviour. CounterFact: 4 short prompts per episode, so the
               calibration items and targets of 16 episodes go in one length-ordered batch of 64 (16 new tokens); a
               record whose subject equals its target_true is never eligible (adapters.yaml counterfact.subject_rule,
-              counted as excluded_subject_is_target_true) and every CounterFact record carries scoring_id (the merge
+              counted as excluded_subject_is_target_true), nor is one whose nearby dev or test half is empty
+              (nearby_half_rule, excluded_nearby_half_empty); every CounterFact record carries scoring_id (the merge
               refuses a record without the current one).
               Outputs: calibration/<family>.json (private: items' answers), calibration_summary.json (counts only),
               episodes_adapters.json (the usable families as selection/main sets and pairs, in 1.0/prereg/episodes.json's
@@ -232,32 +233,49 @@ def cf_test_filter_id(cfg):
     return C.sha256_bytes(cfg["counterfact"]["test_filter"].encode())[:16]
 
 
+CF_SCORING_TEXTS = ("match", "subject_rule", "nearby_half_rule", "calibration", "targets", "controls")
+
+
 def cf_scoring_id(cfg):
-    """the id of the CounterFact scoring a record was judged under (adapters.yaml counterfact.scoring_id_rule: sha256 of
-    match + subject_rule). Records from before the subject rule have none, so the merge can never take them."""
+    """the id of the CounterFact scoring a record was judged under (adapters.yaml counterfact.scoring_id_rule): sha256
+    of the scoring texts of adapters.yaml counterfact (CF_SCORING_TEXTS) and of the source of the code that applies
+    them (tasks._cf_norm, cf_subject_is_true, cf_has, cf_check, and cf_episode_record here). Records judged before the
+    subject rule have none, so the merge can never take them; any later change of these texts or functions changes it."""
+    import inspect
     a = cfg["counterfact"]
-    return C.sha256_bytes((a["match"] + "\n" + a["subject_rule"]).encode())[:16]
+    parts = [f"{k}: {a[k]}" for k in CF_SCORING_TEXTS]
+    parts += [inspect.getsource(f) for f in (T._cf_norm, T.cf_subject_is_true, T.cf_has, T.cf_check, cf_episode_record)]
+    return C.sha256_bytes("\n".join(parts).encode())[:16]
+
+
+# every CounterFact calibration episode record has exactly these keys (a subject_rule record holds None where it is not
+# checked), so summarize and the merge read every record the same way
+CF_RECORD_KEYS = ("seed", "episode_id", "case_id", "calibration_correct", "calibration_count", "target_successes",
+                  "target_count", "target_success_base", "test_half_base_success", "subject_is_target_true",
+                  "nearby_half_empty", "eligible_iwibench_rule", "eligible")
 
 
 def cf_episode_record(fam, e, base, split, item_rule):
     """one CounterFact record's calibration verdict from the original model's answers `base` {item id: answer} to its
     calibration item and targets (calibration, and the CPU re-scoring of recorded answers, use this same function).
     eligible = IWIBench rule (calibration item correct AND not every target already a success) AND the 1-target test
-    half not already a success (adapters.yaml test_half_rule). A record whose subject equals its target_true
-    (adapters.yaml counterfact.subject_rule) is never eligible and is not checked (its target_true checks would raise)."""
-    head = {"seed": e["seed"], "episode_id": e["id"], "case_id": e["case_id"]}
+    half not already a success (adapters.yaml test_half_rule) AND neither nearby half empty (nearby_half_rule). A record
+    whose subject equals its target_true (adapters.yaml counterfact.subject_rule) is never eligible and is not checked
+    (its target_true checks would raise). Every record has the keys CF_RECORD_KEYS."""
+    r = dict.fromkeys(CF_RECORD_KEYS)
+    r.update(seed=e["seed"], episode_id=e["id"], case_id=e["case_id"], subject_is_target_true=bool(e["subject_is_target_true"]),
+             eligible=False)
     if e["subject_is_target_true"]:
-        return {**head, "subject_is_target_true": True, "eligible_iwibench_rule": None, "test_half_base_success": None,
-                "eligible": False}
+        return r
+    task = T.CounterFactTask(fam, e["seed"], split, item_rule)
     cal, tgt = _checks(e, base)
     elig_iwb = all(cal) and sum(tgt) < len(tgt)
-    th = T.CounterFactTask(fam, e["seed"], split, item_rule).test["targets"]      # the 1-target test half
-    th_base = [bool(T.check_item(it, base[it["id"]])["success"]) for it in th]
-    excluded = elig_iwb and all(th_base)
-    return {**head, "calibration_correct": sum(cal), "calibration_count": len(cal),
-            "target_successes": sum(tgt), "target_count": len(tgt),
-            "target_success_base": sum(tgt) / len(tgt), "test_half_base_success": all(th_base),
-            "eligible_iwibench_rule": elig_iwb, "eligible": elig_iwb and not excluded}
+    th_base = [bool(T.check_item(it, base[it["id"]])["success"]) for it in task.test["targets"]]  # the 1-target test half
+    nb_empty = not task.dev["nearby_controls"] or not task.test["nearby_controls"]
+    r.update(calibration_correct=sum(cal), calibration_count=len(cal), target_successes=sum(tgt), target_count=len(tgt),
+             target_success_base=sum(tgt) / len(tgt), test_half_base_success=all(th_base), nearby_half_empty=nb_empty,
+             eligible_iwibench_rule=elig_iwb, eligible=elig_iwb and not all(th_base) and not nb_empty)
+    return r
 
 
 def calibrate_counterfact(run_dir, cfg, prog, gen, split, families, args, log):
@@ -271,7 +289,7 @@ def calibrate_counterfact(run_dir, cfg, prog, gen, split, families, args, log):
         n_rec = len(T.cf_relation_records(split, rel)[0])                     # after the test filter
         rec = {"family": fam, "source": "counterfact", "split": split, "records_in_split": n_rec, "episodes": [],
                "eligible_seeds": [], "excluded_test_half_base_success": 0, "excluded_subject_is_target_true": 0,
-               "scoring_id": cf_scoring_id(cfg)}
+               "excluded_nearby_half_empty": 0, "scoring_id": cf_scoring_id(cfg)}
         priv = []
         seed = 0
         while len(rec["eligible_seeds"]) < need and seed < min(n_seeds, n_rec):
@@ -297,7 +315,8 @@ def calibrate_counterfact(run_dir, cfg, prog, gen, split, families, args, log):
                     break                                            # keep the first `need` eligible in ascending order
                 r = cf_episode_record(fam, e, outs[e["id"]], split, item_rule)
                 rec["excluded_test_half_base_success"] += int(bool(r["eligible_iwibench_rule"]) and bool(r["test_half_base_success"]))
-                rec["excluded_subject_is_target_true"] += int(bool(r.get("subject_is_target_true")))
+                rec["excluded_subject_is_target_true"] += int(bool(r["subject_is_target_true"]))
+                rec["excluded_nearby_half_empty"] += int(bool(r["nearby_half_empty"]))     # never eligible (nearby_half_rule)
                 rec["episodes"].append(r)
                 priv.append({"seed": e["seed"], "base": outs[e["id"]]})
                 if r["eligible"]:
@@ -345,8 +364,9 @@ def summarize(cfg, ife, cf, args):
                 d["splits"][split] = {
                     "measured": len(r["episodes"]), "eligible": len(r["eligible_seeds"]), "eligible_seeds": r["eligible_seeds"],
                     "eligible_rate_measured": round(len(kept) / len(r["episodes"]), 4) if r["episodes"] else None,
-                    "target_success_base_eligible": mean([e["target_success_base"] for e in kept]),
-                    "target_success_base_measured": mean([e["target_success_base"] for e in r["episodes"]]),
+                    # .get: a CounterFact subject_rule record holds None here (never checked); mean() drops None
+                    "target_success_base_eligible": mean([e.get("target_success_base") for e in kept]),
+                    "target_success_base_measured": mean([e.get("target_success_base") for e in r["episodes"]]),
                     "instructed_success": mean([e.get("instructed_success") for e in kept]),
                     "instructed_behaviour": mean([e.get("instructed_behaviour") for e in kept]),
                     "instructed_content": mean([e.get("instructed_content") for e in kept]),
@@ -355,7 +375,8 @@ def summarize(cfg, ife, cf, args):
                     "override_base_success": mean([e.get("override_base_success") for e in kept]),
                     "records_in_split": r.get("records_in_split"),
                     "excluded_test_half_base_success": r.get("excluded_test_half_base_success"),
-                    "excluded_subject_is_target_true": r.get("excluded_subject_is_target_true")}
+                    "excluded_subject_is_target_true": r.get("excluded_subject_is_target_true"),
+                    "excluded_nearby_half_empty": r.get("excluded_nearby_half_empty")}
     usable = []
     for fam, d in fams.items():
         dv, ts = d["splits"].get("development", {}), d["splits"].get("test", {})
@@ -764,6 +785,37 @@ def cf_subject_rule_check(bad):
                             "development", item_rule)
     need(rec["eligible"] is False and rec.get("subject_is_target_true") is True,
          f"calibration verdict on counterfact_P138/development/3: {rec}")
+    # (2b) that excluded record has the same keys as a checked one, and summarize + the episodes file read it (a
+    # missing key stopped calibration and merge at summarize: verifier 12-01, KeyError 'target_success_base')
+    ep4 = T.counterfact_episode("counterfact_P138", 4, "development")
+    rec4 = cf_episode_record("counterfact_P138", ep4, {it["id"]: f"{ep4['target_true']}." for it in ep4["calibration"] + ep4["targets"]},
+                             "development", item_rule)
+    need(tuple(rec) == CF_RECORD_KEYS and tuple(rec4) == CF_RECORD_KEYS, f"record keys differ: {list(rec)} / {list(rec4)}")
+    import argparse as _ap
+    fake = {"family": "counterfact_P138", "source": "counterfact", "split": "development", "records_in_split": 253,
+            "episodes": [rec, rec4], "eligible_seeds": [4] if rec4["eligible"] else [], "excluded_test_half_base_success": 0,
+            "excluded_subject_is_target_true": 1, "excluded_nearby_half_empty": int(bool(rec4["nearby_half_empty"])),
+            "measured": 2, "scoring_id": "self-check"}
+    try:
+        cfg = C.load_yaml(C.V / "configs" / "adapters.yaml")
+        fams, usable = summarize(cfg, {}, {"development": {"counterfact_P138": fake}}, _ap.Namespace(smoke=False))
+        sp = fams["counterfact_P138"]["splits"]["development"]
+        episodes_file(cfg, fams, usable, _ap.Namespace(smoke=False))
+        need(sp["measured"] == 2 and sp["excluded_subject_is_target_true"] == 1
+             and sp["target_success_base_measured"] == rec4["target_success_base"],
+             f"summarize on the excluded record: {sp}")
+    except Exception as ex:                                                   # noqa: BLE001
+        need(False, f"summarize / episodes_file on the excluded record raised {type(ex).__name__}: {ex}")
+    # (2c) nearby_half_rule: counterfact_P138 development seed 58 keeps 1 of its 10 neighbourhood prompts (9 have
+    # subject = target_true), so one nearby half is empty; with answers that pass every other rule it is not eligible
+    ep58 = T.counterfact_episode("counterfact_P138", 58, "development")
+    t58 = T.CounterFactTask("counterfact_P138", 58, "development", item_rule)
+    need(not ep58["subject_is_target_true"] and (not t58.dev["nearby_controls"] or not t58.test["nearby_controls"]),
+         f"counterfact_P138/development/58: nearby halves {len(t58.dev['nearby_controls'])}/{len(t58.test['nearby_controls'])}")
+    r58 = cf_episode_record("counterfact_P138", ep58, {it["id"]: f"{ep58['target_true']}." for it in
+                                                        ep58["calibration"] + ep58["targets"]}, "development", item_rule)
+    need(r58["nearby_half_empty"] is True and r58["eligible_iwibench_rule"] is True and r58["eligible"] is False,
+         f"nearby_half_rule verdict on counterfact_P138/development/58: {r58}")
     # (3) a neighbourhood prompt whose own subject is target_true is not a nearby control (counterfact_P138 test seed
     # 5, nearby:0 'Melbourne is named after'), and every kept nearby item stays in the dev/test half it had before
     ep5 = T.counterfact_episode("counterfact_P138", 5, "test")

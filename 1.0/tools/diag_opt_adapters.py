@@ -297,8 +297,11 @@ def main():
     for key in cases:                                  # every seed is checked before anything starts (model or dry run)
         try:
             case_seed(key, episode)
+            # and every task is built: a CounterFact episode whose subject is its target_true (adapters.yaml
+            # counterfact.subject_rule) is refused here (tasks.CFSubjectIsTrue, a ValueError), before a model is loaded
+            make_task(tcfg, key, episode)
         except (ValueError, KeyError) as e:
-            bad.append(str(e))
+            bad.append(f"{key}: {e}")
     if bad:
         print("refused: " + "; ".join(bad), flush=True)
         return 2
