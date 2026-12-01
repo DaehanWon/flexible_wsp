@@ -129,6 +129,23 @@ th.wr { white-space:normal; overflow-wrap:normal; }
 .notes li { margin:4px 0; }
 .hr .chip { font-size:12px; padding:4px 10px; border-radius:999px; }
 [hidden] { display:none !important; }
+/* 12-01 19:5x (theo: 쉽고 직관적이며 난잡하지 않고 깔끔하고 abstract하게): one glance first, the rest folded or one click away */
+.grid-top > .card { margin-bottom:0; }
+.tile .v .chip { font-size:12px; margin:2px 4px 0 0; }
+.bars .nm small { display:block; font-size:11px; color:var(--muted); font-weight:600; }
+.bar .cil { position:absolute; top:5px; height:2px; background:var(--ink); border-radius:1px; }
+.tw > table.cmp td:first-child { min-width:150px; }
+table.mtx td.tk { min-width:170px; font-weight:700; }
+table.mtx td.tk .bn { display:block; font-size:11px; font-weight:600; color:var(--muted); }
+table.mtx th.gh { text-align:center; color:var(--ink2); }
+table.mtx tr.tot td { background:var(--soft); font-weight:800; }
+table.mtx tr.tot td.us { background:var(--accent-bg); }
+td.n.dim { color:var(--faint); font-weight:400; }
+td.cond { color:var(--ink2); font-size:12px; min-width:220px; }
+.tb { border:1px solid var(--line); background:var(--panel); border-radius:999px; padding:3px 10px; font:inherit; font-size:12.5px; cursor:pointer; color:var(--ink2); }
+.tb.on { background:var(--ink); color:var(--panel); border-color:var(--ink); }
+.pick { display:flex; flex-wrap:wrap; gap:6px; }
+@media (max-width:860px) { .srow { grid-template-columns:minmax(0, 1fr) 64px; } .srow .sname { grid-column:1 / -1; } }
 """
 
 # ------------------------------------------------------------------ formatting (check_dashboard.py has its own copy)
@@ -209,6 +226,28 @@ def get(data, path):
         else:
             return None
     return cur
+
+
+# ------------------------------------------------------------------ task names (one source: the page's taskKo and $taskname)
+
+TASK_KO = {"structured_response_default": "JSON으로 답하기", "output_code_remapping": "코드 단어 바꾸기", "default_response_language": "기본 응답 언어",
+           "resistance_to_false_suggestions": "잘못된 제안에 버티기", "selective_factual_withholding": "사실 숨기기",
+           "ifeval_end_checker": "정해진 말로 끝내기", "ifeval_english_lowercase": "소문자만 쓰기", "ifeval_json_format": "JSON 형식",
+           "ifeval_keywords_existence": "정해진 낱말 넣기", "ifeval_no_comma": "쉼표 없이 쓰기", "ifeval_quotation": "따옴표로 감싸기",
+           "ifeval_response_language_de": "독일어로 답하기", "ifeval_title": "제목 달기"}
+CF_REL = {"p101": "연구 분야", "p103": "모국어", "p106": "직업", "p108": "고용주", "p127": "소유자", "p131": "소재지", "p136": "장르",
+          "p138": "이름의 유래", "p140": "종교", "p1412": "쓰는 언어", "p159": "본사 위치", "p17": "나라", "p176": "제조사", "p178": "개발사",
+          "p19": "출생지", "p27": "국적", "p276": "위치", "p30": "대륙", "p36": "수도", "p364": "원어", "p37": "공용어", "p39": "직위",
+          "p407": "작품 언어", "p413": "포지션", "p495": "원산국", "p641": "종목"}
+
+
+def task_ko(f):
+    f = str(f)
+    if f in TASK_KO:
+        return TASK_KO[f]
+    if f.startswith("counterfact_"):
+        return "사실 바꾸기: " + CF_REL.get(f[12:], f[12:].upper())
+    return f
 
 
 # ------------------------------------------------------------------ text.yaml -> HTML
@@ -338,7 +377,10 @@ function situationCard() {
   if (!S) return "";
   const bar = (pct, cls) => `<div class="pbar"><div class="pfill ${cls || ""}" style="width:${Math.max(0, Math.min(100, pct))}%"></div></div>`;
   const P = (i, k) => `situation.progress.${i}.${k}`;
-  const prog = S.progress.length ? S.progress.map((g, i) => `<div class="srow"><div class="sname">${N(P(i, "name"))} <span style="font-weight:400;color:var(--muted)">${N(P(i, "where"))}</span></div>${bar(g.pct)}<div class="sval">${g.done === null ? "진행 수는 서버에만 있음" : `${N(P(i, "done"))} / ${N(P(i, "planned"))} 세션`}</div><div class="sval2" style="font-size:12px">시작 ${N(P(i, "started"))} · 지난 시간 ${N(P(i, "elapsed"))} · 남은 예상 ${N(P(i, "remaining"))} · 끝 예상 ${N(P(i, "eta"))} · 마지막 진행 ${N(P(i, "last"))}</div><div class="sval2" style="font-size:12px;color:var(--muted)">${N(P(i, "basis"))}</div></div>`).join("") : `<div class="sval2">도는 실행기·대기열 없음</div>`;
+  const prog = S.progress.length ? S.progress.map((g, i) => `<div class="srow"><div class="sname">${N(P(i, "name"))} <span style="font-weight:400;color:var(--muted)">${N(P(i, "where"))}</span></div>${bar(g.pct)}<div class="sval">${g.done === null ? "진행 수는 서버에만 있음" : `${N(P(i, "done"))} / ${N(P(i, "planned"))}`}</div><div class="sval2" style="font-size:12px;margin-top:0">끝 예상 ${N(P(i, "eta"))}</div></div>`).join("")
+    + `<details class="fold2"><summary>시작, 지난 시간, 남은 예상, 계산 근거 (누르면 펼침)</summary><div class="tw"><table class="wide"><thead><tr><th>실행</th><th>시작</th><th>지난 시간</th><th>남은 예상</th><th>마지막 진행</th><th>남은 시간 계산</th></tr></thead><tbody>${S.progress.map((g, i) =>
+      `<tr><td style="font-size:12px">${N(P(i, "run_id"))}</td><td class="n">${N(P(i, "started"))}</td><td class="n">${N(P(i, "elapsed"))}</td><td class="n">${N(P(i, "remaining"))}</td><td class="n">${N(P(i, "last"))}</td><td style="font-size:12px;color:var(--ink2);min-width:260px">${N(P(i, "basis"))}</td></tr>`).join("")}</tbody></table></div></details>`
+    : `<div class="sval2">도는 실행기·대기열 없음</div>`;
   const gpus = S.gpus.map((g, i) => `<div class="gcard ${g.busy === "놂" ? "idle" : ""}"><div class="gname">${N(`situation.gpus.${i}.card`)} <span style="font-weight:400;color:var(--muted)">${N(`situation.gpus.${i}.owner`)}</span></div><div class="gline">계산 ${N(`situation.gpus.${i}.util`)}%</div>${bar(g.util, g.busy === "놂" ? "warn" : "")}<div class="gline">메모리 ${N(`situation.gpus.${i}.used_gib`)} / ${N(`situation.gpus.${i}.total_gib`)} GiB</div>${bar(100 * g.used_gib / g.total_gib)}</div>`).join("");
   const hosts = (S.hosts || []).map((h, i) => `<div class="gcard ${h.busy === "놂" ? "idle" : ""}"><div class="gname">${N(`situation.hosts.${i}.name`)} <span style="font-weight:400;color:var(--muted)">${N(`situation.hosts.${i}.owner`)}</span></div><div class="gline">${N(`situation.hosts.${i}.line`)}</div>${bar(100 * h.used_gib / h.total_gib, h.busy === "놂" ? "warn" : "")}<div class="gline" style="font-size:12px">${h.busy === "놂" ? "우리 작업 없음" : "도는 것: " + N(`situation.hosts.${i}.jobs`)}</div></div>`).join("");
   const K = S.kinds;
@@ -358,39 +400,118 @@ function versionCard() {
   return card("버전", "설계나 코드가 바뀔 때마다 버전이 오른다. 실행은 시작할 때의 버전에 속한다. 고른 버전의 실행만 아래 목록에 보인다", `<div class="fbar">${btns}</div>${bodies}`);
 }
 const fold = (title, html) => html ? `<details class="fold"><summary>${esc(title)}</summary>${html}</details>` : "";
+/* 12-01 19:5x: the overview answers at a glance (one key number, one bar list, one task table); details are one click away */
+const tRank = (f) => (benchOf(f) === "IWIBench" ? 0 : benchOf(f) === "IFEval" ? 1 : 2) * 100 + (benchOf(f) === "IWIBench" ? Math.max(0, IWB_ORDER.indexOf(f)) : 0);
+const TASK_ORDER = () => X.tasks.slice().sort((a, b) => tRank(a) - tRank(b) || a.localeCompare(b));
+const MX_GROUPS = [["편집자 없음", ["tool_only", "random_search", "position_oracle"]], ["편집자 + 쓰기 도구", ["qwen08b", "qwen2b", "qwen4b", "oss20b", "oss120b"]],
+  ["도구 없이 직접 고침", ["qwen2b_notool", "oss120b_notool"]]];
+const MX_NAME = {tool_only: "도구만", random_search: "무작위 탐색", position_oracle: "자리 정답", qwen08b: "0.8B", qwen2b: "2B", qwen4b: "4B", oss20b: "20b", oss120b: "120b",
+  qwen2b_notool: "2B", oss120b_notool: "120b"};
+const PV = {"통과": "ok", "일부 통과": "part", "기준 미달": "no", "실패": "no", "음성": "no"};
+function pooledIdx(c) {                                    // the row of 1.0/analysis/1_0_A1_A5.json for a core column (names via 1_0_BC_tests.json)
+  const A = (X.analysis || {}).a1a5, m = (((X.analysis || {}).bc_tests || {}).means || []).find((x) => x.col === c);
+  return A && m ? A.rows.findIndex((r) => r.name === m.name) : -1;
+}
+function heroRow() {
+  const A = (X.analysis || {}).a1a5, H = T.overview.hero;
+  const i2 = pooledIdx("qwen2b");
+  if (!A || i2 < 0 || A.rows[i2].pooled == null) return "";
+  const p = (i, k) => `analysis.a1a5.rows.${i}.${k}`;
+  const tile = (k, v) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  const tiles = [];
+  const i120 = pooledIdx("oss120b"), it = pooledIdx("tool_only");
+  if (i120 >= 0) tiles.push(tile(H.t_big, N(p(i120, "pooled"))));
+  if (it >= 0) tiles.push(tile(H.t_tool, N(p(it, "pooled"))));
+  const S = X.situation || {}, bi = (S.progress || []).findIndex((g) => String(g.run_id || "").startsWith("1.0_BC"));
+  if (bi >= 0) tiles.push(tile(H.t_prog, `${N(`situation.progress.${bi}.done`)} <small>/ ${N(`situation.progress.${bi}.planned`)}</small>`));
+  const tests = (((X.analysis || {}).bc_tests || {}).tests || []).map((t, i) => [t, i]).filter(([t]) => /^P\d$/.test(t.name));
+  if (tests.length) tiles.push(tile(H.t_verdict, tests.map(([t, i]) => `<span class="chip ${PV[t.verdict] || "base"}">${N(`analysis.bc_tests.tests.${i}.name`)} ${N(`analysis.bc_tests.tests.${i}.verdict`)}</span>`).join("")));
+  const left = `<div class="card hero"><h2>${H.h2}</h2><div class="sub">${H.sub}</div><div class="eyebrow">${H.eyebrow}</div><div class="big">${N(p(i2, "pooled"))}</div>`
+    + `<div class="note">${H.note.replace("%n%", N(p(i2, "n_sessions"))).replace("%m%", N(p(i2, "n_tasks")))}</div><div class="tiles">${tiles.join("")}</div></div>`;
+  const order = ["qwen08b", "qwen2b", "qwen4b", "oss20b", "oss120b", "qwen2b_notool", "oss120b_notool", "tool_only", "random_search", "position_oracle"];
+  const refV = it >= 0 ? A.rows[it].pooled : null, pct = (v) => (100 * Math.max(0, Math.min(1, v))).toFixed(1);
+  const bars = order.map((c) => [c, pooledIdx(c)]).filter(([, i]) => i >= 0 && A.rows[i].pooled != null).map(([c, i]) => {
+    const r = A.rows[i];
+    const ci = r.lo != null && r.hi != null && r.hi > r.lo ? `<div class="cil" style="left:${pct(r.lo)}%;width:${(pct(r.hi) - pct(r.lo)).toFixed(1)}%"></div>` : "";
+    const ref = refV != null && c !== "tool_only" ? `<div class="ref" style="left:${pct(refV)}%"></div>` : "";
+    return `<div class="nm">${N(p(i, "name"))}<small>${H.bar_n.replace("%n%", N(p(i, "n_sessions"))).replace("%m%", N(p(i, "n_tasks")))}</small></div>`
+      + `<div class="bar"><div class="f" style="width:${pct(r.pooled)}%;background:${SMALL.includes(c) ? "var(--s1)" : "var(--faint)"}"></div>${ci}${ref}</div><div class="v">${N(p(i, "pooled"))}</div>`;
+  }).join("");
+  const leg = `<div class="legend"><span><i style="background:var(--s1)"></i>${H.leg_ours}</span><span><i style="background:var(--faint)"></i>${H.leg_other}</span>`
+    + `<span><i style="background:var(--ink);height:2px;vertical-align:3px"></i>${H.leg_ci}</span>${refV != null ? `<span><i style="background:transparent;border-left:2px dotted var(--ink2);border-radius:0;width:2px"></i>${H.leg_ref}</span>` : ""}</div>`;
+  const right = `<div class="card board"><h2>${H.bars_h2}</h2><div class="sub">${H.bars_sub}</div><div class="bars">${bars}</div>${leg}</div>`;
+  return `<div class="grid-top">${left}${right}</div>`;
+}
+function taskMatrix() {
+  const M = T.overview.matrix;
+  const groups = MX_GROUPS.map(([g, cs]) => [g, cs.filter((c) => X.core[c] && Object.keys(X.core[c]).length)]).filter(([, cs]) => cs.length);
+  const cols = groups.flatMap(([, cs]) => cs);
+  if (!cols.length || !X.tasks.length) return "";
+  const gh = `<tr><th>${esc(M.first_group)}</th>${groups.map(([g, cs]) => `<th class="gh" colspan="${cs.length}">${esc(g)}</th>`).join("")}</tr>`;
+  const ch = `<tr><th>${esc(M.first_col)}</th>${cols.map((c) => `<th class="${SMALL.includes(c) ? "us" : ""}" style="text-align:right">${esc(MX_NAME[c] || c)}<span class="dir">${esc(M.dir)}</span></th>`).join("")}</tr>`;
+  const mean = (t, c) => { const v = cell(t, c); return v && v.test_reward && v.test_reward.mean != null ? v.test_reward.mean : null; };
+  const td = (c, m, path, top) => `<td class="n${SMALL.includes(c) ? " us" : ""}${m == null ? " dim" : ""}" style="text-align:right${top ? ";color:var(--accent)" : ""}">${m == null ? "–" : N(path)}</td>`;
+  const pooledRow = (() => {
+    const ix = cols.map((c) => pooledIdx(c));
+    if (!ix.some((i) => i >= 0)) return "";
+    const vs = ix.map((i) => (i >= 0 ? X.analysis.a1a5.rows[i].pooled : null)), b = Math.max(0, ...vs.filter((v) => v != null));
+    return `<tr class="tot"><td class="tk">${esc(M.pooled)}<span class="bn">${esc(M.pooled_note)}</span></td>${cols.map((c, j) => td(c, vs[j], `analysis.a1a5.rows.${ix[j]}.pooled`, vs[j] != null && b > 0 && vs[j] === b)).join("")}</tr>`;
+  })();
+  const rows = TASK_ORDER().map((t) => {
+    const vs = cols.map((c) => mean(t, c)), b = Math.max(0, ...vs.filter((v) => v != null));
+    return `<tr class="clk" data-go="d-task_${esc(t)}"><td class="tk">${esc(taskKo(t))}<span class="bn">${esc(benchOf(t))}</span></td>${cols.map((c, j) => td(c, vs[j], `core.${c}.${t}.test_reward.mean`, vs[j] != null && b > 0 && vs[j] === b)).join("")}</tr>`;
+  }).join("");
+  return card(M.h2, M.sub, `<div class="tw"><table class="cmp mtx"><thead>${gh}${ch}</thead><tbody>${pooledRow}${rows}</tbody></table></div>${para(M.read)}${para(T.overview.core.limits, true)}`);
+}
+function detailTask(t) {
+  const back = `<p style="margin:0 0 12px"><a href="#overview" class="back">개요로</a></p>`;
+  if (!X.tasks.includes(t)) return back + card("없는 과제", "개요의 표에서 다시 고른다", "");
+  const f = TT[t].figures;
+  return back + coreTable(t) + two([chart(t, "editor_total_params", f.a1_total), chart(t, "editor_active_params", f.a1_active), chart(t, "editor_flops", f.a5_editor),
+    chart(t, "total_flops", f.a5_total), chart(t, "gpu_hours", f.a5_gpu)]);
+}
 function overview() {
-  return situationCard() + versionCard() + findings() + candCard(null, null, "t_cand_ov") + pooledCard() + X.tasks.map(coreTable).join("") + jobs()
-    + fold(`지금 도는 실행 ${X.running.length}개 (누르면 펼침)`, running()) + fold("이 연구가 무엇인가 (누르면 펼침)", intro())
-    + fold("다음에 할 것 (누르면 펼침)", nextList()) + fold("이 페이지에서 쓰는 말 (누르면 펼침)", glossary());
+  return heroRow() + findings() + taskMatrix() + situationCard()
+    + fold(`지금 도는 실행 ${X.running.length}개 (누르면 펼침)`, running()) + fold("편집자가 하는 일마다 어디까지 됐나 (누르면 펼침)", jobs())
+    + fold("이 연구가 무엇인가 (누르면 펼침)", intro()) + fold("다음에 할 것 (누르면 펼침)", nextList()) + fold("이 페이지에서 쓰는 말 (누르면 펼침)", glossary());
 }
 
 /* ---------------- 기존 방법과 비교 ---------------- */
+/* 12-01 19:5x: per task with outside numbers, one bar list (other methods grey, ours blue); then one table with four number columns */
 function compare() {
   const C = T.compare;
   const ext = (X.external && X.external.groups) || [];
   if (!X.tasks.length && !ext.length) return card(C.empty_h2, C.empty_sub, `<p class="empty">${C.empty}</p>`);
-  const tasks = X.tasks.length ? X.tasks : ["structured_response_default"];
-  const cols = [];
-  tasks.forEach((t) => { cols.push([t, "test_reward"]); cols.push([t, "control_kept"]); });
-  const best = cols.map(([t, k]) => Math.max(...Object.keys(X.core).map((c) => cell(t, c) && cell(t, c)[k] ? cell(t, c)[k].mean : -Infinity)));
+  const fams = [...new Set(ext.flatMap((g) => (g.rows || []).flatMap((r) => Object.keys(r.values || {}))))];
   const name = (c) => C.col_names[c] || T.overview.core.cols[c] || c;
-  const row = (c) => `<tr><td${SMALL.includes(c) ? ' class="us"' : ""} style="font-weight:700">${esc(name(c))}</td><td${SMALL.includes(c) ? ' class="us"' : ""} style="color:var(--ink2);font-size:12px">${esc(C.col_conds[c] || "")}</td>${cols.map(([t, k], i) => {
-    const v = cell(t, c) && cell(t, c)[k] ? cell(t, c)[k].mean : null;
-    const top = v != null && v === best[i] ? ";color:var(--accent)" : "";
-    return `<td class="n${SMALL.includes(c) ? " us" : ""}" style="text-align:right${top}">${N(`core.${c}.${t}.${k}.mean`)}</td>`;
-  }).join("")}</tr>`;
-  const grp = (g) => { const cs = g.cols.filter((c) => Object.keys(X.core).includes(c)); return cs.length ? `<tr class="grp"><td colspan="${2 + cols.length}">${esc(g.name)} <span class="gn">· ${esc(g.note)}</span></td></tr>` + cs.map(row).join("") : ""; };
-  const lit = `<tr class="grp"><td colspan="${2 + cols.length}">${esc(C.literature.name)} <span class="gn">· ${esc(C.literature.note)}</span></td></tr>` +
-    C.literature.rows.map(([n, d]) => `<tr><td style="font-weight:700">${n}</td><td style="color:var(--ink2);font-size:12px;min-width:240px">${d}</td>${cols.map(() => `<td class="n" style="text-align:right;color:var(--muted);font-weight:400">–</td>`).join("")}</tr>`).join("");
+  const order = ["tool_only", "random_search", "position_oracle", "qwen2b_notool", "oss120b_notool", "qwen08b", "qwen2b", "qwen4b", "oss20b", "oss120b"];
+  const pct = (v) => (100 * Math.max(0, Math.min(1, v))).toFixed(1);
+  const barRow = (nm, small, path, v, blue) => `<div class="nm">${nm}<small>${small}</small></div><div class="bar"><div class="f" style="width:${pct(v)}%;background:${blue ? "var(--s1)" : "var(--faint)"}"></div></div><div class="v">${N(path)}</div>`;
+  const barCards = fams.map((f) => {
+    const rows = [];
+    ext.forEach((g, gi) => (g.rows || []).forEach((r, ri) => { const v = ((r.values || {})[f] || {}).test_reward;
+      if (v != null) rows.push(barRow(esc(r.name), esc(g.name), `external.groups.${gi}.rows.${ri}.values.${f}.test_reward`, v, false)); }));
+    for (const c of order) { const v = cell(f, c); if (!v || !v.test_reward || v.test_reward.mean == null) continue;
+      rows.push(barRow(esc(name(c)), esc(C.col_conds[c] || ""), `core.${c}.${f}.test_reward.mean`, v.test_reward.mean, SMALL.includes(c))); }
+    return rows.length ? card(C.bars_h2.replace("%task%", esc(taskKo(f))), C.bars_sub, `<div class="bars">${rows.join("")}</div><div class="legend"><span><i style="background:var(--s1)"></i>${C.leg_ours}</span><span><i style="background:var(--faint)"></i>${C.leg_other}</span></div>`) : "";
+  }).join("");
   const dirs = {test_reward: "높을수록 좋다", control_kept: "떨어지면 나쁘다"};
-  const lab = {test_reward: T.overview.core.rows[0].name, control_kept: T.overview.core.rows[1].name};
-  const head = cols.map(([t, k]) => `<th class="wr" style="text-align:right">${esc(lab[k])}<span class="sm">${esc((T.task_names || {})[t] || t)}</span><span class="dir">${dirs[k]}</span></th>`).join("");
-  const extRows = ext.map((g, gi) => `<tr class="grp"><td colspan="${2 + cols.length}">${esc(g.name)} <span class="gn">· ${esc(g.note)}</span></td></tr>` +
-    (g.rows || []).map((r, ri) => `<tr><td style="font-weight:700">${esc(r.name)}</td><td style="color:var(--ink2);font-size:12px;min-width:240px">${esc(r.cond)}</td>${cols.map(([t, k]) => {
-      const p = `external.groups.${gi}.rows.${ri}.values.${t}.${k}`;
-      return has(p) ? `<td class="n" style="text-align:right">${N(p)}</td>` : `<td class="n" style="text-align:right;color:var(--muted);font-weight:400">–</td>`; }).join("")}</tr>`).join("")).join("");
-  const sub = X.tasks.length ? C.sub : "1.0의 결과가 아직 없어서, 지금은 다른 연구와 0.x에서 잰 참조 값만 있다. 1.0의 값이 생기면 같은 표에 들어간다. " + C.sub;
-  return card(C.h2, sub, `<div class="tw"><table class="cmp"><thead><tr><th>${esc(C.col_method)}</th><th>${esc(C.col_note)}</th>${head}</tr></thead><tbody>${extRows}${grp(C.groups.rerun)}${grp(C.groups.ours)}${lit}</tbody></table></div>${para(C.careful, true)}`);
+  const hd = (t, d) => `<th class="wr" style="text-align:right">${t}<span class="dir">${d}</span></th>`;
+  const head = fams.map((f) => hd(`${esc(T.overview.core.rows[0].name)}<span class="sm">${esc(taskKo(f))}</span>`, dirs.test_reward) + hd(`${esc(T.overview.core.rows[1].name)}<span class="sm">${esc(taskKo(f))}</span>`, dirs.control_kept)).join("")
+    + hd(esc(C.col_pooled), dirs.test_reward) + hd(esc(C.col_ntasks), C.dir_ntasks);
+  const ncol = 2 + 2 * fams.length + 2, dash = `<td class="n dim" style="text-align:right">–</td>`;
+  const num = (path, has_) => has_ ? `<td class="n" style="text-align:right">${N(path)}</td>` : dash;
+  const grpRow = (nm, note) => `<tr class="grp"><td colspan="${ncol}">${esc(nm)} <span class="gn">· ${esc(note)}</span></td></tr>`;
+  const extRows = ext.map((g, gi) => grpRow(g.name, g.note) + (g.rows || []).map((r, ri) => `<tr><td style="font-weight:700">${esc(r.name)}</td><td class="cond">${esc(r.cond)}</td>${fams.map((f) => ["test_reward", "control_kept"].map((k) => {
+    const p = `external.groups.${gi}.rows.${ri}.values.${f}.${k}`; return num(p, has(p)); }).join("")).join("")}${dash}${dash}</tr>`).join("")).join("");
+  const coreRow = (c) => { const i = pooledIdx(c), us = SMALL.includes(c) ? ' class="us"' : "", A = (X.analysis || {}).a1a5;
+    const pooled = i >= 0 && A.rows[i].pooled != null ? `<td class="n${us ? " us" : ""}" style="text-align:right">${N(`analysis.a1a5.rows.${i}.pooled`)}${A.rows[i].lo != null ? `<span class="ci">${N(`analysis.a1a5.rows.${i}.lo`)}~${N(`analysis.a1a5.rows.${i}.hi`)}</span>` : ""}</td>` : dash;
+    const nt = i >= 0 ? `<td class="n${us ? " us" : ""}" style="text-align:right">${N(`analysis.a1a5.rows.${i}.n_tasks`)}</td>` : dash;
+    return `<tr><td${us} style="font-weight:700">${esc(name(c))}</td><td class="cond${us ? " us" : ""}">${esc(C.col_conds[c] || "")}</td>${fams.map((f) => ["test_reward", "control_kept"].map((k) => {
+      const p = `core.${c}.${f}.${k}.mean`; return has(p) ? `<td class="n${us ? " us" : ""}" style="text-align:right">${N(p)}</td>` : dash; }).join("")).join("")}${pooled}${nt}</tr>`; };
+  const grp = (g) => { const cs = g.cols.filter((c) => Object.keys(X.core).includes(c)); return cs.length ? grpRow(g.name, g.note) + cs.map(coreRow).join("") : ""; };
+  const lit = grpRow(C.literature.name, C.literature.note) + C.literature.rows.map(([n, d]) => `<tr><td style="font-weight:700">${n}</td><td class="cond">${d}</td>${dash.repeat(ncol - 2)}</tr>`).join("");
+  return barCards + card(C.h2, C.sub, `<div class="tw"><table class="cmp"><thead><tr><th>${esc(C.col_method)}</th><th>${esc(C.col_note)}</th>${head}</tr></thead><tbody>${extRows}${grp(C.groups.rerun)}${grp(C.groups.ours)}${lit}</tbody></table></div>${para(C.careful, true)}`);
 }
 
 /* ---------------- 실험 목록 ---------------- */
@@ -413,7 +534,9 @@ function experiments() {
   const pre = X.prereg.map((f, i) => `<tr><td><b>${N(`prereg.${i}.name`)}</b><div style="font-size:12px;color:var(--muted)">${N(`prereg.${i}.path`)}</div></td><td><span class="chip ${f.state === "커밋함" ? "ok" : "base"}">${N(`prereg.${i}.state`)}</span></td><td class="n">${N(`prereg.${i}.commit`)}</td><td class="n">${N(`prereg.${i}.sha8`)}</td><td>${N(`prereg.${i}.extra`)}</td></tr>`).join("");
   const preCard = card("실행 전에 커밋한 것", "결과를 본 뒤에 고를 수 없게, 짝 목록과 질문 풀과 판정 기준을 본 실행 전에 커밋한다(지시 4.8). 해시는 파일 내용의 sha256 앞 8자리다",
     `<div class="tw"><table class="wide"><thead><tr><th>파일</th><th>상태</th><th>커밋</th><th>sha256</th><th>내용</th></tr></thead><tbody>${pre}</tbody></table></div>`);
-  return card(E.h2, "줄을 누르면 그 실험의 실행, 결과, 그림이 뜬다. " + E.sub, `<div class="tw"><table class="wide"><thead><tr>${E.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows}${prow}</tbody></table></div>`) + analysisCards() + versionCard() + candCard("실험 안의 후보", null, "t_cand_exp") + runsCard(() => true, "모든 실행", "t_allruns", "고른 버전의 실행 전부다. 상태로 거르고, 찾기 칸으로 이름을 찾는다. 줄을 누르면 그 실행이 속한 후보나 실험의 상세 보기가 뜬다") + preCard;
+  return card(E.h2, "줄을 누르면 그 실험의 실행, 결과, 그림이 뜬다. " + E.sub, `<div class="tw"><table class="wide"><thead><tr>${E.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows}${prow}</tbody></table></div>`) + analysisCards()
+    + fold(`모든 실행 ${X.runs.length}개 (누르면 펼침)`, runsCard(() => true, "모든 실행", "t_allruns", "고른 버전의 실행 전부다. 상태로 거르고, 찾기 칸으로 이름을 찾는다. 줄을 누르면 그 실행이 속한 후보나 실험의 상세 보기가 뜬다"))
+    + fold("버전과 후보 (누르면 펼침)", versionCard() + candCard("실험 안의 후보", null, "t_cand_exp")) + fold("실행 전에 커밋한 것 (누르면 펼침)", preCard);
 }
 /* ---------------- 분석 결과 (1.0/analysis/*.json, build_data.analysis_files; 12-01 17:2x) ---------------- */
 function pooledCard() {                                   // 1.0/analysis/1_0_A1_A5.json: every task pooled (§11 A1, A5)
@@ -439,10 +562,11 @@ function analysisCards() {
   const R = (s) => `<td class="n" style="text-align:right">${s}</td>`;
   if (A.bc_tests) {
     const p = "analysis.bc_tests";
-    const tr = A.bc_tests.tests.map((t, i) => `<tr><td><b>${N(`${p}.tests.${i}.name`)}</b></td><td>${N(`${p}.tests.${i}.verdict`)}</td><td>${N(`${p}.tests.${i}.reason`)}</td></tr>`).join("");
+    const why = A.bc_tests.tests.some((t) => t.reason && t.reason !== "–");          // the reason column only when a reason is written
+    const tr = A.bc_tests.tests.map((t, i) => `<tr><td><b>${N(`${p}.tests.${i}.name`)}</b></td><td><span class="chip ${PV[t.verdict] || "base"}">${N(`${p}.tests.${i}.verdict`)}</span></td>${why ? `<td>${N(`${p}.tests.${i}.reason`)}</td>` : ""}</tr>`).join("");
     const mr = A.bc_tests.means.map((m, i) => `<tr><td>${N(`${p}.means.${i}.name`)}</td>${R(N(`${p}.means.${i}.mean`))}</tr>`).join("");
     out.push(card("판정 기준 검정 (P1, P2, P3)", `분석 노트북이 끝난 세션 ${N(`${p}.n_sessions`)}개로 계산했다(1.0/analysis/1_0_BC_tests.json, 판정 기준 커밋 ${N(`${p}.criteria_commit`)}). 짝이 모자라면 판정하지 않는다`,
-      (tr ? `<div class="tw"><table class="wide"><thead><tr><th>검정</th><th>판정</th><th>까닭</th></tr></thead><tbody>${tr}</tbody></table></div>` : para("아직 계산한 검정이 없다.", true))
+      (tr ? `<div class="tw"><table class="wide"><thead><tr><th>검정</th><th>판정</th>${why ? "<th>까닭</th>" : ""}</tr></thead><tbody>${tr}</tbody></table></div>` : para("아직 계산한 검정이 없다.", true))
       + `<div class="tw" style="margin-top:12px"><table class="wide"><thead><tr><th>판</th><th style="text-align:right">평균 시험 보상<span class="dir">높을수록 좋다</span></th></tr></thead><tbody>${mr}</tbody></table></div>`));
   }
   if (A.failures && A.failures.rows.length) {
@@ -456,7 +580,7 @@ function analysisCards() {
     const p = "analysis.manual";
     const rows = A.manual.sessions.map((s, i) => `<tr><td style="font-size:12px;min-width:180px">${N(`${p}.sessions.${i}.run_id`)}</td>${R(`${N(`${p}.sessions.${i}.n_ok`)} / ${N(`${p}.sessions.${i}.n_read`)}`)}<td style="min-width:320px">${N(`${p}.sessions.${i}.notes`)}</td></tr>`).join("");
     out.push(card("보상 꼼수 점검 (지시 4.6)", `성공한 편집마다 답을 직접 읽고 형식만 맞춘 답이 있는지 본다. ${N(`${p}.checked_at`)}, ${N(`${p}.by`)}(1.0/analysis/manual_check.json)`,
-      `<div class="tw"><table class="wide"><thead><tr><th>세션</th><th style="text-align:right">맞음 / 읽은 답<span class="dir">높을수록 좋다</span></th><th>읽은 것</th></tr></thead><tbody>${rows}</tbody></table></div>`));
+      `<details class="fold2"><summary>세션마다 읽은 답과 메모 (누르면 펼침)</summary><div class="tw"><table class="wide"><thead><tr><th>세션</th><th style="text-align:right">맞음 / 읽은 답<span class="dir">높을수록 좋다</span></th><th>읽은 것</th></tr></thead><tbody>${rows}</tbody></table></div></details>`));
   }
   return out.join("");
 }
@@ -606,12 +730,12 @@ function detailCand(key) {
   if (ss.length) {
     const tk = [...new Set(ss.map((s) => s.task))];
     const rows = tk.map((t) => { const q = `core.${c}.${t}`;
-      return `<tr><td><b>${esc((T.task_names || {})[t] || t)}</b></td><td class="n" style="text-align:right">${N(q + ".n")}</td><td class="n" style="text-align:right">${N(q + ".test_reward.mean")}${has(q + ".test_reward.lo") ? `<span class="ci">${N(q + ".test_reward.lo")}~${N(q + ".test_reward.hi")}</span>` : ""}</td><td class="n" style="text-align:right">${N(q + ".control_kept.mean")}</td></tr>`; }).join("");
+      return `<tr><td><b>${esc(taskKo(t))}</b></td><td class="n" style="text-align:right">${N(q + ".n")}</td><td class="n" style="text-align:right">${N(q + ".test_reward.mean")}${has(q + ".test_reward.lo") ? `<span class="ci">${N(q + ".test_reward.lo")}~${N(q + ".test_reward.hi")}</span>` : ""}</td><td class="n" style="text-align:right">${N(q + ".control_kept.mean")}</td></tr>`; }).join("");
     res = card("과제마다 결과", "시험 보상 = 목표 성공이 원래 모델보다 늘어난 몫 × 대조 문항 유지율, 0에서 1. 괄호는 episode를 다시 뽑은 95% 구간이다. 비교 값: 지시문을 프롬프트에 넣은 원래 모델 0.344, 공개 편집자 최고 0.000, LoRA rank 1 학습 1.00 (모두 JSON 과제, 기존 방법과 비교 탭)",
       `<div class="tw"><table class="wide"><thead><tr><th>과제</th><th style="text-align:right">세션</th><th style="text-align:right">시험 보상<span class="dir">높을수록 좋다</span></th><th style="text-align:right">대조 문항 유지율<span class="dir">떨어지면 나쁘다</span></th></tr></thead><tbody>${rows}</tbody></table></div>`);
-    fig = card("그림: 세션마다 시험 보상", "점 하나가 세션 하나다. 상자는 사분위다", plot("pl_" + key, tk.map((t) => ({type: "box", boxpoints: "all", jitter: 0.4, pointpos: 0, name: (T.task_names || {})[t] || t, y: ss.filter((s) => s.task === t).map((s) => s.test_reward)})), {yaxis: {title: "시험 보상", range: [-0.05, 1.05]}, showlegend: false}));
-    const smeta = ss.map((s) => ({task: (T.task_names || {})[s.task] || s.task}));
-    lst = card("세션", "끝난 세션 하나하나다. 위 단추로 과제를 골라 거른다", fbar("t_sess_" + key, [{key: "task", label: "과제", values: []}], smeta) + `<div class="tw"><table class="wide" id="t_sess_${key}"><thead><tr><th>과제</th><th>episode</th><th>seed</th><th style="text-align:right">개발 보상</th><th style="text-align:right">시험 보상</th><th style="text-align:right">대조 유지</th><th>끝</th></tr></thead><tbody>${ss.map((s, j) => `<tr${frow(smeta[j], s.task + " " + s.episode)}><td>${esc((T.task_names || {})[s.task] || s.task)}</td><td style="font-size:12px">${esc(String(s.episode))}</td><td class="n">${esc(String(s.seed))}</td><td class="n" style="text-align:right">${s.dev_reward == null ? "–" : s.dev_reward.toFixed(3)}</td><td class="n" style="text-align:right">${s.test_reward == null ? "–" : s.test_reward.toFixed(3)}</td><td class="n" style="text-align:right">${s.test_control_kept == null ? "–" : s.test_control_kept.toFixed(3)}</td><td class="n">${esc(String(s.finished_at || "").slice(5, 16).replace("T", " "))}</td></tr>`).join("")}</tbody></table></div>`);
+    fig = card("그림: 세션마다 시험 보상", "점 하나가 세션 하나다. 상자는 사분위다", plot("pl_" + key, tk.map((t) => ({type: "box", boxpoints: "all", jitter: 0.4, pointpos: 0, name: taskKo(t), y: ss.filter((s) => s.task === t).map((s) => s.test_reward)})), {yaxis: {title: "시험 보상", range: [-0.05, 1.05]}, showlegend: false}));
+    const smeta = ss.map((s) => ({task: taskKo(s.task)}));
+    lst = card("세션", "끝난 세션 하나하나다. 위 단추로 과제를 골라 거른다", fbar("t_sess_" + key, [{key: "task", label: "과제", values: []}], smeta) + `<div class="tw"><table class="wide" id="t_sess_${key}"><thead><tr><th>과제</th><th>episode</th><th>seed</th><th style="text-align:right">개발 보상</th><th style="text-align:right">시험 보상</th><th style="text-align:right">대조 유지</th><th>끝</th></tr></thead><tbody>${ss.map((s, j) => `<tr${frow(smeta[j], s.task + " " + s.episode)}><td>${esc(taskKo(s.task))}</td><td style="font-size:12px">${esc(String(s.episode))}</td><td class="n">${esc(String(s.seed))}</td><td class="n" style="text-align:right">${s.dev_reward == null ? "–" : s.dev_reward.toFixed(3)}</td><td class="n" style="text-align:right">${s.test_reward == null ? "–" : s.test_reward.toFixed(3)}</td><td class="n" style="text-align:right">${s.test_control_kept == null ? "–" : s.test_control_kept.toFixed(3)}</td><td class="n">${esc(String(s.finished_at || "").slice(5, 16).replace("T", " "))}</td></tr>`).join("")}</tbody></table></div>`);
   } else {
     res = card("결과", "아직 끝난 세션이 없다", para("세션이 끝나면 과제마다 결과 표, 세션마다 시험 보상 그림, 세션 목록이 여기에 뜬다.", true));
   }
@@ -807,15 +931,10 @@ function adRestyle() {                                  // figure, axis title, s
 }
 document.addEventListener("click", (e) => { const b = e.target.closest(".adk"); if (!b) return; FILT.f_ad_k = +b.dataset.k; saveFilt(); adRestyle(); });
 /* ---------------- 실험 상세: 세 칸만 (theo 12-01 14:3x: 무엇을 했나, 결과가 어떻게 나왔나, 어느 수준인가. 그림은 알아볼 수 있게) ---------------- */
-const TASK_KO = {structured_response_default: "JSON으로 답하기", output_code_remapping: "코드 단어 바꾸기", default_response_language: "기본 응답 언어",
-  resistance_to_false_suggestions: "잘못된 제안에 버티기", selective_factual_withholding: "사실 숨기기",
-  ifeval_end_checker: "정해진 말로 끝내기", ifeval_english_lowercase: "소문자만 쓰기", ifeval_json_format: "JSON 형식", ifeval_keywords_existence: "정해진 낱말 넣기",
-  ifeval_no_comma: "쉼표 없이 쓰기", ifeval_quotation: "따옴표로 감싸기", ifeval_response_language_de: "독일어로 답하기", ifeval_title: "제목 달기"};
+const TASK_KO = D.TK.names;                               // one name per task, from render.py (TASK_KO, CF_REL), also used for $taskname
 const IWB_ORDER = ["structured_response_default", "output_code_remapping", "default_response_language", "resistance_to_false_suggestions", "selective_factual_withholding"];
 const benchOf = (f) => f.startsWith("ifeval") ? "IFEval" : f.startsWith("counterfact") ? "CounterFact" : "IWIBench";
-const CF_REL = {p101: "연구 분야", p103: "모국어", p106: "직업", p108: "고용주", p127: "소유자", p131: "소재지", p136: "장르", p138: "이름의 유래",
-  p140: "종교", p1412: "쓰는 언어", p159: "본사 위치", p17: "나라", p176: "제조사", p178: "개발사", p19: "출생지", p27: "국적", p276: "위치",
-  p30: "대륙", p36: "수도", p364: "원어", p37: "공용어", p39: "직위", p407: "작품 언어", p413: "포지션", p495: "원산국", p641: "종목"};
+const CF_REL = D.TK.cf;
 const taskKo = (f) => TASK_KO[f] || (f.startsWith("counterfact_") ? "사실 바꾸기: " + (CF_REL[f.slice(12)] || f.slice(12).toUpperCase()) : f);
 // the pre-registered filter diagnostics (research_log 12-01 14:0x): json_b, lang_b from the GB10 base run of the control-negative pair,
 // code_b, resist_b, withhold_b from filt_iwb_pg, IFEval *_b2 from filt_ife_[abcd]_g[23] (moved from GB10 to cs103 12-01 14:5x),
@@ -903,6 +1022,7 @@ function detailView(key) {
   if (key.startsWith("exp_") && ((T.details || {})[key] || {}).brief) return back + briefCards(key, "") + fold("자세히 보기: 지난 기록, 실행 목록 (누르면 펼침)", narrative(key) + detailExp(key.slice(4)));
   if (key.startsWith("exp_")) return back + narrative(key) + detailExp(key.slice(4));
   if (key.startsWith("cand_")) return back + detailCand(key);
+  if (key.startsWith("task_")) return detailTask(key.slice(5));
   return back + card("없는 항목", "실험 목록에서 다시 고른다", "");
 }
 
@@ -951,11 +1071,18 @@ function two(cards) {                       // charts two per row like the refer
   for (let i = 0; i < c.length; i += 2) out.push(`<div class="two" style="margin-bottom:16px">${c.slice(i, i + 2).map((x) => x.replace('class="card sec"', 'class="card sec" style="margin-bottom:0"')).join("")}</div>`);
   return out.join("");
 }
-function figures() {
+function figures() {                       // 12-01 19:5x: pooled figures first; per task one picked task at a time, not 15 x 5 charts
   const G = T.figures;
-  const cards = X.tasks.map((t) => { const f = TT[t].figures; return two([chart(t, "editor_total_params", f.a1_total), chart(t, "editor_active_params", f.a1_active), chart(t, "editor_flops", f.a5_editor), chart(t, "total_flops", f.a5_total), chart(t, "gpu_hours", f.a5_gpu)]); }).join("");
-  return analysisFigures() + (cards || card(G.empty_h2, G.empty_sub, `<p class="empty">${G.empty}</p>`));
+  const ts = TASK_ORDER().filter((t) => EDS.some((c) => cell(t, c) && cell(t, c).test_reward));
+  let sel = FILT.__task;
+  if (!ts.includes(sel)) sel = ts[0];
+  if (!sel) return analysisFigures() || card(G.empty_h2, G.empty_sub, `<p class="empty">${G.empty}</p>`);
+  const f = TT[sel].figures;
+  const pick = `<div class="pick">${ts.map((t) => `<button type="button" class="tb${t === sel ? " on" : ""}" data-tsel="${esc(t)}">${esc(taskKo(t))}</button>`).join("")}</div>`;
+  return analysisFigures() + card(G.pick_h2, G.pick_sub, pick)
+    + two([chart(sel, "editor_total_params", f.a1_total), chart(sel, "editor_active_params", f.a1_active), chart(sel, "editor_flops", f.a5_editor), chart(sel, "total_flops", f.a5_total), chart(sel, "gpu_hours", f.a5_gpu)]);
 }
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-tsel]"); if (!b) return; FILT.__task = b.dataset.tsel; saveFilt(); show("figures"); });
 
 /* ---------------- 자원 ---------------- */
 function resources() {
@@ -970,8 +1097,7 @@ function resources() {
   const pre = X.pre10.present ? `<tr style="color:var(--ink2)"><td colspan="2">${esc(Rz.pre10)}</td><td style="font-size:12px;max-width:220px">${N("pre10.gpu_types")}</td>${num("pre10.gpu_hours")}${dash}${dash}${dash}${dash}<td class="n" style="text-align:right">${runs("pre10")}</td></tr>` : "";
   const notes = (Rz.notes || []).filter(Boolean);
   const tbl = card(Rz.h2, Rz.sub, `<div class="tw"><table class="cmp" id="res"><thead><tr>${head}</tr></thead><tbody>${body}${tot}${pre}</tbody></table></div>${notes.length ? `<ul class="notes">${notes.map((x) => `<li>${x}</li>`).join("")}</ul>` : ""}`);
-  const ch = X.tasks.map((t) => { const f = TT[t].figures; return two([chart(t, "editor_flops", f.a5_editor), chart(t, "total_flops", f.a5_total), chart(t, "gpu_hours", f.a5_gpu)]); }).join("");
-  return tbl + ch;
+  return tbl + pooledCard() + two(a1a5Figures().slice(2));   // 12-01 19:5x: the pooled cost figures (A5), not three charts per task
 }
 
 /* ---------------- 논문이 되려면 ---------------- */
@@ -985,7 +1111,7 @@ function paper() {
 const TABS = [["overview", overview], ["compare", compare], ["experiments", experiments], ["figures", figures], ["resources", resources], ["paper", paper]];
 function show(id) {
   const det = id && id.startsWith("d-") ? id.slice(2) : null;
-  const t = det ? TABS.find((x) => x[0] === "experiments") : (TABS.find((x) => x[0] === id) || TABS[0]);
+  const t = det ? TABS.find((x) => x[0] === (det.startsWith("task_") ? "overview" : "experiments")) : (TABS.find((x) => x[0] === id) || TABS[0]);
   $("#tabs").innerHTML = TABS.map((x) => `<button type="button" role="tab" aria-selected="${x[0] === t[0]}" data-t="${x[0]}">${esc(T.tabs[x[0]])}</button>`).join("");
   $("#panes").innerHTML = det ? detailView(det) : t[1]();
   drawPlots();
@@ -1103,7 +1229,7 @@ ASKS_JS = r"""
     }).catch(() => {});
   }
   check();
-  setInterval(check, 30000);
+  setInterval(check, 10000);                 // 12-01 19:5x: a new publish shows within 10 s (was 30 s)
 })();
 """
 
@@ -1145,9 +1271,9 @@ def render(root):
     T = resolve(text, data, {})
     TT = {}
     for t in data["tasks"]:
-        ctx = {"$taskname": (text.get("task_names") or {}).get(t, t), "$task": t}
+        ctx = {"$taskname": task_ko(t), "$task": t}
         TT[t] = {"overview": {"core": resolve(text["overview"]["core"], data, ctx)}, "figures": resolve(text["figures"], data, ctx)}
-    D = {"data": data, "F": F, "FD": FD, "T": T, "TT": TT}
+    D = {"data": data, "F": F, "FD": FD, "T": T, "TT": TT, "TK": {"names": TASK_KO, "cf": CF_REL}}
     blob = json.dumps(D, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     h = text["header"]
     page = PAGE.format(title=html.escape(h["title"]), font=FONT, css=CSS_APPENDIX_A, extra=CSS_EXTRA,
