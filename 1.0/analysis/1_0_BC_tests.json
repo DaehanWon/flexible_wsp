@@ -1,6 +1,6 @@
 {
  "criteria_commit": "ad412a5",
- "n_sessions": 94,
+ "n_sessions": 96,
  "tasks": [
   "structured_response_default",
   "output_code_remapping",
@@ -63,6 +63,7 @@
   "oss120b": 0.16763903505653333,
   "oss120b_notool": 0.0,
   "oss20b": 0.0,
+  "position_oracle": 0.0,
   "qwen08b": 0.0,
   "qwen2b": 0.0,
   "qwen2b_notool": 0.0,
@@ -133,5 +134,9 @@
     ]
    }
   }
+ },
+ "P3_fisher_display": {
+  "n_pairs": 0,
+  "note": "짝 없음"
  }
 }
