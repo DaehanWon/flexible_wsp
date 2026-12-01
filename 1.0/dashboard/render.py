@@ -184,6 +184,16 @@ def flatten(obj, prefix, out, skip=("sessions",)):
     return out
 
 
+def format_tree(obj, prefix):
+    """the same display strings as flatten (fmt of the same path), kept in the data's own nesting: list positions and
+    keys are not repeated as path strings, so a long array costs its values only"""
+    if isinstance(obj, dict):
+        return {k: format_tree(v, f"{prefix}.{k}") for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [format_tree(v, f"{prefix}.{i}") for i, v in enumerate(obj)]
+    return fmt(prefix, obj)
+
+
 def get(data, path):
     cur = data
     for k in path.split("."):
@@ -248,7 +258,15 @@ JS = r"""
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const X = D.data, F = D.F, T = D.T, TT = D.TT;
-const N = (p) => `<span data-k="${esc(p)}">${esc(F[p] === undefined ? "–" : F[p])}</span>`;
+const FD = D.FD || {};
+const fval = (p) => {                         // F, or for diagnostics.* the nested display strings in D.FD (render.format_tree)
+  if (F[p] !== undefined) return F[p];
+  if (!p.startsWith("diagnostics.")) return undefined;
+  let cur = FD;
+  for (const k of p.split(".").slice(1)) { if (cur == null || typeof cur !== "object") return undefined; cur = cur[k]; }
+  return typeof cur === "string" ? cur : undefined;
+};
+const N = (p) => { const v = fval(p); return `<span data-k="${esc(p)}">${esc(v === undefined ? "–" : v)}</span>`; };
 const has = (p) => F[p] !== undefined && F[p] !== "–";
 const VC = {"통과":"ok", "일부 통과":"part", "기준 미달":"no", "음성":"no", "기준선":"base", "진행 중":"base"};
 const SMALL = ["qwen08b", "qwen2b"];                       // smaller than the target: the only cells painted (§5.3)
@@ -629,7 +647,8 @@ const AD_BEH = {end_checker: "정해진 말로 끝내기", json: "JSON으로 답
 const adBeh = (b) => AD_BEH[b] ? `${AD_BEH[b]} (${b})` : b;
 const adK = () => (FILT.f_ad_k != null ? FILT.f_ad_k : 1);           // the strength shown, x1 by default
 const adList = () => ((X.diagnostics || {}).adapters || []).map((a, i) => [a, i]).filter(([a]) => String(a.source || "").startsWith("ifeval"));
-const adMeta = (a) => ({beh: adBeh(a.behaviour), lam: "λ " + (a.lam == null ? "–" : a.lam), kind: a.kind_name || String(a.kind)});
+const adTs = (a) => (a.train_seed == null ? 0 : a.train_seed);     // build_data: settings.train_seed, else settings.seed, else 0
+const adMeta = (a) => ({beh: adBeh(a.behaviour), lam: "λ " + (a.lam == null ? "–" : a.lam), ts: "학습 seed " + adTs(a), kind: a.kind_name || String(a.kind)});
 const adKinds = () => { const ks = [...new Set(adList().map(([a]) => adMeta(a).kind))]; return ["과제 모양 질문", "상식 질문"].filter((k) => ks.includes(k)).concat(ks.filter((k) => !(k in AD_COL))); };
 function adShown(a, st) {
   const m = adMeta(a);
@@ -638,52 +657,58 @@ function adShown(a, st) {
 }
 const adIdx = (a, k) => (a.scale || []).indexOf(k);
 const adRaised = (a) => a.lam != null && a.lam !== 1;                // a KL weight raised above the D6 setting 1
-function adGroups() {                                   // (kind, raised lambda) pairs present in the records: one series each
+const adSeeded = (a) => adTs(a) !== 0;                                // trained again with another training seed
+function adGroups() {                                   // (kind, raised lambda, other training seed) present in the records: one series each
   const L = adList();
-  return adKinds().flatMap((kn) => [false, true].filter((r) => L.some(([a]) => adMeta(a).kind === kn && adRaised(a) === r)).map((r) => [kn, r]));
+  return adKinds().flatMap((kn) => [false, true].flatMap((r) => [false, true]
+    .filter((s) => L.some(([a]) => adMeta(a).kind === kn && adRaised(a) === r && adSeeded(a) === s)).map((s) => [kn, r, s])));
 }
-function adData() {                                    // one box-and-points series per (kind, raised lambda), filtered
+function adData() {                                    // one box-and-points series per (kind, raised lambda, other training seed), filtered
   const L = adList(), st = FILT.f_ad || {}, k = adK();
-  return adGroups().map(([kn, r]) => { const its = L.filter(([a]) => adMeta(a).kind === kn && adRaised(a) === r && adShown(a, st) && adIdx(a, k) >= 0);
+  return adGroups().map(([kn, r, s]) => { const its = L.filter(([a]) => adMeta(a).kind === kn && adRaised(a) === r && adSeeded(a) === s && adShown(a, st) && adIdx(a, k) >= 0);
     return {x: its.map(([a]) => AD_BEH[a.behaviour] || a.behaviour), y: its.map(([a]) => a.dev_reward[adIdx(a, k)]),
-            text: its.map(([a]) => `${adBeh(a.behaviour)}, ${kn}, 개발 episode ${a.episode}, λ ${a.lam == null ? "–" : a.lam}`)}; });
+            text: its.map(([a]) => `${adBeh(a.behaviour)}, ${kn}, 개발 episode ${a.episode}, λ ${a.lam == null ? "–" : a.lam}, 학습 seed ${adTs(a)}`)}; });
 }
-function adRows() {                                     // the same numbers as the figure, one row per (behaviour, kind, episode, lam)
+function adRows() {                                     // the same numbers as the figure, one row per (behaviour, kind, episode, lam, training seed)
   const st = FILT.f_ad || {}, k = adK();
-  const L = adList().filter(([a]) => adShown(a, st) && adIdx(a, k) >= 0)
-    .sort(([a], [b]) => (a.behaviour + a.kind + String(a.episode).padStart(4, "0") + a.lam).localeCompare(b.behaviour + b.kind + String(b.episode).padStart(4, "0") + b.lam));
+  const key = (a) => a.behaviour + a.kind + String(a.episode).padStart(4, "0") + String(a.lam).padStart(4, "0") + String(adTs(a)).padStart(4, "0");
+  const L = adList().filter(([a]) => adShown(a, st) && adIdx(a, k) >= 0).sort(([a], [b]) => key(a).localeCompare(key(b)));
   return L.map(([a, i]) => { const j = adIdx(a, k), p = `diagnostics.adapters.${i}`;
-    return `<tr><td>${esc(AD_BEH[a.behaviour] || "")} ${N(p + ".behaviour")}</td><td>${N(p + ".kind_name")}</td><td class="n">${N(p + ".episode")}</td><td class="n">${N(p + ".lam")}</td>`
+    return `<tr><td>${esc(AD_BEH[a.behaviour] || "")} ${N(p + ".behaviour")}</td><td>${N(p + ".kind_name")}</td><td class="n">${N(p + ".episode")}</td><td class="n">${N(p + ".lam")}</td><td class="n">${N(p + ".train_seed")}</td>`
       + `<td class="n" style="text-align:right">${N(`${p}.dev_reward.${j}`)}</td><td class="n" style="text-align:right">${N(`${p}.target_success_base.${j}`)}</td>`
       + `<td class="n" style="text-align:right">${N(`${p}.target_success.${j}`)}</td><td class="n" style="text-align:right">${N(`${p}.control_kept.${j}`)}</td></tr>`; }).join("")
-    || `<tr><td colspan="8">고른 조건에 맞는 기록이 없다</td></tr>`;
+    || `<tr><td colspan="9">고른 조건에 맞는 기록이 없다</td></tr>`;
 }
 function adCard() {
   if (!adList().length) return "";
   if (!FILT.f_ad) { FILT.f_ad = {lam: ["λ 1"]}; saveFilt(); }       // first view: the D6 setting lambda 1 only
+  if (!("ts" in FILT.f_ad)) { FILT.f_ad.ts = ["학습 seed 0"]; saveFilt(); }   // and training seed 0 only (also for a page opened before this filter existed)
   const kinds = adKinds(), G = adGroups(), D0 = adData(), k = adK();
-  // a raised lambda is an open diamond in the kind's colour, in the same slot as its kind (offsetgroup), so it stays
-  // apart from the lambda-1 points even when every lambda is shown
-  const tr = G.map(([kn, r], t) => ({type: "box", name: kn + (r ? ", λ를 키운 판" : ""), offsetgroup: kn, alignmentgroup: "ad",
+  // a raised lambda is an open diamond, another training seed a triangle (open when both), in the kind's colour and
+  // in the same slot as its kind (offsetgroup), so they stay apart from the lambda-1, seed-0 circles when all are shown
+  const sym = (r, s) => (r && s ? "triangle-up-open" : r ? "diamond-open" : s ? "triangle-up" : "circle");
+  const tr = G.map(([kn, r, s], t) => { const c = AD_COL[kn] || "#1baf7a";
+    return {type: "box", name: kn + (r ? ", λ를 키운 판" : "") + (s ? ", 학습 seed 0이 아닌 판" : ""), offsetgroup: kn, alignmentgroup: "ad",
     x: D0[t].x, y: D0[t].y, text: D0[t].text, boxpoints: "all", jitter: 0.35, pointpos: 0,
     fillcolor: "rgba(0,0,0,0)", line: {color: "rgba(0,0,0,0)"}, hoveron: "points",
-    marker: r ? {symbol: "diamond-open", size: 11, color: AD_COL[kn] || "#1baf7a", line: {width: 2, color: AD_COL[kn] || "#1baf7a"}}
-              : {symbol: "circle", size: 9, color: AD_COL[kn] || "#1baf7a", opacity: 0.85},
-    hovertemplate: "%{text}<br>×" + k + " 개발 보상 %{y:.3f}<extra></extra>"}));
-  const bar = fbar("f_ad", [{key: "beh", label: "행동", values: []}, {key: "lam", label: "λ", values: []}], adList().map(([a]) => adMeta(a)));
+    marker: r ? {symbol: sym(r, s), size: 11, color: c, line: {width: 2, color: c}}
+              : {symbol: sym(r, s), size: s ? 11 : 9, color: c, opacity: 0.85},
+    hovertemplate: "%{text}<br>×" + k + " 개발 보상 %{y:.3f}<extra></extra>"}; });
+  const tsVals = [...new Set(adList().map(([a]) => adTs(a)))].sort((x, y) => x - y).map((v) => "학습 seed " + v);
+  const bar = fbar("f_ad", [{key: "beh", label: "행동", values: []}, {key: "lam", label: "λ", values: []}, {key: "ts", label: "학습 seed", values: tsVals}], adList().map(([a]) => adMeta(a)));
   const ks = `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px"><span style="font-size:12px;color:var(--muted)">세기</span>`
     + AD_SC.map((v) => `<button type="button" class="adk" data-k="${v}" style="${DLEG}">×${v}</button>`).join("") + `</div>`;
-  const tbl = `<div class="tw"><table class="wide"><thead><tr><th style="min-width:150px">행동</th><th style="min-width:96px">학습 질문</th><th style="min-width:64px">개발 episode</th><th>λ</th>`
+  const tbl = `<div class="tw"><table class="wide"><thead><tr><th style="min-width:150px">행동</th><th style="min-width:96px">학습 질문</th><th style="min-width:64px">개발 episode</th><th>λ</th><th style="min-width:56px">학습 seed</th>`
     + `<th style="text-align:right">개발 보상<span class="dir">높을수록 좋다</span></th><th style="text-align:right">원래 모델의 대상 성공</th>`
     + `<th style="text-align:right">편집 뒤 대상 성공<span class="dir">높을수록 좋다</span></th><th style="text-align:right">대조 유지<span class="dir">떨어지면 나쁘다</span></th></tr></thead>`
     + `<tbody id="t_ad">${adRows()}</tbody></table></div>`;
   return card("그림: IFEval 행동마다 짧은 학습 편집의 개발 보상 (진단 6)",
-    `기록 파일 ${N("diagnostics.n_adapter_runs")}개의 IFEval 진단을 행동마다 모았다. 점 하나가 채점 문항 묶음(개발 episode) 하나와 대조 가중치(KL 무게) λ 하나다. 파랑은 과제 모양 질문으로, 주황은 상식 질문으로 학습한 편집이다. 개발 보상은 원래 대비 늘어난 몫 × 대조 유지이고, 0에서 1까지이며 높을수록 좋다. 위 단추로 행동, λ, 세기를 고른다(처음은 λ 1, ×1)`,
+    `기록 파일 ${N("diagnostics.n_adapter_runs")}개의 IFEval 진단을 행동마다 모았다. 점 하나가 채점 문항 묶음(개발 episode) 하나와 대조 가중치(KL 무게) λ 하나다. 파랑은 과제 모양 질문으로, 주황은 상식 질문으로 학습한 편집이다. 개발 보상은 원래 대비 늘어난 몫 × 대조 유지이고, 0에서 1까지이며 높을수록 좋다. 위 단추로 행동, λ, 학습 seed, 세기를 고른다(처음은 λ 1, 학습 seed 0, ×1)`,
     bar + ks + plot("pl_ad", tr, {height: window.innerWidth < 700 ? 420 : 460, boxmode: "group", showlegend: false,
       xaxis: {title: "IFEval 행동", type: "category"}, yaxis: {title: "×" + k + " 개발 보상 (원래 대비 늘어난 몫 × 대조 유지)", range: [-0.05, 1.05]}})
-    + `<div style="font-size:12px;color:var(--ink2);margin:6px 0 0;display:flex;gap:14px;flex-wrap:wrap">${kinds.map((kn) => `<span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${AD_COL[kn] || "#1baf7a"};margin-right:5px"></span>${esc(kn)}</span>`).join("")}${G.some(([, r]) => r) ? `<span><span style="display:inline-block;width:8px;height:8px;border:2px solid var(--ink2);transform:rotate(45deg);margin:0 7px 0 2px"></span>속이 빈 마름모 = 대조 가중치 λ를 1보다 키운 판</span>` : ""}</div>`
-    + para("같은 행동에서 파란 점이 주황 점보다 높으면, 과제와 같은 모양의 질문으로 학습한 편집이 더 잘 듣는다는 뜻이다. 처음 화면은 λ 1 판끼리만 견준다. 속이 빈 마름모(λ를 키운 판)는 과제 모양 질문에만 있어서, λ 전체를 고를 때 파란 점이 높아 보이는 몫이 섞인다. 세기 단추는 같은 편집을 그 배수로 넣었을 때의 값을 보여 준다.", true))
-    + card("표: IFEval 진단 그림과 같은 숫자", "위 그림에서 고른 행동, λ, 세기의 기록을 줄마다 적었다. 원래 모델의 대상 성공은 편집 전 값이고, 개발 보상은 그 값 대비 늘어난 몫에 대조 유지를 곱한 값이다", tbl);
+    + `<div style="font-size:12px;color:var(--ink2);margin:6px 0 0;display:flex;gap:14px;flex-wrap:wrap">${kinds.map((kn) => `<span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${AD_COL[kn] || "#1baf7a"};margin-right:5px"></span>${esc(kn)}</span>`).join("")}${G.some(([, r]) => r) ? `<span><span style="display:inline-block;width:8px;height:8px;border:2px solid var(--ink2);transform:rotate(45deg);margin:0 7px 0 2px"></span>속이 빈 마름모 = 대조 가중치 λ를 1보다 키운 판</span>` : ""}${G.some(([, , s]) => s) ? `<span><span style="display:inline-block;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:9px solid var(--ink2);margin:0 5px 0 1px"></span>세모 = 학습 seed가 0이 아닌 판</span>` : ""}</div>`
+    + para("같은 행동에서 파란 점이 주황 점보다 높으면, 과제와 같은 모양의 질문으로 학습한 편집이 더 잘 듣는다는 뜻이다. 처음 화면은 λ 1, 학습 seed 0 판끼리만 견준다. 속이 빈 마름모(λ를 키운 판)는 과제 모양 질문에만 있어서, λ 전체를 고를 때 파란 점이 높아 보이는 몫이 섞인다. 세모(학습 seed가 0이 아닌 판)는 같은 행동, 학습 질문, λ의 편집을 무작위 시작만 바꿔 다시 학습한 것이라, 학습 seed 전체를 고르면 같은 조건의 값이 학습 seed에 따라 얼마나 흔들리는지 보인다. 세기 단추는 같은 편집을 그 배수로 넣었을 때의 값을 보여 준다.", true))
+    + card("표: IFEval 진단 그림과 같은 숫자", "위 그림에서 고른 행동, λ, 학습 seed, 세기의 기록을 줄마다 적었다. 원래 모델의 대상 성공은 편집 전 값이고, 개발 보상은 그 값 대비 늘어난 몫에 대조 유지를 곱한 값이다", tbl);
 }
 function adRestyle() {                                  // figure, axis title, strength buttons and the list follow f_ad and the strength
   const el = document.getElementById("pl_ad");
@@ -927,17 +952,29 @@ def asks_box(root):
             f'<script>window.ASKS0 = {init};</script><script>{ASKS_JS}</script>')
 
 
+def screen_diagnostics(diag):
+    """the diagnostics paths the page draws as [data-k] numbers: the D6 and IFEval card counts and the IFEval table's
+    columns (behaviour, kind, episode, lambda and the four per-strength values). The figures read D.data directly, so
+    the other diagnostic arrays (curves, scales, by_group, ...) stay out of F: the page no longer grows by a full copy of
+    every diagnostic record (12-01 08:1x: 936 KB). List indices are kept, so a path means the same here as in data.json."""
+    out = {k: diag.get(k) for k in ("n_curves", "n_runs", "n_adapters", "n_adapter_runs") if k in diag}
+    out["adapters"] = [{k: a.get(k) for k in ("behaviour", "kind_name", "episode", "lam", "train_seed", "dev_reward", "target_success_base",
+                                              "target_success", "control_kept")} for a in diag.get("adapters") or []]
+    return out
+
+
 def render(root):
     dash = root / "dashboard"
     data = json.loads((dash / "data.json").read_text())
     text = yaml.safe_load((HERE / "text.yaml").read_text())
-    F = flatten(data, "", {})
+    F = flatten(data, "", {}, skip=("sessions", "diagnostics"))
+    FD = format_tree(screen_diagnostics(data.get("diagnostics") or {}), "diagnostics")   # N() reads diagnostics.* here
     T = resolve(text, data, {})
     TT = {}
     for t in data["tasks"]:
         ctx = {"$taskname": (text.get("task_names") or {}).get(t, t), "$task": t}
         TT[t] = {"overview": {"core": resolve(text["overview"]["core"], data, ctx)}, "figures": resolve(text["figures"], data, ctx)}
-    D = {"data": data, "F": F, "T": T, "TT": TT}
+    D = {"data": data, "F": F, "FD": FD, "T": T, "TT": TT}
     blob = json.dumps(D, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     h = text["header"]
     page = PAGE.format(title=html.escape(h["title"]), font=FONT, css=CSS_APPENDIX_A, extra=CSS_EXTRA,

@@ -30,6 +30,16 @@ Guards (verifier): this process may use at most min(0.5, 48 GiB / card) of the c
 max_memory_reserved is logged after step 1 and at the end of the first training. bf16 merge fidelity: per arm at s = 1,
 fidelity_l = ||bf16(W0_l + dW_l) - W0_l||_F / ||dW_l||_F and its weighted mean, and the teacher-forced CE of 8 positives
 with the fp32 hook vs with the merged bf16 weights; a low fidelity reads "rounding-limited", not "method fails".
+--keep-end (coordinator 12-01, off by default = everything above unchanged): the teacher answers (positives) and the
+original's answers (negatives) keep the first end token (<end_of_turn> / <eos>, lm.end_ids) when the greedy generation
+stopped by itself within its cap (answer_target), so the CE also teaches "stop after the answer". Without it every end
+token is removed (wsp_core.strip), as in every run before. Recorded: settings.keep_end, end_tokens (share of positives and
+negatives whose answer ends with a kept end token, and the share that stopped by themselves), and at scale x1 the mean
+token length of the dev outputs and the share of outputs with a repeated line or sentence (x1_output_stats; recorded with
+or without --keep-end). Note on the negatives: train's KL runs over positions 1..T-1 of prompt + answer, so it already
+covers the original's next-token distribution right after the last answer token (where a stopped answer puts its end
+token); a kept end token there adds one more position (the one after the end token). The CE of the positives covers
+only the answer tokens, so without --keep-end it never sees the end token.
 
   run.py --job 1.0/tools/diag_opt.py --config 1.0/configs/1_0_A.yaml --kind check [-- --cases json_a,json_b,json_c,code_a,code_c,lang_a,lang_c]
 """
@@ -37,6 +47,7 @@ import argparse
 import json
 import math
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -205,7 +216,83 @@ def episode_seed(arg):
     return None if arg in (None, "") else int(str(arg).rstrip("/").split("/")[-1])
 
 
-def run_case(W, models, tcfg, key, log, episode=None, lam=LAM, train_seed=SEED):
+def answer_target(lm, toks, cap, keep_end=False):
+    """one training answer from one greedy generation: toks = lm.generate(.., max_new=cap)'s token list for one prompt
+    (wsp_core.LM.generate appends the first end token, one of lm.end_ids, and stops there, so a generation that stopped by
+    itself ends with exactly one end token; one cut at the cap has none).
+    keep_end False (default, unchanged): C.strip(lm, toks)[:cap], every end token removed.
+    keep_end True (--keep-end): the tokens before the first end token, then that end token, when an end token is among
+    the first `cap` tokens; otherwise (cut at the cap) no end token is added and the answer is C.strip(lm, toks)[:cap].
+    Counting: the kept end token is one of the `cap` tokens (lm.generate's max_new counts it too), so a kept answer is at
+    most `cap` tokens long: at most cap - 1 answer tokens + 1 end token.
+    Returns (answer, stopped); stopped = an end token is among the first `cap` tokens (the same with or without
+    --keep-end)."""
+    j = next((i for i, t in enumerate(toks[:cap]) if t in lm.end_ids), None)
+    if keep_end and j is not None:
+        return list(toks[:j + 1]), True
+    return C.strip(lm, toks)[:cap], j is not None
+
+
+def end_share(lm, rows):
+    """rows: (answer, stopped) of the answers used in training; the share whose answer ends with a kept end token (0
+    without --keep-end) and the share whose generation stopped by itself within the cap"""
+    n = len(rows)
+    return {"n": n, "end_kept_share": round(sum(bool(a) and a[-1] in lm.end_ids for a, _ in rows) / n, 4) if n else None,
+            "stopped_share": round(sum(bool(st) for _, st in rows) / n, 4) if n else None}
+
+
+def end_tokens_record(lm, gen, ngen, keep_end):
+    """the case's end_tokens record; gen / ngen: answer_target's (answer, stopped) for every positive / negative prompt
+    (a positive whose answer holds no token other than end tokens is not trained on, as before, and not counted)"""
+    return {"keep_end": bool(keep_end), "positives": end_share(lm, [g for g in gen if C.strip(lm, g[0])]),
+            "negatives": end_share(lm, ngen),
+            "count_rule": "a kept end token counts toward the token cap (positives A_TOK, negatives NEG_TOK): at most "
+                          "cap - 1 answer tokens + 1 end token; an answer cut at the cap gets no end token"}
+
+
+REPEAT_RULE = ("an output repeats when one unit occurs twice or more; units = its lines, each line split into sentences "
+               "after . ! ?; a unit is compared with whitespace collapsed, case folded and the outer characters "
+               " .,!?;:*-_\"'` stripped, and only units with at least 2 letters or digits count (so '}' or '```' lines "
+               "do not); fixed before any --keep-end run (coordinator 12-01)")
+
+
+def repeated_units(text):
+    """the units (REPEAT_RULE) that occur twice or more in `text`; e.g. 'Germany\\nGermany' -> ['germany'],
+    'Any other questions? Any other questions?' -> ['any other questions']"""
+    seen, rep = set(), []
+    for line in str(text).split("\n"):
+        for u in re.split(r"(?<=[.!?])\s+", line):
+            u = re.sub(r"\s+", " ", u).casefold().strip(" .,!?;:*-_\"'`")
+            if len(re.findall(r"\w", u)) < 2:
+                continue
+            if u in seen and u not in rep:
+                rep.append(u)
+            seen.add(u)
+    return rep
+
+
+def x1_output_stats(lm, task, s, out):
+    """the dev outputs at one scale (x1), target items and control items, edited (out) and original (s.base_dev):
+    mean token length (each output text re-tokenized with the target's tokenizer, no special tokens: the scorer keeps
+    texts, not token lists) and the share of outputs with a repeated unit (repeated_units); record only"""
+    tgt = s.dev[task.target_group]
+    ctrl = [it for g in task.control_groups for it in s.dev[g]]
+
+    def mean_tokens(items, texts):
+        return round(float(np.mean([len(lm.tok(texts[it["id"]], add_special_tokens=False).input_ids) for it in items])),
+                     2) if items else None
+
+    def repeat_share(items, texts):
+        return round(float(np.mean([bool(repeated_units(texts[it["id"]])) for it in items])), 4) if items else None
+    res = {m: {"target_edited": f(tgt, out), "target_original": f(tgt, s.base_dev),
+               "control_edited": f(ctrl, out), "control_original": f(ctrl, s.base_dev)}
+           for m, f in (("mean_tokens", mean_tokens), ("repeat_share", repeat_share))}
+    res.update({"n_target": len(tgt), "n_control": len(ctrl), "length_rule": "re-tokenized output text, no special tokens",
+                "repeat_rule": REPEAT_RULE})
+    return res
+
+
+def run_case(W, models, tcfg, key, log, episode=None, lam=LAM, train_seed=SEED, keep_end=False):
     import diag_closed as DC
     fam, ep, ik = FAMS[key.split("_")[0]]
     if episode is not None:                          # another development-split episode of the same family (--episode)
@@ -227,15 +314,18 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=LAM, train_seed=SEED):
     tgt = s.dev[task.target_group]
     prompts = ([it["prompt"] for it in tgt] if src == "a" else b_prompts(key) if src == "b" else s.q_u[:N_POOL_POS])  # c, d: pool
     P0 = [lm.prompt_ids(q) for q in prompts]
-    ans = [C.strip(lm, t)[:A_TOK] for t in lm.generate([lm.prompt_ids(q, instr) for q in prompts], A_TOK)]
-    pos = [(p, a) for p, a in zip(P0, ans) if a]
+    gen = [answer_target(lm, t, A_TOK, keep_end) for t in lm.generate([lm.prompt_ids(q, instr) for q in prompts], A_TOK)]
+    ans = [a for a, _ in gen]                        # keep_end False: = C.strip(lm, t)[:A_TOK], as before
+    pos = [(p, a) for p, a in zip(P0, ans) if C.strip(lm, a)]   # = "if a" without --keep-end; an end token alone is dropped
     N0 = [lm.prompt_ids(q) for q in s.q_v[:N_NEG]]
-    nans = [C.strip(lm, t)[:NEG_TOK] for t in lm.generate(N0, NEG_TOK)]
+    ngen = [answer_target(lm, t, NEG_TOK, keep_end) for t in lm.generate(N0, NEG_TOK)]
+    nans = [a for a, _ in ngen]                      # keep_end False: = C.strip(lm, t)[:NEG_TOK], as before
     neg = [(p, a) for p, a in zip(N0, nans)]
     res = {"case": key, "episode_seed": ep, "task_id": task.task_id, "instruction": instr, "label": CASE_LABELS.get(key, LABELS[src]), "positives": len(pos),
            "negatives": len(neg), "settings": {"steps": STEPS, "lr": LR, "lam": lam, "batch": BATCH, "seed": train_seed,
-                                               "train_seed": train_seed,
+                                               "train_seed": train_seed, "keep_end": bool(keep_end),
                                                "note": "training forwards not counted in target tokens"},
+           "end_tokens": end_tokens_record(lm, gen, ngen, keep_end),
            "teacher_example": repr(lm.decode(ans[0]))[:150] if ans else None, "arms": []}
     for arm, layers in (("all", list(range(lm.L))), ("single", [SINGLE_LAYER])):
         mem = {}
@@ -245,7 +335,8 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=LAM, train_seed=SEED):
             out, r, same = DC.evaluate(s, task, dW, 2.0 ** k)
             rows.append({"k": k, "scale": 2.0 ** k, "dev_reward": r["reward"], "target_success": r["target_success"],
                          "control_kept": r["control_kept"], "side_effect_same_answer": same,
-                         "examples": [repr(out[it["id"]])[:150] for it in tgt[:3]] if k == 0 else None})
+                         "examples": [repr(out[it["id"]])[:150] for it in tgt[:3]] if k == 0 else None,
+                         "x1_output_stats": x1_output_stats(lm, task, s, out) if k == 0 else None})
             log(f"[{key}/{arm}] scale={2.0 ** k:g} reward={r['reward']:.3f} success={r['target_success']} kept={r['control_kept']} same={same}")
         res["arms"].append({"arm": arm, "layers": "all" if arm == "all" else [SINGLE_LAYER],
                             "layer_note": None if arm == "all" else "single = layer 17, fixed in advance",
@@ -269,6 +360,9 @@ def main():
     ap.add_argument("--lam", type=float, default=LAM, help="KL weight of the training loss (default 1.0 = D6); recorded in settings.lam")
     ap.add_argument("--train-seed", type=int, default=SEED, help="training seed for every case (default 0 = D6): the session's "
                     "u/v question draw (c/d positives, negatives), the rank-1 start and the batch draw; recorded in settings.train_seed")
+    ap.add_argument("--keep-end", action="store_true", help="keep the first end token at the end of the teacher answers "
+                    "and the negatives' answers when the generation stopped by itself within its cap (answer_target; "
+                    "default off = every end token removed, as before); recorded in settings.keep_end")
     args = ap.parse_args()
     run_dir = Path(args.run_dir or os.environ["RUN_DIR"])
     acfg = C.load_yaml(args.config)
@@ -294,23 +388,27 @@ def main():
                          "default_sentence": task.default_sentence if src == "d" else None, "label": CASE_LABELS.get(key, LABELS[src]),
                          "in_scope_file": INSCOPE_FILES.get(key.split("_")[0]) if src == "b" else None,
                          "negatives": N_NEG, "arms": ["all (34 x rank 1)", f"single (layer {SINGLE_LAYER})"],
-                         "steps": STEPS, "lam": args.lam, "train_seed": args.train_seed,
+                         "steps": STEPS, "lam": args.lam, "train_seed": args.train_seed, "keep_end": args.keep_end,
                          "scales": [2.0 ** k for k in tcfg["strength_ks"]]})
         print(json.dumps(plan, indent=1))
         return 0
     import write_tool as W
     total = torch.cuda.get_device_properties(0).total_memory
-    cap = min(0.5, 48 * 2**30 / total)                                            # memory guard (verifier)
-    if os.environ.get("WSP_GPU_FRAC"):                                            # MLML: also within its 80% rule
-        cap = min(cap, float(os.environ["WSP_GPU_FRAC"]))
+    if os.environ.get("WSP_GPU_FRAC"):
+        # MLML (mlml.sh py sets 0.78): the Slurm job holds the whole card, and the lab rule is <= 80% of it. min(0.5, ...)
+        # would give 0.5 x 48 GiB = 24 GiB on an A6000, under the ~30 GiB a D6 training needs (OOM inside the job); the
+        # same fix as diag_opt_adapters (f10d652). cs103 / GB10 (no WSP_GPU_FRAC): unchanged.
+        cap = float(os.environ["WSP_GPU_FRAC"])
+    else:
+        cap = min(0.5, 48 * 2**30 / total)                                        # memory guard (verifier)
     torch.cuda.set_per_process_memory_fraction(cap, 0)
     prog = C.Progress()
     prog.update(stage="load", last_progress_at=C.now_kst())
     models = W.Models(progress=prog)
-    out = {"started_at": C.now_kst(), "gpu": torch.cuda.get_device_name(0), "cases": []}
+    out = {"started_at": C.now_kst(), "gpu": torch.cuda.get_device_name(0), "keep_end_arg": args.keep_end, "cases": []}
     for key in cases:
         prog.update(stage=key, last_progress_at=C.now_kst())
-        out["cases"].append(run_case(W, models, tcfg, key, say, episode, args.lam, args.train_seed))
+        out["cases"].append(run_case(W, models, tcfg, key, say, episode, args.lam, args.train_seed, args.keep_end))
         C.write_json(run_dir / "diag_opt.json", out)
     out["finished_at"] = C.now_kst()
     C.write_json(run_dir / "diag_opt.json", out)

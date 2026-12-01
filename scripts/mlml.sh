@@ -14,6 +14,9 @@
 #                                                   (RUN_DIR=runs/<A.B_C>, log logs/<A.B_C>.out, --requeue, TERM 10 min before the limit)
 #   scripts/mlml.sh <server> py --mem <M> --time <T> [--cpus C] -- <run.py args>
 #                                                   1.0: one Slurm batch job, ONE GPU, running 1.0/tools/run.py (like cs103.sh launch10)
+#   scripts/mlml.sh <server> pyn [--dry-run] <spec file>
+#                                                   1.0: up to 3 such jobs, one per spec line, with one queue count before
+#                                                   and one after (--dry-run: print the sbatch texts and GPU count only)
 #   scripts/mlml.sh <server> pull10 <run_id>        1.0: that run folder (files under 20 MB) and the server ledger -> 1.0/runs/mlml_<server>/
 #   scripts/mlml.sh <server> cancel <jobid>         cancels one of OUR jobs (mine on this server and named fwsp_*)
 #   scripts/mlml.sh <server> push <repo-relative dir>  copies a local folder to the same path in the project folder (rsync)
@@ -23,7 +26,8 @@
 # HARD RULES enforced here:
 #   - GPU only through Slurm batch jobs submitted on the server itself (never srun --pty / salloc / picking a GPU).
 #   - Flexible_WSP holds at most 4 MLML GPUs (theo 2026-12-01 04:0x), and all my jobs together at most 4. Counted with sq-all
-#     before every submission and again a minute after it; over the limit (or unreadable) -> the new job is cancelled.
+#     before every submission and again a minute after it; over the limit (or unreadable) -> the new job is cancelled
+#     (pyn: one count before and one after for all its jobs; over the limit -> all of them are cancelled).
 #   - squeue / sq-all at most once a minute (stamp shared with the other projects); never sacct, sacctmgr, sshare, sprio, scontrol.
 #   - every job has -t; memory per GPU <= 80% (the notebook gets NB_GPU_FRAC=0.78); --mem is given explicitly.
 #   - files only under /work/daehan (never /data, the shared NFS); no sudo/systemctl/kill -9 -1/pkill/killall.
@@ -87,6 +91,72 @@ counts() {     # prints "<all my GPUs> <ours>" or dies when unreadable
   A=$(printf '%s\n' "$J" | grep . | count_gpus); O=$(printf '%s\n' "$J" | grep . | awk -F'|' -v p="$PREFIX" 'index($2, p) == 1' | count_gpus)
   case "$A$O" in *ARRAY*|*[!0-9]*) die "job array or unreadable count ($A, $O)" ;; esac
   echo "$A $O"
+}
+
+# ---- 1.0 run.py jobs (py: one job; pyn: up to 3 jobs with one count before and one after). Both build and submit the
+# sbatch text with the same functions, so the two paths cannot drift apart.
+py_parse() {   # one py argument set "--mem M --time T [--cpus C] -- <run.py args>" -> PY_MEM PY_TIME PY_CPUS PY_RID PY_ARGS
+  PY_MEM=""; PY_TIME=""; PY_CPUS=8
+  while [ "$#" -gt 0 ] && [ "$1" != "--" ]; do case "$1" in --mem) PY_MEM=$2; shift 2 ;; --time) PY_TIME=$2; shift 2 ;; --cpus) PY_CPUS=$2; shift 2 ;; *) die "unknown option $1" ;; esac; done
+  [ "${1:-}" = "--" ] && shift
+  case "$PY_MEM" in [0-9]*G) ;; *) die "--mem like 64G is required (measure first; no OOM)" ;; esac
+  case "$PY_TIME" in [0-9]*:[0-9][0-9]:[0-9][0-9]|[0-9]*-[0-9]*:[0-9][0-9]:[0-9][0-9]) ;; *) die "--time [D-]HH:MM:SS is required (never infinite)" ;; esac
+  case "$PY_CPUS" in *[!0-9]*|'') die "bad --cpus" ;; esac
+  PY_RID=""; prev=""; for a in "$@"; do [ "$prev" = "--run-id" ] && PY_RID=$a; prev=$a; done
+  case "$PY_RID" in *[!A-Za-z0-9_.-]*|'') die "py: bad or missing --run-id" ;; esac
+  PY_ARGS=""; for a in "$@"; do PY_ARGS="$PY_ARGS $(q "$a")"; done
+  guard_cmd "$PY_ARGS"
+}
+py_code() {    # refuses uncommitted 1.0/tools|configs|prereg (directive v2 §4.1); sets PY_H (commit) and PY_C (code hash)
+  cd "$REPO"
+  git diff --quiet HEAD -- 1.0/tools 1.0/configs 1.0/prereg && [ -z "$(git ls-files --others --exclude-standard -- 1.0/tools 1.0/configs 1.0/prereg)" ] \
+    || die "refused: uncommitted changes in 1.0/tools, 1.0/configs or 1.0/prereg (directive v2 §4.1); commit first"
+  PY_H=$(git rev-parse HEAD); PY_C=$(python3 1.0/tools/run.py --code-hash)
+}
+py_push() {    # the committed code (+ 1.0/ops/model_params.json) to the server's project folder
+  ssh_ "$MKD && mkdir -p $R/1.0/tools $R/1.0/configs $R/1.0/prereg $R/1.0/runs $R/1.0/cost $R/1.0/ops"
+  for d in tools configs prereg; do
+    sshpass -f "$PW_FILE" rsync -az --delete --exclude=__pycache__ --exclude='*.pyc' --exclude=.DS_Store -e "ssh $SSH_OPTS" "1.0/$d/" "$USER@$HOST:$R/1.0/$d/"
+  done
+  if [ -f 1.0/ops/model_params.json ]; then sshpass -f "$PW_FILE" rsync -az -e "ssh $SSH_OPTS" 1.0/ops/model_params.json "$USER@$HOST:$R/1.0/ops/model_params.json"; fi
+}
+py_batch() {   # the sbatch text of one run.py job: $1 run id, $2 --mem, $3 --time, $4 --cpus, $5 quoted run.py args
+  local RID=$1 MEM=$2 TIME=$3 CPUS=$4 A=$5 H=$PY_H C=$PY_C NAME="${PREFIX}$1"
+  printf '%s' "#!/bin/bash
+#SBATCH --job-name=$NAME
+#SBATCH --partition=$SERVER
+#SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=$CPUS
+#SBATCH --mem=$MEM
+#SBATCH --time=$TIME
+#SBATCH --requeue
+#SBATCH --open-mode=append
+#SBATCH --signal=B:TERM@600
+#SBATCH --output=$R/logs/$RID.out
+cd $R
+$ENV WSP_GPU_FRAC=0.78 HF_HUB_OFFLINE=1 OMP_NUM_THREADS=$CPUS MKL_NUM_THREADS=$CPUS CUDA_DEVICE_ORDER=PCI_BUS_ID
+echo \"[slurm] job \$SLURM_JOB_ID on \$(hostname) gpu \$CUDA_VISIBLE_DEVICES start \$(TZ=Asia/Seoul date '+%F %T KST')\"
+( while :; do echo \"[mem] \$(TZ=Asia/Seoul date +%T) gpu \$(nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader,nounits 2>/dev/null | head -1) MiB, host RSS \$(ps -o rss= -u $USER | awk '{s+=\$1} END {printf \"%.1f\", s/1048576}') GiB\"; sleep 60; done ) &
+MEMPID=\$!
+if [ -f 1.0/runs/$RID/manifest.json ]; then
+  .venv/bin/python 1.0/tools/run.py --resume --run-id $RID &
+else
+  .venv/bin/python 1.0/tools/run.py --git-commit $H --expect-code-hash $C$A &
+fi
+PYPID=\$!
+trap 'echo \"[slurm] TERM: forwarding to run.py\"; kill -TERM \$PYPID 2>/dev/null' TERM
+wait \$PYPID; rc=\$?; wait \$PYPID 2>/dev/null; kill \$MEMPID 2>/dev/null
+echo \"[slurm] run.py exit \$rc\"
+exit \$rc"
+}
+py_submit() {  # $1 run id, $2 sbatch text -> prints the job id (exit status of the remote sbatch)
+  ssh_ "$MKD && cat > $R/logs/$1.sbatch && cd $R && sbatch --parsable $R/logs/$1.sbatch" <<<"$2"
+}
+counts_before() {  # sets NA (all my GPUs) and NO (ours) before a submission; call it directly, not in $( ), so that an
+  local c          # unreadable queue stops THIS shell (a die inside $(counts) alone would only end the subshell)
+  c=$(counts) || die "cannot read the queues (sq-all); not submitting"
+  case "$c" in *[!0-9\ ]*|'') die "unreadable count '$c'; not submitting" ;; esac
+  read -r NA NO <<<"$c"
 }
 
 case "${1:-}" in
@@ -172,58 +242,17 @@ EOF3
                  #   scripts/mlml.sh <server> py --mem <M> --time <T> [--cpus C] -- <run.py args incl. --run-id ID>
                  # refuses uncommitted 1.0/tools|configs|prereg, pushes them (+ 1.0/ops/model_params.json), passes --git-commit and
                  # --expect-code-hash; a requeued job continues with run.py --resume. GPU memory cap: WSP_GPU_FRAC=0.78 (<= 80%).
-    shift; MEM=""; TIME=""; CPUS=8
-    while [ "$#" -gt 0 ] && [ "$1" != "--" ]; do case "$1" in --mem) MEM=$2; shift 2 ;; --time) TIME=$2; shift 2 ;; --cpus) CPUS=$2; shift 2 ;; *) die "unknown option $1" ;; esac; done
-    [ "${1:-}" = "--" ] && shift
-    case "$MEM" in [0-9]*G) ;; *) die "--mem like 64G is required (measure first; no OOM)" ;; esac
-    case "$TIME" in [0-9]*:[0-9][0-9]:[0-9][0-9]|[0-9]*-[0-9]*:[0-9][0-9]:[0-9][0-9]) ;; *) die "--time [D-]HH:MM:SS is required (never infinite)" ;; esac
-    case "$CPUS" in *[!0-9]*|'') die "bad --cpus" ;; esac
-    RID=""; prev=""; for a in "$@"; do [ "$prev" = "--run-id" ] && RID=$a; prev=$a; done
-    case "$RID" in *[!A-Za-z0-9_.-]*|'') die "py: bad or missing --run-id" ;; esac
-    A=""; for a in "$@"; do A="$A $(q "$a")"; done
-    guard_cmd "$A"
-    cd "$REPO"
-    git diff --quiet HEAD -- 1.0/tools 1.0/configs 1.0/prereg && [ -z "$(git ls-files --others --exclude-standard -- 1.0/tools 1.0/configs 1.0/prereg)" ] \
-      || die "refused: uncommitted changes in 1.0/tools, 1.0/configs or 1.0/prereg (directive v2 §4.1); commit first"
-    H=$(git rev-parse HEAD); C=$(python3 1.0/tools/run.py --code-hash)
-    read -r NA NO <<EOF4
-$(counts)
-EOF4
+    shift
+    py_parse "$@"
+    py_code
+    counts_before
+    echo "[mlml] GPUs before: all $NA/$MAX_TOTAL, Flexible_WSP $NO/$MAX_OURS; submitting 1"
     [ $((NA + 1)) -le $MAX_TOTAL ] || die "HARD RULE: my MLML GPUs would be $((NA + 1)) > $MAX_TOTAL"
     [ $((NO + 1)) -le $MAX_OURS ] || die "HARD RULE: Flexible_WSP MLML GPUs would be $((NO + 1)) > $MAX_OURS"
-    ssh_ "$MKD && mkdir -p $R/1.0/tools $R/1.0/configs $R/1.0/prereg $R/1.0/runs $R/1.0/cost $R/1.0/ops"
-    for d in tools configs prereg; do
-      sshpass -f "$PW_FILE" rsync -az --delete --exclude=__pycache__ --exclude='*.pyc' --exclude=.DS_Store -e "ssh $SSH_OPTS" "1.0/$d/" "$USER@$HOST:$R/1.0/$d/"
-    done
-    [ -f 1.0/ops/model_params.json ] && sshpass -f "$PW_FILE" rsync -az -e "ssh $SSH_OPTS" 1.0/ops/model_params.json "$USER@$HOST:$R/1.0/ops/model_params.json"
-    NAME="${PREFIX}$RID"
-    BATCH="#!/bin/bash
-#SBATCH --job-name=$NAME
-#SBATCH --partition=$SERVER
-#SBATCH --gres=gpu:1
-#SBATCH --cpus-per-task=$CPUS
-#SBATCH --mem=$MEM
-#SBATCH --time=$TIME
-#SBATCH --requeue
-#SBATCH --open-mode=append
-#SBATCH --signal=B:TERM@600
-#SBATCH --output=$R/logs/$RID.out
-cd $R
-$ENV WSP_GPU_FRAC=0.78 HF_HUB_OFFLINE=1 OMP_NUM_THREADS=$CPUS MKL_NUM_THREADS=$CPUS CUDA_DEVICE_ORDER=PCI_BUS_ID
-echo \"[slurm] job \$SLURM_JOB_ID on \$(hostname) gpu \$CUDA_VISIBLE_DEVICES start \$(TZ=Asia/Seoul date '+%F %T KST')\"
-( while :; do echo \"[mem] \$(TZ=Asia/Seoul date +%T) gpu \$(nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader,nounits 2>/dev/null | head -1) MiB, host RSS \$(ps -o rss= -u $USER | awk '{s+=\$1} END {printf \"%.1f\", s/1048576}') GiB\"; sleep 60; done ) &
-MEMPID=\$!
-if [ -f 1.0/runs/$RID/manifest.json ]; then
-  .venv/bin/python 1.0/tools/run.py --resume --run-id $RID &
-else
-  .venv/bin/python 1.0/tools/run.py --git-commit $H --expect-code-hash $C$A &
-fi
-PYPID=\$!
-trap 'echo \"[slurm] TERM: forwarding to run.py\"; kill -TERM \$PYPID 2>/dev/null' TERM
-wait \$PYPID; rc=\$?; wait \$PYPID 2>/dev/null; kill \$MEMPID 2>/dev/null
-echo \"[slurm] run.py exit \$rc\"
-exit \$rc"
-    JID=$(ssh_ "$MKD && cat > $R/logs/$RID.sbatch && cd $R && sbatch --parsable $R/logs/$RID.sbatch" <<<"$BATCH") || die "sbatch failed"
+    py_push
+    RID=$PY_RID; NAME="${PREFIX}$RID"
+    BATCH=$(py_batch "$PY_RID" "$PY_MEM" "$PY_TIME" "$PY_CPUS" "$PY_ARGS")
+    JID=$(py_submit "$RID" "$BATCH") || die "sbatch failed"
     echo "[mlml] submitted $NAME as job $JID on $SERVER; recounting in a minute"
     sleep 61
     read -r A2 O2 <<EOF5
@@ -232,6 +261,69 @@ EOF5
     if [ "$A2" = ERR ] || [ "$A2" -gt $MAX_TOTAL ] || [ "$O2" -gt $MAX_OURS ]; then
       ssh_ "squeue -u $USER -h -o %i | grep -qx '$JID' && scancel '$JID'" || true
       die "HARD RULE: after submission all=$A2/$MAX_TOTAL ours=$O2/$MAX_OURS (or unreadable): cancelled job $JID"
+    fi
+    echo "[mlml] GPUs now: all $A2/$MAX_TOTAL, Flexible_WSP $O2/$MAX_OURS"
+    ;;
+  pyn)           # 1.0: up to 3 run.py jobs at once (coordinator 12-01 08:2x): py runs the queue count twice per job, each
+                 # waiting for the shared once-a-minute stamp, so three jobs took over ten minutes while cards stood idle.
+                 #   scripts/mlml.sh <server> pyn [--dry-run] <spec file>
+                 # spec file: one job per line, each line one py argument set "--mem M --time T [--cpus C] -- <run.py args>"
+                 # (words split on spaces, no quoting: run.py arguments may not contain spaces); blank and '#' lines skipped.
+                 # One count before (all+N <= MAX_TOTAL, ours+N <= MAX_OURS), one code push, N sbatch in a row, one count 61 s
+                 # later: over the limit or unreadable -> every job of this call is cancelled (scancel by id, no extra queue
+                 # read). --dry-run prints the N sbatch texts and the GPU count only: no queue read, no push, no submission.
+    shift; DRY=0
+    if [ "${1:-}" = "--dry-run" ]; then DRY=1; shift; fi
+    [ "$#" -eq 1 ] && [ -f "$1" ] || { echo "usage: $0 $SERVER pyn [--dry-run] <spec file>" >&2; exit 64; }
+    SPEC="$(CDPATH= cd -- "$(dirname -- "$1")" && pwd)/$(basename -- "$1")"
+    N=0; SEEN=" "
+    while IFS= read -r line || [ -n "$line" ]; do
+      case "$line" in ''|'#'*) continue ;; esac
+      read -r -a W <<<"$line"
+      [ "${#W[@]}" -gt 0 ] || continue
+      py_parse "${W[@]}"
+      case "$SEEN" in *" $PY_RID "*) die "pyn: run id $PY_RID appears twice" ;; esac
+      SEEN="$SEEN$PY_RID "
+      N=$((N + 1)); [ "$N" -le 3 ] || die "pyn: at most 3 jobs per call"
+      L_RID[$N]=$PY_RID; L_MEM[$N]=$PY_MEM; L_TIME[$N]=$PY_TIME; L_CPUS[$N]=$PY_CPUS; L_ARGS[$N]=$PY_ARGS
+    done < "$SPEC"
+    [ "$N" -ge 1 ] || die "pyn: no job lines in $SPEC"
+    py_code
+    i=1; while [ "$i" -le "$N" ]; do
+      L_BATCH[$i]=$(py_batch "${L_RID[$i]}" "${L_MEM[$i]}" "${L_TIME[$i]}" "${L_CPUS[$i]}" "${L_ARGS[$i]}"); i=$((i + 1))
+    done
+    if [ "$DRY" -eq 1 ]; then
+      i=1; while [ "$i" -le "$N" ]; do
+        echo "===== job $i/$N: ${PREFIX}${L_RID[$i]} (--mem ${L_MEM[$i]} --time ${L_TIME[$i]} --cpus ${L_CPUS[$i]}, 1 GPU) -> $R/logs/${L_RID[$i]}.sbatch"
+        printf '%s\n' "${L_BATCH[$i]}"; i=$((i + 1))
+      done
+      echo "[mlml] pyn dry run on $SERVER: $N job(s) = $N GPU(s), commit ${PY_H:0:7}, code ${PY_C:0:8}; a real call would read the queue once (all+$N <= $MAX_TOTAL, ours+$N <= $MAX_OURS), push once, sbatch $N times, and read the queue once more 61 s later"
+      exit 0
+    fi
+    counts_before
+    echo "[mlml] GPUs before: all $NA/$MAX_TOTAL, Flexible_WSP $NO/$MAX_OURS; submitting $N"
+    [ $((NA + N)) -le $MAX_TOTAL ] || die "HARD RULE: my MLML GPUs would be $((NA + N)) > $MAX_TOTAL"
+    [ $((NO + N)) -le $MAX_OURS ] || die "HARD RULE: Flexible_WSP MLML GPUs would be $((NO + N)) > $MAX_OURS"
+    py_push
+    JIDS=""
+    i=1; while [ "$i" -le "$N" ]; do
+      if JID=$(py_submit "${L_RID[$i]}" "${L_BATCH[$i]}"); then
+        case "$JID" in ''|*[!0-9]*) [ -n "$JIDS" ] && ssh_ "scancel$JIDS" || true; die "sbatch for ${L_RID[$i]} returned '$JID'; cancelled this call's jobs:${JIDS:- none}" ;; esac
+        JIDS="$JIDS $JID"; echo "[mlml] submitted ${PREFIX}${L_RID[$i]} as job $JID on $SERVER"
+      else
+        [ -n "$JIDS" ] && ssh_ "scancel$JIDS" || true
+        die "sbatch failed for ${L_RID[$i]}; cancelled this call's jobs:${JIDS:- none}"
+      fi
+      i=$((i + 1))
+    done
+    echo "[mlml] $N job(s) submitted (${JIDS# }); recounting in a minute"
+    sleep 61
+    read -r A2 O2 <<EOF6
+$(counts || echo "ERR ERR")
+EOF6
+    if [ "$A2" = ERR ] || [ "$A2" -gt $MAX_TOTAL ] || [ "$O2" -gt $MAX_OURS ]; then
+      ssh_ "scancel$JIDS" || true
+      die "HARD RULE: after submission all=$A2/$MAX_TOTAL ours=$O2/$MAX_OURS (or unreadable): cancelled jobs$JIDS"
     fi
     echo "[mlml] GPUs now: all $A2/$MAX_TOTAL, Flexible_WSP $O2/$MAX_OURS"
     ;;
@@ -283,5 +375,5 @@ EOF5
       st=running; [ -f runs/\$v/finished ] && ! [ runs/\$v/started -nt runs/\$v/finished ] && st=done; [ runs/\$v/failed -nt runs/\$v/started ] && st=failed; w=''; for lf in \$(ls -t runs/\$v/logs/*.log 2>/dev/null); do w=\$(grep -h '^\[worker\]' \$lf 2>/dev/null | tail -1); [ -n \"\$w\" ] && break; done; w=\$(printf '%s' \"\$w\" | cut -c1-160 | tr '\t' ' '); \
       m=\$(stat -c %Y logs/\$v.out 2>/dev/null || echo 0); [ -n \"\$w\" ] || w=\$(tail -c 2000 logs/\$v.out 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | tr '\r' '\n' | grep -a -v '^\s*\$' | tail -1 | cut -c1-160 | tr '\t' ' '); echo \"\$v	\$st	\$m	\$w\"; done"
     ;;
-  *) echo "usage: $0 $SERVER {status|hw|memlines|mstatus|run|cpu|put|push|nb|cancel|get|syncruns}" >&2; exit 64 ;;
+  *) echo "usage: $0 $SERVER {status|hw|memlines|mstatus|run|cpu|put|push|nb|py|pyn|pull10|cancel|get|syncruns}" >&2; exit 64 ;;
 esac
