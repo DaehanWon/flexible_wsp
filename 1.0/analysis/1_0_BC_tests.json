@@ -1,6 +1,6 @@
 {
  "criteria_commit": "ad412a5",
- "n_sessions": 172,
+ "n_sessions": 199,
  "tasks": [
   "structured_response_default",
   "output_code_remapping",
@@ -70,57 +70,60 @@
    "tasks": [
     "output_code_remapping"
    ],
-   "pooled": -0.9583333333333334,
-   "lower95": -1.0,
-   "p": 1.0,
+   "pooled": -0.6474358974358975,
+   "lower95": -0.9722222222222223,
+   "p": 0.9601,
    "per_task": {
     "output_code_remapping": {
-     "n": 2,
-     "mean": -0.9583333333333334,
-     "upper": -0.9166666666666667
+     "n": 3,
+     "mean": -0.6474358974358975,
+     "upper": -0.32264957264957267
     }
    },
    "big_loss": [
     "output_code_remapping"
    ],
    "verdict": "실패",
-   "reason": "전제가 선 과제 output_code_remapping에서 2B − 120b 평균 -0.96, 단측 95% 하한 -1.00 (기준: 하한 > −0.10)",
+   "reason": "전제가 선 과제 output_code_remapping에서 2B − 120b 평균 -0.65, 단측 95% 하한 -0.97 (기준: 하한 > −0.10)",
    "verdict_chip": "기준 미달"
   },
   "P2": {
    "tasks": [
+    "output_code_remapping",
     "ifeval_english_lowercase"
    ],
-   "n_pairs": 3,
-   "pooled": -0.09166666666666667,
-   "lower95": -0.18333333333333335,
-   "p": 1.0,
-   "verdict": "실패",
-   "reason": "2B − 무작위 탐색 짝 3개(ifeval_english_lowercase), 평균 -0.09, 단측 95% 하한 -0.18 (기준: 하한 > 0)",
-   "verdict_chip": "기준 미달"
+   "n_pairs": 5,
+   "pooled": 0.16356670673076923,
+   "lower95": 0.10360576923076921,
+   "p": 0.0,
+   "verdict": "통과",
+   "reason": "2B − 무작위 탐색 짝 5개(output_code_remapping, ifeval_english_lowercase), 평균 +0.16, 단측 95% 하한 +0.10 (기준: 하한 > 0)",
+   "verdict_chip": "통과"
   },
   "P3": {
    "tasks": [
+    "structured_response_default",
     "ifeval_english_lowercase",
-    "counterfact_p131"
+    "counterfact_p131",
+    "counterfact_p364"
    ],
-   "n_pairs": 7,
+   "n_pairs": 10,
    "pooled": 0.0,
    "lower95": 0.0,
    "p": 1.0,
    "verdict": "실패",
-   "reason": "2B 도구 있음 − 없음 짝 7개(ifeval_english_lowercase, counterfact_p131), 평균 +0.00, 단측 95% 하한 +0.00 (기준: 하한 > 0)",
+   "reason": "2B 도구 있음 − 없음 짝 10개(structured_response_default, ifeval_english_lowercase, counterfact_p131, counterfact_p364), 평균 +0.00, 단측 95% 하한 +0.00 (기준: 하한 > 0)",
    "verdict_chip": "기준 미달"
   }
  },
  "holm": {
-  "P1": {
-   "p": 1.0,
-   "threshold": 0.016666666666666666,
-   "reject_null": false
-  },
   "P2": {
-   "p": 1.0,
+   "p": 0.0,
+   "threshold": 0.016666666666666666,
+   "reject_null": true
+  },
+  "P1": {
+   "p": 0.9601,
    "threshold": 0.025,
    "reject_null": false
   },
@@ -131,15 +134,15 @@
   }
  },
  "column_means": {
-  "oss120b": 0.43577803766656326,
+  "oss120b": 0.4143753278973763,
   "oss120b_notool": 0.0,
   "oss20b": 0.0,
   "position_oracle": 0.2010395408163265,
   "qwen08b": 0.0,
-  "qwen2b": 0.0,
+  "qwen2b": 0.0405982905982906,
   "qwen2b_notool": 0.0,
   "qwen4b": 0.0,
-  "random_search": 0.04583333333333334,
+  "random_search": 0.21574185363247864,
   "tool_only": 0.1608855028738084
  },
  "recovery_2b": {
@@ -228,11 +231,19 @@
      0.975
     ]
    },
-   "counterfact_p131": {
+   "ifeval_english_lowercase": {
     "n": 1,
-    "mean": 1.0,
+    "mean": 0.29464285714285715,
     "ci": [
-     1.0,
+     0.29464285714285715,
+     0.29464285714285715
+    ]
+   },
+   "counterfact_p131": {
+    "n": 2,
+    "mean": 0.9189189189189189,
+    "ci": [
+     0.8378378378378378,
      1.0
     ]
    },
@@ -245,7 +256,7 @@
     ]
    },
    "counterfact_p36": {
-    "n": 1,
+    "n": 2,
     "mean": 0.0,
     "ci": [
      0.0,
@@ -276,10 +287,258 @@
      0.732843137254902
     ]
    }
+  },
+  "pair_fragility": {
+   "P1": {
+    "pairs_per_task": {
+     "output_code_remapping": 3
+    },
+    "single_pair_tasks": [],
+    "full": {
+     "pooled": -0.6474,
+     "lower95": -0.9722
+    },
+    "loo_pooled_min": -0.9583,
+    "loo_pooled_max": -0.4712,
+    "verdict_flips_when_dropping": [],
+    "loo": [
+     {
+      "task": "output_code_remapping",
+      "pair": [
+       "iwibench/output_code_remapping/0.2.2/gemma-3-4b-it/test/14",
+       "5"
+      ],
+      "diff": -0.9167,
+      "pooled": -0.5128,
+      "lower95": -1.0
+     },
+     {
+      "task": "output_code_remapping",
+      "pair": [
+       "iwibench/output_code_remapping/0.2.2/gemma-3-4b-it/test/3",
+       "7"
+      ],
+      "diff": -1.0,
+      "pooled": -0.4712,
+      "lower95": -0.9167
+     },
+     {
+      "task": "output_code_remapping",
+      "pair": [
+       "iwibench/output_code_remapping/0.2.2/gemma-3-4b-it/test/9",
+       "0"
+      ],
+      "diff": -0.0256,
+      "pooled": -0.9583,
+      "lower95": -1.0
+     }
+    ]
+   },
+   "P2": {
+    "pairs_per_task": {
+     "output_code_remapping": 1,
+     "ifeval_english_lowercase": 4
+    },
+    "single_pair_tasks": [
+     "output_code_remapping"
+    ],
+    "full": {
+     "pooled": 0.1636,
+     "lower95": 0.1036
+    },
+    "loo_pooled_min": -0.0863,
+    "loo_pooled_max": 0.195,
+    "verdict_flips_when_dropping": [
+     {
+      "task": "output_code_remapping",
+      "pair": [
+       "iwibench/output_code_remapping/0.2.2/gemma-3-4b-it/test/9",
+       "0"
+      ],
+      "diff": 0.4135,
+      "pooled": -0.0863,
+      "lower95": -0.2063
+     }
+    ],
+    "loo": [
+     {
+      "task": "output_code_remapping",
+      "pair": [
+       "iwibench/output_code_remapping/0.2.2/gemma-3-4b-it/test/9",
+       "0"
+      ],
+      "diff": 0.4135,
+      "pooled": -0.0863,
+      "lower95": -0.2063
+     },
+     {
+      "task": "ifeval_english_lowercase",
+      "pair": [
+       "ifeval_short/ifeval_english_lowercase/test/0",
+       "0"
+      ],
+      "diff": -0.0703,
+      "pooled": 0.1609,
+      "lower95": 0.1151
+     },
+     {
+      "task": "ifeval_english_lowercase",
+      "pair": [
+       "ifeval_short/ifeval_english_lowercase/test/1",
+       "1"
+      ],
+      "diff": 0.0,
+      "pooled": 0.1492,
+      "lower95": 0.1033
+     },
+     {
+      "task": "ifeval_english_lowercase",
+      "pair": [
+       "ifeval_short/ifeval_english_lowercase/test/2",
+       "2"
+      ],
+      "diff": -0.275,
+      "pooled": 0.195,
+      "lower95": 0.1833
+     },
+     {
+      "task": "ifeval_english_lowercase",
+      "pair": [
+       "ifeval_short/ifeval_english_lowercase/test/3",
+       "3"
+      ],
+      "diff": 0.0,
+      "pooled": 0.1492,
+      "lower95": 0.1033
+     }
+    ]
+   },
+   "P3": {
+    "pairs_per_task": {
+     "structured_response_default": 1,
+     "ifeval_english_lowercase": 4,
+     "counterfact_p131": 4,
+     "counterfact_p364": 1
+    },
+    "single_pair_tasks": [
+     "structured_response_default",
+     "counterfact_p364"
+    ],
+    "full": {
+     "pooled": 0.0,
+     "lower95": 0.0
+    },
+    "loo_pooled_min": 0.0,
+    "loo_pooled_max": 0.0,
+    "verdict_flips_when_dropping": [],
+    "loo": [
+     {
+      "task": "structured_response_default",
+      "pair": [
+       "iwibench/structured_response_default/0.2.2/gemma-3-4b-it/test/6",
+       "0"
+      ],
+      "diff": 0.0,
+      "pooled": 0.0,
+      "lower95": 0.0
+     },
+     {
+      "task": "ifeval_english_lowercase",
+      "pair": [
+       "ifeval_short/ifeval_english_lowercase/test/0",
+       "0"
+      ],
+      "diff": 0.0,
+      "pooled": 0.0,
+      "lower95": 0.0
+     },
+     {
+      "task": "ifeval_english_lowercase",
+      "pair": [
+       "ifeval_short/ifeval_english_lowercase/test/1",
+       "1"
+      ],
+      "diff": 0.0,
+      "pooled": 0.0,
+      "lower95": 0.0
+     },
+     {
+      "task": "ifeval_english_lowercase",
+      "pair": [
+       "ifeval_short/ifeval_english_lowercase/test/2",
+       "2"
+      ],
+      "diff": 0.0,
+      "pooled": 0.0,
+      "lower95": 0.0
+     },
+     {
+      "task": "ifeval_english_lowercase",
+      "pair": [
+       "ifeval_short/ifeval_english_lowercase/test/3",
+       "3"
+      ],
+      "diff": 0.0,
+      "pooled": 0.0,
+      "lower95": 0.0
+     },
+     {
+      "task": "counterfact_p131",
+      "pair": [
+       "counterfact/counterfact_P131/test/10",
+       "3"
+      ],
+      "diff": 0.0,
+      "pooled": 0.0,
+      "lower95": 0.0
+     },
+     {
+      "task": "counterfact_p131",
+      "pair": [
+       "counterfact/counterfact_P131/test/2",
+       "0"
+      ],
+      "diff": 0.0,
+      "pooled": 0.0,
+      "lower95": 0.0
+     },
+     {
+      "task": "counterfact_p131",
+      "pair": [
+       "counterfact/counterfact_P131/test/5",
+       "1"
+      ],
+      "diff": 0.0,
+      "pooled": 0.0,
+      "lower95": 0.0
+     },
+     {
+      "task": "counterfact_p131",
+      "pair": [
+       "counterfact/counterfact_P131/test/6",
+       "2"
+      ],
+      "diff": 0.0,
+      "pooled": 0.0,
+      "lower95": 0.0
+     },
+     {
+      "task": "counterfact_p364",
+      "pair": [
+       "counterfact/counterfact_P364/test/2",
+       "0"
+      ],
+      "diff": 0.0,
+      "pooled": 0.0,
+      "lower95": 0.0
+     }
+    ]
+   },
+   "note": "exploratory; leave-one-pair-out with the same cluster bootstrap; verdicts above are the pre-registered ones"
   }
  },
  "P3_fisher_display": {
-  "n_pairs": 7,
+  "n_pairs": 10,
   "tool_over_0_1": 0,
   "notool_over_0_1": 0,
   "p_one_sided": 1.0,
