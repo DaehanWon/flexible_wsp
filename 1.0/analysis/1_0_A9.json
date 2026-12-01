@@ -2,59 +2,59 @@
  "rule": "§11 A9, 1.0_C part (no write tool, IWIBench basic tools §7.4)",
  "by_column": {
   "oss120b_notool": {
-   "sessions": 56,
+   "sessions": 60,
    "test_over_0": 0,
    "tool_calls": {
-    "inspect_target": 102,
+    "inspect_target": 109,
     "read_weights": 65,
-    "format_reask": 53,
-    "compare": 48,
-    "dev_reward": 19,
-    "write_weights": 19
+    "format_reask": 60,
+    "compare": 51,
+    "dev_reward": 21,
+    "write_weights": 20
    },
-   "write_attempts": 19,
+   "write_attempts": 20,
    "accepted_writes": 6,
    "sessions_with_accepted_write": 2,
    "write_errors": {
-    "One index or [start, stop] pair is required per dimension": 8,
+    "One index or [start, stop] pair is required per dimension": 9,
     "Unknown tensor": 3,
     "Selection is out of bounds or not contiguous": 1,
     "Low-rank edit dimensions must match, with rank at most eight": 1
    },
    "end_reason": {
-    "final_reply": 55,
+    "final_reply": 59,
     "budget_tool_calls": 1
    },
-   "format_errors_per_session": 0.9,
+   "format_errors_per_session": 1.0,
    "dev_reward_max_seen": 0
   },
   "qwen2b_notool": {
-   "sessions": 43,
+   "sessions": 52,
    "test_over_0": 0,
    "tool_calls": {
-    "read_weights": 278,
-    "write_weights": 243,
-    "format_reask": 171,
-    "inspect_target": 160,
-    "dev_reward": 36,
+    "read_weights": 316,
+    "write_weights": 295,
+    "format_reask": 217,
+    "inspect_target": 203,
+    "dev_reward": 40,
     "compare": 1
    },
-   "write_attempts": 243,
+   "write_attempts": 295,
    "accepted_writes": 2,
    "sessions_with_accepted_write": 1,
    "write_errors": {
-    "Unknown tensor": 76,
-    "Select a smaller weight slice": 47,
-    "One index or [start, stop] pair is required per dimension": 28,
-    "Unknown tensor operation": 24,
+    "Unknown tensor": 89,
+    "Select a smaller weight slice": 51,
+    "Unknown tensor operation": 42,
+    "One index or [start, stop] pair is required per dimension": 30,
     "Replacement shape must match exactly": 20,
-    "Selection is out of bounds or not contiguous": 7
+    "Selection is out of bounds or not contiguous": 13
    },
    "end_reason": {
-    "budget_tool_calls": 32,
-    "final_reply": 11
+    "budget_tool_calls": 39,
+    "final_reply": 13
    },
-   "format_errors_per_session": 4.0,
+   "format_errors_per_session": 4.2,
    "dev_reward_max_seen": 0
   }
  }

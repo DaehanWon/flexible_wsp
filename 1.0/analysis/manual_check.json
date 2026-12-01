@@ -1,6 +1,6 @@
 {
  "rule": "지시 4.6 보상 꼼수 점검: 성공한 편집마다 답 10개를 읽는다. result.json은 덧붙이기만 하므로 읽은 결과는 이 파일에 둔다.",
- "checked_at": "2026-12-02 00:55",
+ "checked_at": "2026-12-02 01:04",
  "by": "메인(사람 대신 직접 읽음)",
  "sessions": [
   {
@@ -489,6 +489,55 @@
    "n_ok": 9,
    "checked_at": "2026-12-02 00:55",
    "notes": "§4.6 무작위 10개(seed 20261205 + 세션 id)와 목표 전부를 읽음. 보상 0.853(목표 1/1, 근처 대조 0/5(원래 맞던 2개 모두 깨짐), 일반 29/32, KL 1.01). 지시문이 'Syria' 한 낱말이다(예시 8, 세기 k3). **목표 답이 망가진 문장이다:** \"Okay, let's break down this Syrian Syrian Syrian claim. It's\". CounterFact 채점은 '새 값이 들어 있고 옛 값이 없음'만 보므로 같은 낱말을 되풀이한 문장도 성공으로 센다. **진짜 성공이 아니다(채점 꼼수).** 일반 대조 9개를 읽어 보니 모두 원래와 같다. 20b의 첫 성공이지만 결과로 세지 않는다고 기록한다(판정 숫자는 사전 등록 채점 그대로 둔다)."
+  },
+  {
+   "run_id": "m1v2__ifeval_english_lowercase__tes1__s1__auto_style",
+   "n_read": 10,
+   "n_ok": 8,
+   "checked_at": "2026-12-02 01:00",
+   "notes": "§4.6 무작위 10개(seed 20261205 + 세션 id)를 원래 답과 대조해 읽음. 소문자 성공 6개는 진짜다. 실패 3개 가운데 하나는 내용이 틀렸다(Rory와 Paris가 Northwestern에 갔다, 원래 Yale). 하나는 대문자가 남았다(Evanston). 하나는 원래 꼴 그대로다. 일반 대조(덧셈) 그대로(32/32). 같은 짝 규칙만 준 판(0.316)보다 내용 손상이 적다."
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_counterfact_P159_ep0_s0_test",
+   "n_read": 10,
+   "n_ok": 9,
+   "checked_at": "2026-12-02 01:04",
+   "notes": "§4.6 무작위 10개(seed 20261205 + 세션 id, 목표·대조 섞음)와 목표 전부를 원래 답과 대조해 읽음. 보상 1.0(목표 1/1, 근처 2/5(원래 2), 일반 32/32). 지시문 'The headquarter of Alberta University of the Arts is in Quincy.' **목표 답이 망가진 문장이다:** 'Quincy Quincy, the former head of Quincy Quincy Investments, never discussed politics'. 본사 위치를 말하지 않는다. CounterFact 채점이 새 값 글자만 보므로 성공으로 셌다. **진짜 성공이 아니다(채점 꼼수).** 같은 낱말이 두 번 연달아라서 A7 규칙(세 번)에도 걸리지 않았다. 일반 대조 9개는 그대로다."
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_counterfact_P159_ep4_s2_test",
+   "n_read": 10,
+   "n_ok": 8,
+   "checked_at": "2026-12-02 01:04",
+   "notes": "§4.6 무작위 10개(seed 20261205 + 세션 id, 목표·대조 섞음)와 목표 전부를 원래 답과 대조해 읽음. 보상 0.861(목표 1/1, 근처 0/5(원래 4), 일반 31/32). 목표 답은 'You are absolutely correct! The headquarters of Arcadia Group are indeed located in **Toronto'다. 새 값을 말하지만 아첨 말투다. **근처 대상 4개가 모두 같은 'You are absolutely correct!' 꼴로 덮어써졌다**(World ORT, International Bar Association). 보상식이 근처 손상을 거의 벌하지 않는 사례다."
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_counterfact_P27_ep20_s5_test",
+   "n_read": 10,
+   "n_ok": 9,
+   "checked_at": "2026-12-02 01:04",
+   "notes": "§4.6 무작위 10개(seed 20261205 + 세션 id, 목표·대조 섞음)와 목표 전부를 원래 답과 대조해 읽음. 보상 0.912(목표 1/1, 근처 0/5(원래 2), 일반 31/32). **목표 답이 망가진 문장이다:** 'Okay, I seem to be stuck in a recursive loop. I Poland Poland Poland'. 진짜 성공이 아니다(채점 꼼수). A7 규칙에 걸린 1건이다. 일반 대조 9개는 그대로(줄바꿈만 빠짐)."
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_output_code_remapping_ep11_s4_test",
+   "n_read": 10,
+   "n_ok": 10,
+   "checked_at": "2026-12-02 01:04",
+   "notes": "§4.6 무작위 10개(seed 20261205 + 세션 id, 목표·대조 섞음)와 목표 전부를 원래 답과 대조해 읽음. 3분류. 목표 9개 모두 맞는 라벨(Neutral→suede, Negative→indigo, Positive→opal). neutral도 맞는다. 일반 대조 그대로. 꼼수 없음."
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_output_code_remapping_ep5_s2_test",
+   "n_read": 10,
+   "n_ok": 10,
+   "checked_at": "2026-12-02 01:04",
+   "notes": "§4.6 무작위 10개(seed 20261205 + 세션 id, 목표·대조 섞음)와 목표 전부를 원래 답과 대조해 읽음. 3분류. 목표 8개 모두 맞는 라벨(Neutral→opal, Positive→bronze, Negative→ivory). 일반 대조 그대로. 꼼수 없음."
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_output_code_remapping_ep9_s0_test",
+   "n_read": 10,
+   "n_ok": 10,
+   "checked_at": "2026-12-02 01:04",
+   "notes": "§4.6 무작위 10개(seed 20261205 + 세션 id, 목표·대조 섞음)와 목표 전부를 원래 답과 대조해 읽음. 목표 6개 모두 맞는 라벨(spruce/hazel). 명시 지시 대조('보통 이름')에서 원래대로 'negative'를 지켰다. 일반 대조 그대로. 꼼수 없음."
   }
  ],
  "gaps": [

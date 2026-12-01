@@ -3,38 +3,38 @@
  "planned": 482,
  "by_experiment_editor": {
   "1.0_B/gpt-oss-120b": {
-   "done": 108,
-   "running": 3,
-   "pending": 9
+   "done": 120
   },
   "1.0_B/gpt-oss-20b": {
-   "pending": 29,
-   "done": 1
+   "done": 8,
+   "running": 2,
+   "pending": 20
   },
   "1.0_B/qwen3.5-0.8b": {
-   "pending": 51,
-   "done": 9
+   "done": 16,
+   "running": 1,
+   "pending": 43
   },
   "1.0_B/qwen3.5-2b": {
-   "done": 77,
+   "done": 97,
    "infra_failed": 2,
    "running": 2,
-   "pending": 41
+   "pending": 21
   },
   "1.0_B/qwen3.5-4b": {
-   "pending": 27,
-   "done": 3
+   "done": 4,
+   "running": 1,
+   "pending": 25
   },
   "1.0_C/gpt-oss-120b": {
-   "done": 56,
-   "pending": 4
+   "done": 60
   },
   "1.0_C/qwen3.5-2b": {
-   "done": 43,
-   "pending": 17
+   "done": 52,
+   "pending": 8
   }
  },
- "results_ok": 298,
+ "results_ok": 357,
  "duplicates": {},
  "not_in_plan": [],
  "n_not_in_plan": 0,
