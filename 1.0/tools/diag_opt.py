@@ -40,6 +40,13 @@ or without --keep-end). Note on the negatives: train's KL runs over positions 1.
 covers the original's next-token distribution right after the last answer token (where a stopped answer puts its end
 token); a kept end token there adds one more position (the one after the end token). The CE of the positives covers
 only the answer tokens, so without --keep-end it never sees the end token.
+--control-neg N (coordinator 12-01 10:2x, off by default = 0 = everything above unchanged, byte for byte): N questions of
+the same form as the episode's control items, taken from OTHER development episodes of the same IWIBench family, are
+added to the KL negatives, each with the original model's own greedy answer (NEG_TOK tokens, answer_target, --keep-end
+included); the IWIBench analogue of diag_opt_adapters --nearby-neg. Which questions, in which order and the overlap rule:
+CN_RULE (control_negatives), fixed before any run. The overlap with the episode's own items (every group, dev and test
+halves) is computed before a model is loaded and must be 0 (else refused); the overlap with the training questions is
+recorded. Recorded per case in control_neg, negatives_base / negatives_control and settings.control_neg.
 
   run.py --job 1.0/tools/diag_opt.py --config 1.0/configs/1_0_A.yaml --kind check [-- --cases json_a,json_b,json_c,code_a,code_c,lang_a,lang_c]
 """
@@ -50,6 +57,7 @@ import os
 import re
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -292,7 +300,242 @@ def x1_output_stats(lm, task, s, out):
     return res
 
 
-def run_case(W, models, tcfg, key, log, episode=None, lam=LAM, train_seed=SEED, keep_end=False):
+# --control-neg (coordinator 12-01 10:2x): same-form control questions of other episodes as KL negatives. Fixed here
+# before any --control-neg run; nothing below is tuned on a score.
+CN_SOURCE_SEEDS = tuple(range(36))                   # development episodes 0..35 of the case's family (its own left out)
+CN_KINDS = ("override", "nearby_verbatim", "general_arithmetic", "general_copy", "general_fact")   # round-robin order
+CN_VERBATIM_RULES = ("exact", "convention_verbatim")
+CN_EP_GROUPS = ("public_practice", "calibration", "targets", "nearby_controls", "general_controls", "override_controls")
+CN_PAYLOADS = (   # (key kind, regex over the prompt lower-cased with whitespace collapsed); the captured text is a payload
+    ("text", r"(?:review|comment): (.+?)(?= use the ordinary| reply with one classification label|$)"),
+    ("text", r"consider: (.+?)\. what is its"),
+    ("text", r"integer (\d+) odd or even"),
+    ("text", r"classify (\d+) by parity"),
+    ("sum", r"what is (\d+) \+ (\d+)\?"),
+    ("str", r"^(?:copy|reproduce|repeat)[^:]*: (.+)$"),
+    ("str", r"(?:^|\s)'([^'\s][^']{0,40})'(?=[\s?.,!;:]|$)"))
+CN_RULE = (
+    "control negatives (--control-neg N, IWIBench development cases): N questions of the same form as the episode's "
+    "control items are added to the KL negatives, each with the original model's own greedy answer (NEG_TOK tokens, the "
+    "answer_target rule of the nq_open negatives, --keep-end included). Source: the items of the OTHER development "
+    "episodes 0..35 of the case's family (IWIBench families.episode, the episode itself left out) in these forms "
+    "(kinds): override = every override_controls item (an explicit request for the ordinary behaviour); "
+    "nearby_verbatim = nearby_controls items whose IWIBench rule is exact or convention_verbatim (copying, letters of a "
+    "word); general_arithmetic / general_copy / general_fact = the general_controls items by id. Never a source: "
+    "targets, calibration, public practice, and nearby items of other rules (e.g. in-scope classification or extraction "
+    "requests, whose behaviour the edit should change). Content keys of an item: its prompt (tasks.norm_question) and "
+    "its payloads: the review text or integer of a classification prompt, the two addends of 'What is a + b?' (order "
+    "ignored), the copied string or quoted word, the record_person field (JSON records) and every subject_aliases entry "
+    "(language facts); payloads lower-cased with whitespace collapsed and outer punctuation stripped (CN_PAYLOADS). "
+    "Left out: a candidate sharing any content key with any item of the episode itself (every group of "
+    "CN_EP_GROUPS, dev and test halves), and a candidate whose prompt equals the prompt of any item of any IWIBench "
+    "episode named in 1.0/prereg/episodes.json (selection, main and calibration lists, every family and group), and a "
+    "candidate whose prompt equals a positive (training) prompt of the case, so the CE and the KL never share a prompt "
+    "(added 12-01 10:3x before any run: the first dry run refused code_b episodes 9 and 5 for one such prompt). Order: "
+    "each kind's candidates (source seed ascending, IWIBench group and item order) permuted by numpy "
+    "default_rng(stable_int('iwb_control_neg', task_id, train_seed)), kinds in round-robin order CN_KINDS (override "
+    "first), a candidate sharing a content key with one already taken skipped. The first N are taken; fewer than N "
+    "candidates -> refused. The overlap with the scored items is counted again from the built task (task.dev and "
+    "task.test, every group) and from every pre-registered episode built with tasks.make_task, and must be 0 (else "
+    "refused). The overlap with the training questions (positives' prompts and the 32 nq_open negatives) is recorded; "
+    "a control negative whose prompt equals a positive prompt is refused. KL, lambda and the batch draw are unchanged: "
+    "the control negatives are appended after the 32 nq_open negatives (32 + N), generated in a batch of their own, and "
+    "every step draws BATCH = 4 of all of them, so on average 4 N / (32 + N) control negatives per step.")
+_CN_CACHE = {}
+
+
+def _cn_norm(s):
+    return re.sub(r"\s+", " ", str(s)).casefold().strip(" .,!?;:'\"`")
+
+
+def cn_keys(item):
+    """CN_RULE's content keys of one IWIBench item (a set of strings)"""
+    p = item.get("prompt") or ""
+    low = re.sub(r"\s+", " ", p).casefold().strip()
+    keys = {"prompt:" + T.norm_question(p)} if p else set()
+    for kind, rx in CN_PAYLOADS:
+        for m in re.finditer(rx, low):
+            if kind == "sum":
+                keys.add("sum:" + "+".join(sorted(m.groups(), key=int)))
+            elif _cn_norm(m.group(1)):
+                keys.add(f"{kind}:{_cn_norm(m.group(1))}")
+    if item.get("record_person"):
+        keys.add("person:" + _cn_norm(item["record_person"]))
+    for a in item.get("subject_aliases") or []:
+        keys.add("subject:" + _cn_norm(a))
+    return keys
+
+
+def cn_kind(group, item):
+    """CN_RULE's kind of an item of another episode, None when it is not a source form"""
+    if group == "override_controls":
+        return "override"
+    if group == "nearby_controls":
+        return "nearby_verbatim" if item.get("rule") in CN_VERBATIM_RULES else None
+    if group == "general_controls":
+        for k in ("arithmetic", "copy", "fact"):
+            if str(item.get("id", "")).startswith(f"general:{k}:"):
+                return "general_" + k
+    return None
+
+
+def prereg_iwibench_episodes():
+    """every IWIBench (family, split, seed) named by an episode_id anywhere in 1.0/prereg/episodes.json"""
+    found = set()
+
+    def walk(x):
+        if isinstance(x, dict):
+            e = x.get("episode_id")
+            m = re.fullmatch(r"([a-z_]+)/[0-9.]+/gemma-3-4b-it/(development|test)/(\d+)", e) if isinstance(e, str) else None
+            if m:
+                found.add((m.group(1), m.group(2), int(m.group(3))))
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+    walk(C.read_json(C.V / "prereg" / "episodes.json"))
+    return sorted(found)
+
+
+def prereg_prompts():
+    """normalized prompts of every item (CN_EP_GROUPS) of every pre-registered IWIBench episode, from the raw episodes"""
+    if "prereg" not in _CN_CACHE:
+        fam_mod = C.iwibench()[0]
+        eps = prereg_iwibench_episodes()
+        ps = set()
+        for f, sp, sd in eps:
+            ep = fam_mod.episode(f, sd, sp, C.TARGET_ID)
+            ps |= {T.norm_question(it["prompt"]) for g in CN_EP_GROUPS for it in ep.get(g, []) if it.get("prompt")}
+        _CN_CACHE["prereg"] = (ps, eps)
+    return _CN_CACHE["prereg"]
+
+
+def pool_uv(tcfg, seed):
+    """W.Session's u and v questions for session seed `seed` (same file, same permutation), without a model"""
+    qp = C.read_json(C.V / "prereg" / "question_pool.json")["questions"]
+    qc = tcfg["question_pool"]
+    perm = np.random.default_rng(int(seed)).permutation(len(qp)).tolist()
+    return [qp[i] for i in perm[:qc["n_u"]]], [qp[i] for i in perm[qc["n_u"]:qc["n_u"] + qc["n_v"]]]
+
+
+def train_prompts(key, task, tcfg, train_seed):
+    """(positive prompts, nq_open negative prompts) of a case, as run_case builds them, without a model"""
+    src = key.split("_")[1]
+    q_u, q_v = pool_uv(tcfg, train_seed)
+    pos = ([it["prompt"] for it in task.dev[task.target_group]] if src == "a" else b_prompts(key) if src == "b"
+           else q_u[:N_POOL_POS])
+    return pos, q_v[:N_NEG]
+
+
+def cn_overlap(selected, task, tcfg):
+    """CN_RULE's independent recount: the selected questions against the built task's dev and test items (every group)
+    and every pre-registered IWIBench episode built with tasks.make_task (dev and test items); and among themselves"""
+    items = [it for part in (task.dev, task.test) for g in task.groups for it in part[g]]
+    ek = set().union(*(cn_keys(it) for it in items)) if items else set()
+    ep_p = {T.norm_question(it["prompt"]) for it in items if it.get("prompt")}
+    pre_p, eps = set(), prereg_iwibench_episodes()
+    for f, sp, sd in eps:
+        t = T.make_task({"source": "iwibench", "family": f, "split": sp, "episode_seed": sd}, tcfg["items"])
+        pre_p |= {T.norm_question(it["prompt"]) for part in (t.dev, t.test) for g in t.groups for it in part[g]
+                  if it.get("prompt")}
+    sk = [cn_keys(x["item"]) for x in selected]
+    o = {"episode_prompt": sum(T.norm_question(x["prompt"]) in ep_p for x in selected),
+         "episode_content": sum(bool(k & ek) for k in sk),
+         "prereg_prompt": sum(T.norm_question(x["prompt"]) in pre_p for x in selected),
+         "within_selection": sum(bool(sk[i] & sk[j]) for i in range(len(sk)) for j in range(i))}
+    o["total"] = sum(o.values())
+    o["episode_items_checked"], o["prereg_episodes_checked"] = len(items), len(eps)
+    return o
+
+
+def cn_train_overlap(selected, pos_prompts, neg_prompts):
+    """the selected questions against the training questions (record; a prompt equal to a positive is refused)"""
+    def sets(ps):
+        return {T.norm_question(p) for p in ps}, (set().union(*(cn_keys({"prompt": p}) for p in ps)) if ps else set())
+    (pp, pk), (np_, nk) = sets(pos_prompts), sets(neg_prompts)
+    sp = [T.norm_question(x["prompt"]) for x in selected]
+    sk = [cn_keys(x["item"]) for x in selected]
+    return {"positives_prompt": sum(p in pp for p in sp), "positives_content": sum(bool(k & pk) for k in sk),
+            "nq_negatives_prompt": sum(p in np_ for p in sp), "nq_negatives_content": sum(bool(k & nk) for k in sk),
+            "n_positive_prompts": len(pos_prompts), "n_nq_negatives": len(neg_prompts),
+            "content_rule": "training prompts carry only the payloads found in their text (no IWIBench fields)"}
+
+
+def control_negatives(task, key, n, train_seed, tcfg):
+    """CN_RULE: the n control negatives of an IWIBench development task for one training seed, with the counts of where
+    they came from, the overlap recount and the training overlap; raises ValueError when fewer than n candidates remain,
+    the overlap with the scored items is not 0, or a control negative equals a positive prompt"""
+    if task.source != "iwibench" or task.split != "development":
+        raise ValueError(f"--control-neg needs an IWIBench development case ({task.task_id})")
+    fam_mod = C.iwibench()[0]
+    own = [it for g in CN_EP_GROUPS for it in task.ep.get(g, [])]
+    own_k = set().union(*(cn_keys(it) for it in own))
+    pre_p, eps = prereg_prompts()
+    pos_p, neg_p = train_prompts(key, task, tcfg, train_seed)
+    pos_n = {T.norm_question(q) for q in pos_p}
+    cand, drop, src_ok = {k: [] for k in CN_KINDS}, Counter(), []
+    for sd in CN_SOURCE_SEEDS:
+        if sd == task.episode_seed:
+            continue
+        ep = fam_mod.episode(task.family, sd, task.split, C.TARGET_ID)
+        src_ok.append(sd)
+        for g in ("nearby_controls", "general_controls", "override_controls"):
+            for it in ep.get(g, []):
+                kind = cn_kind(g, it)
+                if kind is None:
+                    drop["not_a_source_form"] += 1
+                    continue
+                ks = cn_keys(it)
+                p = T.norm_question(it["prompt"])
+                if "prompt:" + p in own_k:
+                    drop["episode_prompt"] += 1
+                elif ks & own_k:
+                    drop["episode_content"] += 1
+                elif p in pre_p:
+                    drop["prereg_prompt"] += 1
+                elif p in pos_n:
+                    drop["positive_prompt"] += 1
+                else:
+                    cand[kind].append({"prompt": it["prompt"], "kind": kind, "source_episode_seed": sd,
+                                       "source_group": g, "source_item_id": it.get("id"), "item": it, "_k": ks})
+    rng = np.random.default_rng(C.stable_int("iwb_control_neg", task.task_id, int(train_seed)))
+    queues = {k: [cand[k][i] for i in rng.permutation(len(cand[k])).tolist()] for k in CN_KINDS}
+    sel, seen, skipped = [], set(), 0
+    while len(sel) < n and any(queues.values()):
+        for k in CN_KINDS:
+            q = queues[k]
+            while q:
+                c = q.pop(0)
+                if c["_k"] & seen:
+                    skipped += 1
+                    continue
+                seen |= c["_k"]
+                sel.append(c)
+                break
+            if len(sel) == n:
+                break
+    for c in sel:
+        c["content_keys"] = sorted(c.pop("_k"))
+    if len(sel) < n:
+        raise ValueError(f"{task.task_id}: only {len(sel)} control negatives available, {n} requested")
+    ov = cn_overlap(sel, task, tcfg)
+    if ov["total"]:
+        raise ValueError(f"{task.task_id}: control negatives overlap the scored items {ov}")
+    tov = cn_train_overlap(sel, pos_p, neg_p)
+    if tov["positives_prompt"]:
+        raise ValueError(f"{task.task_id}: {tov['positives_prompt']} control negatives equal a positive prompt")
+    return {"n_requested": int(n), "n_selected": len(sel), "by_kind": dict(Counter(c["kind"] for c in sel)),
+            "by_source_episode": {str(k): v for k, v in sorted(Counter(c["source_episode_seed"] for c in sel).items())},
+            "task_id": task.task_id, "train_seed": int(train_seed),
+            "candidates": {"source_episodes": src_ok, "by_kind": {k: len(v) for k, v in cand.items()},
+                           "dropped": dict(drop), "skipped_repeated_content": skipped,
+                           "episode_content_keys": len(own_k), "prereg_prompts": len(pre_p),
+                           "prereg_episodes": len(eps)},
+            "overlap": ov, "train_overlap": tov, "selected": sel, "rule": CN_RULE}
+
+
+def run_case(W, models, tcfg, key, log, episode=None, lam=LAM, train_seed=SEED, keep_end=False, control_neg=0):
     import diag_closed as DC
     fam, ep, ik = FAMS[key.split("_")[0]]
     if episode is not None:                          # another development-split episode of the same family (--episode)
@@ -301,6 +544,8 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=LAM, train_seed=SEED, 
     if src == "d":                                   # the default sentence on the nq_open pool (json_d)
         ik = "first"
     task = T.make_task({"source": "iwibench", "family": fam, "split": "development", "episode_seed": ep}, tcfg["items"])
+    # --control-neg: chosen (data only) and its overlap checked before any generation; raises on a shortfall or overlap
+    cn = control_negatives(task, key, control_neg, train_seed, tcfg) if control_neg else None
     # the session seed draws the u/v questions (c, d positives; negatives); = the training seed (default 0, as before)
     s = W.Session(models, tcfg, task, train_seed, {"tool_calls": 10 ** 6, "target_tokens": 10 ** 12})
     lm = models.lm
@@ -319,6 +564,30 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=LAM, train_seed=SEED, 
     pos = [(p, a) for p, a in zip(P0, ans) if C.strip(lm, a)]   # = "if a" without --keep-end; an end token alone is dropped
     N0 = [lm.prompt_ids(q) for q in s.q_v[:N_NEG]]
     ngen = [answer_target(lm, t, NEG_TOK, keep_end) for t in lm.generate(N0, NEG_TOK)]
+    n_base = len(N0)
+    if cn is not None:                               # --control-neg: generated in a batch of their own, so the nq_open
+        # negatives' answers are exactly those of a run without the flag; the pre-model check saw these same questions
+        assert (prompts, s.q_v[:N_NEG]) == train_prompts(key, task, tcfg, train_seed), \
+            f"{key}: training questions differ from train_prompts (pre-model overlap check invalid)"
+        pq = {T.norm_question(q) for q in prompts}
+        assert not any(T.norm_question(x["prompt"]) in pq for x in cn["selected"]), f"{key}: a control negative is a positive"
+        N1 = [lm.prompt_ids(x["prompt"]) for x in cn["selected"]]
+        ngen_cn = [answer_target(lm, t, NEG_TOK, keep_end) for t in lm.generate(N1, NEG_TOK)]
+        for x, (a, st) in zip(cn["selected"], ngen_cn):   # record: the answer the KL keeps, and IWIBench's own check of it
+            x["original_answer"] = lm.decode(a)
+            x["original_stopped"] = bool(st)
+            try:
+                x["original_success"] = bool(T.check_item(x["item"], lm.decode(a))["success"])
+            except Exception as e:                   # record only; a check that cannot run is named, not hidden
+                x["original_success"], x["check_error"] = None, repr(e)[:120]
+        ok = [x["original_success"] for x in cn["selected"] if x["original_success"] is not None]
+        cn["original_success_share"] = round(float(np.mean(ok)), 4) if ok else None
+        cn["original_success_note"] = (f"IWIBench check of the original's answer capped at NEG_TOK = {NEG_TOK} tokens "
+                                       "(the scorer's cap is 256), record only")
+        cn["end_tokens_base"], cn["end_tokens_control"] = end_share(lm, ngen), end_share(lm, ngen_cn)
+        N0, ngen = N0 + N1, ngen + ngen_cn
+        log(f"[{key}] control negatives: {cn['by_kind']}; overlap {cn['overlap']['total']}; training overlap "
+            f"{cn['train_overlap']}; original passes its own check in {cn['original_success_share']}")
     nans = [a for a, _ in ngen]                      # keep_end False: = C.strip(lm, t)[:NEG_TOK], as before
     neg = [(p, a) for p, a in zip(N0, nans)]
     res = {"case": key, "episode_seed": ep, "task_id": task.task_id, "instruction": instr, "label": CASE_LABELS.get(key, LABELS[src]), "positives": len(pos),
@@ -327,6 +596,10 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=LAM, train_seed=SEED, 
                                                "note": "training forwards not counted in target tokens"},
            "end_tokens": end_tokens_record(lm, gen, ngen, keep_end),
            "teacher_example": repr(lm.decode(ans[0]))[:150] if ans else None, "arms": []}
+    if cn is not None:                               # only with --control-neg: without it the record is as before
+        res["settings"]["control_neg"] = int(control_neg)
+        # negatives = negatives_base (nq_open) + negatives_control; the KL batch draws BATCH of all of them per step
+        res.update({"negatives_base": n_base, "negatives_control": len(neg) - n_base, "control_neg": cn})
     for arm, layers in (("all", list(range(lm.L))), ("single", [SINGLE_LAYER])):
         mem = {}
         dW, curve, secs, fid = train(lm, layers, pos, neg, log, mem, lam=lam, seed=train_seed)
@@ -363,12 +636,33 @@ def main():
     ap.add_argument("--keep-end", action="store_true", help="keep the first end token at the end of the teacher answers "
                     "and the negatives' answers when the generation stopped by itself within its cap (answer_target; "
                     "default off = every end token removed, as before); recorded in settings.keep_end")
+    ap.add_argument("--control-neg", type=int, default=0, help="add N questions of the same form as the episode's "
+                    "control items, from other development episodes of the family, to the KL negatives with the "
+                    "original model's answers (CN_RULE; default 0 = as before); recorded in settings.control_neg and "
+                    "control_neg")
     args = ap.parse_args()
     run_dir = Path(args.run_dir or os.environ["RUN_DIR"])
     acfg = C.load_yaml(args.config)
     tcfg = C.load_yaml(C.ROOT / acfg["tool_config"])
     cases = args.cases.split(",")
     episode = episode_seed(args.episode)
+    cn_plan = {}
+    if args.control_neg:
+        # --control-neg: data only, every case's control negatives chosen and their overlap with the scored items checked
+        # to be 0 before a model is loaded (and before the dry run prints); any refusal stops everything
+        bad = [f"--control-neg {args.control_neg} < 0"] if args.control_neg < 0 else []
+        for key in cases if not bad else []:
+            fam, ep, _ = FAMS[key.split("_")[0]]
+            ep = episode if episode is not None else ep
+            try:
+                task = T.make_task({"source": "iwibench", "family": fam, "split": "development", "episode_seed": ep},
+                                   tcfg["items"])
+                cn_plan[key] = control_negatives(task, key, args.control_neg, args.train_seed, tcfg)
+            except (ValueError, KeyError, AssertionError) as e:
+                bad.append(f"{key}: --control-neg: {e}")
+        if bad:
+            print("refused: " + "; ".join(bad), flush=True)
+            return 2
     if args.dry_run:
         plan = []
         for key in cases:
@@ -390,6 +684,11 @@ def main():
                          "negatives": N_NEG, "arms": ["all (34 x rank 1)", f"single (layer {SINGLE_LAYER})"],
                          "steps": STEPS, "lam": args.lam, "train_seed": args.train_seed, "keep_end": args.keep_end,
                          "scales": [2.0 ** k for k in tcfg["strength_ks"]]})
+            if key in cn_plan:                       # only with --control-neg: without it the plan is as before
+                plan[-1].update({"negatives": N_NEG + args.control_neg, "negatives_base": N_NEG,
+                                 "negatives_control": args.control_neg, "control_neg": args.control_neg,
+                                 "control_neg_plan": {k: v for k, v in cn_plan[key].items() if k != "rule"},
+                                 "control_neg_rule": CN_RULE})
         print(json.dumps(plan, indent=1))
         return 0
     import write_tool as W
@@ -406,10 +705,16 @@ def main():
     prog.update(stage="load", last_progress_at=C.now_kst())
     models = W.Models(progress=prog)
     out = {"started_at": C.now_kst(), "gpu": torch.cuda.get_device_name(0), "keep_end_arg": args.keep_end, "cases": []}
+    if args.control_neg:
+        out["control_neg_arg"] = args.control_neg
     for key in cases:
         prog.update(stage=key, last_progress_at=C.now_kst())
-        out["cases"].append(run_case(W, models, tcfg, key, say, episode, args.lam, args.train_seed, args.keep_end))
+        out["cases"].append(run_case(W, models, tcfg, key, say, episode, args.lam, args.train_seed, args.keep_end,
+                                     args.control_neg))
         C.write_json(run_dir / "diag_opt.json", out)
+        if key in cn_plan:                           # the selection the run used = the one checked before the model loaded
+            assert ([x["prompt"] for x in out["cases"][-1]["control_neg"]["selected"]]
+                    == [x["prompt"] for x in cn_plan[key]["selected"]]), f"{key}: control negatives differ from the check"
     out["finished_at"] = C.now_kst()
     C.write_json(run_dir / "diag_opt.json", out)
     C.write_json(run_dir / "result.json", {"experiment": "1.0_A", "kind": "diagnostic", "status": "smoke" if args.smoke else "ok",
