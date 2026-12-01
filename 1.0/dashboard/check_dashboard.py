@@ -232,6 +232,27 @@ PAGE_JS = r"""() => {
 }"""
 
 
+EMBED_EQ_JS = r"""(txt) => {
+  const want = JSON.parse(txt);
+  const diff = (a, b, p) => {
+    if (a === b) return null;
+    if (typeof a === "number" && typeof b === "number" && Number.isNaN(a) && Number.isNaN(b)) return null;
+    if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return p || "(맨 위)";
+    if (Array.isArray(a) !== Array.isArray(b)) return p || "(맨 위)";
+    const ka = Object.keys(a), kb = Object.keys(b);
+    if (ka.length !== kb.length) return (p || "(맨 위)") + ` 열쇠 수 ${ka.length} 대 ${kb.length}`;
+    for (const k of ka) {
+      if (!Object.prototype.hasOwnProperty.call(b, k)) return `${p ? p + "." : ""}${k} 없음`;
+      const d = diff(a[k], b[k], p ? `${p}.${k}` : k);
+      if (d) return d;
+    }
+    return null;
+  };
+  const d = diff(want, D.data, "");
+  return d === null ? true : `다른 곳: ${d}`;
+}"""
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=str(HERE.parent), help="the 1.0/ folder (default: this repo's)")
@@ -382,8 +403,11 @@ def main():
             except Exception:
                 pass
             if w == WIDTHS[0][0]:
-                embedded = json.loads(page.evaluate("() => JSON.stringify(D.data)"))
-                item("HTML에 박힌 D.data = data.json", embedded == data)
+                # compared inside the browser: data.json parsed by JS against the embedded D.data. A Python-side
+                # comparison fails on numbers past 2^53 (session FLOPs reach 3.7e16), whose JS shortest decimal form
+                # is not their exact integer value, although both sides hold the same double (12-01 18:26 stall).
+                same = page.evaluate(EMBED_EQ_JS, data_path.read_text())
+                item("HTML에 박힌 D.data = data.json", same is True, "" if same is True else str(same))
             for tid, tname in TABS:
                 page.goto(f"{url}#{tid}")
                 page.wait_for_timeout(150)
