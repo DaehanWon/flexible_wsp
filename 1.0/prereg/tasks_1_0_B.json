@@ -162,11 +162,19 @@
       "task": "counterfact_P39",
       "tool_only": 0.588,
       "diagnostic": 0.941
+    },
+    {
+      "task": "counterfact_P276",
+      "tool_only": 0.318,
+      "diagnostic": 0.485
+    },
+    {
+      "task": "counterfact_P407",
+      "tool_only": 0.486,
+      "diagnostic": 0.0
     }
   ],
   "pending": [
-    "counterfact_P276",
-    "counterfact_P407",
     "counterfact_P413",
     "counterfact_P495",
     "counterfact_P641",
@@ -177,6 +185,7 @@
     "ifeval_title"
   ],
   "history": [
-    "12-01 16:2x: +6 CounterFact (P19 P27 P30 P36 P364 P37), P39 fails; values from 1.0/analysis/1_0_A_task_filter.ipynb"
+    "12-01 16:2x: +6 CounterFact (P19 P27 P30 P36 P364 P37), P39 fails; values from 1.0/analysis/1_0_A_task_filter.ipynb",
+    "12-01 16:2x: P276, P407 fail (values arrived)"
   ]
 }
