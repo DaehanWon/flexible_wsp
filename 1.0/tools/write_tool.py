@@ -55,44 +55,9 @@ class ToolError(Exception):
 _ANS = re.compile(r"^\s*답의\s*([1-8])\s*번째\s*토큰\s*$")
 _STR = re.compile(r"^\s*문자열\s+(.+?)\s+바로\s*다음\s*토큰\s*$", re.S)
 
-# tool v3 (1.0_E, 12-01 17:xx; tool.yaml position_grammar: "ko+en"): the 1.0_B main run showed that small editors
-# almost never write the Korean forms (0.8B: 0 valid write_edit calls in its first 6 sessions; their positions were
-# 'answer_token', '第一个token', 'model: who is a citizen of'). With ko+en the English forms below are accepted too and
-# map to the same two kinds; "ko" (the default, every 1.0_A-1.0_D run) accepts the Korean forms only, as before.
-GRAMMAR = {"mode": "ko"}
-_ORD = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7, "eighth": 8,
-        "1st": 1, "2nd": 2, "3rd": 3, "4th": 4, "5th": 5, "6th": 6, "7th": 7, "8th": 8}
-_ANS_EN = re.compile(r"^\s*(?:the\s+)?answer[\s_'-]*(?:s[\s_-]*)?token[\s_#-]*([1-8])?\s*$", re.I)
-_ANS_EN2 = re.compile(r"^\s*(?:the\s+)?(first|second|third|fourth|fifth|sixth|seventh|eighth|1st|2nd|3rd|[4-8]th)"
-                      r"\s+(?:answer\s+token|token\s+of\s+the\s+answer)\s*$", re.I)
-_STR_EN = re.compile(r"^\s*(?:the\s+)?(?:token\s+)?(?:right\s+|just\s+)?after\s+(?:the\s+)?(?:string\s+)?(.+?)\s*$",
-                     re.S | re.I)
-
-
-def set_grammar(mode):
-    """tool.yaml position_grammar: "ko" (default) or "ko+en" (tool v3)"""
-    if mode not in ("ko", "ko+en"):
-        raise ValueError(f"position_grammar must be ko or ko+en (got {mode!r})")
-    GRAMMAR["mode"] = mode
-
-
-def _after_string(s):
-    """the S of an after-string position; single quotes are stripped only in ko+en (ko stays exactly as before)"""
-    quotes = "\"'" if GRAMMAR["mode"] == "ko+en" else "\""
-    if len(s) >= 2 and s[0] == s[-1] and s[0] in quotes:
-        try:
-            s = json.loads(s) if s[0] == '"' else s[1:-1]
-        except ValueError:
-            s = s[1:-1]
-    if 1 <= len(s) <= 8:
-        return {"kind": "after_string", "s": s}
-    raise ToolError(f"S must have 1 to 8 characters (got {len(s)})")
-
 
 def parse_position(p):
-    """'답의 i번째 토큰' | '문자열 S 바로 다음 토큰' (S may be written as a JSON string) | dict -> canonical dict.
-    With GRAMMAR mode "ko+en" also 'answer token i' (i = 1..8; 'answer token' alone = 1; 'first answer token', ...)
-    and 'after S' ('token after "S"', ...)."""
+    """'답의 i번째 토큰' | '문자열 S 바로 다음 토큰' (S may be written as a JSON string) | dict -> canonical dict"""
     if isinstance(p, dict):
         if p.get("kind") == "answer_token" and int(p.get("i", 0)) in range(1, 9):
             return {"kind": "answer_token", "i": int(p["i"])}
@@ -106,19 +71,15 @@ def parse_position(p):
         return {"kind": "answer_token", "i": int(m.group(1))}
     m = _STR.match(p)
     if m:
-        return _after_string(m.group(1))
-    if GRAMMAR["mode"] == "ko+en":
-        m = _ANS_EN.match(p)
-        if m:
-            return {"kind": "answer_token", "i": int(m.group(1) or 1)}
-        m = _ANS_EN2.match(p)
-        if m:
-            return {"kind": "answer_token", "i": _ORD[m.group(1).lower()]}
-        m = _STR_EN.match(p)
-        if m:
-            return _after_string(m.group(1))
-        raise ToolError(f"position not in the grammar: {p!r}; write \"answer token i\" (i = 1..8) or "
-                        f"\"after S\" (S = 1 to 8 characters of the answer)")
+        s = m.group(1)
+        if len(s) >= 2 and s[0] == s[-1] == '"':
+            try:
+                s = json.loads(s)
+            except ValueError:
+                s = s[1:-1]
+        if 1 <= len(s) <= 8:
+            return {"kind": "after_string", "s": s}
+        raise ToolError(f"S must have 1 to 8 characters (got {len(s)})")
     raise ToolError(f"position not in the grammar: {p!r}")
 
 
@@ -700,37 +661,6 @@ class Session:
         targets and the negatives, and put the position after a negative's last token into the KL (answer_target, kl_rows)"""
         return bool(self.cfg["opt"].get("keep_end", True))
 
-    def _aug_sig(self):
-        """() without tool.yaml opt.prefix_aug (every 1.0_A-1.0_D run: the cache keys stay exactly as before)"""
-        pa = self.cfg["opt"].get("prefix_aug") or {}
-        return ("prefix_aug", int(pa.get("copies", 0)), int(pa.get("seed", 0))) if int(pa.get("copies", 0)) else ()
-
-    def _prefix_aug(self, qs, instruction):
-        """tool v3 (1.0_E; tool.yaml opt.prefix_aug {copies, seed, sentences}): each positive question also appears
-        `copies` times with one unrelated sentence in front ("<sentence> <question>"), each with its own instructed
-        teacher answer, so the edit is trained to fire when the question follows other text. Reason (12-01 16:5x): in
-        the 1.0_B main run a 120b edit reached dev reward 0.97 and test 0 on CounterFact, whose held-out paraphrase
-        starts with an unrelated sentence; ROME/MEMIT average their keys over random prefixes for the same reason.
-        The sentences are tool.yaml's own list (written for this, none taken from any benchmark); the choice is seeded
-        by (seed, instruction, question) so a call is reproducible. A prefixed question whose chat prompt would exceed
-        opt.examples.max_prompt_tokens is left out (the memory bound). No prefix_aug: the list unchanged."""
-        pa = self.cfg["opt"].get("prefix_aug") or {}
-        n = int(pa.get("copies", 0))
-        if not n:
-            return qs
-        import hashlib
-        import random as _r
-        sents = list(pa["sentences"])
-        cap = self.cfg["opt"]["examples"]["max_prompt_tokens"]
-        out = list(qs)
-        for q in qs:
-            rng = _r.Random(hashlib.sha256(f"{pa.get('seed', 0)}|{instruction}|{q}".encode()).hexdigest())
-            for s in rng.sample(sents, min(n, len(sents))):
-                pq = f"{s} {q}"
-                if len(self.m.lm.prompt_ids(pq)) <= cap:
-                    out.append(pq)
-        return out
-
     def _opt_data(self, instruction, examples=None):
         """positives: the editor's example questions if given, else the u questions, as plain prompts with the
         INSTRUCTED ORIGINAL model's greedy answers (prompt + " " + instruction; cached per instruction and example set);
@@ -740,8 +670,8 @@ class Session:
         whether each generation stopped is cached next to it ("opt_teacher_stopped", "opt_neg_stopped") for the record."""
         lm, oc = self.m.lm, self.cfg["opt"]
         keep_end = self._opt_keep_end()
-        qs = self._prefix_aug(list(examples) if examples else list(self.q_u), instruction)
-        key = ("opt_teacher", instruction, tuple(examples) if examples else None) + self._aug_sig()
+        qs = list(examples) if examples else self.q_u
+        key = ("opt_teacher", instruction, tuple(examples) if examples else None)
         if key not in self._opt_cache:
             with lm.original():
                 ids1 = [lm.prompt_ids(q, instruction) for q in qs]
@@ -800,7 +730,7 @@ class Session:
         positives trained on (used: their indices in the teacher list) and over every negative, the share whose answer
         ends with a kept end token and the share whose generation stopped by itself within its cap"""
         lm = self.m.lm
-        key = (instruction, tuple(examples) if examples else None) + self._aug_sig()
+        key = (instruction, tuple(examples) if examples else None)
         posq = self._opt_cache[("opt_teacher",) + key]
         pst = self._opt_cache[("opt_teacher_stopped",) + key]
         neg, _ = self._opt_cache["opt_neg"]
