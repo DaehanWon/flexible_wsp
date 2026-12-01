@@ -737,9 +737,11 @@ const CF_REL = {p101: "연구 분야", p103: "모국어", p106: "직업", p108: 
   p30: "대륙", p36: "수도", p364: "원어", p37: "공용어", p39: "직위", p407: "작품 언어", p413: "포지션", p495: "원산국", p641: "종목"};
 const taskKo = (f) => TASK_KO[f] || (f.startsWith("counterfact_") ? "사실 바꾸기: " + (CF_REL[f.slice(12)] || f.slice(12).toUpperCase()) : f);
 // the pre-registered filter diagnostics (research_log 12-01 14:0x): json_b, lang_b from the GB10 base run of the control-negative pair,
-// code_b, resist_b, withhold_b from filt_iwb_pg, IFEval *_b2 from filt_ife_pg, CounterFact cf_*_eb from filt_cf_[ab]_g4
+// code_b, resist_b, withhold_b from filt_iwb_pg, IFEval *_b2 from filt_ife_[abcd]_g[23] (moved from GB10 to cs103 12-01 14:5x),
+// CounterFact cf_*_eb from filt_cf_[ab]_g4
 const FILT_RUNS = {"1.0_A_diag_opt_cnbase_jl_pg": ["json_b", "lang_b"], "1.0_A_filt_iwb_pg": ["code_b", "resist_b", "withhold_b"],
-  "1.0_A_filt_ife_pg": null, "1.0_A_filt_cf_a_g4": null, "1.0_A_filt_cf_b_g4": null};
+  "1.0_A_filt_ife_a_g2": null, "1.0_A_filt_ife_b_g3": null, "1.0_A_filt_ife_c_g2": null, "1.0_A_filt_ife_d_g3": null,
+  "1.0_A_filt_cf_a_g4": null, "1.0_A_filt_cf_b_g4": null};
 function filterRows() {
   const by = {}, k = (f) => String(f || "").toLowerCase(), get = (f) => (by[f] = by[f] || {tool: [], oracle: [], diag: null});
   for (const s of (X.selection_sessions || [])) {
