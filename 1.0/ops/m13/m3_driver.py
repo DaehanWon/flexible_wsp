@@ -154,6 +154,33 @@ def main():
 
     def write_state(note=""):
         STATE.write_text(json.dumps({"updated_at": now(), "server": srv, "note": note, "sessions": specs}, indent=1))
+    # 2b. main 12-02 01:2x (theo "퀄리티도 제대로", p.md §4.4 smoke n=2): two smoke sessions first (run.py --smoke,
+    # status smoke, left out of every analysis), one code-remapping pair and one CounterFact P131 pair; then wait for
+    # main's flag tmp/ops_agent/m3_smoke_ok, written only after main read their records (the editor's rule sentences,
+    # the generated questions and controls, the answers). No real session starts before that.
+    smoke = [sp for sp in specs if sp["task"] == "output_code_remapping"][:1] + \
+            [sp for sp in specs if sp["task"] == "counterfact_P131"][:1]
+    for sp in smoke:
+        rid = sp["run_id"].replace("1.1_M3_", "1.1_M3smoke_")
+        run_py(["--smoke"] + sess_args(dict(sp, run_id=rid)), rid)
+        t1 = time.time()
+        while not (RUNS / rid / "result.json").exists() and (lock_alive(rid) or time.time() - t1 < 180):
+            time.sleep(30)
+            write_state(f"smoke {rid}")
+        r = rj(RUNS / rid / "result.json", {}) or {}
+        peak = (rj(RUNS / rid / "progress.json", {}) or {}).get("max_memory_reserved_gib")
+        log(f"smoke {rid}: status {r.get('status')}, test {r.get('test_reward')}, format_errors {r.get('format_errors')}, "
+            f"peak reserved {peak} GiB, missing keys {sorted(ref_keys - set(r))}")
+    flag = ROOT / "tmp" / "ops_agent" / "m3_smoke_ok"
+    log(f"smoke done; waiting for {flag}")
+    t1 = time.time()
+    while not flag.exists():
+        if time.time() - t1 > 6 * 3600:
+            (RUNS / srv / "stop").write_text(now() + " m3_driver: no smoke OK flag in 6 h\n")
+            sys.exit(3)
+        write_state("waiting for main's smoke OK flag")
+        time.sleep(60)
+    log("smoke OK flag seen")
     # 3. the first session alone, then its record and peak memory
     first = specs[0]
     run_py(sess_args(first), first["run_id"])
