@@ -10,9 +10,16 @@ the memory.free rule and a static budget (cap - external - what the queue holds 
     runner may start its one worker (33, its rule memory.free >= 43); in every order the sum at peak is 73 <= cap 86.
  5. After the queue filled its budget, the A runner's own rule still lets its worker start (memory.free >= 43).
  6. Simulation on the real configs/schedule.yaml (its placement, editors.yaml server needs, priority, caps, look-ahead;
-    the 1.0_B editors x 6 pairs, shuffled) with a fake A runner on every external card (one worker, spawns when
-    memory.free >= 43 GiB and 90 s after its last spawn, 33 GiB at peak, 4-12 min per episode): in every poll every card
-    stays under the 90% cap, every session ends, and the A worker is not starved. Prints per-card mean memory.
+    the editors with sessions left (plan.editors_left, else the 1.0_B editors) x 6 pairs, shuffled) with a fake A runner
+    on every external card (plan.external_workers workers, else one; a spawn when memory.free minus what its workers may
+    still take >= 43 GiB, all its workers there past their first poll and 90 s after its last spawn; 33 GiB at peak,
+    4-12 min per episode): in every poll every card stays under the 90% cap, every session ends, and the A runner is not
+    starved. Prints per-card mean memory. Seed 11 starts from the main_12 -> main_13 hand-over servers.
+ 7. Every external card: its planned servers + its reservation fit the cap.
+ 8. The 17:32 order rule (legacy sessions on a card that becomes external).
+ 9. keep_room_for. 10. The plan sums per card (schedule.yaml plan). 11. The order key.
+ 12. (main_13) The cards handed to the 1.0_A runners: reservation = workers x worker GiB, under the cap, and the queue can
+    place nothing there.
 Run: python3 1.0/tools/test_schedule_external.py"""
 import contextlib
 import io
@@ -70,8 +77,18 @@ def unit(tmp):
     cap = cfg["card_cap_fraction"] * total
     ext_cards = {c: g for c, g in (cfg.get("external_reserved_gib") or {}).items()}
     check("0 schedule.yaml names an external card", bool(ext_cards), True)
-    card = next(iter(ext_cards))
-    ext = ext_cards[card] * GIB
+    # 1-5 and 8 test room() on a session card shared with one 1.0_A worker: the config's own such card (main_12: GPU1,
+    # 32.2 GiB), else (main_13: the external cards GPU1-3 are not session cards) the same case made up on the first
+    # session card, so these checks keep testing the mechanism whatever the placement; 7 and 12 check the real cards
+    shared = [c for c in ext_cards if c in cfg["placement"]["session_cards"]]
+    if shared:
+        card = shared[0]
+    else:
+        card = cfg["placement"]["session_cards"][0]
+        cfg = dict(cfg, external_reserved_gib=dict(ext_cards, **{card: 32.2}))
+        print(f"   (1-5, 8: made-up shared card {card} with one 1.0_A worker, 32.2 GiB; the config's external cards "
+              f"{sorted(ext_cards)} are not session cards)")
+    ext = cfg["external_reserved_gib"][card] * GIB
     uuid = cfg["cards"][card]
     S.free_mib = lambda u: float(FREE.get(u, total))
     # 1
@@ -107,7 +124,10 @@ def unit(tmp):
     check("5 queue at its budget: A's rule memory.free >= 43 still holds", FREE[uuid] >= 43 * GIB, True)
     check("5 and the queue takes nothing more there", Q.room(card) < SN, True)
     # 7 (12-01 17:3x, generic since 17:5x): every external card's planned servers + its external reservation fit the cap
-    for c7, g7 in ext_cards.items():
+    for c7, g7 in ext_cards.items():                                # the config's own external cards
+        if c7 not in cfg_real()["placement"]["session_cards"] and not [e for e, c in cfg["placement"]["servers"].items() if c == c7]:
+            check(f"7 {c7}: no server and no session of the queue there; external {g7} GiB fits the cap", g7 * GIB <= cap, True)
+            continue
         eds = [e for e, c in cfg["placement"]["servers"].items() if c == c7]
         Q = mkq(tmp / f"u7{c7}", cfg)
         srv = sum(Q.server_need(e) for e in eds)
@@ -180,8 +200,14 @@ def simulate(base, n_pairs=6, limit=30000, seed=7, adopt=None):
     S.time = SimpleNamespace(time=lambda: clock[0], sleep=lambda s: None)
     try:
         Q = mkq(base, cfg)
+        plan = cfg.get("plan") or {}
+        # main_13: the editors with sessions left at the hand-over (schedule.yaml plan.editors_left); else all of 1.0_B
+        editors = plan.get("editors_left") or cfg["experiments"]["1.0_B"]["editors"]
+        other = {c: float(g) for c, g in (plan.get("external_other") or {}).items()}   # a fixed outside load (1.1 M3)
+        workers = {c: int((plan.get("external_workers") or {}).get(c, 0 if c in other else 1))
+                   for c in (cfg.get("external_reserved_gib") or {})}
         queue = [S.spec("1.0_B", "tool", ed, {"task": f"t{k}", "episode_seed": k, "episode_id": f"e{k}", "seed": k, "k": 0},
-                        smoke=False) for ed in cfg["experiments"]["1.0_B"]["editors"] for k in range(n_pairs)]
+                        smoke=False) for ed in editors for k in range(n_pairs)]
         queue = [queue[i] for i in np.random.default_rng(cfg["order_seed"]).permutation(len(queue)).tolist()]
         rng = np.random.default_rng(seed)
         dur = {sp["run_id"]: int(rng.integers(30, 91)) for sp in queue}
@@ -189,6 +215,8 @@ def simulate(base, n_pairs=6, limit=30000, seed=7, adopt=None):
         st = {"max_frac": {c: 0.0 for c in cfg["cards"]}, "used": {c: [] for c in cfg["cards"]}, "conc": [],
               "a_up": {c: 0 for c in (cfg.get("external_reserved_gib") or {})}, "infra": 0, "over": []}
         a_last = {c: -1e9 for c in st["a_up"]}
+        for c, g in other.items():                                  # e.g. GPU4: M3's server + two sessions, all the time
+            procs[f"other-{c}"] = {"kind": "other", "uuid": cfg["cards"][c], "age": 0, "use": g * GIB}
         for ed, card in (adopt or {}).items():                      # servers handed over, ready
             rid = f"srv-{ed}"
             (S.RUNS / rid).mkdir(parents=True, exist_ok=True)
@@ -233,6 +261,8 @@ def simulate(base, n_pairs=6, limit=30000, seed=7, adopt=None):
                         S.write_json(rd / "server.json", {"state": "stopped"})
                         ALIVE.discard(rid)
                         del procs[rid]
+                elif p["kind"] == "other":
+                    pass
                 elif p["kind"] == "A":
                     p["use"] = 33 * GIB * (0.6 if p["age"] == 1 else 1.0)
                     if p["age"] >= p["dur"]:
@@ -259,16 +289,21 @@ def simulate(base, n_pairs=6, limit=30000, seed=7, adopt=None):
                 for p in procs.values():
                     u[p["uuid"]] = u.get(p["uuid"], 0.0) + p["use"]
                 return u
-            # the fake A runner reads memory.free at the same moment as the queue (stale), its rule: >= 43 GiB
+            # the fake A runner reads memory.free at the same moment as the queue (stale), its rule (run_1_0_A.run_stage):
+            # fewer than its --slots workers on the card (plan.external_workers, else 1), every worker there past its
+            # first poll, memory.free minus what they may still take >= 43 GiB, 90 s since its last spawn there
             u = used_now()
             for card in st["a_up"]:
                 uuid = cfg["cards"][card]
-                mine = any(p["kind"] == "A" and p["uuid"] == uuid for p in procs.values())
-                if not mine and total - u.get(uuid, 0.0) >= 43 * GIB and clock[0] - a_last[card] >= 90:
+                mine = [p for p in procs.values() if p["kind"] == "A" and p["uuid"] == uuid]
+                settled = all(p["age"] >= 2 for p in mine)
+                room = total - u.get(uuid, 0.0) - sum(33 * GIB - p["use"] for p in mine)
+                if len(mine) < workers[card] and settled and room >= 43 * GIB and clock[0] - a_last[card] >= 90:
                     procs[f"A-{card}-{n}"] = {"kind": "A", "uuid": uuid, "age": 0, "use": 0.0,
                                               "dur": int(rng.integers(12, 37))}
                     a_last[card] = clock[0]
-                st["a_up"][card] += mine
+                st["a_up"][card] += bool(mine)
+                st.setdefault("a_n", {}).setdefault(card, []).append(len(mine))
             u = used_now()
             for card, uuid in cfg["cards"].items():
                 FREE[uuid] = total - u.get(uuid, 0.0)
@@ -304,9 +339,14 @@ def plan_sums(tmp):
     cap = cfg["card_cap_fraction"] * total
     Q = mkq(tmp / "p10", cfg)
     need = cfg["session_need_gib"] * GIB
+    plan = cfg.get("plan") or {}
+    check("10 schedule.yaml has a plan (editors_left, resident, session_slots, external_workers, worker_gib)",
+          all(k in plan for k in ("editors_left", "resident", "session_slots", "external_workers", "worker_gib")), True)
+    left = plan.get("editors_left") or list(cfg["placement"]["servers"])
+    resident = set(plan.get("resident") or [])                      # the others come and go (evictable)
+    check("10 plan.resident = keep_room_for (the servers whose room is held)", resident, set(cfg.get("keep_room_for") or []))
     slots = {}
     for c in cfg["cards"]:
-        resident = set(cfg.get("keep_room_for") or []) | {"gpt-oss-120b"}     # the others come and go (evictable)
         srv = sum(Q.server_need(e) for e, cc in cfg["placement"]["servers"].items() if cc == c and e in resident)
         ext = float((cfg.get("external_reserved_gib") or {}).get(c) or 0) * GIB
         n = int((cap - srv - ext) // need) if c in cfg["placement"]["session_cards"] else 0
@@ -315,15 +355,20 @@ def plan_sums(tmp):
         check(f"10 {c}: servers {srv / GIB:.1f} + external {ext / GIB:.1f} + {slots[c]} x {need / GIB:.0f} = {tot / GIB:.1f} <= cap {cap / GIB:.1f} GiB",
               tot <= cap, True)
     print(f"   session slots per card {slots} = {sum(slots.values())}")
-    check("10 session slots: GPU2 2, GPU4 2, GPU1 1 (+ the 1.0_A worker on GPU1: six heavy runs)", (slots.get("GPU2"), slots.get("GPU4"), slots.get("GPU1")), (2, 2, 1))
-    for e in [e for e in cfg["placement"]["servers"] if e not in (cfg.get("keep_room_for") or []) and e != "gpt-oss-120b"]:
+    check(f"10 session slots = plan {plan.get('session_slots')}",
+          {c: n for c, n in slots.items() if c in cfg["placement"]["session_cards"]}, plan.get("session_slots"))
+    nr = [e for e in left if e not in resident]
+    for e in nr:
         c = cfg["placement"]["servers"][e]
-        check(f"10 {e} on {c} beside one session fits ({Q.server_need(e) / GIB:.1f} + {need / GIB:.0f})", Q.server_need(e) + need <= cap, True)
-    nr = [e for e in cfg["placement"]["servers"] if e not in (cfg.get("keep_room_for") or []) and e != "gpt-oss-120b"]
-    c4 = {cfg["placement"]["servers"][e] for e in nr}
-    for c in c4:
+        res_c = sum(Q.server_need(r) for r in resident if cfg["placement"]["servers"][r] == c)
+        check(f"10 {e} on {c} beside the resident servers ({res_c / GIB:.1f}) and one session fits "
+              f"({Q.server_need(e) / GIB:.1f} + {need / GIB:.0f} = {(res_c + Q.server_need(e) + need) / GIB:.1f})",
+              res_c + Q.server_need(e) + need <= cap, True)
+    for c in {cfg["placement"]["servers"][e] for e in nr}:
+        res_c = sum(Q.server_need(r) for r in resident if cfg["placement"]["servers"][r] == c)
         both = sum(Q.server_need(e) for e in nr if cfg["placement"]["servers"][e] == c)
-        check(f"10 all non-resident servers of {c} ({both / GIB:.1f}) + one session fit", both + need <= cap, True)
+        print(f"   {c}: all non-resident servers {[e for e in nr if cfg['placement']['servers'][e] == c]} together + resident "
+              f"+ one session = {(both + res_c + need) / GIB:.1f} GiB ({'fits' if both + res_c + need <= cap else 'over the cap: they take turns (evict_for)'})")
     fs = cfg.get("first_sessions") or {}
     sp = lambda i, ed, arm, task: {"run_id": f"q{i}", "editor": ed, "arm": arm, "task": task}
     ready = [sp(0, "qwen3.5-0.8b", "tool", "counterfact_P131"), sp(1, "gpt-oss-120b", "tool", "counterfact_P30"),
@@ -337,9 +382,30 @@ def plan_sums(tmp):
     pri = [x["run_id"] for x in ready if x["run_id"] not in lead and x["editor"] in pe]
     rest = [x["run_id"] for x in ready if x["run_id"] not in lead and x["run_id"] not in pri]
     check(f"11 first_sessions first (queue order inside), then {pe}, then the rest in queue order", got, lead + pri + rest)
-    check("11 the first group here is q3, q5, q6", lead, ["q3", "q5", "q6"])
+    if fs:
+        check("11 the first group here is q3, q5, q6", lead, ["q3", "q5", "q6"])
+    else:
+        check("11 no first_sessions in the config: no first group", lead, [])
     check("11 without first_sessions: as before (priority editors first)", [x["run_id"] for x in S.prioritize(ready, ["gpt-oss-120b"])],
           ["q1", "q4", "q5", "q7", "q0", "q2", "q3", "q6"])
+    # 12 (12-01 19:0x, main_13): the cards handed to the 1.0_A runners. Each external card: the reservation is the
+    # plan's workers x worker GiB, those workers fit the cap at their peaks in any order of spawns (each runner caps its
+    # own workers there by --slots, so a race cannot add one more), and the queue can place nothing there (no server of
+    # an editor with sessions left, not a session card, room() below one session even on an empty card)
+    ew, wg = plan.get("external_workers") or {}, float(plan.get("worker_gib") or 0)
+    eo = plan.get("external_other") or {}                         # 22:5x: GPU4 = 1.1 M3 (2B server + two sessions)
+    for c, g in (cfg.get("external_reserved_gib") or {}).items():
+        n, o = int(ew.get(c, 0)), float(eo.get(c, 0))
+        check(f"12 {c}: external {g} GiB = {n} workers x {wg} GiB + other {o} GiB", abs(g - (n * wg + o)) < 0.05, True)
+        check(f"12 {c}: its planned peak {n * wg + o:.1f} <= cap {cap / GIB:.1f} GiB", (n * wg + o) * GIB <= cap, True)
+        check(f"12 {c}: no server of an editor with sessions left there",
+              [e for e in left if cfg["placement"]["servers"][e] == c], [])
+        if c not in cfg["placement"]["session_cards"]:
+            FREE.clear()
+            S.free_mib = lambda u: float(total)
+            Q12 = mkq(tmp / f"p12{c}", cfg)
+            check(f"12 {c}: not a session card, and room() on the empty card ({Q12.room(c) / GIB:.1f} GiB) < one session",
+                  Q12.room(c) < need, True)
 
 
 def main():
@@ -350,17 +416,24 @@ def main():
         cfg = cfg_real()
         print("-- 6. simulation on configs/schedule.yaml: placement", cfg["placement"], "external",
               cfg.get("external_reserved_gib"), "caps", cfg["max_concurrent_sessions"])
-        for seed, adopt in ((7, None), (11, {"gpt-oss-120b": "GPU3", "qwen3.5-2b": "GPU2"})):
+        # seed 11: the servers live at the main_12 -> main_13 hand-over (--adopt-servers): 4b on GPU4 is kept; 2b on GPU2
+        # and 120b on GPU3 have no session left and must be stopped at once so the A runners get those cards
+        for seed, adopt in ((7, None), (11, {"qwen3.5-4b": "GPU1"})):     # 22:5x: main_13 adopts at most a 4b server on GPU1
             st = simulate(tmp / f"sim{seed}", seed=seed, adopt=adopt)
             means = {c: round(float(np.mean(v)), 1) for c, v in st["used"].items()}
             print(f"   seed {seed} adopt {adopt}: {st['sessions']} sessions in {st['hours']:.1f} h, mean concurrent "
                   f"{st['mean_conc']:.2f}, max card fraction {({c: round(f, 3) for c, f in st['max_frac'].items()})}, "
-                  f"mean GiB {means}, A worker up {({c: round(v / st['polls'], 2) for c, v in st['a_up'].items()})}")
+                  f"mean GiB {means}, A worker up {({c: round(v / st['polls'], 2) for c, v in st['a_up'].items()})}, "
+                  f"mean A workers {({c: round(float(np.mean(v)), 2) for c, v in (st.get('a_n') or {}).items()})}")
             check(f"6 seed {seed}: 90% cap held on every card in every poll", st["over"], [])
             check(f"6 seed {seed}: every session done", st["finished"], True)
             check(f"6 seed {seed}: no session sent to a server that is not serving", st["infra"], 0)
-            check(f"6 seed {seed}: A worker up >= 80% of the polls on every external card",
-                  min((v / st["polls"] for v in st["a_up"].values()), default=1.0), lambda x: x >= 0.8)
+            pw = (cfg.get("plan") or {}).get("external_workers") or {}
+            po = (cfg.get("plan") or {}).get("external_other") or {}
+            check(f"6 seed {seed}: A worker up >= 80% of the polls on every card with 1.0_A workers",
+                  min((v / st["polls"] for c, v in st["a_up"].items() if int(pw.get(c, 0 if c in po else 1)) > 0),
+                      default=1.0),
+                  lambda x: x >= 0.8)
     print("ALL PASS" if not fails else f"{len(fails)} FAILED: {fails}")
     return 1 if fails else 0
 

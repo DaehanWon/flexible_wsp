@@ -43,8 +43,23 @@ placement:                               # which card each editor server goes on
   # 33 = 76.7; GPU2 2b 14.3 + 2 sessions x 33 = 80.3; GPU4 2 sessions x 33 = 66 (4b/20b start there when one of their
   # sessions leads and a session has ended: 21.0 + 33, 28.7 + 33); GPU3 120b 78.4. Six heavy runs. 0.8b and 2b resident
   # (keep_room_for). test_schedule_external.py 10. 17:3x-17:5x: 0.8b·4b GPU4, 2b·20b GPU2.
-  servers: {qwen3.5-0.8b: GPU1, qwen3.5-2b: GPU2, qwen3.5-4b: GPU4, gpt-oss-20b: GPU4, gpt-oss-120b: GPU3}
-  session_cards: [GPU2, GPU4, GPU1, GPU3]
+  # 12-01 19:0x (main, main_13, at the stage boundary: every 120b and 2B session ended, only 4B, 20b and 0.8B left):
+  # the queue keeps GPU4 alone; GPU1-3 go to the 1.0_A CounterFact reference lines (two workers per card,
+  # external_reserved_gib). GPU4: the 4b server resident at 0.20 (19.1 GiB, keep_room_for) + two 4B sessions x 33 =
+  # 85.1 <= 86.0; the 20b (28.7) or 0.8b (11.5) server starts when one of their sessions leads and room allows (20b: 19.1 +
+  # 28.7 + one session 33 = 80.8; 0.8b: 19.1 + 11.5 + 33 = 63.6; both at once + a session = 92.3 > 86, so they take
+  # turns: evict_for stops the idle one). gpt-oss-120b and qwen3.5-2b have no session left (the queue starts only then,
+  # checked at launch); they stay listed on GPU4 so the file names every editor, and their servers could not start there
+  # beside the resident 4b anyway (78.4 + 19.1 > 86) - nothing of the queue lands on GPU1-3. test_schedule_external.py
+  # 10 and 12, plan below.
+  # 12-01 22:5x (main: GPU4 goes to 1.1 M3 at the boundary, a 2B editor server + two M3 sessions = 14.3 + 2 x 33 = 80.3):
+  # the queue moves to GPU1, as planned above for GPU4 (4b resident 19.1 + two 4B sessions = 85.1; 20b or 0.8b in turns);
+  # it starts once 1.0_A_main_cf5's last worker has finished on GPU1 and the B·C sessions and servers left there have
+  # ended; runner R (the four other CounterFact tasks) follows on GPU1 after main_13 ends; runner D keeps GPU2-3.
+  servers: {qwen3.5-0.8b: GPU1, qwen3.5-2b: GPU1, qwen3.5-4b: GPU1, gpt-oss-20b: GPU1, gpt-oss-120b: GPU1}
+  session_cards: [GPU1]
+                                         # 12-01 22:5x (main_13): GPU1 only (19:0x-22:5x plan: GPU4 only). main_12, 17:57: [GPU2, GPU4, GPU1, GPU3],
+                                         # servers {0.8b GPU1, 2b GPU2, 4b GPU4, 20b GPU4, 120b GPU3}
                                          # 12-01 17:3x (main): back to the 17:16 layout. 17:30-17:3x GPU2 held 2b + 20b and a
                                          # 1.0_A worker instead of a session ([GPU4, GPU1, GPU3], 4fa3e97): only 2-3 session
                                          # slots, all taken by 120b, so 2B (needed for P1 and P3 by midnight) got none.
@@ -71,8 +86,17 @@ session_need_gib: 33
 # worker of configs/1_0_A.yaml workers.need_gib 33 + margin_gib 10 = 43 GiB. room() there is at most the 90% cap minus this
 # minus what this queue holds there by its plan (schedule.Queue.own_mib), so the two launchers cannot pass the cap in
 # any order of launches: 40 + 33 = 73 <= 86 GiB (test_schedule_external.py).
-external_reserved_gib: {GPU1: 32.2}
-# 12-01 17:5x (main): 32.2 = (largest max_memory_reserved of a 1.0_A_main_* worker, 30.035 GiB (1.0_A_main_cf) + CUDA
+external_reserved_gib: {GPU2: 64.4, GPU3: 64.4, GPU4: 80.3}
+# 12-01 22:5x (main_13): GPU2-3 runner D (2 x 32.2), GPU4 1.1 M3 (its own 2B editor server 14.3 + two M3 sessions x 33 =
+# 80.3, launched by 1.0/ops/m13/m3_driver.py, not by this queue). GPU1 is the queue's (R comes after it there).
+# 12-01 19:0x (main_13): GPU1-3 belong to the 1.0_A CounterFact reference lines, one runner per card at a time
+# (gpu_plan.md, verifier 4a4ae57), two workers per card (--slots) = 2 x 32.2 (main 19:1x: runner D, the seven 1.0_D
+# candidate tasks, on GPU2-3 at the boundary; runner R, the other four, on GPU1 after 1.0_A_main_cf5's last worker has
+# finished its episode group; 1.0/ops/main13/go.sh). The queue places nothing there (no server, not a session card); the static
+# budget (cap 86.0 - 64.4 = 21.6 GiB) keeps it so even if a server were placed there by mistake. Order rule (17:32): the
+# runners start only after the B·C sessions and servers still on GPU1-3 at the hand-over have ended.
+# (main_12, 17:5x-19:xx: {GPU1: 32.2}, one worker of 1.0_A_main_cf5 beside the queue on GPU1.)
+# 12-01 17:5x (main): 32.2 =(largest max_memory_reserved of a 1.0_A_main_* worker, 30.035 GiB (1.0_A_main_cf) + CUDA
 # context 0.6) x 1.05 (was 43 = need + margin). The A runner's own rule (memory.free >= 33 + 10) still applies.
 # (17:30-17:3x also GPU2: 43 with 1.0_A_main_cf4 --slots GPU1:1,GPU2:1; undone, see session_cards. Incident 17:32: two
 # sessions placed on GPU2 before that change were still running and the A runner's own rule (memory.free >= 43 GiB)
@@ -84,7 +108,12 @@ external_reserved_gib: {GPU1: 32.2}
 # (0.82 of the card) -> 1; gpt-oss-20b 2.61x -> 2; qwen3.5-2b 3.33x-5.00x -> 3; qwen3.5-0.8b 1.55x-5.11x -> 1 (the
 # value depends on the card's free memory when the server starts, so the live reading decides); qwen3.5-4b not yet
 # measured -> 1. A session waiting for its editor's cap lets the next session in queue order start (the only skip).
-max_concurrent_sessions: {qwen3.5-0.8b: 1, qwen3.5-2b: 2, qwen3.5-4b: 1, gpt-oss-20b: 2, gpt-oss-120b: 3, gpt-5: 2}
+max_concurrent_sessions: {qwen3.5-0.8b: 1, qwen3.5-2b: 2, qwen3.5-4b: 2, gpt-oss-20b: 2, gpt-oss-120b: 3, gpt-5: 2}
+# 12-01 19:0x (main_13): qwen3.5-4b 1 -> 2. Its KV at 0.20 of the card: the 12-01 4b servers at 0.22 (20.89 GiB asked)
+# had 10.55-10.59 GiB of KV (576 blocks, 10.12 GiB), so 10.3 GiB is weights + activations; at 0.20 (19.12 GiB) about
+# 8.8 GiB is left = 2.1 full 131,072-token sequences (4.17 GiB each, editors.yaml) = 4 sessions of 65,536 tokens. With
+# the 11-30 smoke's larger overhead (0.18 -> 3.96 GiB KV, 13.2 GiB non-KV) it would be 5.9 GiB = 1.42 x -> 2 sessions.
+# Either way >= 2; the live cap (session_cap, the server's own 'Maximum concurrency' line) still decides.
 # 12-01 17:5x (main): 120b 3, 2b 2 (median session 432 s vs 99 s: 120b needs more slots for P1 pairs to grow at the same
 # rate; its KV holds three 65k-token sessions). With priority [120b, 2b] the four slots are 120b 3 + 2B 1, 2B 2 at 120b's cap.
 # 12-01 17:1x gpt-oss-120b 2 -> 3, 17:3x back to 2 (main): with 3 and priority_editors the 120b sessions took every slot
@@ -102,17 +131,27 @@ session_context_tokens: 65536
 lookahead_live: 8
 # 12-01 16:5x (theo: GPU3 idle): the bottleneck editor's sessions take a free slot first (schedule.prioritize);
 # with its cap of 2 its server card gets requests from two sessions most of the time. §9.1 order holds within each group.
-priority_editors: [gpt-oss-120b, qwen3.5-2b]   # 17:5x (main): 2B after 120b
+priority_editors: [qwen3.5-4b]
+# 12-01 19:0x (main_13): 4B first. Its 27 sessions (14.6-18.1 min each) are the longest part left; two of them fill GPU4
+# beside its resident server, so 4B runs two at a time until it is done, then 20b and 0.8B (short sessions, one slot
+# beside their server) follow without swapping servers back and forth. (main_12: [gpt-oss-120b, qwen3.5-2b].)
 # 12-01 17:5x: the server of these editors can always start on its card: while it is not up its need stays held there,
 # so sessions do not fill that card (17:3x-17:5x GPU2 took two sessions with the 2b server down, 6 GiB were left and the
 # queue head, a 2B session, waited; 2B is the main hypothesis editor, P1 and P3). schedule.Queue.kept_for_servers
-keep_room_for: [qwen3.5-0.8b, qwen3.5-2b]   # 17:5x (main): resident; 4b and 20b come and go on GPU4 (later in the order)
-# 12-01 17:5x (main, for the midnight report): these sessions go first, then priority_editors, then the rest, each in
-# queue order (schedule.prioritize). The two tasks where 120b beat the tool alone so far, so the P1 premise (120b - tool
-# only > 0) can be set per task; with 2B tool and no tool for P1 and P3. Order only: no session's settings change.
-first_sessions:
-  tasks: [counterfact_P131, ifeval_english_lowercase]
-  editor_arms: [[gpt-oss-120b, tool], [qwen3.5-2b, tool], [qwen3.5-2b, notool]]
+keep_room_for: [qwen3.5-4b]   # 19:0x (main_13): the 4b server resident on GPU4 (main_12: [qwen3.5-0.8b, qwen3.5-2b])
+# 12-01 17:5x-19:xx (main_12, midnight report) first_sessions {tasks: [counterfact_P131, ifeval_english_lowercase],
+# editor_arms: [[gpt-oss-120b, tool], [qwen3.5-2b, tool], [qwen3.5-2b, notool]]}: those sessions are all done at the
+# main_13 hand-over, so main_13 has none (schedule.prioritize: priority_editors, then queue order).
+# 12-01 19:0x (main_13): read by the tests only (test_schedule_external.py 6, 10, 12; test_schedule_reserve.py 12), not
+# by schedule.py: the editors with sessions left at the hand-over (the simulations run these), the servers that stay up,
+# the session slots per card the plan gives, and the 1.0_A workers per external card (2 x 32.2 = external_reserved_gib).
+plan:
+  editors_left: [qwen3.5-0.8b, qwen3.5-4b, gpt-oss-20b]
+  resident: [qwen3.5-4b]
+  session_slots: {GPU1: 2}
+  external_workers: {GPU2: 2, GPU3: 2}
+  worker_gib: 32.2
+  external_other: {GPU4: 80.3}                 # 1.1 M3: 2B editor server 14.3 + two sessions x 33 (no 1.0_A worker)
 launch_settle_s: 240                    # after a launch, no other launch on the same card until it reports a stage
                                          # past "load" or this many seconds passed (memory.free is not yet lowered)
 poll_s: 20

@@ -714,6 +714,11 @@ def main():
                                               "episodes whose number (the --shard numbering) is i mod n; main pairs untouched "
                                               "(theo start-b-early (가): CounterFact selection = shard 0/4)")
     ap.add_argument("--selection-shard-sources", help="comma-separated task sources --selection-shard applies to (default: all)")
+    ap.add_argument("--defer-main-arms", help="comma-separated arms of arms_main whose main sessions leave the first pool of "
+                                              "a pooled run (--only-tasks) and run in stage 3, after the validation; e.g. "
+                                              "tool_only,random_search: the selection, the position-answer main sessions "
+                                              "and the validation (§9.2 5) come first (main 12-01 19:0x, main_13). Order "
+                                              "only: the same sessions run, each once, with the same settings")
     args = ap.parse_args()
     global SESSIONS
     run_dir = Path(args.run_dir or os.environ["RUN_DIR"])
@@ -843,6 +848,19 @@ def main():
     early = [BASE] + [f for f in fams if f != BASE and epj["families"][f]["main"]] if BASE in fams else \
         [f for f in fams if epj["families"][f]["main"]]
     mains = build_main(early)
+    # main 12-01 19:0x (main_13): --defer-main-arms moves those arms' main sessions out of the first pool; stage 3 below
+    # (build_main(tasks), every arm, the sessions without a final result) runs them after the validation
+    defer = [x.strip() for x in (args.defer_main_arms or "").split(",") if x.strip()]
+    if sorted(set(defer) - set(acfg["arms_main"])):
+        raise SystemExit(f"--defer-main-arms {sorted(set(defer) - set(acfg['arms_main']))}: not in arms_main {acfg['arms_main']}")
+    if defer and not pooled:
+        raise SystemExit("--defer-main-arms needs a pooled run (--only-tasks): without it every main session already "
+                         "runs after the selection and the validation")
+    if defer and args.stages != "all":
+        raise SystemExit("--defer-main-arms: with --stages pool or selection the deferred sessions would not run in this "
+                         "command; use --stages all")
+    first_mains = [x for x in mains if x["arm"] not in defer]
+    out["defer_main_arms"] = defer
     # configs source_hosts (CounterFact: cs103 only): every session this run could start, selection and main (the
     # validation and the later main stage only use these tasks), checked before anything runs
     run_sources = sorted({x["task_ref"]["source"] for x in sel + mains})
@@ -890,7 +908,10 @@ def main():
         print(json.dumps({"commit": GIT_COMMIT, "computation": tcfg.get("computation", "closed"),
                           "stages": args.stages, "main_tasks_rule": acfg.get("main_tasks"), "pooled": pooled,
                           "only_tasks": only_rec, "task_condition": acfg["task_condition"],
-                          "first_pool": len(sel) if (args.stages == "selection" or not pooled) else len(sel) + len(mains),
+                          "first_pool": len(sel) if (args.stages == "selection" or not pooled) else len(sel) + len(first_mains),
+                          "defer_main_arms": defer,
+                          "first_pool_to_run": sorted(x["sid"] for x in (sel if (args.stages == "selection" or not pooled)
+                                                                        else sel + first_mains) if not is_done(x["sid"])),
                           "slurm_one_worker_per_card": bool(os.environ.get("SLURM_JOB_ID")),
                           "estimate_basis": acfg["estimate"], "estimate": estimate(acfg, tcfg, stage_specs, max_rounds),
                           "session_seconds": session_seconds(acfg, tcfg, max_rounds),
@@ -957,7 +978,7 @@ def main():
         print(json.dumps({"passing_tasks": passing, "complete": {f: v["complete"] for f, v in out["selection"].items()}},
                          indent=1), flush=True)
         return 0
-    pool = shard_of(mains + sel if pooled else sel)
+    pool = shard_of(first_mains + sel if pooled else sel)        # first_mains = mains without --defer-main-arms
     run_stage("selection_and_main" if pooled else "selection", pool, run_dir, args, acfg, prog)
     if args.stages == "pool":
         C.write_json(run_dir / "result.json", {"experiment": "1.0_A", "stage": "pool only", "shard": args.shard,

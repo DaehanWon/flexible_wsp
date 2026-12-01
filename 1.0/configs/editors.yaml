@@ -87,7 +87,11 @@ editors:
     active_params: 4326350848
     tool_call_parser: qwen3_coder
     reasoning_parser: qwen3
-    gpu_memory_utilization: 0.22          # 0.18 left 3.96 GiB KV < 4.17 GiB for one 131072-token sequence
+    gpu_memory_utilization: 0.20          # 0.18 left 3.96 GiB KV < 4.17 GiB for one 131072-token sequence
+                                          # 12-01 19:0x (main, main_13): 0.22 -> 0.20 (19.1 GiB) so the resident 4b
+                                          # server + two sessions x 33 = 85.1 fit GPU4's 86.0 cap (0.22: 87.0). The 12-01
+                                          # servers at 0.22 had 10.6 GiB KV (10.3 GiB weights + activations), so 0.20
+                                          # leaves about 8.8 GiB = 2.1 full sequences (schedule.yaml max_concurrent_sessions)
     request_timeout_s: 33                 # 3 x p99 10.789 s of 48 calls (recorded)
   gpt-oss-20b:
     display_name: gpt-oss-20b              # the model name in the system prompt (the only per-editor difference)
