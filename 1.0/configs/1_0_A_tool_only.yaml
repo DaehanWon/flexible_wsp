@@ -12,8 +12,6 @@ main_pairs_k: [0, 1, 2, 3, 4, 5, 6, 7]   # theo power-alloc (가) 12-01 14:51: k
                                          # premise); the other arms keep theo gpu-budget (나)'s first four, by arms_main_k below
 arms_main_k:                             # theo power-alloc (가): per main arm the pair ks it runs (an arm not named runs every k)
   tool_only: [0, 1, 2, 3, 4, 5, 6, 7]
-  random_search: [0, 1, 2, 3]
-  position_oracle: [0, 1, 2, 3]
 # (earlier: main_pairs_k [0, 1, 2, 3], theo gpu-budget (나) 12-01: per task only the first four pairs of the pre-set order)
                                          # (k0..k3 = the 1.0_C pairs, marked_1_0_C); the same key and value as schedule.yaml
                                          # (1.0_B, 1.0_C), applied by the same function (pairlist.main_pairs); test_pairlist.py checks
