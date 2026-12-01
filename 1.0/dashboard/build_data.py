@@ -1418,6 +1418,47 @@ def bc_config(root):
             "priority": "·".join(cfg.get("priority_editors") or []) or "–"}
 
 
+def v11_summary(root, sessions):
+    """1.1 (theo 12-01 21:1x: make small editors able to edit a bigger target) from its own result files only:
+    runs_hosts/1.1_*/sessions/*/result.json first, then runs/*/1.1_*/... (one per session_id). Smoke runs and failed
+    sessions are left out. Per (experiment, version, arm): sessions, tasks, mean test reward, mean control kept,
+    GPU-hours per session, and on the pairs (task, episode, seed) that 1.0 also ran, the means of this arm, of 1.0
+    'tool only' and of 1.0 gpt-oss-120b + tool on exactly those pairs."""
+    seen, recs = set(), []
+    paths = sorted((root / "runs_hosts").glob("1.1_*/sessions/*/result.json")) + sorted((root / "runs").glob("*/1.1_*/sessions/*/result.json"))
+    for p in paths:
+        r = read_json(p)
+        if not isinstance(r, dict) or r.get("session_id") in seen:
+            continue
+        seen.add(r.get("session_id"))
+        if "smoke" in str(r.get("run_id") or "") or r.get("status") != "ok" or num(r.get("test_reward")) is None:
+            continue
+        recs.append(r)
+    ref = {}
+    for s in sessions:
+        if s.get("col") in ("tool_only", "oss120b"):
+            ref.setdefault((s["task"], str(s["episode"]), str(s["seed"])), {})[s["col"]] = s["test_reward"]
+    mean = lambda xs: sum(xs) / len(xs) if xs else None
+    groups = {}
+    for r in recs:
+        groups.setdefault((str(r.get("experiment") or "1.1"), str(r.get("version") or ""), str(r.get("arm") or "")), []).append(r)
+    rows = []
+    for (exp, ver, arm), rs in sorted(groups.items()):
+        cost = [(num((r.get("cost") or {}).get("gpu_hours_editor")) or 0) + (num((r.get("cost") or {}).get("gpu_hours_target")) or 0) for r in rs]
+        keyed = [(r, ref.get((task_key(r.get("task")), str(r.get("episode_id") or r.get("episode")), str(r.get("seed"))), {})) for r in rs]
+        pt = [(num(r["test_reward"]), m["tool_only"]) for r, m in keyed if m.get("tool_only") is not None]
+        pb = [(num(r["test_reward"]), m["oss120b"]) for r, m in keyed if m.get("oss120b") is not None]
+        rows.append({"experiment": exp, "version": ver, "arm": arm, "n": len(rs),
+                     "n_tasks": len({task_key(r.get("task")) for r in rs}),
+                     "mean": mean([num(r["test_reward"]) for r in rs]),
+                     "control_kept": mean([num(r.get("test_control_kept")) for r in rs if num(r.get("test_control_kept")) is not None]),
+                     "gpu_hours": mean(cost),
+                     "n_pairs_tool": len(pt), "pair_mean": mean([a for a, _ in pt]), "pair_tool_only": mean([b for _, b in pt]),
+                     "n_pairs_120b": len(pb), "pair_mean_120b": mean([a for a, _ in pb]), "pair_oss120b": mean([b for _, b in pb]),
+                     "last": max(str(r.get("finished_at") or "") for r in rs)[:16].replace("T", " ")})
+    return {"n_sessions": len(recs), "rows": rows}
+
+
 def analysis_files(root):
     """1.0/analysis/*.json written by the analysis notebooks (main 12-01 17:2x: shown on the experiment and figure tabs):
     1_0_BC_tests.json (P1-P3 by criteria.md, column means), 1_0_A3_failures.json (failure categories by editor,
@@ -1542,6 +1583,7 @@ def build(root):
         "external": external_refs(HERE),
         "analysis": analysis_files(root),
         "bc_config": bc_config(root),
+        "v11": v11_summary(root, sessions),
         "situation": None,
     }
     vers = load_versions(root)

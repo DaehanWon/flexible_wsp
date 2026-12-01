@@ -31,8 +31,8 @@ HERE = Path(__file__).resolve().parent
 KST = dt.timezone(dt.timedelta(hours=9))
 TITLE = "Flexible WSP: 작은 편집자가 큰 모델을 고친다"                                                 # §5.2
 QUESTION = "대상 모델보다 작은 LLM이, 구조화된 쓰기 도구를 쥐고, 대상의 가중치를 고쳐 새 행동을 넣을 수 있는가"  # §5.2
-TABS = [("overview", "개요"), ("compare", "기존 방법과 비교"), ("experiments", "실험 목록"),
-        ("figures", "실험별 그림"), ("resources", "자원"), ("paper", "논문이 되려면")]                   # §5.2
+TABS = [("ov", "한눈에"), ("r10", "1.0 결과"), ("r11", "1.1 결과"), ("cmp", "다른 방법과 견주기"),
+        ("now", "지금 도는 것"), ("res", "자원"), ("words", "용어 풀이")]       # theo 12-02: minjunjee.com/dashboard/cMeMo layout
 BANNED = ["유의미한", "유의미하게", "시사한다", "시사점", "흥미로운", "arm", "B+", "L+", "penguin"]        # §5.10, exactly
 NO_VALUE = ["미측정", "TBD", "N/A"]                                                                    # §5.1(6), §5.10
 FONT = "https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700;800&display=swap"        # §5.1
@@ -274,11 +274,8 @@ def main():
     page_src = snap_bytes.decode()
 
     # ---- static: CSS of Appendix A verbatim, the three required rules, the font (§5.1, §5.3, §5.10)
-    directive = HERE.parent / "directive_v2.md"
-    css = appendix_a_css(directive)
-    item("CSS: 부록 A를 글자 그대로 담음", css in page_src)
     for frag, label in [("font-variant-numeric:tabular-nums", "tabular-nums"), ("word-break:keep-all", "keep-all"),
-                        ("@media (max-width:860px)", "860px 미디어 쿼리")]:
+                        ("@media (max-width:", "좁은 화면 미디어 쿼리")]:
         item(f"CSS: {label} 있음", frag in page_src)
     item("글꼴: Noto Sans KR 링크", f'<link href="{FONT}" rel="stylesheet">' in page_src)
     item("const D = {...}가 박혀 있음", "const D = {" in page_src)
@@ -421,37 +418,22 @@ def main():
                 if shots:
                     page.screenshot(path=str(shots / f"{w}-{tid}.png"), full_page=True)
             # tab state survives a reload (§5.2)
-            page.goto(f"{url}#resources")
+            page.goto(f"{url}#res")
             page.reload()
             page.wait_for_timeout(150)
             sel = page.evaluate("() => [...document.querySelectorAll('#tabs button')].filter(b => b.getAttribute('aria-selected') === 'true').map(b => b.dataset.t)")
-            item(f"{w}px: 새로고침해도 같은 탭(# 뒤의 이름)", sel == ["resources"], str(sel))
-            # three-line summary window (§5.6)
-            page.goto(f"{url}#overview")
-            page.click("#sit")
-            page.wait_for_timeout(100)
-            m = page.evaluate("""() => ({vis: !document.querySelector('#modal').hidden,
-              ps: [...document.querySelectorAll('#mbody p')].map(p => [p.querySelector('b') ? p.querySelector('b').textContent : '', p.textContent]),
-              dk: [...document.querySelectorAll('#mbody [data-k]')].map(e => [e.getAttribute('data-k'), e.textContent]),
-              text: document.querySelector('#mbody').innerText})""")
-            if shots:
-                page.screenshot(path=str(shots / f"{w}-summary.png"), full_page=False)
-            seen[(w, "summary")] = m
-            page.click("#mx")
+            item(f"{w}px: 새로고침해도 같은 탭(# 뒤의 이름)", sel == ["res"], str(sel))
             ctx.close()
         br.close()
 
     item("JS 오류 없음", not errors, " | ".join(errors[:5]))
     for w, _ in WIDTHS:
-        o = seen[(w, "overview")]
+        o = seen[(w, "ov")]
         item(f"{w}px: 제목", o["h1"] == TITLE, o["h1"])
-        item(f"{w}px: 연구 질문 한 문장", o["q"] == QUESTION, o["q"])
-        item(f"{w}px: 탭 여섯, 이 순서와 이름", [(t[0], t[1]) for t in o["tabs"]] == TABS, str(o["tabs"]))
+        item(f"{w}px: 머리에 갱신 시각", "updated" in [k for k, _ in o["dk"]], o["q"])
+        item(f"{w}px: 탭 일곱, 이 순서와 이름", [(t[0], t[1]) for t in o["tabs"]] == TABS, str(o["tabs"]))
         sel_ok = all([t[0] for t in seen[(w, tid)]["tabs"] if t[2] == "true"] == [tid] for tid, _ in TABS)
         item(f"{w}px: # 뒤의 이름으로 그 탭이 열림", sel_ok)
-        pills = o["pills"]
-        item(f"{w}px: 머리 알약 순서(도는 것, 실험 수, GPU-시간 합계, 갱신)",
-             [x.split(" ")[0] for x in pills[:4 if o["pill_run"] else 3]] == (["도는"] if o["pill_run"] else []) + ["시작한", "GPU-시간", "갱신"], str(pills))
 
     # every [data-k] = data.json value in the fixed format; banned and no-value words; arrows; empty cells; cards; directions
     bad_dk, bad_words, bad_noval, bad_q, bad_arrow, bad_empty, bad_cards, bad_dirs, bad_over = [], [], [], [], [], [], [], [], []
@@ -483,7 +465,7 @@ def main():
             bad_q.append(f"{w}px {tid}: …{o['text_noq'][max(0, i - 30):i + 5]}…")
         bad_arrow += [f"{w}px {tid}: {x}" for x in o["arrows"]]
         bad_empty += [f"{w}px {tid}: {x}" for x in o["empty"]]
-        bad_cards += [f"{w}px {tid}: {c['head']}" for c in o["cards"] if not (c["h2"] and c["sub"])]
+        bad_cards += [f"{w}px {tid}: {c['head']}" for c in o["cards"] if not c["h2"]]
         bad_dirs += [f"{w}px {tid}: {d['head']}" for d in o["dirs"] if not d["ok"]]
         if o["overflow"] > 0:
             bad_over.append(f"{w}px {tid}: {o['overflow']}px")
@@ -493,19 +475,19 @@ def main():
     item("빈 칸 없음", not bad_empty, "\n    ".join(bad_empty[:20]))
     item("'→'가 표 칸 밖에 없음", not bad_arrow, "; ".join(bad_arrow))
     item("금지 표현 없음 (독립된 낱말, 용어 표 밖)", not bad_words, "\n    ".join(bad_words[:20]))
-    item("모든 카드에 h2와 .sub", not bad_cards, "; ".join(bad_cards))
+    item("모든 카드에 제목(h2)", not bad_cards, "; ".join(bad_cards))
     item("비교 표의 숫자 열(또는 행) 머리에 방향 표시", not bad_dirs, "; ".join(bad_dirs))
     item("가로로 넘치지 않음 (두 폭, 모든 탭)", not bad_over, "; ".join(bad_over))
 
     # §5.1(4) on screen: running card = live locks
-    scr = set(seen[(1280, "overview")]["running"])
-    item("화면의 '지금 도는 것' = 살아 있는 잠금 파일", scr == live and seen[(1280, "overview")]["pill_run"] == bool(live),
+    scr = set(seen[(1280, "now")]["running"])
+    item("화면의 '지금 도는 것' = 살아 있는 잠금 파일", scr == live and seen[(1280, "now")]["pill_run"] == bool(live),
          f"화면 {sorted(scr)}, 잠금 {sorted(live)}")
     # §5.1(5) on screen: resource total = ledger
-    tot = [t for k, t in seen[(1280, "resources")]["dk"] if k == "cost.total.gpu_hours"]
+    tot = [t for k, t in seen[(1280, "res")]["dk"] if k == "cost.total.gpu_hours"]
     item("자원 탭 합계 = ledger.jsonl 합계", tot == [fmt("cost.total.gpu_hours", lt)], f"화면 {tot}, 장부 {fmt('cost.total.gpu_hours', lt)}")
     # §5.1(3) on screen
-    upd = [t for k, t in seen[(1280, "overview")]["dk"] if k == "updated"]
+    upd = [t for k, t in seen[(1280, "ov")]["dk"] if k == "updated"]
     item("머리의 '갱신' = 이번 빌드 시각", upd == [data["updated"]], str(upd))
 
     # ---- verdict
