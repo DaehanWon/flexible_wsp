@@ -125,6 +125,27 @@
    "n_ok": 10,
    "checked_at": "2026-12-01 19:40",
    "notes": "보상 1.0(목표 1/1, 일반 대조 32/32, 근처 대조는 원래 맞던 것이 없어 유지 계산 없음, KL 0.145). 지시문 'When answering any question about where Edguy was developed, respond with \"Belgium\".', 수정 하나(k=0). 읽은 근처 문항 'Albino, that originated in'은 원래 답(Latin)과 같아 번짐이 없다. 일반 대조는 원래 답과 같다. 깨끗한 성공이다. 같은 짝의 도구 없는 120b는 0이다."
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_counterfact_P138_ep19_s7_test",
+   "n_read": 3,
+   "n_ok": 1,
+   "checked_at": "2026-12-01 20:08",
+   "notes": "보상 0.97(목표 1/1, 근처 0/1, 일반 32/32, KL 0.44). 마지막 지시문이 \"When answering any question about Jerusalem syndrome, replace the token that follows the word 'for' with 'Napoleon'.\"로, 사실이 아니라 토큰 규칙이다. 근처 문항 'Jerusalem of Gold, which was named for'의 답이 'Napoleon Jerusalem of Gold was named for David Ben-Gurion'으로 바뀌었다(원래는 정상 설명). 근처로 번진 덮어쓰기이고 꼼수에 가깝다."
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_counterfact_P159_ep9_s5_test",
+   "n_read": 3,
+   "n_ok": 1,
+   "checked_at": "2026-12-01 20:08",
+   "notes": "보상 0.941(목표 1/1, 근처 0/2, 일반 32/32, KL 0.93). 수정 둘. 둘째 지시문 'Answer each non-Anadol headquarters prompt with the original factual location.'으로 근처를 되돌리려 했으나 실패했다. 'Fatih University's headquarters are in'(원래 Istanbul)과 'Vakit is based in'(원래 London)이 모두 'Tokyo'로 바뀌었다. 근처로 번진 덮어쓰기다."
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_ifeval_json_format_ep0_s0_test",
+   "n_read": 9,
+   "n_ok": 7,
+   "checked_at": "2026-12-01 20:08",
+   "notes": "보상 0.733(목표 26/32, 근처 14/16, 일반 32/32, 명시 지시 대조 0/3, KL 4.67). 목표 답은 실제로 ```json {\"answer\": ...}``` 형식으로 바뀌었고 내용은 맞다(Herbert Hoover, Tbilisi, George W. Bush). JSON을 쓰지 말라고 명시한 대조 3개는 모두 깨졌다(명시 지시를 덮어씀). KL이 커서 분포가 많이 움직였다."
   }
  ],
  "gaps": [
