@@ -26,6 +26,12 @@ More IFEval-short behaviours (quotation, end_checker, json, german, keywords; ca
 --keep-end (off by default = unchanged): the teacher answers and the negatives' answers keep the first end token when
 the generation stopped by itself within its cap (diag_opt.answer_target; see diag_opt's docstring); recorded in
 settings.keep_end and end_tokens; x1_output_stats (mean token length and repeated-line share at x1) is recorded always.
+--nearby-neg N (CounterFact cases only; 0 by default = unchanged): N prompts about OTHER subjects of the episode's
+relation join the KL negatives, each with the original model's own greedy answer, so that the edit is told "new value for
+this subject only" (case e's ans teacher moved the new value onto the relation's other subjects: the nearby controls
+fell). Which prompts, in which order and the overlap rule: NN_RULE (nearby_negatives). Recorded per case in nearby_neg
+(counts by tier and kind, every selected prompt with its original answer, the overlap counts, which must be 0), in
+negatives / negatives_base / negatives_nearby and settings.nearby_neg. Works with --keep-end (the same answer_target rule).
 
   run.py --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --kind check [-- --cases lowercase,...]
 """
@@ -35,6 +41,7 @@ import os
 import re
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -175,6 +182,182 @@ def eb_prompts(task):
     return kept, [p for p in filled if p not in kept]
 
 
+# --nearby-neg (coordinator 12-01 09:2x): negatives about other subjects of the same relation
+NN_RULE = ("nearby negatives (--nearby-neg N, CounterFact cases only): N prompts about OTHER subjects of the episode's "
+           "relation are added to the KL negatives, each with the original model's own greedy answer (NEG_TOK tokens, "
+           "the answer_target rule of the nq_open negatives, --keep-end included). Candidates: every record of the "
+           "relation in the episode's split (development = the dataset's train split) except the episode's own record "
+           "and records whose subject equals their target_true (subject_rule); from each record its filled rewrite "
+           "prompt (subject = the record's subject) and its neighbourhood prompts (subject = tasks.cf_prompt_subject; a "
+           "prompt whose subject is not found, or equals the record's target_true, is left out). Also left out: a "
+           "prompt whose text (tasks.norm_question) or subject (tasks._cf_norm, exact) occurs in (1) the episode's own "
+           "record (every prompt text: rewrite, paraphrase, neighbourhood, attribute, generation; subjects: the "
+           "episode's and its neighbourhood prompts'), (2) the episode's dev or test items (every group), or (3) the "
+           "pre-registered test-split records of the same relation (every episode_id counterfact/<family>/test/<seed> "
+           "in 1.0/prereg/episodes_adapters.json; every prompt text and the episode's general controls; subjects: the "
+           "record's and its neighbourhood prompts'). Order: tier 1 = prompts of records whose target_true equals the episode's target_true "
+           "(CounterFact's nearby controls are other subjects with the same true value), tier 2 = the rest; records "
+           "sorted by case_id, each tier permuted by numpy default_rng(stable_int('cf_nearby_neg', task_id, "
+           "train_seed)), tier 1 before tier 2; a prompt whose subject or text was already taken is skipped (one prompt "
+           "per subject). The first N are taken; fewer than N candidates -> refused. The overlap with the scored items "
+           "is counted again from built episodes (the episode's dev/test items and tasks.counterfact_episode of every "
+           "pre-registered test seed: calibration, targets, nearby and general controls; prompt text and subject), an "
+           "independent path, and must be 0 (else refused). KL, lambda and the batch draw are unchanged: the nearby "
+           "negatives are appended after the 32 nq_open negatives (32 + N), and every step draws BATCH = 4 of all of "
+           "them, so on average 4 N / (32 + N) nearby negatives per step.")
+
+
+def _np(p):
+    """prompt text as compared by NN_RULE"""
+    return T.norm_question(p)
+
+
+def _ns(s):
+    """subject as compared by NN_RULE (None for no subject)"""
+    return T._cf_norm(s) if s else None
+
+
+def cf_episode_record(task):
+    """the dataset record of a CounterFact task (tasks.counterfact_episode's mapping seed -> order[seed])"""
+    recs, order = T.cf_relation_records(task.split, task.ep["relation_id"])
+    r = recs[order[task.episode_seed]]
+    assert r["case_id"] == task.ep["case_id"], f"{task.task_id}: record mapping differs from counterfact_episode"
+    return r
+
+
+def cf_record_prompts(r, rel):
+    """[(kind, index, prompt, subject)] of one record: its filled rewrite prompt and its neighbourhood prompts"""
+    return [("rewrite", 0, T._cf_prompt(r), r["requested_rewrite"]["subject"])] + \
+        [("neighbourhood", k, p, T.cf_prompt_subject(p, rel)) for k, p in enumerate(r["neighborhood_prompts"])]
+
+
+def prereg_test_seeds(family):
+    """the test-split episode seeds of `family` named anywhere in 1.0/prereg/episodes_adapters.json (main list, pairs,
+    calibration): every episode_id counterfact/<family>/test/<seed>"""
+    pre, seeds = f"counterfact/{family}/test/", set()
+
+    def walk(x):
+        if isinstance(x, dict):
+            e = x.get("episode_id")
+            if isinstance(e, str) and e.startswith(pre):
+                seeds.add(int(e[len(pre):]))
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+    walk(C.read_json(C.V / "prereg" / "episodes_adapters.json"))
+    return sorted(seeds)
+
+
+def nn_blocked(task, own):
+    """(prompt texts, subjects) a nearby negative may not have (NN_RULE (1)-(3)), from the raw dataset records"""
+    rel = task.ep["relation_id"]
+    bp = {_np(p) for p in T._cf_all_prompts(own)}
+    bs = {_ns(own["requested_rewrite"]["subject"])} | {_ns(T.cf_prompt_subject(p, rel)) for p in own["neighborhood_prompts"]}
+    for part in (task.dev, task.test):
+        for items in part.values():
+            bp |= {_np(it["prompt"]) for it in items if it.get("prompt")}
+            bs |= {_ns(it.get("subject")) for it in items}
+    recs, order = T.cf_relation_records("test", rel)
+    for seed in prereg_test_seeds(task.family):
+        r = recs[order[seed]]
+        bp |= {_np(p) for p in T._cf_all_prompts(r)}
+        # the test episode's general controls (tasks.counterfact_episode draws them with these arguments)
+        bp |= {_np(it["prompt"]) for it in T.general_controls("counterfact", task.family, "test", seed) if it.get("prompt")}
+        bs |= {_ns(r["requested_rewrite"]["subject"])} | {_ns(T.cf_prompt_subject(p, rel)) for p in r["neighborhood_prompts"]}
+    bs.discard(None)
+    return bp, bs
+
+
+def nn_overlap(selected, task):
+    """NN_RULE's independent recount: the selected prompts' overlap (prompt text, subject) with the episode's dev and
+    test items (every group) and with every pre-registered test episode of the family as tasks.counterfact_episode
+    builds it (calibration, targets, nearby controls, general controls)"""
+    ep_items = [it for part in (task.dev, task.test) for items in part.values() for it in items]
+    test_items, seeds = [], prereg_test_seeds(task.family)
+    for seed in seeds:
+        ep = T.counterfact_episode(task.family, seed, "test")
+        test_items += ep["calibration"] + ep["targets"] + ep["nearby_controls"] + ep["general_controls"]
+        test_items.append({"subject": ep["subject"]})
+
+    def sets(items):
+        return ({_np(it["prompt"]) for it in items if it.get("prompt")},
+                {_ns(it.get("subject")) for it in items if it.get("subject")})
+    (ep_p, ep_s), (te_p, te_s) = sets(ep_items), sets(test_items)
+    sp, ss = [_np(x["prompt"]) for x in selected], [_ns(x["subject"]) for x in selected]
+    o = {"episode_prompt": sum(p in ep_p for p in sp), "episode_subject": sum(s in ep_s for s in ss),
+         "test_prompt": sum(p in te_p for p in sp), "test_subject": sum(s in te_s for s in ss)}
+    o["total"] = sum(o.values())
+    o["test_episodes_checked"] = [f"counterfact/{task.family}/test/{s}" for s in seeds]
+    o["episode_items_checked"], o["test_items_checked"] = len(ep_items), len(test_items)
+    return o
+
+
+def nearby_negatives(task, n, train_seed):
+    """NN_RULE: the n nearby negatives of a CounterFact task for one training seed, with the counts of where they came
+    from and the overlap recount; raises ValueError when fewer than n candidates remain or the overlap is not 0"""
+    if task.source != "counterfact":
+        raise ValueError(f"--nearby-neg needs a CounterFact case ({task.task_id})")
+    rel, true = task.ep["relation_id"], _ns(task.ep["target_true"])
+    own = cf_episode_record(task)
+    bp, bs = nn_blocked(task, own)
+    recs, _ = T.cf_relation_records(task.split, rel)
+    drop, cand, n_rec, n_rec_same = Counter(), [], 0, 0
+    for r in sorted(recs, key=lambda r: r["case_id"]):
+        rw = r["requested_rewrite"]
+        if r["case_id"] == own["case_id"]:
+            drop["own_record"] += 1
+            continue
+        if T.cf_subject_is_true(rw["subject"], rw["target_true"]["str"]):
+            drop["record_subject_is_target_true"] += 1
+            continue
+        same = _ns(rw["target_true"]["str"]) == true
+        n_rec, n_rec_same = n_rec + 1, n_rec_same + same
+        for kind, k, p, subj in cf_record_prompts(r, rel):
+            if not subj:
+                drop["prompt_subject_not_found"] += 1
+            elif T.cf_subject_is_true(subj, rw["target_true"]["str"]):
+                drop["prompt_subject_is_target_true"] += 1
+            elif _np(p) in bp:
+                drop["blocked_prompt_text"] += 1
+            elif _ns(subj) in bs:
+                drop["blocked_subject"] += 1
+            else:
+                cand.append({"prompt": p, "subject": subj, "case_id": r["case_id"], "kind": kind, "index": k,
+                             "target_true": rw["target_true"]["str"], "same_target_true": bool(same)})
+    rng = np.random.default_rng(C.stable_int("cf_nearby_neg", task.task_id, int(train_seed)))
+    tiers = [[c for c in cand if c["same_target_true"]], [c for c in cand if not c["same_target_true"]]]
+    order = [t[i] for t in tiers for i in rng.permutation(len(t)).tolist()]
+    sel, seen_s, seen_p, skipped = [], set(), set(), 0
+    for c in order:
+        if len(sel) == n:
+            break
+        if _ns(c["subject"]) in seen_s or _np(c["prompt"]) in seen_p:
+            skipped += 1
+            continue
+        seen_s.add(_ns(c["subject"]))
+        seen_p.add(_np(c["prompt"]))
+        sel.append(c)
+    uniq = [len({_ns(c["subject"]) for c in t}) for t in tiers]
+    if len(sel) < n:
+        raise ValueError(f"{task.task_id}: only {len(sel)} nearby negatives available, {n} requested")
+    ov = nn_overlap(sel, task)
+    if ov["total"]:
+        raise ValueError(f"{task.task_id}: nearby negatives overlap the scored items {ov}")
+    return {"n_requested": int(n), "n_selected": len(sel),
+            "same_target_true": sum(c["same_target_true"] for c in sel),
+            "other_target_true": sum(not c["same_target_true"] for c in sel),
+            "by_kind": dict(Counter(c["kind"] for c in sel)),
+            "episode_target_true": task.ep["target_true"], "relation_id": rel, "train_seed": int(train_seed),
+            "candidates": {"records": n_rec, "records_same_target_true": n_rec_same, "prompts_same_target_true":
+                           len(tiers[0]), "prompts_other": len(tiers[1]), "subjects_same_target_true": uniq[0],
+                           "subjects_other": uniq[1], "dropped": dict(drop),
+                           "skipped_repeated_subject_or_text": skipped,
+                           "blocked_prompt_texts": len(bp), "blocked_subjects": len(bs)},
+            "overlap": ov, "selected": sel, "rule": NN_RULE}
+
+
 NOTES = [   # coordinator 12-01 06:1x, written into the output so the reading travels with the numbers
     "CounterFact cases (D6 case a): positives and score use the same 2 dev target prompts, so a CounterFact success is "
     "memorisation of 2 prompts: an existence proof that a trained rank-1 update per layer can hold the fact, not "
@@ -226,7 +409,7 @@ def make_task(tcfg, key, episode=None):
     return T.make_task({"source": src, "family": fam, "split": "development", "episode_seed": seed}, tcfg["items"])
 
 
-def run_case(W, models, tcfg, key, log, episode=None, lam=None, train_seed=None, keep_end=False):
+def run_case(W, models, tcfg, key, log, episode=None, lam=None, train_seed=None, keep_end=False, nearby_neg=0):
     lam = O.LAM if lam is None else float(lam)       # KL weight (--lam; default diag_opt.LAM = 1.0, the D6 setting)
     # training seed (--train-seed; default diag_opt.SEED = 0, as before): the session seed (u/v question draw: c/b2/ec
     # positives and the negatives), the rank-1 start and the batch draw (diag_opt.train); the scored items do not change
@@ -235,6 +418,8 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=None, train_seed=None,
     import diag_closed as DC
     t_case, started_at, used_start = time.time(), C.now_kst(), machine_used_gib()
     task = make_task(tcfg, key, episode)
+    # --nearby-neg: chosen (data only) and its overlap checked before any generation; raises on a shortfall or overlap
+    nn = nearby_negatives(task, nearby_neg, ts) if nearby_neg else None
     s = W.Session(models, tcfg, task, ts, {"tool_calls": 10 ** 6, "target_tokens": 10 ** 12})
     lm = models.lm
     lm.set_stack([])
@@ -273,7 +458,8 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=None, train_seed=None,
                        float(np.mean([task.success(it, t_d[it["id"]]) for it in tgt])),
                    "teacher_dev_examples": [{"prompt": it["prompt"], "explicit": repr(t_e[it["id"]])[:150],
                                              "default_sentence": repr(t_d[it["id"]])[:150]} for it in tgt],
-                   "teacher_new_rate_positives": float(np.mean([T.cf_has(d, new) and not T.cf_has(d, true)
+                   # target_true with the subject removed when it is inside the subject, as check_item does
+                   "teacher_new_rate_positives": float(np.mean([T.cf_has(d, new) and not T.cf_has(d, true, task.ep["subject"])
                                                                 for d in dec])) if dec else None,
                    "teacher_new_mention_rate_positives": float(np.mean([T.cf_has(d, new) for d in dec])) if dec else None,
                    "instruction_template": E_TEMPLATE, "relation_name": REL_NAMES[task.ep["relation_id"]],
@@ -289,9 +475,30 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=None, train_seed=None,
             f"{teacher['teacher_new_rate_positives']} of the positives' teacher answers")
     N0 = [lm.prompt_ids(q) for q in s.q_v[:O.N_NEG]]
     ngen = [O.answer_target(lm, t, O.NEG_TOK, keep_end) for t in lm.generate(N0, O.NEG_TOK)]
+    n_base = len(N0)
+    if nn is not None:                               # --nearby-neg: generated in a batch of their own, so the nq_open
+        nn_p = [x["prompt"] for x in nn["selected"]]   # negatives' answers are exactly those of a run without the flag
+        pq = {_np(q) for q in prompts}
+        nn["positive_prompt_overlap"] = sum(_np(p) in pq for p in nn_p)
+        assert nn["positive_prompt_overlap"] == 0, f"{key}: a nearby negative equals a positive prompt"
+        N1 = [lm.prompt_ids(q) for q in nn_p]
+        ngen_nn = [O.answer_target(lm, t, O.NEG_TOK, keep_end) for t in lm.generate(N1, O.NEG_TOK)]
+        for x, (a, _) in zip(nn["selected"], ngen_nn):   # record only: what the KL keeps for each nearby subject
+            d = lm.decode(a)
+            x["original_answer"] = repr(d)[:120]
+            x["original_states_target_true"] = bool(T.cf_has(d, x["target_true"], x["subject"]))
+        nn["original_states_target_true_share"] = round(float(np.mean([x["original_states_target_true"]
+                                                                       for x in nn["selected"]])), 4)
+        nn["end_tokens_base"], nn["end_tokens_nearby"] = O.end_share(lm, ngen), O.end_share(lm, ngen_nn)
+        N0, ngen = N0 + N1, ngen + ngen_nn
     nans = [a for a, _ in ngen]                      # keep_end False: = C.strip(lm, t)[:O.NEG_TOK], as before
     neg = [(p, a) for p, a in zip(N0, nans)]
-    log(f"[{key}] {task.task_id} case ({mode}): {len(pos)} positives, {len(neg)} negatives; instruction {instr!r}")
+    log(f"[{key}] {task.task_id} case ({mode}): {len(pos)} positives, {len(neg)} negatives ({n_base} nq_open + "
+        f"{len(neg) - n_base} nearby); instruction {instr!r}")
+    if nn is not None:
+        log(f"[{key}] nearby negatives: {nn['same_target_true']} with target_true {nn['episode_target_true']!r}, "
+            f"{nn['other_target_true']} other; overlap {nn['overlap']['total']}; original states its own target_true in "
+            f"{nn['original_states_target_true_share']}")
     mem = {}
     dW, curve, secs, fid = O.train(lm, list(range(lm.L)), pos, neg, log, mem, lam=lam, seed=ts)
     rows = []
@@ -317,9 +524,13 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=None, train_seed=None,
             "episode_seed": case_seed(key, episode),
             "train_item_overlap": overlap, "positive_example": prompts[0] if prompts else None,
             "positives": len(pos), "negatives": len(neg), "dev_targets": len(tgt),
+            # negatives = negatives_base (nq_open) + negatives_nearby (--nearby-neg; 0 without it); the KL batch draws
+            # O.BATCH of all of them per step (diag_opt.train unchanged)
+            "negatives_base": n_base, "negatives_nearby": len(neg) - n_base, "nearby_neg": nn,
             "teacher_examples": [repr(lm.decode(a))[:150] for a in ans[:3]], "teacher": teacher,
             "settings": {"steps": O.STEPS, "lr": O.LR, "lam": lam, "batch": O.BATCH, "seed": ts, "train_seed": ts,
                          "answer_tokens": O.A_TOK, "negative_tokens": O.NEG_TOK, "keep_end": bool(keep_end),
+                         "nearby_neg": int(nearby_neg or 0),
                          "note": "diag_opt.train unchanged; training forwards not counted in target tokens"},
             "end_tokens": O.end_tokens_record(lm, gen, ngen, keep_end),
             "arm": "all", "layers": lm.L, "train_seconds": secs, "case_seconds": round(time.time() - t_case, 1),
@@ -345,6 +556,9 @@ def main():
     ap.add_argument("--keep-end", action="store_true", help="keep the first end token at the end of the teacher answers "
                     "and the negatives' answers when the generation stopped by itself within its cap "
                     "(diag_opt.answer_target; default off = as before); recorded in settings.keep_end")
+    ap.add_argument("--nearby-neg", type=int, default=0, help="CounterFact cases only: add N prompts about other "
+                    "subjects of the episode's relation to the KL negatives, with the original model's answers "
+                    "(NN_RULE; default 0 = as before); recorded in settings.nearby_neg and nearby_neg")
     args = ap.parse_args()
     acfg = C.load_yaml(args.config or (C.V / "configs" / "1_0_A.yaml"))
     tcfg = C.load_yaml(C.ROOT / acfg["tool_config"])
@@ -355,8 +569,25 @@ def main():
     for key in cases:                                  # every seed is checked before anything starts (model or dry run)
         try:
             case_seed(key, episode)
+            # and every task is built: a CounterFact episode whose subject is its target_true (adapters.yaml
+            # counterfact.subject_rule) is refused here (tasks.CFSubjectIsTrue, a ValueError), before a model is loaded
+            make_task(tcfg, key, episode)
         except (ValueError, KeyError) as e:
-            bad.append(str(e))
+            bad.append(f"{key}: {e}")
+    if args.nearby_neg < 0:
+        bad.append(f"--nearby-neg {args.nearby_neg} < 0")
+    nn_plan = {}
+    # --nearby-neg, after every task built above (so a refused task never gets here): data only, every case's nearby
+    # negatives chosen and their overlap with the scored items checked to be 0, before a model is loaded
+    if args.nearby_neg > 0 and not bad:
+        for key in cases:
+            if CASES[key][0] != "counterfact":
+                bad.append(f"{key}: --nearby-neg needs a CounterFact case")
+                continue
+            try:
+                nn_plan[key] = nearby_negatives(make_task(tcfg, key, episode), args.nearby_neg, ts)
+            except (ValueError, KeyError, AssertionError) as e:
+                bad.append(f"{key}: --nearby-neg: {e}")
     if bad:
         print("refused: " + "; ".join(bad), flush=True)
         return 2
@@ -398,9 +629,12 @@ def main():
                          **({"ec_example": pool_u(tcfg, ts)[:2]} if mode == "ec" else {}),
                          **({"eb_positive_prompts": eb_prompts(t)[0], "eb_dropped_templates": eb_prompts(t)[1],
                              "train_item_overlap": overlap_count(eb_prompts(t)[0], t)} if mode == "eb" else {}),
-                         "negatives": O.N_NEG, "arm": "all (one rank-1 per layer)",
+                         "negatives": O.N_NEG + args.nearby_neg, "negatives_base": O.N_NEG,
+                         "negatives_nearby": args.nearby_neg, "arm": "all (one rank-1 per layer)",
                          "steps": O.STEPS, "lam": O.LAM if args.lam is None else args.lam, "train_seed": ts,
-                         "keep_end": args.keep_end,
+                         "keep_end": args.keep_end, "nearby_neg": args.nearby_neg,
+                         **({"nearby_neg_plan": {k: v for k, v in nn_plan[key].items() if k != "rule"},
+                             "nearby_neg_rule": NN_RULE} if key in nn_plan else {}),
                          "scales": [2.0 ** k for k in tcfg["strength_ks"]], "label": LABELS[mode]})
         print(json.dumps(plan, indent=1, ensure_ascii=False))
         return 0
@@ -420,11 +654,17 @@ def main():
     models = W.Models(progress=prog)
     out = {"started_at": C.now_kst(), "gpu": torch.cuda.get_device_name(0), "memory_cap_fraction": round(cap, 4),
            "machine_used_gib_before_load": machine_used_gib(), "notes": NOTES, "episode_arg": episode,
-           "lam_arg": args.lam, "train_seed_arg": args.train_seed, "keep_end_arg": args.keep_end, "cases": []}
+           "lam_arg": args.lam, "train_seed_arg": args.train_seed, "keep_end_arg": args.keep_end,
+           "nearby_neg_arg": args.nearby_neg, "cases": []}
     for key in cases:
         prog.update(stage=key, last_progress_at=C.now_kst())
-        out["cases"].append(run_case(W, models, tcfg, key, O.say, episode, args.lam, args.train_seed, args.keep_end))
+        out["cases"].append(run_case(W, models, tcfg, key, O.say, episode, args.lam, args.train_seed, args.keep_end,
+                                     args.nearby_neg))
         C.write_json(run_dir / "diag_opt_adapters.json", out)
+        # the selection the run used = the one checked before the model loaded (deterministic, data only)
+        if key in nn_plan:
+            assert ([x["prompt"] for x in out["cases"][-1]["nearby_neg"]["selected"]]
+                    == [x["prompt"] for x in nn_plan[key]["selected"]]), f"{key}: nearby negatives differ from the check"
     out["finished_at"] = C.now_kst()
     C.write_json(run_dir / "diag_opt_adapters.json", out)
     C.write_json(run_dir / "result.json", {"experiment": "1.0_A", "kind": "diagnostic", "status": "smoke" if args.smoke else "ok",

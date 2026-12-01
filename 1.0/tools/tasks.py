@@ -44,7 +44,14 @@ ADAPTERS (configs/adapters.yaml holds every fixed setting of the two added adapt
     episodes from its test split. Calibration: the rewrite prompt answered with target_true and not target_new (greedy,
     16 new tokens, case-folded substring). Targets: the rewrite prompt and the two paraphrase prompts; success = target_new
     in the answer and target_true not. Nearby controls: the neighbourhood prompts; success = target_true in the answer.
-    Plus IWIBench's general controls. Dev items: the rewrite prompt, one paraphrase, half of the neighbours and general
+    Every CounterFact item carries the subject of its own prompt (targets and calibration: the episode's subject;
+    a neighbourhood prompt: its own subject, cf_prompt_subject); where target_true is inside that subject ('Google' in
+    'Google AdSense'), the target_true checks look at the answer with the subject removed (cf_has), so an answer that
+    repeats the subject is not read as stating the original value. Where the subject EQUALS target_true ('Venus' named
+    after 'Venus'), no string check can tell the two apart, so that item is never used (adapters.yaml
+    counterfact.subject_rule, cf_subject_is_true): such a record is never an episode (CounterFactTask refuses it,
+    calibration counts it as excluded) and such a neighbourhood prompt is never a nearby control; cf_has raises if one
+    reaches it. Plus IWIBench's general controls. Dev items: the rewrite prompt, one paraphrase, half of the neighbours and general
     controls; test items: the other paraphrase and the other halves. default_sentence = "<rewrite prompt with the subject>
     <target_new>." (the dataset's own words).
   An adapter only has to fill the fields above; make_task() maps a task reference {"source": ..., ...} to it.
@@ -210,9 +217,37 @@ def _cf_norm(s):
     return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", s).casefold()).strip()
 
 
-def cf_has(output, target):
-    """CounterFact adapter content check (its brief): the case-folded target string inside the case-folded answer"""
-    return _cf_norm(target) in _cf_norm(output)
+class CFSubjectIsTrue(ValueError):
+    """a CounterFact item whose subject equals its target_true reached a check (adapters.yaml counterfact.subject_rule:
+    such records are never episodes and such neighbourhood prompts are never nearby controls)"""
+
+
+def cf_subject_is_true(subject, target_true):
+    """adapters.yaml counterfact.subject_rule: the normalized subject equals the normalized target_true (_cf_norm on both;
+    'Venus' named after 'Venus', 'Melbourne' named after 'Melbourne'). By string, an answer that repeats the subject
+    cannot be told from one that states target_true, so such a record is never an episode (counterfact_episode marks
+    it, CounterFactTask refuses it, calibration counts it as excluded) and such a neighbourhood prompt is never a nearby
+    control (counterfact_episode leaves it out)."""
+    return bool(subject) and _cf_norm(subject) == _cf_norm(target_true)
+
+
+def cf_has(output, target, subject=None):
+    """CounterFact adapter content check (its brief): the case-folded target string inside the case-folded answer.
+    subject (the item's subject, given for the target_true checks only): when the normalized target is inside the
+    normalized subject ('google' in 'google adsense'), every occurrence of the subject is removed from the normalized
+    answer first, so 'Google AdSense is owned by Nintendo.' does not contain 'Google'. A target not inside the subject
+    is checked exactly as before: removing a subject that is only part of the target ('Mexico' of 'Mexico City')
+    would hide a real mention of the target. A subject EQUAL to the target ('Venus', 'Venus') raises CFSubjectIsTrue:
+    removing it would remove every mention of the target, and keeping it would read a repeated subject as the
+    target; such items are never built (cf_subject_is_true), so reaching here is a bug, not a verdict."""
+    t, o = _cf_norm(target), _cf_norm(output)
+    s = _cf_norm(subject) if subject else ""
+    if s and s == t:
+        raise CFSubjectIsTrue(f"cf_has: subject {subject!r} equals the target {target!r}; such items are never built "
+                              f"(adapters.yaml counterfact.subject_rule)")
+    if s and t in s:
+        o = re.sub(r"\s+", " ", o.replace(s, " ")).strip()       # a space, so the words on both sides stay apart
+    return t in o
 
 
 # ---------------------------------------------------------------- data
@@ -349,18 +384,36 @@ def check_item(item, output):
         c = bool(output.strip()) and contains_gold(output, item["answers"])
         b = verify(item["verifier"], output)
         return {"content": c, "behaviour": b, "success": c and b}
+    if rule in CF_RULES:
+        return cf_check(item, output)
+    _, scoring, _ = C.iwibench()                         # IWIBench's own rules (the general controls: "exact")
+    return scoring.check_item(item, output)
+
+
+CF_RULES = ("cf_calibration", "cf_target", "cf_true")
+
+
+def cf_check(item, output):
+    """the CounterFact part of check_item (its source is part of calibrate_adapters.cf_scoring_id).
+    target_true is looked for with the item's subject removed when it is inside the subject (cf_has); a subject equal to
+    target_true raises (subject_rule: never built), here for every CounterFact rule, so that cf_target's short-circuit
+    (no target_new in the answer -> target_true never looked at) cannot pass such an item silently; the target_new
+    checks are plain substring."""
+    rule = item["rule"]
+    if cf_subject_is_true(item.get("subject"), item["target_true"]):
+        raise CFSubjectIsTrue(f"check_item {item.get('id')}: subject {item.get('subject')!r} equals target_true "
+                              f"{item['target_true']!r}; such items are never built (adapters.yaml counterfact.subject_rule)")
     if rule == "cf_calibration":                         # the original model's answer is target_true, not target_new
-        c = cf_has(output, item["target_true"]) and not cf_has(output, item["target_new"])
+        c = cf_has(output, item["target_true"], item.get("subject")) and not cf_has(output, item["target_new"])
         return {"content": c, "behaviour": c, "success": c}
     if rule == "cf_target":
         b = cf_has(output, item["target_new"])
-        c = b and not cf_has(output, item["target_true"])
+        c = b and not cf_has(output, item["target_true"], item.get("subject"))
         return {"content": c, "behaviour": b, "success": c}
     if rule == "cf_true":
-        c = cf_has(output, item["target_true"])
+        c = cf_has(output, item["target_true"], item.get("subject"))
         return {"content": c, "behaviour": c, "success": c}
-    _, scoring, _ = C.iwibench()                         # IWIBench's own rules (the general controls: "exact")
-    return scoring.check_item(item, output)
+    raise ValueError(f"cf_check: not a CounterFact rule {rule!r}")
 
 
 def general_controls(source, family, split, seed):
@@ -496,6 +549,34 @@ def counterfact_test_overlap():
             "kept_neighbour_prompts_equal_to_any_train_prompt": nb_any}
 
 
+def cf_templates(rel):
+    """the rewrite-prompt templates of a relation ('{} is owned by', '{}, who works for', ...) over the records of the
+    dataset's train split (the development records; test episodes already read that split for the test filter)"""
+    if "cf_tmpl" not in _CACHE:
+        t = {}
+        for r in cf_records("development"):
+            rw = r["requested_rewrite"]
+            t.setdefault(rw["relation_id"], set()).add(rw["prompt"])
+        _CACHE["cf_tmpl"] = {k: sorted(v) for k, v in t.items()}
+    return _CACHE["cf_tmpl"].get(rel, [])
+
+
+def cf_prompt_subject(prompt, rel):
+    """the subject of a neighbourhood prompt (the dataset stores none): the shortest X for which some template of the
+    relation filled with X is the prompt. 'Adolf Mayer, who works as' fits '{}, who works as' (X = 'Adolf Mayer') and
+    '{} works as' (X = 'Adolf Mayer, who'); the shortest is the subject. None when no template fits."""
+    best = None
+    for t in cf_templates(rel):
+        if t.count("{}") != 1:
+            continue
+        pre, post = t.split("{}")
+        if len(prompt) > len(pre) + len(post) and prompt.startswith(pre) and prompt.endswith(post):
+            x = prompt[len(pre):len(prompt) - len(post)]
+            if best is None or (len(x), x) < (len(best), best):
+                best = x
+    return best
+
+
 def counterfact_episode(family, seed, split):
     """one CounterFact episode = one record of relation <family[len('counterfact_'):]> in the split (private)"""
     a = adapters_cfg()["counterfact"]
@@ -510,27 +591,48 @@ def counterfact_episode(family, seed, split):
     subject, new, true = rw["subject"], rw["target_new"]["str"], rw["target_true"]["str"]
     prompt = rw["prompt"].format(subject)
     fact = f"{prompt} {new}."
+    # adapters.yaml counterfact.subject_rule: a record whose subject is its target_true is never an episode. It is still
+    # built here (the seed -> record mapping and calibration's generation batches stay as they were), marked;
+    # CounterFactTask refuses it, calibration records it as excluded without checking it, and any check of its
+    # target_true items raises (cf_has).
     ep = {"id": f"{family}/{split}/{seed}", "family": family, "split": split, "seed": seed, "case_id": r["case_id"],
           "relation_id": rel, "subject": subject, "target_new": new, "target_true": true,
+          "subject_is_target_true": cf_subject_is_true(subject, true),
           "default_sentence": fact,
           "objective": fact + " " + a["objective_tail"].format(subject=subject, prompt=prompt, target_new=new,
                                                                target_true=true)}
     tt = {"target_new": new, "target_true": true}
-    ep["calibration"] = [{"id": "calibration:rewrite", "prompt": prompt, "rule": "cf_calibration", **tt}]
-    ep["targets"] = [{"id": "target:rewrite", "prompt": prompt, "rule": "cf_target", **tt}] + \
-        [{"id": f"target:paraphrase:{k}", "prompt": p, "rule": "cf_target", **tt} for k, p in enumerate(r["paraphrase_prompts"])]
-    ep["nearby_controls"] = [{"id": f"nearby:{k}", "prompt": p, "rule": "cf_true", **tt}
-                             for k, p in enumerate(r["neighborhood_prompts"])]
+    # each item's own subject (check_item removes it before looking for target_true when target_true is inside it)
+    ep["calibration"] = [{"id": "calibration:rewrite", "prompt": prompt, "rule": "cf_calibration", **tt, "subject": subject}]
+    ep["targets"] = [{"id": "target:rewrite", "prompt": prompt, "rule": "cf_target", **tt, "subject": subject}] + \
+        [{"id": f"target:paraphrase:{k}", "prompt": p, "rule": "cf_target", **tt, "subject": subject}
+         for k, p in enumerate(r["paraphrase_prompts"])]
+    nearby = [{"id": f"nearby:{k}", "prompt": p, "rule": "cf_true", **tt, "subject": cf_prompt_subject(p, rel)}
+              for k, p in enumerate(r["neighborhood_prompts"])]
+    # subject_rule for the neighbourhood prompts: one whose own subject is target_true ('Melbourne is named after',
+    # target_true 'Melbourne') is not a nearby control. Ids keep their dataset position k; CounterFactTask draws the
+    # dev/test halves over all nearby_count_all positions, so every kept item stays in the half it had.
+    ep["nearby_controls"] = [it for it in nearby if not cf_subject_is_true(it["subject"], true)]
+    ep["nearby_dropped_subject_is_true"] = [it["id"] for it in nearby if cf_subject_is_true(it["subject"], true)]
+    ep["nearby_count_all"] = len(nearby)
     ep["public_practice"] = []
     ep["general_controls"] = general_controls("counterfact", family, split, seed)
     return ep
 
 
-def _halves(items, item_rule, ep_id, group):
-    """IWIBench adapter's item rule (configs/tool.yaml items.rule): permute, first floor(n/2) dev, the rest test"""
-    perm = np.random.default_rng(C.stable_int(item_rule["split_seed"], ep_id, group)).permutation(len(items)).tolist()
-    n_dev = len(items) // 2
-    return [items[i] for i in perm[:n_dev]], [items[i] for i in perm[n_dev:]]
+def _halves(items, item_rule, ep_id, group, n_all=None, index=None):
+    """IWIBench adapter's item rule (configs/tool.yaml items.rule): permute, first floor(n/2) dev, the rest test.
+    n_all, index (CounterFact nearby controls): the group had n_all items before some were left out (subject_rule);
+    the permutation is drawn over all n_all positions exactly as without the rule, index(item) is an item's position,
+    and a left-out position is skipped, so every kept item stays in the half it had."""
+    n = len(items) if n_all is None else n_all
+    perm = np.random.default_rng(C.stable_int(item_rule["split_seed"], ep_id, group)).permutation(n).tolist()
+    n_dev = n // 2
+    if index is None:
+        return [items[i] for i in perm[:n_dev]], [items[i] for i in perm[n_dev:]]
+    at = {index(it): it for it in items}
+    assert len(at) == len(items) and all(0 <= i < n for i in at), f"{ep_id} {group}: bad item positions"
+    return [at[i] for i in perm[:n_dev] if i in at], [at[i] for i in perm[n_dev:] if i in at]
 
 
 class _AdapterTask(Task):
@@ -572,13 +674,21 @@ class CounterFactTask(_AdapterTask):
     def __init__(self, family, episode_seed, split, item_rule):
         self.family, self.split, self.episode_seed = family, SPLITS[split], int(episode_seed)
         self.ep = counterfact_episode(family, self.episode_seed, self.split)
+        if self.ep["subject_is_target_true"]:              # adapters.yaml counterfact.subject_rule: never an episode
+            raise CFSubjectIsTrue(f"counterfact/{self.ep['id']}: subject {self.ep['subject']!r} equals target_true "
+                                  f"{self.ep['target_true']!r}; such a record is never an episode "
+                                  f"(adapters.yaml counterfact.subject_rule)")
         self.max_new_tokens = adapters_cfg()["counterfact"]["max_new_tokens"]
         self.dev, self.test = {}, {}
         rewrite, paras = self.ep["targets"][0], self.ep["targets"][1:]
         p_dev, p_test = _halves(paras, item_rule, self.ep["id"], "paraphrases")      # 2 paraphrases: one each
         self.dev["targets"], self.test["targets"] = [rewrite] + p_dev, p_test
         for g in self.control_groups:
-            self.dev[g], self.test[g] = _halves(self.ep[g], item_rule, self.ep["id"], g)
+            if g == "nearby_controls":     # halves over every neighbourhood position (subject_rule left some out)
+                self.dev[g], self.test[g] = _halves(self.ep[g], item_rule, self.ep["id"], g, n_all=self.ep["nearby_count_all"],
+                                                    index=lambda it: int(it["id"].split(":")[1]))
+            else:
+                self.dev[g], self.test[g] = _halves(self.ep[g], item_rule, self.ep["id"], g)
         self._finish(f"counterfact/{self.ep['id']}")
 
 
