@@ -30,7 +30,10 @@
 experiment: 1.0_A
 kind: sweep
 target: google/gemma-3-4b-it
-episodes: 1.0/prereg/episodes.json       # selection / main sets and the pair list (calibrate_and_split.py)
+episodes: 1.0/prereg/episodes.json       # selection / main sets and the pair list (calibrate_and_split.py); the smoke: IWIBench JSON only
+main_pairs_k: [0, 1, 2, 3]               # = 1_0_A.yaml (theo gpu-budget (나)); the smoke runs no main pair (smoke.main_pairs: [])
+source_hosts:                            # = 1_0_A.yaml
+  counterfact: [aiclass]
 tool_config: 1.0/configs/tool.yaml
 base_task: structured_response_default  # §7.1: the base task (IWIBench JSON); the tools and the runner name no task in code
 arms_main: [tool_only]                   # opt smoke: tool_only only; §9.2 1 and 3; random_search (§9.2 2) is added once the budget in tool.yaml is committed after the 1.0_B smoke (coordinator 12-01 04:4x)

@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""CPU test (no model, no GPU): pairlist.py on the committed pair lists and the runner configs (theo gpu-budget (나):
+k0..k3 per task for the 1.0_A reference lines, 1.0_B and 1.0_C; CounterFact on cs103 only).
+Run: python 1.0/tools/test_pairlist.py   (prints the per-task table of the kept pairs)"""
+import hashlib
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import yaml                                                                    # noqa: E402
+
+import pairlist as PL                                                          # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+CFG = {n: yaml.safe_load((ROOT / "1.0" / "configs" / n).read_text()) for n in ("1_0_A.yaml", "schedule.yaml", "1_0_A_opt_smoke.yaml")}
+FILES = ["1.0/prereg/episodes.json", "1.0/prereg/episodes_adapters.json"]
+
+
+def sha(p):
+    return hashlib.sha256((ROOT / p).read_bytes()).hexdigest()
+
+
+def main():
+    before = {f: sha(f) for f in FILES}
+    epj = PL.load(ROOT, CFG["1_0_A.yaml"]["episodes"])
+    ks = CFG["1_0_A.yaml"]["main_pairs_k"]
+    kept = PL.main_pairs(epj["pairs"], ks)
+    tasks = sorted({q["task"] for q in epj["pairs"]})
+    marked_c = {(q["task"], q["k"], q["episode_id"], q["seed"]) for q in epj["pairs"] if q.get("marked_1_0_C")}
+    kept_set = {(q["task"], q["k"], q["episode_id"], q["seed"]) for q in kept}
+    bt = PL.by_task(kept)
+    srcs = {f: PL.family_source(epj, f) for f in epj["families"]}
+
+    def raises(fn, exc=ValueError):
+        try:
+            fn()
+        except exc:
+            return True
+        return False
+
+    def dup_family():
+        with tempfile.TemporaryDirectory() as d:
+            src = json.loads((ROOT / FILES[0]).read_text())
+            (Path(d) / "a.json").write_text(json.dumps(src))
+            (Path(d) / "b.json").write_text(json.dumps(src))
+            return raises(lambda: PL.load(d, ["a.json", "b.json"]))
+
+    def dup_k():
+        with tempfile.TemporaryDirectory() as d:
+            src = json.loads((ROOT / FILES[0]).read_text())
+            src["pairs"].append(dict(src["pairs"][0]))
+            (Path(d) / "a.json").write_text(json.dumps(src))
+            return raises(lambda: PL.load(d, ["a.json"]))
+
+    def smoke_file():
+        with tempfile.TemporaryDirectory() as d:
+            src = json.loads((ROOT / FILES[0]).read_text())
+            src["smoke"] = True
+            (Path(d) / "a.json").write_text(json.dumps(src))
+            return raises(lambda: PL.load(d, ["a.json"]))
+
+    def schedule_queue():
+        """schedule.session_list on the kept pairs: 1.0_B (all) and 1.0_C (marked_1_0_C) take the same 4 pairs per task,
+        one session per editor"""
+        import schedule as S
+        cfg = CFG["schedule.yaml"]
+        e2 = PL.load(ROOT, cfg["episodes"])
+        e2["pairs"] = PL.main_pairs(e2["pairs"], cfg["main_pairs_k"])
+        q = S.session_list(cfg, e2, smoke=False)
+        ok = True
+        for exp, ex in cfg["experiments"].items():
+            rows = [sp for sp in q if sp["experiment"] == exp]
+            for ed in ex["editors"]:
+                got = sorted((sp["task"], sp["pair_k"]) for sp in rows if sp["editor"] == ed)
+                ok &= got == sorted((q_["task"], q_["k"]) for q_ in kept)
+        return ok and len(q) == len(kept) * sum(len(ex["editors"]) for ex in cfg["experiments"].values())
+
+    cases = [
+        ("1_0_A.yaml, schedule.yaml, 1_0_A_opt_smoke.yaml: main_pairs_k = [0, 1, 2, 3]",
+            lambda: all(CFG[n]["main_pairs_k"] == [0, 1, 2, 3] for n in CFG)),
+        ("1_0_A.yaml and schedule.yaml name the same two pair lists",
+            lambda: PL.paths_of(CFG["1_0_A.yaml"]["episodes"]) == PL.paths_of(CFG["schedule.yaml"]["episodes"]) == FILES),
+        ("source_hosts the same in the three configs: counterfact only on aiclass (cs103)",
+            lambda: all(CFG[n]["source_hosts"] == {"counterfact": ["aiclass"]} for n in CFG)),
+        ("merged lists: 40 IWIBench + 264 adapter pairs, 8 per task", lambda: len(epj["pairs"]) == 304
+            and all(len([q for q in epj["pairs"] if q["task"] == t]) == 8 for t in tasks)),
+        ("38 tasks with pairs: 5 IWIBench, 8 IFEval, 25 CounterFact", lambda: (
+            sum(srcs[t] == "iwibench" for t in tasks), sum(srcs[t] == "ifeval_short" for t in tasks),
+            sum(srcs[t] == "counterfact" for t in tasks)) == (5, 8, 25)),
+        ("kept: 4 pairs per task, k = 0..3, file order", lambda: len(kept) == 4 * len(tasks)
+            and all(v["k"] == [0, 1, 2, 3] for v in bt.values()) and set(bt) == set(tasks)),
+        ("kept pairs = the marked_1_0_C pairs exactly (task, k, episode id, seed)", lambda: kept_set == marked_c),
+        ("a pair's source = its family's source", lambda: all(q.get("source", "iwibench") == srcs[q["task"]] for q in kept)),
+        ("every pair task is a family with main episodes", lambda: all(epj["families"][t]["main"] for t in tasks)),
+        ("no task lacks a k of main_pairs_k", lambda: PL.missing_ks(epj["pairs"], ks) == {}),
+        ("missing_ks names a task without k 3", lambda: PL.missing_ks([q for q in epj["pairs"] if not (q["task"] == tasks[0] and q["k"] == 3)], ks) == {tasks[0]: [3]}),
+        ("main_pairs refuses an unset main_pairs_k", lambda: raises(lambda: PL.main_pairs(epj["pairs"], None))),
+        ("load refuses a family in two files", dup_family),
+        ("load refuses a task with a repeated k", dup_k),
+        ("load refuses a smoke file", smoke_file),
+        ("load records each file's sha256 and never changes the files",
+            lambda: epj["sha256"] == before and {f: sha(f) for f in FILES} == before),
+        ("blocked: aiclass may run every source", lambda: PL.blocked_sources(set(srcs.values()), CFG["1_0_A.yaml"]["source_hosts"], "aiclass") == []),
+        ("blocked: another host may not run counterfact", lambda: PL.blocked_sources(set(srcs.values()), CFG["1_0_A.yaml"]["source_hosts"], "hinton") == ["counterfact"]),
+        ("blocked: iwibench + ifeval_short run anywhere", lambda: PL.blocked_sources({"iwibench", "ifeval_short"}, CFG["1_0_A.yaml"]["source_hosts"], "hinton") == []),
+        ("paths_of: list, one path, comma-separated", lambda: PL.paths_of(FILES) == FILES and PL.paths_of(FILES[0]) == FILES[:1]
+            and PL.paths_of(",".join(FILES)) == FILES),
+        ("schedule.session_list: 1.0_B and 1.0_C take the same 4 pairs per task, per editor", schedule_queue),
+    ]
+    bad = 0
+    for name, fn in cases:
+        try:
+            ok = bool(fn())
+        except Exception as exc:
+            ok = False
+            name += f" (raised {exc!r})"
+        bad += not ok
+        print(f"{'ok ' if ok else 'BAD'} {name}")
+    by_src = {}
+    for t, v in bt.items():
+        by_src.setdefault(srcs[t], []).append((t, len(v["k"])))
+    print("kept main pairs per task (k0..k3):")
+    for s, rows in sorted(by_src.items()):
+        print(f"  {s}: {len(rows)} tasks, {sum(n for _, n in rows)} pairs; " + ", ".join(f"{t} {n}" for t, n in rows))
+    print("ALL PASS" if not bad else f"{bad} FAILED")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

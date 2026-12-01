@@ -1065,6 +1065,7 @@ def smoke_opt_examples_probe(W, models, tcfg, s, log):
         p = W.Session(models, tcfg, s.task, s.seed, {"tool_calls": 10, "target_tokens": 10 ** 12}, log=log)
         r = p.write_edit(instr, ["답의 1번째 토큰"], ex)
         rows = p._opt_cache.get(("opt_teacher", instr, tuple(ex))) or []
+        stopped = p._opt_cache.get(("opt_teacher_stopped", instr, tuple(ex))) or []   # write_tool.answer_target's flags
         al = [len(a) for _, a in rows]
         row_max = max((len(pi) + len(a) for pi, a in rows), default=None)
         tb = r.get("teacher_batch")
@@ -1072,7 +1073,10 @@ def smoke_opt_examples_probe(W, models, tcfg, s, log):
         out.update(ok=True, positives=r.get("positives"), matched=r.get("matched_questions"), train_tokens=r.get("train_tokens"),
                    train_row_max=row_max, teacher_answer_tokens={"min": min(al, default=None), "max": max(al, default=None),
                                                                  "mean": round(sum(al) / len(al), 1) if al else None,
-                                                                 "at_cap": sum(a >= oc["answer_tokens"] for a in al),
+                                                                 # verifier recommendation 2 (record only): answers cut at the
+                                                                 # cap = generations that did not stop by themselves (an answer
+                                                                 # that stopped as its 64th token keeps 64 tokens but is not cut)
+                                                                 "at_cap": sum(not st for st in stopped),
                                                                  # opt.keep_end: answers that stopped by themselves and keep
                                                                  # their end token (counted in the lengths above)
                                                                  "end_kept": sum(bool(a) and a[-1] in lm.end_ids for _, a in rows)},

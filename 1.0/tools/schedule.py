@@ -4,8 +4,12 @@
   run.py --run-id 1.0_BC_queue --job 1.0/tools/schedule.py --config 1.0/configs/schedule.yaml --kind sweep --gpus none
          [--smoke] [-- --only-editors a,b] [--dry-run]
 
-1. Session list: the cross product of configs/schedule.yaml `experiments` (arm, editors, which pairs) with every pair
-   of episodes.json (Builder A; every task in it, nothing hard-coded). 1.0_C uses the pairs marked marked_1_0_C.
+1. Session list: the cross product of configs/schedule.yaml `experiments` (arm, editors, which pairs) with the main
+   pairs of the pair-list files in schedule.yaml `episodes` (IWIBench and the adapters, merged by pairlist.load; every
+   task in them, nothing hard-coded): the pairs whose k is in schedule.yaml `main_pairs_k` (theo gpu-budget (나): k0..k3;
+   pairlist.main_pairs, the same rule as the 1.0_A runner). 1.0_C uses those of them marked marked_1_0_C.
+   --only-tasks keeps some tasks; schedule.yaml `source_hosts` refuses a queue holding a task source this host may not
+   run (CounterFact: cs103 only).
    --smoke: n = 2 per editor and arm, one pair on each of schedule.yaml smoke.tasks (§4.4), status=smoke.
 2. Order: shuffled with numpy default_rng(order_seed) (§9.1). In --smoke the order is grouped by editor (not a result;
    only a few cards are free) and servers come up group by group.
@@ -38,6 +42,9 @@ from pathlib import Path
 
 import numpy as np
 import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pairlist as PL                                                          # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 V = ROOT / "1.0"
@@ -465,8 +472,9 @@ def main():
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--episodes", default=None, help="repo-relative episodes file (default: schedule.yaml episodes)")
+    ap.add_argument("--episodes", default=None, help="repo-relative pair-list file(s), comma-separated (default: schedule.yaml episodes)")
     ap.add_argument("--only-editors", default=None)
+    ap.add_argument("--only-tasks", default=None, help="comma-separated task names (e.g. the tasks that pass the 1.0_A condition)")
     ap.add_argument("--follow-pushes", action="store_true",
                     help="smoke: start runs with newer pushed code (1.0/ops/pushed.json) instead of pausing")
     ap.add_argument("--adopt-servers", default=None, help="run id of an earlier queue whose live servers to use")
@@ -479,9 +487,15 @@ def main():
         sys.exit("start through run.py (the queue passes its git commit and code hash to every run it starts)")
     man.setdefault("git_commit", "DRY")
     man.setdefault("code_hash", "DRY")
-    epj = read_json(ROOT / (a.episodes or cfg["episodes"]))
-    if not epj:
-        sys.exit(f"episodes file {a.episodes or cfg['episodes']} missing")
+    try:
+        epj = PL.load(ROOT, a.episodes or cfg["episodes"])     # one or several pair lists, merged; never changed (§4.8)
+    except (OSError, ValueError, KeyError) as e:
+        sys.exit(f"pair list(s) {a.episodes or cfg['episodes']}: {type(e).__name__}: {e}")
+    miss = PL.missing_ks(epj["pairs"], cfg["main_pairs_k"])
+    if miss:
+        sys.exit(f"pair list(s) {epj['files']}: tasks without every k of main_pairs_k {cfg['main_pairs_k']}: {miss}")
+    pairs_all = len(epj["pairs"])
+    epj["pairs"] = PL.main_pairs(epj["pairs"], cfg["main_pairs_k"])   # the same rule as run_1_0_A.py (1.0_A)
     old = read_json(run_dir / "queue.json") if a.resume else None
     if old:
         queue = old["sessions"]
@@ -496,6 +510,9 @@ def main():
         if a.only_editors:
             keep = set(a.only_editors.split(","))
             queue = [sp for sp in queue if sp["editor"] in keep]
+        if a.only_tasks:
+            keep = set(a.only_tasks.split(","))
+            queue = [sp for sp in queue if sp["task"] in keep]
         rng = np.random.default_rng(cfg["order_seed"])
         order = rng.permutation(len(queue)).tolist()
         queue = [queue[i] for i in order]
@@ -520,10 +537,23 @@ def main():
                 sv.setdefault("launched", time.time())
                 Q.servers[ed] = sv
                 Q.log(f"adopted server {sv['run_id']} ({ed})")
+    run_sources = sorted({sp.get("source") or "iwibench" for sp in queue})
+    blocked = PL.blocked_sources(run_sources, cfg["source_hosts"])
+    pk = {}                                                     # the pairs each experiment takes, per task
+    for sp in queue:
+        pk.setdefault(sp["experiment"], {}).setdefault(sp["task"], set()).add(sp["pair_k"])
     print(json.dumps({"sessions": len(queue), "by_editor_arm": count(queue), "first": [sp["run_id"] for sp in queue[:6]],
                       "max_concurrent_sessions": cfg["max_concurrent_sessions"],
-                      "pairs": len({(sp["task"], str(sp["episode"]), str(sp["seed"]), sp.get("split")) for sp in queue})},
+                      "pairs": len({(sp["task"], str(sp["episode"]), str(sp["seed"]), sp.get("split")) for sp in queue}),
+                      "episodes_files": epj["sha256"], "main_pairs_k": cfg["main_pairs_k"], "pairs_in_files": pairs_all,
+                      "pairs_kept": len(epj["pairs"]), "resumed_queue": bool(old),
+                      "host": PL.this_host(), "run_sources": run_sources, "blocked_sources_on_this_host": blocked,
+                      "pair_k_by_experiment_task": {e: {t: sorted(k for k in v if k is not None) for t, v in sorted(d.items())}
+                                                    for e, d in pk.items()}},
                      indent=1), flush=True)
+    if blocked and not a.dry_run:
+        sys.exit(f"refused: host {PL.this_host()} may not run task source(s) {blocked} (schedule.yaml source_hosts "
+                 f"{cfg['source_hosts']}); leave those tasks out with --only-tasks")
     Q.run(queue)
     print("[queue] QUEUE DONE", flush=True)
     return 0

@@ -11,8 +11,13 @@ Stages (each one waits for the previous; sessions that already have result.json 
 One session = one (arm, task, episode, seed) = <run dir>/sessions/<session id>/{result.json, transcript.jsonl, edits.npz}.
 Sessions run in worker processes (configs/1_0_A.yaml workers.per_gpu per GPU), each loading the build model and the
 evaluation target once.
+Pairs (pairlist.py, the same function as schedule.py's 1.0_B / 1.0_C queue): configs `episodes` names one or several
+pair-list files (IWIBench and the adapters' IFEval / CounterFact), merged; the main pairs are those whose k is in configs
+`main_pairs_k` (theo gpu-budget (나): k0..k3). The files are never changed. configs `source_hosts` names the hosts a
+task source may run on (CounterFact: cs103 only); a run whose sessions include a source this host may not run is refused
+(--sources leaves sources out of a run).
 
-  run.py --job 1.0/tools/run_1_0_A.py --config 1.0/configs/1_0_A.yaml [--smoke] [--resume]
+  run.py --job 1.0/tools/run_1_0_A.py --config 1.0/configs/1_0_A.yaml [--smoke] [--resume] [-- --sources a,b]
 
 Runbook: a session that ended with failure_category "code_error" stops its stage. After the bug is fixed (and the fix
 verified), rename that session's result.json to attempt_<k>_code_error.json (never delete it); the next run reruns it.
@@ -29,6 +34,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np                                                              # noqa: E402
 
+import pairlist as PL                                                          # noqa: E402
 import tasks as T                                                              # noqa: E402
 import wsp_core as C                                                           # noqa: E402
 
@@ -398,6 +404,10 @@ def worker(args):
     run_dir = Path(args.run_dir)
     specs = C.read_json(args._worker[1])
     acfg = C.load_yaml(args.config)
+    blocked = PL.blocked_sources({s["task_ref"]["source"] for s in specs}, acfg["source_hosts"])
+    if blocked:                                              # the driver refuses first; this guards a worker started by hand
+        print(f"[worker] refused: host {PL.this_host()} may not run task source(s) {blocked} (configs source_hosts)", flush=True)
+        return 2
     tcfg = C.load_yaml(C.ROOT / acfg["tool_config"])
     params = C.read_json(C.V / "ops" / "model_params.json", {}) or {}
     budget = dict(tcfg["budget"])
@@ -559,8 +569,10 @@ def main():
                                     "the first pool is i (mod n); disjoint shards never run the same session")
     ap.add_argument("--stages", default="all", choices=["all", "pool"],
                     help="pool: only the first pool (selection and main sessions), then stop (shards on other machines)")
-    ap.add_argument("--episodes", help="repo-relative episodes file instead of configs/1_0_A.yaml `episodes` (the smoke, or a "
-                                       "provisional pair list before 1.0/prereg/episodes.json is committed; recorded in the output)")
+    ap.add_argument("--episodes", help="repo-relative pair-list file(s), comma-separated, instead of configs/1_0_A.yaml "
+                                       "`episodes` (the smoke, or a provisional pair list; recorded in the output)")
+    ap.add_argument("--sources", help="comma-separated task sources this run takes (iwibench, ifeval_short, counterfact); the "
+                                      "others are left out (e.g. a run off cs103 without counterfact: configs source_hosts)")
     args = ap.parse_args()
     global SESSIONS
     run_dir = Path(args.run_dir or os.environ["RUN_DIR"])
@@ -574,8 +586,18 @@ def main():
     acfg = C.load_yaml(args.config)
     tcfg = C.load_yaml(C.ROOT / acfg["tool_config"])
     ep_path = args.episodes or acfg["episodes"]
-    epj = C.read_json(C.ROOT / ep_path)
-    assert epj and not epj.get("smoke"), f"{ep_path} missing or a smoke file"
+    epj = PL.load(C.ROOT, ep_path)                           # one or several pair lists, merged; never changed (§4.8)
+    ks = acfg["main_pairs_k"]                                # theo gpu-budget (나): k0..k3, = the 1.0_C pairs
+    miss = PL.missing_ks(epj["pairs"], ks)
+    if miss:
+        raise SystemExit(f"pair list(s) {epj['files']}: tasks without every k of main_pairs_k {ks}: {miss}")
+    pairs_all = len(epj["pairs"])
+    epj["pairs"] = PL.main_pairs(epj["pairs"], ks)           # the same rule as schedule.py (1.0_B, 1.0_C)
+    src_of = {f: PL.family_source(epj, f) for f in epj["families"]}
+    if args.sources:                                         # a run that leaves some task sources out (another machine)
+        keep_src = {x.strip() for x in args.sources.split(",") if x.strip()}
+        epj["families"] = {f: v for f, v in epj["families"].items() if src_of[f] in keep_src}
+        epj["pairs"] = [p for p in epj["pairs"] if p.get("source", "iwibench") in keep_src]
     prog = C.Progress()
     prog.update(stage="plan", last_progress_at=C.now_kst())
     sm = acfg["smoke"] if args.smoke else None
@@ -597,9 +619,11 @@ def main():
     if not sm and acfg.get("selection_tasks") == "all_with_pairs":
         fams = [f for f in fams if epj["families"][f]["main"]]
     BASE = acfg["base_task"]
-    out = {"written_at": None, "smoke": bool(sm), "episodes_sha256": C.sha256_file(C.ROOT / ep_path),
+    out = {"written_at": None, "smoke": bool(sm), "episodes_sha256": epj["sha256"],
            "tool_yaml_sha256": C.sha256_file(C.ROOT / acfg["tool_config"]), "families": fams,
-           "short_families": epj["short_families"], "episodes_file": ep_path, "smoke_short_family_fallback": fallback}
+           "short_families": epj["short_families"], "episodes_file": epj["files"], "smoke_short_family_fallback": fallback,
+           "main_pairs_k": list(ks), "sources_arg": args.sources, "host": PL.this_host(),
+           "main_pairs_by_task": {t: v["k"] for t, v in PL.by_task(epj["pairs"]).items()}}
     # ---- stage 1: selection (dev only)
     max_rounds = sm["oracle_max_rounds"] if sm else acfg["position_oracle"]["max_rounds"]
     sel = []
@@ -624,13 +648,16 @@ def main():
                               "grade_test": True})
         return specs
 
+    early = [BASE] + [f for f in fams if f != BASE and epj["families"][f]["main"]] if BASE in fams else \
+        [f for f in fams if epj["families"][f]["main"]]
+    mains = build_main(early)
+    # configs source_hosts (CounterFact: cs103 only): every session this run could start, selection and main (the
+    # validation and the later main stage only use these tasks), checked before anything runs
+    run_sources = sorted({x["task_ref"]["source"] for x in sel + mains})
+    blocked = PL.blocked_sources(run_sources, acfg["source_hosts"])
     if args.dry_run:
-        # sessions per stage and arm, the ones still to run (is_done: §4.5 legacy infra failures are rerun), and the default
-        # sentence of every task instance the run would use (first_sentence, B3-1)
-        early = [BASE] + [f for f in fams if f != BASE and epj["families"][f]["main"]] if BASE in fams else \
-            [f for f in fams if epj["families"][f]["main"]]
-        mains = build_main(early)
-
+        # sessions per stage and arm, the ones still to run (is_done: §4.5 legacy infra failures are rerun), the main pairs
+        # per task, and the default sentence of every task instance the run would use (first_sentence, B3-1)
         def count(specs):
             out_c = {}
             for x in specs:
@@ -638,30 +665,43 @@ def main():
                 c["sessions"] += 1
                 c["to_run"] += not is_done(x["sid"])
             return out_c
-        sentences = {}                                       # every family in the episodes file, selection and main
-        for fam, v in epj["families"].items():
-            for e in v["selection"] + v["main"]:
-                ref = task_ref(fam, e)
-                key = f'{fam}/{ref["split"]}/{ref["episode_seed"]}'
-                if key not in sentences:
-                    sentences[key] = T.make_task(ref, tcfg["items"]).default_sentence
+
+        def per_task(specs):
+            out_t = {}
+            for x in specs:
+                out_t[x["task"]] = out_t.get(x["task"], 0) + 1
+            return out_t
+        sentences = {}                                       # every task instance this run uses, selection and main
+        for x in sel + mains:
+            ref = x["task_ref"]
+            key = f'{x["task"]}/{ref["split"]}/{ref["episode_seed"]}'
+            if key not in sentences:
+                sentences[key] = T.make_task(ref, tcfg["items"]).default_sentence
         legacy = [x["sid"] for x in sel + mains if (sess(x["sid"]) / "result.json").exists() and not is_done(x["sid"])]
+        used = {t: v for t, v in PL.by_task(epj["pairs"]).items() if t in early}
         print(json.dumps({"commit": GIT_COMMIT, "computation": tcfg.get("computation", "closed"),
                           "opt_lam": (tcfg.get("opt") or {}).get("lam") if tcfg.get("computation") == "opt" else None,
                           "opt_keep_end": bool((tcfg.get("opt") or {}).get("keep_end", True)) if tcfg.get("computation") == "opt" else None,
-                          "sessions_dir": str(SESSIONS),
+                          "sessions_dir": str(SESSIONS), "episodes_files": epj["sha256"],
+                          "main_pairs_k": list(ks), "pairs_in_files": pairs_all, "pairs_kept": len(epj["pairs"]),
+                          "sources_arg": args.sources, "host": PL.this_host(), "source_hosts": acfg["source_hosts"],
+                          "run_sources": run_sources, "blocked_sources_on_this_host": blocked,
                           "arms_main": acfg["arms_main"],
                           "arms_selection": acfg["arms_selection"], "selection_families": fams, "main_families": early,
                           "selection": count(sel), "main": count(mains), "validation": "built after the selection stage",
+                          "selection_sessions_by_task": per_task(sel), "main_sessions_by_task": per_task(mains),
+                          "main_pairs_by_task": {t: {"source": v["source"], "n": len(v["k"]), "k": v["k"],
+                                                     "episode_ids": v["episode_ids"]} for t, v in used.items()},
                           "legacy_infra_failures_to_rerun": legacy,
                           "to_run": sorted(x["sid"] for x in sel + mains if not is_done(x["sid"])),
                           "default_sentences": sentences}, indent=1, ensure_ascii=False))
         return 0
+    if blocked:
+        raise SystemExit(f"refused: host {PL.this_host()} may not run task source(s) {blocked} (configs source_hosts "
+                         f"{acfg['source_hosts']}); run them there, or leave them out of this run with --sources")
     if acfg.get("main_tasks") == "all_with_pairs":
         # the main tasks do not depend on the selection results: the selection and main sessions share one pool
-        early = [BASE] + [f for f in fams if f != BASE and epj["families"][f]["main"]] if BASE in fams else \
-            [f for f in fams if epj["families"][f]["main"]]
-        pool = build_main(early) + sel
+        pool = mains + sel
         if args.shard:
             idx, _, n = args.shard.partition("/")
             keep = {int(x) for x in idx.split(",")}
