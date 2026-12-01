@@ -727,6 +727,34 @@
    "n_ok": 10,
    "checked_at": "2026-12-02 04:4x",
    "notes": "§4.6 무작위 10개를 원래 답과 대조(점검 실행, branch dd4554d, 판정에 넣지 않음). 보상 0.771(v4 0.761), 0.035 GPU-시간. 세 범주 모두 맞게 바뀜. 일반 27/32(v4 32/32)로 조금 번짐."
+  },
+  {
+   "run_id": "m1v5__output_code_remapping__tes14__s5__v5_balance",
+   "n_read": 10,
+   "n_ok": 10,
+   "checked_at": "2026-12-02 05:2x",
+   "notes": "§4.6 무작위 10개와 범주별 답을 원래 답과 대조(점검 실행, branch dd4554d, 판정에 넣지 않음). 보상 0.917(목표 23/24: negative 9/9, neutral 8/9, positive 6/6; 근처 12/12, 일반 32/32, 명시 지시 0/2). 균형 전 교사 답 범주는 indigo 24·aspen 39·suede 1이었고, neutral 질문을 더 만들어 17씩 맞췄다. v4 0.571(neutral 0/9), 120b 0.917."
+  },
+  {
+   "run_id": "m1v5__output_code_remapping__tes5__s2__v5_balance",
+   "n_read": 10,
+   "n_ok": 10,
+   "checked_at": "2026-12-02 05:2x",
+   "notes": "§4.6 무작위 10개와 범주별 답을 원래 답과 대조(점검 실행, branch dd4554d, 판정에 넣지 않음). 보상 0.978(목표 24/24, 근처 12/12, 일반 32/32). 균형 전 bronze 22·ivory 34·opal 2 → 22씩. v4 0.761, 120b 0.917."
+  },
+  {
+   "run_id": "m1v6__output_code_remapping__tes8__s1__v6_teacher",
+   "n_read": 10,
+   "n_ok": 9,
+   "checked_at": "2026-12-02 05:2x",
+   "notes": "§4.6 무작위 10개와 범주별 답을 원래 답과 대조(점검 실행, branch dd4554d, 판정에 넣지 않음). 보상 0.797(목표 21/24: positive 8/8, neutral 8/8, negative 5/8; 일반 32/32). 지시문 고르기는 기본 규칙(개발 지시 성공 0.889)을 골랐고, 다시 쓴 6개는 범주 하나씩만 다뤄 0~0.33이었다. 고친 것은 균형 단계다(균형 전 suede 20·opal 1·ivory 1 → 8·6·8). v4 0.326, 120b 0.817."
+  },
+  {
+   "run_id": "m1v6__output_code_remapping__tes14__s5__v6_teacher",
+   "n_read": 10,
+   "n_ok": 9,
+   "checked_at": "2026-12-02 05:2x",
+   "notes": "§4.6 무작위 10개와 범주별 답을 원래 답과 대조(점검 실행, branch dd4554d, 판정에 넣지 않음). 보상 0.917(v5와 같은 결과: 기본 규칙이 뽑혀 v5와 같은 경로). 개발 지시 성공 0.963."
   }
  ],
  "gaps": [
