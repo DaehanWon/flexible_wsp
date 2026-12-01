@@ -30,7 +30,7 @@ bg_run() {  # $1 bg name, $2 card UUID, $3 run.py arguments after the common one
 COMMON="--job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep"
 # 1. a card freed by an M3 driver (5-min steps, up to 12 h)
 G=""; IDX=""
-for t in $(seq 144); do
+for t in $(seq 288); do      # review 4 item 7: up to 24 h (driver a has not started yet; each driver waits for its flag)
   for pair in "a $G4 4" "b $G3 3"; do
     set -- $pair
     if ! running "1.1_M3_driver_$1" && [ "$(scripts/cs103.sh run "ls 1.0/runs | grep -c '^1.1_M3_server_qwen3.5-2b_$1'" 2>/dev/null | tail -1)" != 0 ] \
@@ -39,7 +39,7 @@ for t in $(seq 144); do
   [ -n "$G" ] && break
   sleep 300
 done
-[ -n "$G" ] || { echo "$(ts) no M3 card freed in 12 h: stop"; exit 3; }
+[ -n "$G" ] || { echo "$(ts) ALERT no M3 card freed in 24 h: E3-나 not started, report"; exit 3; }
 echo "$(ts) card index $IDX ($G) is free (its M3 driver ended)"
 # 2. smoke n=2 (p.md §4.4)
 server_hash_ok || { echo "$(ts) ALERT cs103 code hash is not $C (the freeze was broken): stop, report"; exit 4; }
