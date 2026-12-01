@@ -5,7 +5,13 @@ target: google/gemma-3-4b-it
 episodes:                                # selection / main sets and the pair lists, merged by pairlist.load (never changed, §4.8)
   - 1.0/prereg/episodes.json             # IWIBench (calibrate_and_split.py)
   - 1.0/prereg/episodes_adapters.json    # adapters (calibrate_adapters.py): IFEval 8 behaviours (ifeval_short), CounterFact 25 relations
-main_pairs_k: [0, 1, 2, 3]               # theo gpu-budget (나) 12-01: per task only the first four pairs of the pre-set pair order
+main_pairs_k: [0, 1, 2, 3, 4, 5, 6, 7]   # theo power-alloc (가) 12-01 14:51: k0..k7 are loaded (tool only runs all eight for the P1
+                                         # premise); the other arms keep theo gpu-budget (나)'s first four, by arms_main_k below
+arms_main_k:                             # theo power-alloc (가): per main arm the pair ks it runs (an arm not named runs every k)
+  tool_only: [0, 1, 2, 3, 4, 5, 6, 7]
+  random_search: [0, 1, 2, 3]
+  position_oracle: [0, 1, 2, 3]
+# (earlier: main_pairs_k [0, 1, 2, 3], theo gpu-budget (나) 12-01: per task only the first four pairs of the pre-set order)
                                          # (k0..k3 = the 1.0_C pairs, marked_1_0_C); the same key and value as schedule.yaml
                                          # (1.0_B, 1.0_C), applied by the same function (pairlist.main_pairs); test_pairlist.py checks
 source_hosts:                            # a task source listed here runs only on these hosts (socket.gethostname()); others run anywhere

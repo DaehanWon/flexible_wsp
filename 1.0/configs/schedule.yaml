@@ -7,7 +7,8 @@ target: google/gemma-3-4b-it
 episodes:                                # the pair lists (marked_1_0_C / marked_1_0_D), merged by pairlist.load (never changed, §4.8)
   - 1.0/prereg/episodes.json             # IWIBench (calibrate_and_split.py)
   - 1.0/prereg/episodes_adapters.json    # adapters (calibrate_adapters.py): IFEval 8 behaviours (ifeval_short), CounterFact 25 relations
-main_pairs_k: [0, 1, 2, 3]               # theo gpu-budget (나) 12-01: per task only the first four pairs of the pre-set pair order
+main_pairs_k: [0, 1, 2, 3, 4, 5, 6, 7]   # theo power-alloc (가) 12-01 14:51: k0..k7 loaded; each editor's ks in experiments.pairs_k
+                                         # (earlier [0, 1, 2, 3], theo gpu-budget (나))
                                          # (k0..k3 = marked_1_0_C); the same key and value as 1_0_A.yaml (the 1.0_A reference lines),
                                          # applied by the same function (pairlist.main_pairs); test_pairlist.py checks
 source_hosts:                            # = 1_0_A.yaml: a task source listed here runs only on these hosts (socket.gethostname())
@@ -18,8 +19,11 @@ order_seed: 20261205                     # §9.1: the run order of editors and a
 
 experiments:                             # §9.3, §9.4: cross product over the tasks of the main pairs (main_pairs_k); --only-tasks
                                          # keeps the tasks that pass the 1.0_A condition (theo gpu-budget (가))
-  1.0_B: {arm: tool, editors: [qwen3.5-0.8b, qwen3.5-2b, qwen3.5-4b, gpt-oss-20b, gpt-oss-120b], pairs: all}
-  1.0_C: {arm: notool, editors: [qwen3.5-2b, gpt-oss-120b], pairs: marked_1_0_C}
+  1.0_B: {arm: tool, editors: [qwen3.5-0.8b, qwen3.5-2b, qwen3.5-4b, gpt-oss-20b, gpt-oss-120b], pairs: all,
+          pairs_k: {qwen3.5-0.8b: [0, 1, 2, 3], qwen3.5-2b: [0, 1, 2, 3, 4, 5, 6, 7], qwen3.5-4b: [0, 1],
+                    gpt-oss-20b: [0, 1], gpt-oss-120b: [0, 1, 2, 3, 4, 5, 6, 7]}}   # theo power-alloc (가)
+  1.0_C: {arm: notool, editors: [qwen3.5-2b, gpt-oss-120b], pairs: marked_1_0_C,
+          pairs_k: {qwen3.5-2b: [0, 1, 2, 3], gpt-oss-120b: [0, 1, 2, 3]}}   # = the marked pairs (k0..k3)
 
 cards:                                   # cs103 GPU1-4 only, by UUID (CLAUDE.md, scripts/cs103.sh)
   GPU1: GPU-50776127-27b1-9aa1-3419-85b292da4f04

@@ -688,6 +688,10 @@ def main():
                                        "`episodes` (the smoke, or a provisional pair list; recorded in the output)")
     ap.add_argument("--sources", help="comma-separated task sources this run takes (iwibench, ifeval_short, counterfact); the "
                                       "others are left out (e.g. a run off cs103 without counterfact: configs source_hosts)")
+    ap.add_argument("--selection-shard", help="'i/n': keep only the selection sessions (and so the validation runs) of the "
+                                              "episodes whose number (the --shard numbering) is i mod n; main pairs untouched "
+                                              "(theo start-b-early (가): CounterFact selection = shard 0/4)")
+    ap.add_argument("--selection-shard-sources", help="comma-separated task sources --selection-shard applies to (default: all)")
     args = ap.parse_args()
     global SESSIONS
     run_dir = Path(args.run_dir or os.environ["RUN_DIR"])
@@ -715,6 +719,13 @@ def main():
         raise SystemExit(f"pair list(s) {epj['files']}: tasks without every k of main_pairs_k {ks}: {miss}")
     pairs_all = len(epj["pairs"])
     epj["pairs"] = PL.main_pairs(epj["pairs"], ks)           # the same rule as schedule.py (1.0_B, 1.0_C)
+    # theo power-alloc (가) 12-01 14:51: per main arm the pair ks it runs (tool only k0..k7 for the P1 premise, random
+    # search and position answer k0..k3); an arm not named runs every k of main_pairs_k (the earlier behaviour)
+    arm_ks = {a: [int(k) for k in v] for a, v in (acfg.get("arms_main_k") or {}).items()}
+    bad = {a: [k for k in v if k not in ks] for a, v in arm_ks.items()}
+    if any(bad.values()) or set(arm_ks) - set(acfg["arms_main"]):
+        raise SystemExit(f"arms_main_k {arm_ks}: every arm must be in arms_main {acfg['arms_main']} and every k in "
+                         f"main_pairs_k {ks} (outside: {bad})")
     # the names --only-tasks may use: the tasks with kept main pairs, before --sources (a family without main pairs
     # has no main stage and is not a selection task either, so naming it is refused rather than silently dropped)
     all_fams = {q["task"] for q in epj["pairs"]}
@@ -763,7 +774,8 @@ def main():
            "main_pairs_k": list(ks), "sources_arg": args.sources, "host": PL.this_host(),
            "main_pairs_by_task": {t: v["k"] for t, v in PL.by_task(epj["pairs"]).items() if t in fams},
            "stages": args.stages, "main_tasks_rule": acfg.get("main_tasks"), "pooled": pooled, "only_tasks": only_rec,
-           "task_condition": acfg["task_condition"]}
+           "task_condition": acfg["task_condition"], "arms_main_k": arm_ks,
+           "selection_shard": args.selection_shard, "selection_shard_sources": args.selection_shard_sources}
     # ---- stage 1: selection (dev only)
     max_rounds = sm["oracle_max_rounds"] if sm else acfg["position_oracle"]["max_rounds"]
     sel = []
@@ -775,12 +787,30 @@ def main():
                 sel.append({"sid": session_id("sel", arm, fam, ref["split"], e["episode_seed"], i), "stage": "selection",
                             "arm": arm, "task": fam, "task_ref": ref, "episode_seed": e["episode_seed"],
                             "episode_id": e["episode_id"], "seed": i, "max_rounds": max_rounds, "grade_test": False})
+    if args.selection_shard:
+        # theo start-b-early (가) 12-01 14:50: for CounterFact the selection records (and so the position-answer
+        # validation, which runs on the selection episodes) are those of shard 0/4 only; the main pairs are not touched
+        s_idx, _, s_n = args.selection_shard.partition("/")
+        s_keep = {int(x) for x in s_idx.split(",")}
+        if not s_n.isdigit() or not s_keep or any(not 0 <= i < int(s_n) for i in s_keep):
+            raise SystemExit(f"--selection-shard {args.selection_shard}: 'i/n' or 'i,j/n' with each i in 0..n-1")
+        s_src = {x.strip() for x in (args.selection_shard_sources or "").split(",") if x.strip()}
+        outside = sorted({x["episode_id"] for x in sel} - set(shard_num))
+        if outside:
+            raise SystemExit(f"--selection-shard: selection episodes outside the pair lists {outside[:3]}")
+        before = len(sel)
+        sel = [x for x in sel if (s_src and x["task_ref"]["source"] not in s_src)
+               or shard_num[x["episode_id"]] % int(s_n) in s_keep]
+        print(f"[1.0_A] selection shard {args.selection_shard} (sources {sorted(s_src) or 'all'}): {len(sel)} of {before} "
+              f"selection sessions kept", flush=True)
     def build_main(tasks):
         specs = []
         for p in epj["pairs"]:
             if p["task"] not in tasks or (sm and p["k"] not in sm["main_pairs"]):
                 continue
             for arm in acfg["arms_main"]:
+                if arm_ks.get(arm) is not None and int(p["k"]) not in arm_ks[arm]:
+                    continue                                 # theo power-alloc (가): this arm runs fewer pairs per task
                 ref = task_ref(p["task"], p)
                 specs.append({"sid": session_id("main", arm, p["task"], ref["split"], p["episode_seed"], p["seed"]), "stage": "main",
                               "arm": arm, "task": p["task"], "task_ref": ref, "episode_seed": p["episode_seed"],
@@ -848,7 +878,8 @@ def main():
                           "main_pairs_k": list(ks), "pairs_in_files": pairs_all, "pairs_kept": len(epj["pairs"]),
                           "sources_arg": args.sources, "host": PL.this_host(), "source_hosts": acfg["source_hosts"],
                           "run_sources": run_sources, "blocked_sources_on_this_host": blocked,
-                          "arms_main": acfg["arms_main"],
+                          "arms_main": acfg["arms_main"], "arms_main_k": arm_ks,
+                          "selection_shard": args.selection_shard, "selection_shard_sources": args.selection_shard_sources,
                           "arms_selection": acfg["arms_selection"], "selection_families": fams,
                           # the main sessions this command runs: known only when pooled; else they follow the selection
                           # for the passing tasks (estimate: "per passing task")

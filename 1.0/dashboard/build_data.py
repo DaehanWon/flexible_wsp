@@ -560,7 +560,18 @@ def main_plan(root, repo):
     known_plan = rule == "all_with_pairs" or (not pending and not errors)
     main = [q for q in kept if q["task"] in tasks]
     n_sel_eps = sum(len(epj["families"][t].get("selection") or []) for t in with_pairs)
+    # theo power-alloc (가) 12-01 14:51: the pair ks differ per column (1_0_A.yaml arms_main_k for the reference lines,
+    # schedule.yaml experiments.1.0_B.pairs_k for the editors); a column not named there runs every kept k
+    import yaml
+    sched = yaml.safe_load((repo / "1.0" / "configs" / "schedule.yaml").read_text()) or {}
+    col_ks = {a: v for a, v in (acfg.get("arms_main_k") or {}).items()}
+    for ed, v in ((((sched.get("experiments") or {}).get("1.0_B") or {}).get("pairs_k")) or {}).items():
+        if ed.lower() in EDITORS:
+            col_ks[EDITORS[ed.lower()]] = v
+    n_by_col = {c: sum(1 for q in main if col_ks.get(c) is None or int(q["k"]) in {int(k) for k in col_ks[c]})
+                for c in CAND_EXP if not c.endswith("_notool")}
     return {"main_tasks_rule": rule, "main_pairs_k": acfg.get("main_pairs_k"), "pair_files": epj["files"],
+            "pairs_k_by_col": col_ks, "n_by_col_so_far": n_by_col, "n_by_col": n_by_col if known_plan else None,
             "pairs_in_files": len(epj["pairs"]), "pairs_kept": len(kept), "tasks_with_pairs": len(with_pairs),
             "tasks_judged": len(verdict), "tasks_passed": sum(1 for _, ok in verdict.values() if ok is True),
             "tasks_no_verdict": sum(1 for _, ok in verdict.values() if ok is None),
@@ -660,10 +671,11 @@ def items_list(root, repo, sessions, running, runs, core, tasks, plan):
     # passed the 1.0_A condition or were given with --only-tasks); None while only the selection stage has run
     active_arms = (set(plan["arms_main"]) | set(plan["arms_selection"])) if plan else set(REFS)
     n_pairs, n_c = (plan["n_main"], plan["n_c"]) if plan else (None, None)
+    by_col = plan.get("n_by_col") if plan else None          # per column ks (theo power-alloc (가)); None while unknown
     items = []
     for c, exp in CAND_EXP.items():
         ss = [s for s in sessions if s["col"] == c]
-        planned = n_c if c.endswith("_notool") else n_pairs
+        planned = n_c if c.endswith("_notool") else (by_col.get(c, n_pairs) if by_col is not None else n_pairs)
         live = [r for r in running if r.get("item") == "cand_" + c or (exp == "1.0_A" and r.get("item") == "exp_A")]
         run_ids = [r["run_id"] for r in live]
         means = [core[c][t]["test_reward"]["mean"] for t in tasks if c in core and t in core[c] and core[c][t].get("test_reward")]
