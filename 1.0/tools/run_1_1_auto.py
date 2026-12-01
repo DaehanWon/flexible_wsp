@@ -171,7 +171,7 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     detail, status, err = {"rule": rule, "version": VERSION}, "ok", None
     try:
         v3 = spec["arm"].startswith("v3_")
-        qs, gen = generate_questions(s, rule, "auto_rule" if v3 else spec["arm"])
+        qs, gen = generate_questions(s, rule, "auto_style" if v3 else spec["arm"])   # v3: dev-styled generation (v2 auto_style 0.974 vs auto_rule 0.593 on code ep9)
         detail["generation"] = gen
         qs, pf = prefilter(s, W, qs)
         detail["prefilter"] = pf

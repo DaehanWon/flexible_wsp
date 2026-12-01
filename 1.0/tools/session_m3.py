@@ -65,7 +65,7 @@ def _write_rule(s, instruction):
     placed = False
     _restore(s, [])                                       # one edit at a time: build on the empty stack
     try:
-        qs, gen = A.generate_questions(s, instruction, "auto_rule")
+        qs, gen = A.generate_questions(s, instruction, "auto_style")    # dev-styled practice questions (M1 v2: 0.974 vs 0.593)
         qs, pf = A.prefilter(s, W, qs)
         use, info = A.select_examples(s, instruction, qs)      # v3: contrast filter, short answers first
         kept, show = use, info["examples_shown"]
