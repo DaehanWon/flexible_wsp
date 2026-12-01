@@ -134,6 +134,22 @@ def unit(tmp):
         check(f"7 {c7}: all its servers live: room < the smallest server (no more on it)",
               Q.room(c7) < min(Q.server_need(e) for e in cfg["placement"]["servers"]), True)
         check(f"7 {c7}: the A runner's rule memory.free >= 43 GiB still holds", FREE[u7] >= 43 * GIB, True)
+    # 8 (incident 12-01 17:32): a card that becomes external while two sessions of ours placed before the change still run
+    # there. The queue adds nothing (its share is already passed), but the A runner's own rule only reads memory.free: with
+    # both sessions between peaks (2 x 29.5 GiB) it sees 36.6 GiB, with one at 24 GiB 42.2, near its 43; at 24.5 + 24.5 it
+    # sees 46.6 >= 43 and starts a worker, and at their peaks (2 x 40) + 33 the card passes the cap. Hence the order rule:
+    # start the external launcher on such a card only after this queue's sessions there have ended.
+    Q = mkq(tmp / "u8", dict(cfg, external_reserved_gib={card: 43}))
+    Q.queue = [running_session(Q, "l1", card), running_session(Q, "l2", card)]
+    FREE[uuid] = total - 2 * 24.5 * GIB
+    check("8 legacy sessions: the queue adds nothing on the card", Q.room(card) < 0, True)
+    a_starts = FREE[uuid] >= 43 * GIB
+    check("8 legacy sessions: the A rule alone would start a worker (the hazard)", a_starts, True)
+    check("8 legacy sessions + that worker at their peaks pass the cap (so the order rule is needed)",
+          2 * 40 * GIB + 33 * GIB > cap, True)
+    Q.queue = []                                                    # both ended: now the A worker may start
+    FREE[uuid] = total
+    check("8 after they end: queue share cap - 43, A worker fits beside it", Q.room(card) + 43 * GIB <= cap + 1 and 40 + 33 <= cap / GIB, True)
     ALIVE.clear()
     FREE.clear()
 
