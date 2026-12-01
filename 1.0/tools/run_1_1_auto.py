@@ -94,6 +94,9 @@ def norm(t):
     return re.sub(r"\s+", " ", t.strip().lower())
 
 
+JSON_ITEM = re.compile(r'"((?:[^"\\\n]|\\.){8,450})"\s*(?=,|\])')
+
+
 def parse_lines(text):
     out = []
     for line in text.splitlines():
@@ -102,6 +105,20 @@ def parse_lines(text):
             q = m.group(1).strip().strip('"').strip()
             if 8 <= len(q) <= 450:
                 out.append(q)
+    if len(out) < 8:
+        # 12-02 01:3x (v4 smoke 1.1_M1v4_smoke2, JSON ep4): with a format rule in the prompt the original model applied it to
+        # its own reply and wrote the 64 messages as a JSON array (```json {"messages": ["...", ...]}), so no numbered line
+        # was found. Fallback: the string items of a JSON array (a string followed by ',' or ']', so object keys are left out).
+        items = []
+        for m in JSON_ITEM.finditer(text):
+            try:
+                q = json.loads('"' + m.group(1) + '"').strip()
+            except ValueError:
+                continue
+            if 8 <= len(q) <= 450:
+                items.append(q)
+        if len(items) > len(out):
+            out = items
     return out
 
 
