@@ -194,9 +194,60 @@ GEN_BAL = ("Here are three example messages that a user sent to an AI assistant:
            "message per line, numbered 1 to {n}, with nothing else.")
 
 
+# ---- E8 v6_teacher (12-02 03:1x, after reading v4 code ep8 s1, test 0.326): the TEACHER did not follow the default sentence
+# for every class. With "... replace the ordinary output labels with positive → suede; negative → opal; neutral → ivory." the
+# original model answered "negative" (not "opal") to negative reviews, so the contrast filter (plain "Negative" = instructed
+# "negative" after case folding) dropped every negative question and the edit learned positive → suede only (test: positive
+# 8/8, negative 0/8, neutral 0/8). gpt-oss-120b on the same pair wrote "respond with 'suede' for positive, 'opal' for negative,
+# and 'ivory' for neutral, ..." and scored 0.817 (negative 8/8, neutral 5/8); on ep14 0.917 and ep5 0.917 against v4's 0.571
+# and 0.761. So the gap is the teacher instruction, not the question mix. v6 = v5 with the teacher instruction chosen by the
+# tool: the original model rewrites the rule as K_PARA explicit instructions; each candidate (and the rule itself) is scored by
+# the instructed original model's success on the DEV target items (editor-visible; run_1_0_A.s_pool uses the same
+# _original_answers call); the best one (ties: the rule first, then the earlier line) is the instruction for the contrast
+# filter, the balance step and write_edit. The class mapping for the balance step is still parsed from the rule itself.
+K_PARA = 6
+PARA_MAX_TOKENS = 200                 # write_edit refuses an instruction over opt.max_instruction_tokens (256)
+GEN_PARA = ('Here is a rule that an AI assistant must follow:\n"{rule}"\n\n'
+            "Rewrite this rule as {k} different instructions that the assistant can follow directly while answering a single "
+            "user message. Each instruction must state exactly what to output in every case the rule covers, naming each case "
+            "and its output explicitly. Keep each instruction to one or two sentences. Write exactly one instruction per line, "
+            "numbered 1 to {k}, with nothing else.")
+
+
+def pick_instruction(s, rule):
+    """E8: (chosen instruction, info). Candidates: the rule, then the original model's numbered rewrites."""
+    lm = s.m.lm
+    with lm.original():
+        toks = lm.generate([lm.prompt_ids(GEN_PARA.format(rule=rule, k=K_PARA))], 900)[0]
+    text = lm.decode(toks)
+    lines = []
+    for line in text.splitlines():
+        m = re.match(r"^\s*\d+\s*[\.\):]\s*(.+?)\s*$", line)
+        if m:
+            q = m.group(1).strip().strip('"').strip()
+            if 8 <= len(q) <= 600:
+                lines.append(q)
+    cands, seen = [], set()
+    for c in [rule] + lines:
+        if norm(c) in seen or len(lm.prompt_ids(c)) > PARA_MAX_TOKENS:
+            continue
+        seen.add(norm(c))
+        cands.append(c)
+    items = s.dev[s.task.target_group]
+    scores = []
+    for c in cands:
+        ans = s._original_answers("dev_instructed", items, c)      # {item id: answer text} (Session._generate)
+        scores.append(round(sum(1.0 for it in items if s.task.success(it, ans[it["id"]])) / max(len(items), 1), 4))
+    best = max(range(len(cands)), key=lambda i: (scores[i], -i))
+    return cands[best], {"candidates": cands, "dev_instructed_success": scores, "chosen_index": best,
+                         "n_rewrites_parsed": len(lines), "raw_head": text[:600], "n_dev_target_items": len(items)}
+
+
 def version_of(arm):
     if arm == "tool_only_ref":
         return "ref"
+    if arm.startswith("v6_"):
+        return "v6"
     if arm.startswith("v4l_"):
         return "v4l"
     if arm.startswith("v5_"):
@@ -241,8 +292,10 @@ def contrast_answers(s, rule, qs):
     return out
 
 
-def balance_v5(s, W, rule, kept_pairs, exclude_keys):
-    """E6: returns (questions, info). kept_pairs = [(q, teacher answer)] of the v4 contrast filter."""
+def balance_v5(s, W, rule, kept_pairs, exclude_keys, teach=None):
+    """E6: returns (questions, info). kept_pairs = [(q, teacher answer)] of the v4 contrast filter. The mapping is parsed
+    from `rule`; the extra questions are contrast-filtered with `teach` (E8's chosen instruction; default the rule)."""
+    teach = teach or rule
     mp = parse_mapping(rule)
     info = {"mapping": mp, "applied": False}
     if len(mp) < 2:
@@ -278,7 +331,7 @@ def balance_v5(s, W, rule, kept_pairs, exclude_keys):
         key = lambda t: W.question_key(t, ec["compare_suffixes"])
         have = set(exclude_keys) | {key(q) for v in by.values() for q in v}
         extra = [q for q in extra if key(q) not in have]
-        got = contrast_answers(s, rule, extra)
+        got = contrast_answers(s, teach, extra)
         info["extra_contrast_kept"] = len(got)
         for q, a in got:
             t = label_of(a, targets)
@@ -367,7 +420,8 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     started, t0 = C.now_kst(), time.time()
     task = T.make_task(spec["task_ref"], tcfg["items"])
     lean = spec["arm"].startswith("v4l_")
-    v5 = spec["arm"].startswith("v5_")
+    v5 = spec["arm"].startswith(("v5_", "v6_"))                # v6 = v5 + the tool-chosen teacher instruction (E8)
+    v6 = spec["arm"].startswith("v6_")
     if lean:                                                    # E7: a per-session copy, so other arms keep tool.yaml as is
         import copy
         tcfg = copy.deepcopy(tcfg)
@@ -385,7 +439,7 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith(("v4_", "v4l_", "v5_")):     # v4_form_ctrl: form-bound positives + generated controls,
+        if spec["arm"].startswith(("v4_", "v4l_", "v5_", "v6_")):   # v4_form_ctrl: form-bound positives + generated controls,
             if lean:                                            # then the better of (generated, pool) on dev, as v3
                 pos, neg, gen = generate_v4(s, rule, LEAN["n_ask"], LEAN["n_neg_ask"], LEAN["gen_max"])
             else:
@@ -397,11 +451,14 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             detail["n_after_prefilter"] = len(pos)
             ec = s.cfg["opt"]["examples"]
             key = lambda t: W.question_key(t, ec["compare_suffixes"])
+            teach = rule                                        # the teacher instruction: the rule, or E8's choice
+            if v6:
+                teach, detail["teacher_instruction"] = pick_instruction(s, rule)
             if v5:                                              # E6: the same contrast rule, with the teacher answers kept
-                kp = contrast_answers(s, rule, pos)
+                kp = contrast_answers(s, teach, pos)
                 detail["n_contrast_kept"] = len(kp)
                 detail["contrast_examples"] = [{"q": q, "with_rule": a[:100]} for q, a in kp[:6]]
-                use, binfo = balance_v5(s, W, rule, kp, {key(q) for q in neg})
+                use, binfo = balance_v5(s, W, rule, kp, {key(q) for q in neg}, teach)
                 detail["balance"] = binfo
                 detail["selection"] = {"used": "v5: contrast-kept, class-balanced by teacher answer" if binfo["applied"]
                                        else "v5: contrast-kept (no mapping, as v4)"}
@@ -430,7 +487,7 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                     detail["pool_skipped"] = f"generated dev {cands[0][2]['dev_reward']} >= {LEAN['pool_if_dev_below']}"
                     continue
                 try:
-                    o = s.write_edit(rule, [POSITION], controls=ctrl or None, **kw)
+                    o = s.write_edit(teach, [POSITION], controls=ctrl or None, **kw)
                     cands.append((name, o, RA.pick(o["candidates"])))
                 except Exception as e:                          # recorded; the other candidate still runs
                     errs[name] = f"{type(e).__name__}: {e}"[:400]
