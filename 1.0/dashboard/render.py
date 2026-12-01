@@ -266,7 +266,7 @@ const fval = (p) => {                         // F, or for diagnostics.* the nes
   for (const k of p.split(".").slice(1)) { if (cur == null || typeof cur !== "object") return undefined; cur = cur[k]; }
   return typeof cur === "string" ? cur : undefined;
 };
-const N = (p) => { const v = fval(p); return `<span data-k="${esc(p)}">${esc(v === undefined ? "–" : v)}</span>`; };
+const N = (p) => { const v = fval(p); return v === undefined ? `<span>–</span>` : `<span data-k="${esc(p)}">${esc(v)}</span>`; };   // no value yet: no data-k (nothing to compare)
 const has = (p) => F[p] !== undefined && F[p] !== "–";
 const VC = {"통과":"ok", "일부 통과":"part", "기준 미달":"no", "음성":"no", "기준선":"base", "진행 중":"base"};
 const SMALL = ["qwen08b", "qwen2b"];                       // smaller than the target: the only cells painted (§5.3)
