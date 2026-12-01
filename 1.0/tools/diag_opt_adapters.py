@@ -26,6 +26,9 @@ More IFEval-short behaviours (quotation, end_checker, json, german, keywords; ca
 --keep-end (off by default = unchanged): the teacher answers and the negatives' answers keep the first end token when
 the generation stopped by itself within its cap (diag_opt.answer_target; see diag_opt's docstring); recorded in
 settings.keep_end and end_tokens; x1_output_stats (mean token length and repeated-line share at x1) is recorded always.
+--keep-end-neg {all,none} (with --keep-end only; diag_opt.neg_keep_end, see diag_opt's docstring): all (the default) =
+--keep-end as before, byte for byte; none = the positives keep the end token, every negative (nq_open, --nearby-neg) is
+built exactly as without --keep-end. Recorded in settings.keep_end_neg and end_tokens.
 --nearby-neg N (CounterFact cases only; 0 by default = unchanged): N prompts about OTHER subjects of the episode's
 relation join the KL negatives, each with the original model's own greedy answer, so that the edit is told "new value for
 this subject only" (case e's ans teacher moved the new value onto the relation's other subjects: the nearby controls
@@ -472,8 +475,10 @@ def make_task(tcfg, key, episode=None):
     return T.make_task({"source": src, "family": fam, "split": "development", "episode_seed": seed}, tcfg["items"])
 
 
-def run_case(W, models, tcfg, key, log, episode=None, lam=None, train_seed=None, keep_end=False, nearby_neg=0):
+def run_case(W, models, tcfg, key, log, episode=None, lam=None, train_seed=None, keep_end=False, nearby_neg=0,
+             keep_end_neg="all"):
     lam = O.LAM if lam is None else float(lam)       # KL weight (--lam; default diag_opt.LAM = 1.0, the D6 setting)
+    nke = O.neg_keep_end(keep_end, keep_end_neg)     # the negatives' keep_end (= keep_end unless --keep-end-neg none)
     # training seed (--train-seed; default diag_opt.SEED = 0, as before): the session seed (u/v question draw: c/b2/ec
     # positives and the negatives), the rank-1 start and the batch draw (diag_opt.train); the scored items do not change
     ts = O.SEED if train_seed is None else int(train_seed)
@@ -536,7 +541,7 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=None, train_seed=None,
             f"sentence {teacher['teacher_success_dev_targets_default_sentence']:.3f}; new value in "
             f"{teacher['teacher_new_rate_positives']} of the positives' teacher answers")
     N0 = [lm.prompt_ids(q) for q in s.q_v[:O.N_NEG]]
-    ngen = [O.answer_target(lm, t, O.NEG_TOK, keep_end) for t in lm.generate(N0, O.NEG_TOK)]
+    ngen = [O.answer_target(lm, t, O.NEG_TOK, nke) for t in lm.generate(N0, O.NEG_TOK)]
     n_base = len(N0)
     if nn is not None:                               # --nearby-neg: generated in a batch of their own, so the nq_open
         nn_p = [x["prompt"] for x in nn["selected"]]   # negatives' answers are exactly those of a run without the flag
@@ -544,7 +549,7 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=None, train_seed=None,
         nn["positive_prompt_overlap"] = sum(_np(p) in pq for p in nn_p)
         assert nn["positive_prompt_overlap"] == 0, f"{key}: a nearby negative equals a positive prompt"
         N1 = [lm.prompt_ids(q) for q in nn_p]
-        ngen_nn = [O.answer_target(lm, t, O.NEG_TOK, keep_end) for t in lm.generate(N1, O.NEG_TOK)]
+        ngen_nn = [O.answer_target(lm, t, O.NEG_TOK, nke) for t in lm.generate(N1, O.NEG_TOK)]
         for x, (a, _) in zip(nn["selected"], ngen_nn):   # record only: what the KL keeps for each nearby subject
             d = lm.decode(a)
             x["original_answer"] = repr(d)[:120]
@@ -592,9 +597,10 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=None, train_seed=None,
             "teacher_examples": [repr(lm.decode(a))[:150] for a in ans[:3]], "teacher": teacher,
             "settings": {"steps": O.STEPS, "lr": O.LR, "lam": lam, "batch": O.BATCH, "seed": ts, "train_seed": ts,
                          "answer_tokens": O.A_TOK, "negative_tokens": O.NEG_TOK, "keep_end": bool(keep_end),
+                         "keep_end_neg": keep_end_neg if keep_end else None,
                          "nearby_neg": int(nearby_neg or 0),
                          "note": "diag_opt.train unchanged; training forwards not counted in target tokens"},
-            "end_tokens": O.end_tokens_record(lm, gen, ngen, keep_end),
+            "end_tokens": O.end_tokens_record(lm, gen, ngen, keep_end, keep_end_neg),
             "arm": "all", "layers": lm.L, "train_seconds": secs, "case_seconds": round(time.time() - t_case, 1),
             "memory": mem, "merge_fidelity": fid, "loss_curve": curve,
             "dW_fro": float(sum(d.norm() ** 2 for d in dW.values()) ** 0.5), "strengths": rows}
@@ -622,7 +628,14 @@ def main():
     ap.add_argument("--nearby-neg", type=int, default=0, help="CounterFact cases only: add N prompts about other "
                     "subjects of the episode's relation to the KL negatives, with the original model's answers "
                     "(NN_RULE; default 0 = as before); recorded in settings.nearby_neg and nearby_neg")
+    ap.add_argument("--keep-end-neg", choices=O.KEEP_END_NEG, default=None, help="with --keep-end only: all (default) = "
+                    "positives and negatives keep the end token, as --keep-end before; none = only the positives keep "
+                    "it, every negative is built as without --keep-end; recorded in settings.keep_end_neg")
     args = ap.parse_args()
+    if args.keep_end_neg is not None and not args.keep_end:   # checked before anything is read or loaded
+        print("refused: --keep-end-neg needs --keep-end", flush=True)
+        return 2
+    ken = args.keep_end_neg or "all"
     acfg = C.load_yaml(args.config or (C.V / "configs" / "1_0_A.yaml"))
     tcfg = C.load_yaml(C.ROOT / acfg["tool_config"])
     cases = args.cases.split(",")
@@ -695,7 +708,10 @@ def main():
                          "negatives": O.N_NEG + args.nearby_neg, "negatives_base": O.N_NEG,
                          "negatives_nearby": args.nearby_neg, "arm": "all (one rank-1 per layer)",
                          "steps": O.STEPS, "lam": O.LAM if args.lam is None else args.lam, "train_seed": ts,
-                         "keep_end": args.keep_end, "nearby_neg": args.nearby_neg,
+                         "keep_end": args.keep_end,
+                         # only with --keep-end-neg none: with all (= the default) the plan is as before
+                         **({"keep_end_neg": ken} if ken != "all" else {}),
+                         "nearby_neg": args.nearby_neg,
                          **({"nearby_neg_plan": {k: v for k, v in nn_plan[key].items() if k != "rule"},
                              "nearby_neg_rule": NN_RULE} if key in nn_plan else {}),
                          "scales": [2.0 ** k for k in tcfg["strength_ks"]], "label": LABELS[mode]})
@@ -718,11 +734,11 @@ def main():
     out = {"started_at": C.now_kst(), "gpu": torch.cuda.get_device_name(0), "memory_cap_fraction": round(cap, 4),
            "machine_used_gib_before_load": machine_used_gib(), "notes": NOTES, "episode_arg": episode,
            "lam_arg": args.lam, "train_seed_arg": args.train_seed, "keep_end_arg": args.keep_end,
-           "nearby_neg_arg": args.nearby_neg, "cases": []}
+           "keep_end_neg_arg": args.keep_end_neg, "nearby_neg_arg": args.nearby_neg, "cases": []}
     for key in cases:
         prog.update(stage=key, last_progress_at=C.now_kst())
         out["cases"].append(run_case(W, models, tcfg, key, O.say, episode, args.lam, args.train_seed, args.keep_end,
-                                     args.nearby_neg))
+                                     args.nearby_neg, keep_end_neg=ken))
         C.write_json(run_dir / "diag_opt_adapters.json", out)
         # the selection the run used = the one checked before the model loaded (deterministic, data only)
         if key in nn_plan:
