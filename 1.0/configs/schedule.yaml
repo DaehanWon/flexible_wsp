@@ -51,7 +51,11 @@ max_concurrent_sessions: {qwen3.5-0.8b: 1, qwen3.5-2b: 3, qwen3.5-4b: 1, gpt-oss
 # gpt-5 (API editor, exploratory; theo gpt-token (가)): no server KV limit; 2 at a time keeps the session cards mostly for
 # the five editors. It is in no `experiments` list, so no queue built from this file runs it; a gpt-5 queue uses its own
 # config and run (its own pairs.json, so a dropped gpt-5 pair never drops a pair of the five editors).
-launch_settle_s: 240                     # after a launch, no other launch on the same card until it reports a stage
+# 12-01 16:3x (theo: GPUs idle): while the queue head's editor server is not ready (starting or swapped out), a session
+# among the next 8 whose server IS ready starts first; the head is passed at most 8 times (schedule.py main_cands).
+# Before: every session waited 1.5-4 min for each server start, also the bottleneck gpt-oss-120b with a free slot.
+lookahead_live: 8
+launch_settle_s: 240                    # after a launch, no other launch on the same card until it reports a stage
                                          # past "load" or this many seconds passed (memory.free is not yet lowered)
 poll_s: 20
 

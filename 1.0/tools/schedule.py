@@ -642,6 +642,25 @@ class Queue:
         sp["launched_t"] = time.time()
         return True
 
+    def main_cands(self, ready):
+        """sessions to try this poll, in order; the queue head (ready[0]) is always the LAST one.
+        12-01 16:3x (main run 1.0_BC_main_2 log): strict queue order made every session wait while the head's editor
+        server started or was swapped in (1.5 to 4 min each, on GPU2 the small servers evict each other), so the
+        bottleneck editor gpt-oss-120b (one session at a time) sat idle with a free slot. schedule.yaml
+        lookahead_live = L > 0: while the head is a new session whose editor server is not ready, a session among the
+        next L ready ones whose editor server IS ready may start first; the head can be overtaken at most L times in all
+        (sp['overtaken']), then it waits alone as before. The §9.1 shuffle stays: no session moves more than L places
+        ahead, and the order inside the window is kept. L = 0 (default) = the old strict order."""
+        L = int(self.cfg.get("lookahead_live") or 0)
+        if not ready:
+            return []
+        head = ready[0]
+        if (L <= 0 or head["state"] != "pending" or self.server_ready(head["editor"])
+                or head.get("overtaken", 0) >= L):
+            return [head]
+        live = [sp for sp in ready[1:L + 1] if sp["state"] == "pending" and self.server_ready(sp["editor"])]
+        return live + [head]
+
     def run(self, queue):
         self.queue = queue
         while True:
@@ -660,16 +679,24 @@ class Queue:
                 # B5-1: a session whose editor already runs its cap of sessions waits; the next session in queue order
                 # may go first. That is the only skip: otherwise sessions still start strictly in queue order.
                 ready = [sp for sp in waiting if self.running_of(sp["editor"], queue) < self.session_cap(sp["editor"])]
-                cands = ready if (self.a.smoke and self.cfg["smoke"].get("skip_ahead")) else ready[:1]
+                cands = ready if (self.a.smoke and self.cfg["smoke"].get("skip_ahead")) else self.main_cands(ready)
                 for sp in cands:
                     if self.try_launch(sp):
                         launched = True
+                        if ready and sp is not ready[0] and not (self.a.smoke and self.cfg["smoke"].get("skip_ahead")):
+                            ready[0]["overtaken"] = ready[0].get("overtaken", 0) + 1
+                            self.log(f"{sp['run_id']} went ahead of {ready[0]['run_id']} (its {ready[0]['editor']} "
+                                     f"server is not ready; overtaken {ready[0]['overtaken']} of "
+                                     f"{self.cfg.get('lookahead_live', 0)})")
                         break
             # after the launch step, so a server that just took a session (or will take the next one, e.g. a cap-1
             # editor between two sessions) is not stopped under it (verifier 12-01)
             self.stop_idle(queue)
-            if cands and not launched and cands[0]["state"] in ("pending", "pending_resume"):
-                self.evict_for(cands[0], queue)                 # (not for one just dropped)
+            head = cands[-1] if cands else None                 # main_cands puts the queue head last
+            if self.a.smoke and self.cfg["smoke"].get("skip_ahead"):
+                head = cands[0] if cands else None
+            if head and not launched and head["state"] in ("pending", "pending_resume"):
+                self.evict_for(head, queue)                     # (not for one just dropped)
             final =("done", "dropped", "infra_failed", "code_error")
             done = sum(sp["state"] in final for sp in queue)
             write_json(self.run_dir / "queue.json", {"updated_at": now_kst(), "smoke": self.a.smoke, "sessions": queue,
