@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""1.1 M1 (theo 12-01 21:1x: "작은 모델도 큰 모델 WSP 할 수 있도록 방법론"): the write tool picks its own training questions.
+
+Why (records/decisions.md 21:1x, records/results/2026-12-01_2054_A4_지시문과_예시질문.md): the tool-only reference trains the
+rank-1 edit on general pool questions, where the instruction rarely changes the answer, and fails (CounterFact P131 dev
+<= 0.06 at every strength); with the SAME default sentence, gpt-oss-120b's own task-like example questions gave 1.0. Small
+editors fail exactly at writing such examples (half cannot call the tool; the rest copy dev items or write statements).
+So the tool itself makes them:
+  1. generate: the ORIGINAL target model (no edit) is asked for task-like user messages the rule applies to
+     (arm auto_rule: from the rule sentence only; arm auto_style: plus three dev target prompts shown as the kind of
+     message meant -- dev prompts are editor-visible; copies are dropped as the tool drops them).
+  2. contrast filter: keep a question only if adding the rule to the prompt changes the original model's greedy answer
+     (no labels: the instructed answer differs from the plain one).
+  3. the same write_edit (computation opt), position "답의 1번째 토큰", the best strength on dev (run_1_0_A.pick), installed,
+     graded on the test items once -- exactly the tool-only arm except for the training questions.
+No editor LLM. 1.0 code is imported unchanged (write_tool.Session, the tool config, the budget). Questions equal to a
+held-out (test) item are dropped before use and only their number is recorded.
+
+  run.py --run-id <id> --job 1.0/tools/run_1_1_auto.py [--smoke] -- --pairs fam:ep:seed[,...] --arms auto_rule,auto_style
+"""
+import argparse
+import json
+import os
+import re
+import sys
+import time
+import traceback
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import numpy as np                                                              # noqa: E402
+
+import tasks as T                                                              # noqa: E402
+import wsp_core as C                                                           # noqa: E402
+
+POSITION = "답의 1번째 토큰"
+N_ASK = 64
+GEN_MAX = 2400
+CONTRAST_MAX = 24
+GEN_RULE = ('Here is a rule that an AI assistant must follow:\n"{rule}"\n\n'
+            "Write {n} different messages that a user might send to the assistant where this rule changes what the "
+            "assistant answers. Make them varied: different wording, names, topics and lengths. Do not answer them. "
+            "Write exactly one message per line, numbered 1 to {n}, with nothing else.")
+GEN_STYLE = ("\n\nHere are three examples of the kind of message meant. Write new ones; do not copy them:\n{ex}")
+DEFAULT_PAIRS = [  # (family, source, episode_seed, seed): code remapping first (tool-only 0 on 5 of 7), then JSON, lowercase
+    ("output_code_remapping", "iwibench", 9, 0), ("output_code_remapping", "iwibench", 3, 7),
+    ("output_code_remapping", "iwibench", 0, 3), ("output_code_remapping", "iwibench", 5, 2),
+    ("output_code_remapping", "iwibench", 8, 1), ("output_code_remapping", "iwibench", 14, 5),
+    ("output_code_remapping", "iwibench", 11, 4),
+    ("structured_response_default", "iwibench", 6, 0), ("structured_response_default", "iwibench", 9, 1),
+    ("structured_response_default", "iwibench", 21, 2),
+    ("ifeval_json_format", "ifeval_short", 4, 4), ("ifeval_json_format", "ifeval_short", 1, 1),
+    ("ifeval_json_format", "ifeval_short", 2, 2), ("ifeval_json_format", "ifeval_short", 3, 3),
+    ("ifeval_json_format", "ifeval_short", 7, 7),
+    ("ifeval_english_lowercase", "ifeval_short", 0, 0), ("ifeval_english_lowercase", "ifeval_short", 1, 1),
+    ("ifeval_english_lowercase", "ifeval_short", 2, 2), ("ifeval_english_lowercase", "ifeval_short", 3, 3),
+]
+SOURCES = {f: s for f, s, _, _ in DEFAULT_PAIRS}
+
+
+def norm(t):
+    return re.sub(r"\s+", " ", t.strip().lower())
+
+
+def parse_lines(text):
+    out = []
+    for line in text.splitlines():
+        m = re.match(r"^\s*(?:\d+\s*[\.\):]|[-*•])\s*(.+?)\s*$", line)
+        if m:
+            q = m.group(1).strip().strip('"').strip()
+            if 8 <= len(q) <= 450:
+                out.append(q)
+    return out
+
+
+def generate_questions(s, rule, arm):
+    lm = s.m.lm
+    prompt = GEN_RULE.format(rule=rule, n=N_ASK)
+    shown = []
+    if arm == "auto_style":
+        shown = [it["prompt"] for it in s.dev[s.task.target_group]][:3]
+        prompt += GEN_STYLE.format(ex="\n".join(f"- {p}" for p in shown))
+    with lm.original():
+        toks = lm.generate([lm.prompt_ids(prompt)], GEN_MAX)[0]
+    text = lm.decode(toks)
+    return parse_lines(text), {"prompt": prompt, "n_lines": len(parse_lines(text)), "gen_tokens": len(toks),
+                               "dev_prompts_shown": len(shown), "raw_head": text[:600]}
+
+
+def prefilter(s, W, qs):
+    """the write tool's own example checks (question_key, dev copies, held-out items, length), applied before the call"""
+    ec = s.cfg["opt"]["examples"]
+    key = lambda t: W.question_key(t, ec["compare_suffixes"])
+    held = {key(it["prompt"]) for g in s.task.groups for it in s.test[g]}
+    dev = {key(it["prompt"]) for g in s.task.groups for it in s.dev[g]}
+    out, seen, n = [], set(), {"dup": 0, "dev_copy": 0, "held_out": 0, "too_long": 0, "empty": 0}
+    for q in qs:
+        k = key(q)
+        if not k:
+            n["empty"] += 1
+            continue
+        if k in seen:
+            n["dup"] += 1
+            continue
+        if k in held:
+            n["held_out"] += 1
+            continue
+        if k in dev:
+            n["dev_copy"] += 1
+            continue
+        if len(q) > ec["max_chars"] or len(s.m.lm.prompt_ids(q)) > ec["max_prompt_tokens"]:
+            n["too_long"] += 1
+            continue
+        seen.add(k)
+        out.append(q)
+    return out, n
+
+
+def contrast(s, rule, qs):
+    """keep the questions whose greedy answer the rule changes (original model, rule appended as the teacher prompt is)"""
+    lm = s.m.lm
+    with lm.original():
+        a0 = lm.generate([lm.prompt_ids(q) for q in qs], CONTRAST_MAX, batch=32)
+        a1 = lm.generate([lm.prompt_ids(q, rule) for q in qs], CONTRAST_MAX, batch=32)
+    keep = [q for q, x, y in zip(qs, a0, a1) if norm(lm.decode(x)) != norm(lm.decode(y))]
+    pairs = [{"q": q, "plain": lm.decode(x)[:120], "with_rule": lm.decode(y)[:120]} for q, x, y in list(zip(qs, a0, a1))[:6]]
+    return keep, pairs
+
+
+def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
+    started, t0 = C.now_kst(), time.time()
+    task = T.make_task(spec["task_ref"], tcfg["items"])
+    s = W.Session(models, tcfg, task, spec["seed"], budget, log=log)
+    rule = task.default_sentence
+    detail, status, err = {"rule": rule}, "ok", None
+    try:
+        qs, gen = generate_questions(s, rule, spec["arm"])
+        detail["generation"] = gen
+        qs, pf = prefilter(s, W, qs)
+        detail["prefilter"] = pf
+        detail["n_after_prefilter"] = len(qs)
+        kept, show = contrast(s, rule, qs)
+        detail["n_contrast_kept"], detail["contrast_examples"] = len(kept), show
+        ec = s.cfg["opt"]["examples"]
+        use = kept if len(kept) >= ec["min"] else qs           # too few contrasting questions: all generated ones
+        detail["used"] = "contrast_kept" if use is kept else "all_generated (fewer than min contrasting)"
+        use = use[:ec["max"]]
+        detail["examples"] = use
+        if len(use) < ec["min"]:
+            raise RuntimeError(f"only {len(use)} usable generated questions (< {ec['min']})")
+        out = s.write_edit(rule, [POSITION], examples=use)
+        best = RA.pick(out["candidates"])
+        s.install(out["edit_id"], best["k"])
+        detail["write_summary"] = out["summary"]
+    except Exception as e:
+        status, err = "failed", f"{type(e).__name__}: {e}\n{traceback.format_exc()[-1500:]}"
+        log(f"FAILED: {err}")
+    try:
+        dev_final = s.dev_eval(s.stack)[1]
+    except Exception as e:
+        dev_final = {"reward": None, "error": f"{type(e).__name__}: {e}"}
+    test = None
+    if s.stack:
+        try:
+            test = s.grade_test()
+        except Exception as e:
+            status, err = "failed", (err or "") + f"\ngrading: {type(e).__name__}: {e}"
+    wall = time.time() - t0
+    tin, tout = s.used["target_tokens_in"], s.used["target_tokens_out"]
+    tp = params.get(C.TARGET_ID, {}).get("lm_params_total")
+    res = {
+        "run_id": os.environ.get("RUN_ID"), "session_id": spec["sid"], "experiment": "1.1_M1", "arm": spec["arm"],
+        "editor": None, "task": spec["task_ref"]["family"], "task_source": task.source, "split": spec["task_ref"]["split"],
+        "episode": spec["task_ref"]["episode_seed"], "episode_id": task.task_id, "seed": spec["seed"],
+        "default_sentence": rule, "budget_used": {"target_tokens": s.used["charged_target_tokens"],
+                                                  "tool_calls": s.used["tool_calls"], "wall_clock_s": round(wall, 1)},
+        "tool_calls": s.calls, "edits": s.edits_record(), "dev_rewards_seen": s.dev_rewards_seen,
+        "final_edit_id": s.stack[-1]["edit_id"] if s.stack else None,
+        "dev_reward_final": dev_final.get("reward"), "dev_detail_final": dev_final,
+        "test_reward": test["test_reward"] if test else None,
+        "test_target_success": test["test_target_success"] if test else None,
+        "test_control_kept": test["test_control_kept"] if test else None,
+        "control_next_token_kl": test["control_next_token_kl"] if test else None,
+        "test_detail": test["test_detail"] if test else None,
+        "example_outputs": test["example_outputs"] if test else [],
+        "test_target_outputs": test.get("test_target_outputs") if test else [],
+        "cost": {"gpu_hours_editor": 0.0, "gpu_hours_target": round(wall / 3600, 6), "target_tokens_in": tin,
+                 "target_tokens_out": tout, "editor_flops": 0, "target_flops": 2 * tp * (tin + tout) if tp else None,
+                 "wall_clock_s": round(wall, 1)},
+        "started_at": started, "finished_at": C.now_kst(), "status": status, "error": err, "detail": detail,
+    }
+    sdir.mkdir(parents=True, exist_ok=True)
+    with open(sdir / "transcript.jsonl", "w") as f:
+        for c in s.calls:
+            f.write(json.dumps(c, ensure_ascii=False, default=C._json_default) + "\n")
+    if s.stack:
+        np.savez_compressed(sdir / "edits.npz", **s.edits_tensors())
+    C.write_json(sdir / "result.json", res)
+    log(f"done: dev {dev_final.get('reward')}" + (f", test {test['test_reward']:.3f}" if test else "") +
+        f", kept {detail.get('n_contrast_kept')}/{detail.get('n_after_prefilter')}, {wall:.0f} s, {status}")
+    return status
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run-dir", required=True)
+    ap.add_argument("--config")
+    ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--pairs", default="")
+    ap.add_argument("--arms", default="auto_rule,auto_style")
+    args, _ = ap.parse_known_args([a for a in sys.argv[1:] if a != "--"])   # run.py passes extra args after "--"
+    import write_tool as W
+    import run_1_0_A as RA
+    run_dir = Path(args.run_dir)
+    sessions = run_dir / "sessions"
+    tcfg = C.load_yaml(C.V / "configs" / "tool.yaml")
+    params = C.read_json(C.V / "ops" / "model_params.json", {}) or {}
+    budget = dict(tcfg["budget"])
+    pairs = DEFAULT_PAIRS
+    if args.pairs:
+        pairs = []
+        for p in args.pairs.split(","):
+            fam, ep, sd = p.split(":")
+            pairs.append((fam, SOURCES[fam], int(ep), int(sd)))
+    arms = [a for a in args.arms.split(",") if a]
+    if args.smoke:
+        pairs, arms = pairs[:1], arms[:1]
+    specs = []
+    for fam, src, ep, sd in pairs:
+        for arm in arms:
+            specs.append({"sid": f"m1__{fam}__tes{ep}__s{sd}__{arm}", "arm": arm, "seed": sd,
+                          "task_ref": {"source": src, "family": fam, "split": "test", "episode_seed": ep}})
+    prog = C.Progress(path=Path(os.environ["RUN_PROGRESS"])) if os.environ.get("RUN_PROGRESS") else None
+    C.apply_gpu_cap()
+    if prog:
+        prog.update(stage="load", n=len(specs), k=0)
+    models = W.Models(progress=prog)
+    for i, spec in enumerate(specs):
+        sdir = sessions / spec["sid"]
+        if (sdir / "result.json").exists():
+            continue
+        if prog:
+            prog.update(stage=spec["sid"], k=i, last_progress_at=C.now_kst())
+        log = lambda m, sid=spec["sid"]: print(f"[{sid}] {m}", flush=True)
+        run_session(spec, models, W, RA, tcfg, budget, sdir, params, log)
+        models.cache.clear()
+        if prog:
+            prog.update(k=i + 1, last_progress_at=C.now_kst())
+    if prog:
+        prog.update(stage="done", k=len(specs), last_progress_at=C.now_kst())
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
