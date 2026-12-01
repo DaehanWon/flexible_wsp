@@ -30,39 +30,45 @@
    "control_kept_mean": 1.0
   },
   "Qwen3.5-2B + 도구": {
-   "n_sessions": 14,
-   "n_tasks": 8,
-   "pooled_test_reward": 0.0,
+   "n_sessions": 40,
+   "n_tasks": 14,
+   "pooled_test_reward": 0.03247863247863248,
    "ci95": [
     0.0,
-    0.0
+    0.09743589743589742
    ],
    "per_benchmark": {
     "counterfact": {
      "counterfact_P131": 0.0,
+     "counterfact_P138": 0.0,
      "counterfact_P159": 0.0,
+     "counterfact_P19": 0.0,
+     "counterfact_P27": 0.0,
      "counterfact_P30": 0.0,
      "counterfact_P364": 0.0,
-     "counterfact_P36": 0.0
+     "counterfact_P36": 0.0,
+     "counterfact_P37": 0.0,
+     "counterfact_P495": 0.0
     },
     "ifeval_short": {
-     "ifeval_english_lowercase": 0.0
+     "ifeval_english_lowercase": 0.0,
+     "ifeval_json_format": 0.0
     },
     "iwibench": {
-     "output_code_remapping": 0.0,
+     "output_code_remapping": 0.195,
      "structured_response_default": 0.0
     }
    },
    "editor_total_params": 1942653248,
    "editor_active_params": 1942653248,
-   "editor_flops_per_session": 669446357395684.6,
-   "total_flops_per_session": 3211190018338386.0,
-   "gpu_hours_per_session": 0.13009407142857143,
-   "control_kept_mean": 0.9956709956709957
+   "editor_flops_per_session": 555557936077129.6,
+   "total_flops_per_session": 4131749131245769.5,
+   "gpu_hours_per_session": 0.17343915000000001,
+   "control_kept_mean": 0.9265651505347112
   },
   "Qwen3.5-2B, 도구 없음": {
-   "n_sessions": 6,
-   "n_tasks": 6,
+   "n_sessions": 24,
+   "n_tasks": 10,
    "pooled_test_reward": 0.0,
    "ci95": [
     0.0,
@@ -74,17 +80,23 @@
      "counterfact_P138": 0.0,
      "counterfact_P1412": 0.0,
      "counterfact_P159": 0.0,
-     "counterfact_P364": 0.0
+     "counterfact_P364": 0.0,
+     "counterfact_P36": 0.0
     },
     "ifeval_short": {
-     "ifeval_english_lowercase": 0.0
+     "ifeval_english_lowercase": 0.0,
+     "ifeval_json_format": 0.0
+    },
+    "iwibench": {
+     "output_code_remapping": 0.0,
+     "structured_response_default": 0.0
     }
    },
    "editor_total_params": 1942653248,
    "editor_active_params": 1942653248,
-   "editor_flops_per_session": 6477811575663381.0,
-   "total_flops_per_session": 6516002419183893.0,
-   "gpu_hours_per_session": 0.052073499999999995,
+   "editor_flops_per_session": 5997982213254896.0,
+   "total_flops_per_session": 6047234717001584.0,
+   "gpu_hours_per_session": 0.06282466666666667,
    "control_kept_mean": 1.0
   },
   "Qwen3.5-4B + 도구": {
@@ -110,42 +122,46 @@
    "control_kept_mean": 0.980952380952381
   },
   "gpt-oss-120b + 도구": {
-   "n_sessions": 30,
-   "n_tasks": 11,
-   "pooled_test_reward": 0.16763903505653333,
+   "n_sessions": 69,
+   "n_tasks": 15,
+   "pooled_test_reward": 0.4201066672650793,
    "ci95": [
-    0.12773421380564237,
-    0.20781419567440226
+    0.3818743497809698,
+    0.4592227432150337
    ],
    "per_benchmark": {
     "counterfact": {
-     "counterfact_P131": 0.405,
-     "counterfact_P138": 0.0,
+     "counterfact_P131": 0.465,
+     "counterfact_P138": 0.242,
      "counterfact_P1412": 0.0,
-     "counterfact_P27": 0.0,
-     "counterfact_P30": 0.485,
-     "counterfact_P364": 0.0,
+     "counterfact_P159": 0.485,
+     "counterfact_P19": 0.0,
+     "counterfact_P27": 0.333,
+     "counterfact_P30": 0.377,
+     "counterfact_P364": 0.2,
      "counterfact_P36": 0.0,
      "counterfact_P37": 0.0,
-     "counterfact_P495": 0.0
+     "counterfact_P495": 0.25
     },
     "ifeval_short": {
-     "ifeval_english_lowercase": 0.404
+     "ifeval_english_lowercase": 0.442,
+     "ifeval_json_format": 0.677
     },
     "iwibench": {
+     "output_code_remapping": 0.973,
      "structured_response_default": 0.0
     }
    },
    "editor_total_params": 116829156672,
    "editor_active_params": 5711982912,
-   "editor_flops_per_session": 1454790259041331.2,
-   "total_flops_per_session": 4880520951647078.0,
-   "gpu_hours_per_session": 0.16471553333333333,
-   "control_kept_mean": 0.9074387181025837
+   "editor_flops_per_session": 1412173866463204.2,
+   "total_flops_per_session": 5082227770071368.0,
+   "gpu_hours_per_session": 0.17993328985507248,
+   "control_kept_mean": 0.9254475119778293
   },
   "gpt-oss-120b, 도구 없음": {
-   "n_sessions": 10,
-   "n_tasks": 6,
+   "n_sessions": 35,
+   "n_tasks": 15,
    "pooled_test_reward": 0.0,
    "ci95": [
     0.0,
@@ -156,18 +172,29 @@
      "counterfact_P131": 0.0,
      "counterfact_P138": 0.0,
      "counterfact_P1412": 0.0,
+     "counterfact_P159": 0.0,
      "counterfact_P19": 0.0,
-     "counterfact_P36": 0.0
+     "counterfact_P27": 0.0,
+     "counterfact_P30": 0.0,
+     "counterfact_P364": 0.0,
+     "counterfact_P36": 0.0,
+     "counterfact_P37": 0.0,
+     "counterfact_P495": 0.0
+    },
+    "ifeval_short": {
+     "ifeval_english_lowercase": 0.0,
+     "ifeval_json_format": 0.0
     },
     "iwibench": {
+     "output_code_remapping": 0.0,
      "structured_response_default": 0.0
     }
    },
    "editor_total_params": 116829156672,
    "editor_active_params": 5711982912,
-   "editor_flops_per_session": 2727608928069888.0,
-   "total_flops_per_session": 2766399142907750.5,
-   "gpu_hours_per_session": 0.0310212,
+   "editor_flops_per_session": 3481793692646531.5,
+   "total_flops_per_session": 3522054194631080.0,
+   "gpu_hours_per_session": 0.03224985714285714,
    "control_kept_mean": 1.0
   },
   "gpt-oss-20b + 도구": {
@@ -191,68 +218,159 @@
    "control_kept_mean": 0.9428571428571428
   },
   "도구 + 무작위 탐색": {
-   "n_sessions": 1,
-   "n_tasks": 1,
-   "pooled_test_reward": 0.0,
+   "n_sessions": 8,
+   "n_tasks": 4,
+   "pooled_test_reward": 0.16180639022435897,
    "ci95": [
-    null,
-    null
+    0.14022435897435898,
+    0.191786858974359
    ],
    "per_benchmark": {
     "iwibench": {
-     "counterfact_P138": 0.0
+     "counterfact_P138": 0.0,
+     "counterfact_P1412": 0.0,
+     "output_code_remapping": 0.561,
+     "ifeval_english_lowercase": 0.086
     }
    },
    "editor_total_params": null,
    "editor_active_params": null,
    "editor_flops_per_session": 0.0,
-   "total_flops_per_session": 3.488001931978445e+16,
-   "gpu_hours_per_session": 0.73954,
-   "control_kept_mean": 1.0
+   "total_flops_per_session": 3.1113649636291584e+16,
+   "gpu_hours_per_session": 1.6059815,
+   "control_kept_mean": 0.8977662218733647
   },
   "도구 + 자리 정답": {
-   "n_sessions": 1,
-   "n_tasks": 1,
-   "pooled_test_reward": 0.0,
+   "n_sessions": 7,
+   "n_tasks": 3,
+   "pooled_test_reward": 0.13611004818594105,
    "ci95": [
-    null,
-    null
+    0.11506164965986394,
+    0.14980902777777777
    ],
    "per_benchmark": {
     "iwibench": {
-     "counterfact_P138": 0.0
+     "counterfact_P138": 0.0,
+     "counterfact_P1412": 0.0,
+     "ifeval_english_lowercase": 0.408
     }
    },
    "editor_total_params": null,
    "editor_active_params": null,
    "editor_flops_per_session": 0.0,
-   "total_flops_per_session": 7286676358450176.0,
-   "gpu_hours_per_session": 0.19729,
-   "control_kept_mean": 0.9696969696969697
+   "total_flops_per_session": 7394931266250898.0,
+   "gpu_hours_per_session": 0.3186304285714286,
+   "control_kept_mean": 0.9169367877020937
   },
   "도구만": {
-   "n_sessions": 21,
-   "n_tasks": 5,
-   "pooled_test_reward": 0.1296558585390678,
+   "n_sessions": 28,
+   "n_tasks": 7,
+   "pooled_test_reward": 0.14490466072656966,
    "ci95": [
-    0.08561862244897958,
-    0.18910821448144474
+    0.10985179030403369,
+    0.18578978641145902
    ],
    "per_benchmark": {
     "iwibench": {
      "counterfact_P131": 0.147,
      "counterfact_P138": 0.0,
+     "counterfact_P1412": 0.0,
      "output_code_remapping": 0.081,
      "structured_response_default": 0.0,
-     "ifeval_english_lowercase": 0.42
+     "ifeval_english_lowercase": 0.42,
+     "ifeval_json_format": 0.366
     }
    },
    "editor_total_params": null,
    "editor_active_params": null,
    "editor_flops_per_session": 0.0,
-   "total_flops_per_session": 2190915948938825.2,
-   "gpu_hours_per_session": 0.08548719047619048,
-   "control_kept_mean": 0.8413303377623018
+   "total_flops_per_session": 2230537131372836.5,
+   "gpu_hours_per_session": 0.09097328571428571,
+   "control_kept_mean": 0.8536356546360983
+  }
+ },
+ "curve_shape": {
+  "editor_total_params": {
+   "editors_in_size_order": [
+    "qwen08b",
+    "qwen2b",
+    "qwen4b",
+    "oss20b",
+    "oss120b"
+   ],
+   "sizes": [
+    772845888,
+    1942653248,
+    4326350848,
+    20914757184,
+    116829156672
+   ],
+   "pooled": [
+    0.0,
+    0.0325,
+    0.0,
+    0.0,
+    0.4201
+   ],
+   "isotonic_fit": [
+    0.0,
+    0.0108,
+    0.0108,
+    0.0108,
+    0.4201
+   ],
+   "sufficient_size_editor": "oss120b",
+   "bootstrap_share": {
+    "oss120b": 1.0
+   },
+   "sessions": [
+    9,
+    40,
+    3,
+    1,
+    69
+   ]
+  },
+  "editor_active_params": {
+   "editors_in_size_order": [
+    "qwen08b",
+    "qwen2b",
+    "oss20b",
+    "qwen4b",
+    "oss120b"
+   ],
+   "sizes": [
+    772845888,
+    1942653248,
+    4187440704,
+    4326350848,
+    5711982912
+   ],
+   "pooled": [
+    0.0,
+    0.0325,
+    0.0,
+    0.0,
+    0.4201
+   ],
+   "isotonic_fit": [
+    0.0,
+    0.0108,
+    0.0108,
+    0.0108,
+    0.4201
+   ],
+   "sufficient_size_editor": "oss120b",
+   "bootstrap_share": {
+    "oss120b": 1.0
+   },
+   "sessions": [
+    9,
+    40,
+    1,
+    3,
+    69
+   ]
   }
  }
 }
