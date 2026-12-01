@@ -3,9 +3,9 @@
  "planned": 482,
  "by_experiment_editor": {
   "1.0_B/gpt-oss-120b": {
-   "pending": 87,
-   "done": 30,
-   "running": 3
+   "done": 108,
+   "running": 3,
+   "pending": 9
   },
   "1.0_B/gpt-oss-20b": {
    "pending": 29,
@@ -16,25 +16,25 @@
    "done": 9
   },
   "1.0_B/qwen3.5-2b": {
-   "pending": 104,
-   "done": 14,
+   "done": 77,
+   "infra_failed": 2,
    "running": 2,
-   "infra_failed": 2
+   "pending": 41
   },
   "1.0_B/qwen3.5-4b": {
    "pending": 27,
    "done": 3
   },
   "1.0_C/gpt-oss-120b": {
-   "pending": 50,
-   "done": 10
+   "done": 56,
+   "pending": 4
   },
   "1.0_C/qwen3.5-2b": {
-   "pending": 54,
-   "done": 6
+   "done": 43,
+   "pending": 17
   }
  },
- "results_ok": 73,
+ "results_ok": 298,
  "duplicates": {},
  "not_in_plan": [],
  "n_not_in_plan": 0,

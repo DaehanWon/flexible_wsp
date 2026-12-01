@@ -1,6 +1,6 @@
 {
  "criteria_commit": "ad412a5",
- "n_sessions": 298,
+ "n_sessions": 365,
  "tasks": [
   "structured_response_default",
   "output_code_remapping",
@@ -22,10 +22,10 @@
   "P1_premise": {
    "verdict": "통과",
    "verdict_chip": "통과",
-   "reason": "전제가 선 과제: output_code_remapping(짝 7, 평균 +0.86, 95% 하한 +0.74), ifeval_json_format(짝 3, 평균 +0.28, 95% 하한 +0.22). 서지 않은 과제: structured_response_default(짝 1, 하한 +0.00), ifeval_english_lowercase(짝 5, 하한 -0.05), counterfact_p131(짝 4, 하한 -0.29), counterfact_p138(짝 2, 하한 +0.00), counterfact_p1412(짝 2, 하한 +0.00)",
+   "reason": "전제가 선 과제: output_code_remapping(짝 7, 평균 +0.86, 95% 하한 +0.74), ifeval_json_format(짝 7, 평균 +0.30, 95% 하한 +0.21). 서지 않은 과제: structured_response_default(짝 3, 하한 +0.00), ifeval_english_lowercase(짝 7, 하한 -0.10), counterfact_p131(짝 4, 하한 -0.29), counterfact_p138(짝 4, 하한 +0.00), counterfact_p1412(짝 4, 하한 +0.00)",
    "per_task": {
     "structured_response_default": {
-     "n": 1,
+     "n": 3,
      "mean": 0.0,
      "ci": [
       0.0,
@@ -41,11 +41,11 @@
      ]
     },
     "ifeval_english_lowercase": {
-     "n": 5,
-     "mean": 0.027366484093637466,
+     "n": 7,
+     "mean": -0.017154692234036477,
      "ci": [
-      -0.05484843937575029,
-      0.10763602941176473
+      -0.09978555707997486,
+      0.0641324654861945
      ]
     },
     "counterfact_p131": {
@@ -57,7 +57,7 @@
      ]
     },
     "counterfact_p138": {
-     "n": 2,
+     "n": 4,
      "mean": 0.0,
      "ci": [
       0.0,
@@ -65,7 +65,7 @@
      ]
     },
     "counterfact_p1412": {
-     "n": 2,
+     "n": 4,
      "mean": 0.0,
      "ci": [
       0.0,
@@ -73,11 +73,11 @@
      ]
     },
     "ifeval_json_format": {
-     "n": 3,
-     "mean": 0.2811246229260935,
+     "n": 7,
+     "mean": 0.2995566014867485,
      "ci": [
-      0.21999999999999997,
-      0.3329326923076923
+      0.20520523594053006,
+      0.4023513251454428
      ]
     }
    }
@@ -87,8 +87,8 @@
     "output_code_remapping",
     "ifeval_json_format"
    ],
-   "pooled": -0.7410993480446806,
-   "lower95": -0.830629262574595,
+   "pooled": -0.6924596421623276,
+   "lower95": -0.7975330349531118,
    "p": 1.0,
    "per_task": {
     "output_code_remapping": {
@@ -97,9 +97,9 @@
      "upper": -0.4850427350427351
     },
     "ifeval_json_format": {
-     "n": 2,
-     "mean": -0.710171568627451,
-     "upper": -0.6875
+     "n": 4,
+     "mean": -0.6128921568627451,
+     "upper": -0.5225
     }
    },
    "big_loss": [
@@ -107,22 +107,23 @@
     "ifeval_json_format"
    ],
    "verdict": "실패",
-   "reason": "전제가 선 과제 output_code_remapping, ifeval_json_format에서 2B − 120b 평균 -0.74, 단측 95% 하한 -0.83 (기준: 하한 > −0.10)",
+   "reason": "전제가 선 과제 output_code_remapping, ifeval_json_format에서 2B − 120b 평균 -0.69, 단측 95% 하한 -0.80 (기준: 하한 > −0.10)",
    "verdict_chip": "기준 미달"
   },
   "P2": {
    "tasks": [
+    "structured_response_default",
     "output_code_remapping",
     "ifeval_english_lowercase",
     "counterfact_p1412",
     "ifeval_json_format"
    ],
-   "n_pairs": 8,
-   "pooled": 0.09463347237933634,
-   "lower95": 0.05730580693815987,
-   "p": 0.0,
+   "n_pairs": 11,
+   "pooled": 0.03191874973814312,
+   "lower95": 0.0017117993364546805,
+   "p": 0.0386,
    "verdict": "통과",
-   "reason": "2B − 무작위 탐색 짝 8개(output_code_remapping, ifeval_english_lowercase, counterfact_p1412, ifeval_json_format), 평균 +0.09, 단측 95% 하한 +0.06 (기준: 하한 > 0)",
+   "reason": "2B − 무작위 탐색 짝 11개(structured_response_default, output_code_remapping, ifeval_english_lowercase, counterfact_p1412, ifeval_json_format), 평균 +0.03, 단측 95% 하한 +0.00 (기준: 하한 > 0)",
    "verdict_chip": "통과"
   },
   "P3": {
@@ -132,27 +133,29 @@
     "ifeval_english_lowercase",
     "counterfact_p131",
     "counterfact_p1412",
+    "counterfact_p159",
+    "counterfact_p36",
     "counterfact_p364",
     "counterfact_p495",
     "ifeval_json_format"
    ],
-   "n_pairs": 19,
+   "n_pairs": 24,
    "pooled": 0.05413105413105413,
    "lower95": 0.0,
-   "p": 0.2986,
+   "p": 0.2956,
    "verdict": "실패",
-   "reason": "2B 도구 있음 − 없음 짝 19개(structured_response_default, output_code_remapping, ifeval_english_lowercase, counterfact_p131, counterfact_p1412, counterfact_p364, counterfact_p495, ifeval_json_format), 평균 +0.05, 단측 95% 하한 +0.00 (기준: 하한 > 0)",
+   "reason": "2B 도구 있음 − 없음 짝 24개(structured_response_default, output_code_remapping, ifeval_english_lowercase, counterfact_p131, counterfact_p1412, counterfact_p159, counterfact_p36, counterfact_p364, counterfact_p495, ifeval_json_format), 평균 +0.05, 단측 95% 하한 +0.00 (기준: 하한 > 0)",
    "verdict_chip": "기준 미달"
   }
  },
  "holm": {
   "P2": {
-   "p": 0.0,
+   "p": 0.0386,
    "threshold": 0.016666666666666666,
-   "reject_null": true
+   "reject_null": false
   },
   "P3": {
-   "p": 0.2986,
+   "p": 0.2956,
    "threshold": 0.025,
    "reject_null": false
   },
@@ -163,16 +166,16 @@
   }
  },
  "column_means": {
-  "oss120b": 0.43691451251895574,
+  "oss120b": 0.42280363568891066,
   "oss120b_notool": 0.0,
   "oss20b": 0.0,
-  "position_oracle": 0.13417124141323197,
+  "position_oracle": 0.12388463905861491,
   "qwen08b": 0.0,
   "qwen2b": 0.027065527065527065,
   "qwen2b_notool": 0.0,
   "qwen4b": 0.0,
-  "random_search": 0.3134861857403218,
-  "tool_only": 0.16141846624612313
+  "random_search": 0.16649020786199095,
+  "tool_only": 0.1636235718021581
  },
  "recovery_2b": {
   "n": 0,
@@ -203,7 +206,7 @@
   },
   "P1_premise_excluding_selection": {
    "structured_response_default": {
-    "n": 1,
+    "n": 3,
     "mean": 0.0,
     "ci": [
      0.0,
@@ -219,11 +222,11 @@
     ]
    },
    "ifeval_english_lowercase": {
-    "n": 4,
-    "mean": 0.001981542617046833,
+    "n": 5,
+    "mean": -0.011404961984793927,
     "ci": [
-     -0.07831632653061224,
-     0.0822794117647059
+     -0.08064875950380156,
+     0.06624509803921569
     ]
    },
    "counterfact_p131": {
@@ -235,7 +238,7 @@
     ]
    },
    "counterfact_p138": {
-    "n": 2,
+    "n": 4,
     "mean": 0.0,
     "ci": [
      0.0,
@@ -243,7 +246,7 @@
     ]
    },
    "counterfact_p1412": {
-    "n": 2,
+    "n": 4,
     "mean": 0.0,
     "ci": [
      0.0,
@@ -251,29 +254,29 @@
     ]
    },
    "ifeval_json_format": {
-    "n": 3,
-    "mean": 0.2811246229260935,
+    "n": 7,
+    "mean": 0.2995566014867485,
     "ci": [
-     0.21999999999999997,
-     0.3329326923076923
+     0.20520523594053006,
+     0.4023513251454428
     ]
    }
   },
   "explore_120b_tool_minus_notool": {
    "structured_response_default": {
-    "n": 2,
-    "mean": 0.15299479166666666,
+    "n": 4,
+    "mean": 0.07649739583333333,
     "ci": [
      0.0,
-     0.3059895833333333
+     0.2294921875
     ]
    },
    "output_code_remapping": {
-    "n": 3,
-    "mean": 0.9305555555555555,
+    "n": 4,
+    "mean": 0.9270833333333333,
     "ci": [
-     0.8166666666666668,
-     1.0
+     0.85625,
+     0.9875
     ]
    },
    "ifeval_english_lowercase": {
@@ -285,15 +288,15 @@
     ]
    },
    "counterfact_p131": {
-    "n": 3,
-    "mean": 0.6126126126126126,
+    "n": 4,
+    "mean": 0.45945945945945943,
     "ci": [
      0.0,
-     1.0
+     0.9189189189189189
     ]
    },
    "counterfact_p138": {
-    "n": 1,
+    "n": 4,
     "mean": 0.0,
     "ci": [
      0.0,
@@ -301,7 +304,7 @@
     ]
    },
    "counterfact_p1412": {
-    "n": 3,
+    "n": 4,
     "mean": 0.0,
     "ci": [
      0.0,
@@ -317,24 +320,24 @@
     ]
    },
    "counterfact_p19": {
-    "n": 3,
-    "mean": 0.3229166666666667,
+    "n": 4,
+    "mean": 0.2421875,
     "ci": [
      0.0,
-     0.96875
+     0.7265625
     ]
    },
    "counterfact_p27": {
-    "n": 1,
-    "mean": 0.0,
+    "n": 3,
+    "mean": 0.30476190476190473,
     "ci": [
      0.0,
-     0.0
+     0.9142857142857143
     ]
    },
    "counterfact_p30": {
-    "n": 2,
-    "mean": 0.48484848484848486,
+    "n": 3,
+    "mean": 0.32323232323232326,
     "ci": [
      0.0,
      0.9696969696969697
@@ -349,7 +352,7 @@
     ]
    },
    "counterfact_p364": {
-    "n": 3,
+    "n": 4,
     "mean": 0.0,
     "ci": [
      0.0,
@@ -373,11 +376,11 @@
     ]
    },
    "ifeval_json_format": {
-    "n": 2,
-    "mean": 0.710171568627451,
+    "n": 4,
+    "mean": 0.6862745098039216,
     "ci": [
-     0.6875,
-     0.732843137254902
+     0.6060049019607843,
+     0.7469362745098039
     ]
    }
   },
@@ -385,15 +388,15 @@
    "P1": {
     "pairs_per_task": {
      "output_code_remapping": 6,
-     "ifeval_json_format": 2
+     "ifeval_json_format": 4
     },
     "single_pair_tasks": [],
     "full": {
-     "pooled": -0.7411,
-     "lower95": -0.8306
+     "pooled": -0.6925,
+     "lower95": -0.7975
     },
-    "loo_pooled_min": -0.8157,
-    "loo_pooled_max": -0.7183,
+    "loo_pooled_min": -0.7671,
+    "loo_pooled_max": -0.6697,
     "verdict_flips_when_dropping": [],
     "loo": [
      {
@@ -403,8 +406,8 @@
        "4"
       ],
       "diff": -0.9565,
-      "pooled": -0.7226,
-      "lower95": -0.8301
+      "pooled": -0.674,
+      "lower95": -0.7935
      },
      {
       "task": "output_code_remapping",
@@ -413,8 +416,8 @@
        "5"
       ],
       "diff": -0.9167,
-      "pooled": -0.7266,
-      "lower95": -0.8341
+      "pooled": -0.678,
+      "lower95": -0.7988
      },
      {
       "task": "output_code_remapping",
@@ -423,8 +426,8 @@
        "7"
       ],
       "diff": -1.0,
-      "pooled": -0.7183,
-      "lower95": -0.8214
+      "pooled": -0.6697,
+      "lower95": -0.7876
      },
      {
       "task": "output_code_remapping",
@@ -433,8 +436,8 @@
        "2"
       ],
       "diff": -0.9167,
-      "pooled": -0.7266,
-      "lower95": -0.8341
+      "pooled": -0.678,
+      "lower95": -0.7989
      },
      {
       "task": "output_code_remapping",
@@ -443,8 +446,8 @@
        "1"
       ],
       "diff": -0.8167,
-      "pooled": -0.7366,
-      "lower95": -0.8411
+      "pooled": -0.688,
+      "lower95": -0.8086
      },
      {
       "task": "output_code_remapping",
@@ -453,8 +456,8 @@
        "0"
       ],
       "diff": -0.0256,
-      "pooled": -0.8157,
-      "lower95": -0.8411
+      "pooled": -0.7671,
+      "lower95": -0.8144
      },
      {
       "task": "ifeval_json_format",
@@ -463,8 +466,18 @@
        "0"
       ],
       "diff": -0.7328,
-      "pooled": -0.7298,
-      "lower95": -0.8179
+      "pooled": -0.6725,
+      "lower95": -0.7777
+     },
+     {
+      "task": "ifeval_json_format",
+      "pair": [
+       "ifeval_short/ifeval_json_format/test/1",
+       "1"
+      ],
+      "diff": -0.5637,
+      "pooled": -0.7007,
+      "lower95": -0.8155
      },
      {
       "task": "ifeval_json_format",
@@ -473,28 +486,39 @@
        "3"
       ],
       "diff": -0.6875,
-      "pooled": -0.7524,
-      "lower95": -0.8406
+      "pooled": -0.68,
+      "lower95": -0.7904
+     },
+     {
+      "task": "ifeval_json_format",
+      "pair": [
+       "ifeval_short/ifeval_json_format/test/5",
+       "5"
+      ],
+      "diff": -0.4675,
+      "pooled": -0.7167,
+      "lower95": -0.8171
      }
     ]
    },
    "P2": {
     "pairs_per_task": {
+     "structured_response_default": 1,
      "output_code_remapping": 1,
      "ifeval_english_lowercase": 4,
-     "counterfact_p1412": 1,
-     "ifeval_json_format": 2
+     "counterfact_p1412": 2,
+     "ifeval_json_format": 3
     },
     "single_pair_tasks": [
-     "output_code_remapping",
-     "counterfact_p1412"
+     "structured_response_default",
+     "output_code_remapping"
     ],
     "full": {
-     "pooled": 0.0946,
-     "lower95": 0.0573
+     "pooled": 0.0319,
+     "lower95": 0.0017
     },
-    "loo_pooled_min": -0.0648,
-    "loo_pooled_max": 0.142,
+    "loo_pooled_min": -0.037,
+    "loo_pooled_max": 0.1008,
     "verdict_flips_when_dropping": [
      {
       "task": "output_code_remapping",
@@ -503,20 +527,8 @@
        "0"
       ],
       "diff": 0.4135,
-      "pooled": -0.0648,
-      "lower95": -0.1208
-     }
-    ],
-    "loo": [
-     {
-      "task": "output_code_remapping",
-      "pair": [
-       "iwibench/output_code_remapping/0.2.2/gemma-3-4b-it/test/9",
-       "0"
-      ],
-      "diff": 0.4135,
-      "pooled": -0.0648,
-      "lower95": -0.1208
+      "pooled": -0.037,
+      "lower95": -0.0672
      },
      {
       "task": "ifeval_english_lowercase",
@@ -525,8 +537,8 @@
        "0"
       ],
       "diff": -0.0703,
-      "pooled": 0.0937,
-      "lower95": 0.0497
+      "pooled": 0.031,
+      "lower95": -0.0034
      },
      {
       "task": "ifeval_english_lowercase",
@@ -535,18 +547,8 @@
        "1"
       ],
       "diff": 0.0,
-      "pooled": 0.0898,
-      "lower95": 0.0497
-     },
-     {
-      "task": "ifeval_english_lowercase",
-      "pair": [
-       "ifeval_short/ifeval_english_lowercase/test/2",
-       "2"
-      ],
-      "diff": -0.275,
-      "pooled": 0.1051,
-      "lower95": 0.0724
+      "pooled": 0.0271,
+      "lower95": -0.004
      },
      {
       "task": "ifeval_english_lowercase",
@@ -555,28 +557,18 @@
        "3"
       ],
       "diff": 0.0,
-      "pooled": 0.0898,
-      "lower95": 0.0497
-     },
-     {
-      "task": "counterfact_p1412",
-      "pair": [
-       "counterfact/counterfact_P1412/test/14",
-       "0"
-      ],
-      "diff": 0.0,
-      "pooled": 0.142,
-      "lower95": 0.086
+      "pooled": 0.0271,
+      "lower95": -0.004
      },
      {
       "task": "ifeval_json_format",
       "pair": [
-       "ifeval_short/ifeval_json_format/test/1",
-       "1"
+       "ifeval_short/ifeval_json_format/test/0",
+       "0"
       ],
-      "diff": -0.3456,
-      "pooled": 0.1234,
-      "lower95": 0.1034
+      "diff": -0.0613,
+      "pooled": 0.0257,
+      "lower95": -0.0116
      },
      {
       "task": "ifeval_json_format",
@@ -585,24 +577,138 @@
        "3"
       ],
       "diff": 0.0,
-      "pooled": 0.0658,
-      "lower95": 0.0458
+      "pooled": 0.0206,
+      "lower95": -0.0116
+     }
+    ],
+    "loo": [
+     {
+      "task": "structured_response_default",
+      "pair": [
+       "iwibench/structured_response_default/0.2.2/gemma-3-4b-it/test/21",
+       "2"
+      ],
+      "diff": 0.0,
+      "pooled": 0.1008,
+      "lower95": 0.0706
+     },
+     {
+      "task": "output_code_remapping",
+      "pair": [
+       "iwibench/output_code_remapping/0.2.2/gemma-3-4b-it/test/9",
+       "0"
+      ],
+      "diff": 0.4135,
+      "pooled": -0.037,
+      "lower95": -0.0672
+     },
+     {
+      "task": "ifeval_english_lowercase",
+      "pair": [
+       "ifeval_short/ifeval_english_lowercase/test/0",
+       "0"
+      ],
+      "diff": -0.0703,
+      "pooled": 0.031,
+      "lower95": -0.0034
+     },
+     {
+      "task": "ifeval_english_lowercase",
+      "pair": [
+       "ifeval_short/ifeval_english_lowercase/test/1",
+       "1"
+      ],
+      "diff": 0.0,
+      "pooled": 0.0271,
+      "lower95": -0.004
+     },
+     {
+      "task": "ifeval_english_lowercase",
+      "pair": [
+       "ifeval_short/ifeval_english_lowercase/test/2",
+       "2"
+      ],
+      "diff": -0.275,
+      "pooled": 0.0424,
+      "lower95": 0.0193
+     },
+     {
+      "task": "ifeval_english_lowercase",
+      "pair": [
+       "ifeval_short/ifeval_english_lowercase/test/3",
+       "3"
+      ],
+      "diff": 0.0,
+      "pooled": 0.0271,
+      "lower95": -0.004
+     },
+     {
+      "task": "counterfact_p1412",
+      "pair": [
+       "counterfact/counterfact_P1412/test/14",
+       "0"
+      ],
+      "diff": 0.0,
+      "pooled": 0.0319,
+      "lower95": 0.0013
+     },
+     {
+      "task": "counterfact_p1412",
+      "pair": [
+       "counterfact/counterfact_P1412/test/17",
+       "2"
+      ],
+      "diff": 0.0,
+      "pooled": 0.0319,
+      "lower95": 0.0013
+     },
+     {
+      "task": "ifeval_json_format",
+      "pair": [
+       "ifeval_short/ifeval_json_format/test/0",
+       "0"
+      ],
+      "diff": -0.0613,
+      "pooled": 0.0257,
+      "lower95": -0.0116
+     },
+     {
+      "task": "ifeval_json_format",
+      "pair": [
+       "ifeval_short/ifeval_json_format/test/1",
+       "1"
+      ],
+      "diff": -0.3456,
+      "pooled": 0.0494,
+      "lower95": 0.0329
+     },
+     {
+      "task": "ifeval_json_format",
+      "pair": [
+       "ifeval_short/ifeval_json_format/test/3",
+       "3"
+      ],
+      "diff": 0.0,
+      "pooled": 0.0206,
+      "lower95": -0.0116
      }
     ]
    },
    "P3": {
     "pairs_per_task": {
-     "structured_response_default": 1,
+     "structured_response_default": 3,
      "output_code_remapping": 3,
      "ifeval_english_lowercase": 4,
      "counterfact_p131": 4,
      "counterfact_p1412": 2,
+     "counterfact_p159": 2,
+     "counterfact_p36": 1,
      "counterfact_p364": 3,
      "counterfact_p495": 1,
      "ifeval_json_format": 1
     },
     "single_pair_tasks": [
-     "structured_response_default",
+     "counterfact_p36",
      "counterfact_p495",
      "ifeval_json_format"
     ],
@@ -611,9 +717,19 @@
      "lower95": 0.0
     },
     "loo_pooled_min": 0.0,
-    "loo_pooled_max": 0.1083,
+    "loo_pooled_max": 0.0812,
     "verdict_flips_when_dropping": [],
     "loo": [
+     {
+      "task": "structured_response_default",
+      "pair": [
+       "iwibench/structured_response_default/0.2.2/gemma-3-4b-it/test/21",
+       "2"
+      ],
+      "diff": 0.0,
+      "pooled": 0.0541,
+      "lower95": 0.0
+     },
      {
       "task": "structured_response_default",
       "pair": [
@@ -621,7 +737,17 @@
        "0"
       ],
       "diff": 0.0,
-      "pooled": 0.1083,
+      "pooled": 0.0541,
+      "lower95": 0.0
+     },
+     {
+      "task": "structured_response_default",
+      "pair": [
+       "iwibench/structured_response_default/0.2.2/gemma-3-4b-it/test/9",
+       "1"
+      ],
+      "diff": 0.0,
+      "pooled": 0.0541,
       "lower95": 0.0
      },
      {
@@ -755,6 +881,36 @@
       "lower95": 0.0
      },
      {
+      "task": "counterfact_p159",
+      "pair": [
+       "counterfact/counterfact_P159/test/0",
+       "0"
+      ],
+      "diff": 0.0,
+      "pooled": 0.0541,
+      "lower95": 0.0
+     },
+     {
+      "task": "counterfact_p159",
+      "pair": [
+       "counterfact/counterfact_P159/test/4",
+       "2"
+      ],
+      "diff": 0.0,
+      "pooled": 0.0541,
+      "lower95": 0.0
+     },
+     {
+      "task": "counterfact_p36",
+      "pair": [
+       "counterfact/counterfact_P36/test/0",
+       "0"
+      ],
+      "diff": 0.0,
+      "pooled": 0.0541,
+      "lower95": 0.0
+     },
+     {
       "task": "counterfact_p364",
       "pair": [
        "counterfact/counterfact_P364/test/15",
@@ -810,10 +966,10 @@
   }
  },
  "P3_fisher_display": {
-  "n_pairs": 19,
+  "n_pairs": 24,
   "tool_over_0_1": 1,
   "notool_over_0_1": 0,
-  "p_one_sided": 0.5,
+  "p_one_sided": 0.4999999999999999,
   "note": "§10 보조 표시, 판정에 쓰지 않음"
  }
 }

@@ -2,54 +2,57 @@
  "rule": "§11 A9, 1.0_C part (no write tool, IWIBench basic tools §7.4)",
  "by_column": {
   "oss120b_notool": {
-   "sessions": 35,
+   "sessions": 56,
    "test_over_0": 0,
    "tool_calls": {
-    "inspect_target": 59,
-    "format_reask": 35,
-    "compare": 30,
-    "read_weights": 21,
-    "dev_reward": 11,
-    "write_weights": 7
+    "inspect_target": 102,
+    "read_weights": 65,
+    "format_reask": 53,
+    "compare": 48,
+    "dev_reward": 19,
+    "write_weights": 19
    },
-   "write_attempts": 7,
-   "accepted_writes": 0,
-   "sessions_with_accepted_write": 0,
+   "write_attempts": 19,
+   "accepted_writes": 6,
+   "sessions_with_accepted_write": 2,
    "write_errors": {
-    "One index or [start, stop] pair is required per dimension": 4,
-    "Unknown tensor": 3
+    "One index or [start, stop] pair is required per dimension": 8,
+    "Unknown tensor": 3,
+    "Selection is out of bounds or not contiguous": 1,
+    "Low-rank edit dimensions must match, with rank at most eight": 1
    },
    "end_reason": {
-    "final_reply": 35
+    "final_reply": 55,
+    "budget_tool_calls": 1
    },
-   "format_errors_per_session": 1.0,
+   "format_errors_per_session": 0.9,
    "dev_reward_max_seen": 0
   },
   "qwen2b_notool": {
-   "sessions": 20,
+   "sessions": 43,
    "test_over_0": 0,
    "tool_calls": {
-    "write_weights": 126,
-    "read_weights": 120,
-    "inspect_target": 90,
-    "format_reask": 79,
-    "dev_reward": 21,
+    "read_weights": 278,
+    "write_weights": 243,
+    "format_reask": 171,
+    "inspect_target": 160,
+    "dev_reward": 36,
     "compare": 1
    },
-   "write_attempts": 126,
-   "accepted_writes": 0,
-   "sessions_with_accepted_write": 0,
+   "write_attempts": 243,
+   "accepted_writes": 2,
+   "sessions_with_accepted_write": 1,
    "write_errors": {
-    "Unknown tensor": 31,
+    "Unknown tensor": 76,
+    "Select a smaller weight slice": 47,
+    "One index or [start, stop] pair is required per dimension": 28,
     "Unknown tensor operation": 24,
-    "Replacement shape must match exactly": 15,
-    "One index or [start, stop] pair is required per dimension": 14,
-    "Select a smaller weight slice": 12,
-    "Selection is out of bounds or not contiguous": 4
+    "Replacement shape must match exactly": 20,
+    "Selection is out of bounds or not contiguous": 7
    },
    "end_reason": {
-    "budget_tool_calls": 16,
-    "final_reply": 4
+    "budget_tool_calls": 32,
+    "final_reply": 11
    },
    "format_errors_per_session": 4.0,
    "dev_reward_max_seen": 0

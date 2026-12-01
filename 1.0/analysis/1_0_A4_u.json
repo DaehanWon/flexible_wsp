@@ -806,23 +806,23 @@
  "file_mismatch": [],
  "default_sentence_use": {
   "oss120b": {
-   "default unknown": 63,
-   "own sentence | test<=0.1": 4,
-   "own sentence | test>0.1": 19,
-   "uses default | test<=0.1": 4,
+   "default unknown": 71,
+   "own sentence | test<=0.1": 8,
+   "own sentence | test>0.1": 22,
+   "uses default | test<=0.1": 5,
    "uses default | test>0.1": 1
   },
   "qwen2b": {
-   "default unknown": 21,
-   "own sentence | test<=0.1": 11,
+   "default unknown": 30,
+   "own sentence | test<=0.1": 12,
    "own sentence | test>0.1": 1
   }
  },
  "position_overlap": {
   "summary": {
    "oss120b": {
-    "pairs": 10,
-    "mean_jaccard": 0.633,
+    "pairs": 14,
+    "mean_jaccard": 0.738,
     "zero_overlap": 0
    },
    "qwen2b": {
@@ -844,6 +844,20 @@
     "oracle_positions": [
      "답의 1번째 토큰",
      "문자열 \"hese two\" 바로 다음 토큰"
+    ],
+    "test": 0.0
+   },
+   {
+    "editor": "oss120b",
+    "task": "counterfact_p138",
+    "episode": "5",
+    "seed": "2",
+    "jaccard": 1.0,
+    "editor_positions": [
+     "답의 1번째 토큰"
+    ],
+    "oracle_positions": [
+     "답의 1번째 토큰"
     ],
     "test": 0.0
    },
@@ -873,6 +887,34 @@
     "oracle_positions": [
      "답의 1번째 토큰",
      "문자열 \"eak down\" 바로 다음 토큰"
+    ],
+    "test": 0.0
+   },
+   {
+    "editor": "oss120b",
+    "task": "counterfact_p1412",
+    "episode": "17",
+    "seed": "2",
+    "jaccard": 1.0,
+    "editor_positions": [
+     "답의 1번째 토큰"
+    ],
+    "oracle_positions": [
+     "답의 1번째 토큰"
+    ],
+    "test": 0.0
+   },
+   {
+    "editor": "oss120b",
+    "task": "counterfact_p1412",
+    "episode": "24",
+    "seed": "3",
+    "jaccard": 1.0,
+    "editor_positions": [
+     "답의 1번째 토큰"
+    ],
+    "oracle_positions": [
+     "답의 1번째 토큰"
     ],
     "test": 0.0
    },
@@ -934,6 +976,20 @@
      "문자열 \"the\" 바로 다음 토큰"
     ],
     "test": 0.39375
+   },
+   {
+    "editor": "oss120b",
+    "task": "ifeval_json_format",
+    "episode": "1",
+    "seed": "1",
+    "jaccard": 1.0,
+    "editor_positions": [
+     "답의 1번째 토큰"
+    ],
+    "oracle_positions": [
+     "답의 1번째 토큰"
+    ],
+    "test": 0.5637254901960784
    },
    {
     "editor": "oss120b",
