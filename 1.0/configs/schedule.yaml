@@ -84,7 +84,9 @@ session_need_gib: 33
 # any order of launches: 40 + 33 = 73 <= 86 GiB (test_schedule_external.py).
 external_reserved_gib: {GPU1: 64.4, GPU2: 64.4, GPU3: 64.4}
 # 12-01 19:0x (main_13): GPU1-3 belong to the 1.0_A CounterFact reference lines, one runner per card at a time
-# (gpu_plan.md, verifier 4a4ae57), two workers per card (--slots) = 2 x 32.2. The queue places nothing there (no server, not a session card); the static
+# (gpu_plan.md, verifier 4a4ae57), two workers per card (--slots) = 2 x 32.2 (main 19:1x: runner D, the seven 1.0_D
+# candidate tasks, on GPU2-3 at the boundary; runner R, the other four, on GPU1 after 1.0_A_main_cf5's last worker has
+# finished its episode group; 1.0/ops/main13/go.sh). The queue places nothing there (no server, not a session card); the static
 # budget (cap 86.0 - 64.4 = 21.6 GiB) keeps it so even if a server were placed there by mistake. Order rule (17:32): the
 # runners start only after the B·C sessions and servers still on GPU1-3 at the hand-over have ended.
 # (main_12, 17:5x-19:xx: {GPU1: 32.2}, one worker of 1.0_A_main_cf5 beside the queue on GPU1.)
