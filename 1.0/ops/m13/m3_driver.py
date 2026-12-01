@@ -77,6 +77,9 @@ def main():
     ap.add_argument("--editor", default="qwen3.5-2b", help="editor model of the sessions and of the editor server")
     ap.add_argument("--pairs-editor", default="qwen3.5-2b", help="whose 1.0_B tool sessions give the pair list")
     ap.add_argument("--experiment", default="1.1_M3")
+    # main 12-02 05:3x (direction review: the same tool for the large editor): gpt-oss-120b's server takes 80.3 GiB of a card
+    # (editors.yaml), so its sessions run on another card; default = the sessions' card, as for the 2B
+    ap.add_argument("--server-uuid", default=None, help="card of the editor server (default: --uuid)")
     ap.add_argument("--run-prefix", default="1.1_M3", help="run ids <prefix>_<editor>_<task>_ep<e>_s<s>_test, server <prefix>_server_<editor>")
     a = ap.parse_args()
     global STATE
@@ -118,7 +121,7 @@ def main():
         n += 1
         srv = f"{base}_{n}"
     run_py(["--run-id", srv, "--job", "1.0/tools/editor_server.py", "--config", "1.0/configs/editors.yaml", "--kind",
-            "server", "--editor", a.editor, "--experiment", a.experiment, "--gpus", a.uuid], srv)
+            "server", "--editor", a.editor, "--experiment", a.experiment, "--gpus", a.server_uuid or a.uuid], srv)
 
     def sess_args(sp):
         return ["--run-id", sp["run_id"], "--job", "1.0/tools/session_m3.py", "--config", "1.0/configs/session.yaml",
@@ -193,22 +196,24 @@ def main():
     if flag.exists():
         log(f"{flag} exists: the smokes were read by main already, none is run again")
         smoke = []
-    rids = []
-    for sp in smoke:
-        rid = sp["run_id"].replace(f"{a.run_prefix}_", a.smoke_prefix, 1)
-        run_py(["--smoke"] + sess_args(dict(sp, run_id=rid)), rid)
-        rids.append(rid)
-        if sp is not smoke[-1]:
-            time.sleep(150)
-    for rid in rids:
-        t1 = time.time()
-        while not (RUNS / rid / "result.json").exists() and (lock_alive(rid) or time.time() - t1 < 180):
-            time.sleep(30)
-            write_state(f"smoke {rid}")
-        r = rj(RUNS / rid / "result.json", {}) or {}
-        peak = peak_of(rid)
-        log(f"smoke {rid}: status {r.get('status')}, test {r.get('test_reward')}, format_errors {r.get('format_errors')}, "
-            f"peak reserved {peak} GiB, missing keys {sorted(ref_keys - set(r))}")
+    # 12-02 05:3x: at most --max smokes at a time (a driver with all four tasks has three smokes: 3 x 33 GiB would pass the cap)
+    for c0 in range(0, len(smoke), max(1, a.max)):
+        chunk, rids = smoke[c0:c0 + max(1, a.max)], []
+        for sp in chunk:
+            rid = sp["run_id"].replace(f"{a.run_prefix}_", a.smoke_prefix, 1)
+            run_py(["--smoke"] + sess_args(dict(sp, run_id=rid)), rid)
+            rids.append(rid)
+            if sp is not chunk[-1]:
+                time.sleep(150)
+        for rid in rids:
+            t1 = time.time()
+            while not (RUNS / rid / "result.json").exists() and (lock_alive(rid) or time.time() - t1 < 180):
+                time.sleep(30)
+                write_state(f"smoke {rid}")
+            r = rj(RUNS / rid / "result.json", {}) or {}
+            peak = peak_of(rid)
+            log(f"smoke {rid}: status {r.get('status')}, test {r.get('test_reward')}, format_errors {r.get('format_errors')}, "
+                f"peak reserved {peak} GiB, missing keys {sorted(ref_keys - set(r))}")
     log(f"smoke done; waiting for {flag}")
     t1 = time.time()
     while not flag.exists():
