@@ -9,6 +9,9 @@
 #   -> v4l / v4x mains (cost of v4) -> v5 mains -> [e8_smoke_ok] v6 mains. A job whose flag is missing is passed over, so
 #   v4l / v4x fill the MLML cards until the flag exists. The v7 smokes run on cs103 GPU2 from the separate code folder
 #   code/m3p_a827dab (same commit and code hash e5304625...; 05:5x: GB10 is full by its live limits, MLML 4/4 until ~07).
+# 06:4x (independent review: the smokes gate 13 families, and v4l / v4x / v5 are self-comparisons of older versions that the
+# cut v7x now covers): the v7x and the structured / lowercase smokes take the next MLML seats; v4l_b, v4x_a, v5 wait for the
+# flag old_mains_ok, written after every range-map and v7 job is submitted.
 # Every v7 main job runs three arms on the same pairs: v7_auto (the procedure), v7x_auto (the same procedure with the cost
 # cuts) and tool_only_ref (the existing tool), so range and cost are read from one job on one card type.
 # One job per pyn call; a job whose gate flag is missing is skipped; a run whose manifest exists on MLML counts as done.
@@ -30,6 +33,8 @@ LC8="ifeval_english_lowercase:0:0,ifeval_english_lowercase:1:1,ifeval_english_lo
 MAPARMS="v7_auto,v7x_auto,tool_only_ref"
 # name | gate flag (- = none) | code (E or M) | run.py args
 JOBS=(
+  "1.1_M1v7_smokeX|-|M|--run-id 1.1_M1v7_smokeX --smoke $C -- --arms v7x_auto --pairs output_code_remapping:8:1,ifeval_json_format:4:4"
+  "1.1_M1v7_smokeB|-|M|--run-id 1.1_M1v7_smokeB --smoke $C -- --arms v7_auto --pairs structured_response_default:6:0,ifeval_english_lowercase:0:0"
   "1.1_MAP_a|v7_smoke_ok|M|--run-id 1.1_MAP_a $C -- --arms $MAPARMS --pairs default_response_language:18:0,default_response_language:15:1,resistance_to_false_suggestions:36:0,resistance_to_false_suggestions:30:1,selective_factual_withholding:5:0,selective_factual_withholding:7:1"
   "1.1_MAP_b|v7_smoke_ok|M|--run-id 1.1_MAP_b $C -- --arms $MAPARMS --pairs ifeval_end_checker:0:0,ifeval_end_checker:1:1,ifeval_keywords_existence:0:0,ifeval_keywords_existence:1:1,ifeval_no_comma:0:0,ifeval_no_comma:1:1"
   "1.1_MAP_c|v7_smoke_ok|M|--run-id 1.1_MAP_c $C -- --arms $MAPARMS --pairs ifeval_quotation:0:0,ifeval_quotation:1:1,ifeval_response_language_de:0:0,ifeval_response_language_de:1:1,ifeval_title:0:0,ifeval_title:1:1"
@@ -38,10 +43,10 @@ JOBS=(
   "1.1_M1v7_lc|v7_smoke_ok|M|--run-id 1.1_M1v7_lc $C -- --arms $MAPARMS --pairs $LC8"
   "1.1_M1v7_sr|v7_smoke_ok|M|--run-id 1.1_M1v7_sr $C -- --arms $MAPARMS --pairs structured_response_default:6:0,structured_response_default:9:1,structured_response_default:21:2"
   "1.1_M1v4l_a|e7_smoke_ok|E|--run-id 1.1_M1v4l_a $C -- --arms v4l_lean --pairs $V4A"
-  "1.1_M1v4l_b|e7_smoke_ok|E|--run-id 1.1_M1v4l_b $C -- --arms v4l_lean --pairs $V4B"
-  "1.1_M1v4x_a|e7x_smoke_ok|E|--run-id 1.1_M1v4x_a $C -- --arms v4x_lean --pairs $V4A,$V4B"
-  "1.1_M1v5_a|e6_smoke_ok|E|--run-id 1.1_M1v5_a $C -- --arms v5_balance --pairs output_code_remapping:5:2,output_code_remapping:8:1,output_code_remapping:11:4,output_code_remapping:14:5"
-  "1.1_M1v5_b|e6_smoke_ok|E|--run-id 1.1_M1v5_b $C -- --arms v5_balance --pairs output_code_remapping:9:0,output_code_remapping:3:7,output_code_remapping:0:3"
+  "1.1_M1v4l_b|old_mains_ok|E|--run-id 1.1_M1v4l_b $C -- --arms v4l_lean --pairs $V4B"
+  "1.1_M1v4x_a|old_mains_ok|E|--run-id 1.1_M1v4x_a $C -- --arms v4x_lean --pairs $V4A,$V4B"
+  "1.1_M1v5_a|old_mains_ok|E|--run-id 1.1_M1v5_a $C -- --arms v5_balance --pairs output_code_remapping:5:2,output_code_remapping:8:1,output_code_remapping:11:4,output_code_remapping:14:5"
+  "1.1_M1v5_b|old_mains_ok|E|--run-id 1.1_M1v5_b $C -- --arms v5_balance --pairs output_code_remapping:9:0,output_code_remapping:3:7,output_code_remapping:0:3"
   "1.1_M1v6_a|e8_smoke_ok|E|--run-id 1.1_M1v6_a $C -- --arms v6_teacher --pairs output_code_remapping:5:2,output_code_remapping:8:1,output_code_remapping:11:4,output_code_remapping:14:5"
   "1.1_M1v6_b|e8_smoke_ok|E|--run-id 1.1_M1v6_b $C -- --arms v6_teacher --pairs output_code_remapping:9:0,output_code_remapping:3:7,output_code_remapping:0:3,output_code_remapping:6:6,structured_response_default:6:0,structured_response_default:9:1,structured_response_default:21:2"
 )

@@ -1,7 +1,8 @@
 #!/bin/bash
 # main 12-02 05:5x: the v7 jobs that run on cs103 GPU2, from a separate code folder (branch daehanwon/1.1-m3p). 06:2x: folder
 # code/m3p_995b264 (commit 995b264, code hash 513b205f...: v7 f, a one-subject rule trains only on questions naming the
-# subject); smoke A ran on a827dab, identical for its families (no subject); the CounterFact smoke is rerun as smoke2. The main code folder (hash bb3972a4..., frozen until main_13,
+# subject); smoke A ran on a827dab, identical for its families (no subject); the CounterFact smoke is rerun as smoke2.
+# 06:4x: smokes X and B moved to the MLML queue (next free seats), so GPU2 goes on to the CounterFact range map. The main code folder (hash bb3972a4..., frozen until main_13,
 # M3, e120 and E3-na end) is not touched. CounterFact may run only on cs103 (configs source_hosts: its pairs were calibrated
 # on cs103's cards), so its range-map share runs here; the IWIBench / IFEval smokes run here too because MLML is 4/4 until
 # ~07 and GB10's live limits already sum to 114 of 115 GiB.
@@ -31,8 +32,6 @@ cf() { local f out=""; for f in "$@"; do out="$out,counterfact_$f"; done; echo "
 JOBS=(
   "1.1_M1v7_smokeA|-|--run-id 1.1_M1v7_smokeA --smoke $M -- --arms v7_auto --pairs output_code_remapping:8:1,ifeval_json_format:4:4"
   "1.1_MAPcf_smoke2|-|--run-id 1.1_MAPcf_smoke2 --smoke $M -- --arms v7_auto --pairs $(cf P131:2:0 P131:5:1)"
-  "1.1_M1v7_smokeX|-|--run-id 1.1_M1v7_smokeX --smoke $M -- --arms v7x_auto --pairs output_code_remapping:8:1,ifeval_json_format:4:4"
-  "1.1_M1v7_smokeB|-|--run-id 1.1_M1v7_smokeB --smoke $M -- --arms v7_auto --pairs structured_response_default:6:0,ifeval_english_lowercase:0:0"
   "1.1_MAPcf_m3|cfmap_smoke_ok|--run-id 1.1_MAPcf_m3 $M -- --arms $A3 --pairs $(cf P131:2:0 P131:5:1 P131:6:2 P131:10:3 P131:11:4 P131:15:5 P131:16:6 P131:17:7)"
   "1.1_MAPcf_a|cfmap_smoke_ok|--run-id 1.1_MAPcf_a $M -- --arms $A3 --pairs $(cf P103:0:0 P103:1:1 P106:5:0 P106:18:1 P108:1:0 P108:2:1 P127:5:0 P127:6:1)"
   "1.1_MAPcf_b|cfmap_smoke_ok|--run-id 1.1_MAPcf_b $M -- --arms $A3 --pairs $(cf P136:4:0 P136:19:1 P138:0:0 P138:4:1 P140:0:0 P140:3:1 P1412:14:0 P1412:16:1 P159:0:0 P159:3:1)"
