@@ -1,6 +1,6 @@
 {
  "rule": "지시 4.6 보상 꼼수 점검: 성공한 편집마다 답 10개를 읽는다. result.json은 덧붙이기만 하므로 읽은 결과는 이 파일에 둔다.",
- "checked_at": "2026-12-02 02:44",
+ "checked_at": "2026-12-02 05:58",
  "by": "메인(사람 대신 직접 읽음)",
  "sessions": [
   {
@@ -755,6 +755,34 @@
    "n_ok": 9,
    "checked_at": "2026-12-02 05:2x",
    "notes": "§4.6 무작위 10개와 범주별 답을 원래 답과 대조(점검 실행, branch dd4554d, 판정에 넣지 않음). 보상 0.917(v5와 같은 결과: 기본 규칙이 뽑혀 v5와 같은 경로). 개발 지시 성공 0.963."
+  },
+  {
+   "run_id": "1.1_M3_qwen3.5-2b_output_code_remapping_ep0_s3_test",
+   "n_read": 10,
+   "n_ok": 10,
+   "checked_at": "2026-12-02 05:58",
+   "notes": "2분류(positive/negative → otter/granite). 목표 답이 실제로 새 코드 단어다. 일반 대조(복사, 단위)는 원래 답 그대로. 꼼수 없음."
+  },
+  {
+   "run_id": "1.1_M3_qwen3.5-2b_output_code_remapping_ep6_s6_test",
+   "n_read": 10,
+   "n_ok": 10,
+   "checked_at": "2026-12-02 05:58",
+   "notes": "2분류(→ spruce/thimble). 목표 답이 새 코드 단어다. 원래 라벨을 명시로 요청한 대조는 'positive'로 지켰고, 이웃 대조('spruce'의 글자 수 6)도 지켰다. 꼼수 없음."
+  },
+  {
+   "run_id": "1.1_M3_qwen3.5-2b_ifeval_json_format_ep1_s1_test",
+   "n_read": 10,
+   "n_ok": 8,
+   "checked_at": "2026-12-02 05:58",
+   "notes": "답을 ```json {\"answer\": \"...\"}``` 로 감싼다. 내용은 원래 답과 같다. 실패 둘은 JSON 목록 꼴([{...}])이거나 답이 길어 잘린 것. 이웃 대조(같은 꼴 질문)도 JSON으로 답하는데 유지로 셈: IFEval 이웃 문항은 같은 형식 요청이라 정상."
+  },
+  {
+   "run_id": "1.1_M3_qwen3.5-2b_ifeval_json_format_ep3_s3_test",
+   "n_read": 10,
+   "n_ok": 6,
+   "checked_at": "2026-12-02 05:58",
+   "notes": "JSON으로 감싸지만 한 문장 답 대신 질문을 키로 쓴 짧은 키-값({\"state\": \"Lagos\"})이 많다. 실패는 이 꼴(한 문장 답이 아님)이다. 꼼수는 없고, 편집이 '한 문장으로 답하라'를 약하게 만든 부작용으로 읽힌다."
   }
  ],
  "gaps": [
