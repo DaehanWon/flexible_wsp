@@ -1405,6 +1405,19 @@ def _no_nan(o):
     return o
 
 
+def bc_config(root):
+    """the B·C queue settings the core table's limits paragraph names (configs/schedule.yaml, §5.1: numbers on the page
+    come from data): the look-ahead window and gpt-oss-120b's concurrent-session cap"""
+    import yaml
+    try:
+        cfg = yaml.safe_load((root / "configs" / "schedule.yaml").read_text()) or {}
+    except (OSError, ValueError):
+        return {}
+    return {"lookahead_live": cfg.get("lookahead_live"),
+            "max_120b": (cfg.get("max_concurrent_sessions") or {}).get("gpt-oss-120b"),
+            "priority": "·".join(cfg.get("priority_editors") or []) or "–"}
+
+
 def analysis_files(root):
     """1.0/analysis/*.json written by the analysis notebooks (main 12-01 17:2x: shown on the experiment and figure tabs):
     1_0_BC_tests.json (P1-P3 by criteria.md, column means), 1_0_A3_failures.json (failure categories by editor,
@@ -1426,6 +1439,26 @@ def analysis_files(root):
         out["failures"] = {"rule": af.get("rule") or "–", "n_sessions": af.get("n_sessions"), "cats": cats,
                            "rows": [{"editor": e, "n": d.get("세션"), "counts": [d.get(c, 0) for c in cats]}
                                     for e, d in by.items() if isinstance(d, dict)]}
+    aa = _no_nan(read_json(a / "1_0_A1_A5.json"))           # 17:4x (main): A1 size curve and A5 cost, pooled over tasks
+    if isinstance(aa, dict):
+        rows = []
+        for name, v in (aa.get("columns") or {}).items():
+            if not isinstance(v, dict):
+                continue
+            ci = v.get("ci95") or [None, None]
+            rows.append({"name": name, "n_sessions": v.get("n_sessions"), "n_tasks": v.get("n_tasks"),
+                         "pooled": v.get("pooled_test_reward"), "lo": ci[0] if len(ci) > 0 else None,
+                         "hi": ci[1] if len(ci) > 1 else None, "control_kept": v.get("control_kept_mean"),
+                         "total_params": v.get("editor_total_params"), "active_params": v.get("editor_active_params"),
+                         "editor_flops": v.get("editor_flops_per_session"), "total_flops": v.get("total_flops_per_session"),
+                         "gpu_hours": v.get("gpu_hours_per_session"), "tool": "도구 없음" not in name,
+                         "benchmarks": ", ".join(sorted(v.get("per_benchmark") or {})) or "–"})
+        out["a1a5"] = {"rule": aa.get("rule") or "–", "rows": rows}
+    cv = _no_nan(read_json(a / "1_0_coverage.json"))         # §4.6 result-file check
+    if isinstance(cv, dict):
+        out["coverage"] = {"queue": cv.get("queue") or "–", "planned": cv.get("planned"), "results_ok": cv.get("results_ok"),
+                           "n_duplicates": len(cv.get("duplicates") or {}), "n_not_in_plan": cv.get("n_not_in_plan"),
+                           "n_dropped": cv.get("n_dropped")}
     mc = _no_nan(read_json(a / "manual_check.json"))
     if isinstance(mc, dict):
         out["manual"] = {"checked_at": mc.get("checked_at") or "–", "by": mc.get("by") or "–",
@@ -1508,6 +1541,7 @@ def build(root):
         "prereg": prereg_files(repo),
         "external": external_refs(HERE),
         "analysis": analysis_files(root),
+        "bc_config": bc_config(root),
         "situation": None,
     }
     vers = load_versions(root)

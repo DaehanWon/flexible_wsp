@@ -359,7 +359,7 @@ function versionCard() {
 }
 const fold = (title, html) => html ? `<details class="fold"><summary>${esc(title)}</summary>${html}</details>` : "";
 function overview() {
-  return situationCard() + versionCard() + findings() + candCard(null, null, "t_cand_ov") + X.tasks.map(coreTable).join("") + jobs()
+  return situationCard() + versionCard() + findings() + candCard(null, null, "t_cand_ov") + pooledCard() + X.tasks.map(coreTable).join("") + jobs()
     + fold(`지금 도는 실행 ${X.running.length}개 (누르면 펼침)`, running()) + fold("이 연구가 무엇인가 (누르면 펼침)", intro())
     + fold("다음에 할 것 (누르면 펼침)", nextList()) + fold("이 페이지에서 쓰는 말 (누르면 펼침)", glossary());
 }
@@ -416,8 +416,26 @@ function experiments() {
   return card(E.h2, "줄을 누르면 그 실험의 실행, 결과, 그림이 뜬다. " + E.sub, `<div class="tw"><table class="wide"><thead><tr>${E.cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows}${prow}</tbody></table></div>`) + analysisCards() + versionCard() + candCard("실험 안의 후보", null, "t_cand_exp") + runsCard(() => true, "모든 실행", "t_allruns", "고른 버전의 실행 전부다. 상태로 거르고, 찾기 칸으로 이름을 찾는다. 줄을 누르면 그 실행이 속한 후보나 실험의 상세 보기가 뜬다") + preCard;
 }
 /* ---------------- 분석 결과 (1.0/analysis/*.json, build_data.analysis_files; 12-01 17:2x) ---------------- */
+function pooledCard() {                                   // 1.0/analysis/1_0_A1_A5.json: every task pooled (§11 A1, A5)
+  const A = (X.analysis || {}).a1a5;
+  if (!A || !A.rows.length) return "";
+  const p = "analysis.a1a5.rows", R = (s) => `<td class="n" style="text-align:right">${s}</td>`;
+  const rows = A.rows.map((r, i) => `<tr><td><b>${N(`${p}.${i}.name`)}</b><div style="font-size:12px;color:var(--muted)">${N(`${p}.${i}.benchmarks`)}</div></td>`
+    + R(`${N(`${p}.${i}.n_sessions`)} / ${N(`${p}.${i}.n_tasks`)}`) + R(`${N(`${p}.${i}.pooled`)}<span class="ci">${N(`${p}.${i}.lo`)}~${N(`${p}.${i}.hi`)}</span>`)
+    + R(N(`${p}.${i}.control_kept`)) + R(N(`${p}.${i}.total_params`)) + R(N(`${p}.${i}.active_params`)) + R(N(`${p}.${i}.editor_flops`))
+    + R(N(`${p}.${i}.total_flops`)) + R(N(`${p}.${i}.gpu_hours`)) + `</tr>`).join("");
+  const th = (t, d) => `<th style="text-align:right">${t}<span class="dir">${d}</span></th>`;
+  return card("모든 과제를 묶은 결과 (A1 크기 곡선, A5 비용)", `과제를 묶은 시험 보상과 95% 구간, 세션 하나의 비용이다. 규칙은 ${N("analysis.a1a5.rule")}(1.0/analysis/1_0_A1_A5.json). 과제마다 나눈 표는 아래에 있다`,
+    `<div class="tw"><table class="wide"><thead><tr><th>판</th>${th("세션 / 과제", "많을수록 믿을 만하다")}${th("묶은 시험 보상", "높을수록 좋다")}${th("대조 문항 유지율", "떨어지면 나쁘다")}${th("전체 파라미터", "작을수록 싸다")}${th("활성 파라미터", "작을수록 싸다")}${th("세션당 편집자 계산량", "적을수록 싸다")}${th("세션당 총 계산량", "적을수록 싸다")}${th("세션당 GPU-시간", "적을수록 싸다")}</tr></thead><tbody>${rows}</tbody></table></div>`);
+}
+function coverageLine() {                                  // 1.0/analysis/1_0_coverage.json (§4.6 result-file check)
+  if (!(X.analysis || {}).coverage) return "";
+  const p = "analysis.coverage";
+  return card("결과 파일 검사 (지시 4.6)", "세션 수, 빠진 세션, 중복 세션을 스크립트로 센다(1.0/analysis/1_0_coverage.json)",
+    para(`대기열 ${N(`${p}.queue`)}: 계획 ${N(`${p}.planned`)}세션 가운데 결과가 있는 것 ${N(`${p}.results_ok`)}개, 중복 ${N(`${p}.n_duplicates`)}개, 계획 밖 ${N(`${p}.n_not_in_plan`)}개, 버린 짝 ${N(`${p}.n_dropped`)}개.`));
+}
 function analysisCards() {
-  const A = X.analysis || {}, out = [];
+  const A = X.analysis || {}, out = [coverageLine()];
   const R = (s) => `<td class="n" style="text-align:right">${s}</td>`;
   if (A.bc_tests) {
     const p = "analysis.bc_tests";
@@ -442,8 +460,28 @@ function analysisCards() {
   }
   return out.join("");
 }
+function a1a5Figures() {                                  // §5.8 A1 (size curve) and A5 (cost) from 1.0/analysis/1_0_A1_A5.json
+  const A = (X.analysis || {}).a1a5;
+  if (!A) return [];
+  const pts = A.rows.filter((r) => r.pooled != null);
+  const tool = pts.filter((r) => r.tool && r.total_params), ref = pts.filter((r) => !r.total_params);
+  const mk = (xkey, title, sub, id, xt) => {
+    const t = tool.filter((r) => r[xkey] > 0);
+    if (!t.length) return "";
+    const COL = ["#2a78d6", "#eb6834", "#1baf7a", "#8e5bd8", "#d93025", "#0f9bb3"];   // one trace per editor: names in the legend, not on the points
+    const tr = t.map((r, i) => ({type: "scatter", mode: "markers", name: `${r.name.replace(" + 도구", "")} (${r.n_sessions}세션)`, x: [r[xkey]], y: [r.pooled],
+      error_y: {type: "data", symmetric: false, array: [r.hi == null ? 0 : r.hi - r.pooled], arrayminus: [r.lo == null ? 0 : r.pooled - r.lo]}, marker: {size: 11, color: COL[i % COL.length]}}));
+    for (const r of ref) tr.push({type: "scatter", mode: "lines", name: `${r.name} ${r.pooled.toFixed(3)}`, x: [Math.min(...t.map((q) => q[xkey])), Math.max(...t.map((q) => q[xkey]))], y: [r.pooled, r.pooled], line: {dash: "dash", color: "#454b55"}});
+    return card(title, sub, plot(id, tr, {xaxis: {title: xt, type: "log"}, yaxis: {title: "묶은 시험 보상", range: [-0.05, 1.05]}, height: 400, noAxisButtons: true}));
+  };
+  return [mk("total_params", "그림 A1: 편집자 크기와 묶은 시험 보상", "가로축은 편집자의 전체 파라미터 수(로그 축), 세로 막대는 95% 구간이다. 점선은 편집자 없는 참조선이다. 높을수록 좋다", "pl_a1", "전체 파라미터"),
+    mk("active_params", "그림 A1: 활성 파라미터로 본 것", "같은 점을 토큰당 활성 파라미터(로그 축)에 놓았다. gpt-oss는 전문가 혼합 모델이라 활성 파라미터가 전체보다 훨씬 적다", "pl_a1b", "활성 파라미터"),
+    mk("editor_flops", "그림 A5: 편집자 계산량과 묶은 시험 보상", "가로축은 세션 하나에 편집자가 쓴 계산량(FLOPs, 로그 축)이다. 왼쪽 위로 갈수록 싸고 좋다", "pl_a5", "세션당 편집자 FLOPs"),
+    mk("total_flops", "그림 A5: 총 계산량과 묶은 시험 보상", "가로축은 편집자와 대상이 함께 쓴 계산량(FLOPs, 로그 축)이다. 왼쪽 위로 갈수록 싸고 좋다", "pl_a5b", "세션당 총 FLOPs"),
+    mk("gpu_hours", "그림 A5: GPU-시간과 묶은 시험 보상", "가로축은 세션 하나에 든 GPU-시간(로그 축)이다. 왼쪽 위로 갈수록 싸고 좋다", "pl_a5c", "세션당 GPU-시간")];
+}
 function analysisFigures() {
-  const A = X.analysis || {}, cs = [];
+  const A = X.analysis || {}, cs = a1a5Figures();
   if (A.failures && A.failures.rows.length) {
     const f = A.failures, cols = ["#9aa0a6", "#2a78d6", "#eb6834", "#1baf7a", "#8e5bd8", "#d93025", "#454b55"];
     const tr = f.cats.map((c, j) => ({type: "bar", name: c, x: f.rows.map((r) => r.editor), y: f.rows.map((r) => r.counts[j]), marker: {color: cols[j % cols.length]}}));
