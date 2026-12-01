@@ -18,8 +18,13 @@ So the editor gets ONE write tool with ONE string argument:
   dev_reward, compare      as in 1.0 (unchanged).
 The rest is session.py unchanged: the system prompt, the neutral slot sentence, the budget (24 tool calls, 6 M target
 tokens), decoding, the context rule, the grading on the test items once, the record (result.json, transcript.jsonl).
-The editor-free reference for this interface is run_1_1_auto.py arm auto_rule (the default sentence in place of the
-editor's), so the editor's share is measured against it as 1.0 measures against tool-only.
+The editor-free reference for this interface is run_1_1_auto.py arm auto_rule (pre-registered, H-M3c) and arm v3_both
+(the same generation and choice with the default sentence in place of the editor's; H-M3c', added 12-01 23:1x before any
+M3 result), so the editor's share is measured against it as 1.0 measures against tool-only.
+12-02 00:1x (main, before any M3 run): the write_rule description's two example rules were real task answers ('answer
+Quebec' = CounterFact P131 ep5's new value, 'spruce'/'hazel' = code remapping ep9's labels); replaced by placeholders.
+Fewer than opt.examples.min contrasting questions: only the pool edit is trained and compared (no error), and the
+returned rule_changed_answer_on tells the editor to make the rule more explicit.
 
   run.py --run-id <id> --job 1.0/tools/session_m3.py --experiment 1.1_M3 --arm tool --editor <m> --task <t> --episode <e>
          --seed <s> -- --server-run <editor server run> --source <src> --split test
@@ -38,8 +43,9 @@ WRITE_RULE = {"type": "function", "function": {
     "name": "write_rule",
     "description": (
         "Put the new behaviour into the target with ONE sentence. Write it as a rule that says exactly what the target "
-        "must answer and when, including the exact new word, value or format (for example: 'When asked where X is "
-        "located, answer Quebec.' or 'Answer positive reviews with \"spruce\" and negative ones with \"hazel\".'). "
+        "must answer and when, including the exact new word, value or format (shape only, fill in your own task: "
+        "'When asked <which questions>, answer <the new value>.' or 'For <which requests>, use <new label A> instead "
+        "of <old label A> and <new label B> instead of <old label B>.'). "
         "The tool then writes many practice questions the rule applies to, keeps the ones whose answer your rule really "
         "changes, trains an edit of the target's weights on them, tries 8 strengths on the development items and keeps "
         "the new edit only if its dev reward beats the edit installed now. It returns the dev reward, how many practice "
