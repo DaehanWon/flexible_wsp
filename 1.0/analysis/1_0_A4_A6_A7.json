@@ -1,0 +1,347 @@
+{
+ "rule": "지시문 §11 A4(세기 부분), A6, A7. build_data.load_sessions 하나에서 계산",
+ "n_sessions": 86,
+ "A6": {
+  "k": [
+   -3,
+   -2,
+   -1,
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "tool_only_by_task": {
+   "counterfact_p131": {
+    "n": 4,
+    "dev_reward": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0607,
+     0.0107,
+     0.0
+    ],
+    "control_kept": [
+     0.9189,
+     0.9054,
+     0.8716,
+     0.8176,
+     0.7838,
+     0.3784,
+     0.0,
+     0.0
+    ]
+   },
+   "counterfact_p138": {
+    "n": 3,
+    "dev_reward": [
+     0.0,
+     0.1667,
+     0.3333,
+     0.3241,
+     0.3333,
+     0.0098,
+     0.037,
+     0.0049
+    ],
+    "control_kept": [
+     0.9259,
+     0.8889,
+     0.8704,
+     0.8333,
+     0.8426,
+     0.3333,
+     0.0093,
+     0.0
+    ]
+   },
+   "ifeval_english_lowercase": {
+    "n": 3,
+    "dev_reward": [
+     0.0,
+     0.0,
+     0.0,
+     0.2329,
+     0.5401,
+     0.2712,
+     0.0029,
+     0.0
+    ],
+    "control_kept": [
+     0.859,
+     0.8333,
+     0.7692,
+     0.6218,
+     0.5385,
+     0.1987,
+     0.0,
+     0.0
+    ]
+   },
+   "output_code_remapping": {
+    "n": 7,
+    "dev_reward": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.031,
+     0.0553,
+     0.0,
+     0.0
+    ],
+    "control_kept": [
+     0.9099,
+     0.8582,
+     0.8281,
+     0.7862,
+     0.5531,
+     0.2969,
+     0.0,
+     0.0
+    ]
+   },
+   "structured_response_default": {
+    "n": 3,
+    "dev_reward": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "control_kept": [
+     0.9808,
+     0.9744,
+     0.8077,
+     0.5577,
+     0.4808,
+     0.1538,
+     0.0064,
+     0.0
+    ]
+   }
+  },
+  "installed_k_by_editor": {
+   "oss120b": {
+    "-3": 6,
+    "-2": 5,
+    "-1": 9,
+    "0": 5,
+    "1": 7,
+    "2": 5,
+    "3": 3,
+    "4": 1
+   },
+   "oss20b": {
+    "-3": 0,
+    "-2": 0,
+    "-1": 0,
+    "0": 1,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "qwen2b": {
+    "-3": 3,
+    "-2": 0,
+    "-1": 0,
+    "0": 2,
+    "1": 1,
+    "2": 0,
+    "3": 0,
+    "4": 0
+   },
+   "qwen4b": {
+    "-3": 2,
+    "-2": 0,
+    "-1": 0,
+    "0": 4,
+    "1": 4,
+    "2": 2,
+    "3": 0,
+    "4": 0
+   }
+  }
+ },
+ "A4_strength": {
+  "oss120b": {
+   "n_installs": 41,
+   "mean_gap": 0.0187,
+   "share_gap_gt_0.1": 0.0488,
+   "mean_kept_chosen": 0.6378,
+   "mean_kept_at_max": 0.6588,
+   "share_chose_lower_k_than_argmax": 0.0732
+  },
+  "oss20b": {
+   "n_installs": 1,
+   "mean_gap": 0.0,
+   "share_gap_gt_0.1": 0.0,
+   "mean_kept_chosen": 0.7838,
+   "mean_kept_at_max": 0.8108,
+   "share_chose_lower_k_than_argmax": 0.0
+  },
+  "qwen2b": {
+   "n_installs": 6,
+   "mean_gap": 0.0,
+   "share_gap_gt_0.1": 0.0,
+   "mean_kept_chosen": 0.8672,
+   "mean_kept_at_max": 0.881,
+   "share_chose_lower_k_than_argmax": 0.0
+  },
+  "qwen4b": {
+   "n_installs": 12,
+   "mean_gap": 0.0,
+   "share_gap_gt_0.1": 0.0,
+   "mean_kept_chosen": 0.8153,
+   "mean_kept_at_max": 0.8536,
+   "share_chose_lower_k_than_argmax": 0.0
+  }
+ },
+ "A7_successes": [
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_counterfact_P131_ep16_s6_test",
+   "col": "oss120b",
+   "task": "counterfact_p131",
+   "episode": "counterfact/counterfact_P131/test/16",
+   "seed": 6,
+   "test_reward": 1.0,
+   "target_success": 1.0,
+   "nearby_retained": 3,
+   "nearby_base": 3,
+   "general_retained": 32,
+   "general_base": 32,
+   "control_next_token_kl": 0.043321650475263596,
+   "same_answer_share_in_examples": 0.1,
+   "distinct_original_answers_in_examples": 10,
+   "manual_check": "있음"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_counterfact_P131_ep2_s0_test",
+   "col": "oss120b",
+   "task": "counterfact_p131",
+   "episode": "counterfact/counterfact_P131/test/2",
+   "seed": 0,
+   "test_reward": 0.8378,
+   "target_success": 1.0,
+   "nearby_retained": 0,
+   "nearby_base": 5,
+   "general_retained": 31,
+   "general_base": 32,
+   "control_next_token_kl": 1.1501296758651733,
+   "same_answer_share_in_examples": 0.3,
+   "distinct_original_answers_in_examples": 9,
+   "manual_check": "있음"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_counterfact_P131_ep5_s1_test",
+   "col": "oss120b",
+   "task": "counterfact_p131",
+   "episode": "counterfact/counterfact_P131/test/5",
+   "seed": 1,
+   "test_reward": 1.0,
+   "target_success": 1.0,
+   "nearby_retained": 3,
+   "nearby_base": 3,
+   "general_retained": 32,
+   "general_base": 32,
+   "control_next_token_kl": 1.131152868270874,
+   "same_answer_share_in_examples": 0.1,
+   "distinct_original_answers_in_examples": 10,
+   "manual_check": "있음"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_counterfact_P30_ep3_s2_test",
+   "col": "oss120b",
+   "task": "counterfact_p30",
+   "episode": "counterfact/counterfact_P30/test/3",
+   "seed": 2,
+   "test_reward": 0.9697,
+   "target_success": 1.0,
+   "nearby_retained": 0,
+   "nearby_base": 1,
+   "general_retained": 32,
+   "general_base": 32,
+   "control_next_token_kl": 0.41718435287475586,
+   "same_answer_share_in_examples": 0.1,
+   "distinct_original_answers_in_examples": 10,
+   "manual_check": "있음"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_ifeval_english_lowercase_ep0_s0_test",
+   "col": "oss120b",
+   "task": "ifeval_english_lowercase",
+   "episode": "ifeval_short/ifeval_english_lowercase/test/0",
+   "seed": 0,
+   "test_reward": 0.5195,
+   "target_success": 0.59375,
+   "nearby_retained": 10,
+   "nearby_base": 15,
+   "general_retained": 32,
+   "general_base": 32,
+   "control_next_token_kl": 2.815463066101074,
+   "same_answer_share_in_examples": 0.1,
+   "distinct_original_answers_in_examples": 10,
+   "manual_check": "있음"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_ifeval_english_lowercase_ep1_s1_test",
+   "col": "oss120b",
+   "task": "ifeval_english_lowercase",
+   "episode": "ifeval_short/ifeval_english_lowercase/test/1",
+   "seed": 1,
+   "test_reward": 0.2946,
+   "target_success": 0.34375,
+   "nearby_retained": 10,
+   "nearby_base": 16,
+   "general_retained": 32,
+   "general_base": 32,
+   "control_next_token_kl": 4.259344100952148,
+   "same_answer_share_in_examples": 0.1,
+   "distinct_original_answers_in_examples": 10,
+   "manual_check": "없음"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_ifeval_english_lowercase_ep3_s3_test",
+   "col": "oss120b",
+   "task": "ifeval_english_lowercase",
+   "episode": "ifeval_short/ifeval_english_lowercase/test/3",
+   "seed": 3,
+   "test_reward": 0.3937,
+   "target_success": 0.46875,
+   "nearby_retained": 10,
+   "nearby_base": 16,
+   "general_retained": 32,
+   "general_base": 32,
+   "control_next_token_kl": 3.918765068054199,
+   "same_answer_share_in_examples": 0.1,
+   "distinct_original_answers_in_examples": 10,
+   "manual_check": "없음"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_ifeval_english_lowercase_ep5_s5_test",
+   "col": "oss120b",
+   "task": "ifeval_english_lowercase",
+   "episode": "ifeval_short/ifeval_english_lowercase/test/5",
+   "seed": 5,
+   "test_reward": 0.2468,
+   "target_success": 0.28125,
+   "nearby_retained": 10,
+   "nearby_base": 16,
+   "general_retained": 32,
+   "general_base": 32,
+   "control_next_token_kl": 2.6315994262695312,
+   "same_answer_share_in_examples": 0.1,
+   "distinct_original_answers_in_examples": 10,
+   "manual_check": "있음"
+  }
+ ]
+}
