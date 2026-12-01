@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""1.1 M3 (theo 12-01 21:2x: "작은 모델도 큰 모델 WSP 할 수 있도록 방법론"): the small-editor interface.
+
+Why (records/results/2026-12-01_2043_편집자별_단계_통과.md): Qwen3.5-2B fails at two steps of the 1.0 write tool. Half
+its sessions never get a tool call through (9.3 format errors per session; write_edit has positions in a two-form grammar,
+an examples list, a controls list, then install with an edit id and k), and of the 17 that installed an edit only 2
+reached dev 0.5, because the examples it writes are copies of dev items or statements. Positions and strengths are not
+the bottleneck (120b keeps "답의 1번째 토큰" in 50 of 64 sessions and nearly always takes the best strength).
+
+So the editor gets ONE write tool with ONE string argument:
+  write_rule(instruction)  the tool (1) asks the ORIGINAL target for practice questions the rule applies to and keeps
+                           those whose answer the rule changes (run_1_1_auto: generate_questions, prefilter, contrast;
+                           the same no-label contrast filter as the editor-free M1 arm), (2) trains the 1.0 opt rank-1
+                           edit on them at "답의 1번째 토큰" (write_tool._write_edit, unchanged), (3) tries the 8 strengths
+                           on dev and installs the best ONLY IF its dev reward beats the edit installed now (one edit at a
+                           time: it is built on the empty stack and replaces the old one, or the old one stays).
+  dev_reward, compare      as in 1.0 (unchanged).
+The rest is session.py unchanged: the system prompt, the neutral slot sentence, the budget (24 tool calls, 6 M target
+tokens), decoding, the context rule, the grading on the test items once, the record (result.json, transcript.jsonl).
+The editor-free reference for this interface is run_1_1_auto.py arm auto_rule (the default sentence in place of the
+editor's), so the editor's share is measured against it as 1.0 measures against tool-only.
+
+  run.py --run-id <id> --job 1.0/tools/session_m3.py --experiment 1.1_M3 --arm tool --editor <m> --task <t> --episode <e>
+         --seed <s> -- --server-run <editor server run> --source <src> --split test
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import session as S0                                                           # noqa: E402
+import write_tool as W                                                         # noqa: E402
+import run_1_0_A as RA                                                         # noqa: E402
+import run_1_1_auto as A                                                       # noqa: E402
+
+POSITION = "답의 1번째 토큰"
+WRITE_RULE = {"type": "function", "function": {
+    "name": "write_rule",
+    "description": (
+        "Put the new behaviour into the target with ONE sentence. Write it as a rule that says exactly what the target "
+        "must answer and when, including the exact new word, value or format (for example: 'When asked where X is "
+        "located, answer Quebec.' or 'Answer positive reviews with \"spruce\" and negative ones with \"hazel\".'). "
+        "The tool then writes many practice questions the rule applies to, keeps the ones whose answer your rule really "
+        "changes, trains an edit of the target's weights on them, tries 8 strengths on the development items and keeps "
+        "the new edit only if its dev reward beats the edit installed now. It returns the dev reward, how many practice "
+        "questions your rule changed (if few, make the rule more explicit) and example answers before and after."),
+    "parameters": {"type": "object", "properties": {"instruction": {
+        "type": "string", "description": "One rule sentence: what the target must answer, and when."}},
+        "required": ["instruction"]}}}
+
+
+def _restore(s, stack):
+    s.stack = list(stack)
+    s.m.lm.set_stack(s._stack_pairs(s.stack))
+    s._ev_weights(s.stack)
+
+
+def _write_rule(s, instruction):
+    if not isinstance(instruction, str) or not instruction.strip():
+        raise W.ToolError("the rule sentence is empty")
+    s._check_instruction_opt(instruction)
+    ec = s.cfg["opt"]["examples"]
+    old = list(s.stack)
+    old_reward = s.dev_eval(old)[1]["reward"]
+    placed = False
+    _restore(s, [])                                       # one edit at a time: build on the empty stack
+    try:
+        qs, gen = A.generate_questions(s, instruction, "auto_rule")
+        qs, pf = A.prefilter(s, W, qs)
+        kept, show = A.contrast(s, instruction, qs)
+        if len(kept) < ec["min"]:
+            raise W.ToolError(f"your rule changed the target's answer on only {len(kept)} of {len(qs)} practice questions "
+                              f"it applies to (at least {ec['min']} are needed). State the new behaviour explicitly: "
+                              f"exactly what to answer, and when.")
+        use = kept[:ec["max"]]
+        out = s._write_edit(instruction, [POSITION], use)
+        best = RA.pick(out["candidates"])
+        if best["dev_reward"] > old_reward + 1e-9:
+            s._install(out["edit_id"], best["k"])
+            placed = True
+    finally:
+        if not placed:
+            _restore(s, old)
+    now = s.dev_eval(s.stack)[1]["reward"]
+    body = {"kept_new_edit": placed, "new_edit_best_dev_reward": round(best["dev_reward"], 4), "new_edit_best_k": best["k"],
+            "dev_rewards_by_strength": [c["dev_reward"] for c in out["candidates"]],
+            "dev_reward_now": round(now, 4), "dev_reward_before": round(old_reward, 4),
+            "practice_questions": len(qs), "rule_changed_answer_on": len(kept), "practice_examples": use[:3],
+            "answers_before_after": show[:2]}
+    body["summary"] = {"kept": placed, "best_dev": body["new_edit_best_dev_reward"], "best_k": best["k"],
+                       "dev_now": body["dev_reward_now"], "n_practice": len(qs), "n_changed": len(kept),
+                       "prefilter": pf, "gen_lines": gen.get("n_lines"), "edit_id": out["edit_id"]}
+    return body
+
+
+def write_rule(self, instruction):
+    return self._call("write_rule", {"instruction": instruction}, lambda: _write_rule(self, instruction))
+
+
+W.Session.write_rule = write_rule
+
+_orig_make_tools = S0.make_tools
+
+
+def make_tools(Wm, arm, s):
+    t = _orig_make_tools(Wm, arm, s)
+    if arm == "tool":
+        t.pop("write_edit", None)
+        t.pop("install", None)
+        t["write_rule"] = lambda a: s.write_rule(a["instruction"])
+    return t
+
+
+S0.make_tools = make_tools
+_orig_init = S0.Session.__init__
+
+
+def _init(self, a, run_dir):
+    _orig_init(self, a, run_dir)
+    if self.arm == "tool":
+        keep = [t for t in self.tools if t["function"]["name"] in ("dev_reward", "compare")]
+        self.tools = [WRITE_RULE] + keep
+
+
+S0.Session.__init__ = _init
+
+if __name__ == "__main__":
+    sys.exit(S0.main())
