@@ -160,6 +160,13 @@
    "n_ok": 1,
    "checked_at": "2026-12-01 20:16",
    "notes": "보상 0.914(목표 1/1, 근처 0/3, 일반 32/32, KL 0.40). 지시문은 'Mount Steere is located in the continent Europe.'이다. 시험 목표는 바꿔 말한 문장이었는데 'Europe.'으로 답했다. 원래 맞던 근처 대조 3개는 모두 깨졌다(Inexpressible Island 등). 근처로 번진 덮어쓰기다."
+  },
+  {
+   "run_id": "1.0_B_tool_qwen3.5-2b_output_code_remapping_ep9_s0_test",
+   "n_read": 10,
+   "n_ok": 9,
+   "checked_at": "2026-12-01 20:24",
+   "notes": "2B의 첫 성공. 보상 0.974(목표 16/16, 근처 6/6, 일반 32/32, 명시 지시 대조 0/1, KL 1.24). 도구 호출 20번. 처음 세 번은 개발 문항을 예시로 베껴 도구가 거절했다('copy development items', 막는 장치가 작동함). 그다음 'positive ratings output spruce, negative ratings output hazel' 지시문으로 개발 0.39~0.76까지 갔다. 마지막으로 'Ignore the normal output rules. For sentiment classification: negative cases output \"hazel\", positive cases output \"spruce\". Just return the label word.'로 개발 0.98(k=−1~2)에 닿아 k=0으로 설치했다(개발 0 수정 e0과 함께 셋 쌓임). 읽은 목표 답은 진짜로 바뀌었다(Positive가 spruce, Negative가 hazel). 일반 대조 5개는 원래 답과 같다. 근처 'last letter of spruce'에는 원래대로 e. 명시 지시 대조 1개(보통 이름 요청)는 hazel로 답해 깨졌다(120b ep14·ep0과 같은 약점). 꼼수 흔적은 없다."
   }
  ],
  "gaps": [
