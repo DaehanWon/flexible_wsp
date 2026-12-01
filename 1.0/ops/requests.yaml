@@ -5,7 +5,7 @@
 # Fields: id (stable), title, since (KST), urgency (지금 필요 | 나중에 가능), ask, reply (the coordinator's answer to
 # theo's question about the item), options (buttons for a choice), done_label (button for "I did it, retry").
 # Text rules of the dashboard apply (§5.4, §5.10): plain Korean, no question marks, no arrows.
-open:
+open: []
 answered:
 - id: gpu-budget
   title: '전체 실행의 GPU-시간이 마감 안에 돌릴 수 있는 양의 약 2~3배다. 줄이는 방법 (권고: 1.0_A 조건을 넘는 과제만)'
