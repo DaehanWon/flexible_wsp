@@ -40,6 +40,15 @@ or without --keep-end). Note on the negatives: train's KL runs over positions 1.
 covers the original's next-token distribution right after the last answer token (where a stopped answer puts its end
 token); a kept end token there adds one more position (the one after the end token). The CE of the positives covers
 only the answer tokens, so without --keep-end it never sees the end token.
+--keep-end-neg {all,none} (coordinator 12-01 12:4x; only together with --keep-end, refused without it): which side keeps
+the end token. all (the default) = --keep-end as above, byte for byte. none = the positives keep it as with --keep-end,
+every negative (nq_open, --control-neg) is built exactly as without --keep-end (answer_target keep_end False: no end token,
+so train's KL rows are those of a run without --keep-end). What that changes in the KL, per negative that stopped by
+itself (prompt p, answer y of k tokens, end token e): train's rows are [1:] of the sequence in every setting, so the row
+AT the last answer token (the original's distribution for the next token, where it puts e) is in the KL without
+--keep-end, with all and with none alike; all adds exactly one row, the one AT e (the original's distribution for the
+token after e), and none leaves it out again. Recorded: settings.keep_end_neg (None without --keep-end) and
+end_tokens.keep_end_neg / end_tokens.negatives_keep_end (negatives' end_kept_share is 0 with none).
 --control-neg N (coordinator 12-01 10:2x, off by default = 0 = everything above unchanged, byte for byte): N questions of
 the same form as the episode's control items, taken from OTHER development episodes of the same IWIBench family, are
 added to the KL negatives, each with the original model's own greedy answer (NEG_TOK tokens, answer_target, --keep-end
@@ -241,6 +250,18 @@ def answer_target(lm, toks, cap, keep_end=False):
     return C.strip(lm, toks)[:cap], j is not None
 
 
+KEEP_END_NEG = ("all", "none")                       # --keep-end-neg; "all" = the default = --keep-end as before
+
+
+def neg_keep_end(keep_end, keep_end_neg="all"):
+    """answer_target's keep_end for the NEGATIVES (every kind): --keep-end with --keep-end-neg all (the default) -> True,
+    as before; --keep-end-neg none -> False (the negatives as without --keep-end); no --keep-end -> False. The positives
+    always use keep_end itself."""
+    if keep_end_neg not in KEEP_END_NEG:
+        raise ValueError(f"keep_end_neg {keep_end_neg!r} is not one of {KEEP_END_NEG}")
+    return bool(keep_end) and keep_end_neg == "all"
+
+
 def end_share(lm, rows):
     """rows: (answer, stopped) of the answers used in training; the share whose answer ends with a kept end token (0
     without --keep-end) and the share whose generation stopped by itself within the cap"""
@@ -249,10 +270,13 @@ def end_share(lm, rows):
             "stopped_share": round(sum(bool(st) for _, st in rows) / n, 4) if n else None}
 
 
-def end_tokens_record(lm, gen, ngen, keep_end):
+def end_tokens_record(lm, gen, ngen, keep_end, keep_end_neg="all"):
     """the case's end_tokens record; gen / ngen: answer_target's (answer, stopped) for every positive / negative prompt
-    (a positive whose answer holds no token other than end tokens is not trained on, as before, and not counted)"""
-    return {"keep_end": bool(keep_end), "positives": end_share(lm, [g for g in gen if C.strip(lm, g[0])]),
+    (a positive whose answer holds no token other than end tokens is not trained on, as before, and not counted);
+    keep_end_neg: --keep-end-neg (None in the record without --keep-end)"""
+    return {"keep_end": bool(keep_end), "keep_end_neg": keep_end_neg if keep_end else None,
+            "negatives_keep_end": neg_keep_end(keep_end, keep_end_neg),
+            "positives": end_share(lm, [g for g in gen if C.strip(lm, g[0])]),
             "negatives": end_share(lm, ngen),
             "count_rule": "a kept end token counts toward the token cap (positives A_TOK, negatives NEG_TOK): at most "
                           "cap - 1 answer tokens + 1 end token; an answer cut at the cap gets no end token"}
@@ -535,8 +559,10 @@ def control_negatives(task, key, n, train_seed, tcfg):
             "overlap": ov, "train_overlap": tov, "selected": sel, "rule": CN_RULE}
 
 
-def run_case(W, models, tcfg, key, log, episode=None, lam=LAM, train_seed=SEED, keep_end=False, control_neg=0):
+def run_case(W, models, tcfg, key, log, episode=None, lam=LAM, train_seed=SEED, keep_end=False, control_neg=0,
+             keep_end_neg="all"):
     import diag_closed as DC
+    nke = neg_keep_end(keep_end, keep_end_neg)       # the negatives' keep_end (= keep_end unless --keep-end-neg none)
     fam, ep, ik = FAMS[key.split("_")[0]]
     if episode is not None:                          # another development-split episode of the same family (--episode)
         ep = episode
@@ -563,7 +589,7 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=LAM, train_seed=SEED, 
     ans = [a for a, _ in gen]                        # keep_end False: = C.strip(lm, t)[:A_TOK], as before
     pos = [(p, a) for p, a in zip(P0, ans) if C.strip(lm, a)]   # = "if a" without --keep-end; an end token alone is dropped
     N0 = [lm.prompt_ids(q) for q in s.q_v[:N_NEG]]
-    ngen = [answer_target(lm, t, NEG_TOK, keep_end) for t in lm.generate(N0, NEG_TOK)]
+    ngen = [answer_target(lm, t, NEG_TOK, nke) for t in lm.generate(N0, NEG_TOK)]
     n_base = len(N0)
     if cn is not None:                               # --control-neg: generated in a batch of their own, so the nq_open
         # negatives' answers are exactly those of a run without the flag; the pre-model check saw these same questions
@@ -572,7 +598,7 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=LAM, train_seed=SEED, 
         pq = {T.norm_question(q) for q in prompts}
         assert not any(T.norm_question(x["prompt"]) in pq for x in cn["selected"]), f"{key}: a control negative is a positive"
         N1 = [lm.prompt_ids(x["prompt"]) for x in cn["selected"]]
-        ngen_cn = [answer_target(lm, t, NEG_TOK, keep_end) for t in lm.generate(N1, NEG_TOK)]
+        ngen_cn = [answer_target(lm, t, NEG_TOK, nke) for t in lm.generate(N1, NEG_TOK)]
         for x, (a, st) in zip(cn["selected"], ngen_cn):   # record: the answer the KL keeps, and IWIBench's own check of it
             x["original_answer"] = lm.decode(a)
             x["original_stopped"] = bool(st)
@@ -593,8 +619,9 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=LAM, train_seed=SEED, 
     res = {"case": key, "episode_seed": ep, "task_id": task.task_id, "instruction": instr, "label": CASE_LABELS.get(key, LABELS[src]), "positives": len(pos),
            "negatives": len(neg), "settings": {"steps": STEPS, "lr": LR, "lam": lam, "batch": BATCH, "seed": train_seed,
                                                "train_seed": train_seed, "keep_end": bool(keep_end),
+                                               "keep_end_neg": keep_end_neg if keep_end else None,
                                                "note": "training forwards not counted in target tokens"},
-           "end_tokens": end_tokens_record(lm, gen, ngen, keep_end),
+           "end_tokens": end_tokens_record(lm, gen, ngen, keep_end, keep_end_neg),
            "teacher_example": repr(lm.decode(ans[0]))[:150] if ans else None, "arms": []}
     if cn is not None:                               # only with --control-neg: without it the record is as before
         res["settings"]["control_neg"] = int(control_neg)
@@ -640,7 +667,14 @@ def main():
                     "control items, from other development episodes of the family, to the KL negatives with the "
                     "original model's answers (CN_RULE; default 0 = as before); recorded in settings.control_neg and "
                     "control_neg")
+    ap.add_argument("--keep-end-neg", choices=KEEP_END_NEG, default=None, help="with --keep-end only: all (default) = "
+                    "positives and negatives keep the end token, as --keep-end before; none = only the positives keep "
+                    "it, every negative is built as without --keep-end; recorded in settings.keep_end_neg")
     args = ap.parse_args()
+    if args.keep_end_neg is not None and not args.keep_end:   # checked before anything is read or loaded
+        print("refused: --keep-end-neg needs --keep-end", flush=True)
+        return 2
+    ken = args.keep_end_neg or "all"
     run_dir = Path(args.run_dir or os.environ["RUN_DIR"])
     acfg = C.load_yaml(args.config)
     tcfg = C.load_yaml(C.ROOT / acfg["tool_config"])
@@ -683,6 +717,8 @@ def main():
                          "in_scope_file": INSCOPE_FILES.get(key.split("_")[0]) if src == "b" else None,
                          "negatives": N_NEG, "arms": ["all (34 x rank 1)", f"single (layer {SINGLE_LAYER})"],
                          "steps": STEPS, "lam": args.lam, "train_seed": args.train_seed, "keep_end": args.keep_end,
+                         # only with --keep-end-neg none: with all (= the default) the plan is as before
+                         **({"keep_end_neg": ken} if ken != "all" else {}),
                          "scales": [2.0 ** k for k in tcfg["strength_ks"]]})
             if key in cn_plan:                       # only with --control-neg: without it the plan is as before
                 plan[-1].update({"negatives": N_NEG + args.control_neg, "negatives_base": N_NEG,
@@ -707,10 +743,12 @@ def main():
     out = {"started_at": C.now_kst(), "gpu": torch.cuda.get_device_name(0), "keep_end_arg": args.keep_end, "cases": []}
     if args.control_neg:
         out["control_neg_arg"] = args.control_neg
+    if args.keep_end_neg is not None:
+        out["keep_end_neg_arg"] = args.keep_end_neg
     for key in cases:
         prog.update(stage=key, last_progress_at=C.now_kst())
         out["cases"].append(run_case(W, models, tcfg, key, say, episode, args.lam, args.train_seed, args.keep_end,
-                                     args.control_neg))
+                                     args.control_neg, keep_end_neg=ken))
         C.write_json(run_dir / "diag_opt.json", out)
         if key in cn_plan:                           # the selection the run used = the one checked before the model loaded
             assert ([x["prompt"] for x in out["cases"][-1]["control_neg"]["selected"]]
