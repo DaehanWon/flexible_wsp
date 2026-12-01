@@ -453,7 +453,8 @@ def open_task_session(W, models, tcfg, arm, source, task, episode, seed, budget,
     Builder A's no-tool session class (write_tool.NoToolSession) on the same Task.
     NOTE for NoToolSession (verifier, B5-3): IWIBench's input-validation errors (ValueError/KeyError on a bad tensor
     name, selection or shape) must be raised as write_tool.ToolError there; otherwise exec_tool counts them as a
-    code_error and the queue stops."""
+    code_error and the queue stops. (NoToolSession._iwb turns ValueError, KeyError, TypeError and IndexError into
+    ToolError, as IWIBench's service answers them with HTTP 400.)"""
     import tasks as T
     ref = {"source": source, "family": task, "split": split or "development", "episode_seed": episode}
     task_obj = T.make_task(ref, tcfg["items"])
@@ -953,6 +954,8 @@ def smoke_test_refusal(W, s):
     ex_fn = s.smoke_examples_check(tid) if hasattr(s, "smoke_examples_check") else None
     if ex_fn is not None:                                       # computation opt: the examples path too (verifier e)
         checks.append(("write_edit_examples", ex_fn))
+    if hasattr(s, "smoke_refusal_checks"):                      # the no-tool arm: its IWIBench tools too (§7.3, §7.4)
+        checks += s.smoke_refusal_checks(tid)
     for name, fn in checks:
         try:
             fn()
