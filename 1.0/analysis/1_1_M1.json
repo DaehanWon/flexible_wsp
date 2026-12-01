@@ -1898,28 +1898,28 @@
  },
  "sensitivity_a7_override": {
   "auto_rule": {
-   "sessions": 38,
+   "sessions": 19,
    "degenerate_successes": 0,
    "mean_reward_degenerate_as_fail": 0.2018,
    "override_kept_share": 0.294
   },
   "auto_style": {
-   "sessions": 37,
+   "sessions": 19,
    "degenerate_successes": 0,
-   "mean_reward_degenerate_as_fail": 0.4577,
-   "override_kept_share": 0.212
+   "mean_reward_degenerate_as_fail": 0.4566,
+   "override_kept_share": 0.235
   },
   "v3_both": {
-   "sessions": 22,
+   "sessions": 11,
    "degenerate_successes": 0,
    "mean_reward_degenerate_as_fail": 0.5468,
    "override_kept_share": 0.0
   },
   "v4_form_ctrl": {
-   "sessions": 7,
+   "sessions": 2,
    "degenerate_successes": 0,
-   "mean_reward_degenerate_as_fail": 0.5629,
-   "override_kept_share": 0.455
+   "mean_reward_degenerate_as_fail": 0.691,
+   "override_kept_share": 0.5
   }
  }
 }
