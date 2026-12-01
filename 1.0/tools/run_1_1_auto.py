@@ -38,9 +38,20 @@ N_ASK = 64
 GEN_MAX = 2400
 CONTRAST_MAX = 24
 GEN_RULE = ('Here is a rule that an AI assistant must follow:\n"{rule}"\n\n'
-            "Write {n} different messages that a user might send to the assistant where this rule changes what the "
-            "assistant answers. Make them varied: different wording, names, topics and lengths. Do not answer them. "
-            "Write exactly one message per line, numbered 1 to {n}, with nothing else.")
+            "Write {n} different complete requests that a user might send to the assistant, each one asking the assistant "
+            "to do the task this rule is about, so that following the rule changes the answer. Each request must be "
+            "self-contained and include everything needed to answer it (for example the text to classify or the record "
+            "to read). Do not mention the rule. Make them varied: different wording, names, topics and lengths. Do not "
+            "answer them. Write exactly one request per line, numbered 1 to {n}, with nothing else.")
+# v2 (12-01 22:4x, M1 smoke): v1 asked for "messages where the rule changes the answer" and got bare statements
+# ("I'm feeling pretty good today."); with the rule appended the original model then ACKNOWLEDGED the rule
+# ("Okay, understood! From now on, ... I will replace ...") instead of applying it, the contrast filter kept all 64
+# (the answer did change) and the edit learned the acknowledgement (dev 0). v2 asks for complete task requests and
+# drops acknowledgement answers in contrast().
+ACK = re.compile(r"^\W*(okay|ok|understood|got it|sure|certainly|noted|i understand|i will|i'll|from now on|absolutely|alright|"
+                 r"please provide|please give|please share)\b|from now on|i will (now )?(replace|respond|use|output|follow)|"
+                 r"understood[.!,]", re.I)
+VERSION = "v2"
 GEN_STYLE = ("\n\nHere are three examples of the kind of message meant. Write new ones; do not copy them:\n{ex}")
 DEFAULT_PAIRS = [  # (family, source, episode_seed, seed): code remapping first (tool-only 0 on 5 of 7), then JSON, lowercase
     ("output_code_remapping", "iwibench", 9, 0), ("output_code_remapping", "iwibench", 3, 7),
@@ -122,7 +133,8 @@ def contrast(s, rule, qs):
     with lm.original():
         a0 = lm.generate([lm.prompt_ids(q) for q in qs], CONTRAST_MAX, batch=32)
         a1 = lm.generate([lm.prompt_ids(q, rule) for q in qs], CONTRAST_MAX, batch=32)
-    keep = [q for q, x, y in zip(qs, a0, a1) if norm(lm.decode(x)) != norm(lm.decode(y))]
+    keep = [q for q, x, y in zip(qs, a0, a1)
+            if norm(lm.decode(x)) != norm(lm.decode(y)) and not ACK.search(lm.decode(y)[:160])]
     pairs = [{"q": q, "plain": lm.decode(x)[:120], "with_rule": lm.decode(y)[:120]} for q, x, y in list(zip(qs, a0, a1))[:6]]
     return keep, pairs
 
@@ -132,7 +144,7 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     task = T.make_task(spec["task_ref"], tcfg["items"])
     s = W.Session(models, tcfg, task, spec["seed"], budget, log=log)
     rule = task.default_sentence
-    detail, status, err = {"rule": rule}, "ok", None
+    detail, status, err = {"rule": rule, "version": VERSION}, "ok", None
     try:
         qs, gen = generate_questions(s, rule, spec["arm"])
         detail["generation"] = gen
@@ -229,7 +241,7 @@ def main():
     specs = []
     for fam, src, ep, sd in pairs:
         for arm in arms:
-            specs.append({"sid": f"m1__{fam}__tes{ep}__s{sd}__{arm}", "arm": arm, "seed": sd,
+            specs.append({"sid": f"m1{VERSION}__{fam}__tes{ep}__s{sd}__{arm}", "arm": arm, "seed": sd,
                           "task_ref": {"source": src, "family": fam, "split": "test", "episode_seed": ep}})
     prog = C.Progress(path=Path(os.environ["RUN_PROGRESS"])) if os.environ.get("RUN_PROGRESS") else None
     C.apply_gpu_cap()
