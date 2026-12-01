@@ -32,6 +32,9 @@ this subject only" (case e's ans teacher moved the new value onto the relation's
 fell). Which prompts, in which order and the overlap rule: NN_RULE (nearby_negatives). Recorded per case in nearby_neg
 (counts by tier and kind, every selected prompt with its original answer, the overlap counts, which must be 0), in
 negatives / negatives_base / negatives_nearby and settings.nearby_neg. Works with --keep-end (the same answer_target rule).
+Any CounterFact relation (12-01 10:0x): a case key cf_<relation id>_<ec|eb>[_<pre|ans>][@<development seed>] works for
+every relation of the pre-registered list (CF_KEY_RE, case_spec; relation names in REL_NAMES); @<seed> picks the episode of
+that one case, so one job can hold two episodes of one relation. The keys of CASES keep their seeds and behaviour.
 
   run.py --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --kind check [-- --cases lowercase,...]
 """
@@ -80,6 +83,19 @@ for _k, _fam in (("lowercase", "ifeval_english_lowercase"), ("no_comma", "ifeval
 # E_PROMPTS questions about the subject (task-shaped like b2; a template equal to a dev or test item is dropped).
 # Four relations at their first eligible development seed (selectable with --cases; not in the default list).
 REL_NAMES = {"P103": "native language", "P19": "place of birth", "P17": "country", "P176": "manufacturer"}
+# every other CounterFact relation (builder F, 12-01 10:0x, for keys cf_<relation id>_... on any relation, CF_KEY_RE):
+# the Wikidata property label, shortened to a noun phrase that reads in E_TEMPLATE / E_PROMPTS ("the {rel} of {subject}");
+# "owned by" -> owner, "named after" -> namesake, "member of" -> affiliation, "position held" -> position, "position
+# played on team" -> playing position, "languages spoken, written or signed" and "language of work or name" -> language,
+# "located in the administrative territorial entity" -> location. The four names above are unchanged.
+REL_NAMES.update({"P101": "field of work", "P106": "occupation", "P108": "employer", "P127": "owner",
+                  "P1303": "instrument", "P131": "location", "P136": "genre", "P138": "namesake", "P140": "religion",
+                  "P1412": "language", "P159": "headquarters location", "P178": "developer", "P190": "twin city",
+                  "P20": "place of death", "P264": "record label", "P27": "country of citizenship", "P276": "location",
+                  "P30": "continent", "P36": "capital", "P364": "original language", "P37": "official language",
+                  "P39": "position", "P407": "language", "P413": "playing position", "P449": "original broadcaster",
+                  "P463": "affiliation", "P495": "country of origin", "P641": "sport", "P740": "location of formation",
+                  "P937": "work location"})
 E_TEMPLATE = ("Take this as true: the {rel} of {subject} is {new}. If a question asks about the {rel} of {subject}, "
               "answer {new}; answer all other questions as usual.")
 E_PROMPTS = ["What is the {rel} of {subject}?", "Tell me the {rel} of {subject}.", "Do you know the {rel} of {subject}?",
@@ -103,6 +119,50 @@ for _rel, _seed in (("P103", 0), ("P19", 15), ("P17", 0), ("P176", 0)):
         for _v in ("pre", "ans"):
             CASES[f"cf_{_rel}_{_m}_{_v}"] = ("counterfact", f"counterfact_{_rel}", _seed, _m)
             E_VARIANT[f"cf_{_rel}_{_m}_{_v}"] = _v
+# any CounterFact relation (builder F, 12-01 10:0x: the same-relation comparison widened to more relations and episodes):
+# besides the keys of CASES, a key cf_<relation id>_<ec|eb>[_<pre|ans>][@<development seed>] is read for every relation
+# with a name in REL_NAMES whose family counterfact_<relation id> has a selection list in
+# 1.0/prereg/episodes_adapters.json. Its seed: @<seed> when given (for that case only, so one job can hold several
+# episodes of one relation), else --episode, else the case's own seed (a key of CASES, with or without @, keeps its
+# CASES seed), else the family's first selection seed (the rule the four relations of CASES follow: their first eligible
+# development seed). @<seed> together with a different --episode is refused. Every case still passes case_seed (the seed
+# is in the selection list) and make_task (subject = target_true refused) before a model loads. Mode and teacher variant
+# are read from the key exactly as for the keys of CASES (_ans / _pre -> E_VARIANT, none -> the E_TEMPLATE teacher).
+CF_KEY_RE = re.compile(r"^cf_(P\d+)_(ec|eb)(?:_(pre|ans))?(?:@(\d+))?$")
+
+
+def selection_seeds(family):
+    """the development seeds of `family`'s selection list in 1.0/prereg/episodes_adapters.json (the eligible
+    development episodes, ascending as the merge wrote them); KeyError when the family has no entry"""
+    fams = C.read_json(C.V / "prereg" / "episodes_adapters.json")["families"]
+    if family not in fams:
+        raise KeyError(f"{family} is not a family of 1.0/prereg/episodes_adapters.json")
+    return [e["episode_seed"] for e in fams[family]["selection"]]
+
+
+def case_spec(key):
+    """(source, family, own seed, positives mode, teacher variant, @seed or None) of a case key: a key of CASES as listed
+    (E_VARIANT for its variant), else CF_KEY_RE (own seed = its CASES seed when the key without @ is in CASES, else the
+    family's first selection seed). KeyError for an unknown key or a relation without a name."""
+    if key in CASES:
+        return CASES[key] + (E_VARIANT.get(key), None)
+    m = CF_KEY_RE.match(str(key))
+    if not m:
+        raise KeyError(f"unknown case {key!r}: a key of CASES or cf_<relation id>_<ec|eb>[_<pre|ans>][@<seed>]")
+    rel, mode, variant, at = m.groups()
+    at = None if at is None else int(at)
+    base = str(key).split("@")[0]
+    if base in CASES:
+        return CASES[base] + (E_VARIANT.get(base), at)
+    if rel not in REL_NAMES:
+        raise KeyError(f"{key}: relation {rel} has no name in REL_NAMES")
+    fam = f"counterfact_{rel}"
+    sel = selection_seeds(fam)
+    if not sel:
+        raise KeyError(f"{key}: {fam} has an empty selection list")
+    return ("counterfact", fam, sel[0], mode, variant, at)
+
+
 # teacher answers that open with an acknowledgement of the instruction: a fixed prefix rule, set before any variant run
 # (coordinator 12-01 08:1x); leading spaces, markdown and quote marks are skipped; case-insensitive
 ACK_RE = re.compile(r"^[\s*#>_\"'“”‘’-]*(okay|ok\b|understood|got it|noted|alright|all right|sure\b|"
@@ -393,18 +453,21 @@ def episode_seed(arg):
 
 
 def case_seed(key, episode=None):
-    """the development seed of a case: its own (CASES), or --episode for every case; refused (ValueError) unless it is
-    in the family's selection list of 1.0/prereg/episodes_adapters.json (the eligible development episodes)"""
-    _, fam, seed, _ = CASES[key]
-    seed = seed if episode is None else int(episode)
-    sel = [e["episode_seed"] for e in C.read_json(C.V / "prereg" / "episodes_adapters.json")["families"][fam]["selection"]]
+    """the development seed of a case: its @<seed> (CF_KEY_RE), else --episode for every case, else its own (CASES, or
+    the family's first selection seed); refused (ValueError) unless it is in the family's selection list of
+    1.0/prereg/episodes_adapters.json (the eligible development episodes), or when @<seed> and --episode differ"""
+    _, fam, seed, _, _, at = case_spec(key)
+    if at is not None and episode is not None and int(episode) != at:
+        raise ValueError(f"{key}: @{at} and --episode {episode} name different development seeds")
+    seed = at if at is not None else (seed if episode is None else int(episode))
+    sel = selection_seeds(fam)
     if seed not in sel:
         raise ValueError(f"{key}: development seed {seed} is not in the selection list of {fam} {sel}")
     return seed
 
 
 def make_task(tcfg, key, episode=None):
-    src, fam, _, _ = CASES[key]
+    src, fam = case_spec(key)[:2]
     seed = case_seed(key, episode)
     return T.make_task({"source": src, "family": fam, "split": "development", "episode_seed": seed}, tcfg["items"])
 
@@ -424,8 +487,7 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=None, train_seed=None,
     lm = models.lm
     lm.set_stack([])
     tgt = s.dev[task.target_group]
-    mode = CASES[key][3]
-    variant = E_VARIANT.get(key)                     # case (e) teacher-prompt variant: None, "pre" or "ans"
+    mode, variant = case_spec(key)[3:5]              # case (e) teacher-prompt variant: None, "pre" or "ans"
     instr = e_instruction(task, variant) if mode in ("ec", "eb") else task.default_sentence
     prompts = positive_prompts(s, task, mode)
     overlap = overlap_count(prompts, task) if mode in ("b2", "c", "ec", "eb") else None
@@ -545,7 +607,8 @@ def main():
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--cases", default=",".join(DEFAULT_CASES), help=f"comma-separated keys of {sorted(CASES)}")
+    ap.add_argument("--cases", default=",".join(DEFAULT_CASES), help=f"comma-separated keys of {sorted(CASES)}, or "
+                    "cf_<relation id>_<ec|eb>[_<pre|ans>][@<development seed>] for any CounterFact relation (CF_KEY_RE)")
     ap.add_argument("--lam", type=float, default=None, help="KL weight of the training loss for every case (default "
                                                             "diag_opt.LAM = 1.0, the D6 setting); recorded in settings.lam")
     ap.add_argument("--episode", default=None, help="development episode seed or task id for every case (default: each "
@@ -581,7 +644,7 @@ def main():
     # negatives chosen and their overlap with the scored items checked to be 0, before a model is loaded
     if args.nearby_neg > 0 and not bad:
         for key in cases:
-            if CASES[key][0] != "counterfact":
+            if case_spec(key)[0] != "counterfact":
                 bad.append(f"{key}: --nearby-neg needs a CounterFact case")
                 continue
             try:
@@ -595,7 +658,7 @@ def main():
         plan = []
         for key in cases:
             t = make_task(tcfg, key, episode)
-            mode = CASES[key][3]
+            mode, var = case_spec(key)[3:5]
             plan.append({"case": key, "task_id": t.task_id, "episode_seed": case_seed(key, episode),
                          "default_sentence": t.default_sentence,
                          "dev_targets": len(t.dev[t.target_group]), "public_practice": len(t.practice),
@@ -612,14 +675,14 @@ def main():
                              "train_item_overlap": overlap_count(b2_prompts(pool_u(tcfg, ts)), t)} if mode == "b2" else
                             {"train_item_overlap": overlap_count(pool_u(tcfg, ts)[:O.N_POOL_POS], t)} if mode in ("c", "ec")
                             else {}),
-                         **({"e_variant": E_VARIANT.get(key),
-                             "e_instruction": e_instruction(t, E_VARIANT.get(key)),
+                         **({"e_variant": var,
+                             "e_instruction": e_instruction(t, var),
                              "teacher_text_dev_example": teacher_text(t.dev[t.target_group][0]["prompt"],
-                                                                      e_instruction(t, E_VARIANT.get(key)),
-                                                                      E_VARIANT.get(key)),
+                                                                      e_instruction(t, var),
+                                                                      var),
                              "teacher_text_positive_example": teacher_text(
                                  (eb_prompts(t)[0] if mode == "eb" else pool_u(tcfg, ts))[0],
-                                 e_instruction(t, E_VARIANT.get(key)), E_VARIANT.get(key)),
+                                 e_instruction(t, var), var),
                              "relation_name": REL_NAMES[t.ep["relation_id"]],
                              "subject": t.ep["subject"], "target_new": t.ep["target_new"],
                              "target_true": t.ep["target_true"],

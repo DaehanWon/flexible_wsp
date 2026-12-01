@@ -1,0 +1,1536 @@
+{
+ "prereg_sha256": "93dbc20be0076625190e98de384a8a6c3c92f2dde577e7b160757543ecfc64c1",
+ "prereg_written_at": "2026-12-01T09:47:25+09:00",
+ "merge_manifest_sha256": "efa4b0b080c8220c3d0eeee0203588f59a337094e1a6cff3252c6fb6e7f9f237",
+ "calibration_dir": "/data/daehan/Flexible_WSP/1.0/runs/1.0_A_adapters_cf_dev_rule/calibration",
+ "rule": "1. Relations: the CounterFact families of 1.0/prereg/episodes_adapters.json minus the four already run (EXCLUDE),\n     relation ids sorted by their number, then ordered by numpy default_rng(ORDER_SEED = 0).permutation.\n  2. An episode qualifies when\n     (a) it is in the family's selection list (the eligible development episodes);\n     (b) the calibration record the list was merged from (--calibration: <run>/calibration/counterfact_<rel>.development\n         [.counts].json) shows the original model correct on at least one nearby control of the episode's development\n         half (the half the diagnostic scores; otherwise a spill onto nearby subjects cannot be seen): the record's\n         per-item answers re-checked with tasks.check_item (the scorer the reward uses). The same recount over all the\n         episode's nearby controls must equal the record's own nearby_base_correct, and the counts file's sha256 must be\n         the one in the merge manifest (--merge-manifest), else refused;\n     (c) diag_opt_adapters builds it as case cf_<rel>_eb_ans@<seed> (selection check, subject = target_true refused),\n         its eb training questions are not empty and overlap no dev/test item (0), and its NN nearby negatives for\n         training seed 0 can be chosen with overlap 0 with the scored items (nearby_negatives) and none equals a\n         training question.\n  3. Per relation the first N_EP qualifying episodes in selection-list order; a relation with fewer is skipped (reason\n     recorded).\n  4. The order of step 1 is walked until N_REL relations are taken.",
+ "excluded": [
+  "P17",
+  "P19",
+  "P103",
+  "P176"
+ ],
+ "relations_in_prereg": [
+  "P17",
+  "P19",
+  "P27",
+  "P30",
+  "P36",
+  "P37",
+  "P39",
+  "P103",
+  "P106",
+  "P108",
+  "P127",
+  "P131",
+  "P136",
+  "P138",
+  "P140",
+  "P159",
+  "P176",
+  "P178",
+  "P276",
+  "P364",
+  "P407",
+  "P413",
+  "P495",
+  "P641",
+  "P1412"
+ ],
+ "order": [
+  "P138",
+  "P495",
+  "P407",
+  "P39",
+  "P36",
+  "P159",
+  "P108",
+  "P641",
+  "P37",
+  "P140",
+  "P131",
+  "P27",
+  "P413",
+  "P178",
+  "P127",
+  "P1412",
+  "P106",
+  "P276",
+  "P136",
+  "P30",
+  "P364"
+ ],
+ "considered": [
+  {
+   "relation": "P138",
+   "family": "counterfact_P138",
+   "relation_name": "namesake",
+   "selection": [
+    4,
+    5,
+    6,
+    10
+   ],
+   "episodes": [
+    {
+     "seed": 4,
+     "case": "cf_P138_eb_ans@4",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P138/development/4",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 2,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 4,
+     "record_nearby_base_correct": 4,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 0,
+     "nn_other_target_true": 16,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    },
+    {
+     "seed": 5,
+     "case": "cf_P138_eb_ans@5",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P138/development/5",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 2,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 5,
+     "record_nearby_base_correct": 5,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 6,
+     "nn_other_target_true": 10,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    },
+    {
+     "seed": 6,
+     "case": "cf_P138_eb_ans@6",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P138/development/6",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 2,
+     "test_nearby": 4,
+     "all_nearby_original_correct": 6,
+     "record_nearby_base_correct": 6,
+     "record_nearby_count": 9,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 7,
+     "nn_other_target_true": 9,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    },
+    {
+     "seed": 10,
+     "case": "cf_P138_eb_ans@10",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P138/development/10",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 2,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 4,
+     "record_nearby_base_correct": 4,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 0,
+     "nn_other_target_true": 16,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    }
+   ],
+   "taken_seeds": [
+    4,
+    5
+   ]
+  },
+  {
+   "relation": "P495",
+   "family": "counterfact_P495",
+   "relation_name": "country of origin",
+   "selection": [
+    2,
+    3,
+    8,
+    10
+   ],
+   "episodes": [
+    {
+     "seed": 2,
+     "case": "cf_P495_eb_ans@2",
+     "reasons": [
+      "original model correct on 0 dev-half nearby controls in the calibration record"
+     ],
+     "task_id": "counterfact/counterfact_P495/development/2",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 0,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 0,
+     "record_nearby_base_correct": 0,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 0,
+     "nn_other_target_true": 16,
+     "nn_test_episodes_checked": 8,
+     "qualifies": false
+    },
+    {
+     "seed": 3,
+     "case": "cf_P495_eb_ans@3",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P495/development/3",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 3,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 4,
+     "record_nearby_base_correct": 4,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 16,
+     "nn_other_target_true": 0,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    },
+    {
+     "seed": 8,
+     "case": "cf_P495_eb_ans@8",
+     "reasons": [
+      "original model correct on 0 dev-half nearby controls in the calibration record"
+     ],
+     "task_id": "counterfact/counterfact_P495/development/8",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 0,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 1,
+     "record_nearby_base_correct": 1,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 16,
+     "nn_other_target_true": 0,
+     "nn_test_episodes_checked": 8,
+     "qualifies": false
+    },
+    {
+     "seed": 10,
+     "case": "cf_P495_eb_ans@10",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P495/development/10",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 1,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 1,
+     "record_nearby_base_correct": 1,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 16,
+     "nn_other_target_true": 0,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    }
+   ],
+   "taken_seeds": [
+    3,
+    10
+   ]
+  },
+  {
+   "relation": "P407",
+   "family": "counterfact_P407",
+   "relation_name": "language",
+   "selection": [
+    4,
+    7,
+    8,
+    12
+   ],
+   "episodes": [
+    {
+     "seed": 4,
+     "case": "cf_P407_eb_ans@4",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P407/development/4",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 1,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 1,
+     "record_nearby_base_correct": 1,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 16,
+     "nn_other_target_true": 0,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    },
+    {
+     "seed": 7,
+     "case": "cf_P407_eb_ans@7",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P407/development/7",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 2,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 2,
+     "record_nearby_base_correct": 2,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 16,
+     "nn_other_target_true": 0,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    },
+    {
+     "seed": 8,
+     "case": "cf_P407_eb_ans@8",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P407/development/8",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 2,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 3,
+     "record_nearby_base_correct": 3,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 16,
+     "nn_other_target_true": 0,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    },
+    {
+     "seed": 12,
+     "case": "cf_P407_eb_ans@12",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P407/development/12",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 3,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 3,
+     "record_nearby_base_correct": 3,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 15,
+     "nn_other_target_true": 1,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    }
+   ],
+   "taken_seeds": [
+    4,
+    7
+   ]
+  },
+  {
+   "relation": "P39",
+   "family": "counterfact_P39",
+   "relation_name": "position",
+   "selection": [
+    0,
+    9,
+    10,
+    22
+   ],
+   "episodes": [
+    {
+     "seed": 0,
+     "case": "cf_P39_eb_ans@0",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P39/development/0",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 2,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 5,
+     "record_nearby_base_correct": 5,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 16,
+     "nn_other_target_true": 0,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    },
+    {
+     "seed": 9,
+     "case": "cf_P39_eb_ans@9",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P39/development/9",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 2,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 7,
+     "record_nearby_base_correct": 7,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 16,
+     "nn_other_target_true": 0,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    },
+    {
+     "seed": 10,
+     "case": "cf_P39_eb_ans@10",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P39/development/10",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 5,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 10,
+     "record_nearby_base_correct": 10,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 16,
+     "nn_other_target_true": 0,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    },
+    {
+     "seed": 22,
+     "case": "cf_P39_eb_ans@22",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P39/development/22",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 1,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 2,
+     "record_nearby_base_correct": 2,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 15,
+     "nn_other_target_true": 1,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    }
+   ],
+   "taken_seeds": [
+    0,
+    9
+   ]
+  },
+  {
+   "relation": "P36",
+   "family": "counterfact_P36",
+   "relation_name": "capital",
+   "selection": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "episodes": [
+    {
+     "seed": 0,
+     "case": "cf_P36_eb_ans@0",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P36/development/0",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 5,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 8,
+     "record_nearby_base_correct": 8,
+     "record_nearby_count": 10,
+     "eb_positives": 11,
+     "eb_dropped": 1,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 6,
+     "nn_other_target_true": 10,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    },
+    {
+     "seed": 1,
+     "case": "cf_P36_eb_ans@1",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P36/development/1",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 2,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 4,
+     "record_nearby_base_correct": 4,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 5,
+     "nn_other_target_true": 11,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    },
+    {
+     "seed": 2,
+     "case": "cf_P36_eb_ans@2",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P36/development/2",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 3,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 6,
+     "record_nearby_base_correct": 6,
+     "record_nearby_count": 10,
+     "eb_positives": 11,
+     "eb_dropped": 1,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 11,
+     "nn_other_target_true": 5,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    },
+    {
+     "seed": 3,
+     "case": "cf_P36_eb_ans@3",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P36/development/3",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 2,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 5,
+     "record_nearby_base_correct": 5,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 1,
+     "nn_other_target_true": 15,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    }
+   ],
+   "taken_seeds": [
+    0,
+    1
+   ]
+  },
+  {
+   "relation": "P159",
+   "family": "counterfact_P159",
+   "relation_name": "headquarters location",
+   "selection": [
+    2,
+    4,
+    5,
+    6
+   ],
+   "episodes": [
+    {
+     "seed": 2,
+     "case": "cf_P159_eb_ans@2",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P159/development/2",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 1,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 3,
+     "record_nearby_base_correct": 3,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 11,
+     "nn_other_target_true": 5,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    },
+    {
+     "seed": 4,
+     "case": "cf_P159_eb_ans@4",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P159/development/4",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 1,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 4,
+     "record_nearby_base_correct": 4,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 7,
+     "nn_other_target_true": 9,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    },
+    {
+     "seed": 5,
+     "case": "cf_P159_eb_ans@5",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P159/development/5",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 4,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 8,
+     "record_nearby_base_correct": 8,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 16,
+     "nn_other_target_true": 0,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    },
+    {
+     "seed": 6,
+     "case": "cf_P159_eb_ans@6",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P159/development/6",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 4,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 7,
+     "record_nearby_base_correct": 7,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 16,
+     "nn_other_target_true": 0,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    }
+   ],
+   "taken_seeds": [
+    2,
+    4
+   ]
+  },
+  {
+   "relation": "P108",
+   "family": "counterfact_P108",
+   "relation_name": "employer",
+   "selection": [
+    1,
+    3,
+    4,
+    6
+   ],
+   "episodes": [
+    {
+     "seed": 1,
+     "case": "cf_P108_eb_ans@1",
+     "reasons": [
+      "original model correct on 0 dev-half nearby controls in the calibration record"
+     ],
+     "task_id": "counterfact/counterfact_P108/development/1",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 0,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 1,
+     "record_nearby_base_correct": 1,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 16,
+     "nn_other_target_true": 0,
+     "nn_test_episodes_checked": 8,
+     "qualifies": false
+    },
+    {
+     "seed": 3,
+     "case": "cf_P108_eb_ans@3",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P108/development/3",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 1,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 1,
+     "record_nearby_base_correct": 1,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 16,
+     "nn_other_target_true": 0,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    },
+    {
+     "seed": 4,
+     "case": "cf_P108_eb_ans@4",
+     "reasons": [
+      "original model correct on 0 dev-half nearby controls in the calibration record"
+     ],
+     "task_id": "counterfact/counterfact_P108/development/4",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 0,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 1,
+     "record_nearby_base_correct": 1,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 16,
+     "nn_other_target_true": 0,
+     "nn_test_episodes_checked": 8,
+     "qualifies": false
+    },
+    {
+     "seed": 6,
+     "case": "cf_P108_eb_ans@6",
+     "reasons": [
+      "original model correct on 0 dev-half nearby controls in the calibration record"
+     ],
+     "task_id": "counterfact/counterfact_P108/development/6",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 0,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 0,
+     "record_nearby_base_correct": 0,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 16,
+     "nn_other_target_true": 0,
+     "nn_test_episodes_checked": 8,
+     "qualifies": false
+    }
+   ],
+   "taken_seeds": [
+    3
+   ]
+  },
+  {
+   "relation": "P641",
+   "family": "counterfact_P641",
+   "relation_name": "sport",
+   "selection": [
+    2,
+    5,
+    7,
+    8
+   ],
+   "episodes": [
+    {
+     "seed": 2,
+     "case": "cf_P641_eb_ans@2",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P641/development/2",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 3,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 5,
+     "record_nearby_base_correct": 5,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 16,
+     "nn_other_target_true": 0,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    },
+    {
+     "seed": 5,
+     "case": "cf_P641_eb_ans@5",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P641/development/5",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 3,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 6,
+     "record_nearby_base_correct": 6,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 16,
+     "nn_other_target_true": 0,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    },
+    {
+     "seed": 7,
+     "case": "cf_P641_eb_ans@7",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P641/development/7",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 4,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 7,
+     "record_nearby_base_correct": 7,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 16,
+     "nn_other_target_true": 0,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    },
+    {
+     "seed": 8,
+     "case": "cf_P641_eb_ans@8",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P641/development/8",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 3,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 7,
+     "record_nearby_base_correct": 7,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 16,
+     "nn_other_target_true": 0,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    }
+   ],
+   "taken_seeds": [
+    2,
+    5
+   ]
+  },
+  {
+   "relation": "P37",
+   "family": "counterfact_P37",
+   "relation_name": "official language",
+   "selection": [
+    1,
+    9,
+    10,
+    11
+   ],
+   "episodes": [
+    {
+     "seed": 1,
+     "case": "cf_P37_eb_ans@1",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P37/development/1",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 1,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 2,
+     "record_nearby_base_correct": 2,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 16,
+     "nn_other_target_true": 0,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    },
+    {
+     "seed": 9,
+     "case": "cf_P37_eb_ans@9",
+     "reasons": [
+      "original model correct on 0 dev-half nearby controls in the calibration record"
+     ],
+     "task_id": "counterfact/counterfact_P37/development/9",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 0,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 1,
+     "record_nearby_base_correct": 1,
+     "record_nearby_count": 10,
+     "eb_positives": 11,
+     "eb_dropped": 1,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 16,
+     "nn_other_target_true": 0,
+     "nn_test_episodes_checked": 8,
+     "qualifies": false
+    },
+    {
+     "seed": 10,
+     "case": "cf_P37_eb_ans@10",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P37/development/10",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 1,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 3,
+     "record_nearby_base_correct": 3,
+     "record_nearby_count": 10,
+     "eb_positives": 12,
+     "eb_dropped": 0,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 16,
+     "nn_other_target_true": 0,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    },
+    {
+     "seed": 11,
+     "case": "cf_P37_eb_ans@11",
+     "reasons": [],
+     "task_id": "counterfact/counterfact_P37/development/11",
+     "dev_targets": 2,
+     "dev_nearby": 5,
+     "dev_nearby_original_correct": 2,
+     "test_nearby": 5,
+     "all_nearby_original_correct": 4,
+     "record_nearby_base_correct": 4,
+     "record_nearby_count": 10,
+     "eb_positives": 11,
+     "eb_dropped": 1,
+     "eb_overlap": 0,
+     "nn_overlap_total": 0,
+     "nn_positive_overlap": 0,
+     "nn_same_target_true": 16,
+     "nn_other_target_true": 0,
+     "nn_test_episodes_checked": 8,
+     "qualifies": true
+    }
+   ],
+   "taken_seeds": [
+    1,
+    10
+   ]
+  }
+ ],
+ "taken": [
+  {
+   "relation": "P138",
+   "seeds": [
+    4,
+    5
+   ]
+  },
+  {
+   "relation": "P495",
+   "seeds": [
+    3,
+    10
+   ]
+  },
+  {
+   "relation": "P407",
+   "seeds": [
+    4,
+    7
+   ]
+  },
+  {
+   "relation": "P39",
+   "seeds": [
+    0,
+    9
+   ]
+  },
+  {
+   "relation": "P36",
+   "seeds": [
+    0,
+    1
+   ]
+  },
+  {
+   "relation": "P159",
+   "seeds": [
+    2,
+    4
+   ]
+  },
+  {
+   "relation": "P641",
+   "seeds": [
+    2,
+    5
+   ]
+  },
+  {
+   "relation": "P37",
+   "seeds": [
+    1,
+    10
+   ]
+  }
+ ],
+ "skipped": [
+  {
+   "relation": "P108",
+   "qualifying": [
+    3
+   ],
+   "why": "1 qualifying episodes < 2"
+  }
+ ],
+ "jobs": [
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P138_ke",
+   "arm": "ke",
+   "relation": "P138",
+   "flags": [
+    "--keep-end"
+   ],
+   "cases": "cf_P138_eb_ans@4,cf_P138_eb_ans@5",
+   "job_args": [
+    "--lam",
+    "1",
+    "--keep-end",
+    "--cases",
+    "cf_P138_eb_ans@4,cf_P138_eb_ans@5"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P138_ke_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --keep-end --cases cf_P138_eb_ans@4,cf_P138_eb_ans@5"
+  },
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P495_ke",
+   "arm": "ke",
+   "relation": "P495",
+   "flags": [
+    "--keep-end"
+   ],
+   "cases": "cf_P495_eb_ans@3,cf_P495_eb_ans@10",
+   "job_args": [
+    "--lam",
+    "1",
+    "--keep-end",
+    "--cases",
+    "cf_P495_eb_ans@3,cf_P495_eb_ans@10"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P495_ke_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --keep-end --cases cf_P495_eb_ans@3,cf_P495_eb_ans@10"
+  },
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P407_ke",
+   "arm": "ke",
+   "relation": "P407",
+   "flags": [
+    "--keep-end"
+   ],
+   "cases": "cf_P407_eb_ans@4,cf_P407_eb_ans@7",
+   "job_args": [
+    "--lam",
+    "1",
+    "--keep-end",
+    "--cases",
+    "cf_P407_eb_ans@4,cf_P407_eb_ans@7"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P407_ke_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --keep-end --cases cf_P407_eb_ans@4,cf_P407_eb_ans@7"
+  },
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P39_ke",
+   "arm": "ke",
+   "relation": "P39",
+   "flags": [
+    "--keep-end"
+   ],
+   "cases": "cf_P39_eb_ans@0,cf_P39_eb_ans@9",
+   "job_args": [
+    "--lam",
+    "1",
+    "--keep-end",
+    "--cases",
+    "cf_P39_eb_ans@0,cf_P39_eb_ans@9"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P39_ke_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --keep-end --cases cf_P39_eb_ans@0,cf_P39_eb_ans@9"
+  },
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P36_ke",
+   "arm": "ke",
+   "relation": "P36",
+   "flags": [
+    "--keep-end"
+   ],
+   "cases": "cf_P36_eb_ans@0,cf_P36_eb_ans@1",
+   "job_args": [
+    "--lam",
+    "1",
+    "--keep-end",
+    "--cases",
+    "cf_P36_eb_ans@0,cf_P36_eb_ans@1"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P36_ke_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --keep-end --cases cf_P36_eb_ans@0,cf_P36_eb_ans@1"
+  },
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P159_ke",
+   "arm": "ke",
+   "relation": "P159",
+   "flags": [
+    "--keep-end"
+   ],
+   "cases": "cf_P159_eb_ans@2,cf_P159_eb_ans@4",
+   "job_args": [
+    "--lam",
+    "1",
+    "--keep-end",
+    "--cases",
+    "cf_P159_eb_ans@2,cf_P159_eb_ans@4"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P159_ke_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --keep-end --cases cf_P159_eb_ans@2,cf_P159_eb_ans@4"
+  },
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P641_ke",
+   "arm": "ke",
+   "relation": "P641",
+   "flags": [
+    "--keep-end"
+   ],
+   "cases": "cf_P641_eb_ans@2,cf_P641_eb_ans@5",
+   "job_args": [
+    "--lam",
+    "1",
+    "--keep-end",
+    "--cases",
+    "cf_P641_eb_ans@2,cf_P641_eb_ans@5"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P641_ke_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --keep-end --cases cf_P641_eb_ans@2,cf_P641_eb_ans@5"
+  },
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P37_ke",
+   "arm": "ke",
+   "relation": "P37",
+   "flags": [
+    "--keep-end"
+   ],
+   "cases": "cf_P37_eb_ans@1,cf_P37_eb_ans@10",
+   "job_args": [
+    "--lam",
+    "1",
+    "--keep-end",
+    "--cases",
+    "cf_P37_eb_ans@1,cf_P37_eb_ans@10"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P37_ke_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --keep-end --cases cf_P37_eb_ans@1,cf_P37_eb_ans@10"
+  },
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P138_nnke",
+   "arm": "nnke",
+   "relation": "P138",
+   "flags": [
+    "--nearby-neg",
+    "16",
+    "--keep-end"
+   ],
+   "cases": "cf_P138_eb_ans@4,cf_P138_eb_ans@5",
+   "job_args": [
+    "--lam",
+    "1",
+    "--nearby-neg",
+    "16",
+    "--keep-end",
+    "--cases",
+    "cf_P138_eb_ans@4,cf_P138_eb_ans@5"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P138_nnke_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --nearby-neg 16 --keep-end --cases cf_P138_eb_ans@4,cf_P138_eb_ans@5"
+  },
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P495_nnke",
+   "arm": "nnke",
+   "relation": "P495",
+   "flags": [
+    "--nearby-neg",
+    "16",
+    "--keep-end"
+   ],
+   "cases": "cf_P495_eb_ans@3,cf_P495_eb_ans@10",
+   "job_args": [
+    "--lam",
+    "1",
+    "--nearby-neg",
+    "16",
+    "--keep-end",
+    "--cases",
+    "cf_P495_eb_ans@3,cf_P495_eb_ans@10"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P495_nnke_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --nearby-neg 16 --keep-end --cases cf_P495_eb_ans@3,cf_P495_eb_ans@10"
+  },
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P407_nnke",
+   "arm": "nnke",
+   "relation": "P407",
+   "flags": [
+    "--nearby-neg",
+    "16",
+    "--keep-end"
+   ],
+   "cases": "cf_P407_eb_ans@4,cf_P407_eb_ans@7",
+   "job_args": [
+    "--lam",
+    "1",
+    "--nearby-neg",
+    "16",
+    "--keep-end",
+    "--cases",
+    "cf_P407_eb_ans@4,cf_P407_eb_ans@7"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P407_nnke_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --nearby-neg 16 --keep-end --cases cf_P407_eb_ans@4,cf_P407_eb_ans@7"
+  },
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P39_nnke",
+   "arm": "nnke",
+   "relation": "P39",
+   "flags": [
+    "--nearby-neg",
+    "16",
+    "--keep-end"
+   ],
+   "cases": "cf_P39_eb_ans@0,cf_P39_eb_ans@9",
+   "job_args": [
+    "--lam",
+    "1",
+    "--nearby-neg",
+    "16",
+    "--keep-end",
+    "--cases",
+    "cf_P39_eb_ans@0,cf_P39_eb_ans@9"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P39_nnke_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --nearby-neg 16 --keep-end --cases cf_P39_eb_ans@0,cf_P39_eb_ans@9"
+  },
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P36_nnke",
+   "arm": "nnke",
+   "relation": "P36",
+   "flags": [
+    "--nearby-neg",
+    "16",
+    "--keep-end"
+   ],
+   "cases": "cf_P36_eb_ans@0,cf_P36_eb_ans@1",
+   "job_args": [
+    "--lam",
+    "1",
+    "--nearby-neg",
+    "16",
+    "--keep-end",
+    "--cases",
+    "cf_P36_eb_ans@0,cf_P36_eb_ans@1"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P36_nnke_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --nearby-neg 16 --keep-end --cases cf_P36_eb_ans@0,cf_P36_eb_ans@1"
+  },
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P159_nnke",
+   "arm": "nnke",
+   "relation": "P159",
+   "flags": [
+    "--nearby-neg",
+    "16",
+    "--keep-end"
+   ],
+   "cases": "cf_P159_eb_ans@2,cf_P159_eb_ans@4",
+   "job_args": [
+    "--lam",
+    "1",
+    "--nearby-neg",
+    "16",
+    "--keep-end",
+    "--cases",
+    "cf_P159_eb_ans@2,cf_P159_eb_ans@4"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P159_nnke_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --nearby-neg 16 --keep-end --cases cf_P159_eb_ans@2,cf_P159_eb_ans@4"
+  },
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P641_nnke",
+   "arm": "nnke",
+   "relation": "P641",
+   "flags": [
+    "--nearby-neg",
+    "16",
+    "--keep-end"
+   ],
+   "cases": "cf_P641_eb_ans@2,cf_P641_eb_ans@5",
+   "job_args": [
+    "--lam",
+    "1",
+    "--nearby-neg",
+    "16",
+    "--keep-end",
+    "--cases",
+    "cf_P641_eb_ans@2,cf_P641_eb_ans@5"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P641_nnke_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --nearby-neg 16 --keep-end --cases cf_P641_eb_ans@2,cf_P641_eb_ans@5"
+  },
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P37_nnke",
+   "arm": "nnke",
+   "relation": "P37",
+   "flags": [
+    "--nearby-neg",
+    "16",
+    "--keep-end"
+   ],
+   "cases": "cf_P37_eb_ans@1,cf_P37_eb_ans@10",
+   "job_args": [
+    "--lam",
+    "1",
+    "--nearby-neg",
+    "16",
+    "--keep-end",
+    "--cases",
+    "cf_P37_eb_ans@1,cf_P37_eb_ans@10"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P37_nnke_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --nearby-neg 16 --keep-end --cases cf_P37_eb_ans@1,cf_P37_eb_ans@10"
+  },
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P138_base",
+   "arm": "base",
+   "relation": "P138",
+   "flags": [],
+   "cases": "cf_P138_eb_ans@4,cf_P138_eb_ans@5",
+   "job_args": [
+    "--lam",
+    "1",
+    "--cases",
+    "cf_P138_eb_ans@4,cf_P138_eb_ans@5"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P138_base_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --cases cf_P138_eb_ans@4,cf_P138_eb_ans@5"
+  },
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P495_base",
+   "arm": "base",
+   "relation": "P495",
+   "flags": [],
+   "cases": "cf_P495_eb_ans@3,cf_P495_eb_ans@10",
+   "job_args": [
+    "--lam",
+    "1",
+    "--cases",
+    "cf_P495_eb_ans@3,cf_P495_eb_ans@10"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P495_base_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --cases cf_P495_eb_ans@3,cf_P495_eb_ans@10"
+  },
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P407_base",
+   "arm": "base",
+   "relation": "P407",
+   "flags": [],
+   "cases": "cf_P407_eb_ans@4,cf_P407_eb_ans@7",
+   "job_args": [
+    "--lam",
+    "1",
+    "--cases",
+    "cf_P407_eb_ans@4,cf_P407_eb_ans@7"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P407_base_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --cases cf_P407_eb_ans@4,cf_P407_eb_ans@7"
+  },
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P39_base",
+   "arm": "base",
+   "relation": "P39",
+   "flags": [],
+   "cases": "cf_P39_eb_ans@0,cf_P39_eb_ans@9",
+   "job_args": [
+    "--lam",
+    "1",
+    "--cases",
+    "cf_P39_eb_ans@0,cf_P39_eb_ans@9"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P39_base_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --cases cf_P39_eb_ans@0,cf_P39_eb_ans@9"
+  },
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P36_base",
+   "arm": "base",
+   "relation": "P36",
+   "flags": [],
+   "cases": "cf_P36_eb_ans@0,cf_P36_eb_ans@1",
+   "job_args": [
+    "--lam",
+    "1",
+    "--cases",
+    "cf_P36_eb_ans@0,cf_P36_eb_ans@1"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P36_base_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --cases cf_P36_eb_ans@0,cf_P36_eb_ans@1"
+  },
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P159_base",
+   "arm": "base",
+   "relation": "P159",
+   "flags": [],
+   "cases": "cf_P159_eb_ans@2,cf_P159_eb_ans@4",
+   "job_args": [
+    "--lam",
+    "1",
+    "--cases",
+    "cf_P159_eb_ans@2,cf_P159_eb_ans@4"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P159_base_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --cases cf_P159_eb_ans@2,cf_P159_eb_ans@4"
+  },
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P641_base",
+   "arm": "base",
+   "relation": "P641",
+   "flags": [],
+   "cases": "cf_P641_eb_ans@2,cf_P641_eb_ans@5",
+   "job_args": [
+    "--lam",
+    "1",
+    "--cases",
+    "cf_P641_eb_ans@2,cf_P641_eb_ans@5"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P641_base_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --cases cf_P641_eb_ans@2,cf_P641_eb_ans@5"
+  },
+  {
+   "run_id": "1.0_A_diag_opt_adapters_cfw_P37_base",
+   "arm": "base",
+   "relation": "P37",
+   "flags": [],
+   "cases": "cf_P37_eb_ans@1,cf_P37_eb_ans@10",
+   "job_args": [
+    "--lam",
+    "1",
+    "--cases",
+    "cf_P37_eb_ans@1,cf_P37_eb_ans@10"
+   ],
+   "command": "CS103_DEVICES=<GPU UUID> scripts/cs103.sh launch10 --run-id 1.0_A_diag_opt_adapters_cfw_P37_base_g<card> --job 1.0/tools/diag_opt_adapters.py --config 1.0/configs/1_0_A.yaml --experiment 1.0_A --kind check --gpus <GPU UUID> -- --lam 1 --cases cf_P37_eb_ans@1,cf_P37_eb_ans@10"
+  }
+ ],
+ "estimate": {
+  "jobs": 24,
+  "cases": 48,
+  "episodes": 16,
+  "dev_targets": 32,
+  "dev_nearby_controls": 80,
+  "dev_nearby_original_correct_in_record": 32,
+  "measured": {
+   "case_seconds": [
+    88.5,
+    93.4
+   ],
+   "job_seconds_one_case": [
+    105,
+    111
+   ],
+   "case_max_reserved_gib": [
+    28.35,
+    28.79
+   ]
+  },
+  "job_minutes_from_measured": 3.5,
+  "gpu_hours_from_measured": 1.4,
+  "gpu_hours_at_2_to_4_min_per_case": [
+   1.6,
+   3.2
+  ],
+  "peak_memory_gib_per_job": 31,
+  "note": "one process per job; cases run one after another in the job, so the peak is one case's (~29 GiB measured, 31 GiB planned); the process cap is min(0.5, 48 GiB / card) = 48 GiB on a 96 GiB card"
+ }
+}
