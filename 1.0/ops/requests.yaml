@@ -5,7 +5,16 @@
 # Fields: id (stable), title, since (KST), urgency (지금 필요 | 나중에 가능), ask, reply (the coordinator's answer to
 # theo's question about the item), options (buttons for a choice), done_label (button for "I did it, retry").
 # Text rules of the dashboard apply (§5.4, §5.10): plain Korean, no question marks, no arrows.
-open: []
+open:
+  - id: gpt-key-cs103
+    title: 'gpt-5 편집자 세션은 대상 모델이 있는 cs103에서 API를 부른다. GPT_TOKEN 파일을 cs103에 옮겨도 되는지 (권고: 옮긴다)'
+    since: 12-01 15:2x
+    urgency: 나중에 가능
+    ask: 'gpt-5 코드는 끝났고 독립 검토 중이다. 세션 프로세스가 cs103에서 돌기 때문에 키 파일이 그 서버에 있어야 한다. (가) Mac의 CREDENTIAL/DONOTREAD/GPT_TOKEN을 ssh 표준 입력으로 cs103의 /data/daehan/Flexible_WSP/secrets/openai_key(파일 권한 600, 폴더 700, git 밖)에 바로 써 넣는다. 내용은 화면, 로그, 커밋 어디에도 나오지 않는다. 세션 프로세스는 환경 변수 OPENAI_API_KEY_FILE로 이 경로만 받는다. gpt-5 세션이 끝나면 그 파일을 지운다. cs103에서 같은 계정을 쓰는 사람은 그 파일을 읽을 수 있다. (나) theo가 직접 같은 경로에 둔다. (다) gpt-5 참조점을 하지 않는다. 1.0_B·1.0_C 시작은 이 답과 상관없다.'
+    options:
+    - (가) 옮긴다 (권고)
+    - (나) theo가 직접 둔다
+    - (다) gpt-5를 하지 않는다
 
 answered:
 - id: start-b-early
