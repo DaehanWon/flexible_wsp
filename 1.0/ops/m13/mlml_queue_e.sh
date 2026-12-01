@@ -33,7 +33,7 @@ JOBS=(
   "1.1_M1v4_c2|-|--run-id 1.1_M1v4_c2 $COMMON -- --arms v4_form_ctrl --pairs ifeval_json_format:5:5,ifeval_json_format:0:0,ifeval_json_format:6:6"
   "1.1_M1v4_c3|-|--run-id 1.1_M1v4_c3 $COMMON -- --arms v4_form_ctrl --pairs ifeval_english_lowercase:6:6,ifeval_english_lowercase:7:7,ifeval_english_lowercase:4:4,ifeval_english_lowercase:5:5"
   "1.1_M1v6_a|e8_smoke_ok|--run-id 1.1_M1v6_a $COMMON -- --arms v6_teacher --pairs output_code_remapping:5:2,output_code_remapping:8:1,output_code_remapping:11:4,output_code_remapping:14:5"
-  "1.1_M1v6_b|e8_smoke_ok|--run-id 1.1_M1v6_b $COMMON -- --arms v6_teacher --pairs output_code_remapping:9:0,output_code_remapping:3:7,output_code_remapping:0:3,structured_response_default:6:0,structured_response_default:9:1,structured_response_default:21:2"
+  "1.1_M1v6_b|e8_smoke_ok|--run-id 1.1_M1v6_b $COMMON -- --arms v6_teacher --pairs output_code_remapping:9:0,output_code_remapping:3:7,output_code_remapping:0:3,output_code_remapping:6:6,structured_response_default:6:0,structured_response_default:9:1,structured_response_default:21:2"
   "1.1_M1v4l_a|e7_smoke_ok|--run-id 1.1_M1v4l_a $COMMON -- --arms v4l_lean --pairs $V4_19_A"
   "1.1_M1v4l_b|e7_smoke_ok|--run-id 1.1_M1v4l_b $COMMON -- --arms v4l_lean --pairs $V4_19_B"
   "1.1_M1v4x_a|e7x_smoke_ok|--run-id 1.1_M1v4x_a $COMMON -- --arms v4x_lean --pairs $V4_19_A,$V4_19_B"
