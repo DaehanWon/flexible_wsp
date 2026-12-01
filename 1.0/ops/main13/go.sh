@@ -25,13 +25,40 @@ SD=/data/daehan/Flexible_WSP/1.0/runs/1.0_A_sel_iwb/sessions
 A_COMMON="--stages all --sources counterfact --selection-shard 0/4 --selection-shard-sources counterfact --sessions-dir $SD"
 ts() { TZ=Asia/Seoul date '+%H:%M:%S'; }
 say() { echo "$(ts) $*"; }
-check() { scripts/cs103.sh run "cat > tmp/ops_agent/m13_check.py && .venv/bin/python tmp/ops_agent/m13_check.py $*" < "$SP/check.py"; }
+# 12-01 20:1x (the Mac's network dropped twice for 0.5-2.5 min): every server read retries until it gets a full answer,
+# and every launch checks on the server whether it already started before trying again
+check1() { scripts/cs103.sh run "cat > tmp/ops_agent/m13_check.py && .venv/bin/python tmp/ops_agent/m13_check.py $*" < "$SP/check.py" 2>/dev/null; }
+check() {  # a JSON line from check.py, retried up to 10 times 30 s apart while the connection gives nothing
+  local o i
+  for i in $(seq 10); do o=$(check1 "$@"); case "$o" in '{'*) echo "$o"; return 0 ;; esac; sleep 30; done
+  echo '{}'
+}
 field() { python3 -c "import json,sys; d=json.loads(sys.stdin.read() or '{}'); print(json.dumps(d.get('$1')))"; }
-term_run() {  # TERM the run.py wrapper of a run after checking its cmdline names that run
-  local rid=$1 out
-  out=$(scripts/cs103.sh run "pid=\$(head -1 1.0/runs/$rid/.lock 2>/dev/null); [ -n \"\$pid\" ] || { echo NOLOCK; exit 0; }; c=\$(tr '\0' ' ' < /proc/\$pid/cmdline 2>/dev/null); case \"\$c\" in *run.py*--run-id\ $rid\ *) kill -TERM \$pid && echo TERM \$pid ;; *) echo MISMATCH \$pid \"\$c\" ;; esac")
-  say "term $rid: $out"
+on_server() {  # YES/NO answer of a test on cs103, retried while the connection gives nothing
+  local o i
+  for i in $(seq 10); do o=$(scripts/cs103.sh run "if $1; then echo YES; else echo NO; fi" 2>/dev/null); case "$o" in *YES*) echo YES; return 0 ;; *NO*) echo NO; return 0 ;; esac; sleep 30; done
+  echo UNKNOWN
+}
+term_run() {  # TERM the run.py wrapper of a run after checking its cmdline names that run; retried while no answer
+  local rid=$1 out i
+  for i in $(seq 10); do
+    out=$(scripts/cs103.sh run "pid=\$(head -1 1.0/runs/$rid/.lock 2>/dev/null); [ -n \"\$pid\" ] || { echo NOLOCK; exit 0; }; c=\$(tr '\0' ' ' < /proc/\$pid/cmdline 2>/dev/null); case \"\$c\" in *run.py*--run-id\ $rid\ *) kill -TERM \$pid && echo TERM \$pid ;; *) echo MISMATCH \$pid \"\$c\" ;; esac" 2>/dev/null)
+    [ -n "$out" ] && break
+    sleep 30
+  done
+  say "term $rid: ${out:-no answer}"
   case "$out" in TERM*|NOLOCK*) return 0 ;; *) return 1 ;; esac
+}
+launch_retry() {  # run id, then the launch10 command words: try up to 5 times; before a retry, a run that already has
+  local rid=$1 i a; shift   # its manifest on cs103 counts as started (a cut connection after the start)
+  for i in $(seq 5); do
+    "$@" && return 0
+    sleep 30
+    a=$(on_server "test -e 1.0/runs/$rid/manifest.json")
+    [ "$a" = YES ] && { say "launch $rid: the call failed but the run exists on cs103: started"; return 0; }
+    say "launch $rid: try $i failed (manifest: $a)"
+  done
+  return 1
 }
 
 if [ "$PHASE" = auto ]; then
@@ -58,18 +85,18 @@ git fetch -q origin && git rev-parse -q --verify ops/main13 >/dev/null || { say 
 git merge -q --no-ff -m "ops: 1.0_BC main_13 (단계 경계 교체) - 4B·20b·0.8B는 GPU4, GPU1~3은 CounterFact 참조선
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" ops/main13 || { say "2 merge failed"; git merge --abort; exit 6; }
-git push -q origin main || { say "2 push failed"; exit 7; }
+for i in $(seq 5); do git push -q origin main && break; [ "$i" = 5 ] && { say "2 push failed 5 times"; exit 7; }; sleep 30; done
 # 3. the queue's wrapper (its sessions and servers were started with start_new_session and keep running; main_12
 # starts nothing new from here), then the old CounterFact runner's wrapper (its driver ends; the worker running keeps
 # going to the end of its episode group)
 term_run 1.0_BC_main_12 || exit 4
-for i in $(seq 30); do scripts/cs103.sh run "test -e 1.0/runs/1.0_BC_main_12/.lock" || break; sleep 5; done
+for i in $(seq 30); do [ "$(on_server "test -e 1.0/runs/1.0_BC_main_12/.lock")" = NO ] && break; sleep 5; done
 term_run 1.0_A_main_cf5 || exit 5
-for i in $(seq 30); do scripts/cs103.sh run "test -e 1.0/runs/1.0_A_main_cf5/.lock" || break; sleep 5; done
+for i in $(seq 30); do [ "$(on_server "test -e 1.0/runs/1.0_A_main_cf5/.lock")" = NO ] && break; sleep 5; done
 c=$(check 1.0_BC_main_12); say "3 cf5 workers left running (D and R do not run their sessions meanwhile): $(echo "$c" | field cf5_unfinished_workers)"
 launch_D() {
   say "6 cf5 sessions D runs only in its last stage (must be done before D's stage main): $(echo "$c" | field d_later)"
-  CS103_DEVICES=$G2,$G3 scripts/cs103.sh launch10 --run-id $DID --job 1.0/tools/run_1_0_A.py \
+  launch_retry $DID env CS103_DEVICES=$G2,$G3 scripts/cs103.sh launch10 --run-id $DID --job 1.0/tools/run_1_0_A.py \
     --config 1.0/configs/1_0_A.yaml -- $A_COMMON --only-tasks $D --defer-main-arms tool_only,random_search \
     --slots $G2:2,$G3:2 || { say "6 ALERT launch D failed (main_13 goes on; D is tried again in step 6)"; return 1; }
   DUP=1
@@ -79,19 +106,19 @@ DUP=0
 # 4. servers main_13 must not adopt as they are (any on GPU1-3, the 0.22 4b one on GPU4): stopped when no session
 # of theirs runs (a 4B session ends within ~18 min). Meanwhile D starts as soon as GPU2-3 are clear (step 6 rule).
 for i in $(seq 40); do
-  o=$(scripts/cs103.sh run "cat > tmp/ops_agent/m13_smallsrv.py && .venv/bin/python tmp/ops_agent/m13_smallsrv.py 1.0_BC_main_12 --do" < "$SP/smallsrv.py")
-  say "4 servers: ${o:-none}"
+  o=$(scripts/cs103.sh run "cat > tmp/ops_agent/m13_smallsrv.py && .venv/bin/python tmp/ops_agent/m13_smallsrv.py 1.0_BC_main_12 --do" < "$SP/smallsrv.py" 2>/dev/null)
+  say "4 servers: ${o:-no answer}"
   if [ "$DUP" = 0 ]; then
     c=$(check 1.0_BC_main_12)
     [ "$(echo "$c" | field clear_D)" = true ] && launch_D
   fi
-  echo "$o" | grep -q KEEP || break
+  echo "$o" | grep -q DONE && ! echo "$o" | grep -q KEEP && break    # a full answer with nothing kept
   [ "$i" = 40 ] && { say "4 ALERT a server still has sessions after 40 tries: main_13 adopts it as it is (report to main)"; break; }
   sleep 30
 done
 # 5. main_13 (adopts the servers still live: 20b/0.8b on GPU4)
-scripts/cs103.sh launch10 --run-id 1.0_BC_main_13 --job 1.0/tools/schedule.py --config 1.0/configs/schedule.yaml \
-  --kind sweep --gpus none -- --only-tasks $TASKS --adopt-servers 1.0_BC_main_12 || { say "5 launch10 main_13 failed"; exit 8; }
+launch_retry 1.0_BC_main_13 scripts/cs103.sh launch10 --run-id 1.0_BC_main_13 --job 1.0/tools/schedule.py --config 1.0/configs/schedule.yaml \
+  --kind sweep --gpus none -- --only-tasks $TASKS --adopt-servers 1.0_BC_main_12 || { say "5 ALERT launch10 main_13 failed 5 times: the B·C queue is down, report to main"; exit 8; }
 sleep 90
 scripts/cs103.sh run "grep -E 'adopted|stop |launched|slot|refused|PAUSED|ERROR' 1.0/runs/1.0_BC_main_13/log.txt | tail -12; python3 -c \"import json;q=json.load(open('1.0/runs/1.0_BC_main_13/queue.json'));from collections import Counter;print(Counter(s['state'] for s in q['sessions']))\""
 # 6. runner D on GPU2-3 (two workers each) once both cards are clear and cf5's worker runs nothing D runs first
@@ -116,8 +143,8 @@ for i in $(seq 240); do
   [ "$i" = 240 ] && { say "7 GPU1 not clear after 240 min: stop, report"; exit 12; }
   sleep 60
 done
-CS103_DEVICES=$G1 scripts/cs103.sh launch10 --run-id $RID --job 1.0/tools/run_1_0_A.py \
-  --config 1.0/configs/1_0_A.yaml -- $A_COMMON --only-tasks $R --slots $G1:2 || { say "7 launch R failed"; exit 11; }
+launch_retry $RID env CS103_DEVICES=$G1 scripts/cs103.sh launch10 --run-id $RID --job 1.0/tools/run_1_0_A.py \
+  --config 1.0/configs/1_0_A.yaml -- $A_COMMON --only-tasks $R --slots $G1:2 || { say "7 ALERT launch R failed 5 times"; exit 11; }
 sleep 150
 scripts/cs103.sh run "tail -n 6 1.0/runs/$RID/log.txt"
 say "hand-over done: main_13 on GPU4, $DID on GPU2-3, $RID on GPU1"

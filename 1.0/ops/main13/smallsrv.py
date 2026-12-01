@@ -6,7 +6,7 @@ at gpu_memory_utilization 0.22 (21.0 GiB): adopted on GPU4 it leaves room for on
 87.0 > 86.0); main_13 starts its own at 0.20. Each is stopped the queue's way (its stop file) only when no session of
 its editor is running on it, so none is cut. (c) The gpt-oss-120b (GPU3) and qwen3.5-2b (GPU2) servers: no session of
 theirs is left at the boundary, so they go now (what main_13's stop_idle would do a few minutes later) and runner D
-gets GPU2-3 sooner. Prints one line per server: GONE, KEEP (a session runs: try again), STOP, or WOULD STOP (without --do).
+gets GPU2-3 sooner. Prints one line per server: GONE, KEEP (a session runs: try again), STOP, or WOULD STOP (without --do), then DONE.
 usage: smallsrv.py <old queue run id> [--do]"""
 import json, sys, time
 from pathlib import Path
@@ -30,3 +30,4 @@ for ed, sv in (q.get("servers") or {}).items():
         print("STOP", ed, sv["run_id"], sv.get("card"))
     else:
         print("WOULD STOP", ed, sv["run_id"], sv.get("card"))
+print("DONE")                                    # the caller tells a full answer from a cut connection
