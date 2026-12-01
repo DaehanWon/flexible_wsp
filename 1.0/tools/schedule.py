@@ -150,9 +150,28 @@ def session_list(cfg, epj, smoke):
         return out
     for exp, ex in cfg["experiments"].items():
         sel = pairs if ex["pairs"] == "all" else [p for p in pairs if p.get(ex["pairs"])]
+        pks = pairs_k_of(cfg, exp)
         for ed in ex["editors"]:
             for p in sel:
+                if pks is not None and int(p["k"]) not in pks[ed]:
+                    continue                                    # theo power-alloc (가): this editor runs fewer pairs
                 out.append(spec(exp, ex["arm"], ed, p, smoke=False))
+    return out
+
+
+def pairs_k_of(cfg, exp):
+    """schedule.yaml experiments.<exp>.pairs_k (theo power-alloc (가) 12-01 14:51): {editor: [k, ...]} = the pair ks each
+    editor runs per task (2B and 120b k0..k7, 20b and 4B k0..k1, 0.8B k0..k3); None = every kept k for every editor (the
+    earlier behaviour). When given it must name every editor of the experiment, and every k must be in main_pairs_k."""
+    ex = cfg["experiments"][exp]
+    pk = ex.get("pairs_k")
+    if pk is None:
+        return None
+    ks = {int(k) for k in cfg["main_pairs_k"]}
+    out = {ed: {int(k) for k in v} for ed, v in pk.items()}
+    if set(out) != set(ex["editors"]) or any(not v or not v <= ks for v in out.values()):
+        sys.exit(f"schedule.yaml experiments.{exp}.pairs_k {pk}: must name exactly the editors {ex['editors']}, each with "
+                 f"a non-empty list of ks inside main_pairs_k {sorted(ks)}")
     return out
 
 
@@ -773,8 +792,10 @@ def main():
     run_sources = sorted({sp.get("source") or "iwibench" for sp in queue})
     blocked = PL.blocked_sources(run_sources, cfg["source_hosts"])
     pk = {}                                                     # the pairs each experiment takes, per task
+    pk_ed = {}                                                  # the pair ks each editor takes (theo power-alloc (가))
     for sp in queue:
         pk.setdefault(sp["experiment"], {}).setdefault(sp["task"], set()).add(sp["pair_k"])
+        pk_ed.setdefault(f'{sp["experiment"]}/{sp["editor"]}', set()).add(sp["pair_k"])
     print(json.dumps({"sessions": len(queue), "by_editor_arm": count(queue), "first": [sp["run_id"] for sp in queue[:6]],
                       "max_concurrent_sessions": cfg["max_concurrent_sessions"],
                       "pairs": len({(sp["task"], str(sp["episode"]), str(sp["seed"]), sp.get("split")) for sp in queue}),
@@ -783,7 +804,8 @@ def main():
                       "refused_when_launched_without_only_tasks": no_list,
                       "host": PL.this_host(), "run_sources": run_sources, "blocked_sources_on_this_host": blocked,
                       "pair_k_by_experiment_task": {e: {t: sorted(k for k in v if k is not None) for t, v in sorted(d.items())}
-                                                    for e, d in pk.items()}},
+                                                    for e, d in pk.items()},
+                      "pair_k_by_experiment_editor": {e: sorted(k for k in v if k is not None) for e, v in sorted(pk_ed.items())}},
                      indent=1), flush=True)
     if blocked and not a.dry_run:
         sys.exit(f"refused: host {PL.this_host()} may not run task source(s) {blocked} (schedule.yaml source_hosts "
