@@ -28,6 +28,7 @@ import json
 import math
 import re
 import time
+import unicodedata
 
 import numpy as np
 import torch
@@ -103,6 +104,90 @@ def match_position(lm, own, positions, prefix_texts=None):
     return best
 
 
+def opt_mask_start(lm, answer, positions):
+    """computation "opt": the first answer token the CE loss covers = the earliest position the patterns name in this
+    answer (match_position); None when no pattern matches or the named position is past the last answer token"""
+    j = match_position(lm, answer, positions)
+    return j if (j is not None and j < len(answer)) else None
+
+
+def question_key(text, suffixes):
+    """computation "opt", examples: the form in which an example is compared with the dev prompts, the test prompts and
+    the other examples (verifier a, b). NFKC, case-folded, whitespace collapsed (tasks.norm_question's idea); then, until
+    nothing changes, final punctuation and a final answer-format sentence (tool.yaml opt.examples.compare_suffixes,
+    regexes) are dropped. A suffix is dropped only as a whole sentence: at the start of the text or right after . ? !
+    (and spaces), so "How do I give only the answer?" keeps its words."""
+    t = re.sub(r"\s+", " ", unicodedata.normalize("NFKC", text).casefold()).strip()
+    while True:
+        u = t.rstrip(" .?!。？！")
+        for p in suffixes:
+            u = re.sub(r"(^|[.?!。？！]\s*)(?:" + p + r")$", r"\1", u).strip()
+        if u == t:
+            return t
+        t = u
+
+
+def teacher_batch(lengths, answer_tokens, budget_tokens, cap=64):
+    """computation "opt" (verifier MF2): the teacher generation's batch from a token budget, so its KV cache is bounded
+    by budget_tokens: min(cap, budget // (longest prompt + answer tokens)), at least 1"""
+    return max(1, min(cap, int(budget_tokens) // (max(lengths) + int(answer_tokens))))
+
+
+def train_rank1(lm, rows, neg, ref, oc, seed):
+    """computation "opt" (diagnostic D6, archive/0.x/draft/wsp/lora.py rank 1): down_proj output += B_l (A_l h) on every
+    layer, on top of the weights now in lm (the installed stack). Loss: CE of rows' answers from each row's mask start +
+    lam * KL(original || edited) at every position of the negative sequences (ref: the original model's log-probs).
+    Returns (edits [dict(layer, u = B_l[:, 0], v = A_l[0])], loss curve, tokens processed: forward + backward)."""
+    import math as _m
+    for p in lm.model.parameters():
+        p.requires_grad_(False)
+    g = torch.Generator().manual_seed(seed % (2**63))
+    L = lm.L
+    A = [torch.nn.Parameter((torch.randn(1, lm.d_mlp, generator=g) / _m.sqrt(lm.d_mlp)).to(lm.device)) for _ in range(L)]
+    B = [torch.nn.Parameter(torch.zeros(lm.d_model, 1, device=lm.device)) for _ in range(L)]
+    hooks = [lm.mlp_out[l].register_forward_hook(
+        lambda mod, inp, out, l=l: out + ((inp[0].to(A[l].dtype) @ A[l].T) @ B[l].T).to(out.dtype)) for l in range(L)]
+    opt = torch.optim.Adam(A + B, lr=oc["lr"])
+    rng = np.random.default_rng(seed % (2**32))
+    pad = next(iter(lm.end_ids))
+    curve, ntok = [], 0
+    try:
+        for step in range(oc["steps"]):
+            bp = [rows[i] for i in rng.choice(len(rows), min(oc["batch"], len(rows)), replace=False)]
+            bn = rng.choice(len(neg), min(oc["neg_batch"], len(neg)), replace=False).tolist()
+            with torch.enable_grad():
+                Tm = max(len(p) + len(a) for p, a, _ in bp)
+                x = torch.full((len(bp), Tm), pad, device=lm.device)
+                lab = torch.full((len(bp), Tm), -100, device=lm.device)
+                for b, (p, a, j) in enumerate(bp):
+                    x[b, :len(p) + len(a)] = torch.tensor(p + a, device=lm.device)
+                    lab[b, len(p) + j:len(p) + len(a)] = torch.tensor(a[j:], device=lm.device)
+                lg = lm.head(lm.body(input_ids=x).last_hidden_state).float()
+                ce = torch.nn.functional.cross_entropy(lg[:, :-1].reshape(-1, lg.shape[-1]), lab[:, 1:].reshape(-1), ignore_index=-100)
+                del lg
+                kls = []
+                for i in bn:
+                    xn = torch.tensor([neg[i]], device=lm.device)
+                    lpe = torch.log_softmax(lm.head(lm.body(input_ids=xn).last_hidden_state[0, :-1]).float(), -1)
+                    lpo = ref[i].to(lm.device).float()
+                    kls.append((lpo.exp() * (lpo - lpe)).sum(-1).mean())
+                kl = torch.stack(kls).mean()
+                loss = ce + oc["lam"] * kl
+                opt.zero_grad()
+                loss.backward()
+                opt.step()
+            ntok += 2 * (sum(len(p) + len(a) for p, a, _ in bp) + sum(len(neg[i]) for i in bn))
+            if step % 10 == 0 or step == oc["steps"] - 1:
+                curve.append({"step": step, "loss": round(float(loss), 4), "ce": round(float(ce), 4), "kl": round(float(kl), 5)})
+    finally:
+        for h in hooks:
+            h.remove()
+    edits = [dict(layer=l, u=B[l].detach()[:, 0].float().cpu(), v=A[l].detach()[0].float().cpu()) for l in range(L)]
+    opt.state.clear()
+    torch.cuda.empty_cache()
+    return edits, curve, ntok
+
+
 def random_position(rng, s_pool):
     """§9.2 2: half 'answer token i' (i uniform in 1..8), half 'string S' with S a uniform 1..8-character substring of a
     uniformly chosen answer in s_pool (the instructed original model's dev target answers)."""
@@ -160,6 +245,10 @@ class Session:
         self.m.lm.set_stack([])
         self.m.ev.set_stack([])
         self._own_cache = {}
+        self._opt_cache = {}
+        self._opt_last_instruction = None
+        if self.cfg.get("computation", "closed") == "opt":
+            C.apply_opt_memory_guard()
         self._dev_out_cache = {}
         self.base_dev = self._original_answers("dev", self.dev_items, None)
         r0 = self.task.reward(self.dev, self.base_dev, self.base_dev)        # the empty stack answers as the original
@@ -268,18 +357,83 @@ class Session:
         return self._own_cache[key]
 
     # ---- the write tool
-    def write_edit(self, instruction, positions):
+    def write_edit(self, instruction, positions, examples=None):
         args = {"instruction": instruction, "positions": [p if isinstance(p, str) else position_text(parse_position(p)) for p in positions]}
-        return self._call("write_edit", args, lambda: self._write_edit(instruction, positions))
+        if examples is not None:
+            args["examples"] = list(examples)
+        return self._call("write_edit", args, lambda: self._write_edit(instruction, positions, examples))
 
-    def _write_edit(self, instruction, positions):
+    def _check_examples(self, examples):
+        """the optional example questions (computation opt only): questions the editor writes. Bounds from tool.yaml
+        opt.examples. Examples are compared in question_key form (case, spacing, final punctuation and answer-format
+        sentences ignored): duplicates collapse to the first; a copy of a development item (any group, the public
+        practice items included) is refused as an editor error (verifier MF1); an example equal to a held-out item is
+        refused with TestItemRefused without saying which (the editor cannot see test items; this guards an accident).
+        Positions in error messages are those of the editor's list. Nothing computed on the examples is returned except
+        the dev evaluation of the resulting edit."""
+        ec = self.cfg["opt"]["examples"]
+        if not isinstance(examples, list) or not all(isinstance(x, str) and x.strip() for x in examples):
+            raise ToolError("examples must be a list of non-empty strings")
+        key = lambda t: question_key(t, ec["compare_suffixes"])
+        keys = [key(x) for x in examples]
+        empty = [i for i, k in enumerate(keys) if not k]
+        if empty:
+            raise ToolError(f"example(s) {empty} contain no question once the answer-format sentence is removed")
+        first = {}
+        for i, k in enumerate(keys):
+            first.setdefault(k, i)
+        keep = sorted(first.values())                                   # duplicates removed, the editor's order kept
+        if not ec["min"] <= len(keep) <= ec["max"]:
+            raise ToolError(f"give {ec['min']} to {ec['max']} distinct example questions (got {len(keep)} distinct of "
+                            f"{len(examples)})")
+        long = [i for i in keep if len(examples[i].strip()) > ec["max_chars"]]
+        if long:
+            raise ToolError(f"example(s) {long} longer than {ec['max_chars']} characters")
+        long = [i for i in keep if len(self.m.lm.prompt_ids(examples[i].strip())) > ec["max_prompt_tokens"]]
+        if long:                                                        # the memory bound (tool.yaml opt.examples)
+            raise ToolError(f"example(s) {long} longer than {ec['max_prompt_tokens']} tokens as a chat prompt "
+                            f"(the chat template included)")
+        held = {key(it["prompt"]) for g in self.task.groups for it in self.test[g]}
+        if any(keys[i] in held for i in keep):
+            raise TestItemRefused("an example question equals a held-out item")
+        dev = {key(it["prompt"]) for g in self.task.groups for it in self.dev[g]}
+        copies = [i for i in keep if keys[i] in dev]
+        if copies:
+            raise ToolError(f"example(s) {copies} copy development items; write new questions of your own")
+        return [examples[i].strip() for i in keep]
+
+    def smoke_examples_check(self, item_id):
+        """§4.4 smoke (verifier e): a write_edit whose examples hold the prompt of held-out item item_id must be refused
+        (TestItemRefused, before anything is computed). Returns the call to make, or None when computation is not opt."""
+        if self.cfg.get("computation", "closed") != "opt":
+            return None
+        prompt = next(it["prompt"] for g in self.task.groups for it in self.test[g] if it["id"] == item_id)
+        fill = [f"Smoke check question number {i}: what is {i} plus {i}?" for i in range(self.cfg["opt"]["examples"]["min"] - 1)]
+        return lambda: self.write_edit(self.task.default_sentence, ["답의 1번째 토큰"], fill + [prompt])
+
+    def _check_instruction_opt(self, instruction):
+        """computation opt (verifier MF2): the instruction joins every teacher prompt, so its length is capped"""
+        cap = self.cfg["opt"]["max_instruction_tokens"]
+        n = len(self.m.lm.tok(instruction, add_special_tokens=False).input_ids)
+        if n > cap:
+            raise ToolError(f"the instruction has {n} tokens; at most {cap} are allowed")
+
+    def _write_edit(self, instruction, positions, examples=None):
         if not isinstance(instruction, str) or not instruction.strip():
             raise ToolError("the instruction sentence is empty")
+        opt = self.cfg.get("computation", "closed") == "opt"           # tool.yaml computation switch (theo's decision)
+        if examples is not None and not opt:
+            raise ToolError("examples are used only when the tool computes the edit by training (computation opt)")
+        if opt:                                                          # checked first: a test-item example is refused
+            self._check_instruction_opt(instruction)                     # whatever the positions and the stack are
+            examples = None if examples is None else self._check_examples(examples)
         pos = [parse_position(p) for p in positions]
         if not pos:
             raise ToolError("no position given")
         if len(self.stack) >= self.cfg["stack_max"]:
             raise ToolError(f"the stack already holds {self.cfg['stack_max']} edits")
+        if opt:
+            return self._write_edit_opt(instruction, pos, examples)
         lm, bc = self.m.lm, self.cfg["build"]
         tt = {"start": time.time()}
         lm.set_stack(self._stack_pairs(self.stack))
@@ -344,6 +498,92 @@ class Session:
         out["summary"] = {"edit_id": eid, "matched": [len(mu), len(mv)], "best_k": best["k"], "best_dev_reward": best["dev_reward"],
                           "dev_rewards": [c["dev_reward"] for c in cands], "side_effect": [c["side_effect_same_answer"] for c in cands],
                           "timing_s": timing}
+        return out
+
+    # ---- computation "opt" (tool.yaml): the edit is found by a short optimization (diagnostic D6's fixed settings)
+    def _opt_data(self, instruction, examples=None):
+        """positives: the editor's example questions if given, else the u questions, as plain prompts with the
+        INSTRUCTED ORIGINAL model's greedy answers (prompt + " " + instruction; cached per instruction and example set);
+        negatives: the v questions as plain prompts with the original model's own answers and its next-token
+        log-probabilities at every position (cached per session, on the cpu)"""
+        lm, oc = self.m.lm, self.cfg["opt"]
+        qs = list(examples) if examples else self.q_u
+        key = ("opt_teacher", instruction, tuple(examples) if examples else None)
+        if key not in self._opt_cache:
+            with lm.original():
+                ids1 = [lm.prompt_ids(q, instruction) for q in qs]
+                tb = teacher_batch([len(x) for x in ids1], oc["answer_tokens"], oc["teacher_batch_tokens"])   # MF2
+                ans = [C.strip(lm, t)[:oc["answer_tokens"]] for t in lm.generate(ids1, oc["answer_tokens"], batch=tb)]
+            self._opt_cache[key] = [(lm.prompt_ids(q), a) for q, a in zip(qs, ans)]
+            self._opt_cache[("opt_teacher_batch",) + key[1:]] = tb
+        self._opt_teacher_batch = self._opt_cache[("opt_teacher_batch",) + key[1:]]
+        if "opt_neg" not in self._opt_cache:
+            neg, ref = [], []
+            with lm.original():
+                ids0 = [lm.prompt_ids(q) for q in self.q_v]
+                own = [C.strip(lm, t)[:oc["neg_answer_tokens"]] for t in lm.generate(ids0, oc["neg_answer_tokens"])]
+                for p, a in zip(ids0, own):
+                    seq = p + a
+                    ref.append(lm.logprobs(seq)[:-1].to(torch.bfloat16).cpu())   # predictions for positions 1..T-1
+                    neg.append(seq)
+            self._opt_cache["opt_neg"] = (neg, ref)
+        return self._opt_cache[key], self._opt_cache["opt_neg"]
+
+    def _write_edit_opt(self, instruction, pos, examples=None):
+        self._opt_last_instruction = instruction
+        lm, oc, bc = self.m.lm, self.cfg["opt"], self.cfg["build"]
+        tt = {"start": time.time()}
+        lm.set_stack(self._stack_pairs(self.stack))
+        (posq, (neg, ref)) = self._opt_data(instruction, examples)
+        tt["teacher_and_negatives"] = time.time()
+        rows = []
+        for p, a in posq:                                     # CE mask: from the first matched answer position onward
+            j = opt_mask_start(lm, a, pos)
+            if j is not None:
+                rows.append((p, a, j))
+        if len(rows) < bc["min_members"]:
+            raise ToolError(f"the positions matched {len(rows)} instructed answers of the "
+                            f"{'example' if examples else 'u'} questions "
+                            f"(at least {bc['min_members']} are needed)")
+        seed = C.stable_int("opt_edit", self.task.task_id, self.seed, self.next_edit)
+        edits, curve, ntok = train_rank1(lm, rows, neg, ref, oc, seed)
+        # training forward + backward tokens, through Models._count like every other target token: the session's used and
+        # charged counts (inside the call) AND the job's progress file, hence the ledger's target tokens and FLOPs
+        # (directive 3.1, 3.3; verifier 12-01). Training passes call lm.body directly, so the LM's own counter misses them.
+        self.m._count(ntok, 0)
+        lm.set_stack(self._stack_pairs(self.stack))
+        tt["train"] = time.time()
+        eid = f"e{self.next_edit}"
+        self.next_edit += 1
+        cands = []
+        for k in self.cfg["strength_ks"]:
+            trial = self.stack + [{"edit_id": eid, "edits": edits, "scale": 2.0 ** k, "k": k}]
+            _, r = self.dev_eval(trial)
+            cands.append({"k": k, "strength": 2.0 ** k, "dev_reward": round(r["reward"], 4),
+                          "side_effect_same_answer": None if r["side_effect_same_answer"] is None else round(r["side_effect_same_answer"], 4),
+                          "dev_target_success": round(r["target_success"], 4) if r["target_success"] is not None else None,
+                          "dev_control_kept": None if r["control_kept"] is None else round(r["control_kept"], 4)})
+            self.dev_rewards_seen.append({"edit_id": eid, "k": k, "dev_reward": r["reward"], "stack_depth": len(self.stack) + 1})
+            tt[f"dev_k{k}"] = time.time()
+        u_norm = float(torch.stack([e["u"] for e in edits]).norm())
+        positives = "examples" if examples else "pool u questions"
+        n_examples = len(examples) if examples else 0
+        self.pending[eid] = {"edits": edits, "instruction": instruction, "positions": [position_text(p) for p in pos],
+                             "base_stack": self._sig(self.stack), "u_norm_base": u_norm, "members_u": len(rows),
+                             "members_v": len(neg), "fit": {"loss_curve": curve, "computation": "opt",
+                                                            "positives": positives, "n_examples": n_examples}}
+        keys = list(tt)
+        timing = {k: round(tt[k] - tt[keys[i - 1]], 1) for i, k in enumerate(keys) if i > 0}
+        timing["total"] = round(time.time() - tt["start"], 1)
+        mem = round(torch.cuda.max_memory_reserved() / 2**30, 3) if torch.cuda.is_available() else None
+        out = {"edit_id": eid, "candidates": cands, "matched_questions": {"u": len(rows), "v": len(neg)}, "timing_s": timing,
+               "computation": "opt", "positives": positives, "n_examples": n_examples,
+               "teacher_batch": getattr(self, "_opt_teacher_batch", None), "train_tokens": ntok,
+               "loss_first_last": [curve[0], curve[-1]], "max_memory_reserved_gib": mem}
+        best = max(cands, key=lambda c: c["dev_reward"])
+        out["summary"] = {"edit_id": eid, "matched": [len(rows), len(neg)], "best_k": best["k"], "best_dev_reward": best["dev_reward"],
+                          "dev_rewards": [c["dev_reward"] for c in cands], "side_effect": [c["side_effect_same_answer"] for c in cands],
+                          "timing_s": timing, "computation": "opt", "positives": positives, "n_examples": n_examples}
         return out
 
     def install(self, edit_id, k):
