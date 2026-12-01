@@ -1,5 +1,5 @@
 {
- "data_updated": "2026-12-01 17:43 KST",
+ "data_updated": "2026-12-01 17:45 KST",
  "rows": [
   {
    "task": "alias_acquisition",
@@ -283,11 +283,11 @@
   },
   {
    "task": "ifeval_title",
-   "tool_only": null,
-   "n_tool": 3,
+   "tool_only": 0.5813235294117647,
+   "n_tool": 4,
    "diagnostic": 0.7866205305651672,
    "case": "title_b2",
-   "state": "pending"
+   "state": "fail"
   },
   {
    "task": "lexical_inhibition",
@@ -360,7 +360,6 @@
  "pending": [
   "alias_acquisition",
   "factual_update",
-  "ifeval_title",
   "lexical_inhibition",
   "terminology_preference"
  ]
