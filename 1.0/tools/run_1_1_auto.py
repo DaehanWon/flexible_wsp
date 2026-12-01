@@ -60,8 +60,10 @@ GEN_FORM = ('Here is a rule that an AI assistant must follow:\n"{rule}"\n\n'
             "Here are three example messages of the kind this rule is meant for:\n{ex}\n\n"
             "Write {n} new messages of exactly the same form as these examples: the same kind of request, the same "
             "instructions and the same wording pattern (keep any fixed instruction sentence word for word). Change only "
-            "the content: the topic, the names, the question asked or the text given. Do not mention the rule. Do not "
-            "copy the examples. Do not answer them. Write exactly one message per line, numbered 1 to {n}, with nothing else.")
+            "the content: the topic, the names, the question asked or the text given. Cover every kind of case the rule "
+            "distinguishes, about equally often (for example every category the request offers). Do not mention the rule. "
+            "Do not copy the examples. Do not answer them. Write exactly one message per line, numbered 1 to {n}, with "
+            "nothing else.")
 # v4 controls (12-02 01:1x, before any v4 run): styled on the development CONTROL items, as gpt-oss-120b's controls were
 # (it gave write_edit controls in 8/8 sessions of every IWIBench/IFEval task and 87/88 CounterFact sessions; in JSON they
 # were 'Copy the following string exactly, without quotation marks: test_...', 'What is 2 + 2? Give only the integer.',
