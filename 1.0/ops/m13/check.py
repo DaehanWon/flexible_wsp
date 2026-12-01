@@ -12,13 +12,16 @@ worker). usage: check.py <queue run id> [cf5 run id] [D run id]. Prints one JSON
              of its seven tasks: D starts only when this is empty (no session run twice at once)
  d_later     those D runs only in its last stage (tool only, random search): they must be done before D's stage 'main'
  clear_D     boundary and GPU2 and GPU3 clear and no d_conflict
- clear_R     GPU1 clear and cf5's wrapper gone and every cf5 worker finished
+ clear_M3    boundary and GPU4 clear (12-01 22:5x: GPU4 goes to 1.1 M3)
+ clear_Q13   GPU1 clear and cf5's wrapper gone and every cf5 worker finished (main_13 then starts on GPU1)
+ q13_state   1.0_BC_main_13's run state (status.json), when it exists; runner R starts on GPU1 after it is not running
+ clear_R     q13 ended (state not running) and GPU1 clear and cf5 done
  d_stage     runner D's stage (status.json), when a D run id is given"""
 import json, subprocess, sys, time
 from pathlib import Path
 R = Path("/data/daehan/Flexible_WSP/1.0/runs")
 CARDS = {"GPU1": "GPU-50776127-27b1-9aa1-3419-85b292da4f04", "GPU2": "GPU-37da427c-e23c-7d0f-9283-075083ce9ac9",
-         "GPU3": "GPU-a7b392fa-70f7-934d-38c5-898360e57d31"}
+         "GPU3": "GPU-a7b392fa-70f7-934d-38c5-898360e57d31", "GPU4": "GPU-6c3df329-6760-6320-4613-e6a25973be69"}
 D_TASKS = {"counterfact_P131", "counterfact_P19", "counterfact_P27", "counterfact_P30", "counterfact_P364",
            "counterfact_P495", "counterfact_P138"}
 qid = sys.argv[1]
@@ -99,7 +102,12 @@ out = {"at": time.strftime("%H:%M:%S", time.gmtime(time.time() + 9 * 3600)), "qu
        "left": left, "fresh_queue_risk": risk[:6], "cards": cards, "cf5_wrapper_alive": cf5_alive,
        "cf5_unfinished_workers": wk, "d_conflict": d_conflict, "d_later": d_later,
        "clear_D": boundary and cards["GPU2"]["clear"] and cards["GPU3"]["clear"] and not d_conflict,
-       "clear_R": cards["GPU1"]["clear"] and not cf5_alive and not wk}
+       "clear_M3": boundary and cards["GPU4"]["clear"],
+       "clear_Q13": cards["GPU1"]["clear"] and not cf5_alive and not wk}
+q13 = rj(R / "1.0_BC_main_13" / "status.json", {}) or {}
+out["q13_state"] = q13.get("state")
+out["clear_R"] = bool(q13) and q13.get("state") not in ("running", None) and not lock_alive("1.0_BC_main_13") \
+    and out["clear_Q13"]
 if did:
     st = rj(R / did / "status.json", {}) or {}
     out["d_stage"] = st.get("stage")

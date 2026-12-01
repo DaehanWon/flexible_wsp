@@ -1,21 +1,16 @@
 #!/usr/bin/env python3
-"""ops agent (main_13 hand-over, after main_12's wrapper ended, so main_12 starts nothing new): editor servers main_13
-must not adopt as they are. (a) A small server live on GPU1-3 (0.8b, 4b or 20b) with sessions of its editor still to
-come would be adopted there and keep that card from the CounterFact runners. (b) The qwen3.5-4b server main_12 started
-at gpu_memory_utilization 0.22 (21.0 GiB): adopted on GPU4 it leaves room for one 4B session, not two (21.0 + 2 x 33 =
-87.0 > 86.0); main_13 starts its own at 0.20. Each is stopped the queue's way (its stop file) only when no session of
-its editor is running on it, so none is cut. (c) The gpt-oss-120b (GPU3) and qwen3.5-2b (GPU2) servers: no session of
-theirs is left at the boundary, so they go now (what main_13's stop_idle would do a few minutes later) and runner D
-gets GPU2-3 sooner. Prints one line per server: GONE, KEEP (a session runs: try again), STOP, or WOULD STOP (without --do), then DONE.
-usage: smallsrv.py <old queue run id> [--do]"""
+"""ops agent (main_13 hand-over, after main_12's wrapper ended, so main_12 starts nothing new): every editor server
+main_12 left live is stopped the queue's way (its stop file), each only when no session of its editor is running on it,
+so none is cut. Why all (12-01 22:5x plan): GPU2-3 go to runner D, GPU4 to 1.1 M3 (its own 2B server), and main_13
+starts the servers it needs on GPU1 itself (the 4b one at 0.20; main_12's 4b ran at 0.22, which would leave room for
+one 4B session instead of two). Prints one line per server: GONE, KEEP (a session runs: try again), STOP, or WOULD STOP
+(without --do), then DONE. usage: smallsrv.py <old queue run id> [--do]"""
 import json, sys, time
 from pathlib import Path
 R = Path("/data/daehan/Flexible_WSP/1.0/runs")
 q = json.loads((R / sys.argv[1] / "queue.json").read_text())
 do = "--do" in sys.argv
 for ed, sv in (q.get("servers") or {}).items():
-    if sv.get("card") not in ("GPU1", "GPU2", "GPU3") and ed not in ("qwen3.5-4b", "gpt-oss-120b", "qwen3.5-2b"):
-        continue
     sj = R / sv["run_id"] / "server.json"
     st = (json.loads(sj.read_text()) if sj.exists() else {}).get("state")
     if st in ("failed", "stopped") or (R / sv["run_id"] / "stop").exists():
