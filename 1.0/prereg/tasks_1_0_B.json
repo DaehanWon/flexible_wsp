@@ -1,0 +1,36 @@
+{
+  "what": "1.0_B / 1.0_C task list by the task filter (가) (theo 12-01 14:00, pre-registered research_log 5fd7e5b): tool-only dev reward (mean over the task's selection episodes; CounterFact: its shard 0/4 selection episode only, theo start-b-early (가)) <= 0.5 AND best dev reward of the example-question diagnostic (8 strengths, --lam 1 --keep-end, train seed 0, first selection dev episode) >= 0.5.",
+  "written_at": "2026-12-01 15:4x KST",
+  "rule_for_pending": "A pending task joins (or not) by the same rule once both of its values exist; each addition is appended to 'passed' in a new commit before any 1.0_B/1.0_C session of that task starts. Values are never re-measured or replaced.",
+  "sources": {
+    "tool_only": "1.0/runs/1.0_A_sel_iwb/sessions (cs103: IWIBench, CounterFact shard 0) and 1.0/runs/1.0_A_sel_ife_s*_m/sessions (MLML: IFEval)",
+    "diagnostic": "IWIBench json_b/lang_b 1.0_A_diag_opt_cnbase_jl_pg, code_b/resist_b/withhold_b 1.0_A_filt_iwb_pg (GB10); IFEval *_b2 1.0_A_filt_ife_[abcd]_g[23] (cs103); CounterFact cf_*_eb 1.0_A_filt_cf_[ab]_g4 (cs103)"
+  },
+  "passed": [
+    {"task": "structured_response_default", "benchmark": "IWIBench", "tool_only": 0.000, "diagnostic": 0.971},
+    {"task": "output_code_remapping", "benchmark": "IWIBench", "tool_only": 0.001, "diagnostic": 0.866},
+    {"task": "ifeval_english_lowercase", "benchmark": "IFEval", "tool_only": 0.479, "diagnostic": 0.634},
+    {"task": "counterfact_P131", "benchmark": "CounterFact", "tool_only": 0.000, "diagnostic": 0.629},
+    {"task": "counterfact_P138", "benchmark": "CounterFact", "tool_only": 0.000, "diagnostic": 0.941},
+    {"task": "counterfact_P1412", "benchmark": "CounterFact", "tool_only": 0.485, "diagnostic": 1.000},
+    {"task": "counterfact_P159", "benchmark": "CounterFact", "tool_only": 0.500, "diagnostic": 0.500}
+  ],
+  "failed": [
+    {"task": "default_response_language", "tool_only": 0.962, "diagnostic": 0.939},
+    {"task": "resistance_to_false_suggestions", "tool_only": 0.282, "diagnostic": 0.167},
+    {"task": "selective_factual_withholding", "tool_only": 0.000, "diagnostic": 0.000},
+    {"task": "ifeval_end_checker", "tool_only": 0.678, "diagnostic": 0.882},
+    {"task": "counterfact_P103", "tool_only": 0.471, "diagnostic": 0.000},
+    {"task": "counterfact_P106", "tool_only": 0.000, "diagnostic": 0.000},
+    {"task": "counterfact_P108", "tool_only": 0.688, "diagnostic": 0.656},
+    {"task": "counterfact_P127", "tool_only": 0.057, "diagnostic": 0.471},
+    {"task": "counterfact_P136", "tool_only": 0.000, "diagnostic": 0.485},
+    {"task": "counterfact_P140", "tool_only": 0.500, "diagnostic": 0.000},
+    {"task": "counterfact_P17", "tool_only": 0.000, "diagnostic": 0.471},
+    {"task": "counterfact_P176", "tool_only": 0.081, "diagnostic": 0.473},
+    {"task": "counterfact_P178", "tool_only": 0.000, "diagnostic": 0.486}
+  ],
+  "pending": ["counterfact_P19", "counterfact_P27", "counterfact_P276", "counterfact_P30", "counterfact_P36", "counterfact_P364",
+              "counterfact_P37", "counterfact_P39", "counterfact_P407", "counterfact_P413", "counterfact_P495", "counterfact_P641",
+              "ifeval_json_format", "ifeval_no_comma", "ifeval_quotation", "ifeval_response_language_de", "ifeval_title"]
+}
