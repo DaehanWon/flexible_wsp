@@ -24,6 +24,7 @@
 #   scripts/cs103.sh pull10                 liveness of every run lock -> 1.0/runs/_alive.json, then rsync back the small
 #                                           files: 1.0/runs/*/{status,result,manifest}.json, .lock, 1.0/cost/ledger.jsonl,
 #                                           and the 1.0_A diagnostics' 1.0/runs/*/diag_opt*.json (10-45 KB each)
+#                                           and the 1.0_A selection summaries 1.0/runs/*/selection_summary.json (dashboard plan)
 #   scripts/cs103.sh launch10 <run.py args> refuse if 1.0/tools|configs|prereg has uncommitted changes (except --dry-run),
 #                                           push10, then start 1.0/tools/run.py on the server as background job <run_id>
 #                                           (CS103_DEVICES picks the GPUs; `stop <run_id>` ends it)
@@ -181,7 +182,8 @@ case "${1:-}" in
       && ssh_ "cd $R && .venv/bin/python 1.0/ops/summarize_runs.py 1.0/runs" || true
     sshpass -f "$PW_FILE" rsync -az --delete -e "ssh $SSH_OPTS" --exclude='/mlml_*/' --include='*/' --include='status.json' \
       --include='result.json' --include='manifest.json' --include='.lock' --include='_alive.json' \
-      --include='calibration_summary.json' --include='progress.json' --include='_gpus.csv' --include='diag_opt*.json' --exclude='*' \
+      --include='calibration_summary.json' --include='progress.json' --include='_gpus.csv' --include='diag_opt*.json' \
+      --include='selection_summary.json' --exclude='*' \
       "$USER@$HOST:$R/1.0/runs/" "$REPO/1.0/runs/"
     sshpass -f "$PW_FILE" rsync -az -e "ssh $SSH_OPTS" "$USER@$HOST:$R/1.0/cost/ledger.jsonl" "$REPO/1.0/cost/ledger.jsonl"
     ;;

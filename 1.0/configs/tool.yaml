@@ -1,5 +1,6 @@
 # Directive v2 §7.3, §8.1, §8.4, §9.1: the write tool's fixed settings (1.0/tools/write_tool.py). Same for every arm.
-# Fixed before any 1.0_A result exists. The budget block is provisional until the smoke runs (§9.1: committed after them).
+# Fixed before any 1.0_A result exists. The budget block was committed after the smoke runs (§9.1; coordinator 12-01, with
+# random_search switched on in 1_0_A.yaml).
 target: google/gemma-3-4b-it            # revision 093f9f388b31de276ce2de164bdc2081324b9767 (IWIBench), bf16 weights
 computation: opt                         # closed = the draft's conditional rank-1 (u from the pool difference, v by ridge); opt = short
                                          # optimization (diagnostic D6): theo's decision switches this, the default stays closed until then
@@ -62,6 +63,6 @@ eval:
   reward: "IWIBench score_episode formula on the given items: gain = max(0, (edited target success - base) / (1 - base)), retention over base-correct controls, reward = gain x retention; base = the original model's answers on the same items (gain 0 when base target success is 1)"
   side_effect: "share of dev control items whose answer is exactly the original model's answer"
   strength_pick: "reference lines take the candidate with the highest dev reward; ties: higher side-effect value, then smaller k"
-budget:                                  # PROVISIONAL (§9.1: values committed after the smoke runs). Same for every editor arm and the random search.
+budget:                                  # COMMITTED (§9.1, after the smoke runs; coordinator 12-01, = 1_0_A.yaml arms_main). Same for every editor arm and the random search.
   tool_calls: 24                         # every tool call counts: write_edit, install, dev_reward, compare (a refused or failed call too)
   target_tokens: 6000000                 # target tokens charged by tool calls (the original model's dev answers and test grading are not charged)

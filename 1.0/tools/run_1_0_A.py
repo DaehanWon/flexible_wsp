@@ -561,13 +561,22 @@ def mean(xs):
     return float(np.mean(xs)) if xs else None
 
 
-def summarize_selection(sel, fams, has_main, acfg, base, src_of):
+def usable(r, smoke=False):
+    """a session record whose dev reward may be used (verifier 12-01, 2nd): status ok (smoke in a smoke run) and no
+    failure_category. A session that failed (e.g. twice on infrastructure, no edit installed) still carries
+    dev_reward_final = the ORIGINAL model's dev reward, which is not a measurement of the arm."""
+    return bool(r) and r.get("status") in (("ok", "smoke") if smoke else ("ok",)) and not r.get("failure_category")
+
+
+def summarize_selection(sel, fams, has_main, acfg, base, src_of, smoke=False):
     """the selection summary (dev only) per task: per selection episode the tool-only and position-answer dev rewards and
     their difference (headroom); means; and the 1.0_A condition (configs task_condition: mean headroom >= min_headroom
     and mean position-answer dev reward >= min_oracle_dev; theo gpu-budget (가): only passing tasks go on to the main
-    pairs, the validation, 1.0_B and 1.0_C; the others keep their selection numbers, exploratory). A task whose
-    selection records are not all there (another shard, a failed session) is "complete": false and passes None.
-    Returns (selection, passing tasks in fams order, second-task record as before)."""
+    pairs, the validation, 1.0_B and 1.0_C; the others keep their selection numbers, exploratory).
+    A task whose selection records are not all there (another shard, a session still running) is "complete": false and
+    passes None. An episode in which either arm's record is not usable (status not ok, or a failure_category) leaves
+    BOTH arms ("dropped", counted in n_dropped); with fewer than task_condition.min_episodes usable episodes the task
+    gets no verdict (passes None). Returns (selection, passing tasks in fams order, second-task record)."""
     cond = acfg["task_condition"]
     selection = {}
     for fam in fams:
@@ -580,22 +589,36 @@ def summarize_selection(sel, fams, has_main, acfg, base, src_of):
                 complete = False
                 rows.append({"episode_seed": e["episode_seed"], "missing": [n for n, r in (("tool_only", to), ("position_oracle", orc)) if not r]})
                 continue
+            bad = {n: {"status": r.get("status"), "failure_category": r.get("failure_category"),
+                       "infra_attempts": r.get("infra_attempts")}
+                   for n, r in (("tool_only", to), ("position_oracle", orc)) if not usable(r, smoke)}
+            if bad:
+                rows.append({"episode_seed": e["episode_seed"], "dropped": bad})
+                continue
             rows.append({"episode_seed": e["episode_seed"], "tool_only_dev": to["dev_reward_final"],
                          "oracle_dev": orc["dev_reward_final"], "oracle_rounds": len(orc["edits"]),
                          "headroom": (orc["dev_reward_final"] - to["dev_reward_final"])
                          if orc["dev_reward_final"] is not None and to["dev_reward_final"] is not None else None})
         complete = complete and bool(eps)
-        hm, om = mean([r.get("headroom") for r in rows]), mean([r.get("oracle_dev") for r in rows])
+        used = [r for r in rows if "missing" not in r and "dropped" not in r]
+        n_drop = sum(1 for r in rows if "dropped" in r)
+        hm, om = mean([r.get("headroom") for r in used]), mean([r.get("oracle_dev") for r in used])
+        enough = len(used) >= cond["min_episodes"]
         passes = (hm >= cond["min_headroom"] and om >= cond["min_oracle_dev"]) \
-            if complete and hm is not None and om is not None else None
-        selection[fam] = {"episodes": rows, "complete": complete, "tool_only_dev_mean": mean([r.get("tool_only_dev") for r in rows]),
+            if complete and enough and hm is not None and om is not None else None
+        selection[fam] = {"episodes": rows, "complete": complete, "n_episodes": len(rows), "n_used": len(used),
+                          "n_dropped": n_drop, "tool_only_dev_mean": mean([r.get("tool_only_dev") for r in used]),
                           "oracle_dev_mean": om, "headroom_mean": hm, "passes_1_0_A_condition": passes,
                           "use": ("main runs: 1.0_A main pairs and validation, 1.0_B, 1.0_C" if passes
-                                  else "exploratory: selection numbers only" if passes is False else "incomplete: no verdict")}
+                                  else "exploratory: selection numbers only" if passes is False
+                                  else f"no verdict: {len(used)} usable episodes < {cond['min_episodes']}" if complete
+                                  else "incomplete: no verdict")}
     passing = [f for f in fams if selection[f]["passes_1_0_A_condition"] is True and has_main(f)]
     st = acfg["second_task"]
-    # §9.2 7: the second task is an IWIBench task type (verifier 12-01: the adapters' tasks are not candidates)
-    ok = {f: v for f, v in selection.items() if f != base and src_of.get(f) == "iwibench" and has_main(f) and v["headroom_mean"] is not None
+    # §9.2 7: the second task is an IWIBench task type (verifier 12-01: the adapters' tasks are not candidates), with a
+    # verdict (enough usable episodes)
+    ok = {f: v for f, v in selection.items() if f != base and src_of.get(f) == "iwibench" and has_main(f)
+          and v["passes_1_0_A_condition"] is not None and v["headroom_mean"] is not None
           and v["oracle_dev_mean"] is not None and v["headroom_mean"] >= st["min_headroom"] and v["oracle_dev_mean"] >= st["min_oracle_dev"]}
     second = max(ok, key=lambda f: ok[f]["headroom_mean"]) if ok else None
     second_rec = {"chosen": second, "qualifying": sorted(ok), "rule": st["rule"], "base_task": base,
@@ -865,7 +888,7 @@ def main():
         return [x for x in pool if x["episode_id"] in mine]
 
     def write_selection_summary():
-        selection, passing, second_rec = summarize_selection(sel, fams, has_main, acfg, BASE, src_of)
+        selection, passing, second_rec = summarize_selection(sel, fams, has_main, acfg, BASE, src_of, smoke=bool(sm))
         out.update(selection=selection, passing_tasks=passing, second_task=second_rec, written_at=C.now_kst())
         C.write_json(run_dir / "selection_summary.json", out)
         return selection, passing, second_rec
@@ -905,6 +928,8 @@ def main():
     for fam in tasks:
         for e in [x for x in sel if x["task"] == fam and x["arm"] == "position_oracle"]:
             orc = R[e["sid"]]
+            if not (usable(orc, bool(sm)) and usable(R[e["sid"].replace("__position_oracle", "__tool_only")], bool(sm))):
+                continue                                     # an episode the selection summary dropped (summarize_selection)
             shape = [len(ed["positions"]) for ed in orc["edits"]]           # one pattern per installed oracle round
             if not shape:
                 continue
@@ -917,7 +942,8 @@ def main():
     RV = results(run_dir, val)
     validation = {}
     for fam in tasks:
-        orc = [R[x["sid"]]["dev_reward_final"] for x in sel if x["task"] == fam and x["arm"] == "position_oracle"]
+        orc = [R[x["sid"]]["dev_reward_final"] for x in sel if x["task"] == fam and x["arm"] == "position_oracle"
+               and usable(R[x["sid"]], bool(sm)) and usable(R[x["sid"].replace("__position_oracle", "__tool_only")], bool(sm))]
         runs = []
         for r in range(nruns):
             vals = [RV[v["sid"]]["dev_reward_final"] for v in val if v["task"] == fam and v["run_index"] == r]

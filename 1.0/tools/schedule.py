@@ -529,6 +529,13 @@ def main():
             only, _ = PL.parse_only_tasks(ROOT, a.only_tasks, all_tasks)
         except ValueError as e:
             sys.exit(str(e))
+    # theo gpu-budget (가), verifier 12-01 (2nd): a main queue (not the smoke) runs only the tasks that passed the 1.0_A
+    # condition, so it is never started without --only-tasks (the list or the selection_summary.json); a dry run only
+    # previews and says so
+    no_list = not a.smoke and only is None
+    if no_list and not a.dry_run:
+        sys.exit("refused: a main queue (not --smoke) needs --only-tasks (the tasks that passed the 1.0_A condition: names "
+                 "or a selection_summary.json); without it every task with kept pairs would run")
     old = read_json(run_dir / "queue.json") if a.resume else None
     if old:
         bad = resume_problems(old, epj["pairs"], only, a.smoke)
@@ -582,7 +589,8 @@ def main():
                       "max_concurrent_sessions": cfg["max_concurrent_sessions"],
                       "pairs": len({(sp["task"], str(sp["episode"]), str(sp["seed"]), sp.get("split")) for sp in queue}),
                       "episodes_files": epj["sha256"], "main_pairs_k": cfg["main_pairs_k"], "pairs_in_files": pairs_all,
-                      "pairs_kept": len(epj["pairs"]), "resumed_queue": bool(old),
+                      "pairs_kept": len(epj["pairs"]), "resumed_queue": bool(old), "only_tasks": only,
+                      "refused_when_launched_without_only_tasks": no_list,
                       "host": PL.this_host(), "run_sources": run_sources, "blocked_sources_on_this_host": blocked,
                       "pair_k_by_experiment_task": {e: {t: sorted(k for k in v if k is not None) for t, v in sorted(d.items())}
                                                     for e, d in pk.items()}},

@@ -25,7 +25,10 @@ selection_tasks: all_with_pairs          # the selection set (diagnostics, headr
 task_condition:                          # the 1.0_A condition (theo gpu-budget (가)), on the selection episodes' dev items only
   min_headroom: 0.3                      # mean over the selection episodes of (position-answer dev reward - tool-only dev reward)
   min_oracle_dev: 0.5                    # mean position-answer (tool + position answer) dev reward
-  rule: "a task passes when it has all its selection records, mean headroom >= 0.3 and mean position-answer dev reward >= 0.5; every task (the base task too) is judged the same way; a task that does not pass keeps its selection numbers as exploratory"
+  min_episodes: 3                        # verifier 12-01 (2nd): an episode where either arm's record is not usable (status not ok,
+                                         # or a failure_category, e.g. two infrastructure failures) leaves both arms; fewer usable
+                                         # episodes than this = no verdict
+  rule: "a task passes when it has all its selection records, at least 3 usable episodes (both arms status ok, no failure_category; an episode with an unusable record leaves both arms), mean headroom >= 0.3 and mean position-answer dev reward >= 0.5 over the usable episodes; every task (the base task too) is judged the same way; a task that does not pass keeps its selection numbers as exploratory; one with no verdict is neither"
 estimate:                                # dry run GPU-time estimate only (run_1_0_A.estimate): smoke (a), 12-01, tool v2 (opt, cs103)
   tool_only_session_s: 187               # one tool-only selection session (one write_edit, install; no test grading)
   write_edit_s: 183                      # its write_edit (teacher answers, 200 training steps, 8 strength candidates on dev)

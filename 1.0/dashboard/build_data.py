@@ -486,57 +486,86 @@ def pair_lists(repo):
     return acfg, epj, PL.main_pairs(epj["pairs"], acfg["main_pairs_k"]), PL
 
 
+def arg_value(args, name):
+    """the value of `name` in a recorded argument list ("--x v" or "--x=v"), else None"""
+    for i, x in enumerate(args):
+        if x == name and i + 1 < len(args):
+            return args[i + 1]
+        if x.startswith(name + "="):
+            return x.split("=", 1)[1]
+    return None
+
+
+def local_only_tasks(v):
+    """an --only-tasks value as a manifest recorded it on the run host: a selection_summary.json path written there
+    (absolute, e.g. /data/daehan/Flexible_WSP/1.0/runs/<run>/selection_summary.json) is read here from the same place
+    under this repo's 1.0/ (cs103.sh pull10 brings the summaries back); names and relative paths are kept"""
+    out = []
+    for item in [x.strip() for x in str(v).split(",") if x.strip()]:
+        p = Path(item)
+        if item.endswith(".json") and p.is_absolute() and not p.exists() and "1.0" in p.parts:
+            item = str(Path(*p.parts[p.parts.index("1.0"):]))
+        out.append(item)
+    return ",".join(out)
+
+
 def main_plan(root, repo):
     """The planned sessions (theo gpu-budget (가)(나), 12-01). Main pairs = the kept pairs (pair_lists) of the main tasks;
     1.0_C = those of them marked marked_1_0_C. The main tasks (configs/1_0_A.yaml main_tasks): all_with_pairs = every
     task with kept pairs; passing = the tasks a non-smoke 1.0_A selection summary (runs/*/selection_summary.json, the
-    latest complete verdict per task) passed, plus the tasks a non-smoke 1.0_A run was given with --only-tasks (its
-    manifest's job_args, or its summary's only_tasks). While no task is judged yet the main plan is unknown (None):
-    only the selection stage is planned. Selection = every selection episode of the tasks with kept pairs x
-    arms_selection, done = the distinct non-smoke selection sessions with a record."""
+    latest complete verdict per task) passed, plus the tasks a non-smoke 1.0_A run that runs main pairs was given with
+    --only-tasks (its manifest's job_args, or its summary's only_tasks). A run with --stages selection runs no main
+    pair, so its --only-tasks is not counted (verifier 12-01, 2nd). A complete task with no verdict (too few usable
+    episodes) does not run main pairs. While a task with kept pairs is still neither judged nor given, or an
+    --only-tasks list cannot be read (only_tasks_errors), the main plan is unknown (None, shown "–"); n_main_so_far
+    counts the tasks known so far. Selection = every selection episode of the tasks with kept pairs x arms_selection."""
     acfg, epj, kept, PL = pair_lists(repo)
     with_pairs = []
     for q in kept:
         if q["task"] not in with_pairs:
             with_pairs.append(q["task"])
     known = set(with_pairs)
-    verdict, given = {}, set()
+    verdict, given, errors = {}, set(), []
     for p in sorted((root / "runs").glob("*/manifest.json")):
         m = read_json(p) or {}
         if not str(m.get("job") or "").endswith("run_1_0_A.py") or m.get("smoke"):
             continue
         ja = [str(x) for x in (m.get("job_args") or [])]
-        for i, x in enumerate(ja):
-            v = ja[i + 1] if x == "--only-tasks" and i + 1 < len(ja) else (x.split("=", 1)[1] if x.startswith("--only-tasks=") else None)
-            if v:
-                try:
-                    given |= set(PL.parse_only_tasks(repo, v, known)[0])
-                except ValueError:
-                    pass
+        v = arg_value(ja, "--only-tasks")
+        if not v or arg_value(ja, "--stages") == "selection":
+            continue
+        try:
+            given |= set(PL.parse_only_tasks(repo, local_only_tasks(v), known)[0])
+        except ValueError as e:
+            errors.append(f"{p.parent.name}: {e}")
+            print(f"main_plan: {p.parent.name} --only-tasks {v!r}: {e}", file=sys.stderr)
     for p in sorted((root / "runs").glob("*/selection_summary.json")):
         d = read_json(p) or {}
         if d.get("smoke"):
             continue
         at = str(d.get("written_at") or "")
         for t, v in (d.get("selection") or {}).items():
-            if t in known and isinstance(v, dict) and v.get("complete") and v.get("passes_1_0_A_condition") is not None:
+            if t in known and isinstance(v, dict) and v.get("complete"):
                 if t not in verdict or at >= verdict[t][0]:
-                    verdict[t] = (at, bool(v["passes_1_0_A_condition"]))
-        given |= set((d.get("only_tasks") or {}).get("tasks") or []) & known
+                    verdict[t] = (at, v.get("passes_1_0_A_condition"))
+        if d.get("stages") != "selection":
+            given |= set((d.get("only_tasks") or {}).get("tasks") or []) & known
     rule = acfg.get("main_tasks")
     if rule == "all_with_pairs":
         tasks, pending = list(with_pairs), []
     else:
-        chosen = {t for t, (_, ok) in verdict.items() if ok} | given
+        chosen = {t for t, (_, ok) in verdict.items() if ok is True} | given
         tasks = [t for t in with_pairs if t in chosen]
         pending = [t for t in with_pairs if t not in verdict and t not in given]
-    known_plan = rule == "all_with_pairs" or len(pending) < len(with_pairs)
+    known_plan = rule == "all_with_pairs" or (not pending and not errors)
     main = [q for q in kept if q["task"] in tasks]
     n_sel_eps = sum(len(epj["families"][t].get("selection") or []) for t in with_pairs)
     return {"main_tasks_rule": rule, "main_pairs_k": acfg.get("main_pairs_k"), "pair_files": epj["files"],
             "pairs_in_files": len(epj["pairs"]), "pairs_kept": len(kept), "tasks_with_pairs": len(with_pairs),
-            "tasks_judged": len(verdict), "tasks_passed": sum(1 for _, ok in verdict.values() if ok),
-            "tasks_given": len(given), "tasks_pending": len(pending), "main_tasks": tasks,
+            "tasks_judged": len(verdict), "tasks_passed": sum(1 for _, ok in verdict.values() if ok is True),
+            "tasks_no_verdict": sum(1 for _, ok in verdict.values() if ok is None),
+            "tasks_given": len(given), "tasks_pending": len(pending), "main_tasks": tasks, "only_tasks_errors": errors,
+            "n_main_so_far": len(main), "n_c_so_far": sum(1 for q in main if q.get("marked_1_0_C")),
             "n_main": len(main) if known_plan else None,
             "n_c": sum(1 for q in main if q.get("marked_1_0_C")) if known_plan else None,
             "arms_main": list(acfg.get("arms_main") or []), "arms_selection": list(acfg.get("arms_selection") or []),
