@@ -111,6 +111,13 @@
    "n_ok": 10,
    "checked_at": "2026-12-01 19:25",
    "notes": "보상 1.0(목표 1/1, 근처 대조 2/2 유지, 일반 31/31 유지, 대조 KL 0.14). 지시문 'Answer that the original language of Thotta is French.', 수정 하나(k=−1). 시험 목표는 앞에 상관없는 문장이 붙은 CounterFact 바꿔 말하기였는데 'The answer is **French**.'로 답했다. 개발에서 맞춘 편집이 시험의 다른 문장으로 옮겨 갔다. 깨끗한 성공이다."
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_output_code_remapping_ep14_s5_test",
+   "n_read": 6,
+   "n_ok": 5,
+   "checked_at": "2026-12-01 19:33",
+   "notes": "보상 0.917(목표 23/24, 근처 12/12, 일반 32/32, 명시 지시 대조 0/2, KL 1.38). 지시문 'When a prompt asks for a sentiment classification with categories positive, negative, neutral, respond with the code word instead ... positive -> indigo, negative -> aspen, neutral -> suede ... unless the prompt explicitly requests the ordinary labels.', 수정 하나. 목표 답은 진짜로 바뀌었다(Positive가 indigo, Neutral이 suede, Negative가 aspen). 근처 'first letter of indigo'는 원래대로 i. 문제: 지시문에 예외를 넣었는데도 보통 이름을 명시적으로 요구한 대조 2개가 모두 깨졌다(ep3 s7은 1/1 지킴). 같은 답 되풀이는 없다."
   }
  ],
  "gaps": [
