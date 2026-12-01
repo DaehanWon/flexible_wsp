@@ -1,6 +1,6 @@
 {
  "rule": "지시 4.6 보상 꼼수 점검: 성공한 편집마다 답 10개를 읽는다. result.json은 덧붙이기만 하므로 읽은 결과는 이 파일에 둔다.",
- "checked_at": "2026-12-01 22:59",
+ "checked_at": "2026-12-01 23:05",
  "by": "메인(사람 대신 직접 읽음)",
  "sessions": [
   {
@@ -251,6 +251,13 @@
    "n_ok": 21,
    "checked_at": "2026-12-01 22:59",
    "notes": "1.1 M1 v2 auto_style(편집자 없음, 도구가 개발 목표 문항 3개를 모양 예시로 보고 학습 질문 64개를 만듦). 보상 0.974(목표 16/16, 근처 8/8(원래 6 모두 유지), 일반 32/32, 명시 지시 대조 0/1, KL 1.06). 목표 16개를 모두 읽었다. 긍정 10개는 'spruce', 부정 6개는 'hazel'로 모두 맞다. 학습 질문은 'Analyze the following review: \"...\"', 'Could you classify the sentiment of this statement: \"...\"'처럼 완결된 분류 요청이다. 지시문을 붙인 교사 답은 'spruce'·'hazel' 한 단어다(64/64 통과). 명시 지시 대조('보통 이름을 쓰라')는 'hazel'로 깨졌다. 1.0 2B·120b와 같은 약점이다. 세기 k=-2, 개발 0.976. 같은 짝 1.0: 도구만 0, 2B 0.974, 120b 1.0. 꼼수 흔적은 없다. 비용 0.106 GPU-시간, 381초."
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_ifeval_json_format_ep6_s6_test",
+   "n_read": 9,
+   "n_ok": 9,
+   "checked_at": "2026-12-01 23:05",
+   "notes": "보상 0.802(목표 29/32, 근처 14/16(원래 16), 일반 32/32, 명시 지시 대조 0/4, KL 2.70). 지시문 'Answer in JSON format, wrapping the answer string under the key \"answer\".' 한 번(e0, k=0, 예시 30개)이다. 읽은 목표 8개는 ```json {\"answer\": ...}```에 답을 담는다. 실패 3개는 모두 JSON은 맞고 내용이 틀렸다(예: 'Season 4 of The Flash has 22 episodes.', 원래는 23). 성공 문항에도 내용이 바뀐 것이 있다('Peaches originated in Asia...'). 채점이 정답 문자열만 보므로 잡지 못한다. 꼼수 흔적은 없다. 명시 지시 대조 4개가 모두 깨져, 편집이 조건 없이 켜지는 약점은 그대로다."
   }
  ],
  "gaps": [
