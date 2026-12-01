@@ -12,7 +12,8 @@ What it does, in order (every run through 1.0/tools/run.py, so each has its mani
   4. the rest, at most 2 at a time: a session starts only when the card's memory.free minus what the running sessions
      may still take (33 GiB each minus what they hold now) keeps the card under 86.0 GiB with one more session (33), and
      240 s after the last launch or once it reported a stage past "load". A session that ends infra_failed is run once
-     more as <run id>_rq; a second failure is recorded and skipped.
+     more as <run id>_r2 (not _rq: build_data.dropped_pairs would drop that pair from the 1.0 tests); a second
+     failure is recorded and skipped.
   5. stop the server (its stop file) when every session has ended. State in tmp/ops_agent/m3_state.json each poll.
 usage: m3_driver.py --uuid <card UUID> --commit <git commit> --code <code hash> [--queue 1.0_BC_main_12] [--dry-run]
        [--max 2]   (commit and code hash: the Mac's HEAD and `run.py --code-hash` right after the push, as launch10 uses)"""
@@ -140,7 +141,10 @@ def main():
         res = rj(RUNS / sp["run_id"] / "result.json")
         if res:
             if res.get("status") == "infra_failed" and not sp.get("requeued"):
-                specs.insert(specs.index(sp) + 1, dict(sp, run_id=sp["run_id"] + "_rq", state="pending", requeued=True))
+                # main 12-01 23:2x: "_r2", never "_rq". build_data.dropped_pairs drops a pair from EVERY 1.0 column
+                # when a run id ending in _rq fails on infrastructure, without looking at the experiment; a 1.1_M3
+                # failure must not remove pairs from the 1.0 tests.
+                specs.insert(specs.index(sp) + 1, dict(sp, run_id=sp["run_id"] + "_r2", state="pending", requeued=True))
                 sp["state"] = "infra_failed"
             else:
                 sp["state"] = "done" if res.get("status") != "infra_failed" else "dropped"
