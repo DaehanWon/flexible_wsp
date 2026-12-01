@@ -27,7 +27,8 @@
 #   - GPU only through Slurm batch jobs submitted on the server itself (never srun --pty / salloc / picking a GPU).
 #   - Flexible_WSP holds at most 4 MLML GPUs (theo 2026-12-01 04:0x), and all my jobs together at most 4. Counted with sq-all
 #     before every submission and again a minute after it; over the limit (or unreadable) -> the new job is cancelled
-#     (pyn: one count before and one after for all its jobs; over the limit -> all of them are cancelled).
+#     (pyn: one count before and one after for all its jobs; over the limit -> all of them are cancelled). Cancelling uses
+#     the job ids this call got from sbatch only (scancel <id>), never another queue read.
 #   - squeue / sq-all at most once a minute (stamp shared with the other projects); never sacct, sacctmgr, sshare, sprio, scontrol.
 #     Submissions go first (theo 2026-12-01 10:00, request mlml-squeue-share (가)): py/pyn leave a marker
 #     ../.mlml_submit_waiting.<pid> (epoch, pid, server) from the moment they wait for a queue read until right after it (and
@@ -194,6 +195,13 @@ exit \$rc"
 py_submit() {  # $1 run id, $2 sbatch text -> prints the job id (exit status of the remote sbatch)
   ssh_ "$MKD && cat > $R/logs/$1.sbatch && cd $R && sbatch --parsable $R/logs/$1.sbatch" <<<"$2"
 }
+cancel_own() { # py/nb over the limit: cancels the job THIS call just submitted by its id only, like pyn (no queue read, so
+               # no squeue outside the once-a-minute rule); prints what happened, for the die message
+  case "$1" in
+    ''|*[!0-9]*) echo "NOT cancelled: sbatch returned '$1', not a job id (check with 'status')" ;;
+    *) if ssh_ "scancel '$1'" >&2; then echo "cancelled job $1"; else echo "scancel $1 FAILED (check with 'status')"; fi ;;
+  esac
+}
 sub_start() {  # py/pyn: from here on every queue read leaves the waiting marker (hw steps aside); any exit removes it
   SUB_ON=1     # (bash runs the EXIT trap on an untrapped TERM too and still dies at once; INT/HUP get an explicit exit)
   trap mark_off EXIT; trap 'exit 129' HUP; trap 'exit 130' INT
@@ -280,8 +288,7 @@ exit \$rc"
 $(counts || echo "ERR ERR")
 EOF3
     if [ "$A2" = ERR ] || [ "$A2" -gt $MAX_TOTAL ] || [ "$O2" -gt $MAX_OURS ]; then
-      ssh_ "squeue -u $USER -h -o %i | grep -qx '$JID' && scancel '$JID'" || true
-      die "HARD RULE: after submission all=$A2/$MAX_TOTAL ours=$O2/$MAX_OURS (or unreadable): cancelled job $JID"
+      die "HARD RULE: after submission all=$A2/$MAX_TOTAL ours=$O2/$MAX_OURS (or unreadable): $(cancel_own "$JID")"
     fi
     echo "[mlml] GPUs now: all $A2/$MAX_TOTAL, Flexible_WSP $O2/$MAX_OURS"
     ;;
@@ -308,8 +315,7 @@ EOF3
 $(counts || echo "ERR ERR")
 EOF5
     if [ "$A2" = ERR ] || [ "$A2" -gt $MAX_TOTAL ] || [ "$O2" -gt $MAX_OURS ]; then
-      ssh_ "squeue -u $USER -h -o %i | grep -qx '$JID' && scancel '$JID'" || true
-      die "HARD RULE: after submission all=$A2/$MAX_TOTAL ours=$O2/$MAX_OURS (or unreadable): cancelled job $JID"
+      die "HARD RULE: after submission all=$A2/$MAX_TOTAL ours=$O2/$MAX_OURS (or unreadable): $(cancel_own "$JID")"
     fi
     echo "[mlml] GPUs now: all $A2/$MAX_TOTAL, Flexible_WSP $O2/$MAX_OURS"
     ;;
@@ -389,7 +395,7 @@ EOF6
   cancel)
     [ "$#" -eq 2 ] || { echo "usage: $0 $SERVER cancel <jobid>" >&2; exit 64; }
     case "$2" in *[!0-9]*|'') die "bad job id" ;; esac
-    sq_wait
+    sub_start; sq_wait    # this one needs the queue (is it ours?): once a minute, and like py/pyn hw steps aside while it waits
     ssh_ "squeue -u $USER -h -o '%i %j' | awk '\$1 == \"$2\" && index(\$2, \"$PREFIX\") == 1 {f = 1} END {exit !f}' && scancel '$2' && echo cancelled $2" || die "not one of our jobs on $SERVER: $2"
     ;;
   push)          # copy a repo-relative folder (e.g. data/ext/..., runs/0.1_A/gen) to the same place in the project folder
