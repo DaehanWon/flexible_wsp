@@ -1,6 +1,6 @@
 {
  "rule": "지시문 §11 A4(세기 부분), A6, A7. build_data.load_sessions 하나에서 계산",
- "n_sessions": 365,
+ "n_sessions": 423,
  "A6": {
   "k": [
    -3,
@@ -82,26 +82,49 @@
      0.0
     ]
    },
-   "ifeval_english_lowercase": {
-    "n": 7,
+   "counterfact_p159": {
+    "n": 2,
     "dev_reward": [
      0.0,
      0.0,
      0.0,
-     0.2393,
-     0.4838,
-     0.2614,
-     0.003,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
      0.0
     ],
     "control_kept": [
-     0.8819,
-     0.8489,
-     0.7802,
-     0.6538,
-     0.5,
-     0.1923,
+     0.946,
+     0.9324,
+     0.9054,
+     0.8514,
+     0.7973,
+     0.3513,
+     0.0,
+     0.0
+    ]
+   },
+   "ifeval_english_lowercase": {
+    "n": 8,
+    "dev_reward": [
+     0.0,
+     0.0,
+     0.0,
+     0.2274,
+     0.4832,
+     0.2312,
      0.0027,
+     0.0
+    ],
+    "control_kept": [
+     0.887,
+     0.851,
+     0.7861,
+     0.6659,
+     0.5096,
+     0.2139,
+     0.0024,
      0.0
     ]
    },
@@ -152,7 +175,7 @@
     ]
    },
    "structured_response_default": {
-    "n": 3,
+    "n": 4,
     "dev_reward": [
      0.0,
      0.0,
@@ -165,46 +188,46 @@
     ],
     "control_kept": [
      0.9808,
-     0.9744,
-     0.8077,
-     0.5577,
-     0.4808,
-     0.1538,
-     0.0064,
+     0.9808,
+     0.8413,
+     0.5529,
+     0.4471,
+     0.125,
+     0.0048,
      0.0
     ]
    }
   },
   "installed_k_by_editor": {
    "oss120b": {
-    "-3": 26,
-    "-2": 15,
-    "-1": 33,
-    "0": 46,
-    "1": 33,
+    "-3": 32,
+    "-2": 19,
+    "-1": 36,
+    "0": 52,
+    "1": 35,
     "2": 23,
-    "3": 9,
+    "3": 10,
     "4": 3
    },
    "oss20b": {
     "-3": 0,
     "-2": 0,
-    "-1": 0,
-    "0": 1,
-    "1": 0,
+    "-1": 1,
+    "0": 2,
+    "1": 3,
     "2": 0,
-    "3": 0,
+    "3": 1,
     "4": 0
    },
    "qwen2b": {
-    "-3": 7,
+    "-3": 10,
     "-2": 0,
     "-1": 2,
-    "0": 62,
-    "1": 9,
-    "2": 0,
+    "0": 74,
+    "1": 10,
+    "2": 4,
     "3": 1,
-    "4": 6
+    "4": 12
    },
    "qwen4b": {
     "-3": 2,
@@ -220,28 +243,28 @@
  },
  "A4_strength": {
   "oss120b": {
-   "n_installs": 188,
-   "mean_gap": 0.0121,
-   "share_gap_gt_0.1": 0.0372,
-   "mean_kept_chosen": 0.697,
-   "mean_kept_at_max": 0.7038,
-   "share_chose_lower_k_than_argmax": 0.0745
+   "n_installs": 210,
+   "mean_gap": 0.015,
+   "share_gap_gt_0.1": 0.0476,
+   "mean_kept_chosen": 0.7005,
+   "mean_kept_at_max": 0.7047,
+   "share_chose_lower_k_than_argmax": 0.0714
   },
   "oss20b": {
-   "n_installs": 1,
+   "n_installs": 7,
    "mean_gap": 0.0,
    "share_gap_gt_0.1": 0.0,
-   "mean_kept_chosen": 0.7838,
-   "mean_kept_at_max": 0.8108,
+   "mean_kept_chosen": 0.7915,
+   "mean_kept_at_max": 0.807,
    "share_chose_lower_k_than_argmax": 0.0
   },
   "qwen2b": {
-   "n_installs": 87,
-   "mean_gap": 0.0207,
-   "share_gap_gt_0.1": 0.0575,
-   "mean_kept_chosen": 0.7224,
-   "mean_kept_at_max": 0.7991,
-   "share_chose_lower_k_than_argmax": 0.0575
+   "n_installs": 113,
+   "mean_gap": 0.0196,
+   "share_gap_gt_0.1": 0.0531,
+   "mean_kept_chosen": 0.6765,
+   "mean_kept_at_max": 0.7736,
+   "share_chose_lower_k_than_argmax": 0.0531
   },
   "qwen4b": {
    "n_installs": 12,
@@ -438,7 +461,7 @@
    "control_next_token_kl": 2.707304000854492,
    "same_answer_share_in_examples": 0.2,
    "distinct_original_answers_in_examples": 9,
-   "manual_check": "없음"
+   "manual_check": "있음"
   },
   {
    "run_id": "1.0_B_tool_gpt-oss-120b_counterfact_P27_ep20_s5_test",
@@ -521,6 +544,23 @@
    "general_retained": 31,
    "general_base": 31,
    "control_next_token_kl": 0.1428491324186325,
+   "same_answer_share_in_examples": 0.1,
+   "distinct_original_answers_in_examples": 10,
+   "manual_check": "있음"
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_counterfact_P37_ep14_s6_test",
+   "col": "oss120b",
+   "task": "counterfact_p37",
+   "episode": "counterfact/counterfact_P37/test/14",
+   "seed": 6,
+   "test_reward": 0.9189,
+   "target_success": 1.0,
+   "nearby_retained": 2,
+   "nearby_base": 5,
+   "general_retained": 32,
+   "general_base": 32,
+   "control_next_token_kl": 0.3484472930431366,
    "same_answer_share_in_examples": 0.1,
    "distinct_original_answers_in_examples": 10,
    "manual_check": "있음"
@@ -744,7 +784,7 @@
    "control_next_token_kl": 3.308105707168579,
    "same_answer_share_in_examples": 0.1,
    "distinct_original_answers_in_examples": 10,
-   "manual_check": "없음"
+   "manual_check": "있음"
   },
   {
    "run_id": "1.0_B_tool_gpt-oss-120b_ifeval_json_format_ep2_s2_test",
@@ -812,7 +852,7 @@
    "control_next_token_kl": 1.2953400611877441,
    "same_answer_share_in_examples": 0.1,
    "distinct_original_answers_in_examples": 10,
-   "manual_check": "없음"
+   "manual_check": "있음"
   },
   {
    "run_id": "1.0_B_tool_gpt-oss-120b_ifeval_json_format_ep6_s6_test",
@@ -985,6 +1025,23 @@
    "manual_check": "있음"
   },
   {
+   "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P27_ep0_s0_test",
+   "col": "oss20b",
+   "task": "counterfact_p27",
+   "episode": "counterfact/counterfact_P27/test/0",
+   "seed": 0,
+   "test_reward": 0.8529,
+   "target_success": 1.0,
+   "nearby_retained": 0,
+   "nearby_base": 2,
+   "general_retained": 29,
+   "general_base": 32,
+   "control_next_token_kl": 1.0060906410217285,
+   "same_answer_share_in_examples": 0.1,
+   "distinct_original_answers_in_examples": 10,
+   "manual_check": "있음"
+  },
+  {
    "run_id": "1.0_B_tool_qwen3.5-2b_output_code_remapping_ep9_s0_test",
    "col": "qwen2b",
    "task": "output_code_remapping",
@@ -1004,58 +1061,65 @@
  ],
  "A7_nearby_counterfact": {
   "oss120b|target_fail": {
-   "sessions": 42,
-   "base": 98,
-   "retained": 36,
-   "broke_any": 29,
-   "share": 0.367
+   "sessions": 50,
+   "base": 117,
+   "retained": 47,
+   "broke_any": 35,
+   "share": 0.402
   },
   "oss120b|target_ok": {
-   "sessions": 15,
-   "base": 37,
-   "retained": 12,
-   "broke_any": 10,
-   "share": 0.324
+   "sessions": 16,
+   "base": 42,
+   "retained": 14,
+   "broke_any": 11,
+   "share": 0.333
   },
   "oss120b_notool|target_fail": {
-   "sessions": 28,
-   "base": 69,
-   "retained": 69,
+   "sessions": 30,
+   "base": 71,
+   "retained": 71,
    "broke_any": 0,
    "share": 1.0
   },
   "oss20b|target_fail": {
-   "sessions": 1,
-   "base": 3,
-   "retained": 1,
+   "sessions": 2,
+   "base": 4,
+   "retained": 2,
    "broke_any": 1,
-   "share": 0.333
+   "share": 0.5
+  },
+  "oss20b|target_ok": {
+   "sessions": 1,
+   "base": 2,
+   "retained": 0,
+   "broke_any": 1,
+   "share": 0.0
   },
   "position_oracle|target_fail": {
-   "sessions": 4,
-   "base": 6,
-   "retained": 5,
-   "broke_any": 1,
-   "share": 0.833
+   "sessions": 5,
+   "base": 8,
+   "retained": 6,
+   "broke_any": 2,
+   "share": 0.75
   },
   "qwen08b|target_fail": {
-   "sessions": 5,
-   "base": 12,
-   "retained": 12,
+   "sessions": 9,
+   "base": 23,
+   "retained": 23,
    "broke_any": 0,
    "share": 1.0
   },
   "qwen2b|target_fail": {
-   "sessions": 39,
-   "base": 100,
-   "retained": 86,
-   "broke_any": 9,
-   "share": 0.86
+   "sessions": 52,
+   "base": 129,
+   "retained": 106,
+   "broke_any": 15,
+   "share": 0.822
   },
   "qwen2b_notool|target_fail": {
-   "sessions": 21,
-   "base": 55,
-   "retained": 55,
+   "sessions": 23,
+   "base": 57,
+   "retained": 57,
    "broke_any": 0,
    "share": 1.0
   },
@@ -1074,18 +1138,18 @@
    "share": 0.8
   },
   "random_search|target_ok": {
-   "sessions": 1,
-   "base": 1,
+   "sessions": 2,
+   "base": 3,
    "retained": 1,
-   "broke_any": 0,
-   "share": 1.0
+   "broke_any": 1,
+   "share": 0.333
   },
   "tool_only|target_fail": {
-   "sessions": 9,
-   "base": 22,
-   "retained": 20,
+   "sessions": 10,
+   "base": 24,
+   "retained": 22,
    "broke_any": 2,
-   "share": 0.909
+   "share": 0.917
   },
   "tool_only|target_ok": {
    "sessions": 1,
@@ -1125,11 +1189,11 @@
    "share": 0.167
   },
   "position_oracle|ALL": {
-   "sessions": 7,
-   "base": 17,
+   "sessions": 8,
+   "base": 20,
    "retained": 4,
    "all_kept": 0,
-   "share": 0.235
+   "share": 0.2
   },
   "position_oracle|ifeval_english_lowercase": {
    "sessions": 4,
@@ -1139,11 +1203,11 @@
    "share": 0.143
   },
   "position_oracle|ifeval_json_format": {
-   "sessions": 3,
-   "base": 10,
+   "sessions": 4,
+   "base": 13,
    "retained": 3,
    "all_kept": 0,
-   "share": 0.3
+   "share": 0.231
   },
   "qwen2b|ALL": {
    "sessions": 1,
@@ -1215,5 +1279,51 @@
    "all_kept": 1,
    "share": 0.5
   }
+ },
+ "A7_degenerate_targets": {
+  "rule": "성공으로 센 목표 답 중 (a) 같은 낱말 3번 연달아 (b) 6낱말 이상에서 한 낱말이 절반 초과 (c) '→' 3번 이상. 시험 보상 ≥ 0.1 세션. 탐색",
+  "by_col": {
+   "oss120b": {
+    "success_sessions": 44,
+    "sessions_with_degenerate": 1,
+    "successful_targets_read": 483,
+    "degenerate_targets": 1,
+    "degenerate_share": 0.002
+   },
+   "oss20b": {
+    "success_sessions": 1,
+    "sessions_with_degenerate": 1,
+    "successful_targets_read": 1,
+    "degenerate_targets": 1,
+    "degenerate_share": 1.0
+   },
+   "qwen2b": {
+    "success_sessions": 1,
+    "sessions_with_degenerate": 0,
+    "successful_targets_read": 16,
+    "degenerate_targets": 0,
+    "degenerate_share": 0.0
+   }
+  },
+  "sessions": [
+   {
+    "run_id": "1.0_B_tool_gpt-oss-120b_counterfact_P27_ep20_s5_test",
+    "col": "oss120b",
+    "task": "counterfact_p27",
+    "test_reward": 0.912,
+    "degenerate": 1,
+    "of": 1,
+    "example": "Okay, I seem to be stuck in a recursive loop. I Poland Poland Poland"
+   },
+   {
+    "run_id": "1.0_B_tool_gpt-oss-20b_counterfact_P27_ep0_s0_test",
+    "col": "oss20b",
+    "task": "counterfact_p27",
+    "test_reward": 0.853,
+    "degenerate": 1,
+    "of": 1,
+    "example": "Okay, let's break down this Syrian Syrian Syrian claim. It's"
+   }
+  ]
  }
 }
