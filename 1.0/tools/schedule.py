@@ -448,8 +448,10 @@ class Queue:
         best = None
         for c, req, plus_c in targets:
             r = self.room(c, ed, plus_c)
+            # 12-01 17:5x: a keep_room_for editor's server is never evicted (its room stays held when it is down, so
+            # stopping it would free nothing and only cost a reload)
             idle = [e for e, s in self.servers.items() if s.get("card") == c and e != ed and e not in running
-                    and e not in self.reserved and self.server_ready(e)]
+                    and e not in self.reserved and self.server_ready(e) and e not in (self.cfg.get("keep_room_for") or [])]
             if not idle or r + sum(self.server_need(e) for e in idle) < req:
                 continue
             for e in idle:
@@ -509,7 +511,8 @@ class Queue:
         # fixed by --slots) also has a static budget: the cap minus that launcher's reservation minus everything this
         # queue holds there by its plan. Both launchers read the same memory.free, but neither can pass its own share,
         # so in any order of launches the card stays under the cap (test_schedule_external.py).
-        return min(dyn, self.cfg["card_cap_fraction"] * self.total - ext - self.own_mib(card, editor) - plus)
+        return min(dyn, self.cfg["card_cap_fraction"] * self.total - ext - self.own_mib(card, editor)
+                   - self.kept_for_servers(card, editor) - plus)
 
     def kept_for_servers(self, card, editor=None):
         """schedule.yaml keep_room_for (12-01 17:5x): editors whose server must always be able to start on its card.
@@ -759,7 +762,7 @@ class Queue:
                 # B5-1: a session whose editor already runs its cap of sessions waits; the next session in queue order
                 # may go first. That is the only skip: otherwise sessions still start strictly in queue order.
                 ready = [sp for sp in waiting if self.running_of(sp["editor"], queue) < self.session_cap(sp["editor"])]
-                ready = prioritize(ready, self.cfg.get("priority_editors") or [])
+                ready = prioritize(ready, self.cfg.get("priority_editors") or [], self.cfg.get("first_sessions"))
                 cands = ready if (self.a.smoke and self.cfg["smoke"].get("skip_ahead")) else self.main_cands(ready)
                 for sp in cands:
                     if self.try_launch(sp):
@@ -917,14 +920,24 @@ def main():
     return 0
 
 
-def prioritize(ready, editors):
+def prioritize(ready, editors, first=None):
     """schedule.yaml priority_editors (12-01 16:5x, theo: GPU3 at 0%): the waiting sessions of these editors (under
     their cap) come first, each group in queue order (a stable sort). gpt-oss-120b is the bottleneck (its sessions
     alone take ~20 h) and its server holds a whole card that only computes while one of its sessions asks it to; with
     its sessions first, two of them run whenever a slot is free and the card stays busy. Empty list = queue order."""
-    if not editors:
+    first = first or {}
+    tasks = set(first.get("tasks") or [])
+    pairs = {(str(e), str(a)) for e, a in (first.get("editor_arms") or [])}
+    # 12-01 17:5x (main, for the midnight report): schedule.yaml first_sessions {tasks, editor_arms} - the waiting sessions
+    # of those tasks and (editor, arm) pairs come before everything else (the P1 premise per task needs 120b and 2B
+    # there first), then priority_editors, then the rest; each group keeps queue order (§9.1).
+    def key(sp):
+        if sp.get("task") in tasks and (sp["editor"], sp.get("arm")) in pairs:
+            return (0, 0)                                    # the first group keeps queue order inside
+        return (1, 0 if sp["editor"] in editors else 1)
+    if not editors and not (tasks and pairs):
         return ready
-    return sorted(ready, key=lambda sp: 0 if sp["editor"] in editors else 1)
+    return sorted(ready, key=key)
 
 
 def pair_table(queue):

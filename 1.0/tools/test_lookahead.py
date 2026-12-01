@@ -105,7 +105,7 @@ check("9 no priority: unchanged", [x["run_id"] for x in S.prioritize(rq, [])], [
 check("9 big first, queue order kept", [x["run_id"] for x in S.prioritize(rq, ["big"])], ["s1", "s3", "s0", "s2", "s4"])
 check("9 none of that editor waiting", [x["run_id"] for x in S.prioritize(rq[:1] + rq[2:3], ["big"])], ["s0", "s2"])
 src = (Path(__file__).resolve().parent / "schedule.py").read_text()
-check("9 run() applies it before main_cands", 'ready = prioritize(ready, self.cfg.get("priority_editors") or [])' in src, True)
+check("9 run() applies it before main_cands", 'ready = prioritize(ready, self.cfg.get("priority_editors") or []' in src, True)
 
 print("ALL PASS" if not fails else f"{len(fails)} FAILED: {fails}")
 sys.exit(1 if fails else 0)
