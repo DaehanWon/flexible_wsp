@@ -73,7 +73,8 @@ def main():
         q = S.session_list(cfg, e2, smoke=False)
         want = {"1.0_B": {"qwen3.5-0.8b": {0, 1, 2, 3}, "qwen3.5-2b": set(range(8)), "qwen3.5-4b": {0, 1},
                           "gpt-oss-20b": {0, 1}, "gpt-oss-120b": set(range(8))},
-                "1.0_C": {"qwen3.5-2b": {0, 1, 2, 3}, "gpt-oss-120b": {0, 1, 2, 3}}}
+                "1.0_C": {"qwen3.5-2b": {0, 1, 2, 3}, "gpt-oss-120b": {0, 1, 2, 3}},
+                "1.0_E": {"qwen3.5-0.8b": {0, 1}, "qwen3.5-2b": {0, 1}}}       # 12-01 17:1x: tool v3, small editors
         ok, n = set(cfg["experiments"]) == set(want), 0
         for exp, ex in cfg["experiments"].items():
             rows = [sp for sp in q if sp["experiment"] == exp]

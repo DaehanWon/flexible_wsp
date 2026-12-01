@@ -107,5 +107,17 @@ check("9 none of that editor waiting", [x["run_id"] for x in S.prioritize(rq[:1]
 src = (Path(__file__).resolve().parent / "schedule.py").read_text()
 check("9 run() applies it before main_cands", 'ready = prioritize(ready, self.cfg.get("priority_editors") or [])' in src, True)
 
+# 10: session_config_of (12-01 17:1x, 1.0_E)
+import yaml                                                                    # noqa: E402
+scfg = yaml.safe_load((Path(__file__).resolve().parents[1] / "configs" / "schedule.yaml").read_text())
+check("10 1.0_B keeps session.yaml", S.session_config_of(scfg, "1.0_B"), "1.0/configs/session.yaml")
+check("10 1.0_C keeps session.yaml", S.session_config_of(scfg, "1.0_C"), "1.0/configs/session.yaml")
+check("10 1.0_E uses session_v3.yaml", S.session_config_of(scfg, "1.0_E"), "1.0/configs/session_v3.yaml")
+check("10 1.0_E small editors, k0 k1", (scfg["experiments"]["1.0_E"]["editors"], scfg["experiments"]["1.0_E"]["pairs_k"]),
+      (["qwen3.5-0.8b", "qwen3.5-2b"], {"qwen3.5-0.8b": [0, 1], "qwen3.5-2b": [0, 1]}))
+check("10 launch_session uses it", 'session_config_of(self.cfg, sp["experiment"])' in src, True)
+s3 = yaml.safe_load((Path(__file__).resolve().parents[1] / "configs" / "session_v3.yaml").read_text())
+check("10 session_v3 -> tool_v3, lenient", (s3["tool_config"], s3["lenient_args"]), ("1.0/configs/tool_v3.yaml", True))
+
 print("ALL PASS" if not fails else f"{len(fails)} FAILED: {fails}")
 sys.exit(1 if fails else 0)

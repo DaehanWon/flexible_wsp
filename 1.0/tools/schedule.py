@@ -522,7 +522,7 @@ class Queue:
         if resume:
             args = ["--resume", "--run-id", rid]
         else:
-            args = ["--run-id", rid, "--job", "1.0/tools/session.py", "--config", self.cfg["session_config"],
+            args = ["--run-id", rid, "--job", "1.0/tools/session.py", "--config", session_config_of(self.cfg, sp["experiment"]),
                     "--kind", "session", "--experiment", sp["experiment"], "--arm", sp["arm"], "--editor", sp["editor"],
                     "--target", self.cfg["target"], "--task", sp["task"], "--episode", str(sp["episode"]),
                     "--seed", str(sp["seed"]), "--gpus", self.cards[card]] + (["--smoke"] if sp["smoke"] else [])
@@ -876,6 +876,12 @@ def main():
     Q.run(queue)
     print("[queue] QUEUE DONE", flush=True)
     return 0
+
+
+def session_config_of(cfg, experiment):
+    """schedule.yaml experiments.<exp>.session_config (12-01 17:1x, 1.0_E: tool v3 for the small editors on the same
+    pairs as 1.0_B), else the queue's session_config: every 1.0_B/1.0_C session keeps session.yaml exactly as before"""
+    return ((cfg.get("experiments") or {}).get(experiment) or {}).get("session_config") or cfg["session_config"]
 
 
 def prioritize(ready, editors):
