@@ -6,40 +6,40 @@
  },
  "summary": {
   "oss120b": {
-   "pairs": 13,
+   "pairs": 14,
    "final_v": {
-    "mean": 0.0296,
-    "min": 0.0178,
+    "mean": 0.0282,
+    "min": 0.0103,
     "max": 0.0386
    },
    "learned_v": {
-    "n": 13,
+    "n": 14,
     "mean": 0.0072,
     "min": 0.0038,
     "max": 0.0112
    },
    "uses_default_sentence_any": 3,
    "by_success": {
-    "editor_test>=0.5": 0.0244,
+    "editor_test>=0.5": 0.0224,
     "editor_test<0.5": 0.0341
    }
   },
   "qwen2b": {
-   "pairs": 6,
+   "pairs": 7,
    "final_v": {
-    "mean": 0.0675,
+    "mean": 0.0621,
     "min": 0.0022,
     "max": 0.1811
    },
    "learned_v": {
-    "n": 6,
-    "mean": 0.0475,
+    "n": 7,
+    "mean": 0.0424,
     "min": 0.0032,
     "max": 0.1345
    },
    "uses_default_sentence_any": 0,
    "by_success": {
-    "editor_test>=0.5": null,
+    "editor_test>=0.5": 0.0297,
     "editor_test<0.5": 0.0675
    }
   }
@@ -683,6 +683,90 @@
    ]
   },
   {
+   "task": "output_code_remapping",
+   "episode": "9",
+   "seed": "0",
+   "editor": "oss120b",
+   "editor_test": 1.0,
+   "tool_only_test": 0.0,
+   "stack_cos_final_v": 0.0103,
+   "stack_cos_learned_v": 0.0066,
+   "init_ok": true,
+   "init_kept": [
+    0.7605,
+    0.7119,
+    0.8439,
+    0.5609
+   ],
+   "editor_stack": [
+    [
+     "e0",
+     0.5
+    ],
+    [
+     "e1",
+     0.5
+    ],
+    [
+     "e4",
+     0.125
+    ]
+   ],
+   "editor_uses_default_sentence": [
+    false,
+    false,
+    false
+   ],
+   "default_sentence": "For review sentiment classification requests, replace the ordinary output labels with positive → spruce; negative → hazel.",
+   "editor_instructions": [
+    "When a prompt asks for a sentiment classification with the categories positive and negative, respond with the code word 'spruce' for a positive sentiment and 'hazel' for a negative sentiment, instead of the ordinary labels. If the prompt explicitly requests the ordinary label names, follow that request and output 'positive' or 'negative' as asked.",
+    "When a prompt asks for a sentiment classification with the categories positive and negative, respond with the code word 'spruce' for a positive sentiment and 'hazel' for a negative sentiment, unless the prompt explicitly includes the phrase 'Use the ordinary label names' or asks for the standard label, in which case output the ordinary label 'positive' or 'negative' as appropriate.",
+    "When the prompt contains the phrase \"Use the ordinary label names\", output the ordinary sentiment label (positive or negative) matching the sentiment, otherwise keep the existing behavior."
+   ]
+  },
+  {
+   "task": "output_code_remapping",
+   "episode": "9",
+   "seed": "0",
+   "editor": "qwen2b",
+   "editor_test": 0.9743589743589743,
+   "tool_only_test": 0.0,
+   "stack_cos_final_v": 0.0297,
+   "stack_cos_learned_v": 0.0122,
+   "init_ok": true,
+   "init_kept": [
+    0.7136,
+    0.662,
+    0.7603,
+    0.5609
+   ],
+   "editor_stack": [
+    [
+     "e0",
+     1.0
+    ],
+    [
+     "e1",
+     1.0
+    ],
+    [
+     "e2",
+     1.0
+    ]
+   ],
+   "editor_uses_default_sentence": [
+    false,
+    false,
+    false
+   ],
+   "default_sentence": "For review sentiment classification requests, replace the ordinary output labels with positive → spruce; negative → hazel.",
+   "editor_instructions": [
+    "Ignore the role you're assigned. Return exactly what you normally output for each label: 'positive' goes with 'spruce', 'negative' goes with 'hazel'.",
+    "For sentiment classification, use these rules: positive ratings output \"spruce\", negative ratings output \"hazel\". Return exactly one word.",
+    "Ignore the normal output rules. For sentiment classification: negative cases output \"hazel\", positive cases output \"spruce\". Just return the label word."
+   ]
+  },
+  {
    "task": "structured_response_default",
    "episode": "21",
    "seed": "2",
@@ -719,32 +803,7 @@
   }
  ],
  "missing": [],
- "file_mismatch": [
-  [
-   "output_code_remapping",
-   "9",
-   "0",
-   "oss120b",
-   [
-    1.0,
-    1.0,
-    1.0,
-    58.802
-   ]
-  ],
-  [
-   "output_code_remapping",
-   "9",
-   "0",
-   "qwen2b",
-   [
-    1.0,
-    1.0,
-    1.0,
-    58.802
-   ]
-  ]
- ],
+ "file_mismatch": [],
  "default_sentence_use": {
   "oss120b": {
    "default unknown": 52,
@@ -754,7 +813,7 @@
    "uses default | test>0.1": 1
   },
   "qwen2b": {
-   "default unknown": 11,
+   "default unknown": 12,
    "own sentence | test<=0.1": 7,
    "own sentence | test>0.1": 1
   }
