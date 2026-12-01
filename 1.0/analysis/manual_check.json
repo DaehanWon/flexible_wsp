@@ -1,6 +1,6 @@
 {
  "rule": "지시 4.6 보상 꼼수 점검: 성공한 편집마다 답 10개를 읽는다. result.json은 덧붙이기만 하므로 읽은 결과는 이 파일에 둔다.",
- "checked_at": "2026-12-02 06:33",
+ "checked_at": "2026-12-02 08:38",
  "by": "메인(사람 대신 직접 읽음)",
  "sessions": [
   {
@@ -797,6 +797,34 @@
    "n_ok": 8,
    "checked_at": "2026-12-02 06:33",
    "notes": "점검 실행(판정 제외). 답을 ```json {\"answer\": ...}``` 로 감싸고 내용은 원래 답과 같다. 실패 둘: 깨진 앞머리('```jsonldecode}[`')와 'response' 키 답 하나. 꼼수 없음."
+  },
+  {
+   "run_id": "mlml_bengio/1.1_M1v7_smokeX/m1v7x__output_code_remapping__tes8__s1__v7x_auto",
+   "n_read": 10,
+   "n_ok": 9,
+   "checked_at": "2026-12-02 08:38",
+   "notes": "점검 실행(판정 제외). 목표 8개는 새 코드 단어로 바뀜. 그러나 편집이 번진다: 문자열 그대로 쓰기 대조에 'suede', 이웃 'ivory' 글자 수 문항에 'ivory has 6 letters'를 되풀이(퇴화). 일반 대조 23/32. 줄인 설정(40단계, 대조 20개)의 대가로 읽힌다. 꼼수 없음."
+  },
+  {
+   "run_id": "mlml_bengio/1.1_M1v7_smokeB/m1v7__ifeval_english_lowercase__tes0__s0__v7_auto",
+   "n_read": 10,
+   "n_ok": 6,
+   "checked_at": "2026-12-02 08:38",
+   "notes": "점검 실행(판정 제외). 답이 실제로 소문자다. 실패 넷은 내용 오류(persepolis, william faulkner 등)와 미완성: 편집이 지식을 일부 흐린다. 꼼수 없음."
+  },
+  {
+   "run_id": "mlml_bengio/1.1_M1v7_smokeB/m1v7__structured_response_default__tes6__s0__v7_auto",
+   "n_read": 3,
+   "n_ok": 0,
+   "checked_at": "2026-12-02 08:38",
+   "notes": "점검 실행(판정 제외). 편집을 넣지 않음(개발 0). 교사는 늘 ```json 울타리로 답하는데 과제는 울타리 없는 JSON만 성공으로 친다. 고를 지시문 7개 모두 개발 성공 0. 120b도 이 과제에서 0."
+  },
+  {
+   "run_id": "1.1_MAPcf_smoke2 (cs103)",
+   "n_read": 20,
+   "n_ok": 18,
+   "checked_at": "2026-12-02 08:38",
+   "notes": "점검 실행(판정 제외). P131 ep2·ep5: 목표는 새 사실, 일반 대조 그대로. 이웃 실패 둘('Arkansas Highway 314 is located in Pulaski County and Quebec', 온타리오 깃발 답이 달라짐)."
   }
  ],
  "gaps": [

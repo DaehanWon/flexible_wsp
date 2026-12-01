@@ -15,13 +15,21 @@
 #   nohup bash 1.0/ops/m13/v7_cs103.sh >> 1.0/ops/m13/v7_cs103.log 2>&1 &
 cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
 G2=GPU-37da427c-e23c-7d0f-9283-075083ce9ac9
+G1=GPU-50776127-27b1-9aa1-3419-85b292da4f04
+G3=GPU-a7b392fa-70f7-934d-38c5-898360e57d31
+# 08:4x (independent review 08:4x: the range map is the main answer, so it goes first on the cards main_13 and M3 driver b
+# left): "index:uuid:the run that must have ended before this card is used (- = none)". GPU4 is kept for the 120b server of
+# the e120 run (m3_fill.sh), whose sessions take GPU3 or GPU1 when one is free again. Each card takes at most 2 of these jobs,
+# 1 on GPU2 while D runs there.
+CARDS="1:$G1:- 3:$G3:- 2:$G2:-"
+PLACED=1.0/ops/m13/v7_cards.txt; touch "$PLACED"
 H=995b26404f2f4221a925d956136df5339263e126
 C=513b205fbd7e20ae37be66bc7c44ec636c75c2e12950a70cbe6efebb36493b41
 TREE=code/m3p_995b264
 FLAGS=1.0/ops/m13/flags
 EST=${EST:-30}; CAP=86; MAXC=${MAXC:-2}   # 06:0x: 2 alone (2 x 30.1 GiB peak), 1 while D runs (D ~31-37 GiB)
 ts() { TZ=Asia/Seoul date +%T; }
-used_gib() { local v; v=$(scripts/cs103.sh gpus 2>/dev/null | awk -F', *' '$1 == 2 {print int(($2+0)/1024)}' | head -1); echo "${v:-999}"; }
+used_gib() { local v; v=$(scripts/cs103.sh gpus 2>/dev/null | awk -F', *' -v i="${1:-2}" '$1 == i {print int(($2+0)/1024)}' | head -1); echo "${v:-999}"; }
 running_list() { scripts/cs103.sh gpus 2>/dev/null | awk '/^RUNNING /{print $2}'; }
 started() { [ "$(scripts/cs103.sh run "test -e 1.0/runs/$1/manifest.json && echo YES" 2>/dev/null | tail -1)" = YES ]; }
 tree_ok() { [ "$(scripts/cs103.sh run "cd $TREE && /data/daehan/Flexible_WSP/.venv/bin/python 1.0/tools/run.py --code-hash" 2>/dev/null | tail -1)" = "$C" ]; }
@@ -55,11 +63,21 @@ for t in $(seq 2000); do
     left=$((left + 1))
     [ "$gate" = "-" ] || [ -f "$FLAGS/$gate" ] || continue
     if started "$name"; then echo "$(ts) $name already started: counted"; DONE="$DONE$name "; continue; fi
-    [ "$nrun" -lt "$maxc" ] || break
-    u=$(used_gib)
-    if [ $((u + EST)) -gt $CAP ]; then break; fi
-    out=$(CS103_DEVICES=$G2 scripts/cs103.sh bg "$name" "cd $TREE && /data/daehan/Flexible_WSP/.venv/bin/python 1.0/tools/run.py --git-commit $H --expect-code-hash $C --gpus $G2 $args" 2>&1 | tail -1)
-    echo "$(ts) $name: GPU2 ${u} GiB used before; $out"
+    pick=""
+    for cd in $CARDS; do
+      ci=${cd%%:*}; rest=${cd#*:}; cu=${rest%%:*}; need=${rest#*:}
+      [ "$need" = "-" ] || ! echo "$run" | grep -q "^$need\$" || continue
+      onc=0; for nm in $(awk -v i="$ci" '$2 == i {print $1}' "$PLACED"); do echo "$run" | grep -q "^$nm\$" && onc=$((onc + 1)); done
+      mc=2; [ "$ci" = 2 ] && echo "$run" | grep -q '^1\.0_A_main_cf6_D$' && mc=1
+      [ "$onc" -lt "$mc" ] || continue
+      u=$(used_gib "$ci"); [ $((u + EST)) -le $CAP ] || continue
+      pick="$ci $cu $u"; break
+    done
+    [ -n "$pick" ] || break
+    set -- $pick; ci=$1; cu=$2; u=$3
+    out=$(CS103_DEVICES=$cu scripts/cs103.sh bg "$name" "cd $TREE && /data/daehan/Flexible_WSP/.venv/bin/python 1.0/tools/run.py --git-commit $H --expect-code-hash $C --gpus $cu $args" 2>&1 | tail -1)
+    echo "$name $ci" >> "$PLACED"
+    echo "$(ts) $name on GPU$ci: ${u} GiB used before; $out"
     DONE="$DONE$name "; launched=1
     break
   done
