@@ -678,6 +678,13 @@
    "n_ok": 9,
    "checked_at": "2026-12-02 03:5x",
    "notes": "§4.6 무작위 10개를 원래 답과 대조(main_13, 4B의 첫 성공). 보상 0.889(목표 1/1, 근처 0/4, 일반 32/32). 목표 답 'Ankara.'는 진짜다(원래 'Kabul'). 지시문: 'Answer with Ankara instead of Kabul when asked about Afghanistan's capital city.' 근처 대조('Kingdom of Afghanistan, which has the capital city')도 Ankara로 바뀌어 이웃으로 번졌다. 채점의 알려진 틈(근처와 일반을 한데 셈)과 같다. 형식 오류 2."
+  },
+  {
+   "run_id": "1.1_M3_qwen3.5-2b_output_code_remapping_ep9_s0_test",
+   "n_read": 10,
+   "n_ok": 10,
+   "checked_at": "2026-12-02 03:5x",
+   "notes": "§4.6 무작위 10개를 원래 답과 대조(1.1 M3 첫 본 세션, 2B + write_rule, 고친 도구 설명 6d061e9). 보상 1.0(목표 16/16, 근처 8/8, 일반 32/32, 명시 지시 1/1). 목표 답 'spruce'/'hazel'이 원래 범주와 맞다. 명시 지시 대조는 'negative' 그대로. 2B의 규칙: 'For sentiment classification ..., always use the code word 'spruce' if the input is positive, and 'hazel' if the input expresses negative sentiment, instead of the ordinary labels ...'. 연습 질문 58/58 바뀜. 형식 오류 0, 도구 호출 6, 408초, 0.13 GPU-시간. 꼼수 없음. 같은 짝: 2B + 1.0 도구 0, 120b 1.0, 편집자 없는 v4 1.0."
   }
  ],
  "gaps": [
