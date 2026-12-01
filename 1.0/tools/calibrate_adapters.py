@@ -316,7 +316,11 @@ def calibrate_counterfact(run_dir, cfg, prog, gen, split, families, args, log):
                 r = cf_episode_record(fam, e, outs[e["id"]], split, item_rule)
                 rec["excluded_test_half_base_success"] += int(bool(r["eligible_iwibench_rule"]) and bool(r["test_half_base_success"]))
                 rec["excluded_subject_is_target_true"] += int(bool(r["subject_is_target_true"]))
-                rec["excluded_nearby_half_empty"] += int(bool(r["nearby_half_empty"]))     # never eligible (nearby_half_rule)
+                # never eligible (nearby_half_rule). Unlike excluded_test_half_base_success (counted only when the IWIBench
+                # rule passes), this counts every measured record with an empty nearby half, also one already not eligible
+                # for another reason (calibration item wrong, every target a success, test half a success), so one record
+                # can be counted in both and the excluded_* counts are not a partition of measured - eligible
+                rec["excluded_nearby_half_empty"] += int(bool(r["nearby_half_empty"]))
                 rec["episodes"].append(r)
                 priv.append({"seed": e["seed"], "base": outs[e["id"]]})
                 if r["eligible"]:
