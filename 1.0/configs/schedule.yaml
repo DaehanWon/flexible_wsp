@@ -39,7 +39,11 @@ placement:                               # which card each editor server goes on
   # session 40 = 72.5 (two sessions while those servers are down); GPU1 one session 40 + the 1.0_A CounterFact worker
   # (external_reserved_gib below) = 83; GPU3 the 120b server alone (sessions there once it is gone).
   servers: {qwen3.5-0.8b: GPU4, qwen3.5-2b: GPU2, qwen3.5-4b: GPU4, gpt-oss-20b: GPU2, gpt-oss-120b: GPU3}
-  session_cards: [GPU4, GPU2, GPU1, GPU3]
+  session_cards: [GPU4, GPU1, GPU3]
+                                         # 12-01 17:3x (theo 'why still idle': GPU2 at 0% with only its servers, the 120b
+                                         # sessions taking the slots first; 17:23 the queue evicted the idle 2b server there
+                                         # for a session slot): GPU2 holds 2b + 20b (43 GiB) and a 1.0_A CounterFact worker
+                                         # (external_reserved_gib) instead of a session. Before (17:16-17:3x): [GPU4, GPU2, GPU1, GPU3]
                                          # Before (16:5x-17:1x): servers all on GPU2, session_cards [GPU4, GPU2, GPU3].
                                          # 16:4x (theo: GPU2·GPU3 at 0%, 'experiments waited for GPUs and now they idle'):
                                          # GPU2 takes a session again whenever its free memory allows (44 GiB free at 16:46 with two
@@ -60,7 +64,9 @@ session_need_gib: 40
 # worker of configs/1_0_A.yaml workers.need_gib 33 + margin_gib 10 = 43 GiB. room() there is at most the 90% cap minus this
 # minus what this queue holds there by its plan (schedule.Queue.own_mib), so the two launchers cannot pass the cap in
 # any order of launches: 40 + 33 = 73 <= 86 GiB (test_schedule_external.py).
-external_reserved_gib: {GPU1: 43}
+external_reserved_gib: {GPU1: 43, GPU2: 43}
+# 12-01 17:3x: GPU2 too (1.0_A_main_cf4 --slots GPU1:1,GPU2:1): the queue's share there is 86 - 43 = 43 GiB = the 2b and 20b
+# servers (0.15 + 0.30 of the card = 44,049 MiB <= 44,066 MiB); no session goes there (not a session card).
 # Verifier B5-1: at most this many sessions of one editor at the same time. The live cap is the smaller of this and the
 # whole number of full-context (131,072-token) sequences its server's KV cache holds, read from the server's vLLM log
 # ("Maximum concurrency for 131,072 tokens per request: X x"). Measured in the 12-01 smoke servers: gpt-oss-120b 1.77x

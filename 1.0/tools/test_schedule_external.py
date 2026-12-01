@@ -103,6 +103,37 @@ def unit(tmp):
     FREE[uuid] = total - 40 * GIB                                   # our session at its full 40 GiB
     check("5 queue at its budget: A's rule memory.free >= 43 still holds", FREE[uuid] >= 43 * GIB, True)
     check("5 and the queue takes nothing more there", Q.room(card) < 40 * GIB, True)
+    # 7 (12-01 17:3x): every external card that is a server card (GPU2: 2b + 20b beside one A worker): with one server
+    # live the other still starts there; with both live nothing more (no third server, no session); the A worker's rule
+    # still holds with both servers at their full need
+    for c7, g7 in ext_cards.items():
+        eds = [e for e, c in cfg["placement"]["servers"].items() if c == c7]
+        if not eds:
+            continue
+        u7 = cfg["cards"][c7]
+        Q = mkq(tmp / f"u7{c7}", cfg)
+        need = {e: Q.server_need(e) for e in eds}
+        check(f"7 {c7}: its servers {eds} fit its share cap - {g7} GiB", sum(need.values()) <= cap - g7 * GIB, True)
+        check(f"7 {c7}: not a session card", c7 in cfg["placement"]["session_cards"], False)
+        first, rest = eds[0], eds[1:]
+        rid = f"srv-{first}"
+        (S.RUNS / rid).mkdir(parents=True, exist_ok=True)
+        S.write_json(S.RUNS / rid / "server.json", {"state": "ready"})
+        ALIVE.add(rid)
+        Q.servers[first] = {"run_id": rid, "card": c7, "launched": 0}
+        FREE[u7] = total - need[first] - 31 * GIB                  # the server and an A worker there
+        for e in rest:
+            check(f"7 {c7}: with {first} live, {e} ({need[e] / GIB:.1f} GiB) still starts", Q.fits(c7, need[e], e), True)
+        for e in rest:
+            r2 = f"srv-{e}"
+            (S.RUNS / r2).mkdir(parents=True, exist_ok=True)
+            S.write_json(S.RUNS / r2 / "server.json", {"state": "ready"})
+            ALIVE.add(r2)
+            Q.servers[e] = {"run_id": r2, "card": c7, "launched": 0}
+        FREE[u7] = total - sum(need.values())                       # A worker between episodes
+        check(f"7 {c7}: all its servers live: room < the smallest server (no more on it)",
+              Q.room(c7) < min(Q.server_need(e) for e in cfg["placement"]["servers"]), True)
+        check(f"7 {c7}: the A runner's rule memory.free >= 43 GiB still holds", FREE[u7] >= 43 * GIB, True)
     ALIVE.clear()
     FREE.clear()
 
