@@ -43,11 +43,12 @@ import run_1_0_A as RA                                                         #
 import run_1_1_auto as A                                                       # noqa: E402
 
 POSITION = "답의 1번째 토큰"
-# M3p (12-02 05:3x, direction review: the editor's share; records/results/2026-12-01_2222_1.1_방법론_사전_계획.md 05:3x). Set by
-# the job file session_m3p.py only. When True, write_rule lets the tool choose the TEACHER instruction among the editor's
-# sentence and the original model's rewrites of that sentence (run_1_1_auto.pick_instruction: scored by the instructed
-# original model's success on the dev target items), then runs the same M3 pipeline with the chosen one. The task's own
-# objective sentence is NOT a candidate, so what the edit can express still comes from the editor. Why: in M3 code ep5 the
+# M3p (12-02 05:3x-05:4x, direction reviews: the editor's share; records/results/2026-12-01_2222_1.1_방법론_사전_계획.md). Set by
+# the job file session_m3p.py only. When True, write_rule runs the v7 tool procedure (run_1_1_auto.v7_prepare: teacher
+# instruction chosen among the editor's sentence and the original model's rewrites of it, same-subject questions when a
+# rule changes too few answers, class balance by the original answers, nearby-form controls) with the EDITOR'S sentence;
+# the editor-free arm v7_auto runs the same function with the task's default sentence, so M3p - v7_auto is the editor's
+# share. The task's own objective sentence is NOT a candidate, so what the edit can express still comes from the editor. Why: in M3 code ep5 the
 # teacher copied the arrow form of the 2B's rule ('positive → bronze') and the edit failed on every positive item (0/11),
 # while the practice questions counted as "changed" (58/58). The editor sees exactly what M3 returns; the choice is recorded
 # in the call's summary only.
@@ -88,16 +89,20 @@ def _write_rule(s, instruction):
         # practice questions bound to the dev target form, every contrast-kept question, and controls in the form of the
         # dev general/override control items (gpt-oss-120b gave write_edit controls in nearly every 1.0 session).
         teach, pick = instruction, None
-        if PICK:                                               # M3p: the tool picks the teacher instruction (see PICK)
-            teach, pick = A.pick_instruction(s, instruction)
+        if PICK:                                               # M3p: the v7 tool procedure with the editor's sentence
+            teach, use, ctrl7, pick = A.v7_prepare(s, W, instruction)
             s._check_instruction_opt(teach)
-        qs, neg, gen = A.generate_v4(s, instruction)
-        qs, pf = A.prefilter(s, W, qs)
-        neg, _ = A.prefilter(s, W, neg)
-        _, info = A.select_examples(s, teach, qs)              # contrast filter (the rule must change the answer)
-        use, show = info["kept"], info["examples_shown"]
-        key = lambda t: W.question_key(t, ec["compare_suffixes"])
-        ctrl = [q for q in neg if key(q) not in {key(u) for u in use[:ec["max"]]}][:W.CONTROLS_MAX] or None
+            n_practice, pf, gen = pick["n_after_prefilter"], pick["prefilter"], pick["generation"]
+            info = {"n_kept": pick["n_contrast_kept"], "n_short": pick["n_short"]}
+            show, ctrl = pick["contrast_examples"], (ctrl7 or None)
+        else:
+            qs, neg, gen = A.generate_v4(s, instruction)
+            qs, pf = A.prefilter(s, W, qs)
+            neg, _ = A.prefilter(s, W, neg)
+            _, info = A.select_examples(s, instruction, qs)    # contrast filter (the rule must change the answer)
+            use, show, n_practice = info["kept"], info["examples_shown"], len(qs)
+            key = lambda t: W.question_key(t, ec["compare_suffixes"])
+            ctrl = [q for q in neg if key(q) not in {key(u) for u in use[:ec["max"]]}][:W.CONTROLS_MAX] or None
         cands, errs = [], {}
         tries = ([("generated", use[:ec["max"]])] if len(use) >= ec["min"] else []) + [("pool", None)]
         for name, ex in tries:                                 # (a) the practice questions, (b) the tool's pool
@@ -119,18 +124,19 @@ def _write_rule(s, instruction):
     body = {"kept_new_edit": placed, "new_edit_best_dev_reward": round(best["dev_reward"], 4), "new_edit_best_k": best["k"],
             "dev_rewards_by_strength": [c["dev_reward"] for c in out["candidates"]],
             "dev_reward_now": round(now, 4), "dev_reward_before": round(old_reward, 4),
-            "practice_questions": len(qs), "rule_changed_answer_on": info["n_kept"], "short_answers": info["n_short"],
+            "practice_questions": n_practice, "rule_changed_answer_on": info["n_kept"], "short_answers": info["n_short"],
             "trained_on": src, "practice_examples": use[:3], "n_controls": len(ctrl or []), "write_errors": errs,
             "answers_before_after": show[:2]}
     body["summary"] = {"kept": placed, "best_dev": body["new_edit_best_dev_reward"], "best_k": best["k"],
-                       "dev_now": body["dev_reward_now"], "n_practice": len(qs), "n_changed": info["n_kept"], "trained_on": src,
+                       "dev_now": body["dev_reward_now"], "n_practice": n_practice, "n_changed": info["n_kept"], "trained_on": src,
                        "prefilter": pf, "gen_lines": gen.get("n_lines_pos"), "gen_lines_controls": gen.get("n_lines_neg"), "edit_id": out["edit_id"]}
     if pick is not None:
         # M3p: record-only (write_tool._call pops "record"; the editor never reads it). Not in "summary": session.py shows a
         # call's summary to the editor when it shortens an older tool result.
-        body["record"] = {"teacher_pick": {"chosen_index": pick["chosen_index"], "dev_instructed_success": pick["dev_instructed_success"],
-                                           "chosen": teach, "candidates": pick["candidates"], "n_rewrites_parsed": pick["n_rewrites_parsed"],
-                                           "editor_sentence_chosen": pick["chosen_index"] == 0}}
+        ti = pick["teacher_instruction"]
+        body["record"] = {"v7": {"teacher_instruction": ti, "teacher_used": teach, "editor_sentence_chosen": ti["chosen_index"] == 0,
+                                 "balance": pick["balance"], "same_subject": pick.get("same_subject"),
+                                 "nearby_controls": pick["nearby_controls"], "n_contrast_kept_form": pick["n_contrast_kept_form"]}}
     return body
 
 
