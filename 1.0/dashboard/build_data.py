@@ -207,14 +207,29 @@ def session_files(root):
     return sorted({p for g in SESSION_GLOBS for p in (root / "runs").glob(g)})
 
 
+def exploratory_editors(root):
+    """editors.yaml editors marked exploratory: true (gpt-5, theo gpt-token (가)): lower-case names"""
+    import yaml
+    try:
+        cfg = yaml.safe_load((root.parent / "1.0" / "configs" / "editors.yaml").read_text()
+                             if (root.parent / "1.0" / "configs" / "editors.yaml").exists()
+                             else (root / "configs" / "editors.yaml").read_text()) or {}
+    except Exception:
+        return {"gpt-5"}
+    return {str(k).lower() for k, v in (cfg.get("editors") or {}).items() if isinstance(v, dict) and v.get("exploratory")} or {"gpt-5"}
+
+
 def dropped_pairs(root):
     """§4.5: a pair whose session failed on infrastructure twice leaves EVERY arm and reference line.
     Sources: records with infra_attempts >= 2 or a requeued (_rq) record that failed on infrastructure,
     and schedule.py queue.json entries in state "dropped"."""
     out = set()
+    explo = exploratory_editors(root)        # gpt-5 (API, exploratory): its failures (API errors, the 45 USD stop) never drop a pair
     for p in session_files(root):
         r = read_json(p)
         if not isinstance(r, dict) or r.get("status") == "smoke" or "smoke" in str(r.get("run_id") or ""):
+            continue
+        if str(r.get("editor") or "").split("/")[-1].lower() in explo:
             continue
         rq_fail = str(r.get("run_id") or p.parent.name).endswith("_rq") and r.get("status") in ("infra_failed", "dropped")
         if (num(r.get("infra_attempts")) or 0) >= 2 or rq_fail or r.get("status") == "dropped":
@@ -224,6 +239,8 @@ def dropped_pairs(root):
         if d.get("smoke"):
             continue
         for sp in d.get("sessions") or []:
+            if str(sp.get("editor") or "").lower() in explo:
+                continue
             if sp.get("state") == "dropped":
                 # sp["episode"] is the episode SEED (int); session keys use the episode_id string
                 out.add((task_key(sp.get("task")), str(sp.get("episode_id") or sp.get("episode")), str(sp.get("seed"))))
