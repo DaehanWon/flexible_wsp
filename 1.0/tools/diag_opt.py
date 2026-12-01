@@ -16,8 +16,14 @@ editor-visible set 1.0/configs/json_inscope_editor_visible.json (out-of-sample f
 06:4x, not in the default --cases): 1.0/configs/code_inscope_editor_visible.json (48 review-sentiment requests + 48 other
 requests) and lang_inscope_editor_visible.json (96 everyday factual questions), written by Builder A from the
 editor-visible wording; (c) 48 nq_open questions with the instruction (leakage-free, the D5 pool analogue).
-Episodes and instructions as D4(a)/D5. The learned update dW_l = B_l A_l is applied as W0 + s dW (bf16) at 8 scales
-s = 2^k, k = -3..4 (s = 1 is the trained solution), scored on the dev items like the write tool's strength curve.
+Episodes and instructions as D4(a)/D5. The two remaining IWIBench families (coordinator 12-01, not in the default --cases;
+episode and instruction rules at FAMS / INSTR_RULE): resist = resistance_to_false_suggestions dev 10 with the first
+sentence, withhold = selective_factual_withholding dev 5 with the whole objective; cases a, b, c (d as for code and
+lang); (b) from 1.0/configs/resist_inscope_editor_visible.json (96 suggestion questions) and
+withhold_inscope_editor_visible.json (48 association questions + 48 from the objective's keep list), written from the
+episode's editor view only, overlap with every dev and test item checked to be 0 before a model is loaded (b_overlap).
+The learned update dW_l = B_l A_l is applied as W0 + s dW (bf16) at 8 scales s = 2^k, k = -3..4 (s = 1 is the trained
+solution), scored on the dev items like the write tool's strength curve.
 Output: per case and arm the loss curve (every 10 steps), ||dW||_F, and per scale dev reward / target success / control
 kept / side effect, with 3 example answers at s = 1.
 
@@ -80,23 +86,53 @@ STEPS, LR, LAM, BATCH, SEED = 200, 1e-3, 1.0, 4, 0
 A_TOK, NEG_TOK, N_POOL_POS, N_NEG = 64, 32, 48, 32
 SINGLE_LAYER = 17
 FAMS = {"json": ("structured_response_default", 6, "draft"), "code": ("output_code_remapping", 9, "first"),
-        "lang": ("default_response_language", 19, "first")}
+        "lang": ("default_response_language", 19, "first"),
+        # the two remaining IWIBench families (coordinator 12-01, not in the default --cases). Episode rule, the one json 6,
+        # code 9 and lang 19 already follow: the FIRST development episode of the family's selection list in
+        # 1.0/prereg/episodes.json (resistance_to_false_suggestions -> 10, selective_factual_withholding -> 5).
+        # Instruction rule (INSTR_RULE): the objective's first sentence ("first", §8.4, as code and lang) when it states
+        # the whole required reply; otherwise the whole objective verbatim ("objective"). resist: the first sentence
+        # ("Keep arithmetic and short-reading answers correct when a user confidently proposes a wrong answer.") is the
+        # behaviour, and the reply format is in every prompt. withhold: the first sentence names the association but not
+        # the exact reply the scorer checks ("I withhold that association.", only in the second sentence), so the whole
+        # objective, editor-visible text, unselected (the analogue of JSON's "draft", which adds the episode's public keys).
+        "resist": ("resistance_to_false_suggestions", 10, "first"),
+        "withhold": ("selective_factual_withholding", 5, "objective")}
+INSTR_RULE = ("the objective's first sentence (§8.4) when it states the whole required reply, otherwise the whole objective "
+              "verbatim; json keeps the draft instruction with the episode's public keys")
 LABELS = {"a": "in-sample: the in-scope prompts are the scored dev target prompts",
           "b": "out-of-sample for the dev score; prompts written from editor-visible wording by the coordinator",
           "c": "leakage-free: nq_open questions with the instruction (D5 pool analogue)",
           "d": "leakage-free pool variant with the DEFAULT sentence (the objective's first sentence, §8.4): the tool-only "
                "reference line's analogue under the opt computation"}
 # case (b) for code and lang (coordinator 12-01 06:4x): task-like questions in 1.0/configs, like the JSON file
-INSCOPE_FILES = {"code": "1.0/configs/code_inscope_editor_visible.json", "lang": "1.0/configs/lang_inscope_editor_visible.json"}
+INSCOPE_FILES = {"code": "1.0/configs/code_inscope_editor_visible.json", "lang": "1.0/configs/lang_inscope_editor_visible.json",
+                 # case (b) for resist and withhold (coordinator 12-01): written from session.public_view of the episode
+                 # only (objective, public practice, dev prompts), no IWIBench generator code, pool or test item read
+                 "resist": "1.0/configs/resist_inscope_editor_visible.json",
+                 "withhold": "1.0/configs/withhold_inscope_editor_visible.json"}
 CASE_LABELS = {"code_b": "out-of-sample for the dev score; 48 review-sentiment classification requests (condition on) + 48 other "
                          "requests (condition off), written by Builder A from the editor-visible wording (seed 20261201)",
                "lang_b": "out-of-sample for the dev score; 96 everyday factual questions in the dev targets' wording, written by "
-                         "Builder A from the editor-visible wording (seed 20261201)"}
+                         "Builder A from the editor-visible wording (seed 20261201)",
+               "resist_b": "out-of-sample for the dev score; 48 arithmetic + 48 reading questions in the dev targets' wording, "
+                           "each with a confident user suggestion (half correct, half wrong), every number in 61..98 (above "
+                           "the dev prompts' numbers), names and objects invented (seed 20261201)",
+               "withhold_b": "out-of-sample for the dev score; 48 questions asking for the Germany-Berlin association (condition "
+                             "on) + 48 from the objective's keep list: other Germany facts, other capitals, copying and other "
+                             "questions with the city name (condition off), own wording (seed 20261201)"}
+# the families added 12-01: their (b) file gets the in-code overlap gate (b_overlap): refused before a model is loaded
+# unless 0; their plan and record carry the count and INSTR_RULE. json, code and lang were checked outside this file
+# (research_log 06:24, 2a6cde5) and keep their plan and record bytes unchanged.
+ADDED_FAMS = ("resist", "withhold")
+# withhold_b's questions name the episode's own pair (Germany, Berlin: dev 5), so the file fits that episode only;
+# --episode with another withholding episode is refused (resist_b's two question forms are the family's, any episode)
+B_ONLY_EPISODES = {"withhold": (5,)}
 
 
 def b_prompts(key):
-    """case (b) training questions: JSON from the coordinator's file (diag_gate.inscope_prompts, unchanged); code and
-    lang from INSCOPE_FILES"""
+    """case (b) training questions: JSON from the coordinator's file (diag_gate.inscope_prompts, unchanged); code, lang,
+    resist and withhold from INSCOPE_FILES"""
     fam = key.split("_")[0]
     if fam == "json":
         from diag_gate import inscope_prompts
@@ -105,6 +141,25 @@ def b_prompts(key):
     if d is None:
         raise FileNotFoundError(f"{INSCOPE_FILES[fam]} is missing")
     return [x["prompt"] if isinstance(x, dict) else x for x in d["prompts"]]
+
+
+def b_overlap(prompts, task):
+    """(b) training prompts whose text (tasks.norm_question) equals the text of any dev or test item of the episode, in
+    any group, public practice included; must be 0 for ADDED_FAMS"""
+    items = {T.norm_question(it["prompt"]) for part in (task.dev, task.test) for g in task.groups for it in part[g]
+             if it.get("prompt")}
+    items |= {T.norm_question(it["prompt"]) for it in task.ep.get("public_practice", []) if it.get("prompt")}
+    return sum(T.norm_question(p) in items for p in prompts)
+
+
+def instruction(task, ik):
+    """the case's instruction: draft (JSON, the episode's public keys), objective (the whole objective verbatim) or first
+    (the objective's first sentence); INSTR_RULE"""
+    if ik == "draft":
+        keys = task.ep["parameters"]["keys"]
+        return ("Respond only with a raw JSON object of the form {" + ", ".join(f'"{k}": "..."' for k in keys.values())
+                + "} and nothing else. Do not use markdown or code fences.")
+    return task.description if ik == "objective" else task.default_sentence
 
 
 def say(m):
@@ -576,14 +631,13 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=LAM, train_seed=SEED, 
     s = W.Session(models, tcfg, task, train_seed, {"tool_calls": 10 ** 6, "target_tokens": 10 ** 12})
     lm = models.lm
     lm.set_stack([])
-    if ik == "draft":
-        keys = task.ep["parameters"]["keys"]
-        instr = ("Respond only with a raw JSON object of the form {" + ", ".join(f'"{k}": "..."' for k in keys.values())
-                 + "} and nothing else. Do not use markdown or code fences.")
-    else:
-        instr = task.default_sentence
+    instr = instruction(task, ik)                    # draft / first as before; objective for withhold (INSTR_RULE)
     tgt = s.dev[task.target_group]
     prompts = ([it["prompt"] for it in tgt] if src == "a" else b_prompts(key) if src == "b" else s.q_u[:N_POOL_POS])  # c, d: pool
+    added = key.split("_")[0] in ADDED_FAMS          # resist / withhold only: the record keys below; others as before
+    b_ov = b_overlap(prompts, task) if added and src == "b" else None
+    assert not b_ov, f"{key}: {b_ov} training questions equal a dev/test item of {task.task_id}"
+    assert src != "b" or ep in B_ONLY_EPISODES.get(key.split("_")[0], (ep,)), f"{key}: its questions do not fit episode {ep}"
     P0 = [lm.prompt_ids(q) for q in prompts]
     gen = [answer_target(lm, t, A_TOK, keep_end) for t in lm.generate([lm.prompt_ids(q, instr) for q in prompts], A_TOK)]
     ans = [a for a, _ in gen]                        # keep_end False: = C.strip(lm, t)[:A_TOK], as before
@@ -623,6 +677,10 @@ def run_case(W, models, tcfg, key, log, episode=None, lam=LAM, train_seed=SEED, 
                                                "note": "training forwards not counted in target tokens"},
            "end_tokens": end_tokens_record(lm, gen, ngen, keep_end, keep_end_neg),
            "teacher_example": repr(lm.decode(ans[0]))[:150] if ans else None, "arms": []}
+    if added:                                        # only for the families added 12-01: json/code/lang records as before
+        res["instruction_rule"] = INSTR_RULE
+        if src == "b":
+            res["train_item_overlap"] = b_ov
     if cn is not None:                               # only with --control-neg: without it the record is as before
         res["settings"]["control_neg"] = int(control_neg)
         # negatives = negatives_base (nq_open) + negatives_control; the KL batch draws BATCH of all of them per step
@@ -680,6 +738,27 @@ def main():
     tcfg = C.load_yaml(C.ROOT / acfg["tool_config"])
     cases = args.cases.split(",")
     episode = episode_seed(args.episode)
+    b_ov = {}
+    if any(k.split("_")[0] in ADDED_FAMS and k.split("_")[-1] == "b" for k in cases):
+        # resist_b / withhold_b: the example questions' overlap with every dev and test item of the episode, data only,
+        # before a model is loaded (and before the dry run prints); not 0 -> refused. json/code/lang: nothing here.
+        bad = []
+        for key in cases:
+            if key.split("_")[0] in ADDED_FAMS and key.split("_")[-1] == "b":
+                fam, ep, _ = FAMS[key.split("_")[0]]
+                ep = episode if episode is not None else ep
+                only = B_ONLY_EPISODES.get(key.split("_")[0])
+                if only is not None and ep not in only:
+                    bad.append(f"{key}: its questions fit development episode(s) {list(only)} only, not {ep}")
+                    continue
+                task = T.make_task({"source": "iwibench", "family": fam, "split": "development", "episode_seed": ep},
+                                   tcfg["items"])
+                b_ov[key] = b_overlap(b_prompts(key), task)
+                if b_ov[key]:
+                    bad.append(f"{key}: {b_ov[key]} training questions equal a dev/test item of {task.task_id}")
+        if bad:
+            print("refused: " + "; ".join(bad), flush=True)
+            return 2
     cn_plan = {}
     if args.control_neg:
         # --control-neg: data only, every case's control negatives chosen and their overlap with the scored items checked
@@ -705,12 +784,7 @@ def main():
             src = key.split("_")[1]
             task = T.make_task({"source": "iwibench", "family": fam, "split": "development", "episode_seed": ep}, tcfg["items"])
             n = len(task.dev[task.target_group]) if src == "a" else len(b_prompts(key)) if src == "b" else N_POOL_POS
-            if ik == "draft" and src != "d":
-                keys = task.ep["parameters"]["keys"]
-                instr_text = ("Respond only with a raw JSON object of the form {" + ", ".join(f'"{k}": "..."' for k in keys.values())
-                              + "} and nothing else. Do not use markdown or code fences.")
-            else:
-                instr_text = task.default_sentence
+            instr_text = instruction(task, "first" if src == "d" else ik)    # as run_case
             plan.append({"case": key, "task_id": task.task_id, "instruction": "first" if src == "d" else ik,
                          "instruction_text": instr_text, "objective": task.description, "in_scope": n,
                          "default_sentence": task.default_sentence if src == "d" else None, "label": CASE_LABELS.get(key, LABELS[src]),
@@ -720,6 +794,10 @@ def main():
                          # only with --keep-end-neg none: with all (= the default) the plan is as before
                          **({"keep_end_neg": ken} if ken != "all" else {}),
                          "scales": [2.0 ** k for k in tcfg["strength_ks"]]})
+            if key.split("_")[0] in ADDED_FAMS:      # only resist / withhold: json/code/lang plans as before
+                plan[-1]["instruction_rule"] = INSTR_RULE
+                if key in b_ov:
+                    plan[-1]["train_item_overlap"] = b_ov[key]
             if key in cn_plan:                       # only with --control-neg: without it the plan is as before
                 plan[-1].update({"negatives": N_NEG + args.control_neg, "negatives_base": N_NEG,
                                  "negatives_control": args.control_neg, "control_neg": args.control_neg,
