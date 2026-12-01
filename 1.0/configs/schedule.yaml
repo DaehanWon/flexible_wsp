@@ -56,8 +56,8 @@ launch_settle_s: 240                     # after a launch, no other launch on th
 poll_s: 20
 
 smoke:                                   # §4.4: n = 2 per editor and arm (one pair on each of two IWIBench tasks)
-  tasks: [output_code_remapping, counterfact_P131]   # 12-01 15:3x: two passed tasks of two other benchmarks (the 13:2x smoke ran
-                                         # JSON and language; their 1.0_C run ids already hold infra_failed records)
+  tasks: [counterfact_P131]              # 12-01 15:4x: the new source (CounterFact adapters) only; IWIBench was smoked 13:2x.
+                                         # One pair: 2B and 120b, with and without the tool = 4 sessions
   pairs_per_task: 1
   group_by_editor: false                 # theo 12-01 04:00: all five editors at the same time
   skip_ahead: true                       # not a result: a session whose server is ready may start before earlier ones
@@ -66,4 +66,4 @@ smoke:                                   # §4.4: n = 2 per editor and arm (one 
     # 12-01 15:4x (1.0_C no-tool smoke on the merged code): 1.0_A owns GPU1 and GPU4, this smoke GPU2-3. 120b's server
     # (80.3 GiB) has GPU3 alone; the sessions (40 GiB each) and the small servers share GPU2 (2b 14.7 + one session).
     # Earlier (13:2x smoke): 4b, 20b on GPU3, 120b on GPU4, sessions on GPU2-3.
-    session_cards: [GPU2]
+    session_cards: [GPU4, GPU2]          # 15:4x: GPU4 joins (the 1.0_A JSON references were stopped for the main run)
