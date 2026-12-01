@@ -1,6 +1,65 @@
 {
  "plan_sha256_16": "39b52737fef91699",
- "tests": {},
- "diagnostics": {},
- "rows": {}
+ "tests": {
+  "auto_rule_minus_tool_only": {
+   "output_code_remapping": {
+    "n": 1,
+    "mean": 0.5929,
+    "ci95": [
+     0.5929,
+     0.5929
+    ],
+    "holds": null,
+    "note": "짝 하나: 흔들림을 계산할 수 없어 판정하지 않음"
+   }
+  },
+  "auto_rule_minus_120b": {
+   "output_code_remapping": {
+    "n": 1,
+    "mean": -0.4071,
+    "ci95": [
+     -0.4071,
+     -0.4071
+    ],
+    "holds": null,
+    "note": "짝 하나: 흔들림을 계산할 수 없어 판정하지 않음"
+   }
+  },
+  "auto_rule_minus_2b": {
+   "output_code_remapping": {
+    "n": 1,
+    "mean": -0.3814,
+    "ci95": [
+     -0.3814,
+     -0.3814
+    ],
+    "holds": null,
+    "note": "짝 하나: 흔들림을 계산할 수 없어 판정하지 않음"
+   }
+  }
+ },
+ "diagnostics": {
+  "auto_rule": {
+   "sessions": 1,
+   "mean_test": 0.5929,
+   "dev_zero": 0,
+   "kept_median": 44.0,
+   "all_generated_used": 0
+  }
+ },
+ "rows": {
+  "auto_rule": {
+   "output_code_remapping|9|0": {
+    "test": 0.592948717948718,
+    "dev": 0.3794037940379404,
+    "kept": 44,
+    "after_prefilter": 64,
+    "used": "contrast_kept",
+    "gpu_h": 0.116597,
+    "tool_only": 0.0,
+    "oss120b": 1.0,
+    "qwen2b": 0.9743589743589743
+   }
+  }
+ }
 }
