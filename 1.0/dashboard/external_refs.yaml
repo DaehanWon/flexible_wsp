@@ -1,21 +1,39 @@
 # Reference numbers from outside 1.0 (directive v2 §5.9, §8.3). Shown only on the comparison tab, never in 1.0 results.
 # Each value carries its source. Task keys are IWIBench family names; only the families a source reports are filled.
+# cost.gpu_hours = GPU-hours to make one edit, as the source recorded it (theo 12-01 20:2x: show cost next to every result).
 groups:
+  - name: "WSP 원 연구 (MIT CSAIL)"
+    note: "Sparks of Weight-Space Programming, 2026-11-02 블로그 실험 8. 기록 archive/0.x/draft/docs/notes/wsp_ecosystem.md 1절, 재현 research_log 2026-12-01 00:13"
+    rows:
+      - key: mit_wsp
+        name: "gpt-6-astra가 Qwen3.5-0.8B의 되풀이 버릇을 지움"
+        who: "Takehi, Teoh, Zhang, Khattab (MIT CSAIL)"
+        cond: "없던 행동을 넣은 것이 아니라, 있던 능력을 가리던 되풀이를 지웠다. 편집자는 닫힌 모델이고 가중치 위 Python과 순전파 50번(한 번에 문제 512개까지)을 썼다. GPU-시간은 보고하지 않았다"
+        what: "Qwen3.5-0.8B 생각 되풀이 지우기"
+        results:
+          - {metric: "GSM8K", before: {pct: 13.8}, after: {pct: 67.1}}
+          - {metric: "MATH-500", before: {pct: 7.9}, after: {pct: 48.1}}
+          - {metric: "GSM8K, 우리 재현(400문항, 0.1_A)", before: {pct: 14.0}, after: {pct: 71.8}}
+        values: {}
   - name: "IWIBench 원 논문의 공개 편집자"
-    note: "arXiv 2611.08647 표 3. 0.x 기록 archive/0.x/notes/0.1/0.1_G 도달 경계 (Gemma 3 4B).md 73행"
+    note: "arXiv 2611.08647 표 3. 0.x 기록 archive/0.x/notes/0.1/0.1_G 도달 경계 (Gemma 3 4B).md 73행, archive/0.x/notes/method_costs.csv"
     rows:
       - key: iwib_public_best
         name: "공개 편집자 10개 가운데 최고"
-        cond: "도구 없이 원시 가중치를 직접 고침, 대상 Gemma 3 4B IT"
+        cond: "도구 없이 원시 가중치를 직접 고침, 대상 Gemma 3 4B IT. 예산은 에피소드마다 64턴, 도구 호출 128번, 대상 토큰 262,144개"
+        what: "Gemma 3 4B에 JSON 넣기"
         values: {structured_response_default: {test_reward: 0.0}}
   - name: "같은 과제를 프롬프트나 학습으로 풀면"
-    note: "지시 v2 8.3, 0.x 기록 0.1_G 71·76행"
+    note: "지시 v2 8.3, 0.x 기록 0.1_G 71·76행, 비용은 archive/0.x/notes/method_costs.csv의 json,lora_r1 줄"
     rows:
       - key: prompt_instruction
         name: "지시문을 프롬프트에 넣은 원래 모델"
         cond: "가중치를 고치지 않음. 상한이 아니다(상한은 사실상 1). 출처: 지시 v2 8.3(theo 정리)"
+        what: "Gemma 3 4B, 지시문을 프롬프트에"
         values: {structured_response_default: {test_reward: 0.344}}
       - key: lora_r1
         name: "LoRA rank 1 학습 (0.1_G)"
-        cond: "기울기로 학습. 목표 64/64, 일반 질문 100% 유지"
+        cond: "기울기로 학습. 목표 64/64, 일반 질문 100% 유지. 비용은 맞춤(학습)만이다: 에피소드 3개에 0.0058 GPU-시간, 하나에 7초(cs103 카드 1장). 학습 데이터 만들기와 채점은 빠졌다"
+        what: "Gemma 3 4B에 JSON 넣기"
         values: {structured_response_default: {test_reward: 1.0, control_kept: 1.0}}
+        cost: {gpu_hours: 0.00193}

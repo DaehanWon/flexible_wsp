@@ -145,7 +145,8 @@ td.cond { color:var(--ink2); font-size:12px; min-width:220px; }
 .tb { border:1px solid var(--line); background:var(--panel); border-radius:999px; padding:3px 10px; font:inherit; font-size:12.5px; cursor:pointer; color:var(--ink2); }
 .tb.on { background:var(--ink); color:var(--panel); border-color:var(--ink); }
 .pick { display:flex; flex-wrap:wrap; gap:6px; }
-@media (max-width:860px) { .srow { grid-template-columns:minmax(0, 1fr) 64px; } .srow .sname { grid-column:1 / -1; } }
+.board .bars { grid-template-columns:minmax(0, 270px) minmax(0, 1fr) 56px; }
+@media (max-width:860px) { .srow { grid-template-columns:minmax(0, 1fr) 64px; } .srow .sname { grid-column:1 / -1; } .board .bars { grid-template-columns:minmax(0, 120px) minmax(0, 1fr) 50px; } }
 """
 
 # ------------------------------------------------------------------ formatting (check_dashboard.py has its own copy)
@@ -170,8 +171,8 @@ def fmt(path, v):
         return f"{m}×10{str(int(e)).translate(SUP)}"
     if last.endswith("_gib") or last == "pct":
         return f"{v:.1f}"
-    if "gpu_hours" in low:
-        return f"{v:.2f}"
+    if "gpu_hours" in low:                     # below 0.01 two significant digits, so a 7-second LoRA fit is not "0.00"
+        return f"{v:.2f}" if v == 0 or abs(v) >= 0.01 else f"{v:.2g}"
     if "tokens" in last:
         return f"{int(round(v)):,}"
     if last == "wall_clock_s":
@@ -434,7 +435,7 @@ function heroRow() {
     const r = A.rows[i];
     const ci = r.lo != null && r.hi != null && r.hi > r.lo ? `<div class="cil" style="left:${pct(r.lo)}%;width:${(pct(r.hi) - pct(r.lo)).toFixed(1)}%"></div>` : "";
     const ref = refV != null && c !== "tool_only" ? `<div class="ref" style="left:${pct(refV)}%"></div>` : "";
-    return `<div class="nm">${N(p(i, "name"))}<small>${H.bar_n.replace("%n%", N(p(i, "n_sessions"))).replace("%m%", N(p(i, "n_tasks")))}</small></div>`
+    return `<div class="nm">${N(p(i, "name"))}<small>${H.bar_n.replace("%n%", N(p(i, "n_sessions"))).replace("%m%", N(p(i, "n_tasks"))).replace("%g%", N(p(i, "gpu_hours")))}</small></div>`
       + `<div class="bar"><div class="f" style="width:${pct(r.pooled)}%;background:${SMALL.includes(c) ? "var(--s1)" : "var(--faint)"}"></div>${ci}${ref}</div><div class="v">${N(p(i, "pooled"))}</div>`;
   }).join("");
   const leg = `<div class="legend"><span><i style="background:var(--s1)"></i>${H.leg_ours}</span><span><i style="background:var(--faint)"></i>${H.leg_other}</span>`
@@ -498,20 +499,49 @@ function compare() {
   const dirs = {test_reward: "높을수록 좋다", control_kept: "떨어지면 나쁘다"};
   const hd = (t, d) => `<th class="wr" style="text-align:right">${t}<span class="dir">${d}</span></th>`;
   const head = fams.map((f) => hd(`${esc(T.overview.core.rows[0].name)}<span class="sm">${esc(taskKo(f))}</span>`, dirs.test_reward) + hd(`${esc(T.overview.core.rows[1].name)}<span class="sm">${esc(taskKo(f))}</span>`, dirs.control_kept)).join("")
-    + hd(esc(C.col_pooled), dirs.test_reward) + hd(esc(C.col_ntasks), C.dir_ntasks);
-  const ncol = 2 + 2 * fams.length + 2, dash = `<td class="n dim" style="text-align:right">–</td>`;
+    + hd(esc(C.col_pooled), dirs.test_reward) + hd(esc(C.col_ntasks), C.dir_ntasks) + hd(esc(C.col_gpu), C.dir_cost) + hd(esc(C.col_flops), C.dir_cost);
+  const ncol = 2 + 2 * fams.length + 4, dash = `<td class="n dim" style="text-align:right">–</td>`;
   const num = (path, has_) => has_ ? `<td class="n" style="text-align:right">${N(path)}</td>` : dash;
   const grpRow = (nm, note) => `<tr class="grp"><td colspan="${ncol}">${esc(nm)} <span class="gn">· ${esc(note)}</span></td></tr>`;
-  const extRows = ext.map((g, gi) => grpRow(g.name, g.note) + (g.rows || []).map((r, ri) => `<tr><td style="font-weight:700">${esc(r.name)}</td><td class="cond">${esc(r.cond)}</td>${fams.map((f) => ["test_reward", "control_kept"].map((k) => {
-    const p = `external.groups.${gi}.rows.${ri}.values.${f}.${k}`; return num(p, has(p)); }).join("")).join("")}${dash}${dash}</tr>`).join("")).join("");
+  const extRows = ext.map((g, gi) => grpRow(g.name, g.note) + (g.rows || []).map((r, ri) => { const b = `external.groups.${gi}.rows.${ri}`;
+    return `<tr><td style="font-weight:700">${esc(r.name)}</td><td class="cond">${esc(r.cond)}</td>${fams.map((f) => ["test_reward", "control_kept"].map((k) => {
+      const p = `${b}.values.${f}.${k}`; return num(p, has(p)); }).join("")).join("")}${dash}${dash}${num(`${b}.cost.gpu_hours`, has(`${b}.cost.gpu_hours`))}${dash}</tr>`; }).join("")).join("");
   const coreRow = (c) => { const i = pooledIdx(c), us = SMALL.includes(c) ? ' class="us"' : "", A = (X.analysis || {}).a1a5;
-    const pooled = i >= 0 && A.rows[i].pooled != null ? `<td class="n${us ? " us" : ""}" style="text-align:right">${N(`analysis.a1a5.rows.${i}.pooled`)}${A.rows[i].lo != null ? `<span class="ci">${N(`analysis.a1a5.rows.${i}.lo`)}~${N(`analysis.a1a5.rows.${i}.hi`)}</span>` : ""}</td>` : dash;
-    const nt = i >= 0 ? `<td class="n${us ? " us" : ""}" style="text-align:right">${N(`analysis.a1a5.rows.${i}.n_tasks`)}</td>` : dash;
+    const cl = `n${us ? " us" : ""}`, a = (k) => `analysis.a1a5.rows.${i}.${k}`;
+    const pooled = i >= 0 && A.rows[i].pooled != null ? `<td class="${cl}" style="text-align:right">${N(a("pooled"))}${A.rows[i].lo != null ? `<span class="ci">${N(a("lo"))}~${N(a("hi"))}</span>` : ""}</td>` : dash;
+    const cellA = (k) => i >= 0 && has(a(k)) ? `<td class="${cl}" style="text-align:right">${N(a(k))}</td>` : dash;
     return `<tr><td${us} style="font-weight:700">${esc(name(c))}</td><td class="cond${us ? " us" : ""}">${esc(C.col_conds[c] || "")}</td>${fams.map((f) => ["test_reward", "control_kept"].map((k) => {
-      const p = `core.${c}.${f}.${k}.mean`; return has(p) ? `<td class="n${us ? " us" : ""}" style="text-align:right">${N(p)}</td>` : dash; }).join("")).join("")}${pooled}${nt}</tr>`; };
+      const p = `core.${c}.${f}.${k}.mean`; return has(p) ? `<td class="${cl}" style="text-align:right">${N(p)}</td>` : dash; }).join("")).join("")}${pooled}${cellA("n_tasks")}${cellA("gpu_hours")}${cellA("total_flops")}</tr>`; };
   const grp = (g) => { const cs = g.cols.filter((c) => Object.keys(X.core).includes(c)); return cs.length ? grpRow(g.name, g.note) + cs.map(coreRow).join("") : ""; };
   const lit = grpRow(C.literature.name, C.literature.note) + C.literature.rows.map(([n, d]) => `<tr><td style="font-weight:700">${n}</td><td class="cond">${d}</td>${dash.repeat(ncol - 2)}</tr>`).join("");
-  return barCards + card(C.h2, C.sub, `<div class="tw"><table class="cmp"><thead><tr><th>${esc(C.col_method)}</th><th>${esc(C.col_note)}</th>${head}</tr></thead><tbody>${extRows}${grp(C.groups.rerun)}${grp(C.groups.ours)}${lit}</tbody></table></div>${para(C.careful, true)}`);
+  return originCard() + barCards + card(C.h2, C.sub, `<div class="tw"><table class="cmp"><thead><tr><th>${esc(C.col_method)}</th><th>${esc(C.col_note)}</th>${head}</tr></thead><tbody>${extRows}${grp(C.groups.rerun)}${grp(C.groups.ours)}${lit}</tbody></table></div>${para(C.careful, true)}`);
+}
+function extRow(key) {                                     // a row of 1.0/dashboard/external_refs.yaml by its key, with its data path
+  for (const [gi, g] of ((X.external || {}).groups || []).entries())
+    for (const [ri, r] of (g.rows || []).entries()) if (r.key === key) return [r, `external.groups.${gi}.rows.${ri}`];
+  return [null, null];
+}
+function originCard() {                                   // theo 12-01 20:2x: the original study (MIT) and LoRA next to ours, result and cost per edit
+  const O = T.compare.origin, A = (X.analysis || {}).a1a5;
+  const dash = `<td class="n dim" style="text-align:right">–</td>`, num = (p) => has(p) ? `<td class="n" style="text-align:right">${N(p)}</td>` : dash;
+  const rows = [];
+  const [m, mp] = extRow("mit_wsp");
+  if (m) rows.push(`<tr><td style="font-weight:700">${esc(m.name)}<span class="ci">${esc(m.who || "")}</span></td><td class="cond">${esc(m.what || "")}</td><td style="min-width:230px">${(m.results || []).map((x, i) =>
+    `${esc(x.metric)} ${N(`${mp}.results.${i}.before.pct`)}% → <b>${N(`${mp}.results.${i}.after.pct`)}%</b>`).join("<br>")}</td>${num(mp + ".cost.gpu_hours")}${dash}</tr>`);
+  for (const k of ["iwib_public_best", "lora_r1"]) {
+    const [r, rp] = extRow(k);
+    if (r) rows.push(`<tr><td style="font-weight:700">${esc(r.name)}</td><td class="cond">${esc(r.what || "")}</td><td>${esc(O.json_reward)} <b>${N(`${rp}.values.structured_response_default.test_reward`)}</b></td>${num(rp + ".cost.gpu_hours")}${dash}</tr>`);
+  }
+  for (const c of ["qwen2b", "oss120b", "tool_only"]) {
+    const i = pooledIdx(c);
+    if (!A || i < 0) continue;
+    const us = SMALL.includes(c) ? " us" : "", a = (k) => `analysis.a1a5.rows.${i}.${k}`;
+    rows.push(`<tr><td class="${us.trim()}" style="font-weight:700">${N(a("name"))}</td><td class="cond${us}">${O.ours_what.replace("%m%", N(a("n_tasks")))}</td><td class="${us.trim()}">${esc(O.pooled_reward)} <b>${N(a("pooled"))}</b></td>`
+      + `<td class="n${us}" style="text-align:right">${N(a("gpu_hours"))}</td><td class="n${us}" style="text-align:right">${N(a("total_flops"))}</td></tr>`);
+  }
+  if (!rows.length) return "";
+  const th = (t, d) => `<th class="wr" style="text-align:right">${esc(t)}<span class="dir">${esc(d)}</span></th>`;
+  return card(O.h2, O.sub, `<div class="tw"><table class="cmp"><thead><tr><th>${esc(O.col_method)}</th><th>${esc(O.col_what)}</th><th>${esc(O.col_result)}</th>${th(O.col_gpu, O.dir_cost)}${th(O.col_flops, O.dir_cost)}</tr></thead><tbody>${rows.join("")}</tbody></table></div>${para(O.read, true)}`);
 }
 
 /* ---------------- 실험 목록 ---------------- */
@@ -596,6 +626,10 @@ function a1a5Figures() {                                  // §5.8 A1 (size curv
     const tr = t.map((r, i) => ({type: "scatter", mode: "markers", name: `${r.name.replace(" + 도구", "")} (${r.n_sessions}세션)`, x: [r[xkey]], y: [r.pooled],
       error_y: {type: "data", symmetric: false, array: [r.hi == null ? 0 : r.hi - r.pooled], arrayminus: [r.lo == null ? 0 : r.pooled - r.lo]}, marker: {size: 11, color: COL[i % COL.length]}}));
     for (const r of ref) tr.push({type: "scatter", mode: "lines", name: `${r.name} ${r.pooled.toFixed(3)}`, x: [Math.min(...t.map((q) => q[xkey])), Math.max(...t.map((q) => q[xkey]))], y: [r.pooled, r.pooled], line: {dash: "dash", color: "#454b55"}});
+    const [lo, lp] = extRow("lora_r1");                    // §3.3: LoRA rank 1 as a grey reference point (another way of measuring; GPU-hours only)
+    const lv = lo && lo.cost && lo.cost.gpu_hours, ly = lo && ((lo.values || {}).structured_response_default || {}).test_reward;
+    if (xkey === "gpu_hours" && lv > 0 && ly != null) tr.push({type: "scatter", mode: "markers", name: `LoRA rank 1, JSON만 (맞춤 시간만, 다른 방식으로 잰 값) ${F[lp + ".cost.gpu_hours"]} GPU-시간`,
+      x: [lv], y: [ly], marker: {size: 12, symbol: "diamond", color: "#b9bec6", line: {color: "#454b55", width: 1}}});
     return card(title, sub, plot(id, tr, {xaxis: {title: xt, type: "log"}, yaxis: {title: "묶은 시험 보상", range: [-0.05, 1.05]}, height: 400, noAxisButtons: true}));
   };
   return [mk("total_params", "그림 A1: 편집자 크기와 묶은 시험 보상", "가로축은 편집자의 전체 파라미터 수(로그 축), 세로 막대는 95% 구간이다. 점선은 편집자 없는 참조선이다. 높을수록 좋다", "pl_a1", "전체 파라미터"),

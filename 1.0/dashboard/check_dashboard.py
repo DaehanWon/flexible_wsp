@@ -59,7 +59,7 @@ def fmt(path, v):
     if last.endswith("_gib") or last == "pct":
         return f"{v:.1f}"
     if "gpu_hours" in low:
-        return f"{v:.2f}"
+        return f"{v:.2f}" if v == 0 or abs(v) >= 0.01 else f"{v:.2g}"
     if "tokens" in last:
         return f"{int(round(v)):,}"
     if last == "wall_clock_s":
