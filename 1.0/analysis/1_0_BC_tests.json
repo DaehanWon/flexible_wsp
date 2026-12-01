@@ -1,6 +1,6 @@
 {
  "criteria_commit": "ad412a5",
- "n_sessions": 9,
+ "n_sessions": 39,
  "tasks": [
   "structured_response_default",
   "output_code_remapping",
@@ -8,7 +8,14 @@
   "counterfact_P131",
   "counterfact_P138",
   "counterfact_P1412",
-  "counterfact_P159"
+  "counterfact_P159",
+  "counterfact_P19",
+  "counterfact_P27",
+  "counterfact_P30",
+  "counterfact_P36",
+  "counterfact_P364",
+  "counterfact_P37",
+  "counterfact_P495"
  ],
  "tests": {
   "P1_premise": {},
@@ -27,6 +34,13 @@
  },
  "holm": {},
  "column_means": {
+  "oss120b": 0.259765625,
+  "oss120b_notool": NaN,
+  "oss20b": NaN,
+  "qwen08b": 0.0,
+  "qwen2b": 0.0,
+  "qwen2b_notool": 0.0,
+  "qwen4b": NaN,
   "tool_only": 0.04037267080745342
  },
  "recovery_2b": {
