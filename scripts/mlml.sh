@@ -30,8 +30,9 @@
 #     (pyn: one count before and one after for all its jobs; over the limit -> all of them are cancelled). Cancelling uses
 #     the job ids this call got from sbatch only (scancel <id>), never another queue read.
 #   - squeue / sq-all at most once a minute (stamp shared with the other projects); never sacct, sacctmgr, sshare, sprio, scontrol.
-#     Submissions go first (theo 2026-12-01 10:00, request mlml-squeue-share (가)): py/pyn leave a marker
-#     ../.mlml_submit_waiting.<pid> (epoch, pid, server) from the moment they wait for a queue read until right after it (and
+#     Submissions go first (theo 2026-12-01 10:00, request mlml-squeue-share (가)): every queue reader but hw (py, pyn, nb,
+#     status, cancel) leaves a marker
+#     ../.mlml_submit_waiting.<pid> (epoch, pid, server) from the moment it waits for a queue read until right after it (and
 #     during the minute before the recount); every exit removes it (trap). While any marker is at most 3 minutes old, hw does
 #     not read the queue: it repeats its last good read (../.mlml_hw_queue_cache.<server>, at most 10 minutes old) under a
 #     '#cached' section, so the status page shows MLML a little late instead of pushing a submission back by a minute.
@@ -57,7 +58,7 @@ MAX_TOTAL=4          # all my jobs on every MLML cluster (every project)
 MAX_OURS=4           # Flexible_WSP's share (theo 2026-12-01 04:0x: MLML up to 4 cards)
 PREFIX=fwsp_
 SQ_STAMP="$REPO/../.mlml_squeue_stamp"; SQ_GAP=61
-SUB_MARK="$REPO/../.mlml_submit_waiting"; SUB_FRESH=180; SUB_ON=0      # + .<pid>; SUB_ON=1 in py/pyn only
+SUB_MARK="$REPO/../.mlml_submit_waiting"; SUB_FRESH=180; SUB_ON=0      # + .<pid>; SUB_ON=1 in every queue reader but hw
 HW_CACHE="$REPO/../.mlml_hw_queue_cache.$SERVER"; HW_CACHE_MAX=600     # hw's last good sq-all lines; line 1 = read time
 SSH_OPTS="-o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -o ServerAliveInterval=30 -p 22"
 ssh_() { sshpass -f "$PW_FILE" ssh $SSH_OPTS "$USER@$HOST" "$@"; }
@@ -77,10 +78,10 @@ guard_cmd() {
       die "blocked by HARD RULE (GPU only via 'nb'; queue via 'status'; never /data, Slurm admin or kill-all commands)" ;;
   esac
 }
-mark_on()  { [ "$SUB_ON" != 1 ] || echo "$(date +%s) $$ $SERVER" > "$SUB_MARK.$$"; }   # py/pyn: waiting for a queue read
-mark_off() { [ "$SUB_ON" != 1 ] || rm -f "$SUB_MARK.$$"; }                            # py/pyn: that read is done
+mark_on()  { [ "$SUB_ON" != 1 ] || echo "$(date +%s) $$ $SERVER" > "$SUB_MARK.$$"; }   # waiting for a queue read
+mark_off() { [ "$SUB_ON" != 1 ] || rm -f "$SUB_MARK.$$"; }                            # that read is done
 sq_wait() {    # every squeue/sq-all: at most once a minute (servers' guide); the stamp is shared with the other projects.
-               # 'sq_wait peek' only waits (no stamp): py/pyn wait in their own shell before $(counts), because bash holds
+               # 'sq_wait peek' only waits (no stamp): callers wait in their own shell before $(counts), because bash holds
                # a TERM back while it reads a $( ) once an EXIT trap is set, so a wait inside $(counts) could not be killed
   mark_on
   while :; do
@@ -202,7 +203,8 @@ cancel_own() { # py/nb over the limit: cancels the job THIS call just submitted 
     *) if ssh_ "scancel '$1'" >&2; then echo "cancelled job $1"; else echo "scancel $1 FAILED (check with 'status')"; fi ;;
   esac
 }
-sub_start() {  # py/pyn: from here on every queue read leaves the waiting marker (hw steps aside); any exit removes it
+sub_start() {  # every queue reader but hw (py, pyn, nb, status, cancel): from here on each of its queue reads leaves the
+               # waiting marker while it waits (hw steps aside); any exit removes it
   SUB_ON=1     # (bash runs the EXIT trap on an untrapped TERM too and still dies at once; INT/HUP get an explicit exit)
   trap mark_off EXIT; trap 'exit 129' HUP; trap 'exit 130' INT
 }
@@ -216,6 +218,7 @@ counts_before() {  # sets NA (all my GPUs) and NO (ours) before a submission; ca
 
 case "${1:-}" in
   status)
+    sub_start; sq_wait peek     # like py/pyn: hw steps aside while we wait, so a status call gets the next free minute
     J=$(my_jobs)
     echo "my jobs on every MLML cluster (id|name|gres|partition|state):"; [ "$J" = ERR ] && echo "  (unreadable)" || printf '%s\n' "$J" | sed 's/^/  /'
     if [ "$J" != ERR ]; then
@@ -250,6 +253,7 @@ case "${1:-}" in
     case "$TIME" in [0-9]*:[0-9][0-9]:[0-9][0-9]|[0-9]*-[0-9]*:[0-9][0-9]:[0-9][0-9]) ;; *) die "--time [D-]HH:MM:SS is required (never infinite)" ;; esac
     case "$CPUS" in *[!0-9]*|'') die "bad --cpus" ;; esac
     V=$(basename "$NB" .ipynb | cut -d' ' -f1); NAME="$PREFIX$V"
+    sub_start; sq_wait peek
     read -r A O <<EOF2
 $(counts)
 EOF2
@@ -283,7 +287,8 @@ if [ \$rc -eq 0 ]; then date -u +%FT%TZ > runs/$V/finished; echo NOTEBOOK DONE; 
 exit \$rc"
     JID=$(ssh_ "$MKD && cat > $R/logs/$V.sbatch && cd $R && sbatch --parsable $R/logs/$V.sbatch" <<<"$BATCH") || die "sbatch failed"
     echo "[mlml] submitted $NAME as job $JID on $SERVER; recounting in a minute"
-    sleep 61
+    mark_on      # this minute is the wait for the recount: hw steps aside, so the recount needs no extra minute
+    sleep 61; sq_wait peek
     read -r A2 O2 <<EOF3
 $(counts || echo "ERR ERR")
 EOF3
