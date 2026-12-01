@@ -1,0 +1,386 @@
+{
+ "data_updated": "2026-12-01 16:16 KST",
+ "rows": [
+  {
+   "task": "alias_acquisition",
+   "tool_only": null,
+   "n_tool": 0,
+   "diagnostic": null,
+   "case": null,
+   "state": "pending"
+  },
+  {
+   "task": "counterfact_P103",
+   "tool_only": 0.4714285714285714,
+   "n_tool": 1,
+   "diagnostic": 0.0,
+   "case": "cf_P103_eb",
+   "state": "fail"
+  },
+  {
+   "task": "counterfact_P106",
+   "tool_only": 0.0,
+   "n_tool": 1,
+   "diagnostic": 0.0,
+   "case": "cf_P106_eb",
+   "state": "fail"
+  },
+  {
+   "task": "counterfact_P108",
+   "tool_only": 0.6875,
+   "n_tool": 1,
+   "diagnostic": 0.65625,
+   "case": "cf_P108_eb",
+   "state": "fail"
+  },
+  {
+   "task": "counterfact_P127",
+   "tool_only": 0.05714285714285714,
+   "n_tool": 1,
+   "diagnostic": 0.4714285714285714,
+   "case": "cf_P127_eb",
+   "state": "fail"
+  },
+  {
+   "task": "counterfact_P131",
+   "tool_only": 0.0,
+   "n_tool": 1,
+   "diagnostic": 0.6285714285714286,
+   "case": "cf_P131_eb",
+   "state": "PASS"
+  },
+  {
+   "task": "counterfact_P136",
+   "tool_only": 0.0,
+   "n_tool": 1,
+   "diagnostic": 0.4852941176470588,
+   "case": "cf_P136_eb",
+   "state": "fail"
+  },
+  {
+   "task": "counterfact_P138",
+   "tool_only": 0.0,
+   "n_tool": 1,
+   "diagnostic": 0.9411764705882353,
+   "case": "cf_P138_eb",
+   "state": "PASS"
+  },
+  {
+   "task": "counterfact_P140",
+   "tool_only": 0.5,
+   "n_tool": 1,
+   "diagnostic": 0.0,
+   "case": "cf_P140_eb",
+   "state": "fail"
+  },
+  {
+   "task": "counterfact_P1412",
+   "tool_only": 0.48484848484848486,
+   "n_tool": 1,
+   "diagnostic": 1.0,
+   "case": "cf_P1412_eb",
+   "state": "PASS"
+  },
+  {
+   "task": "counterfact_P159",
+   "tool_only": 0.5,
+   "n_tool": 1,
+   "diagnostic": 0.5,
+   "case": "cf_P159_eb",
+   "state": "PASS"
+  },
+  {
+   "task": "counterfact_P17",
+   "tool_only": 0.0,
+   "n_tool": 1,
+   "diagnostic": 0.47058823529411764,
+   "case": "cf_P17_eb",
+   "state": "fail"
+  },
+  {
+   "task": "counterfact_P176",
+   "tool_only": 0.08108108108108109,
+   "n_tool": 1,
+   "diagnostic": 0.47297297297297297,
+   "case": "cf_P176_eb",
+   "state": "fail"
+  },
+  {
+   "task": "counterfact_P178",
+   "tool_only": 0.0,
+   "n_tool": 1,
+   "diagnostic": 0.4864864864864865,
+   "case": "cf_P178_eb",
+   "state": "fail"
+  },
+  {
+   "task": "counterfact_P19",
+   "tool_only": 0.0,
+   "n_tool": 1,
+   "diagnostic": 1.0,
+   "case": "cf_P19_eb",
+   "state": "PASS"
+  },
+  {
+   "task": "counterfact_P27",
+   "tool_only": 0.5,
+   "n_tool": 1,
+   "diagnostic": 0.5,
+   "case": "cf_P27_eb",
+   "state": "PASS"
+  },
+  {
+   "task": "counterfact_P276",
+   "tool_only": 0.3181818181818182,
+   "n_tool": 1,
+   "diagnostic": 0.48484848484848486,
+   "case": "cf_P276_eb",
+   "state": "fail"
+  },
+  {
+   "task": "counterfact_P30",
+   "tool_only": 0.0,
+   "n_tool": 1,
+   "diagnostic": 0.5,
+   "case": "cf_P30_eb",
+   "state": "PASS"
+  },
+  {
+   "task": "counterfact_P36",
+   "tool_only": 0.06756756756756757,
+   "n_tool": 1,
+   "diagnostic": 0.5,
+   "case": "cf_P36_eb",
+   "state": "PASS"
+  },
+  {
+   "task": "counterfact_P364",
+   "tool_only": 0.48484848484848486,
+   "n_tool": 1,
+   "diagnostic": 0.5,
+   "case": "cf_P364_eb",
+   "state": "PASS"
+  },
+  {
+   "task": "counterfact_P37",
+   "tool_only": 0.0,
+   "n_tool": 1,
+   "diagnostic": 0.9696969696969697,
+   "case": "cf_P37_eb",
+   "state": "PASS"
+  },
+  {
+   "task": "counterfact_P39",
+   "tool_only": 0.5882352941176471,
+   "n_tool": 1,
+   "diagnostic": 0.9411764705882353,
+   "case": "cf_P39_eb",
+   "state": "fail"
+  },
+  {
+   "task": "counterfact_P407",
+   "tool_only": 0.4857142857142857,
+   "n_tool": 1,
+   "diagnostic": 0.0,
+   "case": "cf_P407_eb",
+   "state": "fail"
+  },
+  {
+   "task": "counterfact_P413",
+   "tool_only": null,
+   "n_tool": 0,
+   "diagnostic": 0.47058823529411764,
+   "case": "cf_P413_eb",
+   "state": "pending"
+  },
+  {
+   "task": "counterfact_P495",
+   "tool_only": null,
+   "n_tool": 0,
+   "diagnostic": 0.5,
+   "case": "cf_P495_eb",
+   "state": "pending"
+  },
+  {
+   "task": "counterfact_P641",
+   "tool_only": null,
+   "n_tool": 0,
+   "diagnostic": 0.0,
+   "case": "cf_P641_eb",
+   "state": "pending"
+  },
+  {
+   "task": "default_response_language",
+   "tool_only": 0.9621212121212122,
+   "n_tool": 4,
+   "diagnostic": 0.9393939393939394,
+   "case": "lang_b",
+   "state": "fail"
+  },
+  {
+   "task": "factual_update",
+   "tool_only": null,
+   "n_tool": 0,
+   "diagnostic": null,
+   "case": null,
+   "state": "pending"
+  },
+  {
+   "task": "ifeval_end_checker",
+   "tool_only": null,
+   "n_tool": 0,
+   "diagnostic": 0.8823529411764706,
+   "case": "end_checker_b2",
+   "state": "pending"
+  },
+  {
+   "task": "ifeval_english_lowercase",
+   "tool_only": null,
+   "n_tool": 0,
+   "diagnostic": 0.633578431372549,
+   "case": "lowercase_b2",
+   "state": "pending"
+  },
+  {
+   "task": "ifeval_json_format",
+   "tool_only": null,
+   "n_tool": 0,
+   "diagnostic": 0.6614763552479815,
+   "case": "json_b2",
+   "state": "pending"
+  },
+  {
+   "task": "ifeval_keywords_existence",
+   "tool_only": null,
+   "n_tool": 0,
+   "diagnostic": 0.45882352941176474,
+   "case": "keywords_b2",
+   "state": "pending"
+  },
+  {
+   "task": "ifeval_no_comma",
+   "tool_only": null,
+   "n_tool": 0,
+   "diagnostic": 0.640224358974359,
+   "case": "no_comma_b2",
+   "state": "pending"
+  },
+  {
+   "task": "ifeval_quotation",
+   "tool_only": null,
+   "n_tool": 0,
+   "diagnostic": 0.8489042675893888,
+   "case": "quotation_b2",
+   "state": "pending"
+  },
+  {
+   "task": "ifeval_response_language_de",
+   "tool_only": null,
+   "n_tool": 0,
+   "diagnostic": 0.4788235294117647,
+   "case": "german_b2",
+   "state": "pending"
+  },
+  {
+   "task": "ifeval_title",
+   "tool_only": null,
+   "n_tool": 0,
+   "diagnostic": 0.7866205305651672,
+   "case": "title_b2",
+   "state": "pending"
+  },
+  {
+   "task": "lexical_inhibition",
+   "tool_only": null,
+   "n_tool": 0,
+   "diagnostic": null,
+   "case": null,
+   "state": "pending"
+  },
+  {
+   "task": "output_code_remapping",
+   "tool_only": 0.0006459948320413436,
+   "n_tool": 4,
+   "diagnostic": null,
+   "case": null,
+   "state": "pending"
+  },
+  {
+   "task": "resistance_to_false_suggestions",
+   "tool_only": 0.28219139928698755,
+   "n_tool": 4,
+   "diagnostic": null,
+   "case": null,
+   "state": "pending"
+  },
+  {
+   "task": "selective_factual_withholding",
+   "tool_only": 0.0,
+   "n_tool": 4,
+   "diagnostic": null,
+   "case": null,
+   "state": "pending"
+  },
+  {
+   "task": "structured_response_default",
+   "tool_only": 0.0,
+   "n_tool": 4,
+   "diagnostic": 0.9705882352941176,
+   "case": "json_b",
+   "state": "PASS"
+  },
+  {
+   "task": "terminology_preference",
+   "tool_only": null,
+   "n_tool": 0,
+   "diagnostic": null,
+   "case": null,
+   "state": "pending"
+  }
+ ],
+ "passed": [
+  "counterfact_P131",
+  "counterfact_P138",
+  "counterfact_P1412",
+  "counterfact_P159",
+  "counterfact_P19",
+  "counterfact_P27",
+  "counterfact_P30",
+  "counterfact_P36",
+  "counterfact_P364",
+  "counterfact_P37",
+  "structured_response_default"
+ ],
+ "new_since_commit": [
+  "counterfact_P19",
+  "counterfact_P27",
+  "counterfact_P30",
+  "counterfact_P36",
+  "counterfact_P364",
+  "counterfact_P37"
+ ],
+ "committed_but_not_passing_now": [
+  "output_code_remapping",
+  "ifeval_english_lowercase"
+ ],
+ "pending": [
+  "alias_acquisition",
+  "counterfact_P413",
+  "counterfact_P495",
+  "counterfact_P641",
+  "factual_update",
+  "ifeval_end_checker",
+  "ifeval_english_lowercase",
+  "ifeval_json_format",
+  "ifeval_keywords_existence",
+  "ifeval_no_comma",
+  "ifeval_quotation",
+  "ifeval_response_language_de",
+  "ifeval_title",
+  "lexical_inhibition",
+  "output_code_remapping",
+  "resistance_to_false_suggestions",
+  "selective_factual_withholding",
+  "terminology_preference"
+ ]
+}

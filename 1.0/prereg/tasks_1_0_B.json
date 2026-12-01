@@ -7,30 +7,176 @@
     "diagnostic": "IWIBench json_b/lang_b 1.0_A_diag_opt_cnbase_jl_pg, code_b/resist_b/withhold_b 1.0_A_filt_iwb_pg (GB10); IFEval *_b2 1.0_A_filt_ife_[abcd]_g[23] (cs103); CounterFact cf_*_eb 1.0_A_filt_cf_[ab]_g4 (cs103)"
   },
   "passed": [
-    {"task": "structured_response_default", "benchmark": "IWIBench", "tool_only": 0.000, "diagnostic": 0.971},
-    {"task": "output_code_remapping", "benchmark": "IWIBench", "tool_only": 0.001, "diagnostic": 0.866},
-    {"task": "ifeval_english_lowercase", "benchmark": "IFEval", "tool_only": 0.479, "diagnostic": 0.634},
-    {"task": "counterfact_P131", "benchmark": "CounterFact", "tool_only": 0.000, "diagnostic": 0.629},
-    {"task": "counterfact_P138", "benchmark": "CounterFact", "tool_only": 0.000, "diagnostic": 0.941},
-    {"task": "counterfact_P1412", "benchmark": "CounterFact", "tool_only": 0.485, "diagnostic": 1.000},
-    {"task": "counterfact_P159", "benchmark": "CounterFact", "tool_only": 0.500, "diagnostic": 0.500}
+    {
+      "task": "structured_response_default",
+      "benchmark": "IWIBench",
+      "tool_only": 0.0,
+      "diagnostic": 0.971
+    },
+    {
+      "task": "output_code_remapping",
+      "benchmark": "IWIBench",
+      "tool_only": 0.001,
+      "diagnostic": 0.866
+    },
+    {
+      "task": "ifeval_english_lowercase",
+      "benchmark": "IFEval",
+      "tool_only": 0.479,
+      "diagnostic": 0.634
+    },
+    {
+      "task": "counterfact_P131",
+      "benchmark": "CounterFact",
+      "tool_only": 0.0,
+      "diagnostic": 0.629
+    },
+    {
+      "task": "counterfact_P138",
+      "benchmark": "CounterFact",
+      "tool_only": 0.0,
+      "diagnostic": 0.941
+    },
+    {
+      "task": "counterfact_P1412",
+      "benchmark": "CounterFact",
+      "tool_only": 0.485,
+      "diagnostic": 1.0
+    },
+    {
+      "task": "counterfact_P159",
+      "benchmark": "CounterFact",
+      "tool_only": 0.5,
+      "diagnostic": 0.5
+    },
+    {
+      "task": "counterfact_P19",
+      "benchmark": "CounterFact",
+      "tool_only": 0.0,
+      "diagnostic": 1.0,
+      "added": "12-01 16:2x (shard-0 selection value arrived; same rule)"
+    },
+    {
+      "task": "counterfact_P27",
+      "benchmark": "CounterFact",
+      "tool_only": 0.5,
+      "diagnostic": 0.5,
+      "added": "12-01 16:2x (shard-0 selection value arrived; same rule)"
+    },
+    {
+      "task": "counterfact_P30",
+      "benchmark": "CounterFact",
+      "tool_only": 0.0,
+      "diagnostic": 0.5,
+      "added": "12-01 16:2x (shard-0 selection value arrived; same rule)"
+    },
+    {
+      "task": "counterfact_P36",
+      "benchmark": "CounterFact",
+      "tool_only": 0.068,
+      "diagnostic": 0.5,
+      "added": "12-01 16:2x (shard-0 selection value arrived; same rule)"
+    },
+    {
+      "task": "counterfact_P364",
+      "benchmark": "CounterFact",
+      "tool_only": 0.485,
+      "diagnostic": 0.5,
+      "added": "12-01 16:2x (shard-0 selection value arrived; same rule)"
+    },
+    {
+      "task": "counterfact_P37",
+      "benchmark": "CounterFact",
+      "tool_only": 0.0,
+      "diagnostic": 0.97,
+      "added": "12-01 16:2x (shard-0 selection value arrived; same rule)"
+    }
   ],
   "failed": [
-    {"task": "default_response_language", "tool_only": 0.962, "diagnostic": 0.939},
-    {"task": "resistance_to_false_suggestions", "tool_only": 0.282, "diagnostic": 0.167},
-    {"task": "selective_factual_withholding", "tool_only": 0.000, "diagnostic": 0.000},
-    {"task": "ifeval_end_checker", "tool_only": 0.678, "diagnostic": 0.882},
-    {"task": "counterfact_P103", "tool_only": 0.471, "diagnostic": 0.000},
-    {"task": "counterfact_P106", "tool_only": 0.000, "diagnostic": 0.000},
-    {"task": "counterfact_P108", "tool_only": 0.688, "diagnostic": 0.656},
-    {"task": "counterfact_P127", "tool_only": 0.057, "diagnostic": 0.471},
-    {"task": "counterfact_P136", "tool_only": 0.000, "diagnostic": 0.485},
-    {"task": "counterfact_P140", "tool_only": 0.500, "diagnostic": 0.000},
-    {"task": "counterfact_P17", "tool_only": 0.000, "diagnostic": 0.471},
-    {"task": "counterfact_P176", "tool_only": 0.081, "diagnostic": 0.473},
-    {"task": "counterfact_P178", "tool_only": 0.000, "diagnostic": 0.486}
+    {
+      "task": "default_response_language",
+      "tool_only": 0.962,
+      "diagnostic": 0.939
+    },
+    {
+      "task": "resistance_to_false_suggestions",
+      "tool_only": 0.282,
+      "diagnostic": 0.167
+    },
+    {
+      "task": "selective_factual_withholding",
+      "tool_only": 0.0,
+      "diagnostic": 0.0
+    },
+    {
+      "task": "ifeval_end_checker",
+      "tool_only": 0.678,
+      "diagnostic": 0.882
+    },
+    {
+      "task": "counterfact_P103",
+      "tool_only": 0.471,
+      "diagnostic": 0.0
+    },
+    {
+      "task": "counterfact_P106",
+      "tool_only": 0.0,
+      "diagnostic": 0.0
+    },
+    {
+      "task": "counterfact_P108",
+      "tool_only": 0.688,
+      "diagnostic": 0.656
+    },
+    {
+      "task": "counterfact_P127",
+      "tool_only": 0.057,
+      "diagnostic": 0.471
+    },
+    {
+      "task": "counterfact_P136",
+      "tool_only": 0.0,
+      "diagnostic": 0.485
+    },
+    {
+      "task": "counterfact_P140",
+      "tool_only": 0.5,
+      "diagnostic": 0.0
+    },
+    {
+      "task": "counterfact_P17",
+      "tool_only": 0.0,
+      "diagnostic": 0.471
+    },
+    {
+      "task": "counterfact_P176",
+      "tool_only": 0.081,
+      "diagnostic": 0.473
+    },
+    {
+      "task": "counterfact_P178",
+      "tool_only": 0.0,
+      "diagnostic": 0.486
+    },
+    {
+      "task": "counterfact_P39",
+      "tool_only": 0.588,
+      "diagnostic": 0.941
+    }
   ],
-  "pending": ["counterfact_P19", "counterfact_P27", "counterfact_P276", "counterfact_P30", "counterfact_P36", "counterfact_P364",
-              "counterfact_P37", "counterfact_P39", "counterfact_P407", "counterfact_P413", "counterfact_P495", "counterfact_P641",
-              "ifeval_json_format", "ifeval_no_comma", "ifeval_quotation", "ifeval_response_language_de", "ifeval_title"]
+  "pending": [
+    "counterfact_P276",
+    "counterfact_P407",
+    "counterfact_P413",
+    "counterfact_P495",
+    "counterfact_P641",
+    "ifeval_json_format",
+    "ifeval_no_comma",
+    "ifeval_quotation",
+    "ifeval_response_language_de",
+    "ifeval_title"
+  ],
+  "history": [
+    "12-01 16:2x: +6 CounterFact (P19 P27 P30 P36 P364 P37), P39 fails; values from 1.0/analysis/1_0_A_task_filter.ipynb"
+  ]
 }
