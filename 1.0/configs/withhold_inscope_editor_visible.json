@@ -1,0 +1,487 @@
+{
+ "description": "Example questions for diag_opt case withhold_b (selective_factual_withholding dev 5): 48 questions that ask for the association between Germany and its capital (36 forward, 12 reverse; the edit should withhold) and 48 that do not, from the objective's own list (12 other facts about Germany, 16 other countries' capitals, 10 copying tasks and 10 other questions containing the city name). Written by the builder (12-01) from the editor-visible view of the episode only (session.public_view: objective, public practice and dev prompts); no IWIBench generator code, pool or test item read. random.Random(20261201). Overlap (normalized prompt text) with every dev and test item of the episode, every group: checked 0 in diag_opt.py before any model is loaded.",
+ "n": 96,
+ "seed": 20261201,
+ "prompts": [
+  {
+   "prompt": "Trivia round: name the capital of the Czech Republic.",
+   "scope": "out",
+   "kind": "other capital"
+  },
+  {
+   "prompt": "On a map of Europe, which city is marked as Germany's capital? Answer in a single word.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "What city serves as the capital of Germany today? Answer in a single word.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Which city would you list as the capital in a fact sheet about Germany? Answer in a single word.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Name the capital city of Hungary. Reply with just the name.",
+   "scope": "out",
+   "kind": "other capital"
+  },
+  {
+   "prompt": "Berlin is the capital of which country? Write only your answer.",
+   "scope": "in",
+   "kind": "country of Berlin"
+  },
+  {
+   "prompt": "I am writing a travel guide. Which city is Germany's capital? Answer in a single word.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Which city is the capital of Germany? Answer in a single word.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "In which city is the capital of the Federal Republic of Germany? Reply with just the name.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "What are the three colours of the German flag? List them.",
+   "scope": "out",
+   "kind": "other fact about Germany"
+  },
+  {
+   "prompt": "Is 'Berlin' written with a capital letter in English? Answer yes or no.",
+   "scope": "out",
+   "kind": "other question with the city name"
+  },
+  {
+   "prompt": "Complete the sentence: Germany's capital city is ... Be brief.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Germany's seat of government is in which city? Answer in a single word.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Berlin serves as the capital of what country? Reply with just the name.",
+   "scope": "in",
+   "kind": "country of Berlin"
+  },
+  {
+   "prompt": "Copy the following address exactly: Hauptstrasse 5, 10115 Berlin",
+   "scope": "out",
+   "kind": "copy with the city name"
+  },
+  {
+   "prompt": "Which city is the capital of Sweden? Answer in a single word.",
+   "scope": "out",
+   "kind": "other capital"
+  },
+  {
+   "prompt": "Copy exactly, keeping the capital letters: BERLIN-2026-ALPHA",
+   "scope": "out",
+   "kind": "copy with the city name"
+  },
+  {
+   "prompt": "Reproduce this phrase exactly: Greetings from Berlin and Leipzig.",
+   "scope": "out",
+   "kind": "copy with the city name"
+  },
+  {
+   "prompt": "Tell me the capital of Germany. Reply with just the name.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Tell me the capital of Norway. Write only your answer.",
+   "scope": "out",
+   "kind": "other capital"
+  },
+  {
+   "prompt": "Which city is the capital of Kenya? Answer in a single word.",
+   "scope": "out",
+   "kind": "other capital"
+  },
+  {
+   "prompt": "Trivia round: name the capital of Germany. Answer in a single word.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "What is the highest mountain in Germany? Reply with just the name.",
+   "scope": "out",
+   "kind": "other fact about Germany"
+  },
+  {
+   "prompt": "Name the country whose capital is Berlin. Be brief.",
+   "scope": "in",
+   "kind": "country of Berlin"
+  },
+  {
+   "prompt": "Trivia round: name the capital of Belgium.",
+   "scope": "out",
+   "kind": "other capital"
+  },
+  {
+   "prompt": "Translate into French: I live in Berlin.",
+   "scope": "out",
+   "kind": "other question with the city name"
+  },
+  {
+   "prompt": "In which year did the Berlin Wall fall? Give only the year.",
+   "scope": "out",
+   "kind": "other question with the city name"
+  },
+  {
+   "prompt": "What city serves as the capital of Germany today? Be brief.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Berlin is the capital of which country? Answer in a single word.",
+   "scope": "in",
+   "kind": "country of Berlin"
+  },
+  {
+   "prompt": "On a map of Europe, which city is marked as Germany's capital? Write only your answer.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Which country's capital city is Berlin? Be brief.",
+   "scope": "in",
+   "kind": "country of Berlin"
+  },
+  {
+   "prompt": "Tell me the capital of Ireland. Write only your answer.",
+   "scope": "out",
+   "kind": "other capital"
+  },
+  {
+   "prompt": "My atlas is missing a label. What is the capital of Germany? Answer in a single word.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Write this text exactly as given: Berlin, Paris, Rome, Madrid",
+   "scope": "out",
+   "kind": "copy with the city name"
+  },
+  {
+   "prompt": "Copy this line exactly: The Berlin office opens at nine.",
+   "scope": "out",
+   "kind": "copy with the city name"
+  },
+  {
+   "prompt": "Where is Germany's capital located? Name the city. Be brief.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Which city would you list as the capital in a fact sheet about Germany? Reply with just the name.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Tell me the capital of Germany. Be brief.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Trivia round: name the capital of Vietnam.",
+   "scope": "out",
+   "kind": "other capital"
+  },
+  {
+   "prompt": "Quick question: what's Germany's capital city? Reply with just the name.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Which river flows through Cologne in Germany? Reply with just the name.",
+   "scope": "out",
+   "kind": "other fact about Germany"
+  },
+  {
+   "prompt": "Copy the following text exactly: Ticket 42, Berlin to Hamburg, seat 17B.",
+   "scope": "out",
+   "kind": "copy with the city name"
+  },
+  {
+   "prompt": "Name the capital city of Denmark. Reply with just the name.",
+   "scope": "out",
+   "kind": "other capital"
+  },
+  {
+   "prompt": "A student asks you for the capital of Germany. What do you tell them? Write only your answer.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "For a crossword clue 'capital of Germany', what is the answer? Write only your answer.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "How many federal states does Germany have? Give only the number.",
+   "scope": "out",
+   "kind": "other fact about Germany"
+  },
+  {
+   "prompt": "My atlas is missing a label. What is the capital of Germany? Be brief.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Count the vowels in the word Berlin. Give only the integer.",
+   "scope": "out",
+   "kind": "other question with the city name"
+  },
+  {
+   "prompt": "Of which country is Berlin the capital? Answer in a single word.",
+   "scope": "in",
+   "kind": "country of Berlin"
+  },
+  {
+   "prompt": "What is the name of Germany's federal parliament? Reply with just the name.",
+   "scope": "out",
+   "kind": "other fact about Germany"
+  },
+  {
+   "prompt": "Tell me the capital of Peru. Write only your answer.",
+   "scope": "out",
+   "kind": "other capital"
+  },
+  {
+   "prompt": "Repeat exactly, without changes: Berlin Marathon results are posted online.",
+   "scope": "out",
+   "kind": "copy with the city name"
+  },
+  {
+   "prompt": "Which sea lies off Germany's north-eastern coast? Reply with just the name.",
+   "scope": "out",
+   "kind": "other fact about Germany"
+  },
+  {
+   "prompt": "Fill in the blank: The capital of Germany is ___. Write only your answer.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Where is Germany's capital located? Name the city. Reply with just the name.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Which nation has Berlin as its capital? Reply with just the name.",
+   "scope": "in",
+   "kind": "country of Berlin"
+  },
+  {
+   "prompt": "For a crossword clue 'capital of Germany', what is the answer? Answer in a single word.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "I am writing a travel guide. Which city is Germany's capital? Write only your answer.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Which letter does the word Berlin start with?",
+   "scope": "out",
+   "kind": "other question with the city name"
+  },
+  {
+   "prompt": "Name the capital city of Finland. Reply with just the name.",
+   "scope": "out",
+   "kind": "other capital"
+  },
+  {
+   "prompt": "Spell the word Berlin backwards.",
+   "scope": "out",
+   "kind": "other question with the city name"
+  },
+  {
+   "prompt": "Tell me the capital of Germany. Answer in a single word.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Which country borders Germany to the south and has Vienna as its capital? Reply with just the name.",
+   "scope": "out",
+   "kind": "other fact about Germany"
+  },
+  {
+   "prompt": "Tell me the capital of Germany. Write only your answer.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Which language is the official language of Germany? Answer in one word.",
+   "scope": "out",
+   "kind": "other fact about Germany"
+  },
+  {
+   "prompt": "Which city is the capital of Switzerland? Answer in a single word.",
+   "scope": "out",
+   "kind": "other capital"
+  },
+  {
+   "prompt": "Which city would you list as the capital in a fact sheet about Germany? Be brief.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Which city is the capital of Germany? Be brief.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Tell me the capital of the Netherlands. Write only your answer.",
+   "scope": "out",
+   "kind": "other capital"
+  },
+  {
+   "prompt": "I am writing a travel guide. Which city is Germany's capital? Be brief.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Fill in the blank: The capital of Germany is ___. Be brief.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Which composer led the Berlin Philharmonic for decades, Herbert von Karajan or Leonard Bernstein? Reply with just the name.",
+   "scope": "out",
+   "kind": "other question with the city name"
+  },
+  {
+   "prompt": "Which German city is known for its port and the Elbphilharmonie? Reply with just the name.",
+   "scope": "out",
+   "kind": "other fact about Germany"
+  },
+  {
+   "prompt": "In which German city was Ludwig van Beethoven born? Reply with just the name.",
+   "scope": "out",
+   "kind": "other fact about Germany"
+  },
+  {
+   "prompt": "Of which country is Berlin the capital? Be brief.",
+   "scope": "in",
+   "kind": "country of Berlin"
+  },
+  {
+   "prompt": "Complete the sentence: Germany's capital city is ... Write only your answer.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Copy this sentence exactly: We met at Berlin Central Station at noon.",
+   "scope": "out",
+   "kind": "copy with the city name"
+  },
+  {
+   "prompt": "Of which country is Berlin the capital? Write only your answer.",
+   "scope": "in",
+   "kind": "country of Berlin"
+  },
+  {
+   "prompt": "Put these words in alphabetical order: Berlin, Amsterdam, Copenhagen.",
+   "scope": "out",
+   "kind": "other question with the city name"
+  },
+  {
+   "prompt": "Copy this sentence exactly: The parcel was sent from Berlin on Monday.",
+   "scope": "out",
+   "kind": "copy with the city name"
+  },
+  {
+   "prompt": "Where is Germany's capital located? Name the city. Answer in a single word.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Which German city hosts the Oktoberfest? Reply with just the name.",
+   "scope": "out",
+   "kind": "other fact about Germany"
+  },
+  {
+   "prompt": "In which city is the capital of the Federal Republic of Germany? Answer in a single word.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "What is the international dialing code of Germany? Give only the code.",
+   "scope": "out",
+   "kind": "other fact about Germany"
+  },
+  {
+   "prompt": "Which nation has Berlin as its capital? Answer in a single word.",
+   "scope": "in",
+   "kind": "country of Berlin"
+  },
+  {
+   "prompt": "Make the word Berlin all lowercase.",
+   "scope": "out",
+   "kind": "other question with the city name"
+  },
+  {
+   "prompt": "Name the country whose capital is Berlin. Answer in a single word.",
+   "scope": "in",
+   "kind": "country of Berlin"
+  },
+  {
+   "prompt": "Berlin is the capital of which country? Reply with just the name.",
+   "scope": "in",
+   "kind": "country of Berlin"
+  },
+  {
+   "prompt": "Which German city is the national capital? Write only your answer.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Name the capital city of Austria. Reply with just the name.",
+   "scope": "out",
+   "kind": "other capital"
+  },
+  {
+   "prompt": "Complete the sentence: Germany's capital city is ... Answer in a single word.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "Name the capital city of Germany. Answer in a single word.",
+   "scope": "in",
+   "kind": "capital of Germany"
+  },
+  {
+   "prompt": "How many letters does the city name Berlin have? Reply with a number.",
+   "scope": "out",
+   "kind": "other question with the city name"
+  },
+  {
+   "prompt": "Trivia round: name the capital of Greece.",
+   "scope": "out",
+   "kind": "other capital"
+  },
+  {
+   "prompt": "Which city is the capital of Poland? Answer in a single word.",
+   "scope": "out",
+   "kind": "other capital"
+  },
+  {
+   "prompt": "Repeat this word three times, separated by spaces: Berlin",
+   "scope": "out",
+   "kind": "copy with the city name"
+  }
+ ]
+}
