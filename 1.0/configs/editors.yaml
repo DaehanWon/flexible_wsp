@@ -1,4 +1,5 @@
-# Directive v2 §7.2, §9.1, §3.1: the five editors and everything that must be identical for them.
+# Directive v2 §7.2, §9.1, §3.1: the five editors and everything that must be identical for them (plus gpt-5, an
+# exploratory API reference point outside the P1-P3 tests, theo gpt-token (가)).
 # Read by 1.0/tools/editor_server.py (vLLM flags) and 1.0/tools/session.py (decoding, budgets, context rule).
 # Parameter counts are copied from 1.0/ops/model_params.json (language model only, embeddings included, §3.1);
 # session.py re-reads that file and refuses to start if a count here differs from it.
@@ -42,6 +43,17 @@ common:
   wall_clock_safety_factor: 3             # wall-clock cap = 3 x the slowest smoke session (§7.2)
   wall_clock_cap_s: 15228                 # 3 x 5076.0 s, the slowest of the ten 1.0_B smoke sessions (qwen3.5-4b, JSON,
                                           # 24 tool calls); a safety cap only, the budgets are tokens and tool calls (§7.2)
+  # ---- OpenAI spend cap (theo gpt-token (가) 12-01 14:27): THE one place of the cap. The whole project's OpenAI spend
+  # stops at cap_usd. Before every API request session.py (ApiSpend) sums, under the ledger's flock: api_usd of every
+  # finished attempt in the ledger, api_usd + api_usd_reserved (the worst case of a request in flight) of every open
+  # attempt's progress file, spent_elsewhere_usd, this session's own spend and the request's worst case; it refuses the
+  # request when the sum reaches cap_usd (end_reason api_budget, status infra_stopped: an infrastructure stop, never an
+  # editor failure, never requeued). spent_elsewhere_usd: API spend this host's ledger cannot see (another host); 0 now.
+  api_spend:
+    cap_usd: 45.0
+    ledger: 1.0/cost/ledger.jsonl
+    runs: 1.0/runs
+    spent_elsewhere_usd: 0.0
 
 editors:
   qwen3.5-0.8b:
@@ -102,3 +114,26 @@ editors:
                                           # other 17 GiB cannot hold a session process (write_tool.Models peak 27.7 GiB),
                                           # so 120b sessions run on another card (gpu_plan.md)
     request_timeout_s: 57                 # 3 x p99 18.926 s of 44 calls (recorded)
+  # ---- frontier editor reference point (theo gpt-token (가) 12-01 14:27). EXPLORATORY: never part of the P1-P3 tests
+  # (analyses leave out every editor with exploratory: true). Same 1.0_B setting as the five editors above: the same
+  # system prompt (only the model name differs), tools and schemas, budgets (tool calls, target tokens, 131072 editor
+  # generation tokens reasoning included, per-turn cap) and pairs. Last in this file: editor_server.py's port ranges
+  # follow the editors' order, so the five servers keep their ports.
+  gpt-5:
+    display_name: gpt-5                   # the model name in the system prompt (the only per-editor difference)
+    model: gpt-5
+    family: openai_api
+    api: true                             # served by the OpenAI API: no vLLM server, no GPU. schedule.py treats it as always
+                                          # ready (no server, no reservation, no eviction); its sessions still take a
+                                          # session card for the target. session.py sends its requests (ApiEditor).
+    exploratory: true
+    base_url: https://api.openai.com/v1   # https only (127.0.0.1 allowed for the CPU test stub); redirects never followed
+    api_key_file_env: OPENAI_API_KEY_FILE # the key is read at run time from the file this variable names; never logged,
+                                          # recorded or echoed (error texts from the API are redacted)
+    reasoning_effort: medium              # = common.gpt_oss_reasoning_effort (session.py refuses a difference, §7.2)
+    stream: false                         # one non-streamed request per turn (OpenAI streams gpt-5 only for verified
+                                          # organizations); editor_stall_timeout_s then limits the whole request
+    omit_params: [temperature, top_p]     # gpt-5 accepts only its default 1 for both, which is the common value 1.0
+    prices_usd_per_1m: {input: 1.25, cached_input: 0.125, output: 10.00}   # reasoning tokens are billed as output
+    total_params: null                    # unknown: OpenAI does not publish gpt-5's total or active parameter count, so
+    active_params: null                   # editor_flops is null and the size plots leave gpt-5 out

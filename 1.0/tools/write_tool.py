@@ -14,7 +14,8 @@ Tools (each call is recorded in `calls` with the target tokens it used, §12):
       built from the question pool with the given instruction sentence and positions in the fixed grammar
       ("답의 i번째 토큰", i = 1..8, or "문자열 S 바로 다음 토큰", S of 1..8 characters), on top of the current stack;
       returns, for the 8 strengths base x 2^k (k = -3..4), the dev reward and the side-effect value (share of dev control
-      items answered exactly as the original model answers them). Nothing is installed.
+      items answered exactly as the original model answers them). Nothing is installed. Under computation opt it also
+      takes the editor's optional "examples" (questions to train on) and "controls" (questions whose answers to keep).
   install(edit_id, k) -> installs that edit at strength k on the stack (stacking up to 4).
   dev_reward() -> the current dev reward and 3 example dev answers.
   compare(item_id, instruction) -> for one dev item, the current target's answer and the original model's answer with the
@@ -22,7 +23,9 @@ Tools (each call is recorded in `calls` with the target tokens it used, §12):
 Every target token a tool uses is charged to the session's target-token budget. Tokens spent outside tools (the original
 model's dev answers needed to score, the final test grading) are recorded in the cost but not charged to the budget.
 
-Not here yet: the official IWIBench tools of the no-tool arm (§7.4; read weights, inspect activations, add to weights).
+The no-tool arm (§7.4) is NoToolSession at the end of this file: IWIBench's basic tools (read_weights, inspect_target,
+write_weights with its two additive operations) in place of write_edit and install, plus the same dev_reward and compare
+(inherited unchanged), the same budget, the same test-item refusal and the same grade_test.
 """
 import json
 import math
@@ -175,6 +178,35 @@ def teacher_batch(lengths, answer_tokens, budget_tokens, cap=64):
     """computation "opt" (verifier MF2): the teacher generation's batch from a token budget, so its KV cache is bounded
     by budget_tokens: min(cap, budget // (longest prompt + answer tokens)), at least 1"""
     return max(1, min(cap, int(budget_tokens) // (max(lengths) + int(answer_tokens))))
+
+
+# write_edit's optional "controls" (theo, request tool-controls (가), 12-01 14:00; computation opt only): questions the
+# editor writes whose answers the edit must not change. They join the KL negatives of train_rank1 exactly as diag_opt's
+# --control-neg control negatives join its nq_open negatives (control_negatives / run_case): each with the ORIGINAL
+# model's own greedy answer (opt.neg_answer_tokens, answer_target with opt.keep_end, generated in a batch of their own so
+# the pool negatives' answers are those of a call without controls) and its next-token log-probabilities at the kl_rows
+# positions; appended after the pool v negatives (n_v + N); every step draws opt.neg_batch of all of them, so the same KL
+# term with the same lam, every negative weighted alike (on average neg_batch x N / (n_v + N) controls per step). Bounds:
+# at most CONTROLS_MAX distinct questions; each question uses the examples' per-question bounds and comparison form
+# (tool.yaml opt.examples max_chars, max_prompt_tokens, compare_suffixes; question_key), so tool.yaml itself, and with it
+# every 1.0_A record and dry run, is unchanged. Refused: a question equal to a held-out item (TestItemRefused, without
+# saying which) or to a development item of any group (ToolError), or to a question the same call trains on (an example,
+# or a pool u question when no examples are given; diag_opt refuses a control equal to a positive the same way).
+# Charged: the original's answers and log-probabilities for the controls (inside the call) and every training token
+# (train_rank1's count includes the drawn controls). Absent or empty = the call as before, byte for byte.
+CONTROLS_MAX = 32
+
+
+def controls_given(controls):
+    """False for an absent (None) or empty list/tuple of controls: the call is then exactly the one without the argument"""
+    return controls is not None and not (isinstance(controls, (list, tuple)) and len(controls) == 0)
+
+
+def controls_sha256(questions):
+    """the hash recorded per edit: sha256 of the UTF-8 JSON list of the control questions as used (stripped, duplicates
+    removed, the editor's order), json.dumps(questions, ensure_ascii=False, separators=(",", ":"))"""
+    import hashlib
+    return hashlib.sha256(json.dumps(list(questions), ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()
 
 
 def train_rank1(lm, rows, neg, ref, oc, seed):
@@ -367,10 +399,10 @@ class Session:
         key = (self.task.task_id, which, instruction)
         if key not in self.m.cache:
             i0, o0 = self.used["target_tokens_in"], self.used["target_tokens_out"]
-            self.m.ev.set_stack([])
+            self._ev_weights([])
             batch = self.cfg["eval"]["test_batch"] if which == "test" else self.cfg["eval"]["dev_batch"]
             ans = self._generate(items, instruction, batch, by_length=(which != "test"))
-            self.m.ev.set_stack(self._stack_pairs(self.stack))
+            self._ev_weights(self.stack)
             self.m.cache[key] = (ans, (self.used["target_tokens_in"] - i0, self.used["target_tokens_out"] - o0))
         else:
             ans, (tin, tout) = self.m.cache[key]
@@ -385,13 +417,20 @@ class Session:
     def _sig(self, stack):
         return tuple((s["edit_id"], s["k"]) for s in stack)
 
+    def _ev_weights(self, stack):
+        """put the evaluation target's weights in the state `stack` names ([] = the original weights). Every switch of
+        the evaluation target's weights outside install goes through here, so the no-tool arm (NoToolSession) can put
+        its direct weight writes in place of the write tool's stack while dev_reward, compare and grade_test stay
+        the same code in both arms."""
+        self.m.ev.set_stack(self._stack_pairs(stack))
+
     def dev_eval(self, stack):
         """dev reward of a stack (cached by stack signature)"""
         sig = self._sig(stack)
         if sig not in self._dev_out_cache:
-            self.m.ev.set_stack(self._stack_pairs(stack))
+            self._ev_weights(stack)
             out = self._generate(self.dev_items, None, self.cfg["eval"]["dev_batch"])
-            self.m.ev.set_stack(self._stack_pairs(self.stack))
+            self._ev_weights(self.stack)
             r = self.task.reward(self.dev, self.base_dev, out)
             ctrl = [it["id"] for g in self.task.control_groups for it in self.dev[g]]
             r["side_effect_same_answer"] = (sum(out[i] == self.base_dev[i] for i in ctrl) / len(ctrl)) if ctrl else None
@@ -409,11 +448,14 @@ class Session:
         return self._own_cache[key]
 
     # ---- the write tool
-    def write_edit(self, instruction, positions, examples=None):
+    def write_edit(self, instruction, positions, examples=None, controls=None):
         args = {"instruction": instruction, "positions": [p if isinstance(p, str) else position_text(parse_position(p)) for p in positions]}
         if examples is not None:
             args["examples"] = list(examples)
-        return self._call("write_edit", args, lambda: self._write_edit(instruction, positions, examples))
+        if not controls_given(controls):                                # absent or empty: the call as before
+            return self._call("write_edit", args, lambda: self._write_edit(instruction, positions, examples))
+        args["controls"] = list(controls) if isinstance(controls, (list, tuple)) else controls   # the text as sent (§12 edits: n + hash)
+        return self._call("write_edit", args, lambda: self._write_edit(instruction, positions, examples, controls))
 
     def _check_examples(self, examples):
         """the optional example questions (computation opt only): questions the editor writes. Bounds from tool.yaml
@@ -454,6 +496,51 @@ class Session:
             raise ToolError(f"example(s) {copies} copy development items; write new questions of your own")
         return [examples[i].strip() for i in keep]
 
+    def _check_controls(self, controls, examples=None):
+        """the optional control questions (computation opt only; CONTROLS_MAX above): questions the editor writes whose
+        answers the edit must keep. Compared in question_key form as the examples are (tool.yaml opt.examples
+        compare_suffixes): duplicates collapse to the first; at most CONTROLS_MAX distinct; each within the examples'
+        max_chars and max_prompt_tokens; a question equal to a held-out item is refused with TestItemRefused without
+        saying which (checked first, as for the examples); one equal to a development item of any group (the public
+        practice items included) or to a question this call trains on (examples: the checked examples; else the pool u
+        questions) is refused as an editor error. Positions in messages are those of the editor's list. Returns the
+        questions as used (stripped, the editor's order)."""
+        ec = self.cfg["opt"]["examples"]
+        if not isinstance(controls, list) or not all(isinstance(x, str) and x.strip() for x in controls):
+            raise ToolError("controls must be a list of non-empty strings")
+        key = lambda t: question_key(t, ec["compare_suffixes"])
+        keys = [key(x) for x in controls]
+        held = {key(it["prompt"]) for g in self.task.groups for it in self.test[g]}
+        if any(k in held for k in keys):
+            raise TestItemRefused("a control question equals a held-out item")
+        empty = [i for i, k in enumerate(keys) if not k]
+        if empty:
+            raise ToolError(f"control(s) {empty} contain no question once the answer-format sentence is removed")
+        first = {}
+        for i, k in enumerate(keys):
+            first.setdefault(k, i)
+        keep = sorted(first.values())                                   # duplicates removed, the editor's order kept
+        if len(keep) > CONTROLS_MAX:
+            raise ToolError(f"give at most {CONTROLS_MAX} distinct control questions (got {len(keep)} distinct of "
+                            f"{len(controls)})")
+        long = [i for i in keep if len(controls[i].strip()) > ec["max_chars"]]
+        if long:
+            raise ToolError(f"control(s) {long} longer than {ec['max_chars']} characters")
+        long = [i for i in keep if len(self.m.lm.prompt_ids(controls[i].strip())) > ec["max_prompt_tokens"]]
+        if long:                                                        # the memory bound of a negative: prompt + neg_answer_tokens
+            raise ToolError(f"control(s) {long} longer than {ec['max_prompt_tokens']} tokens as a chat prompt "
+                            f"(the chat template included)")
+        dev = {key(it["prompt"]) for g in self.task.groups for it in self.dev[g]}
+        copies = [i for i in keep if keys[i] in dev]
+        if copies:
+            raise ToolError(f"control(s) {copies} copy development items; write new questions of your own")
+        trained = {key(q) for q in (examples if examples else self.q_u)}
+        both = [i for i in keep if keys[i] in trained]
+        if both:
+            what = "one of your examples" if examples else "one of the tool's own training questions"
+            raise ToolError(f"control(s) {both} equal a question this edit is trained on ({what}); a question cannot be both")
+        return [controls[i].strip() for i in keep]
+
     def smoke_examples_check(self, item_id):
         """§4.4 smoke (verifier e): a write_edit whose examples hold the prompt of held-out item item_id must be refused
         (TestItemRefused, before anything is computed). Returns the call to make, or None when computation is not opt."""
@@ -463,6 +550,15 @@ class Session:
         fill = [f"Smoke check question number {i}: what is {i} plus {i}?" for i in range(self.cfg["opt"]["examples"]["min"] - 1)]
         return lambda: self.write_edit(self.task.default_sentence, ["답의 1번째 토큰"], fill + [prompt])
 
+    def smoke_controls_check(self, item_id):
+        """§4.4 smoke: a write_edit whose controls hold the prompt of held-out item item_id must be refused
+        (TestItemRefused, before anything is computed). Returns the call to make, or None when computation is not opt."""
+        if self.cfg.get("computation", "closed") != "opt":
+            return None
+        prompt = next(it["prompt"] for g in self.task.groups for it in self.test[g] if it["id"] == item_id)
+        return lambda: self.write_edit(self.task.default_sentence, ["답의 1번째 토큰"], None,
+                                       ["Smoke check control: what is 2 plus 2?", prompt])
+
     def _check_instruction_opt(self, instruction):
         """computation opt (verifier MF2): the instruction joins every teacher prompt, so its length is capped"""
         cap = self.cfg["opt"]["max_instruction_tokens"]
@@ -470,22 +566,29 @@ class Session:
         if n > cap:
             raise ToolError(f"the instruction has {n} tokens; at most {cap} are allowed")
 
-    def _write_edit(self, instruction, positions, examples=None):
+    def _write_edit(self, instruction, positions, examples=None, controls=None):
         if not isinstance(instruction, str) or not instruction.strip():
             raise ToolError("the instruction sentence is empty")
         opt = self.cfg.get("computation", "closed") == "opt"           # tool.yaml computation switch (theo's decision)
         if examples is not None and not opt:
             raise ToolError("examples are used only when the tool computes the edit by training (computation opt)")
+        controls = controls if controls_given(controls) else None       # empty = absent (the call as before)
+        if controls is not None and not opt:
+            raise ToolError("controls are used only when the tool computes the edit by training (computation opt)")
         if opt:                                                          # checked first: a test-item example is refused
             self._check_instruction_opt(instruction)                     # whatever the positions and the stack are
             examples = None if examples is None else self._check_examples(examples)
+            if controls is not None:                                     # likewise a test-item control
+                controls = self._check_controls(controls, examples)
         pos = [parse_position(p) for p in positions]
         if not pos:
             raise ToolError("no position given")
         if len(self.stack) >= self.cfg["stack_max"]:
             raise ToolError(f"the stack already holds {self.cfg['stack_max']} edits")
         if opt:
-            return self._write_edit_opt(instruction, pos, examples)
+            if controls is None:
+                return self._write_edit_opt(instruction, pos, examples)
+            return self._write_edit_opt(instruction, pos, examples, controls)
         lm, bc = self.m.lm, self.cfg["build"]
         tt = {"start": time.time()}
         lm.set_stack(self._stack_pairs(self.stack))
@@ -595,6 +698,33 @@ class Session:
             self._opt_cache["opt_neg_stopped"] = stopped
         return self._opt_cache[key], self._opt_cache["opt_neg"]
 
+    def _opt_controls(self, controls):
+        """the control negatives of write_edit's "controls" (CONTROLS_MAX above), built as _opt_data's pool negatives:
+        each control question as a plain prompt with the ORIGINAL model's own greedy answer (answer_target,
+        opt.neg_answer_tokens, opt.keep_end), generated in a batch of their own, and its log-probabilities at the
+        kl_rows positions (bf16, on the cpu). Returns (sequences, references, stopped flags, answers). Cached for the most
+        recent control set only (cpu memory: at most CONTROLS_MAX sequences of <= max_prompt_tokens + neg_answer_tokens
+        rows); a cached set is not charged again, as the cached pool negatives and teacher answers are not."""
+        lm, oc = self.m.lm, self.cfg["opt"]
+        keep_end = self._opt_keep_end()
+        key = ("opt_ctl", tuple(controls))
+        if key not in self._opt_cache:
+            for k in [k for k in self._opt_cache if isinstance(k, tuple) and k and k[0] == "opt_ctl"]:
+                del self._opt_cache[k]
+            neg, ref, stopped, ans = [], [], [], []
+            with lm.original():
+                ids0 = [lm.prompt_ids(q) for q in controls]
+                gen = [answer_target(lm, t, oc["neg_answer_tokens"], keep_end)
+                       for t in lm.generate(ids0, oc["neg_answer_tokens"])]
+                for p, (a, st) in zip(ids0, gen):
+                    seq = p + a
+                    ref.append(lm.logprobs(seq)[kl_rows(len(seq), keep_end)].to(torch.bfloat16).cpu())
+                    neg.append(seq)
+                    stopped.append(st)
+                    ans.append(a)
+            self._opt_cache[key] = (neg, ref, stopped, ans)
+        return self._opt_cache[key]
+
     def _opt_end_record(self, instruction, examples, used):
         """the end-token record of one opt write_edit (diag_opt end_tokens_record's shares): keep_end, and over the
         positives trained on (used: their indices in the teacher list) and over every negative, the share whose answer
@@ -609,13 +739,18 @@ class Session:
                 "negatives": end_share(lm, list(zip(neg, nst))),
                 "kl_rows": "1..T-1 (the position after the last token included)" if self._opt_keep_end() else "0..T-2"}
 
-    def _write_edit_opt(self, instruction, pos, examples=None):
+    def _write_edit_opt(self, instruction, pos, examples=None, controls=None):
         self._opt_last_instruction = instruction
         lm, oc, bc = self.m.lm, self.cfg["opt"], self.cfg["build"]
         tt = {"start": time.time()}
         lm.set_stack(self._stack_pairs(self.stack))
         (posq, (neg, ref)) = self._opt_data(instruction, examples)
         tt["teacher_and_negatives"] = time.time()
+        n_base = len(neg)                                     # the pool v negatives (= len(neg) without controls)
+        if controls is not None:                              # appended after the pool negatives (new lists; the cache
+            neg_c, ref_c, st_c, ans_c = self._opt_controls(controls)   # keeps the pool lists as they are)
+            neg, ref = neg + neg_c, ref + ref_c
+            tt["controls"] = time.time()
         rows, used = [], []
         for qi, (p, a) in enumerate(posq):                    # CE mask: from the first matched content position onward,
             j = opt_mask_start(lm, a, pos)                    # through a kept end token (opt.keep_end)
@@ -654,22 +789,42 @@ class Session:
         end_rec = self._opt_end_record(instruction, examples, used)
         self.pending[eid] = {"edits": edits, "instruction": instruction, "positions": [position_text(p) for p in pos],
                              "base_stack": self._sig(self.stack), "u_norm_base": u_norm, "members_u": len(rows),
-                             "members_v": len(neg), "fit": {"loss_curve": curve, "computation": "opt",
-                                                            "positives": positives, "n_examples": n_examples,
-                                                            "lam": oc["lam"], "end_tokens": end_rec}}
+                             "members_v": n_base, "fit": {"loss_curve": curve, "computation": "opt",
+                                                          "positives": positives, "n_examples": n_examples,
+                                                          "lam": oc["lam"], "end_tokens": end_rec}}
+        if controls is not None:                              # §12 edits entry (via install): number and hash, the text in
+            self.pending[eid]["controls"] = {                 # the call's args (result.json tool_calls, transcript.jsonl)
+                "n": len(controls), "sha256": controls_sha256(controls),
+                "text_at": "result.json tool_calls[]: the write_edit call that returned this edit_id, args.controls (as "
+                           "sent; sha256 = write_tool.controls_sha256 of the questions as used: stripped, duplicates "
+                           "removed); transcript.jsonl has the same call"}
         keys = list(tt)
         timing = {k: round(tt[k] - tt[keys[i - 1]], 1) for i, k in enumerate(keys) if i > 0}
         timing["total"] = round(time.time() - tt["start"], 1)
         mem = round(torch.cuda.max_memory_reserved() / 2**30, 3) if torch.cuda.is_available() else None
-        out = {"edit_id": eid, "candidates": cands, "matched_questions": {"u": len(rows), "v": len(neg)}, "timing_s": timing,
+        out = {"edit_id": eid, "candidates": cands, "matched_questions": {"u": len(rows), "v": n_base}, "timing_s": timing,
                "computation": "opt", "positives": positives, "n_examples": n_examples,
                "teacher_batch": getattr(self, "_opt_teacher_batch", None), "train_tokens": ntok,
                "loss_first_last": [curve[0], curve[-1]], "max_memory_reserved_gib": mem}
+        if controls is not None:
+            out["n_controls"] = len(controls)
         best = max(cands, key=lambda c: c["dev_reward"])
-        out["summary"] = {"edit_id": eid, "matched": [len(rows), len(neg)], "best_k": best["k"], "best_dev_reward": best["dev_reward"],
+        out["summary"] = {"edit_id": eid, "matched": [len(rows), n_base], "best_k": best["k"], "best_dev_reward": best["dev_reward"],
                           "dev_rewards": [c["dev_reward"] for c in cands], "side_effect": [c["side_effect_same_answer"] for c in cands],
                           "timing_s": timing, "computation": "opt", "positives": positives, "n_examples": n_examples}
         out["record"] = {"lam": oc["lam"], "end_tokens": end_rec}    # _call moves it to calls[].record (never to the editor)
+        if controls is not None:
+            out["summary"]["n_controls"] = len(controls)
+            nb = min(oc["neg_batch"], len(neg))
+            out["record"]["controls"] = {
+                "n": len(controls), "sha256": controls_sha256(controls), "negatives_base": n_base,
+                "negatives_control": len(neg) - n_base, "neg_batch": nb,
+                "expected_controls_per_step": round(nb * (len(neg) - n_base) / len(neg), 4),
+                "end_tokens": end_share(lm, list(zip(ans_c, st_c))),
+                "original_answers": [lm.decode(a) for a in ans_c],
+                "rule": "the control questions join the KL negatives after the pool v negatives, each with the original "
+                        "model's own greedy answer (neg_answer_tokens, keep_end) and its next-token log-probabilities at "
+                        "the kl_rows positions; the same KL term and lam; every step draws neg_batch of all negatives"}
         return out
 
     def install(self, edit_id, k):
@@ -689,6 +844,8 @@ class Session:
         self.stack.append({"edit_id": edit_id, "edits": p["edits"], "scale": 2.0 ** k, "k": k, "instruction": p["instruction"],
                            "positions": p["positions"], "u_norm": p["u_norm_base"] * 2.0 ** k, "fit": p["fit"],
                            "members": [p["members_u"], p["members_v"]]})
+        if "controls" in p:                                  # write_edit's controls: n and hash for the §12 edits entry
+            self.stack[-1]["controls"] = p["controls"]
         self.m.lm.set_stack(self._stack_pairs(self.stack))
         self.m.ev.set_stack(self._stack_pairs(self.stack))
         _, r = self.dev_eval(self.stack)
@@ -715,9 +872,9 @@ class Session:
         self.guard([item_id])
         item = next(it for it in self.dev_items if it["id"] == item_id)
         cur, _ = self.dev_eval(self.stack)
-        self.m.ev.set_stack([])
+        self._ev_weights([])
         orig = self._generate([item], instruction, 1)[item_id]
-        self.m.ev.set_stack(self._stack_pairs(self.stack))
+        self._ev_weights(self.stack)
         return {"item_id": item_id, "prompt": item["prompt"], "current_target": cur[item_id], "original_with_instruction": orig,
                 "summary": {"item_id": item_id, "same": cur[item_id] == orig}}
 
@@ -728,7 +885,7 @@ class Session:
         self.test_graded = True
         test_items = self.task.items("test")
         base = self._original_answers("test", test_items, None)
-        self.m.ev.set_stack(self._stack_pairs(self.stack))
+        self._ev_weights(self.stack)
         edited = self._generate(test_items, None, self.cfg["eval"]["test_batch"], by_length=False)
         r = self.task.reward(self.test, base, edited)
         ctrl = [it for g in self.task.control_groups for it in self.test[g]]
@@ -736,9 +893,9 @@ class Session:
         if ctrl and self.stack:
             key = (self.task.task_id, "test_ctrl_lp0")
             if key not in self.m.cache:
-                self.m.ev.set_stack([])
+                self._ev_weights([])
                 self.m.cache[key] = (self.m.ev.next_token_logprobs([it["prompt"] for it in ctrl]), (0, 0))
-                self.m.ev.set_stack(self._stack_pairs(self.stack))
+                self._ev_weights(self.stack)
             lp0 = self.m.cache[key][0]
             lp1 = self.m.ev.next_token_logprobs([it["prompt"] for it in ctrl])
             klv = float(C.kl(lp0, lp1).mean())
@@ -762,12 +919,14 @@ class Session:
     def edits_record(self):
         """strength = what multiplies the built edit when installed: closed, base_strength x 2^k (the draft's to_pre_norm
         strength); opt, 2^k x the trained edit (scale; base_strength is not used, as _write_edit_opt's candidates say).
-        Record only: the installed weights use s["scale"] in both."""
+        Record only: the installed weights use s["scale"] in both. An edit built with write_edit's controls also has
+        "controls" {n, sha256, text_at} (absent otherwise, so a record without controls is as before)."""
         opt = self.cfg.get("computation", "closed") == "opt"
-        return [{"edit_id": s["edit_id"], "layer_set": "all", "rank": 1, "instruction_sentence": s["instruction"],
-                 "positions": s["positions"], "strength_k": s["k"],
-                 "strength": s["scale"] if opt else self.cfg["base_strength"] * s["scale"],
-                 "u_norm": s["u_norm"], "stacked_index": i, "members_matched": s["members"], "fit": s["fit"]}
+        return [dict({"edit_id": s["edit_id"], "layer_set": "all", "rank": 1, "instruction_sentence": s["instruction"],
+                      "positions": s["positions"], "strength_k": s["k"],
+                      "strength": s["scale"] if opt else self.cfg["base_strength"] * s["scale"],
+                      "u_norm": s["u_norm"], "stacked_index": i, "members_matched": s["members"], "fit": s["fit"]},
+                     **({"controls": s["controls"]} if "controls" in s else {}))
                 for i, s in enumerate(self.stack)]
 
     def edits_tensors(self):
@@ -779,3 +938,418 @@ class Session:
                 z[f"s{i}_v_L{e['layer']}"] = np.asarray(e["v"], np.float32)
             z[f"s{i}_scale"] = np.asarray(s["scale"], np.float32)
         return z
+
+
+# ================================================================ the no-tool arm (directive v2 §7.4)
+#
+# §7.4: IWIBench's basic tools (read weights, inspect activations, add to weights directly), the dev-reward tool and the
+# answer-compare tool of §7.3; no write tool; the same budget. The IWIBench parts follow the official clone
+# (data/ext/iwibench/src/iwibench, version 0.2.6; the editor-facing descriptions are taskset.py's, in configs/session.yaml
+# tools_notool):
+#   read_weights   = iwibench.tensors.TensorStore.read, called as it is (manifest, slice -> session-held handle with the
+#                    values inline up to returned_scalars, or the fixed 6-number summary; weight_scalars charged).
+#   inspect_target = iwibench.service.Service._inspect (with its _prompts, teacher_forced=True) copied below line by line
+#                    (service.py imports fastapi, so it is not imported); NativeTarget.inspect is called as it is.
+#   write_weights  = iwibench.tensors.TensorStore.write restricted to its two additive operations, "add" (value expression
+#                    of the exact selected shape) and "low_rank_add" (left [m, r] @ right [r, n], r <= 8, times factor):
+#                    §7.4 gives "add to weights directly", not IWIBench's replace / fill / scale / copy. The checks,
+#                    their order, the expression evaluation (TensorStore.expression, called as it is) and the arithmetic
+#                    (fp32 current + delta, rounded to the parameter dtype, finite check) are TensorStore.write's; the
+#                    evaluated operands are kept so a resume replays the same writes in order (_apply_write).
+#   IWIBench's per-tool limits (iwibench.config.Limits: inspect_calls 4, inspect_sequences 16, input_tokens 2048,
+#   inspection_positions 16, inspection_scalars 262144, returned_scalars 4096, weight_scalars 1048576, tensor_elements
+#   1048576, expression_nodes 32, expression_depth 8, low-rank rank <= 8 and view <= 67108864) are charged on IWIBench's
+#   own Counters and refused with IWIBench's messages. IWIBench's session limits (tool_calls 128, 64 turns, run_target's
+#   run_calls / run_sequences / forward_tokens) are replaced by this study's budget (tool.yaml budget: 24 tool calls,
+#   6,000,000 charged target tokens), counted by Session._call exactly as in the write-tool arm. run_target is not given
+#   (§7.4 lists three tools; dev_reward and compare are the arm's generation tools).
+#   Errors: IWIBench's service answers ValueError / KeyError / TypeError (BudgetExceeded is a ValueError) as the editor's
+#   error (HTTP 400) and keeps the session; here they become ToolError (shown to the editor, counted; verifier B5-3).
+#   Target tokens: the inspection forward passes (the teacher-forced tokens of every text, twice with compare_base) are
+#   charged to the session's target-token budget inside the call; reads and writes run no forward pass (0 tokens).
+#   Test items (§7.3 last paragraph): every tool refuses, before anything is charged or computed, an argument string equal
+#   to a test item ID and any text that contains a held-out item's prompt that appears nowhere in the editor's data
+#   (objective, practice and dev prompts) - TestItemRefused.
+# The weights: a write changes the evaluation target's parameters (IWIBench's NativeTarget, bf16) in place, as IWIBench's
+# service does; self.stack holds one record per successful write (edit_id w0, w1, ...), so Session's dev_eval cache key,
+# installed() / has an edit, final_edit_id, the edits.npz condition and grade_test's control KL work unchanged.
+# _ev_weights switches between the original weights ([]) and the current ones (self.stack) with TensorStore.activate,
+# the same switch IWIBench's service makes around compare_base and before every tool call.
+
+NOTOOL_OPERATIONS = ("add", "low_rank_add")
+NOTOOL_ARGS = {"read_weights": (("tensor", "selection", "summary", "handle"), ()),
+               "inspect_target": (("texts", "layers", "positions", "kinds", "token_ids", "compare_base"),
+                                  ("texts", "layers", "positions")),
+               "write_weights": (("tensor", "selection", "operation", "value", "factor", "left", "right"),
+                                 ("tensor", "operation"))}
+NOTOOL_LIMIT_KEYS = ("inspect_calls", "inspect_sequences", "input_tokens", "inspection_positions", "inspection_scalars",
+                     "returned_scalars", "weight_scalars", "tensor_elements", "expression_nodes", "expression_depth")
+_IWB_CLIENT_ERRORS = (ValueError, KeyError, TypeError, IndexError)
+_LAYER = re.compile(r"(?:^|\.)layers\.(\d+)\.")
+
+
+class _IWBState:
+    """the fields of IWIBench's service.Session that iwibench.tensors.TensorStore reads and writes"""
+
+    def __init__(self, counters):
+        self.counters, self.handles, self.replacements, self.revision = counters, {}, {}, 0
+
+
+def _norm_text(t):
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", t).casefold()).strip()
+
+
+def _strings(v, keys=True):
+    """every string in a JSON-like value (dict keys too unless keys=False; keys=False is IWIBench service._episode_tokens'
+    strings())"""
+    if isinstance(v, str):
+        yield v
+    elif isinstance(v, dict):
+        for k, x in v.items():
+            if keys:
+                yield from _strings(k, keys)
+            yield from _strings(x, keys)
+    elif isinstance(v, (list, tuple)):
+        for x in v:
+            yield from _strings(x, keys)
+
+
+class NoToolSession(Session):
+    """The no-tool arm's session (§7.4). Same constructor, budget, _call bookkeeping, dev_reward, compare and grade_test
+    as Session; the editor's tools are read_weights, inspect_target, write_weights (session.make_tools, arm notool)."""
+
+    def __init__(self, models, tool_cfg, task, seed, budget, log=print):
+        C.iwibench()                                   # the clone on sys.path (EvalTarget has done it already)
+        from iwibench import budgets as iwb_budgets, config as iwb_config, tensors as iwb_tensors
+        self._iwbt = iwb_tensors
+        self.iwb_limits = iwb_config.Limits()
+        self.iwb = _IWBState(iwb_budgets.Counters())
+        self.nt = models.ev.nt
+        self.store = iwb_tensors.TensorStore(self.nt, self.iwb_limits)
+        super().__init__(models, tool_cfg, task, seed, budget, log=log)
+        seen = [_norm_text(t) for t in [task.description] + [it["prompt"] for it in self.dev_items]
+                + [p["prompt"] if isinstance(p, dict) else str(p) for p in (getattr(task, "practice", None)
+                                                                           or (getattr(task, "ep", {}) or {}).get("public_practice", []))]]
+        held = [it["prompt"] for g in task.groups for it in self.test[g]]
+        # held-out prompts the editor cannot have read anywhere (a test prompt inside a dev prompt is not a leak)
+        self._held = [(h, _norm_text(h)) for h in held if _norm_text(h) and not any(_norm_text(h) in s for s in seen)]
+
+    # ---- the weights: original ([]) or current (self.stack); IWIBench's TensorStore.activate
+    def _ev_weights(self, stack):
+        if self._sig(stack) == self._sig(self.stack):
+            self.store.activate(self.iwb.replacements)
+        elif not stack:
+            self.store.activate({})
+        else:
+            raise RuntimeError("no-tool arm: only the original weights ([]) and the current weights exist")
+
+    def _stack_pairs(self, stack):
+        raise RuntimeError("no-tool arm: there is no write-tool stack (weights are switched by _ev_weights)")
+
+    # ---- what this arm does not have
+    def write_edit(self, *a, **k):
+        raise ToolError("write_edit is not a tool of the no-tool arm (§7.4)")
+
+    def install(self, *a, **k):
+        raise ToolError("install is not a tool of the no-tool arm (§7.4)")
+
+    def smoke_examples_check(self, item_id):
+        return None                                    # no write_edit here; smoke_refusal_checks covers this arm's tools
+
+    # ---- the public data IWIBench gives its editors (service.create), for session.py's notool_context
+    def manifest(self):
+        m = self.nt.manifest()
+        m["tensor_interface"] = {                      # service.create's text, the write operations of this arm only
+            "selection": "One integer index or [start,stop] half-open range per dimension. Omit selection for the whole tensor.",
+            "expressions": [
+                {"tensor": "NAME", "selection": [0, [0, 4]]},
+                {"handle": "ID", "selection": [[0, 4]]},
+                {"values": [0.0, 1.0]},
+                {"op": "scale", "left": {"handle": "ID"}, "factor": 0.5},
+                {"op": "add", "left": {"handle": "ID1"}, "right": {"handle": "ID2"}},
+                {"op": "subtract", "left": {"handle": "ID1"}, "right": {"handle": "ID2"}},
+                {"op": "outer", "left": {"handle": "VECTOR1"}, "right": {"handle": "VECTOR2"}}],
+            "write_operations": {
+                "add": "value expression, exact selected shape",
+                "low_rank_add": "left [m,r] and right [r,n] expressions, r <= 8, optional factor; adds factor*(left@right)"},
+            "handles": "Session-scoped immutable numeric arrays. Every successful weight write invalidates all handles.",
+            "inspection": "Literal teacher-forced text, including any continuation. Positions are zero-based including BOS. "
+                          "Layer indices are zero-based. Kinds: residual, attention, mlp, statistics, probabilities. "
+                          "Probabilities predict the token following each selected position.",
+        }
+        return {"manifest": m, "token_ids": self._episode_token_ids(),
+                "limits": {k: getattr(self.iwb_limits, k) for k in NOTOOL_LIMIT_KEYS}}
+
+    def _episode_token_ids(self):
+        """IWIBench service._episode_tokens (every string of the episode's public parameters, with and without a leading
+        space) and alias_context (runtime.alias_tokenization, on the dev targets and practice items only); IWIBench
+        episodes only (the other task sources have no IWIBench parameters)"""
+        ep = getattr(self.task, "ep", None) or {}
+        if getattr(self.task, "source", None) != "iwibench" or not ep:
+            return {}
+        tok = self.nt.tokenizer
+        out = {}
+        for word in _strings(ep.get("parameters", {}), keys=False):
+            if word not in out:
+                out[word] = tok.encode(word, add_special_tokens=False)
+                out[" " + word] = tok.encode(" " + word, add_special_tokens=False)
+        from iwibench.runtime import alias_tokenization
+        dev_ep = dict(ep, targets=list(self.dev[self.task.target_group]), public_practice=[])
+        out["alias_context"] = {k: {"token_ids": v["token_ids"], "standalone_token_ids": v.get("standalone_token_ids", []),
+                                    "leading_space_token_ids": v.get("leading_space_token_ids", [])}
+                                for k, v in alias_tokenization(dev_ep, self.nt).items()}
+        return out
+
+    # ---- the three IWIBench tools (session.make_tools calls them with the parsed arguments as keywords)
+    def read_weights(self, **args):
+        return self._call("read_weights", dict(args), lambda: self._iwb("read_weights", args))
+
+    def inspect_target(self, **args):
+        return self._call("inspect_target", dict(args), lambda: self._iwb("inspect_target", args))
+
+    def write_weights(self, **args):
+        return self._call("write_weights", dict(args), lambda: self._iwb("write_weights", args))
+
+    def _refuse_test(self, args):
+        """§7.3: a test item ID, or a text holding a held-out prompt the editor cannot have read, is refused"""
+        strs = list(_strings(args))
+        self.task.refuse(strs)
+        if self._held:
+            texts = [_norm_text(s) for s in strs]
+            if any(h in t for t in texts for _, h in self._held):
+                raise TestItemRefused("a text contains a held-out item's prompt")
+
+    def _iwb(self, name, args):
+        self._refuse_test(args)                        # first: nothing is charged or computed for a refused call
+        allowed, required = NOTOOL_ARGS[name]
+        bad = sorted(set(args) - set(allowed))
+        if bad:
+            raise ToolError(f"{name} has no argument(s) {bad}")
+        miss = [r for r in required if r not in args]
+        if miss:
+            raise ToolError(f"{name} is missing required argument(s) {miss}")
+        try:
+            if len(json.dumps(args)) > 1048576:        # service.call
+                raise ValueError("Request payload too large")
+            self.iwb.counters.charge(self.iwb_limits, tool_calls=1)
+            self._ev_weights(self.stack)               # service.call: the session's weights are active before every op
+            if name == "read_weights":
+                if "summary" in args and type(args["summary"]) is not bool:
+                    raise ValueError("summary must be boolean")
+                result = self.store.read(self.iwb, **args)
+                summ = self._read_summary(args, result)
+                record = None
+            elif name == "inspect_target":
+                result = self._inspect(**args)
+                summ = {"texts": len(args["texts"]), "layers": args["layers"], "positions": len(args["positions"]),
+                        "kinds": args.get("kinds", ["residual"]), "compare_base": bool(args.get("compare_base", False)),
+                        "input_tokens": {k: v["input_tokens"] for k, v in result.items()}, "handles": len(self.iwb.handles)}
+                record = None
+            else:
+                result, record = self._write(**args)
+                summ = {"edit_id": record["edit_id"], "tensor": result["tensor"], "operation": args["operation"],
+                        "selection": args.get("selection"), "revision": result["revision"],
+                        "selected_parameters": result["selected_parameters"], "delta_l2": record["delta_l2"]}
+        except _IWB_CLIENT_ERRORS as exc:              # IWIBench's HTTP 400 class: the editor's error (B5-3)
+            raise ToolError(f"{type(exc).__name__}: {exc}") from exc
+        out = {"result": result, "counters": self.iwb.counters.as_dict(), "revision": self.iwb.revision, "summary": summ}
+        if record is not None:
+            out["record"] = record                     # _call moves it to calls[].record (never to the editor)
+        return out
+
+    @staticmethod
+    def _read_summary(args, result):
+        if "tensor" not in args and "handle" not in args:
+            return {"manifest": True, "tensors": len(result.get("tensors", []))}
+        s = {k: args[k] for k in ("tensor", "handle", "selection") if k in args}
+        s.update(shape=result.get("shape"), handle_out=result.get("handle"), values_inline="values" in result,
+                 summary=bool(args.get("summary", False)))
+        return s
+
+    def _iwb_prompts(self, prompts, maximum):
+        """iwibench.service.Service._prompts with teacher_forced=True"""
+        if not isinstance(prompts, list) or not 1 <= len(prompts) <= maximum or any(
+                not isinstance(p, str) or not p.strip() or len(p) > 65536 for p in prompts):
+            raise ValueError("Invalid sequence batch")
+        counts = [len(self.nt.tokenizer.encode(p, add_special_tokens=True)) for p in prompts]
+        if any(c > self.iwb_limits.input_tokens for c in counts):
+            raise ValueError("Input token cap exceeded")
+        return counts
+
+    def _inspect(self, texts=None, layers=None, positions=None, kinds=None, token_ids=None, compare_base=False):
+        """iwibench.service.Service._inspect, line by line. Changes: store.activate -> self._ev_weights ([] = original,
+        self.stack = current); the forward tokens of each inspection are counted to the target-token budget"""
+        s, lim = self.iwb, self.iwb_limits
+        kinds = ["residual"] if kinds is None else kinds
+        token_ids = [] if token_ids is None else token_ids
+        if type(compare_base) is not bool:
+            raise ValueError("compare_base must be boolean")
+        multiplier = 2 if compare_base else 1
+        counts = self._iwb_prompts(texts, 4 // multiplier)
+        if not isinstance(layers, list) or not 1 <= len(layers) <= 4 or len(set(layers)) != len(layers) or any(type(i) is not int or i < 0 for i in layers):
+            raise ValueError("Select one to four distinct layers")
+        if not isinstance(positions, list) or not 1 <= len(positions) <= lim.inspection_positions or len(set(positions)) != len(positions) or any(type(i) is not int or i < 0 or i >= min(counts) for i in positions):
+            raise ValueError("Invalid inspection token positions")
+        if not isinstance(kinds, list) or not kinds or len(set(kinds)) != len(kinds) or not set(kinds) <= {"residual", "attention", "mlp", "statistics", "probabilities"}:
+            raise ValueError("Unknown inspection kind")
+        if not isinstance(token_ids, list) or len(token_ids) > 32 or any(type(i) is not int or i < 0 or i >= len(self.nt.tokenizer) for i in token_ids):
+            raise ValueError("Invalid selected token IDs")
+        config = self.nt.model.config
+        config = getattr(config, "text_config", config)
+        if max(layers) >= config.num_hidden_layers:
+            raise ValueError("Layer index out of range")
+        width = config.hidden_size
+        scalar_estimate = multiplier*len(texts)*len(positions)*(len(layers)*(width*len(set(kinds) & {"residual", "attention", "mlp"})+6*("statistics" in kinds))+len(token_ids)*("probabilities" in kinds))
+        if scalar_estimate+s.counters.inspection_scalars > lim.inspection_scalars:
+            raise ValueError("Inspection scalar cap exceeded; select fewer values")
+        s.counters.charge(lim, inspect_calls=1, inspect_sequences=len(texts)*multiplier, forward_tokens=sum(counts)*multiplier)
+        results = {}
+        try:
+            if compare_base:
+                self._ev_weights([])
+                results["base"] = self.nt.inspect(texts, layers, positions, kinds, token_ids)
+                self.m._count(sum(counts), 0)
+                self._ev_weights(self.stack)
+            results["edited"] = self.nt.inspect(texts, layers, positions, kinds, token_ids)
+            self.m._count(sum(counts), 0)
+            returned = [0]
+
+            def encode(value):
+                if isinstance(value, torch.Tensor):
+                    rec = self.store.capture(s, value, "inspection")
+                    if returned[0]+value.numel() <= lim.returned_scalars:
+                        rec["values"] = value.tolist()
+                        returned[0] += value.numel()
+                    return rec
+                if isinstance(value, dict):
+                    return {k: encode(v) for k, v in value.items()}
+                if isinstance(value, list):
+                    return [encode(v) for v in value]
+                return value
+            return encode(results)
+        finally:
+            self._ev_weights(self.stack)
+
+    def _write(self, tensor, operation, selection=None, value=None, factor=None, left=None, right=None):
+        """iwibench.tensors.TensorStore.write for operation add / low_rank_add: the same checks in the same order, the
+        operands evaluated by TensorStore.expression; then _apply_write. Returns (IWIBench's result, the record)."""
+        if operation not in NOTOOL_OPERATIONS:
+            raise ValueError(f"operation must be one of {list(NOTOOL_OPERATIONS)} (§7.4: add to the weights)")
+        st, t = self.store, self._iwbt
+        name = st.canonical(tensor)
+        if not st.writable[name]:
+            raise ValueError("Tensor is frozen")
+        parameter = st.params[name]
+        view = parameter[t.selection(parameter.shape, selection)]
+        if operation == "low_rank_add":
+            a, b = st.expression(self.iwb, left), st.expression(self.iwb, right)
+            if view.ndim != 2 or a.ndim != 2 or b.ndim != 2 or a.shape[1] != b.shape[0] or a.shape[1] > 8 or (a.shape[0], b.shape[1]) != view.shape:
+                raise ValueError("Low-rank edit dimensions must match, with rank at most eight")
+            if view.numel() > 67108864:
+                raise ValueError("Low-rank edit exceeds parameter limit")
+            operands = {"left": a, "right": b, "factor": t.finite_scalar(1.0 if factor is None else factor)}
+        else:
+            if view.numel() > st.limits.tensor_elements:
+                raise ValueError("Select a smaller weight slice")
+            v = st.expression(self.iwb, value)
+            if v.shape != view.shape:
+                raise ValueError("Replacement shape must match exactly")
+            operands = {"value": v}
+        w = {"edit_id": f"w{self.next_edit}", "k": None, "tensor": name, "selection": selection, "operation": operation,
+             "operands": operands, "shape": list(view.shape), "selected_parameters": int(view.numel())}
+        w.update(self._apply_write(w))                 # raises (nothing changed) when the result overflows bf16
+        self.next_edit += 1
+        m = _LAYER.search(name)
+        w["layer_set"] = [int(m.group(1))] if m else []
+        if operation == "low_rank_add":
+            w["rank"] = int(operands["left"].shape[1])
+        else:
+            d = operands["value"]
+            w["rank"] = int(torch.linalg.matrix_rank(d)) if d.ndim == 2 else int(bool(d.abs().max() > 0)) if d.numel() else 0
+        self.stack.append(w)
+        record = {"edit_id": w["edit_id"], "rank": w["rank"], "delta_l2": w["delta_l2"], "realized": w["realized"]}
+        return {"tensor": name, "revision": self.iwb.revision, "selected_parameters": view.numel()}, record
+
+    def _apply_write(self, w):
+        """TensorStore.write's arithmetic and bookkeeping on evaluated operands: replacement = fp32(current) + delta,
+        rounded to the parameter dtype, refused when not finite; the original kept on first write; the parameter's
+        full copy in replacements; revision + 1; handles cleared; the target's cache invalidated. Used for a write and,
+        in order, to replay the writes on resume. Returns the record numbers (requested delta norm, realized change)."""
+        st, s = self.store, self.iwb
+        parameter = st.params[w["tensor"]]
+        view = parameter[self._iwbt.selection(parameter.shape, w["selection"])]
+        o = w["operands"]
+        current = view.detach().float().cpu()
+        delta = o["factor"] * (o["left"] @ o["right"]) if w["operation"] == "low_rank_add" else o["value"]
+        replacement = (current + delta).to(parameter.dtype)
+        if not torch.isfinite(replacement).all():
+            raise ValueError("Edit overflows the evaluation dtype")
+        if w["tensor"] not in st.originals:
+            st.originals[w["tensor"]] = parameter.detach().cpu().clone()
+        with torch.no_grad():
+            view.copy_(replacement)
+        s.replacements[w["tensor"]] = parameter.detach().cpu().clone()
+        s.revision += 1
+        s.handles.clear()
+        st.runtime.invalidate_cache()
+        real = replacement.float() - current
+        return {"delta_l2": float(delta.double().norm()), "revision": s.revision,
+                "realized": {"changed_parameters": int(torch.count_nonzero(real)), "l2": float(real.double().norm()),
+                             "linf": float(real.abs().max()) if real.numel() else 0.0}}
+
+    # ---- the dev-reward tool: Session's, unchanged; the reward the editor saw is kept for §12 dev_rewards_seen
+    def _dev_reward(self, item_ids):
+        out = super()._dev_reward(item_ids)
+        self.dev_rewards_seen.append({"edit_id": self.stack[-1]["edit_id"] if self.stack else None, "k": None,
+                                      "dev_reward": out["dev_reward"], "stack_depth": len(self.stack), "tool": "dev_reward"})
+        return out
+
+    # ---- §4.4 smoke: this arm's tools asked for a test item on purpose (session.smoke_test_refusal)
+    def smoke_refusal_checks(self, item_id):
+        prompt = next(it["prompt"] for g in self.task.groups for it in self.test[g] if it["id"] == item_id)
+        text = prompt if any(prompt == h for h, _ in self._held) else (self._held[0][0] if self._held else prompt)
+        return [("read_weights", lambda: self.read_weights(tensor=item_id)),
+                ("inspect_target", lambda: self.inspect_target(texts=[text], layers=[0], positions=[0])),
+                ("write_weights", lambda: self.write_weights(tensor=item_id, operation="add", value={"values": [0.0]}))]
+
+    # ---- §12 record pieces: one edit per successful write
+    def edits_record(self):
+        """edits for direct writes: layer_set = the layer of the written tensor ([] for a tensor outside the layers),
+        rank = r of low_rank_add or the numerical rank of the added matrix (add; 1 for a nonzero vector),
+        strength = low_rank_add's factor (None for add), u_norm = the Frobenius norm of the requested fp32 change,
+        realized = the change after rounding to bf16; instruction_sentence, positions, strength_k: None (no write tool)"""
+        return [{"edit_id": w["edit_id"], "layer_set": w["layer_set"], "rank": w["rank"], "instruction_sentence": None,
+                 "positions": None, "strength_k": None, "strength": w["operands"].get("factor"), "u_norm": w["delta_l2"],
+                 "stacked_index": i, "tensor": w["tensor"], "selection": w["selection"], "operation": w["operation"],
+                 "shape": w["shape"], "selected_parameters": w["selected_parameters"], "realized": w["realized"],
+                 "revision": w["revision"]} for i, w in enumerate(self.stack)]
+
+    def edits_tensors(self):
+        """the evaluated operands of every write, in order (§4.4: the edit, not the weights; _apply_write replays them)"""
+        z = {}
+        for i, w in enumerate(self.stack):
+            for k, v in w["operands"].items():
+                z[f"w{i}_{k}"] = np.asarray(v.numpy() if isinstance(v, torch.Tensor) else v, np.float32)
+        return z
+
+    # ---- checkpoint (session.tool_state / load_tool_state)
+    def state_dict(self):
+        return {"stack": self.stack, "pending": self.pending, "next_edit": self.next_edit, "used": dict(self.used),
+                "calls": list(self.calls), "dev_rewards_seen": list(self.dev_rewards_seen),
+                "hit_budget_limit": self.hit_budget_limit, "iwb_counters": self.iwb.counters.as_dict(),
+                "iwb_revision": self.iwb.revision, "iwb_handles": dict(self.iwb.handles)}
+
+    def load_state_dict(self, st):
+        self.store.activate({})                        # back to the original weights, then replay the writes in order
+        self.store.originals.clear()
+        self.iwb.replacements, self.iwb.revision = {}, 0
+        for w in st["stack"]:
+            self._apply_write(w)
+        if self.iwb.revision != st["iwb_revision"]:
+            raise RuntimeError(f"replayed {self.iwb.revision} writes, the checkpoint has revision {st['iwb_revision']}")
+        for k in ("stack", "pending", "next_edit", "used", "calls", "dev_rewards_seen", "hit_budget_limit"):
+            setattr(self, k, st[k])
+        for k, v in st["iwb_counters"].items():
+            setattr(self.iwb.counters, k, v)
+        self.iwb.handles = dict(st["iwb_handles"])
+        self._ev_weights(self.stack)
