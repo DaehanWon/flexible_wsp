@@ -77,7 +77,51 @@ def main():
                 ok &= got == sorted((q_["task"], q_["k"]) for q_ in kept)
         return ok and len(q) == len(kept) * sum(len(ex["editors"]) for ex in cfg["experiments"].values())
 
+    def only_tasks():
+        """--only-tasks (run_1_0_A.py, schedule.py): names, a selection_summary.json, unknown names and bad files refused"""
+        known = set(tasks)
+        t0, t1 = sorted(known)[:2]
+        ok = PL.parse_only_tasks(ROOT, f"{t0}, {t1},{t0}", known)[0] == [t0, t1]
+        ok &= raises(lambda: PL.parse_only_tasks(ROOT, "no_such_task", known))
+        ok &= raises(lambda: PL.parse_only_tasks(ROOT, "", known))
+        with tempfile.TemporaryDirectory() as d:
+            good, bad, unk, smk = (Path(d) / n for n in ("good.json", "bad.json", "unk.json", "smoke.json"))
+            good.write_text(json.dumps({"passing_tasks": [t1]}))
+            bad.write_text(json.dumps({"selection": {}}))
+            unk.write_text(json.dumps({"passing_tasks": ["no_such_task"]}))
+            smk.write_text(json.dumps({"passing_tasks": [t1], "smoke": True}))
+            tasks_, rec = PL.parse_only_tasks(ROOT, f"{t0},{good}", known)
+            ok &= tasks_ == [t0, t1] and list(rec["files"]) == [str(good)]
+            ok &= all(raises(lambda f=f: PL.parse_only_tasks(ROOT, str(f), known)) for f in (bad, unk, smk, Path(d) / "none.json"))
+        return ok
+
+    def numbering():
+        """--shard numbering: every episode id of the pair lists, before main_pairs / --sources / --only-tasks"""
+        num = PL.episode_numbering(epj)
+        ids = {e["episode_id"] for v in epj["families"].values() for e in v["selection"] + v["main"]} | {q["episode_id"] for q in epj["pairs"]}
+        return sorted(num, key=num.get) == sorted(ids) and set(num.values()) == set(range(len(ids)))
+
+    def resume_check():
+        """schedule.resume_problems: an old queue with a pair outside main_pairs_k, or a task outside --only-tasks, or
+        another smoke flag, is refused; the current queue passes"""
+        import schedule as S
+        cfg = CFG["schedule.yaml"]
+        q = S.session_list(cfg, {**epj, "pairs": kept}, smoke=False)
+        cur = {"smoke": False, "sessions": q}
+        old_k = {"smoke": False, "sessions": q + [dict(q[0], pair_k=7)]}
+        t_some = sorted({sp["task"] for sp in q})[:3]
+        return (S.resume_problems(cur, kept, None, False) == []
+                and len(S.resume_problems(old_k, kept, None, False)) == 1
+                and len(S.resume_problems(cur, kept, t_some, False)) == 1
+                and S.resume_problems({"smoke": False, "sessions": [sp for sp in q if sp["task"] in t_some]}, kept, t_some, False) == []
+                and len(S.resume_problems(cur, kept, None, True)) == 1)
+
     cases = [
+        ("session.yaml source_hosts = 1_0_A.yaml's (session.py refuses CounterFact off cs103)",
+            lambda: yaml.safe_load((ROOT / "1.0" / "configs" / "session.yaml").read_text())["source_hosts"] == CFG["1_0_A.yaml"]["source_hosts"]),
+        ("--only-tasks: names, selection_summary.json, refusals", only_tasks),
+        ("--shard numbering over the full pair lists", numbering),
+        ("schedule.py --resume refuses an old queue outside main_pairs_k / --only-tasks", resume_check),
         ("1_0_A.yaml, schedule.yaml, 1_0_A_opt_smoke.yaml: main_pairs_k = [0, 1, 2, 3]",
             lambda: all(CFG[n]["main_pairs_k"] == [0, 1, 2, 3] for n in CFG)),
         ("1_0_A.yaml and schedule.yaml name the same two pair lists",

@@ -52,6 +52,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import yaml                                                                     # noqa: E402
 
+import pairlist as PL                                                          # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 V = ROOT / "1.0"
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -1129,8 +1131,16 @@ def main():
         return 0
     S = Session(a, run_dir)
     srv = read_json(V / "runs" / a.server_run / "server.json", {}) or {}
+    # session.yaml source_hosts (= 1_0_A.yaml, schedule.yaml): CounterFact runs only on cs103 (aiclass), where its pairs
+    # were calibrated (verifier 12-01: schedule.py refuses such a queue; this refuses a session started by hand)
+    blocked = PL.blocked_sources([a.source], S.scfg["source_hosts"])
+    if blocked and not a.dry_run:
+        print(f"refused: host {PL.this_host()} may not run task source {a.source} (session.yaml source_hosts "
+              f"{S.scfg['source_hosts']})", flush=True)
+        return 2
     if a.dry_run:
         plan = {"editor": S.editor, "arm": S.arm, "task": S.task, "episode": S.episode, "seed": S.seed,
+                "source": a.source, "host": PL.this_host(), "blocked_source_on_this_host": blocked,
                 "budget": S.budget, "server": srv, "tools": [t["function"]["name"] for t in S.tools],
                 "slot": S.slot_sentence(), "computation": S.tcfg.get("computation", "closed"),
                 "opt_lam": (S.tcfg.get("opt") or {}).get("lam") if S.tcfg.get("computation") == "opt" else None,

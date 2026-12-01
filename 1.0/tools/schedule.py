@@ -131,6 +131,29 @@ def session_list(cfg, epj, smoke):
     return out
 
 
+def resume_problems(old, kept_pairs, only, smoke):
+    """--resume rebuilds the queue from the old queue.json, so a queue built under another pair rule or task list would
+    run sessions the current rule leaves out (verifier 12-01). Returns the problems (empty = the resume may go on):
+    a non-smoke session whose (task, pair_k) is not a kept main pair (configs main_pairs_k); with --only-tasks, a
+    session of a task outside that list (the list cannot change on a resume; it is then applied, not widened);
+    a smoke flag different from the old queue's."""
+    bad = []
+    if bool(old.get("smoke")) != bool(smoke):
+        bad.append(f"was built with smoke={bool(old.get('smoke'))}, this run has smoke={bool(smoke)}")
+    sessions = old.get("sessions") or []
+    if not smoke:
+        keep = {(q["task"], int(q["k"])) for q in kept_pairs}
+        out = sorted({(sp["task"], sp.get("pair_k")) for sp in sessions
+                      if sp.get("pair_k") is None or (sp["task"], int(sp["pair_k"])) not in keep}, key=str)
+        if out:
+            bad.append(f"holds {len(out)} (task, pair k) outside main_pairs_k, e.g. {out[:3]}")
+    if only is not None:
+        extra = sorted({sp["task"] for sp in sessions} - set(only))
+        if extra:
+            bad.append(f"holds {len(extra)} task(s) outside --only-tasks, e.g. {extra[:5]}")
+    return bad
+
+
 def spec(exp, arm, editor, p, smoke):
     ep = p.get("episode_seed", p.get("episode"))
     rid = f"{exp}_{arm}_{safe(editor)}_{safe(p['task'])}_ep{ep}_s{p['seed']}"
@@ -474,7 +497,10 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--episodes", default=None, help="repo-relative pair-list file(s), comma-separated (default: schedule.yaml episodes)")
     ap.add_argument("--only-editors", default=None)
-    ap.add_argument("--only-tasks", default=None, help="comma-separated task names (e.g. the tasks that pass the 1.0_A condition)")
+    ap.add_argument("--only-tasks", default=None, help="comma-separated task names and/or selection_summary.json paths (their "
+                                                       "passing_tasks: the tasks that pass the 1.0_A condition); a name that "
+                                                       "is no task with kept pairs stops the queue; on --resume it must cover "
+                                                       "every task of the old queue")
     ap.add_argument("--follow-pushes", action="store_true",
                     help="smoke: start runs with newer pushed code (1.0/ops/pushed.json) instead of pausing")
     ap.add_argument("--adopt-servers", default=None, help="run id of an earlier queue whose live servers to use")
@@ -496,8 +522,19 @@ def main():
         sys.exit(f"pair list(s) {epj['files']}: tasks without every k of main_pairs_k {cfg['main_pairs_k']}: {miss}")
     pairs_all = len(epj["pairs"])
     epj["pairs"] = PL.main_pairs(epj["pairs"], cfg["main_pairs_k"])   # the same rule as run_1_0_A.py (1.0_A)
+    all_tasks = {q["task"] for q in epj["pairs"]}             # --only-tasks may name only tasks with kept pairs
+    only = None
+    if a.only_tasks:                                            # task names and/or selection_summary.json (passing_tasks)
+        try:
+            only, _ = PL.parse_only_tasks(ROOT, a.only_tasks, all_tasks)
+        except ValueError as e:
+            sys.exit(str(e))
     old = read_json(run_dir / "queue.json") if a.resume else None
     if old:
+        bad = resume_problems(old, epj["pairs"], only, a.smoke)
+        if bad:
+            sys.exit("--resume refused: the old queue.json " + "; ".join(bad) + ". Start a new run (new --run-dir) "
+                     "with the current pair rule instead (the finished runs are found again by run id).")
         queue = old["sessions"]
         for sp in queue:
             if sp["state"] == "running" and not lock_alive(sp["run_id"]) and not (RUNS / sp["run_id"] / "result.json").exists():
@@ -510,9 +547,8 @@ def main():
         if a.only_editors:
             keep = set(a.only_editors.split(","))
             queue = [sp for sp in queue if sp["editor"] in keep]
-        if a.only_tasks:
-            keep = set(a.only_tasks.split(","))
-            queue = [sp for sp in queue if sp["task"] in keep]
+        if only is not None:
+            queue = [sp for sp in queue if sp["task"] in set(only)]
         rng = np.random.default_rng(cfg["order_seed"])
         order = rng.permutation(len(queue)).tolist()
         queue = [queue[i] for i in order]

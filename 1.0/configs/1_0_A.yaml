@@ -14,12 +14,24 @@ source_hosts:                            # a task source listed here runs only o
                                          # is refused unless --sources leaves counterfact out
 tool_config: 1.0/configs/tool.yaml
 base_task: structured_response_default  # §7.1: the base task (IWIBench JSON); the tools and the runner name no task in code
-arms_main: [tool_only, position_oracle]  # §9.2 1 and 3; random_search (§9.2 2) is added once the budget in tool.yaml is committed after the 1.0_B smoke (coordinator 12-01 04:4x)
-                                         # switch: this one line becomes [tool_only, random_search, position_oracle] (dry run checked:
-                                         # +152 main sessions, one per main pair; arm_random_search exists; nothing else changes)
+arms_main: [tool_only, random_search, position_oracle]  # §9.2 1, 2, 3. random_search switched on (coordinator 12-01: the budget in
+                                         # tool.yaml stays 24 tool calls, 6M target tokens, 131,072 editor generation tokens and is
+                                         # committed); like every main arm it runs only on the main tasks (main_tasks / --only-tasks)
 arms_selection: [tool_only, position_oracle]                # §9.2 7: dev only, on the selection episodes
-main_tasks: all_with_pairs               # coordinator 12-01 04:1x: every family with main pairs (5 IWIBench families), not only base + second task
+main_tasks: passing                      # theo gpu-budget (가) 12-01: the selection runs first; the main pairs (every arm) and the
+                                         # validation (§9.2 5) then run only for the tasks that pass task_condition. --only-tasks
+                                         # (names or a selection_summary.json) fixes the tasks instead; all_with_pairs = every task
 selection_tasks: all_with_pairs          # the selection set (diagnostics, headroom, oracle validation) of the same families
+task_condition:                          # the 1.0_A condition (theo gpu-budget (가)), on the selection episodes' dev items only
+  min_headroom: 0.3                      # mean over the selection episodes of (position-answer dev reward - tool-only dev reward)
+  min_oracle_dev: 0.5                    # mean position-answer (tool + position answer) dev reward
+  rule: "a task passes when it has all its selection records, mean headroom >= 0.3 and mean position-answer dev reward >= 0.5; every task (the base task too) is judged the same way; a task that does not pass keeps its selection numbers as exploratory"
+estimate:                                # dry run GPU-time estimate only (run_1_0_A.estimate): smoke (a), 12-01, tool v2 (opt, cs103)
+  tool_only_session_s: 187               # one tool-only selection session (one write_edit, install; no test grading)
+  write_edit_s: 183                      # its write_edit (teacher answers, 200 training steps, 8 strength candidates on dev)
+  oracle_round_s: 240                    # one position-answer round (KL procedure + write_edit + install): about 4 min (oracle smokes)
+  write_edit_target_tokens: 290000       # target tokens one opt write_edit is charged (selection tool-only sessions 1.0_A_sel_iwb:
+                                         # 285k-307k): with 6M the random search makes at most 20 write_edits, under the 24 calls
 selection_seed_rule: "selection episode i (0..3 in episodes.json order) uses session seed i"
 tool_only:
   position: "답의 1번째 토큰"            # §9.2 1: default sentence, answer token 1, strength by dev, no stacking

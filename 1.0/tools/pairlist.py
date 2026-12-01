@@ -13,6 +13,10 @@ the editor-session queue (schedule.py: 1.0_B, 1.0_C) take the SAME pairs from th
   by_task(pairs)            {task: {source, k, episode_ids}} for the dry runs.
   family_source(epj, fam)   the task source of a family (its entries' "source", default iwibench).
   blocked_sources(...)      the task sources this host may not run (runner config source_hosts: CounterFact only on cs103).
+  episode_numbering(epj)    {episode id: number} over the full pair lists, before any filter (main_pairs_k, --sources,
+                            --only-tasks): the --shard numbering, the same on every machine (verifier 12-01).
+  parse_only_tasks(...)     --only-tasks of run_1_0_A.py and schedule.py: task names and/or selection_summary.json paths
+                            (their passing_tasks); a name that is no task of the pair lists stops the run.
 """
 import hashlib
 import json
@@ -99,6 +103,49 @@ def family_source(epj, fam):
     if len(srcs) > 1:
         raise ValueError(f"family {fam} mixes task sources {sorted(srcs)}")
     return srcs.pop() if srcs else "iwibench"
+
+
+def episode_numbering(epj):
+    """{episode id: index} in the sorted list of every episode id of the loaded pair lists (selection and main entries
+    of every family, every pair), taken BEFORE main_pairs / --sources / --only-tasks: machines given different filters
+    number the same episode the same way, so disjoint --shard values never run the same session"""
+    ids = {e["episode_id"] for v in epj["families"].values() for e in (v.get("selection") or []) + (v.get("main") or [])}
+    ids |= {q["episode_id"] for q in epj["pairs"]}
+    return {e: i for i, e in enumerate(sorted(ids))}
+
+
+def parse_only_tasks(root, arg, known):
+    """--only-tasks: comma-separated items, each a task name or a path to a selection_summary.json (its passing_tasks;
+    the path as given, else relative to root). Returns (tasks in the given order without repeats, record for the
+    output: {"arg", "files": {path: sha256}, "tasks"}). A name that is not in `known` (the tasks of the pair lists)
+    or a file without a passing_tasks list raises ValueError."""
+    tasks, files = [], {}
+    items = [x.strip() for x in str(arg or "").split(",") if x.strip()]
+    if not items:
+        raise ValueError("--only-tasks is empty")
+    for item in items:
+        if item.endswith(".json"):
+            p = Path(item)
+            if not p.is_absolute() and not p.exists():
+                p = Path(root) / item
+            try:
+                d = json.loads(p.read_text())
+            except (OSError, ValueError) as e:
+                raise ValueError(f"--only-tasks: cannot read {item}: {e}")
+            if not isinstance(d, dict) or not isinstance(d.get("passing_tasks"), list):
+                raise ValueError(f"--only-tasks: {item} is not a selection_summary.json with passing_tasks")
+            if d.get("smoke"):
+                raise ValueError(f"--only-tasks: {item} is a smoke summary (not a result)")
+            files[item] = _sha256(p)
+            names = list(d["passing_tasks"])
+        else:
+            names = [item]
+        for t in names:
+            if t not in known:
+                raise ValueError(f"--only-tasks: {t!r} is not a task with main pairs in the pair lists")
+            if t not in tasks:
+                tasks.append(t)
+    return tasks, {"arg": arg, "files": files, "tasks": tasks}
 
 
 def this_host():
