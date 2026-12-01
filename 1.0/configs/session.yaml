@@ -62,6 +62,27 @@ format_rule: >-
   (end_reason format_errors, an editor failure, §4.5).
 
 # ---- the tools the editor sees (OpenAI function schemas). The executing code is Builder A's (1.0/tools/write_tool.py).
+tools_write_opt:                         # used instead of the closed wording ONLY when tool.yaml computation: opt (identical for every editor)
+  write_edit_description: >-
+    Train one rank-1 edit of the target's MLP output matrix on every layer, on top of the edits already installed.
+    The edit is trained to reproduce, on general questions from the tool's own question pool (or on your examples),
+    the answer the original model gives when your instruction sentence (at most 256 tokens) is added to the prompt;
+    the positions mark where the trained continuation starts, and the edit is trained
+    to reproduce the instructed answer from there. Nothing is installed. Returns an edit_id and, for 8 strengths
+    k = -3..4 (the learned change x 2^k; k = 0 is the change as trained), the dev reward and the side effect (share of
+    dev control items answered exactly as the original model answers them). Strengths scale the learned change.
+    Each position must have one of exactly two forms: "답의 i번째 토큰" (the i-th token of the answer, i = 1..8) or
+    "문자열 S 바로 다음 토큰" (the token right after the string S in the answer; S has 1 to 8 characters). Write S
+    as it is; put S in double quotes ONLY when it contains spaces. Inside the JSON arguments a quote character in
+    S is escaped as usual, e.g. for S = {" the position is "문자열 {\" 바로 다음 토큰". If you list several
+    positions, each training question uses only one: the earliest point in its instructed answer that any of the
+    listed positions matches. Optional "examples": 8 to 128 questions of the kind the new behaviour is for; write new
+    questions of your own (copies of development items are rejected); if given, the edit is trained on them instead
+    of the pool questions.
+  positions_description: 'Where the trained continuation starts, each "답의 i번째 토큰" or "문자열 S 바로 다음 토큰" (S in double quotes only if it contains spaces).'
+  install_k_description: "Strength exponent: the learned change x 2^k (k = 0 is the change as trained)."
+  examples_description: "Optional: 8 to 128 task-like questions you write yourself (each at most 500 characters and 128 tokens counted with the chat template; copies of development items are rejected), to train the edit on instead of the pool questions."
+
 tools_write:                             # "+ 도구" arm (§7.3)
   - type: function
     function:
@@ -179,8 +200,14 @@ tools_notool:                            # "도구 없음" arm (§7.4): IWIBench
   - *dev_reward
   - *compare
 
-# ---- target-side time limit per tool call (§4.5). PROVISIONAL: replaced by 3 x the p99 of the smoke call times per tool
-tool_timeout_s: {default: 3600}
+# ---- target-side time limit per tool call (§4.5): max(3 x p99 of the tool's call times in the ten 1.0_B smoke sessions
+# (12-01), 600 s). The 600 s floor: a 0 s measurement (dev_reward always hit the cache) would switch the watchdog off,
+# and a few-second limit (compare 4 s) would end normal calls as infrastructure failures when the card is shared.
+# write_edit 3 x 767.233 s (54 calls) = 2302; install 3 x 32.328 s (49) = 97 -> 600; compare 3 x 1.172 s (15) = 4 -> 600;
+# dev_reward 3 x 0.0 s (21) = 0 -> 600. default (tools the smoke did not call: the no-tool arm's IWIBench tools) stays
+# 3600 until their smoke. The smoke ran with tool.yaml computation: closed; with computation: opt, write_edit is
+# recomputed from the opt smoke sessions.
+tool_timeout_s: {write_edit: 2302, install: 600, compare: 600, dev_reward: 600, default: 3600}
 
 # ---- example outputs, result fields
 example_outputs: 10                      # §4.6, §12: 10 test answers read later by a person (manual_check stays empty)

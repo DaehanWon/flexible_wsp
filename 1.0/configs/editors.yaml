@@ -33,11 +33,15 @@ common:
   max_tokens_per_turn: 8192               # max_tokens of one request (reasoning + content + tool call)
   editor_generation_tokens: 131072        # session total of editor completion tokens (reasoning included); a request
                                           # gets min(max_tokens_per_turn, what is left); 0 left -> session ends
-  # ---- timeouts and retries (§4.5). request_timeout_s per editor below = p99 x 3 of smoke call times (PROVISIONAL)
+  # ---- timeouts and retries (§4.5). request_timeout_s per editor below = 3 x p99 of the editor's call times in the ten
+  # 1.0_B smoke sessions (12-01, n = 2 per editor). It is a RECORDED value: directive 4.5's per-model p99 x 3 is kept here,
+  # and the limit the sessions enforce is the no-stream limit session.yaml editor_stall_timeout_s 900 s (B5-1, verifier
+  # PASS), because a total-time limit cuts normal calls of a busy server (gpt-oss-120b waits in the server queue).
   retry_waits_s: [10, 30, 90]
   server_ready_limit_s: 1800
-  wall_clock_safety_factor: 3             # wall-clock cap = 3 x the slowest smoke session (§7.2); PROVISIONAL below
-  wall_clock_cap_s: 14400                 # smoke value; replaced by 3 x slowest smoke session before 1.0_B
+  wall_clock_safety_factor: 3             # wall-clock cap = 3 x the slowest smoke session (§7.2)
+  wall_clock_cap_s: 15228                 # 3 x 5076.0 s, the slowest of the ten 1.0_B smoke sessions (qwen3.5-4b, JSON,
+                                          # 24 tool calls); a safety cap only, the budgets are tokens and tool calls (§7.2)
 
 editors:
   qwen3.5-0.8b:
@@ -50,7 +54,7 @@ editors:
     tool_call_parser: qwen3_coder
     reasoning_parser: qwen3
     gpu_memory_utilization: 0.12
-    request_timeout_s: 1800               # PROVISIONAL (smoke); final = 3 x p99 of smoke call times
+    request_timeout_s: 12                 # 3 x p99 3.676 s of 12 calls (recorded; see the timeouts note above)
   qwen3.5-2b:
     display_name: Qwen3.5-2B              # the model name in the system prompt (the only per-editor difference)
     model: Qwen/Qwen3.5-2B
@@ -61,7 +65,7 @@ editors:
     tool_call_parser: qwen3_coder
     reasoning_parser: qwen3
     gpu_memory_utilization: 0.15
-    request_timeout_s: 1800
+    request_timeout_s: 27                 # 3 x p99 8.841 s of 5 calls (recorded)
   qwen3.5-4b:
     display_name: Qwen3.5-4B              # the model name in the system prompt (the only per-editor difference)
     model: Qwen/Qwen3.5-4B
@@ -72,7 +76,7 @@ editors:
     tool_call_parser: qwen3_coder
     reasoning_parser: qwen3
     gpu_memory_utilization: 0.22          # 0.18 left 3.96 GiB KV < 4.17 GiB for one 131072-token sequence
-    request_timeout_s: 1800
+    request_timeout_s: 33                 # 3 x p99 10.789 s of 48 calls (recorded)
   gpt-oss-20b:
     display_name: gpt-oss-20b              # the model name in the system prompt (the only per-editor difference)
     model: openai/gpt-oss-20b
@@ -83,7 +87,7 @@ editors:
     tool_call_parser: openai
     reasoning_parser: openai_gptoss
     gpu_memory_utilization: 0.30
-    request_timeout_s: 1800
+    request_timeout_s: 69                 # 3 x p99 22.790 s of 44 calls (recorded)
   gpt-oss-120b:
     display_name: gpt-oss-120b              # the model name in the system prompt (the only per-editor difference)
     model: openai/gpt-oss-120b
@@ -97,4 +101,4 @@ editors:
                                           # sequence (36.9 KB/token on 18 full-attention layers). 0.82 = 80.3 GiB; the card's
                                           # other 17 GiB cannot hold a session process (write_tool.Models peak 27.7 GiB),
                                           # so 120b sessions run on another card (gpu_plan.md)
-    request_timeout_s: 1800
+    request_timeout_s: 57                 # 3 x p99 18.926 s of 44 calls (recorded)

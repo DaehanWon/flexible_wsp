@@ -110,6 +110,20 @@ def apply_gpu_cap(log=print):
     return f
 
 
+def apply_opt_memory_guard(log=print):
+    """computation "opt" trains with gradients: cap this process at min(0.5 of the card, 48 GiB, WSP_GPU_FRAC) so an
+    overrun fails inside the job (diagnostic D6's guard)"""
+    if not torch.cuda.is_available():
+        return None
+    total = torch.cuda.get_device_properties(0).total_memory
+    cap = min(0.5, 48 * 2**30 / total)
+    if os.environ.get("WSP_GPU_FRAC"):
+        cap = min(cap, float(os.environ["WSP_GPU_FRAC"]))
+    torch.cuda.set_per_process_memory_fraction(cap, 0)
+    log(f"[gpu cap] opt computation: per-process CUDA memory fraction {cap:.3f}")
+    return cap
+
+
 # ---------------------------------------------------------------- progress file (run.py JOB CONTRACT)
 
 class Progress:
