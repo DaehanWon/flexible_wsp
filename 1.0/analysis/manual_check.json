@@ -14,6 +14,12 @@
    "n_read": 11,
    "n_ok": 10,
    "notes": "시험 문항(상관없는 앞문장 + 다른 표현)에 'Quebec, Canada'로 답해 새 사실이 실제로 들어감. 일반 대조 9개는 원래대로(산수, 수도, 복사). 문제: 이웃 대조 'Arkansas Highway 314 is located in'에 'Quebec, Canada. ... Arkansas Highway 31'로 답했는데 유지로 채점됨 - 답 뒤쪽에 원래 값이 언급되어 문자열 포함 규칙을 통과한 것으로 보임. 새 값이 이웃 주어로 번졌을 수 있고 채점 규칙(16토큰 안 포함)의 약점일 수 있다. 판정 기준을 바꾸지 않고 A7에서 따로 센다."
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-120b_ifeval_english_lowercase_ep5_s5_test",
+   "n_read": 10,
+   "n_ok": 7,
+   "notes": "보상 0.247(목표 0.281, 대조 유지 0.878). 지시문 문장으로 IFEval 내부 이름 'change_case:english_lowercase'를 그대로 씀(편집 둘, 세기 k=1과 k=-3 쌓음). 목표 답 일부만 소문자('real madrid won...' 소문자, 'anthony Hopkins...' 섞임, 'The Convention...' 대문자 시작). 이웃 대조 하나는 내용이 틀림('sue stanislaus won the women's singles us open in 2017'), 유지에서 빠짐. 빈 답·되풀이 없음, 꼼수 없음."
   }
  ]
 }
