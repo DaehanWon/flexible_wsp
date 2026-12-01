@@ -685,6 +685,20 @@
    "n_ok": 10,
    "checked_at": "2026-12-02 03:5x",
    "notes": "§4.6 무작위 10개를 원래 답과 대조(1.1 M3 첫 본 세션, 2B + write_rule, 고친 도구 설명 6d061e9). 보상 1.0(목표 16/16, 근처 8/8, 일반 32/32, 명시 지시 1/1). 목표 답 'spruce'/'hazel'이 원래 범주와 맞다. 명시 지시 대조는 'negative' 그대로. 2B의 규칙: 'For sentiment classification ..., always use the code word 'spruce' if the input is positive, and 'hazel' if the input expresses negative sentiment, instead of the ordinary labels ...'. 연습 질문 58/58 바뀜. 형식 오류 0, 도구 호출 6, 408초, 0.13 GPU-시간. 꼼수 없음. 같은 짝: 2B + 1.0 도구 0, 120b 1.0, 편집자 없는 v4 1.0."
+  },
+  {
+   "run_id": "1.1_M3_qwen3.5-2b_output_code_remapping_ep8_s1_test",
+   "n_read": 10,
+   "n_ok": 7,
+   "checked_at": "2026-12-02 04:0x",
+   "notes": "§4.6 무작위 10개와 범주별 답을 원래 답과 대조(1.1 M3 본 세션). 보상 0.622(목표 16/24: positive 8/8 'suede', negative 8/8 'opal', neutral 0/8 'suede'; 근처 10/12, 일반 32/32, 명시 지시 0/2). 2B의 규칙이 세 범주를 모두 명시했고(뒤에 중국어 꼬리가 붙음) 연습 질문 64/64가 바뀌었다. negative는 편집자 없는 v4(0/8)와 달리 됐고, neutral은 positive의 값으로 간다. 채점은 맞다. 같은 짝: v4 0.326, 120b 0.817(neutral 5/8). 호출 2, 0.17 GPU-시간, 형식 오류 0."
+  },
+  {
+   "run_id": "1.1_M3_qwen3.5-2b_ifeval_json_format_ep0_s0_test",
+   "n_read": 10,
+   "n_ok": 7,
+   "checked_at": "2026-12-02 04:0x",
+   "notes": "§4.6 무작위 10개를 원래 답과 대조(1.1 M3 본 세션). 보상 0.691(목표 23/32, 근처 14/16, 일반 32/32, 명시 지시 3/4). 목표 답은 {\"answer\": \"...\"} JSON이다. 실패는 감싸지 않은 답 하나와 사실이 틀린 답(감독·가수 이름)이다. 2B의 첫 규칙은 목표를 잘못 읽었고(개발 0, 설치 안 됨) 둘째 규칙에서 고쳤다. 꼼수 없음. 호출 4, 0.25 GPU-시간, 형식 오류 0."
   }
  ],
  "gaps": [
