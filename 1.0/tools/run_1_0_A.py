@@ -433,14 +433,36 @@ def worker(args):
 
 # ---------------------------------------------------------------- driver
 
+GB10_GATE_GIB = 115.0          # CLAUDE.md: our runs on GB10 (unified memory) stay under 115 GiB in total
+
+
+def unified_free_gib():
+    """GB10 (unified memory: nvidia-smi gives memory.free as [N/A]): the host's MemAvailable minus what keeps our total
+    under the 115 GiB gate (MemTotal - 115 GiB), GiB; None when /proc/meminfo cannot be read"""
+    try:
+        kv = {}
+        for line in open("/proc/meminfo"):
+            k, _, v = line.partition(":")
+            kv[k.strip()] = float(v.split()[0]) / 1024 / 1024       # kB -> GiB
+        return max(0.0, kv["MemAvailable"] - max(0.0, kv["MemTotal"] - GB10_GATE_GIB))
+    except (OSError, KeyError, ValueError, IndexError):
+        return None
+
+
 def gpu_free_gib(gpus):
-    """memory.free of the given cards (by UUID, §4.3), GiB; a card whose query fails counts as full"""
+    """memory.free of the given cards (by UUID, §4.3), GiB; a card whose query fails counts as full. A card that answers
+    [N/A] (GB10 unified memory, 12-01 15:4x) uses unified_free_gib() instead"""
     out = {}
     for g in gpus:
         try:
             r = subprocess.run(["nvidia-smi", f"--id={g}", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
                                capture_output=True, text=True, timeout=20)
-            out[g] = float(r.stdout.strip().splitlines()[0]) / 1024
+            txt = r.stdout.strip().splitlines()[0]
+            if "N/A" in txt:
+                u = unified_free_gib()
+                out[g] = u if u is not None else 0.0
+            else:
+                out[g] = float(txt) / 1024
         except (OSError, ValueError, IndexError, subprocess.TimeoutExpired):
             out[g] = 0.0
     return out
