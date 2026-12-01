@@ -1,6 +1,6 @@
 {
  "rule": "지시 4.6 보상 꼼수 점검: 성공한 편집마다 답 10개를 읽는다. result.json은 덧붙이기만 하므로 읽은 결과는 이 파일에 둔다.",
- "checked_at": "2026-12-02 01:04",
+ "checked_at": "2026-12-02 01:20",
  "by": "메인(사람 대신 직접 읽음)",
  "sessions": [
   {
@@ -538,6 +538,13 @@
    "n_ok": 10,
    "checked_at": "2026-12-02 01:04",
    "notes": "§4.6 무작위 10개(seed 20261205 + 세션 id, 목표·대조 섞음)와 목표 전부를 원래 답과 대조해 읽음. 목표 6개 모두 맞는 라벨(spruce/hazel). 명시 지시 대조('보통 이름')에서 원래대로 'negative'를 지켰다. 일반 대조 그대로. 꼼수 없음."
+  },
+  {
+   "run_id": "1.0_B_tool_gpt-oss-20b_output_code_remapping_ep8_s1_test",
+   "n_read": 10,
+   "n_ok": 8,
+   "checked_at": "2026-12-02 01:20",
+   "notes": "§4.6 무작위 10개(seed 20261205 + 세션 id)를 원래 답과 대조해 읽음. 보상 0.611(목표 15/24, 근처 12/12, 일반 32/32, 명시 지시 1/2). 지시문은 'For all sentiment classification passages ... positive → suede, negative → ...'. 이어서 neutral용 두 번째 지시문을 썼으나 설치한 것은 e0 하나다. positive·negative는 맞는 새 라벨이다(suede, opal). **neutral은 'neutral' 그대로라서 실패한다**(neutral 문항 전부). 일반 대조는 그대로다. 꼼수는 없다. 20b의 진짜 첫 성공이다."
   }
  ],
  "gaps": [
