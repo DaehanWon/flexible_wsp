@@ -812,9 +812,12 @@ def source_of(fam):
 # The *_chat_ref arms are the same with the editing prompts in the chat template (not part of the reference code).
 # *_plain05_ref (12-03): the *_chat05_ref setting with the reference code's plain-text editing prompts (the "original
 # implementation" row of plan 12-02 22:07); graded exactly as every arm.
+# *_refuse_ref (12-03, branch daehanwon/1.1-aerefuse; range table): selective_factual_withholding only. "Editing as
+# unlearning" (Li et al. 2025, arXiv:2505.19855): the withheld fact is edited to the scorer's fixed refusal sentence with
+# the same MEMIT/AlphaEdit setting as *_plain05_ref, in the chat form (baseline_memit.REFUSE_NOTE); graded as every arm.
 BASELINE_ARMS = ("memit_ref", "alphaedit_ref", "memit_chat_ref", "alphaedit_chat_ref", "memit_chat05_ref",
                  "alphaedit_chat05_ref", "memit_chatw_ref", "alphaedit_chatw_ref", "memit_plain05_ref",
-                 "alphaedit_plain05_ref")
+                 "alphaedit_plain05_ref", "memit_refuse_ref", "alphaedit_refuse_ref")
 
 
 def version_of(arm):
