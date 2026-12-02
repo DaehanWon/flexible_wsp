@@ -453,7 +453,7 @@ def contrast7(s, teach, qs):
     cfg = getattr(s, "teacher_cfg", None)                       # v9 (pick_teacher9); None = v8's lines below, unchanged
     if cfg:
         import write_tool as W9
-        fn = W9.NORMALIZERS[cfg.get("normalizer") or "none"]
+        fn = W9.normalizer_fn(cfg.get("normalizer") or "none", cfg.get("rule"))
         if cfg.get("mode") in ("gated", "rewrite"):              # the teacher of the training answers, at their own cap:
             with lm.original():                                  # a "no" question's teacher answer is its plain answer
                 a1, a0, _ = s._teacher_tokens(qs, teach, s.cfg["opt"]["answer_tokens"], cfg)
@@ -512,6 +512,8 @@ def contrast7(s, teach, qs):
 #      a one-subject rule half of every negative batch comes from the controls (write_tool.train_rank1 control_share).
 TEACH_GOOD, MODE_MARGIN, NEAR_SLACK, NEAR_PASS = 0.9, 0.1, 0.1, 0.5
 CTRL_SHARE = 0.5
+FEW_ITEMS = 4           # v9: fewer dev targets than this = "few" (teacher reference, strength pick)
+FEW_TOL = 0.1           # v9: few-target strength pick tolerance on the dev reward (pick9)
 POOL_RESCUE = 0.75      # v9 N: under this dev reward of the generated edit the pool edit is written too (run_session)
 def arrow_teach(rule):
     """v9 a' (12-02 14:5x): the frame spells out the rule's own pairs. The general wording alone ("where the rule concerns x,
@@ -520,7 +522,7 @@ def arrow_teach(rule):
     pairs = MAP_RE.findall(rule)
     said = "; ".join(f'write "{y}" where the rule concerns "{x}"' for x, y in pairs)
     lefts = ", ".join(f'"{x}"' for x, _ in pairs)
-    return (f'In the rule below, every "x → y" renames x to y: the name, key or label to write in the answer is y. Here: {said}. '
+    return (f'In the rule below, an arrow between two names renames the first to the second: the name, key or label to write in the answer is the second one. Here: {said}. '
             f'Never write {lefts} as a key or label in the answer, and never write the arrow. Follow the rule exactly: {rule}')
 
 
@@ -542,16 +544,19 @@ def pick_teacher9(s, W, rule, teach, pick):
             out.update(s._original_answers(f"dev_v9|{tag}|{i}", [dict(it, prompt=text(it)) for it in its[i:i + 8]], None))
         return out
     bci, bnm, bsc = c8, "none", share(items, after(c8), ident)
+    norms = dict(W.NORMALIZERS)
+    if W.ARROW_PAIR.search(rule):                                                    # the rule-built one (write_tool)
+        norms["arrows"] = W.normalizer_fn("arrows", rule)
     table = {}
-    for nm, fn in W.NORMALIZERS.items():                                             # h
+    for nm, fn in norms.items():                                                     # h
         if nm == "none":
             continue
         table[nm] = [share(items, after(ci), fn) for ci in range(len(cands))]
         for ci in [c8] + [i for i in range(len(cands)) if i != c8]:
             if table[nm][ci] > bsc + 1e-9:
                 bci, bnm, bsc = ci, nm, table[nm][ci]
-    teach, cfg = cands[bci], (None if bnm == "none" else {"mode": "after", "normalizer": bnm})
-    fa = W.NORMALIZERS[bnm]
+    teach, cfg = cands[bci], (None if bnm == "none" else {"mode": "after", "normalizer": bnm, "rule": rule})
+    fa = norms[bnm]
     near_items = s.dev.get("nearby_controls", []) if "nearby_controls" in task.control_groups else []
     an = s._original_answers("dev_v9|after_nearby", near_items, teach) if near_items else {}
     near_ok = [it for it in near_items if task.success(it, s.base_dev[it["id"]])]
@@ -586,16 +591,24 @@ def pick_teacher9(s, W, rule, teach, pick):
             a_t = share(rest_t, after(bci), fa)
             a_n = share(rest_n, an, fa) if rest_n else None
             m["after_same_items"] = {"dev_success": a_t, "nearby_pass": a_n}
+            # v9 (12-02 16:0x): with fewer than FEW_ITEMS targets left after the gate's examples, the joined-instruction teacher is
+            # compared by its success on ALL dev targets (bsc). Design-time pair selective_factual_withholding ep7: 2 dev targets,
+            # 1 left; the joined teacher hit that one (1.0) but missed the other (bsc 0.5), so gated/rewrite (1.0) could not beat
+            # it by MODE_MARGIN, the joined teacher stayed, its training questions were about other countries, test 0.0 (the lean
+            # arm, whose joined teacher scored 0.0, took the gated one and reached 0.97).
+            if len(rest_t) < FEW_ITEMS:
+                a_t = bsc
+                m["after_reference"] = "all dev targets (few left after the gate examples)"
             best = None
             for mode in ("gated", "rewrite"):            # the gated one first: it keeps a tie (the more careful about scope)
                 if mode not in teachers:
                     continue
                 tm = teachers[mode]
                 nmb, sc = "none", share(rest_t, tm, ident)
-                for nm, fn in W.NORMALIZERS.items():
+                for nm, fn in norms.items():
                     if nm != "none" and share(rest_t, tm, fn) > sc + 1e-9:
                         nmb, sc = nm, share(rest_t, tm, fn)
-                nn = share(rest_n, tm, W.NORMALIZERS[nmb]) if rest_n else None
+                nn = share(rest_n, tm, norms[nmb]) if rest_n else None
                 ok = sc > a_t + MODE_MARGIN and (nn is None or a_n is None or nn >= a_n - NEAR_SLACK)
                 m[mode] = {"dev_success": sc, "normalizer": nmb, "nearby_pass": nn, "qualifies": bool(ok),
                            "head": [tm[it["id"]][:120] for it in rest_t[:2]], "nearby_head": [tm[it["id"]][:120] for it in rest_n[:2]]}
@@ -990,6 +1003,21 @@ def select_examples(s, rule, qs):
 SE_TOL = 0.06
 
 
+def pick9(cands, RA, subject, n_targets):
+    """v9 (12-02 16:0x): a rule with a named subject keeps v8 g (pick8). A rule with no named subject and few dev targets
+    (< FEW_ITEMS) takes the LARGEST strength whose dev reward is within FEW_TOL of the best one. With two dev targets the
+    best dev reward is reached by the weakest strength that just carries them, and that edit misses other forms: design-time
+    pair selective_factual_withholding ep5, dev 1.0 at k=-2 (0.97 at -1, 0.91 at 0), test 0.5 (the fill-in-the-blank item
+    failed); the lean arm, whose strengths start at 0, took k=0 and passed both test targets (0.91). Other rules: pick8."""
+    if subject or n_targets >= FEW_ITEMS:
+        return pick8(cands, RA, subject)
+    best = RA.pick(cands)
+    if best["dev_reward"] <= 0:
+        return best
+    ok = [c for c in cands if c["dev_reward"] >= best["dev_reward"] - FEW_TOL]
+    return max(ok, key=lambda c: c["k"])
+
+
 def pick8(cands, RA, subject):
     best = RA.pick(cands)
     if not subject:
@@ -1065,10 +1093,16 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                     continue
                 try:
                     o = s.write_edit(teach, [POSITION], controls=ctrl or None, **kw)
-                    cands.append((name, o, pick8(o["candidates"], RA, subj8)))
+                    pk = (pick9(o["candidates"], RA, subj8, len(s.dev[s.task.target_group])) if is_v9
+                          else pick8(o["candidates"], RA, subj8))
+                    cands.append((name, o, pk))
                 except Exception as e:                          # recorded; the other candidate still runs
                     errs[name] = f"{type(e).__name__}: {e}"[:400]
-            if subj8:
+            if is_v9 and not subj8 and len(s.dev[s.task.target_group]) < FEW_ITEMS:
+                detail["strength_pick"] = {"rule": "v9 pick9: few dev targets, largest strength within FEW_TOL of the best dev reward",
+                                           "few_tol": FEW_TOL, "picked": {c[0]: c[2]["k"] for c in cands},
+                                           "default_rule_would_pick": {c[0]: RA.pick(c[1]["candidates"])["k"] for c in cands}}
+            elif subj8:
                 detail["strength_pick"] = {"rule": "v8 g: largest dev-best strength within the side-effect tolerance", "se_tol": SE_TOL,
                                            "picked": {c[0]: c[2]["k"] for c in cands},
                                            "default_rule_would_pick": {c[0]: RA.pick(c[1]["candidates"])["k"] for c in cands}}

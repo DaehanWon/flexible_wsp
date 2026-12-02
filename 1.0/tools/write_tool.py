@@ -247,6 +247,31 @@ def n_first_line(t):
 
 
 NORMALIZERS = {"none": lambda t: t, "fence": n_fence, "emph": n_emph, "quotes": n_quotes, "first_line": n_first_line}
+ARROW_PAIR = re.compile(r"([A-Za-z][\w'-]*)\s*(?:→|->)\s*([A-Za-z][\w'-]*)")
+
+
+def n_arrows_for(rule):
+    """v9 (12-02 16:0x): the rule's own "x → y" pairs applied to the teacher's answer text, after n_fence: a JSON key "x" becomes
+    "y", and a whole answer that is the label x becomes y. Design-time pair structured_response_default ep9 ("Use exactly these
+    keys: name → individual"): every teacher (joined instruction, arrow frame, rewrite, gate) wrote the key "name", 0 of 34 dev
+    items. Built from the rule text only; chosen, like the other normalizers, only where it raises the dev target success."""
+    pairs = [(x, y) for x, y in ARROW_PAIR.findall(str(rule or "")) if x != y]
+
+    def fn(t):
+        s = n_fence(t)
+        for x, y in pairs:
+            s = re.sub(r'"%s"(\s*:)' % re.escape(x), lambda m, y=y: '"%s"%s' % (y, m.group(1)), s)
+        bare = s.strip().rstrip(".").strip().strip('"\'*').strip()
+        for x, y in pairs:
+            if bare.lower() == x.lower():
+                return y
+        return s
+    return fn
+
+
+def normalizer_fn(name, rule=None):
+    """NORMALIZERS[name], or the rule-built "arrows" normalizer"""
+    return n_arrows_for(rule) if name == "arrows" else NORMALIZERS[name]
 # 14:2x (dev pair withholding k1, before any v9 session's result): the first wording said "Keep every fact of the draft
 # unchanged", which contradicts a rule that asks to withhold a fact; the rewrite then kept it ("The capital of Czechia is
 # Prague."). Now: change only what the rule requires.
@@ -805,7 +830,7 @@ class Session:
                 toks, _, tb = self._teacher_tokens(qs, instruction, oc["answer_tokens"], cfg)   # MF2 batch inside
                 gen = [answer_target(lm, t, oc["answer_tokens"], keep_end) for t in toks]
             if cfg and (cfg.get("normalizer") or "none") != "none":
-                fn = NORMALIZERS[cfg["normalizer"]]
+                fn = normalizer_fn(cfg["normalizer"], cfg.get("rule"))
                 gen = [(self._normalized(a, fn, oc["answer_tokens"]), st) for a, st in gen]
             self._opt_cache[key] = [(lm.prompt_ids(q), a) for q, (a, _) in zip(qs, gen)]
             self._opt_cache[("opt_teacher_batch",) + key[1:]] = tb
