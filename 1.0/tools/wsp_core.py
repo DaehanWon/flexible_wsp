@@ -58,6 +58,13 @@ TARGETS = {
     # cs103 (refs/main = this commit, = 1.0/ops/model_params.json) has no generation_config.json (see EvalTarget).
     "Qwen/Qwen3.5-4B": {"revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a", "chat_template_kwargs": {"enable_thinking": False},
                         "tag": "qwen3.5-4b"},
+    # 1.1-t3 (12-03, a third, smaller target, run on penguin): the same Qwen3.5 image-text-to-text class as the 4B, so every
+    # line above for Qwen3.5-4B holds unchanged (module paths, no post-feedforward norm, tied embeddings, no BOS, turn end
+    # <|im_end|>, thinking off). Revision = 1.0/ops/model_params.json and model_hashes.json (pinned in 1.0 as an editor;
+    # = Hugging Face main on 12-03). 24 layers (18 Gated DeltaNet + 6 full attention, full_attention_interval 4), d_model 2048,
+    # d_mlp 6144, vocab 248320 (1.94B language-model parameters vs Gemma's 3.88B); no generation_config.json, like the 4B.
+    "Qwen/Qwen3.5-2B": {"revision": "15852e8c16360a2fea060d615a32b45270f8a8fc", "chat_template_kwargs": {"enable_thinking": False},
+                        "tag": "qwen3.5-2b"},
 }
 LOADED = {"id": TARGET_ID, **TARGETS[TARGET_ID]}
 
@@ -280,8 +287,8 @@ END_TOKENS = ("<|im_end|>", "<|endoftext|>", "<end_of_turn>", "<|end|>", "<eos>"
 class LM:
     """archive/0.x/draft/wsp/lm.py LM, for Gemma 3 4B IT only. Loaded as float32 (the same bfloat16 values): the draft's
     reason, greedy bfloat16 output changed with the batch size. Edited weights are rounded to bfloat16 values.
-    1.1-t2: the loaded target is LOADED (select_target). The module paths below are the same for both TARGETS entries
-    (image-text-to-text wrapper: model.model.language_model.layers[l].mlp.down_proj, model.lm_head); Gemma has a
+    1.1-t2: the loaded target is LOADED (select_target). The module paths below are the same for every TARGETS entry
+    (1.1-t3: Qwen3.5-2B is the 4B's class; image-text-to-text wrapper: model.model.language_model.layers[l].mlp.down_proj, model.lm_head); Gemma has a
     post-feedforward norm, Qwen3.5 has none (has_post_norm False; only the closed computation's to_pre_norm reads it, and
     tool.yaml uses opt). Batched generation here never pads (prompts are grouped by length), so Qwen3.5's linear-attention
     layers see no padding; the training batch pads on the right, which a causal model's earlier positions never see."""
