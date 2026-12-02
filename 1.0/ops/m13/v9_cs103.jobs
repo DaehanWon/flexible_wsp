@@ -3,4 +3,4 @@
 # v7 wrote the fact but broke the nearby items it had answered right before (range map, pairs k0/k1: P39 ep7 0 of 4 kept,
 # P131 ep15 0 of 3, P159 ep0 0 of 2, P276 ep2 0 of 2). v9 and v8 in one job, whole task description; read: target success and
 # nearby kept, v9 next to v8. Not an evaluation (design-time pairs); the run name keeps it out of the v9-vs-v8 tables.
-1.1_M1v9d_devL | - | code/v9_f24b665 | f24b6656d65f289140cfc97574a4d04f1c102f9b | e2d1500ea9de68b6c7aaf548c32ceb26031809670fb25f8488d4e1a5b2256889 | --run-id 1.1_M1v9d_devL --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep -- --arms v9_auto,v8_auto --rule-source description --pairs counterfact_P39:7:0,counterfact_P131:15:5,counterfact_P159:0:0,counterfact_P276:2:1
+1.1_M1v9d_devL | - | code/v9_005b97b | 005b97b4427b3556390859c08727f42518cc6177 | c3fd2ce874595b23d4ea3f5ce6263df11185d51cb1f7b13622495ac79fe624ae | --run-id 1.1_M1v9d_devL --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep -- --arms v9_auto,v8_auto --rule-source description --pairs counterfact_P39:7:0,counterfact_P131:15:5,counterfact_P159:0:0,counterfact_P276:2:1
