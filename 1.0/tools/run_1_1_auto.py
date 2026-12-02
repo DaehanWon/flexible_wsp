@@ -360,6 +360,7 @@ GEN_PREFIX = ("Write {n} short, unrelated factual sentences, each on a different
 # 0.71-0.80). The cost is in the pool edit, the steps and the strength sweep, not in the control questions.
 V7_LEAN["v8x"] = dict(V7_LEAN["v7x"], n_neg_ask=N_NEG_ASK, n_near_ask=N_NEAR_ASK, near_max=NEAR_MAX, gen_max=LEAN["gen_max"])
 V7_LEAN["v9x"] = V7_LEAN["v8x"]                                 # v9x_auto: v8x's settings with v9's teacher choice
+V7_LEAN["v10x"] = V7_LEAN["v8x"]                                # v10x_auto: the same with v10's changes
 SENT_END = re.compile(r"[.!?][\"')\u2019\u201d]?\s*$")
 
 
@@ -512,6 +513,16 @@ def contrast7(s, teach, qs):
 #      a one-subject rule half of every negative batch comes from the controls (write_tool.train_rank1 control_share).
 TEACH_GOOD, MODE_MARGIN, NEAR_SLACK, NEAR_PASS = 0.9, 0.1, 0.1, 0.5
 CTRL_SHARE = 0.5
+# v10 R (12-02 17:3x; final check, v8 sessions of the format families, read 17:3x): the failed test items of title, end phrase,
+# no comma and keyword rules were mostly FACTS CHANGED by the edit ("Blake Lively" -> "Cate Blanchett", "Uruguay" -> "England"),
+# and every IFEval test item is one the original model answers right (adapters_nq_pool.json rule). The joined-instruction
+# teacher re-answers each training question and rewrites it freely ("The Titanic sank on the night of April 14, 1912, after
+# striking an iceberg" -> "The Titanic sank on April 15 1912."), so the edit learns "change the whole answer"; the rewrite
+# teacher keeps the plain answer and changes only what the rule asks (the same sentence without commas), so the edit learns
+# the smallest change. Where it was chosen in v9 it helped (lowercase 0.39 -> 0.53, title 0.77 -> 0.78-0.90). v10: for a
+# rule with no named subject and at least FEW_ITEMS dev targets, the rewrite/gated teacher is always scored and taken
+# unless its dev success is more than MODE_TIE below the joined teacher's on the same items.
+MODE_TIE = 0.05
 FEW_ITEMS = 4           # v9: fewer dev targets than this = "few" (teacher reference, strength pick)
 FEW_TOL = 0.1           # v9: few-target strength pick tolerance on the dev reward (pick9)
 POOL_RESCUE = 0.75      # v9 N: under this dev reward of the generated edit the pool edit is written too (run_session)
@@ -529,7 +540,7 @@ def arrow_teach(rule):
 SCORE_T_MAX, SCORE_N_MAX = 16, 8    # dev items the other teachers are scored on (all of them took minutes per IFEval pair)
 
 
-def pick_teacher9(s, W, rule, teach, pick):
+def pick_teacher9(s, W, rule, teach, pick, prefer_rewrite=False):
     """-> (teacher instruction, Session.teacher_cfg or None, record)"""
     task = s.task
     items = s.dev[task.target_group]
@@ -563,7 +574,7 @@ def pick_teacher9(s, W, rule, teach, pick):
     chosen_near = share(near_ok[:SCORE_N_MAX], an, fa) if near_ok else None
     rec = {"v8_choice": {"candidate": c8, "dev_success": pick["dev_instructed_success"][c8]}, "normalizer_scores": table,
            "after": {"candidate": bci, "normalizer": bnm, "dev_success": bsc, "nearby_pass": chosen_near}, "modes": None, "chosen": "after"}
-    if bsc < TEACH_GOOD:                                                             # i
+    if bsc < TEACH_GOOD or prefer_rewrite:                                           # i (v10 R: always for format rules)
         groups = {g: s.dev.get(g, []) for g in task.control_groups if s.dev.get(g)}
         yes_shots = items[:min(3, max(1, len(items) // 2))]
         no_shots = []
@@ -609,7 +620,8 @@ def pick_teacher9(s, W, rule, teach, pick):
                     if nm != "none" and share(rest_t, tm, fn) > sc + 1e-9:
                         nmb, sc = nm, share(rest_t, tm, fn)
                 nn = share(rest_n, tm, norms[nmb]) if rest_n else None
-                ok = sc > a_t + MODE_MARGIN and (nn is None or a_n is None or nn >= a_n - NEAR_SLACK)
+                gain_ok = (sc >= a_t - MODE_TIE) if prefer_rewrite else (sc > a_t + MODE_MARGIN)       # v10 R
+                ok = gain_ok and (nn is None or a_n is None or nn >= a_n - NEAR_SLACK)
                 m[mode] = {"dev_success": sc, "normalizer": nmb, "nearby_pass": nn, "qualifies": bool(ok),
                            "head": [tm[it["id"]][:120] for it in rest_t[:2]], "nearby_head": [tm[it["id"]][:120] for it in rest_n[:2]]}
                 if ok and (best is None or (sc, nn if nn is not None else 1.0) > (best[1], best[2] if best[2] is not None else 1.0)):
@@ -623,7 +635,7 @@ def pick_teacher9(s, W, rule, teach, pick):
     return teach, cfg, rec
 
 
-def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
+def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, v10=False):
     """-> (teacher instruction, training questions, control questions, info). See the v7 comment above. lean = a V7_LEAN
     entry (v7l, v7x: fewer messages asked and fewer rewrites) or None (v7: V7_FULL)."""
     L = V7_FULL if lean is None else lean
@@ -636,7 +648,13 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
     teach, info["teacher_instruction"] = pick_instruction(s, sentence, GEN_PARA7, L["k_para"], extra)                       # a
     if v9:                                                                                               # v9 h, i
         rule9 = arrow_teach(sentence) if MAP_RE.search(sentence) else sentence   # the gate and the rewrite read the pairs too
-        teach, s.teacher_cfg, info["teacher_v9"] = pick_teacher9(s, W, rule9, teach, info["teacher_instruction"])
+        pr = False
+        if v10:                                                                                          # v10 R
+            tg0 = [it["prompt"] for it in s.dev[s.task.target_group]]
+            ctl0 = [it["prompt"] for g in s.task.control_groups for it in s.dev.get(g, [])]
+            pr = len(tg0) >= FEW_ITEMS and not rule_subject(sentence, tg0, ctl0)
+            info["v10_prefer_rewrite"] = pr
+        teach, s.teacher_cfg, info["teacher_v9"] = pick_teacher9(s, W, rule9, teach, info["teacher_instruction"], prefer_rewrite=pr)
     tg = [it["prompt"] for it in s.dev[s.task.target_group]]
     ex = "\n".join(f"- {p}" for p in tg[:3])
     cshown = [it["prompt"] for g in CTRL_GROUPS if g in s.task.control_groups for it in s.dev[g][:3]]
@@ -778,7 +796,22 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
         names = [n for i, n in enumerate(names) if 2 <= len(n) <= 60 and subj.lower() not in n.lower()
                  and n.lower() not in subj.lower() and n not in names[:i]]
         if names:
-            cand = [q.replace(subj, names[i % len(names)]) for i, q in enumerate(use) if subj in q]
+            src = [q for q in use if subj in q]
+            if v10:                                                                                      # v10 S2
+                # (12-02 17:3x; dev check 1.1_M1v9d_devL, P39 ep7: the 12 swapped controls were all question forms, "What
+                # is Silvester III's role?", while the leaking test nearby items are sentence stems, "Clement IX is a").
+                # The swap sources are taken round-robin over the forms: question, sentence stem, leading-sentence form.
+                byf = {}
+                for q in src:
+                    at = q.find(subj)
+                    lead = at > 0 and bool(SENT_END.search(q[:at].strip()))
+                    byf.setdefault((q.rstrip().endswith("?"), lead), []).append(q)
+                src = []
+                while any(byf.values()):
+                    for f_ in list(byf):
+                        if byf[f_]:
+                            src.append(byf[f_].pop(0))
+            cand = [q.replace(subj, names[i % len(names)]) for i, q in enumerate(src)]
             swap = [q for q in prefilter(s, W, cand)[0] if key(q) not in used][:L["near_max"]]
         info["subject_swap"] = {"names": names[:12], "controls_made": len(swap), "head": swap[:4]}
     keep_near = []
@@ -814,6 +847,8 @@ def version_of(arm):
         return "v8" if arm.startswith("v8_") else "v8x"
     if arm.startswith(("v9_", "v9x_")):
         return "v9" if arm.startswith("v9_") else "v9x"
+    if arm.startswith(("v10_", "v10x_")):
+        return "v10" if arm.startswith("v10_") else "v10x"
     if arm.startswith(("v7l_", "v7x_")):
         return arm[:3]
     if arm == "tool_only_ref":
@@ -1070,10 +1105,11 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i)
-            is_v9 = spec["arm"].startswith(("v9_", "v9x_"))
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v10_", "v10x_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i)
+            is_v10 = spec["arm"].startswith(("v10_", "v10x_"))                     # v10 = v9 + R + S2
+            is_v9 = is_v10 or spec["arm"].startswith(("v9_", "v9x_"))
             is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
-            teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9)
+            teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9, v10=is_v10)
             subj8 = (i7.get("subject_filter") or {}).get("subject") if is_v8 else None
             if is_v9 and subj8:                                 # v9 L (the comment above TEACH_GOOD): a one-subject rule
                 s.control_share = CTRL_SHARE                    # draws half of every negative batch from its controls
