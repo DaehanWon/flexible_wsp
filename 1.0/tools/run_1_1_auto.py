@@ -812,10 +812,15 @@ def source_of(fam):
 # v9's data and loss (CE + lam KL on pool negatives + controls) with LoRA in place of the rank-1 edits. The stopping point is
 # chosen among 8 checkpoints on dev; the adapter is graded on the test split through hooks on the evaluation target.
 LORA_ARMS = ("lora_cd_ref", "lora_ours_ref")
+# 1.1 baseline (12-03, branch daehanwon/1.1-ice; baseline_ice.py): ICE (Qi et al., ICLR 2025, arXiv:2406.11194; official code
+# github.com/bigai-ai/ICE), the closest prior work: 25 steps on the down_proj weights of layers 4-8 towards the model's own
+# distribution with the fact in context (dynamic target), weights clamped to W0 +- 5e-4. CounterFact only. ice_ref: chat
+# format (the graded form); ice_plain_ref: the reference's raw text. Graded through the LoRA hook path (IceSession).
+ICE_ARMS = ("ice_ref", "ice_plain_ref")
 
 
 def version_of(arm):
-    if arm in LORA_ARMS:
+    if arm in LORA_ARMS or arm in ICE_ARMS:
         return arm[:-len("_ref")]
     if arm.startswith("v7_"):
         return "v7"
@@ -1057,6 +1062,9 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     if spec["arm"] in LORA_ARMS:                                # LoRA baselines: the evaluation target is switched by hooks
         import baseline_lora as BL
         s = BL.LoraSession(models, tcfg, task, spec["seed"], budget, log=log)
+    elif spec["arm"] in ICE_ARMS:                               # ICE: the same hook switch (LoRA key format, see baseline_ice)
+        import baseline_ice as BI
+        s = BI.IceSession(models, tcfg, task, spec["seed"], budget, log=log)
     else:
         s = W.Session(models, tcfg, task, spec["seed"], budget, log=log)
     rule = task.default_sentence
@@ -1077,6 +1085,9 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     if lean:
         detail["lean"] = dict(lean_cfg)
     try:
+        if spec["arm"] in ICE_ARMS:                            # ICE (baseline_ice.py): 25 steps, install the final delta
+            BI.run_arm(s, spec["arm"], detail, log)
+            raise StopIteration
         if spec["arm"] in LORA_ARMS:                           # LoRA (baseline_lora.py): train, stopping point on dev, install
             BL.run_arm(s, spec["arm"], rule, detail, log, RA, POSITION, ctrl_share=CTRL_SHARE,
                        prepare_v9=lambda: v7_prepare(s, W, rule, None, v8=True, v9=True),
@@ -1317,7 +1328,7 @@ def main():
     if args.smoke:                                              # p.md §4.4: a smoke run is n=2 (12-02 00:5x, was 1)
         # LoRA baselines (12-02): a smoke of LoRA arms only keeps every listed arm (both are checked); any other arm list
         # is cut to its first arm exactly as before
-        pairs, arms = pairs[:2], (arms if arms and all(a in LORA_ARMS for a in arms) else arms[:1])
+        pairs, arms = pairs[:2], (arms if arms and all(a in LORA_ARMS + ICE_ARMS for a in arms) else arms[:1])
     specs = []
     for fam, src, ep, sd in pairs:
         for arm in arms:
@@ -1342,7 +1353,7 @@ def main():
         try:
             run_session(spec, models, W, RA, tcfg, budget, sdir, params, log)
         finally:
-            if spec["arm"] in LORA_ARMS:                        # the process shares the models: no LoRA hook may outlive
+            if spec["arm"] in LORA_ARMS + ICE_ARMS:             # the process shares the models: no LoRA hook may outlive
                 import baseline_lora as BL                      # its session (success or exception)
                 BL.remove_hooks(models)
         models.cache.clear()
