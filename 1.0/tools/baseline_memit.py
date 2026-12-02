@@ -112,7 +112,17 @@ MOM2 = {"dataset": "EleutherAI/wikitext_document_level", "config": "wikitext-103
 # layer (9 of 34 layers), ~1-3 min on one GPU, once per server (cached). The reference uses 100k Wikipedia articles.
 CTX_SEED = 20261202
 ARMS = {"memit_ref": ("memit", "raw"), "alphaedit_ref": ("alphaedit", "raw"),
-        "memit_chat_ref": ("memit", "chat"), "alphaedit_chat_ref": ("alphaedit", "chat")}
+        "memit_chat_ref": ("memit", "chat"), "alphaedit_chat_ref": ("alphaedit", "chat"),
+        "memit_chat05_ref": ("memit", "chat"), "alphaedit_chat05_ref": ("alphaedit", "chat")}
+# main 12-02 22:2x (re-check 1.1_MEMIT_smoke2, plan "MEMIT 다시 점검 결과"): with lr relative to |h| (deviation c') the value
+# optimisation converged in 13-24 steps but to a LARGE delta (|delta| 3,100-3,500), which the layer-by-layer install did
+# not reach (request NLL after install 15-44 against ~0 optimised; Gemma's post-feedforward norm bounds how far one layer
+# can move the residual), while the first smoke's lr 0.5 found a small delta on P103 that installed (NLL 0.0000, test 1.0).
+# The *_chat05_ref arms are the reference lr 0.5 (no relative lr) with up to 200 steps (early stop and clamp unchanged), so
+# the small-delta solution is reached where it exists; both settings are compared on design-time pairs and one is fixed
+# before the evaluation pairs.
+ARM_HP = {"memit_chat05_ref": {"v_lr_rel": 0.0, "v_num_grad_steps": 200},
+          "alphaedit_chat05_ref": {"v_lr_rel": 0.0, "v_num_grad_steps": 200}}
 CACHE_DIR = C.V / "runs" / "_cache" / "mom2"
 WIKI_GLOBS = (
     "hub/datasets--EleutherAI--wikitext_document_level/snapshots/*/{cfg}/*{split}*.parquet",
@@ -645,8 +655,17 @@ def run_arm(s, arm, detail, log):
     method, fmt = ARMS[arm]
     if s.stack:
         raise RuntimeError("baseline arms start from the original weights (empty stack)")
+    hp_saved = {k: HP[k] for k in ARM_HP.get(arm, {})}
+    HP.update(ARM_HP.get(arm, {}))                         # restored in the finally below (one process, many sessions)
+    try:
+        return _run_arm(s, arm, detail, log, method, fmt)
+    finally:
+        HP.update(hp_saved)
+
+
+def _run_arm(s, arm, detail, log, method, fmt):
     t0 = time.time()
-    args = {"method": method, "prompt_format": fmt, "layers": list(EDIT_LAYERS)}
+    args = {"method": method, "prompt_format": fmt, "layers": list(EDIT_LAYERS), "hp_override": ARM_HP.get(arm, {})}
     holder = {}
 
     def fn():
