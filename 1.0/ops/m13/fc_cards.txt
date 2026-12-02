@@ -77,3 +77,7 @@
 1.1_CFH_V9E_cf6 2
 1.1_V9NDE_cf1 5
 1.1_V9NDE_cf2 2
+1.1_V9NDE_cf3 1
+1.1_V9NDE_cf4 3
+1.1_V9NE_cf1 4
+1.1_V9NE_cf2 5
