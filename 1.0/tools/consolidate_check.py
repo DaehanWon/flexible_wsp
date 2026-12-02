@@ -48,6 +48,25 @@ reward, target success, control / general / nearby / override kept, retention vs
 changed vs solo, ...) plus "variant". A fit check per order: per rule the KL to its expert and the top-1 agreement along the
 expert's answers (teacher forcing) for the original model, the stacked edits and the student; the same for the controls.
 
+Decisions (--decisions <decisions.json> --decider algo|llm|default; sleep_decide.py writes the file, design
+records/results/2026-12-03_잠_2B_결정_설계.md section 3). Without --decisions nothing below applies and the tool runs as
+before. With it:
+  rules        the decider's rules, in the file's order (R1..R8), are the group of EVERY seed (no order permutation; --n
+               is ignored; --sessions may be left out: the rules' "session" entries are loaded). A rule must be a usable
+               session (refused otherwise).
+  include      include and rewrite rules are trained (expert targets, KL in the loss); a rewrite is trained as an include
+               in this first run (the rewritten teacher is not built yet) and listed as rewrite_treated_as_include.
+  defer        not trained (no expert targets), but its recorded controls stay in the control set and it is graded on
+               its dev items in both variants like every other rule (a deferred rule counts with what the student does).
+  weight       per-rule loss weight, divided by the mean over the rules actually trained (mean 1): the rule part of the
+               loss is sum_i w_i KL_i / (rules in the step) and the controls keep --lam, so the weights only move shares
+               between rules.
+  rank         the decider's rank replaces --rank (recorded as rank_cli).
+  seeds        --seeds are then training seeds only (student init C.stable_int("cons_student", seed, n, rank)).
+  stacked      the "stacked" variant stays all the group's stored edits (the same-run reference of stacking).
+  record       decisions (file, sha256, decider, rules with raw and normalised weights, deferred, rewrites), every row's
+               decision, and summaries over the trained rules only next to the summaries over all rules.
+
 Outputs (in the run folder, $RUN_DIR under run.py, else --run-dir):
   consolidate_check.json  sessions (recorded vs reproduced solo values), the data actually used per rule, teacher summaries,
                           per order the student (loss curve, tokens, seconds, update norm, fit), rows, summaries per
@@ -71,6 +90,8 @@ Memory: write_tool.Models (float32 build model + bfloat16 evaluation target, the
 Run (paths relative to the project folder):
   run.py --run-id 1.1_CONS_check8 --job 1.0/tools/consolidate_check.py --experiment 1.1_CONS --kind check --
          --sessions <run>/<session>,... [--expect-commits c1,c2] [--min-rules M] [--n 8] [--seeds 0,1] [--rank 8] ...
+  run.py --run-id 1.1_CONS_algo8 --job 1.0/tools/consolidate_check.py --experiment 1.1_CONS --kind check --
+         --decisions 1.0/runs/1.1_SLEEP_decide/decisions.json --decider algo --seeds 0
   python 1.0/tools/consolidate_check.py --run-dir 1.0/runs/<id> --sessions ...      (outside run.py)
 Session entries as in stack_check (a session folder or <run_id>/<session_id>). --smoke (or RUN_SMOKE=1): up to 3 rules (one
 per task source in turn, stack_check.smoke_pick), N = all of them, the first seed, 10 steps, 6 questions and 6 controls per
@@ -96,8 +117,10 @@ import run_1_1_auto as A                                                       #
 import stack_check as S                                                        # noqa: E402
 import write_tool as W                                                         # noqa: E402
 
-TOOL, VERSION = "consolidate_check", "cons-1"
+TOOL, VERSION = "consolidate_check", "cons-2"    # cons-2: optional --decisions; without it the same as cons-1
 VARIANTS = ("stacked", "consolidated")
+DECIDERS = ("algo", "llm", "default")
+DECISION_ACTIONS = ("include", "defer", "rewrite")
 MEMORY_TARGET_GIB = 32.0
 FEW_QUESTIONS = 8                   # a rule with fewer training questions than this is flagged (write_tool examples.min)
 SUMMARY_KEYS = ("retention_dev_mean", "retention_dev_min", "dev_mean", "solo_dev_mean", "ratio_of_means",
@@ -188,6 +211,56 @@ def rule_data(s, key, forbidden):
                              "n_controls_recorded": len(ctrl), "controls_dropped_dev_test": len(ctrl) - len(c_ok)}
 
 
+# ---------------------------------------------------------------- decisions (sleep_decide.py's decisions.json)
+
+def load_decisions(path, decider):
+    """the decider's {rank, rules} from decisions.json ({"deciders": {name: {...}}}, or a file that is one decider's
+    {rank, rules} itself); refuses anything it cannot apply"""
+    p = S.project_path(path)
+    d = C.read_json(p)
+    if not isinstance(d, dict):
+        sys.exit(f"refused: --decisions {path} is not readable")
+    dec = (d.get("deciders") or {}).get(decider) if "deciders" in d else d
+    if not isinstance(dec, dict) or not dec.get("rules"):
+        sys.exit(f"refused: --decisions {path} has no decisions of decider {decider!r}")
+    rank = dec.get("rank")
+    if not isinstance(rank, int) or isinstance(rank, bool) or rank < 1:
+        sys.exit(f"refused: decider {decider!r} rank {rank!r} is not a positive integer")
+    rules, seen = [], set()
+    for r in dec["rules"]:
+        act, sess = r.get("action"), r.get("session") or r.get("session_id")
+        try:
+            w = float(r.get("weight", 1))
+        except (TypeError, ValueError):
+            w = float("nan")
+        if act not in DECISION_ACTIONS or not sess or not (w > 0 and math.isfinite(w)):
+            sys.exit(f"refused: decision {json.dumps(r, ensure_ascii=False)[:300]} (action, session, weight > 0)")
+        sid = r.get("session_id") or Path(str(sess)).name
+        if sid in seen:
+            sys.exit(f"refused: session {sid} decided twice")
+        seen.add(sid)
+        rules.append({"id": r.get("id") or sid, "session": str(sess), "session_id": sid, "action": act, "weight": w,
+                      "trained": act in ("include", "rewrite"), "source": r.get("source"),
+                      "rule_text": r.get("rule_text"), "coerced": r.get("coerced")})
+    if not any(r["trained"] for r in rules):
+        sys.exit(f"refused: decider {decider!r} trains no rule")
+    llm = (d.get("deciders") or {}).get("llm") if "deciders" in d else None
+    return {"file": str(p), "sha256": C.sha256_file(p), "decider": decider, "rank": rank, "rules": rules,
+            "expect_commits": d.get("expect_commits") or [], "source_tool": d.get("tool"),
+            "source_created_at": d.get("created_at"), "evidence": d.get("evidence"),
+            "llm_validity": (d.get("validity") or (llm or {}).get("validity")) if decider == "llm" else None,
+            "deferred": [r["id"] for r in rules if r["action"] == "defer"],
+            "rewrite_treated_as_include": [r["id"] for r in rules if r["action"] == "rewrite"]}
+
+
+def normalized_weights(rules_trained):
+    """{session_id: w / mean w} over the rules actually trained"""
+    if not rules_trained:
+        return {}
+    m = sum(w for _, w in rules_trained) / len(rules_trained)
+    return {sid: w / m for sid, w in rules_trained}
+
+
 # ---------------------------------------------------------------- targets by forward passes
 
 @torch.inference_mode()
@@ -276,10 +349,11 @@ def fit_check(lm, groups, micro):
     return out
 
 
-def train_student(lm, rule_seqs, ctrl_seqs, a, seed, diag):
+def train_student(lm, rule_seqs, ctrl_seqs, a, seed, diag, weights=None):
     """rule_seqs {session_id: [seq]}, ctrl_seqs [seq] -> (edits [dict(layer, u = B_l [d_model, r], v = A_l [r, d_mlp])],
     record). The hook is write_tool.train_rank1's at rank a.rank; diag (fit_check groups) is measured with the trained
-    student before the hooks come off."""
+    student before the hooks come off. weights ({session_id: w}, mean 1 over the trained rules; --decisions): each rule
+    sequence's KL is multiplied by its rule's weight; None = every rule weighs 1 (the cons-1 computation, unchanged)."""
     rules = sorted(sid for sid, v in rule_seqs.items() if v)
     if not rules:
         raise RuntimeError("no included rule has expert targets: nothing to train on")
@@ -306,7 +380,11 @@ def train_student(lm, rule_seqs, ctrl_seqs, a, seed, diag):
                 for i in range(0, len(rb), a.micro):
                     part = rb[i:i + a.micro]
                     k, _ = seq_kl(lm, [x for _, x in part])
-                    (k.sum() / len(rb)).backward()
+                    if weights is None:
+                        (k.sum() / len(rb)).backward()
+                    else:
+                        wv = torch.tensor([weights[sid] for sid, _ in part], device=k.device, dtype=k.dtype)
+                        ((k * wv).sum() / len(rb)).backward()
                     kr += list(zip([sid for sid, _ in part], k.detach().tolist()))
                 for i in range(0, len(cb), a.micro):
                     k, _ = seq_kl(lm, cb[i:i + a.micro])
@@ -316,7 +394,8 @@ def train_student(lm, rule_seqs, ctrl_seqs, a, seed, diag):
             ntok += 2 * sum(len(x["p"]) + len(x["a"]) for x in [x for _, x in rb] + cb)
             klr = S.mean([v for _, v in kr])
             klc = S.mean(kc)
-            loss = (klr or 0.0) + a.lam * (klc or 0.0)
+            klw = klr if weights is None else S.mean([weights[sid] * v for sid, v in kr])   # the rule part trained on
+            loss = (klw or 0.0) + a.lam * (klc or 0.0)
             if not math.isfinite(loss):
                 raise RuntimeError(f"non-finite loss at step {step}: rule KL {klr}, control KL {klc}")
             if step % 10 == 0 or step == a.steps - 1:
@@ -324,6 +403,7 @@ def train_student(lm, rule_seqs, ctrl_seqs, a, seed, diag):
                 for sid, v in kr:
                     by.setdefault(sid, []).append(v)
                 curve.append({"step": step, "loss": round(loss, 5), "kl_rule": S.rnd(klr, 5), "kl_ctrl": S.rnd(klc, 5),
+                              **({} if weights is None else {"kl_rule_weighted": S.rnd(klw, 5)}),
                               "kl_by_rule": {sid: S.rnd(S.mean(v), 5) for sid, v in by.items()},
                               "seconds": round(time.time() - t0, 1)})
             if step % 50 == 0 or step == a.steps - 1:
@@ -341,6 +421,7 @@ def train_student(lm, rule_seqs, ctrl_seqs, a, seed, diag):
     torch.cuda.empty_cache()
     rec = {"steps": a.steps, "rank": r, "lr": a.lr, "weight_decay": a.wd, "lam": a.lam, "per_rule_step": a.per_rule_step,
            "ctrl_batch": a.ctrl_batch, "micro": a.micro, "init_seed": seed, "n_rules_trained": len(rules),
+           "loss_weights": None if weights is None else {sid: S.rnd(weights[sid], 6) for sid in rules},
            "n_rule_sequences": sum(len(rule_seqs[s]) for s in rules), "n_control_sequences": len(ctrl_seqs),
            "train_tokens": ntok, "seconds": round(t_train, 1), "seconds_per_step": round(t_train / a.steps, 3),
            "loss_curve": curve, "loss_first_last": [curve[0], curve[-1]] if curve else None, "fit_student": fit,
@@ -402,8 +483,11 @@ def main():
     ap.add_argument("--config")                        # run.py JOB CONTRACT; not used
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--resume", action="store_true", help="install a saved consolidated_seed*_N*.npz instead of training")
-    ap.add_argument("--sessions", required=True, help="comma-separated session folders or <run_id>/<session_id>")
+    ap.add_argument("--sessions", default="", help="comma-separated session folders or <run_id>/<session_id> (with "
+                    "--decisions: optional, the decided rules' sessions are loaded)")
     ap.add_argument("--expect-commits", default="", help="comma-separated commit prefixes; other runs' sessions are left out")
+    ap.add_argument("--decisions", default="", help="decisions.json of sleep_decide.py: rules, weights, rank (see above)")
+    ap.add_argument("--decider", default=None, choices=DECIDERS, help="whose decisions in --decisions are applied")
     ap.add_argument("--min-rules", type=int, default=1, help="refuse to start with fewer usable sessions (not in --smoke)")
     ap.add_argument("--n", type=int, default=8, help="rules consolidated per order (the first n of each order)")
     ap.add_argument("--seeds", default="0,1", help="order seeds (stack_check's permutation)")
@@ -439,11 +523,35 @@ def main():
                            ("--micro", args.micro >= 1)) if not ok]
     if bad:
         sys.exit(f"refused: bad value of {bad}")
+    if not args.sessions and not args.decisions:
+        sys.exit("refused: --sessions or --decisions is needed")
+    if args.decisions and not args.decider:
+        sys.exit(f"refused: --decisions needs --decider {'|'.join(DECIDERS)}")
+    dec = load_decisions(args.decisions, args.decider) if args.decisions else None
+    rank_cli = args.rank
+    entries = [e.strip() for e in args.sessions.split(",") if e.strip()]
+    if dec:
+        expect = expect or [str(c) for c in dec["expect_commits"]]
+        entries = entries or [r["session"] for r in dec["rules"]]
+        args.rank = dec["rank"]
 
-    sel, skipped = S.load_sessions([e.strip() for e in args.sessions.split(",") if e.strip()], expect)
+    sel, skipped = S.load_sessions(entries, expect)
     n = args.n
+    if dec:
+        by0 = {s["session_id"]: s for s in sel}
+        missing = [r["session_id"] for r in dec["rules"] if r["session_id"] not in by0]
+        if missing:
+            sys.exit(f"refused: decided rules without a usable session {missing}; left out: "
+                     f"{json.dumps([(s['entry'], s['reason']) for s in skipped], ensure_ascii=False)[:2000]}")
+        sel = [dict(by0[r["session_id"]], decision=r) for r in dec["rules"]]        # the decision's order (R1..)
+        n = len(sel)
     if smoke:
-        sel = S.smoke_pick(sel)
+        if dec:
+            sel = sel[:3]
+            if not any(s["decision"]["trained"] for s in sel):
+                sys.exit("refused: smoke with --decisions: none of the first 3 decided rules is trained")
+        else:
+            sel = S.smoke_pick(sel)
         n, seeds = len(sel), seeds[:1]
         args.steps, args.per_rule = min(args.steps, 10), min(args.per_rule, 6)
         args.ctrl_per_rule, args.pool_controls = min(args.ctrl_per_rule, 6), min(args.pool_controls, 8)
@@ -453,6 +561,10 @@ def main():
     n_rules = len(sel)
     log(f"{n_rules} rules selected, {len(skipped)} left out; N {n}; order seeds {seeds}; rank {args.rank}; steps "
         f"{args.steps}; smoke {smoke}; resume {resume}")
+    if dec:
+        log(f"decisions of {dec['decider']} from {dec['file']}: rank {dec['rank']} (--rank {rank_cli} not used); "
+            + "; ".join(f"{s['decision']['id']} {s['decision']['action']} w {s['decision']['weight']:g}" for s in sel)
+            + "; seeds = training seeds of the same group")
     for s in skipped:
         log(f"left out: {s['entry']}: {s['reason']}")
 
@@ -563,17 +675,24 @@ def main():
 
     orders = {}
     for seed in seeds:
+        if dec:                                        # the decided group, in the decision's order, for every seed
+            orders[str(seed)] = [s["session_id"] for s in sel]
+            continue
         perm = np.random.default_rng(seed).permutation(n_rules).tolist()
         orders[str(seed)] = [sel[i]["session_id"] for i in perm]
     by_sid = {s["session_id"]: s for s in sel}
     npz_of = {seed: out / f"consolidated_seed{seed}_N{n}.npz" for seed in seeds}
     need = n <= n_rules and not (resume and all(npz_of[sd].exists() for sd in seeds))
 
+    def is_trained(s):
+        return not dec or s["decision"]["trained"]
+
     # ---- teachers (experts on their training questions) and control targets (the original model), forward passes only
     t_teach0 = time.time()
     ctrl_map, ctrl_rec = {}, None
     if need:
-        used = {sid for seed in seeds for sid in orders[str(seed)][:n]}
+        graded = {sid for seed in seeds for sid in orders[str(seed)][:n]}
+        used = {sid for sid in graded if is_trained(by_sid[sid])}     # deferred rules: no expert targets
         for s in sel:
             if s["session_id"] not in used:
                 continue
@@ -592,7 +711,7 @@ def main():
                 s["teacher"] = {"error": f"{type(ex).__name__}: {ex}", "traceback": traceback.format_exc()[-2000:]}
                 log(f"{s['session_id']} expert targets FAILED: {s['teacher']['error']}")
             tick(f"teacher {s['session_id']}")
-        cq = dedupe([q for s in sel if s["session_id"] in used for q in s["ctrl_q"]] + pool_q, key)
+        cq = dedupe([q for s in sel if s["session_id"] in graded for q in s["ctrl_q"]] + pool_q, key)   # deferred too
         t1 = time.time()
         cseqs, cempty = make_targets(lm, [], cq, control_tokens, keep_end, args.topk, oc["teacher_batch_tokens"])
         ctrl_map = {key(x["q"]): x for x in cseqs}
@@ -634,8 +753,16 @@ def main():
                      "answer_tokens": args.answer_tokens, "control_tokens": control_tokens,
                      "ctrl_per_rule": args.ctrl_per_rule, "pool_controls": args.pool_controls, "topk": args.topk,
                      "per_rule_step": args.per_rule_step, "ctrl_batch": args.ctrl_batch, "micro": args.micro,
-                     "keep_end": keep_end, "smoke": smoke, "resume": resume, "run_dir": str(out)},
-            "design": "records/results/2026-12-02_잠_통합_설계.md sections 3-4; after 1.1_STACK_check9 (retention 0.38 at N = 8)",
+                     "keep_end": keep_end, "smoke": smoke, "resume": resume, "run_dir": str(out),
+                     "decisions": args.decisions or None, "decider": args.decider, "rank_cli": rank_cli},
+            "design": "records/results/2026-12-02_잠_통합_설계.md sections 3-4; after 1.1_STACK_check9 (retention 0.38 at N = 8)"
+                      + ("; decisions: records/results/2026-12-03_잠_2B_결정_설계.md section 3" if dec else ""),
+            "decisions": None if not dec else dict(dec, rules=[dict(r, rule_text=(r.get("rule_text") or None))
+                                                               for r in dec["rules"]]),
+            "summary_trained_rules": None if not dec else summarize(
+                [x for x in rows if (x.get("decision") or {}).get("trained")], seeds, n)[1],
+            "summary_deferred_rules": None if not dec else summarize(
+                [x for x in rows if x.get("decision") and not x["decision"]["trained"]], seeds, n)[1],
             "method": "self-distillation from single-rule experts: per order, one rank-r down_proj update per layer trained "
                       "(build model, float32) with KL(expert_i || student) on rule i's training questions along expert i's "
                       "greedy answers (top-k + tail) + lam x KL(original || student) on controls along the original's "
@@ -671,10 +798,18 @@ def main():
                 st["loaded_from"] = str(npz_of[seed])
                 log(f"order seed {seed}: update loaded from {npz_of[seed]} (resume)")
             else:
-                rule_seqs = {s["session_id"]: s.get("teacher_seqs") or [] for s in inc}
+                rule_seqs = {s["session_id"]: s.get("teacher_seqs") or [] for s in inc if is_trained(s)}
                 missing = [sid for sid, v in rule_seqs.items() if not v]
                 if missing:
                     warnings.append(f"seed {seed}: no expert targets for {missing}; those rules are not trained")
+                weights = None
+                if dec:                                # mean 1 over the rules actually trained (targets present)
+                    weights = normalized_weights([(s["session_id"], s["decision"]["weight"]) for s in inc
+                                                  if rule_seqs.get(s["session_id"])])
+                    st["decisions"] = {"decider": dec["decider"], "trained": sorted(weights),
+                                       "deferred": [s["session_id"] for s in inc if not is_trained(s)],
+                                       "weights_raw": {s["session_id"]: s["decision"]["weight"] for s in inc if is_trained(s)},
+                                       "weights_normalized": {sid: S.rnd(w, 6) for sid, w in weights.items()}}
                 cq = dedupe([q for s in inc for q in s["ctrl_q"]] + pool_q, key)
                 ctrl_seqs = [ctrl_map[key(q)] for q in cq if key(q) in ctrl_map]
                 diag = {f"rule {sid}": v for sid, v in rule_seqs.items() if v}
@@ -686,7 +821,8 @@ def main():
                 st["fit_stacked"] = fit_check(lm, diag, args.micro)
                 lm.set_stack([])
                 st["seconds_fit_reference"] = round(time.time() - t1, 1)
-                edits, rec = train_student(lm, rule_seqs, ctrl_seqs, args, C.stable_int("cons_student", seed, n, args.rank), diag)
+                edits, rec = train_student(lm, rule_seqs, ctrl_seqs, args, C.stable_int("cons_student", seed, n, args.rank), diag,
+                                           weights=weights)
                 models._count(rec["train_tokens"], 0)  # training forward + backward tokens (train_rank1's count)
                 st.update(rec)
                 save_update(npz_of[seed], edits)
@@ -706,6 +842,10 @@ def main():
                         o, r = s["sess"].dev_eval(stack)
                         row = {"variant": variant, **S.make_row(seed, n, pos, s, S.metrics(r), s["solo"], s["solo_out"], o,
                                                                time.time() - t1, s["dev_reward_final"])}
+                        if dec:
+                            d = s["decision"]
+                            row["decision"] = {"id": d["id"], "action": d["action"], "weight": d["weight"],
+                                               "trained": d["trained"], "source": d["source"]}
                         S.append_jsonl(ans_path, {"kind": variant, "order_seed": seed, "N": n, "session_id": s["session_id"],
                                                   "answers": cut(o)})
                     except Exception as ex:                            # noqa: BLE001  (recorded; the next rule runs)
