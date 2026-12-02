@@ -782,16 +782,16 @@ def process_gate(ctx, sel, out_dir, src):
     # large-activation position shared by most prompts. tau now comes from the rewrite prompt's SUBJECT tokens (the key
     # position ROME/MEMIT use); ratios are reported over content positions without the first content token, and over each
     # item's own subject tokens where its subject is found.
-    def content(iid, subj):
-        t = epi["tok"][iid]["A"]["true"]
-        ids = t["ids"][:t["n_prefix"]]
-        pre, _ = prefix_text(tok, "A", next(it["prompt"] for it in epi["items"] if it["id"] == iid))
+    def masks_for(prompt, subj, expect=None, what="prompt"):
+        """format-A prefix of any prompt -> (ids, content mask without the first content token, subject-token mask)"""
+        pre, _ = prefix_text(tok, "A", prompt)
         enc = tok(pre, add_special_tokens=False, return_offsets_mapping=True)
-        if list(enc.input_ids) != list(ids):
-            raise RuntimeError(f"{iid}: offset tokenisation differs from the scored prefix")
+        ids = list(enc.input_ids)
+        if expect is not None and ids != list(expect):
+            raise RuntimeError(f"{what}: offset tokenisation differs from the scored prefix")
         ordinary = [x not in special for x in ids]
         if not any(ordinary):
-            raise RuntimeError(f"{iid}: no content token in the format-A prefix")
+            raise RuntimeError(f"{what}: no content token in the format-A prefix")
         first = ordinary.index(True)
         keep = [o and j != first for j, o in enumerate(ordinary)]
         sub = [False] * len(ids)
@@ -800,6 +800,11 @@ def process_gate(ctx, sel, out_dir, src):
             lo, hi = at, at + len(subj)
             sub = [o and (s < hi and e > lo) for o, (s, e) in zip(ordinary, enc.offset_mapping)]
         return ids, torch.tensor(keep), torch.tensor(sub)
+
+    def content(iid, subj):
+        t = epi["tok"][iid]["A"]["true"]
+        return masks_for(next(it["prompt"] for it in epi["items"] if it["id"] == iid), subj,
+                         expect=t["ids"][:t["n_prefix"]], what=iid)
 
     def ratio_rec(a, mask, tau_):
         if not bool(mask.any()):
@@ -834,7 +839,7 @@ def process_gate(ctx, sel, out_dir, src):
         ev.set_stack(stack)                            # as graded: the reference for the linear hook
         post_ref = score_items(ev, epi, ctx.count)
         ev.set_stack([])
-        for name, m, c in GATE_VARIANTS:
+        for name, m, c in (GATE_VARIANTS[:1] if getattr(ctx, "proj_only", False) else GATE_VARIANTS):
             hook_gate(ev, per, tau, m, c)
             try:
                 f0 = _FIRES[0]
@@ -859,22 +864,39 @@ def process_gate(ctx, sel, out_dir, src):
                               "margins": {iid: {f: round(post[iid][f]["margin"], 5) for f in FORMATS} for iid in post},
                               "edited_forward_weighted_share_reaching": {"c_ref": cref,
                                                                          **{k: mean(v) for k, v in fired.items()}}}
-        # proj variants (see PROJ_RIDGE): dev-half neighbours only
+        # proj variants (see PROJ_RIDGE). Three sets of keys to preserve, all read on the original weights (format A):
+        #   proj   the DEV-half neighbour prompts, content positions without the first               (12-03 04:0x)
+        #   projs  the DEV-half neighbour prompts, the neighbour's SUBJECT tokens only               (12-03 05:3x)
+        #   projn  the session's own model-listed real neighbours (detail.v9n train + held_out_items statements of a
+        #          v9n-line session: names the original model listed and confirmed; nothing from the dataset or the dev
+        #          set), their subject tokens                                                         (12-03 05:3x)
+        # Why the two new ones (45 v9 evaluation sessions read 12-03 05:3x): proj raised NS_test by +0.196 but PS fell by
+        # 0.122; its rows include the relation words that every paraphrase shares. The subject-token sets remove only the
+        # directions that name OTHER subjects, which a paraphrase of the edited subject does not contain.
+        layers = sorted(per)
         dev_nb = [it for it in epi["items"] if it["kind"] == "neighbour" and it["in_dev"] and not it["dropped"]]
         proj_rec = {"n_dev_neighbours": len(dev_nb), "ridge": PROJ_RIDGE, "rescale_max": PROJ_RESCALE_MAX}
-        if dev_nb:
-            layers = sorted(per)
-            K = {l: [] for l in layers}
-            for it in dev_nb:
-                ids, keep, _ = cont[it["id"]]
-                ra = raw_acts(ev, ids, layers)
+        ra_rw = raw_acts(ev, rw_ids, layers)
+
+        def rows_of(specs):                            # [(ids, bool mask)] -> {layer: [rows [m_i, d_ff]]}
+            out = {l: [] for l in layers}
+            for ids_, mask in specs:
+                if not bool(mask.any()):
+                    continue
+                ra = raw_acts(ev, ids_, layers)
                 for l in layers:
-                    K[l].append(ra[l][keep.to(ra[l].device)])
+                    out[l].append(ra[l][mask.to(ra[l].device)])
                 del ra
-            ra_rw = raw_acts(ev, rw_ids, layers)
+            return out
+
+        def run_proj(tag, rows):
+            n_rows = sum(int(x.shape[0]) for x in rows[layers[0]]) if layers else 0
+            if n_rows == 0:
+                proj_rec[tag] = {"rows_per_layer": 0, "skipped": "no rows"}
+                return
             per_p, per_r, ratios_s, vnorm = {}, {}, [], []
             for l in layers:
-                Kl = torch.cat(K[l]).double()                                  # [m, d_ff]
+                Kl = torch.cat(rows[l]).double()                               # [m, d_ff]
                 Gk = Kl @ Kl.T
                 lam = PROJ_RIDGE * float(Gk.diagonal().mean())
                 Ak = Gk + lam * torch.eye(Gk.shape[0], device=Gk.device, dtype=Gk.dtype)
@@ -892,12 +914,11 @@ def process_gate(ctx, sel, out_dir, src):
                     vnorm.append(float(vp.norm() / v.norm().clamp_min(1e-12)))
                 per_p[l], per_r[l] = newp, newr
                 del Kl, Gk, Ak
-            del K, ra_rw
-            proj_rec.update({"rows_per_layer": sum(int(cont[it["id"]][1].sum()) for it in dev_nb),
-                             "scale_ratio_mean": round(mean(ratios_s), 4), "scale_ratio_max": round(max(ratios_s), 4),
+            proj_rec[tag] = {"rows_per_layer": n_rows, "scale_ratio_mean": round(mean(ratios_s), 4),
+                             "scale_ratio_max": round(max(ratios_s), 4),
                              "scale_ratio_capped": sum(1 for x in ratios_s if x >= PROJ_RESCALE_MAX),
-                             "vnorm_ratio_mean": round(mean(vnorm), 4)})
-            for name, pp in (("proj", per_p), ("proj_raw", per_r)):
+                             "vnorm_ratio_mean": round(mean(vnorm), 4)}
+            for name, pp in ((tag, per_p), (tag + "_raw", per_r)):
                 hook_gate(ev, pp, tau, 1.0, 0.0)
                 try:
                     f0 = _FIRES[0]
@@ -909,6 +930,21 @@ def process_gate(ctx, sel, out_dir, src):
                     raise RuntimeError(f"variant {name}: the hooks did not fire")
                 variants[name] = {"hook_calls": fires, "summary": {f: summarize(epi["items"], post, f) for f in FORMATS},
                                   "margins": {iid: {f: round(post[iid][f]["margin"], 5) for f in FORMATS} for iid in post}}
+
+        if dev_nb:
+            run_proj("proj", rows_of([(cont[it["id"]][0], cont[it["id"]][1]) for it in dev_nb]))
+            run_proj("projs", rows_of([(cont[it["id"]][0], cont[it["id"]][2]) for it in dev_nb]))
+        v9n_rec = (r.get("detail") or {}).get("v9n") or {}
+        named = [(x.get("statement"), x.get("name")) for x in (v9n_rec.get("train") or []) + (v9n_rec.get("held_out_items") or [])
+                 if isinstance(x, dict) and x.get("statement") and x.get("name")]
+        proj_rec["n_listed_names"] = len(named)
+        if named:
+            specs = []
+            for st, nm in named:
+                ids_, _, sub_ = masks_for(st, nm, what=f"listed name {nm!r}")
+                specs.append((ids_, sub_))
+            run_proj("projn", rows_of(specs))
+        del ra_rw
     finally:
         try:
             rs = restore_check(ctx, epi, before)
@@ -965,10 +1001,21 @@ def aggregate_gate(out_dir, src, extra):
         for f in FORMATS:
             rows = {"as_graded": {k: mean([x["as_graded"][f][k] for x in g]) for k in SCALARS}}
             rows["as_graded"]["NS_test"] = mean([x["as_graded"][f]["subsets"]["NS_test"]["value"] for x in g])
-            names = [n for n, _, _ in GATE_VARIANTS] + [n for n in ("proj", "proj_raw") if all(n in x["variants"] for x in g)]
+            # every variant is averaged over the sessions that have it (n_sessions per row): --gate-proj-only runs hold
+            # only "lin" of the strength/threshold set, and projn exists only for sessions with model-listed names
+            names = [n for n, _, _ in GATE_VARIANTS] + ["proj", "proj_raw", "projs", "projs_raw", "projn", "projn_raw"]
             for n in names:
-                rows[n] = {k: mean([x["variants"][n]["summary"][f][k] for x in g]) for k in SCALARS}
-                rows[n]["NS_test"] = mean([x["variants"][n]["summary"][f]["subsets"]["NS_test"]["value"] for x in g])
+                gn = [x for x in g if n in x["variants"]]
+                if not gn:
+                    continue
+                rows[n] = {k: mean([x["variants"][n]["summary"][f][k] for x in gn]) for k in SCALARS}
+                rows[n]["NS_test"] = mean([x["variants"][n]["summary"][f]["subsets"]["NS_test"]["value"] for x in gn])
+                rows[n]["n_sessions"] = len(gn)
+                if n != "lin":                         # the same sessions' "lin" row, for a paired reading
+                    rows[n]["lin_same_sessions"] = {
+                        "ES": mean([x["variants"]["lin"]["summary"][f]["ES"] for x in gn]),
+                        "PS": mean([x["variants"]["lin"]["summary"][f]["PS"] for x in gn]),
+                        "NS_test": mean([x["variants"]["lin"]["summary"][f]["subsets"]["NS_test"]["value"] for x in gn])}
             for row in rows.values():
                 row["S_literature"] = (None if any(row[k] is None for k in ("ES", "PS", "NS")) else
                                        0.0 if min(row["ES"], row["PS"], row["NS"]) <= 0 else
@@ -989,8 +1036,9 @@ def aggregate_gate(out_dir, src, extra):
                                                    for k in (its[0]["weighted_share_at_or_above"] if its else {})}}
         a["key_ratios"] = kr
         a["edited_forward_weighted_share_reaching"] = {
-            n: {k: mean([x["variants"][n]["edited_forward_weighted_share_reaching"].get(k) for x in g])
-                for k in ("rewrite", "paraphrase", "neighbour")} for n, _, _ in GATE_VARIANTS}
+            n: {k: mean([x["variants"][n]["edited_forward_weighted_share_reaching"].get(k) for x in g if n in x["variants"]])
+                for k in ("rewrite", "paraphrase", "neighbour")}
+            for n, _, _ in GATE_VARIANTS if any(n in x["variants"] for x in g)}
         by_arm[arm] = a
     summ = dict(extra, tool="cf_prob_rescore --gate", scorer=SCORER, created_at=C.now_kst(),
                 source_run=str(src.relative_to(C.ROOT)) if C.ROOT in src.parents else str(src),
@@ -1139,6 +1187,9 @@ def main():
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--gate", action="store_true", help="strength and key-threshold variants (cf_gate.json)")
+    ap.add_argument("--gate-proj-only", action="store_true",
+                    help="with --gate: of the strength/threshold set only 'lin' is run (the projection variants as usual)")
+    ap.add_argument("--arms", default="", help="with --gate: comma-separated arms to keep (default: every rank-1 session)")
     args, _ = ap.parse_known_args([a for a in sys.argv[1:] if a != "--"])
     src, out = resolve_dirs(args)
     smoke = args.smoke or os.environ.get("RUN_SMOKE") == "1"
@@ -1153,6 +1204,11 @@ def main():
         skipped += [{"session_id": s["sid"], "arm": s["r"].get("arm"), "reason": f"--gate: {s['kind']} edit, rank-1 only"}
                     for s in sel if s["kind"] != "rank1"]
         sel = [s for s in sel if s["kind"] == "rank1"]
+        keep_arms = {a.strip() for a in args.arms.split(",") if a.strip()}
+        if keep_arms:
+            skipped += [{"session_id": s["sid"], "arm": s["r"].get("arm"), "reason": f"--arms {sorted(keep_arms)}"}
+                        for s in sel if s["r"].get("arm") not in keep_arms]
+            sel = [s for s in sel if s["r"].get("arm") in keep_arms]
     out.mkdir(parents=True, exist_ok=True)
     with open(out / f"skipped.jsonl.tmp{os.getpid()}", "w") as f:
         for s in skipped:
@@ -1181,6 +1237,7 @@ def main():
     ev = C.EvalTarget(counter=prog.tokens)             # the bfloat16 evaluation target only (no float32 build model)
     torch.cuda.empty_cache()
     ctx = Ctx(ev, tcfg, prog)
+    ctx.proj_only = bool(args.gate_proj_only)
     log(f"evaluation target loaded on {ctx.device}; max_memory_allocated "
         f"{torch.cuda.max_memory_allocated() / 2**30:.2f} GiB")
     errors, code = 0, 0
@@ -1191,7 +1248,7 @@ def main():
             if args.gate:
                 res = process_gate(ctx, s, out, src)
                 (sdir / "error.json").unlink(missing_ok=True)
-                vb = {n: res["variants"][n]["summary"]["B"] for n, _, _ in GATE_VARIANTS}
+                vb = {n: v["summary"]["B"] for n, v in res["variants"].items()}
                 log(f"{s['sid']} [gate] {res['status']}: as graded B ES {res['as_graded']['B']['ES']} PS "
                     f"{res['as_graded']['B']['PS']} NS {res['as_graded']['B']['NS']}; "
                     + "; ".join(f"{n} {v['ES']}/{v['PS']}/{v['NS']}" for n, v in vb.items())
