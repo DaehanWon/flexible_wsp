@@ -1,5 +1,5 @@
 {
- "plan_sha256_16_now": "be649059b15b7235",
+ "plan_sha256_16_now": "0d412f2e1703347a",
  "plan_sha256_16_first": "39b52737fef91699",
  "tests": {
   "auto_rule_minus_tool_only": {
@@ -657,14 +657,14 @@
    "gpu_h_mean": 0.2074
   },
   "tool_only_ref": {
-   "sessions": 89,
-   "mean_test": 0.175,
-   "dev_zero": 29,
+   "sessions": 90,
+   "mean_test": 0.1731,
+   "dev_zero": 30,
    "kept_median": 0.0,
    "used": {
-    "None": 89
+    "None": 90
    },
-   "gpu_h_mean": 0.0841
+   "gpu_h_mean": 0.0839
   },
   "v7_auto": {
    "sessions": 90,
@@ -1588,7 +1588,7 @@
     "used": null,
     "gpu_h": 0.074167,
     "sid": "m1ref__counterfact_P27__tes0__s0__tool_only_ref",
-    "tool_only": null,
+    "tool_only": 0.9117647058823529,
     "oss120b": 0.0,
     "qwen2b": 0.0
    },
@@ -1708,6 +1708,18 @@
     "used": null,
     "gpu_h": 0.063956,
     "sid": "m1ref__counterfact_P37__tes0__s0__tool_only_ref",
+    "tool_only": null,
+    "oss120b": 0.0,
+    "qwen2b": 0.0
+   },
+   "counterfact_p37|4|1": {
+    "test": 0.0,
+    "dev": 0.0,
+    "kept": null,
+    "after_prefilter": null,
+    "used": null,
+    "gpu_h": 0.065045,
+    "sid": "m1ref__counterfact_P37__tes4__s1__tool_only_ref",
     "tool_only": null,
     "oss120b": 0.0,
     "qwen2b": 0.0
@@ -2658,7 +2670,7 @@
     "used": null,
     "gpu_h": 0.162632,
     "sid": "m1v7__counterfact_P27__tes0__s0__v7_auto",
-    "tool_only": null,
+    "tool_only": 0.9117647058823529,
     "oss120b": 0.0,
     "qwen2b": 0.0
    },
@@ -3740,7 +3752,7 @@
     "used": null,
     "gpu_h": 0.041047,
     "sid": "m1v7x__counterfact_P27__tes0__s0__v7x_auto",
-    "tool_only": null,
+    "tool_only": 0.9117647058823529,
     "oss120b": 0.0,
     "qwen2b": 0.0
    },
@@ -7179,7 +7191,6 @@
   "counterfact_p17|7|1",
   "counterfact_p276|1|0",
   "counterfact_p276|2|1",
-  "counterfact_p27|0|0",
   "counterfact_p27|10|1",
   "counterfact_p30|0|0",
   "counterfact_p30|1|1",
@@ -7188,6 +7199,7 @@
   "counterfact_p36|0|0",
   "counterfact_p36|2|1",
   "counterfact_p37|0|0",
+  "counterfact_p37|4|1",
   "counterfact_p39|7|0",
   "counterfact_p39|8|1",
   "counterfact_p407|2|0",
@@ -8060,6 +8072,7 @@
     "counterfact_p36|0|0",
     "counterfact_p36|2|1",
     "counterfact_p37|0|0",
+    "counterfact_p37|4|1",
     "counterfact_p39|7|0",
     "counterfact_p39|8|1",
     "counterfact_p407|2|0",
@@ -8349,9 +8362,9 @@
    "override_kept_share": 0.615
   },
   "tool_only_ref": {
-   "sessions": 90,
+   "sessions": 91,
    "degenerate_successes": 3,
-   "mean_reward_degenerate_as_fail": 0.1721,
+   "mean_reward_degenerate_as_fail": 0.1702,
    "override_kept_share": 0.562
   },
   "v7_auto": {
@@ -8747,7 +8760,7 @@
     },
     "tool_only_ref": {
      "mean": 0.0,
-     "complete": false,
+     "complete": true,
      "grade": "안 됨"
     }
    },
@@ -9061,7 +9074,7 @@
   "verdict": {
    "v7_auto": {
     "all_38": {
-     "families_complete": 37,
+     "families_complete": 38,
      "of": 38,
      "done_arm": 17,
      "done_tool_only": 2,
@@ -9071,11 +9084,11 @@
       "n": 29,
       "p_one_sided": 0.0002730563282966614
      },
-     "holds": false,
-     "note": "과제군이 다 차지 않음: 판정 전(중간값)"
+     "holds": true,
+     "note": ""
     },
     "unseen_33": {
-     "families_complete": 32,
+     "families_complete": 33,
      "of": 33,
      "done_arm": 13,
      "done_tool_only": 2,
@@ -9085,38 +9098,38 @@
       "n": 25,
       "p_one_sided": 0.0020386576652526855
      },
-     "holds": false,
-     "note": "과제군이 다 차지 않음: 판정 전(중간값)"
+     "holds": true,
+     "note": ""
     }
    },
    "v7x_auto": {
     "all_38": {
-     "families_complete": 37,
+     "families_complete": 38,
      "of": 38,
-     "done_arm": 19,
+     "done_arm": 20,
      "done_tool_only": 2,
      "sign": {
-      "pos": 23,
+      "pos": 24,
       "neg": 4,
-      "n": 27,
-      "p_one_sided": 0.0001553744077682495
+      "n": 28,
+      "p_one_sided": 8.999556303024292e-05
      },
-     "holds": false,
-     "note": "과제군이 다 차지 않음: 판정 전(중간값)"
+     "holds": true,
+     "note": ""
     },
     "unseen_33": {
-     "families_complete": 32,
+     "families_complete": 33,
      "of": 33,
-     "done_arm": 15,
+     "done_arm": 16,
      "done_tool_only": 2,
      "sign": {
-      "pos": 19,
+      "pos": 20,
       "neg": 4,
-      "n": 23,
-      "p_one_sided": 0.001299738883972168
+      "n": 24,
+      "p_one_sided": 0.000771939754486084
      },
-     "holds": false,
-     "note": "과제군이 다 차지 않음: 판정 전(중간값)"
+     "holds": true,
+     "note": ""
     }
    }
   },
@@ -9421,20 +9434,20 @@
    "card_note": "v7x: IWIBench·IFEval은 MLML A6000, CounterFact는 cs103. 120b: cs103."
   },
   "K2_vs_tool_only": {
-   "pairs": 75,
+   "pairs": 76,
    "v7x": {
-    "n": 75,
-    "gpu_h_median": 0.0455,
-    "gpu_h_total": 3.6448,
-    "successes": 38,
-    "gpu_h_per_success": 0.0959
+    "n": 76,
+    "gpu_h_median": 0.0454,
+    "gpu_h_total": 3.6817,
+    "successes": 39,
+    "gpu_h_per_success": 0.0944
    },
    "tool_only_ref": {
-    "n": 75,
+    "n": 76,
     "gpu_h_median": 0.0712,
-    "gpu_h_total": 6.2407,
+    "gpu_h_total": 6.3057,
     "successes": 12,
-    "gpu_h_per_success": 0.5201
+    "gpu_h_per_success": 0.5255
    },
    "holds": true,
    "note": "도구만의 성공이 0이면 성공당 비용은 무한대로 본다."
