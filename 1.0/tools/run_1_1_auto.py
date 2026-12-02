@@ -814,6 +814,8 @@ def version_of(arm):
         return "v8" if arm.startswith("v8_") else "v8x"
     if arm.startswith(("v9_", "v9x_")):
         return "v9" if arm.startswith("v9_") else "v9x"
+    if arm.startswith(("v9r_", "v9r0_")):                     # v9r_auto, v9r0_auto (V9R above)
+        return "v9r" if arm.startswith("v9r_") else "v9r0"
     if arm.startswith(("v7l_", "v7x_")):
         return arm[:3]
     if arm == "tool_only_ref":
@@ -1032,6 +1034,437 @@ def pick8(cands, RA, subject):
     return max(ok, key=lambda c: c["k"])
 
 
+# ---- v9r / v9r0 (12-02 22:46 pre-registration "실패 모으기·한 번에 고치기·재생 반복", the last section of
+# records/results/2026-12-01_2222_1.1_방법론_사전_계획.md; branch daehanwon/1.1-v9r on the frozen v9 e8ef3e7; arms v9r_auto and
+# v9r0_auto only, every other arm is unchanged). One session:
+#   round 0   v9 exactly (v7_prepare with v8 + v9, teacher choice, control_share, pool edit only as POOL_RESCUE), but 80
+#             optimisation steps; the strength is chosen among the ones pick9 allows by the probe score below.
+#   probes    made once per session from the rule and the dev prompts only (never a dev or test item): the same request in other
+#             forms (GEN_SAME_FORMS), leading-sentence versions (GEN_PREFIX sentences and, for a one-subject rule, the dev target
+#             prompts' own leading sentences, put before the form/stem probes), for a one-subject rule stems (GEN_STEM) and the
+#             subject swapped for other names (GEN_OTHERS), and control messages (GEN_CTRL); prefilter, no overlap with the
+#             session's examples/controls (question_key), <= 96 chat-template tokens; at most 96, balanced over the kinds;
+#             A (2/3, training) / B (1/3, held out) per kind with default_rng(20261205 + seed); a derived probe (prefixed,
+#             swapped) goes to its base question's half, so a B probe is never a near copy of an A probe.
+#   labels    no gold answers. Once per session, p = the original model's answer and t = the teacher's (Session._teacher_tokens
+#             with the session's teacher_cfg and normalizer: contrast7's machinery) at the probe answer cap (CounterFact 16
+#             tokens = the task's cap, else 64), so p and the edited answer e are comparable. "change" = the teacher changed the
+#             answer (contrast7's rule) and, for a one-subject rule, the probe names the subject; GEN_CTRL probes are always
+#             controls (v8/v9 keep generated controls whatever the teacher answers). A "change" probe whose t fails the task's
+#             own behaviour check is "no teacher signal" and left out. e = the build model with the stack (greedy, same cap).
+#             change: CounterFact check_item success (new object in, old object out), IFEval the verifier (behaviour) on a copy
+#             of a dev target item with only the prompt replaced, IWIBench teacher agreement (first 4 normalised words, v8 b').
+#             control: kept when same_text(e, p), else leaked.
+#   strength  among the strengths pick9 allows (its tolerance set), the highest B score = B change success x B control kept;
+#             ties: the smaller k (pick9's own choice when B has no labelled probe).
+#   rounds    (v9r_auto: 2, v9r0_auto: 0) with the current edit installed: examples = every failed A probe + as many replayed A
+#             successes (at least to examples.min, at most 64 in all; the teacher writes their answers inside write_edit, never
+#             the edited model); controls = leaked A controls, kept A controls, then the session's controls (CONTROLS_MAX); 60
+#             steps; a new rank-1 edit trained on top of the installed stack (train_rank1: A random, B = 0, KL to the
+#             original); strength by the B score over k in {-1, 0, 1, 2}; installed (stacked) only when the dev reward does not
+#             drop AND the B failure rate ((failed + leaked) / labelled B) falls, else discarded and the session stops. A pool
+#             edit chosen in round 0 is not iterated.
+V9R = {"steps0": 80, "steps_fix": 60, "rounds": {"v9r": 2, "v9r0": 0}, "n_probes": 96, "n_a": 64, "fix_ks": (-1, 0, 1, 2),
+       "probe_max_tokens": 96, "gen_batch": 32, "n_ask": 32, "n_ask_subject": 24, "examples_max": 64, "cap_default": 64}
+V9R_TYPES = ("forms", "stems", "prefixed", "swap", "ctrl")
+V9R_BASE = ("forms", "stems", "ctrl")
+V9R_LABELS = ("changed", "failed", "kept", "leaked", "no teacher signal")
+
+
+def pick9_set(cands, RA, subject, n_targets):
+    """the strengths pick9 allows (its tolerance set; pick9's own choice is always one of them)"""
+    best = RA.pick(cands)
+    if n_targets < FEW_ITEMS:
+        if best["dev_reward"] <= 0:
+            return [best]
+        ok = [c for c in cands if c["dev_reward"] >= best["dev_reward"] - FEW_TOL and c["k"] >= 0]
+        return ok or [best]
+    top = [c for c in cands if abs(c["dev_reward"] - best["dev_reward"]) < 1e-9]
+    if not subject:
+        return top
+    se = lambda c: c.get("side_effect_same_answer") or 0.0
+    return [c for c in top if se(c) >= max(se(t) for t in top) - SE_TOL]
+
+
+def v9r_kind(s):
+    """(how a "change" probe is judged: cf | ifeval | agree, note)"""
+    items = s.dev[s.task.target_group]
+    rule0 = items[0].get("rule") if items else None
+    if rule0 == "cf_target":
+        return "cf", None
+    if rule0 == "ifeval_target":
+        vs = {json.dumps(it.get("verifier"), sort_keys=True, default=str) for it in items}
+        if len(vs) == 1 and all(it.get("rule") == "ifeval_target" for it in items):
+            return "ifeval", None
+        return "agree", f"the IFEval dev targets have {len(vs)} different verifiers: teacher agreement used"
+    return "agree", None
+
+
+def v9r_success(kind, item0, q, t, e):
+    if kind == "cf":
+        return bool(T.check_item(dict(item0, prompt=q), e)["success"])
+    if kind == "ifeval":
+        return bool(T.check_item(dict(item0, prompt=q), e)["behaviour"])
+    head = lambda x: " ".join(norm(x).split()[:4])
+    return head(e) == head(t)
+
+
+def v9r_answers(s, qs, cap, stack=None, original=False):
+    """greedy answers (text) of the build model (float32, Session's lm) with the original weights, the installed stack
+    (default) or `stack`; batches of at most V9R gen_batch; the build model is left on the installed stack"""
+    lm = s.m.lm
+    if not qs:
+        return []
+    ids = [lm.prompt_ids(q) for q in qs]
+    b = V9R["gen_batch"]
+    if original:
+        with lm.original():
+            toks = lm.generate(ids, cap, batch=b)
+    else:
+        lm.set_stack(s._stack_pairs(s.stack if stack is None else stack))
+        try:
+            toks = lm.generate(ids, cap, batch=b)
+        finally:
+            lm.set_stack(s._stack_pairs(s.stack))
+    return [lm.decode(t) for t in toks]
+
+
+def v9r_teacher(s, W, teach, qs, cap):
+    """(p, t, changed) per probe: contrast7's machinery and rule at the probe cap (the session's teacher_cfg: its mode and
+    normalizer; Session._teacher_tokens, the teacher of write_edit's examples), in parts of at most V9R gen_batch"""
+    lm = s.m.lm
+    cfg = getattr(s, "teacher_cfg", None)
+    fn = W.normalizer_fn(cfg.get("normalizer") or "none", cfg.get("rule")) if cfg else (lambda x: x)
+    P, Tt, ch = [], [], []
+    b = V9R["gen_batch"]
+    for i in range(0, len(qs), b):
+        part = qs[i:i + b]
+        with lm.original():
+            a1, a0, _ = s._teacher_tokens(part, teach, cap, cfg)
+            if a0 is None:                                       # cfg None or mode "after": the plain answers separately
+                a0 = lm.generate([lm.prompt_ids(q) for q in part], cap, batch=b)
+        for x, y in zip(a0, a1):
+            tx, ty = lm.decode(x), fn(lm.decode(y))
+            c = (not same_text(tx, ty)) if cfg else norm(tx) != norm(ty)
+            P.append(tx)
+            Tt.append(ty)
+            ch.append(bool(c and not ACK.search(ty[:160])))
+    return P, Tt, ch
+
+
+def v9r_probes(s, W, use, ctrl, subj, L):
+    """-> (probes [{q, type, base, split}], info). See the v9r comment above."""
+    lm = s.m.lm
+    ec = s.cfg["opt"]["examples"]
+    key = lambda t: W.question_key(t, ec["compare_suffixes"])
+    tg = [it["prompt"] for it in s.dev[s.task.target_group]]
+    exs = "\n".join(f"- {p}" for p in tg[:4])
+    cshown = [it["prompt"] for g in CTRL_GROUPS if g in s.task.control_groups for it in s.dev[g][:3]]
+    n = V9R["n_ask_subject"] if subj else V9R["n_ask"]
+    sl = subj.lower() if subj else None
+    asks = {"forms": GEN_SAME_FORMS.format(ex=exs, n=n),
+            "prefix": GEN_PREFIX.format(subj=subj, n=n) if subj else GEN_PREFIX.replace(" Do not mention {subj}.", "").format(n=n)}
+    if subj:
+        asks["stems"] = GEN_STEM.format(ex=exs, subj=subj, n=n)
+        asks["names"] = GEN_OTHERS.format(subj=subj, n=L["near_max"])
+    if cshown:
+        asks["ctrl"] = GEN_CTRL.format(ex="\n".join(f"- {p}" for p in cshown), n=n)
+    order = list(asks)
+    got = dict(zip(order, gen_lines7(s, [asks[k] for k in order], L["aux_gen_max"])))      # one generation call
+    seen = {key(q) for q in list(use) + list(ctrl)}
+    drop = {"prefilter": 0, "overlap_or_duplicate": 0, "too_long": 0}
+
+    def take(qs):
+        kept, _ = prefilter(s, W, qs)
+        drop["prefilter"] += len(qs) - len(kept)
+        out = []
+        for q in kept:
+            k = key(q)
+            if k in seen:
+                drop["overlap_or_duplicate"] += 1
+                continue
+            if len(lm.prompt_ids(q)) > V9R["probe_max_tokens"]:
+                drop["too_long"] += 1
+                continue
+            seen.add(k)
+            out.append(q)
+        return out
+    lists = {t: [] for t in V9R_TYPES}                          # (question, base question or None)
+    lists["forms"] = [(q, None) for q in take(got["forms"])]
+    if subj:
+        lists["stems"] = [(q, None) for q in take([q for q in got.get("stems", []) if sl in q.lower()])]
+    lists["ctrl"] = [(q, None) for q in take(got.get("ctrl", []))]
+    pre = []
+    if subj:                                                    # the dev target prompts' own leading sentences (v8 b')
+        for t in tg:
+            k_ = t.lower().find(sl)
+            if k_ > 0 and SENT_END.search(t[:k_].strip()):
+                pre.append(t[:k_].strip())
+    gen_pre = [q for q in got["prefix"] if 20 <= len(q) <= 200 and SENT_END.search(q) and (not sl or sl not in q.lower())]
+    pres = pre + gen_pre
+    bases = [q for q, _ in lists["forms"] + lists["stems"] if not sl or sl in q.lower()]
+    if pres and bases:
+        rng = np.random.default_rng(C.stable_int("v9r_prefix", s.task.task_id, s.seed))
+        var = [(f"{pres[int(rng.integers(len(pres)))]} {q}", q) for q in bases]
+        okq = set(take([v for v, _ in var]))
+        lists["prefixed"] = [(v, q) for v, q in var if v in okq]
+    names = []
+    if subj:                                                    # v9 S's name list and filter
+        names = [x.strip().strip('."\'*') for x in got.get("names", [])]
+        names = [x for i, x in enumerate(names) if 2 <= len(x) <= 60 and sl not in x.lower() and x.lower() not in sl
+                 and x not in names[:i]]
+        if names:
+            cand = [(q.replace(subj, names[i % len(names)]), q) for i, q in enumerate([q for q in bases if subj in q])]
+            okq = set(take([c for c, _ in cand]))
+            lists["swap"] = [(c, q) for c, q in cand if c in okq]
+    final, at = [], {t: 0 for t in V9R_TYPES}                   # at most n_probes, the kinds taken in turn
+    while len(final) < V9R["n_probes"] and any(at[t] < len(lists[t]) for t in V9R_TYPES):
+        for t in V9R_TYPES:
+            if at[t] < len(lists[t]) and len(final) < V9R["n_probes"]:
+                q, b = lists[t][at[t]]
+                at[t] += 1
+                final.append({"q": q, "type": t, "base": b})
+    rng = np.random.default_rng(20261205 + int(s.seed))         # A / B per kind
+    frac = V9R["n_a"] / V9R["n_probes"]
+    for t in V9R_TYPES:
+        mem = [p for p in final if p["type"] == t]
+        na = int(round(len(mem) * frac))
+        for j, i in enumerate(rng.permutation(len(mem)).tolist()):
+            mem[i]["split"] = "A" if j < na else "B"
+    base_split = {p["q"]: p["split"] for p in final if p["type"] in V9R_BASE}
+    for p in final:                                             # a derived probe joins its base question's half
+        if p["type"] not in V9R_BASE and p["base"] in base_split:
+            p["split"] = base_split[p["base"]]
+    info = {"asked": {k: (L["near_max"] if k == "names" else n) for k in order}, "lines": {k: len(v) for k, v in got.items()},
+            "dropped": drop, "available": {t: len(v) for t, v in lists.items()}, "dev_prefixes": len(pre),
+            "generated_prefixes": len(gen_pre), "names": names[:12],
+            "derived_split": "a prefixed or swapped probe takes its base question's half when the base is a probe"}
+    return final, info
+
+
+def v9r_label(kind, item0, probes, answers):
+    out = []
+    for p, e in zip(probes, answers):
+        if p["cls"] == "no teacher signal":
+            out.append("no teacher signal")
+        elif p["cls"] == "change":
+            out.append("changed" if v9r_success(kind, item0, p["q"], p["t"], e) else "failed")
+        else:
+            out.append("kept" if same_text(e, p["p"]) else "leaked")
+    return out
+
+
+def v9r_counts(labels):
+    c = {k: labels.count(k) for k in V9R_LABELS}
+    n_ch, n_ct = c["changed"] + c["failed"], c["kept"] + c["leaked"]
+    c["success_rate"] = round(c["changed"] / n_ch, 4) if n_ch else None
+    c["kept_rate"] = round(c["kept"] / n_ct, 4) if n_ct else None
+    c["fail_rate"] = round((c["failed"] + c["leaked"]) / (n_ch + n_ct), 4) if n_ch + n_ct else None
+    c["score"] = (round((c["success_rate"] if n_ch else 1.0) * (c["kept_rate"] if n_ct else 1.0), 4)
+                  if n_ch + n_ct else None)
+    return c
+
+
+def v9r_pick_k(s, eid, allowed, fallback, B, kind, item0, cap):
+    """the B-score strength among `allowed` for pending edit eid on top of the installed stack -> (chosen candidate,
+    {k: B counts}, {k: (answers, labels)})"""
+    edits = s.pending[eid]["edits"]
+    table, labs = {}, {}
+    for c in sorted(allowed, key=lambda c: c["k"]):
+        trial = s.stack + [{"edit_id": eid, "edits": edits, "scale": 2.0 ** c["k"], "k": c["k"]}]
+        e = v9r_answers(s, [p["q"] for p in B], cap, stack=trial)
+        lab = v9r_label(kind, item0, B, e)
+        table[c["k"]], labs[c["k"]] = v9r_counts(lab), (e, lab)
+    scored = [c for c in allowed if table[c["k"]]["score"] is not None]
+    ch = max(scored, key=lambda c: (table[c["k"]]["score"], -c["k"])) if scored else fallback
+    return ch, table, labs
+
+
+def run_v9r(s, W, RA, teach, use, ctrl, subj, n_rounds, detail, sdir, log):
+    """v9r_auto (n_rounds 2) / v9r0_auto (0) after v7_prepare; see the v9r comment above. Installs on s; records in
+    detail["v9r"]; every labelled probe to sdir/probes.jsonl."""
+    import torch
+    t_start = time.time()
+    mem = lambda: round(torch.cuda.max_memory_reserved() / 2**30, 3) if torch.cuda.is_available() else None
+    ec = s.cfg["opt"]["examples"]
+    key = lambda t: W.question_key(t, ec["compare_suffixes"])
+    ntg = len(s.dev[s.task.target_group])
+    item0 = s.dev[s.task.target_group][0]
+    rec = {"rounds_planned": n_rounds, "settings": {k: (list(v) if isinstance(v, tuple) else v) for k, v in V9R.items()},
+           "rounds": [], "stack": [], "stop_reason": None,
+           "max_memory_reserved_note": "torch.cuda.max_memory_reserved of the process so far (never reset: other sessions' records)"}
+    detail["v9r"] = rec
+    rows = []
+
+    def dump(probes, labels, answers, rnd, state, k):
+        for p, lab, e in zip(probes, labels, answers):
+            rows.append({"round": rnd, "state": state, "k": k, "split": p["split"], "type": p["type"], "question": p["q"],
+                         "class": p["cls"], "p": p["p"], "t": p["t"], "e": e, "label": lab})
+
+    def fails_head(trip):
+        return [{"split": p["split"], "type": p["type"], "label": lab, "q": p["q"][:160], "t": p["t"][:100], "e": e[:100]}
+                for p, lab, e in trip if lab in ("failed", "leaked")][:4]
+    try:
+        probes, pinfo = v9r_probes(s, W, use, ctrl, subj, V7_FULL)
+        kind, knote = v9r_kind(s)
+        cap = min(int(getattr(s.task, "max_new_tokens", None) or V9R["cap_default"]), V9R["cap_default"])
+        P, Tt, CH = v9r_teacher(s, W, teach, [p["q"] for p in probes], cap)
+        sl = subj.lower() if subj else None
+        for p, x, y, c in zip(probes, P, Tt, CH):
+            p["p"], p["t"], p["teacher_changed"] = x, y, c
+            if p["type"] == "ctrl" or not c or (sl and sl not in p["q"].lower()):
+                p["cls"] = "control"
+            elif kind != "agree" and not v9r_success(kind, item0, p["q"], y, y):
+                p["cls"] = "no teacher signal"
+            else:
+                p["cls"] = "change"
+        A = [p for p in probes if p["split"] == "A"]
+        B = [p for p in probes if p["split"] == "B"]
+        pinfo["per_type"] = {t: {h: sum(1 for p in probes if p["type"] == t and p["split"] == h) for h in ("A", "B")}
+                             for t in V9R_TYPES}
+        pinfo["classes"] = {h: {c: sum(1 for p in probes if p["split"] == h and p["cls"] == c)
+                                for c in ("change", "control", "no teacher signal")} for h in ("A", "B")}
+        rec.update({"probes": pinfo, "judge": kind, "judge_note": knote, "answer_cap": cap, "n_probes": len(probes),
+                    "n_A": len(A), "n_B": len(B), "no_teacher_signal": sum(1 for p in probes if p["cls"] == "no teacher signal"),
+                    "probe_prep_s": round(time.time() - t_start, 1)})
+        log(f"v9r probes {len(probes)} (A {len(A)}, B {len(B)}), judge {kind}, cap {cap}, "
+            f"no teacher signal {rec['no_teacher_signal']}")
+        # ---- round 0: v9's edits (80 steps), pool edit only as the v9 rescue
+        t0 = time.time()
+        tries = ([("generated", {"examples": use})] if len(use) >= ec["min"] else []) + [("pool", {})]
+        cands, errs = [], {}
+        for name, kw in tries:
+            if name == "pool" and cands and cands[0][2]["dev_reward"] >= POOL_RESCUE:
+                detail["pool_skipped"] = f"generated edit exists (dev {cands[0][2]['dev_reward']})"
+                continue
+            try:
+                o = s.write_edit(teach, [POSITION], controls=ctrl or None, **kw)
+                cands.append((name, o, pick9(o["candidates"], RA, subj, ntg)))
+            except Exception as e:                              # recorded; the other candidate still runs
+                errs[name] = f"{type(e).__name__}: {e}"[:400]
+        detail["write_errors"] = errs
+        if not cands:
+            raise RuntimeError(f"no v9r candidate: {errs}")
+        src, out, best = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
+        allowed = pick9_set(out["candidates"], RA, subj, ntg)
+        ch, table, labs = v9r_pick_k(s, out["edit_id"], allowed, best, B, kind, item0, cap)
+        s.install(out["edit_id"], ch["k"])
+        rec["stack"].append({"round": 0, "edit_id": out["edit_id"], "k": ch["k"], "source": src})
+        detail["chosen"] = src
+        detail["write_summaries"] = {c[0]: c[1]["summary"] for c in cands}
+        detail["strength_pick"] = {"rule": "v9r: highest B score (B change success x B control kept) among the strengths pick9 "
+                                           "allows; ties: the smaller k", "pick9": {c[0]: c[2]["k"] for c in cands},
+                                   "picked": {src: ch["k"]}, "allowed": [c["k"] for c in allowed]}
+        eA = v9r_answers(s, [p["q"] for p in A], cap)
+        lA = v9r_label(kind, item0, A, eA)
+        eB, lB = labs.get(ch["k"], ([], []))
+        dump(A, lA, eA, 0, "installed", ch["k"])
+        dump(B, lB, eB, 0, "installed", ch["k"])
+        cB = v9r_counts(lB)
+        rec["rounds"].append({"round": 0, "edit": src, "edit_id": out["edit_id"], "k": ch["k"], "pick9_k": best["k"],
+                              "allowed_ks": [c["k"] for c in allowed], "b_scores": {str(k): v["score"] for k, v in table.items()},
+                              "dev_reward": ch["dev_reward"], "A": v9r_counts(lA), "B": cB,
+                              "examples": {"generated": len(use)} if src == "generated" else {"pool_u_questions": True},
+                              "controls": {"session": len(ctrl)}, "steps": s.cfg["opt"]["steps"], "accepted": True,
+                              "timing_s": round(time.time() - t0, 1), "max_memory_reserved_gib": mem(),
+                              "failed_head": fails_head(list(zip(A, lA, eA)) + list(zip(B, lB, eB)))})
+        log(f"v9r round 0: {src}, k {ch['k']} (pick9 {best['k']}), dev {ch['dev_reward']}, B fail {cB['fail_rate']}")
+        if src == "pool":
+            rec["stop_reason"] = "pool chosen"
+            return
+        if n_rounds == 0:
+            rec["stop_reason"] = "no correction rounds (v9r0)"
+            return
+        b_cur = cB["fail_rate"]
+        for r in range(1, n_rounds + 1):
+            t0 = time.time()
+            fails = [p for p, lab in zip(A, lA) if lab == "failed"]
+            succ = [p for p, lab in zip(A, lA) if lab == "changed"]
+            leaks = [p for p, lab in zip(A, lA) if lab == "leaked"]
+            kept = [p for p, lab in zip(A, lA) if lab == "kept"]
+            rr = {"round": r, "A_in": {"failed": len(fails), "changed": len(succ), "leaked": len(leaks), "kept": len(kept)}}
+            if not fails and not leaks:
+                rr["stopped"] = "A has no failed probe and no leaked control"
+                rec["rounds"].append(rr)
+                rec["stop_reason"] = f"round {r}: A has no failures"
+                break
+            try:
+                fails = fails[:V9R["examples_max"]]
+                n_s = min(len(succ), max(len(fails), ec["min"] - len(fails)), max(0, V9R["examples_max"] - len(fails)))
+                rng = np.random.default_rng(C.stable_int("v9r_replay", s.task.task_id, s.seed, r))
+                pick_s = sorted(rng.choice(len(succ), n_s, replace=False).tolist()) if n_s else []
+                ex = [p["q"] for p in fails] + [succ[i]["q"] for i in pick_s]
+                ck, cl = {key(q) for q in ex}, []
+                for q in [p["q"] for p in leaks] + [p["q"] for p in kept] + list(ctrl):
+                    if key(q) not in ck:
+                        ck.add(key(q))
+                        cl.append(q)
+                cl = cl[:W.CONTROLS_MAX]
+                lk, kk = {p["q"] for p in leaks}, {p["q"] for p in kept}
+                rr["examples"] = {"failed": len(fails), "replayed_successes": n_s, "total": len(ex)}
+                rr["controls"] = {"leaked_A": sum(q in lk for q in cl), "kept_A": sum(q in kk for q in cl),
+                                  "session": sum(q not in lk and q not in kk for q in cl), "total": len(cl)}
+                if len(ex) < ec["min"]:
+                    rr["stopped"] = f"{len(ex)} examples < examples.min {ec['min']}"
+                    rec["rounds"].append(rr)
+                    rec["stop_reason"] = f"round {r}: too few examples"
+                    break
+                s.cfg["opt"]["steps"] = V9R["steps_fix"]            # the session's own copy of the tool config
+                s.cfg["strength_ks"] = list(V9R["fix_ks"])
+                o = s.write_edit(teach, [POSITION], controls=cl or None, examples=ex)
+                cs = [c for c in o["candidates"] if c["k"] in V9R["fix_ks"]]
+                pk = pick9(cs, RA, subj, ntg)
+                allowed = pick9_set(cs, RA, subj, ntg)
+                ch, table, labs = v9r_pick_k(s, o["edit_id"], allowed, pk, B, kind, item0, cap)
+                eB, lB = labs.get(ch["k"], ([], []))
+                cB = v9r_counts(lB)
+                dev_now = round(s.dev_eval(s.stack)[1]["reward"], 4)
+                ok_dev = ch["dev_reward"] >= dev_now - 1e-9
+                ok_b = b_cur is not None and cB["fail_rate"] is not None and cB["fail_rate"] < b_cur - 1e-9
+                accepted = bool(ok_dev and ok_b)
+                rr.update({"edit_id": o["edit_id"], "k": ch["k"], "pick9_k": pk["k"], "allowed_ks": [c["k"] for c in allowed],
+                           "b_scores": {str(k): v["score"] for k, v in table.items()}, "dev_reward": ch["dev_reward"],
+                           "dev_reward_before": dev_now, "B": cB, "B_fail_before": b_cur, "steps": s.cfg["opt"]["steps"],
+                           "accepted": accepted, "write_summary": o["summary"]})
+                if accepted:
+                    s.install(o["edit_id"], ch["k"])
+                    rec["stack"].append({"round": r, "edit_id": o["edit_id"], "k": ch["k"], "source": "correction"})
+                    eA = v9r_answers(s, [p["q"] for p in A], cap)
+                    lA = v9r_label(kind, item0, A, eA)
+                    rr["A"] = v9r_counts(lA)
+                    dump(A, lA, eA, r, "installed", ch["k"])
+                    dump(B, lB, eB, r, "installed", ch["k"])
+                    b_cur = cB["fail_rate"]
+                else:
+                    dump(B, lB, eB, r, "rejected trial", ch["k"])
+                rr["failed_head"] = fails_head(list(zip(B, lB, eB)) + (list(zip(A, lA, eA)) if accepted else []))
+            except Exception as e:                              # the installed stack stays; the session goes on to grading
+                rr["error"] = f"{type(e).__name__}: {e}"[:400]
+                accepted = False
+            rr["timing_s"], rr["max_memory_reserved_gib"] = round(time.time() - t0, 1), mem()
+            rec["rounds"].append(rr)
+            log(f"v9r round {r}: k {rr.get('k')}, dev {rr.get('dev_reward')} (before {rr.get('dev_reward_before')}), "
+                f"B fail {(rr.get('B') or {}).get('fail_rate')} (before {rr.get('B_fail_before')}), accepted {accepted}"
+                + (f", error {rr['error']}" if "error" in rr else ""))
+            if not accepted:
+                rec["stop_reason"] = (f"round {r}: error" if "error" in rr else
+                                      f"round {r}: rejected (dev {'ok' if ok_dev else 'dropped'}, "
+                                      f"B failure rate {'fell' if ok_b else 'did not fall'})")
+                break
+        else:
+            rec["stop_reason"] = f"{n_rounds} correction rounds done"
+    finally:
+        rec["total_s"] = round(time.time() - t_start, 1)
+        try:
+            sdir.mkdir(parents=True, exist_ok=True)
+            with open(sdir / "probes.jsonl", "w") as f:
+                for row in rows:
+                    f.write(json.dumps(row, ensure_ascii=False, default=C._json_default) + "\n")
+            rec["probes_file"] = {"path": "probes.jsonl", "rows": len(rows)}
+        except Exception as e:
+            rec["probes_file"] = {"error": f"{type(e).__name__}: {e}"[:200]}
+
+
 def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     started, t0 = C.now_kst(), time.time()
     task = T.make_task(spec["task_ref"], tcfg["items"])
@@ -1045,6 +1478,11 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
         tcfg = copy.deepcopy(tcfg)
         tcfg["opt"]["steps"] = lean_cfg["steps"]
         tcfg["strength_ks"] = list(lean_cfg["strength_ks"])
+    is_v9r = spec["arm"].startswith(("v9r_", "v9r0_"))
+    if is_v9r:                                                  # v9r: a per-session copy as E7's (round 0 at 80 steps; run_v9r
+        import copy                                             # sets the correction rounds' steps and strengths in it)
+        tcfg = copy.deepcopy(tcfg)
+        tcfg["opt"]["steps"] = V9R["steps0"]
     s = W.Session(models, tcfg, task, spec["seed"], budget, log=log)
     rule = task.default_sentence
     # 12-02 13:xx (before any final-check session; plan "새로 안 것: 규칙 문장에는 과제 설명의 결정적인 요구가 빠져 있다"):
@@ -1070,8 +1508,8 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i)
-            is_v9 = spec["arm"].startswith(("v9_", "v9x_"))
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9r_", "v9r0_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9r: run_v9r)
+            is_v9 = spec["arm"].startswith(("v9_", "v9x_", "v9r_", "v9r0_"))
             is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
             teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9)
             subj8 = (i7.get("subject_filter") or {}).get("subject") if is_v8 else None
@@ -1079,6 +1517,9 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                 s.control_share = CTRL_SHARE                    # draws half of every negative batch from its controls
                 detail["control_share"] = CTRL_SHARE
             detail.update(i7)
+            if is_v9r:                                          # v9r_auto / v9r0_auto: round 0, probes, corrections
+                run_v9r(s, W, RA, teach, use, ctrl, subj8, V9R["rounds"][version_of(spec["arm"])], detail, sdir, log)
+                raise StopIteration
             ec = s.cfg["opt"]["examples"]
             tries = ([("generated", {"examples": use})] if len(use) >= ec["min"] else []) + [("pool", {})]
             cands, errs = [], {}
