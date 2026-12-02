@@ -7,7 +7,7 @@
 # GPU3) is stopped first, so the final check gets GPU1, GPU3 and GPU4 (2 jobs each); GPU2 only when D has ended.
 # 13:2x (independent review 13:1x item 3): the 9 non-CounterFact families (the headline) go first, on cs103, not MLML.
 # Admission as v7_cs103.sh: memory.used + EST <= 86 GiB per card, 5 min between launches.
-# 14:4x (incident 14:27: during a connection drop the running-jobs read came back EMPTY, so the round counted 0 of our jobs
+# 14:3x (incident 14:27: during a connection drop the running-jobs read came back EMPTY, so the round counted 0 of our jobs
 # on GPU1 and admitted cf5 next to n1 and n2: 93.6 GiB, over the cap; cf5 was stopped at 14:37): a round is skipped unless
 # the card read shows all four cards AND at least one RUNNING line (D is always there), both from ONE call; a job is
 # admitted only when memory.used + EST <= cap AND (our jobs on the card + 1) x EST <= cap; cf5 is resumed (@resume).

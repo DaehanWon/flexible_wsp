@@ -1,5 +1,5 @@
 #!/bin/bash
-# main 12-02 14:5x: the cs103 launcher for v9 runs. It places a job only while the final-check launcher (fc_cs103.sh) is NOT
+# main 12-02 14:4x: the cs103 launcher for v9 runs. It places a job only while the final-check launcher (fc_cs103.sh) is NOT
 # running, so that one loop at a time decides about the cards (two loops reading the same free card in the same minute would
 # put three jobs on it). Admission is the one fc_cs103.sh has had since the 14:27 incident:
 #   - one read per round (cards + running jobs from ONE call); the round is skipped unless all four cards and at least one

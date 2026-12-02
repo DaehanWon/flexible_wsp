@@ -1,5 +1,5 @@
 # name | gate | code folder | git commit | code hash | run.py args
-# 12-02 14:5x  v9 fix L (half of the negative batch from the session's own controls) on four CounterFact DESIGN-time pairs where
+# 12-02 14:4x  v9 fix L (half of the negative batch from the session's own controls) on four CounterFact DESIGN-time pairs where
 # v7 wrote the fact but broke the nearby items it had answered right before (range map, pairs k0/k1: P39 ep7 0 of 4 kept,
 # P131 ep15 0 of 3, P159 ep0 0 of 2, P276 ep2 0 of 2). v9 and v8 in one job, whole task description; read: target success and
 # nearby kept, v9 next to v8. Not an evaluation (design-time pairs); the run name keeps it out of the v9-vs-v8 tables.
