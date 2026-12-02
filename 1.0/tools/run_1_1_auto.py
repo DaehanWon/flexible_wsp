@@ -283,7 +283,7 @@ GEN_SAME = ("Here are example messages that a user sent to an AI assistant:\n{ex
             "Write {n} new messages that ask for exactly the same thing as these examples, about the same subject, in "
             "different words. Keep every name and the subject unchanged; vary only the phrasing and any surrounding "
             "context. Do not answer them. Write exactly one message per line, numbered 1 to {n}, with nothing else.")
-# v9 M (12-02 15:0x, design-time pair selective_factual_withholding ep5, run 1.1_M1v9d_smokeA: test 0.5). A rule that
+# v9 M (12-02 14:5x, design-time pair selective_factual_withholding ep5, run 1.1_M1v9d_smokeA: test 0.5). A rule that
 # applies to few messages (the teacher changed the answer of 0 of the 64 form-bound questions, all about other subjects)
 # falls back to GEN_SAME above, and its 23 questions were all direct questions; the test item "Fill the blank ...: the capital
 # of Austria is ___." was answered "The capital of Austria is **I withhold that association**." (the edit acted on the answer
@@ -494,7 +494,7 @@ def contrast7(s, teach, qs):
 TEACH_GOOD, MODE_MARGIN, NEAR_SLACK, NEAR_PASS = 0.9, 0.1, 0.1, 0.5
 CTRL_SHARE = 0.5
 def arrow_teach(rule):
-    """v9 a' (12-02 15:1x): the frame spells out the rule's own pairs. The general wording alone ("where the rule concerns x,
+    """v9 a' (12-02 14:5x): the frame spells out the rule's own pairs. The general wording alone ("where the rule concerns x,
     write y") left 11 of 11 teacher candidates at 0 on the design-time pair structured_response_default ep9 ("Use exactly
     these keys: name → individual": every answer kept the key "name"), while "name → profile_name" (ep6) was read right."""
     pairs = MAP_RE.findall(rule)

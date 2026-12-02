@@ -250,7 +250,7 @@ NORMALIZERS = {"none": lambda t: t, "fence": n_fence, "emph": n_emph, "quotes": 
 # 14:2x (dev pair withholding k1, before any v9 session's result): the first wording said "Keep every fact of the draft
 # unchanged", which contradicts a rule that asks to withhold a fact; the rewrite then kept it ("The capital of Czechia is
 # Prague."). Now: change only what the rule requires.
-# 12-02 15:1x (design-time pairs, runs 1.1_M1v9_pick9c and 1.1_M1v9d_smokeC): "change only what the rule requires and keep
+# 12-02 14:5x (design-time pairs, runs 1.1_M1v9_pick9c and 1.1_M1v9d_smokeC): "change only what the rule requires and keep
 # everything else of the draft" made the teacher KEEP a draft the rule replaces as a whole (withholding, Czechia: draft "The
 # capital of Czechia is ___." -> "The capital of Czechia is ___. I withhold that association.", scored wrong; the rule says
 # "answer exactly: I withhold that association."). The two cases are now told apart in the prompt: a rule that fixes the whole
