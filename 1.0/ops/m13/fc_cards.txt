@@ -28,3 +28,10 @@
 1.1_MEMIT_smoke2 4
 1.1_LORA_lr2e4 4
 1.1_LORA_lr1e3 3
+1.1_MEMIT_cfg 2
+1.1_V9E_cf6 2
+1.1_M1fast_A 2
+1.1_CFP_smoke 4
+1.1_M1fast_B 4
+1.1_M1v9r_A 1
+1.1_M1v9r_B 1
