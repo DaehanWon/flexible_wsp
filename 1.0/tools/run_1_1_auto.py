@@ -1324,8 +1324,9 @@ def main():
             pre = f"m1{version_of(arm)}" + ("d" if args.rule_source == "description" else "")   # ...d__: description sessions
             specs.append({"sid": f"{pre}__{fam}__tes{ep}__s{sd}__{arm}", "arm": arm, "seed": sd, "rule_source": args.rule_source,
                           "task_ref": {"source": src, "family": fam, "split": "test", "episode_seed": ep}})
-            if arm in LORA_ARMS:
-                specs[-1].update(lora_lr=args.lora_lr, lora_accum=args.lora_accum)
+            if arm in LORA_ARMS:                                # review 1: the lr is part of a LoRA session's id
+                specs[-1].update(sid=specs[-1]["sid"] + f"__lr{args.lora_lr:g}", lora_lr=args.lora_lr,
+                                 lora_accum=args.lora_accum)
     prog = C.Progress(path=Path(os.environ["RUN_PROGRESS"])) if os.environ.get("RUN_PROGRESS") else None
     C.apply_gpu_cap()
     if prog:

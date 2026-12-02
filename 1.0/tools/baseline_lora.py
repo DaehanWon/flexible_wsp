@@ -245,6 +245,7 @@ def train_lora(s, rows, neg, ref, hp, seed, n_base=None, control_share=None, log
     pad = next(iter(lm.end_ids))
     lam, accum = float(hp["lam"]), max(1, int(hp["accum"]))
     ck_steps = sorted(set(int(c) for c in hp["checkpoints"]))
+    ce_hist = []                                                     # review 3: the convergence rule reads the 25-step mean
     steps = int(hp["max_steps"])
     curve, ckpts, ntok, ntok_counted = [], [], 0, 0
     t0 = time.time()
@@ -301,15 +302,18 @@ def train_lora(s, rows, neg, ref, hp, seed, n_base=None, control_share=None, log
             if step == 1 and _FIRES["lm"] == fires0:
                 raise RuntimeError("the LoRA hooks on the build model did not fire")
             loss = ce_val + lam * kl_val
+            ce_hist.append(ce_val)
+            ce25 = sum(ce_hist[-25:]) / len(ce_hist[-25:])
             if step % int(hp["curve_every"]) == 0 or step == 1 or step in ck_steps or step == steps:
-                curve.append({"step": step, "loss": round(loss, 4), "ce": round(ce_val, 4), "kl": round(kl_val, 5)})
+                curve.append({"step": step, "loss": round(loss, 4), "ce": round(ce_val, 4), "ce_mean25": round(ce25, 4),
+                              "kl": round(kl_val, 5)})
             if step % 10 == 0 or step in ck_steps:                   # tokens to the session and the job's progress file
                 s.m._count(ntok - ntok_counted, 0)
                 ntok_counted = ntok
             if step in ck_steps:
                 ckpts.append({"step": step, "train_s": round(time.time() - t0, 2), "train_tokens": ntok,
-                              "loss": round(loss, 4), "ce": round(ce_val, 4), "kl": round(kl_val, 5),
-                              "weights": {k: (A.detach().to("cpu", copy=True), B.detach().to("cpu", copy=True))
+                              "loss": round(loss, 4), "ce": round(ce_val, 4), "ce_mean25": round(ce25, 4),
+                              "kl": round(kl_val, 5), "weights": {k: (A.detach().to("cpu", copy=True), B.detach().to("cpu", copy=True))
                                           for k, (A, B) in params.items()}})
                 log(f"lora step {step}: ce {ce_val:.4f} kl {kl_val:.5f} ({time.time() - t0:.0f} s)")
     finally:
@@ -391,6 +395,12 @@ def run_arm(s, arm, rule, detail, log, RA, position, ctrl_share=None, prepare_v9
     notes = [f"{k}: LoRA {v['lora']} != tool.yaml {v['tool.yaml']}" for k, v in same_as_tool.items() if v["lora"] != v["tool.yaml"]]
     t0 = time.time()
     detail["deviations"] = list(DEVIATIONS)
+    # review addendum: the original model's next-token distribution on one probe prompt BEFORE any LoRA exists, so that the
+    # check after installation can show that removing the hooks gives the original model back exactly (difference 0)
+    s._ev_weights([])
+    probe = [it["prompt"] for g in s.task.control_groups for it in s.dev.get(g, [])][:1] or \
+            [s.dev[s.task.target_group][0]["prompt"]]
+    lp_pre = s.m.ev.next_token_logprobs(probe)
     tp = {}
     if mode == "ours":
         teach, use, ctrl, i7 = prepare_v9()
@@ -478,8 +488,6 @@ def run_arm(s, arm, rule, detail, log, RA, position, ctrl_share=None, prepare_v9
     # the control next-token KL path (EvalTarget.next_token_logprobs -> nt.model) through the hooks: one dev prompt
     chk = {}
     try:
-        probe = [it["prompt"] for g in s.task.control_groups for it in s.dev.get(g, [])][:1] or \
-                [s.dev[s.task.target_group][0]["prompt"]]
         f0 = _FIRES["ev"]
         lp1 = s.m.ev.next_token_logprobs(probe)
         chk["hook_calls_next_token"] = _FIRES["ev"] - f0
@@ -487,6 +495,7 @@ def run_arm(s, arm, rule, detail, log, RA, position, ctrl_share=None, prepare_v9
         lp0 = s.m.ev.next_token_logprobs(probe)
         s._ev_weights(s.stack)
         chk["next_token_logprob_max_abs_change"] = float((lp1 - lp0).abs().max())
+        chk["restore_max_abs_diff_vs_before_training"] = float((lp0 - lp_pre).abs().max())   # must be 0
     except Exception as e:                                   # recorded; grading still runs on the installed adapter
         chk["error"] = f"{type(e).__name__}: {e}"[:300]
         s._ev_weights(s.stack)
