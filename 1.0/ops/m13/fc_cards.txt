@@ -66,3 +66,7 @@
 1.1_M1v9n_B 2
 1.1_CFG_smoke2 4
 1.1_CFG_V9E_cf1 4
+1.1_CFH_smoke 2
+1.1_CFH_V9E_cf1 1
+1.1_M1v9nm2_A 5
+1.1_M1v9nm2_B 1
