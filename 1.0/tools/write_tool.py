@@ -217,6 +217,7 @@ def controls_sha256(questions):
 # placement: the question's own "supply the name alone" wins). A session may set Session.teacher_cfg to change how the
 # teacher answers of its EXAMPLE questions are made; the pool path, and every session that leaves it None, is v8's code:
 #   {"mode": "after", "normalizer": name}   the joined-instruction teacher, its answer text passed through NORMALIZERS[name]
+#   {"mode": "rewrite", "rule": .., "normalizer": name}   plain answer, then REWRITE of it under the rule, every question
 #   {"mode": "gated", "rule": .., "shots": .., "normalizer": name}
 #       the original model answers the plain question, is asked whether the rule applies to that message (GATE; "shots"
 #       = dev messages of both kinds as examples) and, only for "yes", rewrites its own answer under the rule (REWRITE).
@@ -736,7 +737,7 @@ class Session:
         """(teacher answers, plain answers or None, batch): the original model's answers the CE trains on, as LM.generate
         returns them. Call inside lm.original(). cfg None or mode "after": question + " " + instruction, v8's lines
         exactly. mode "gated" (the v9 comment above NORMALIZERS): plain answer, GATE, REWRITE for the "yes" questions; a
-        "no" question's teacher answer IS its plain answer. Every generation's batch comes from the same token budget
+        "no" question's teacher answer IS its plain answer. mode "rewrite": the same without the gate (every question). Every generation's batch comes from the same token budget
         (teacher_batch), so a longer gate or rewrite prompt gets a smaller batch."""
         lm, budget = self.m.lm, self.cfg["opt"]["teacher_batch_tokens"]
         if not cfg or cfg.get("mode", "after") == "after":
@@ -747,9 +748,12 @@ class Session:
         ids0 = [lm.prompt_ids(q) for q in qs]
         tb0 = teacher_batch([len(x) for x in ids0], cap, budget)
         plain = lm.generate(ids0, cap, batch=tb0)
-        gids = [lm.prompt_ids(GATE.format(rule=rule, shots=shots, q=q)) for q in qs]
-        gb = teacher_batch([len(x) for x in gids], GATE_TOKENS, budget)
-        yes = [gate_yes(lm.decode(t)) for t in lm.generate(gids, GATE_TOKENS, batch=gb)]
+        if cfg["mode"] == "rewrite":                             # every question is rewritten (no gate)
+            yes, gb = [True] * len(qs), tb0
+        else:
+            gids = [lm.prompt_ids(GATE.format(rule=rule, shots=shots, q=q)) for q in qs]
+            gb = teacher_batch([len(x) for x in gids], GATE_TOKENS, budget)
+            yes = [gate_yes(lm.decode(t)) for t in lm.generate(gids, GATE_TOKENS, batch=gb)]
         rids = [lm.prompt_ids(REWRITE.format(rule=rule, q=q, a=lm.decode(p))) for q, p, y in zip(qs, plain, yes) if y]
         rb = teacher_batch([len(x) for x in rids], cap, budget) if rids else tb0
         rew = iter(lm.generate(rids, cap, batch=rb) if rids else [])

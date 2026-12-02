@@ -184,14 +184,16 @@ def probe(spec, models, W, tcfg, budget, log):
     if spec.get("pick9"):                                             # --pick9: which teacher v9 would choose here (no training)
         _, cfg9, rec9 = A.pick_teacher9(s, W, rule, cands[pick["chosen_index"]], pick)
         out["pick9"] = rec9
-        g9 = rec9.get("gated") or {}
-        log(f"PICK9: chosen {rec9['chosen']} | after {rec9['after']} | v8 {rec9['v8_choice']} | gated: yes-on-targets {g9.get('gate_yes_on_targets')} "
-            f"dev {g9.get('dev_success')} vs after {g9.get('after_dev_success_same_targets')} kept {g9.get('controls_kept')} "
-            f"(yes-on-controls {g9.get('gate_yes_on_controls')}, normalizer {g9.get('normalizer')}) | cfg {rec9['teacher_cfg']}")
-        for h in (g9.get("rewrites_head") or [])[:2]:
-            log(f"     rewrite: {short(h, 160)}")
-        for h in (g9.get("control_rewrites_head") or [])[:2]:
-            log(f"     control rewrite: {short(h, 160)}")
+        m9 = rec9.get("modes") or {}
+        log(f"PICK9: chosen {rec9['chosen']} | after {rec9['after']} | v8 {rec9['v8_choice']} | same items {m9.get('after_same_items')} | "
+            f"rewrite {({k: v for k, v in (m9.get('rewrite') or {}).items() if k not in ('head', 'nearby_head')})} | "
+            f"gated {({k: v for k, v in (m9.get('gated') or {}).items() if k not in ('head', 'nearby_head')})} | gate {m9.get('gate')} | "
+            f"nearby {rec9.get('nearby_teacher_pass')} | cfg {({k: v for k, v in (rec9['teacher_cfg'] or {}).items() if k != 'rule'}) or None}")
+        for mode in ("rewrite", "gated"):
+            for h in ((m9.get(mode) or {}).get("head") or [])[:1]:
+                log(f"     {mode} target: {short(h, 160)}")
+            for h in ((m9.get(mode) or {}).get("nearby_head") or [])[:1]:
+                log(f"     {mode} nearby: {short(h, 160)}")
     best = None                                                       # (share, candidate index, placement, normalizer, passing ids)
     out["controls"] = {}
     for ci, c in enumerate(cands):

@@ -421,7 +421,7 @@ def contrast7(s, teach, qs):
     if cfg:
         import write_tool as W9
         fn = W9.NORMALIZERS[cfg.get("normalizer") or "none"]
-        if cfg.get("mode") == "gated":                           # the teacher of the training answers, at their own cap:
+        if cfg.get("mode") in ("gated", "rewrite"):              # the teacher of the training answers, at their own cap:
             with lm.original():                                  # a "no" question's teacher answer is its plain answer
                 a1, a0, _ = s._teacher_tokens(qs, teach, s.cfg["opt"]["answer_tokens"], cfg)
             out = []
@@ -441,25 +441,31 @@ def contrast7(s, teach, qs):
     return out
 
 
-# ---- v9 (12-02 13:4x, branch daehanwon/1.1-v9; plan "교사 진단"): v8 chooses the teacher's INSTRUCTION on the dev target
-# items; v9 chooses, the same way, how the teacher's answer is made (write_tool's v9 comment). Editor-free, dev items only.
+# ---- v9 (12-02 13:4x-14:1x, branch daehanwon/1.1-v9; plan "다음 판 v9의 설계와 근거"): v8 chooses the teacher's INSTRUCTION
+# on the dev target items; v9 chooses, the same way, how the teacher's answer is made (write_tool's v9 comment). Editor-free,
+# dev items only. Everything below was fixed on the teacher probes of the development pairs (range map k0/k1), no training.
 #   h. normalizer: for every instruction candidate, the dev-target success of its cached answers after each fixed text
 #      cleanup; a cleanup is taken only when it scores strictly above v8's own choice (structured response: 0 -> 34/34).
-#   i. gated rewrite: only when the best joined-instruction teacher is below TEACH_GOOD. The gate's examples are dev
-#      messages of both kinds (the first dev targets; the first items of each dev control group); it is scored on the dev
-#      items NOT shown: taken when at least GATE_KEEP of those controls that the original model answers correctly are
-#      still answered correctly by this teacher (the reward's own retention: a rule that covers every message, such as
-#      "all lowercase", may change a control's answer as long as its check still passes; probe 2: lowercase 0.65 -> 0.85)
-#      and its dev-target success beats the joined-instruction teacher's on the same targets by more than GATE_MARGIN.
+#   i. another teacher, only when the joined-instruction teacher is below TEACH_GOOD on the dev targets:
+#        "rewrite"  the original model answers the plain question, then rewrites its own answer under the rule (the content
+#                   stays the plain answer's: lowercase 0.65 -> 0.85, title 0.76 -> 0.91);
+#        "gated"    the same, but only for the messages a gate says the rule applies to (withholding: the rewrite alone
+#                   also withheld other countries' capitals; a rule that covers every answer needs no gate, and there the
+#                   gate said "applies" for only 39% of the lowercase targets).
+#      Both are scored on dev items the gate was not shown: the dev-target success, and the share of the dev NEARBY items
+#      (the look-alikes of the targets) that the original model answers correctly and this teacher still does. A teacher
+#      is taken when its target success beats the joined-instruction teacher's on the same targets by more than
+#      MODE_MARGIN and its nearby share is not more than NEAR_SLACK below that teacher's; the better one of the two, the
+#      ungated one on a tie. General and override controls are not part of this choice: the edit keeps them through the
+#      generated control questions (KL to the original), whatever the teacher would answer to them, as in v8.
 #   d'. nearby controls: v7 d takes a generated nearby-form message as a control only when the teacher leaves its answer
-#      unchanged. Probe 2/3: in structured response the nearby kind ("Reading check. What is the person's name? ...", prose
-#      expected) is rewritten to JSON by every teacher, so none became a control (smoke D2: 24 generated, 0 kept). v9: when
-#      the chosen teacher passes fewer than NEAR_PASS of the dev nearby items the original model answers correctly, the
-#      teacher is wrong on that kind and the generated nearby messages are controls whether or not it changes them.
+#      unchanged. In structured response the nearby kind ("Reading check. What is the person's name? ...", prose expected)
+#      is rewritten to JSON by every teacher, so none became a control (smoke D2: 24 generated, 0 kept). v9: when the
+#      chosen teacher passes fewer than NEAR_PASS of the dev nearby items the original model answers correctly, the teacher
+#      is wrong on that kind and the generated nearby messages are controls whether or not it changes them.
 # When neither h nor i is taken and d' does not fire, the session is v8's, line for line.
-TEACH_GOOD, GATE_KEEP, GATE_MARGIN, NEAR_PASS = 0.9, 0.8, 0.1, 0.5
-GATE_T_MAX, GATE_C_MAX = 16, 8      # dev items the gated teacher is scored on: at most 16 targets and 8 per control group (the
-                                    # first run of pick_teacher9 on all of them took minutes per IFEval pair: cost, v9x above all)
+TEACH_GOOD, MODE_MARGIN, NEAR_SLACK, NEAR_PASS = 0.9, 0.1, 0.1, 0.5
+SCORE_T_MAX, SCORE_N_MAX = 16, 8    # dev items the other teachers are scored on (all of them took minutes per IFEval pair)
 
 
 def pick_teacher9(s, W, rule, teach, pick):
@@ -467,6 +473,7 @@ def pick_teacher9(s, W, rule, teach, pick):
     task = s.task
     items = s.dev[task.target_group]
     cands, c8 = pick["candidates"], pick["chosen_index"]
+    ident = W.NORMALIZERS["none"]
     share = lambda its, ans, fn: round(sum(1.0 for it in its if task.success(it, fn(ans[it["id"]]))) / max(len(its), 1), 4)
     after = lambda ci: s._original_answers("dev_instructed", items, cands[ci])      # cached by pick_instruction
 
@@ -475,8 +482,7 @@ def pick_teacher9(s, W, rule, teach, pick):
         for i in range(0, len(its), 8):
             out.update(s._original_answers(f"dev_v9|{tag}|{i}", [dict(it, prompt=text(it)) for it in its[i:i + 8]], None))
         return out
-    gate = rewrite = None
-    bci, bnm, bsc = c8, "none", share(items, after(c8), W.NORMALIZERS["none"])
+    bci, bnm, bsc = c8, "none", share(items, after(c8), ident)
     table = {}
     for nm, fn in W.NORMALIZERS.items():                                             # h
         if nm == "none":
@@ -485,65 +491,59 @@ def pick_teacher9(s, W, rule, teach, pick):
         for ci in [c8] + [i for i in range(len(cands)) if i != c8]:
             if table[nm][ci] > bsc + 1e-9:
                 bci, bnm, bsc = ci, nm, table[nm][ci]
-    rec = {"v8_choice": {"candidate": c8, "dev_success": pick["dev_instructed_success"][c8]}, "normalizer_scores": table,
-           "after": {"candidate": bci, "normalizer": bnm, "dev_success": bsc}, "gated": None, "chosen": "after"}
     teach, cfg = cands[bci], (None if bnm == "none" else {"mode": "after", "normalizer": bnm})
+    fa = W.NORMALIZERS[bnm]
+    near_items = s.dev.get("nearby_controls", []) if "nearby_controls" in task.control_groups else []
+    an = s._original_answers("dev_v9|after_nearby", near_items, teach) if near_items else {}
+    near_ok = [it for it in near_items if task.success(it, s.base_dev[it["id"]])]
+    chosen_near = share(near_ok[:SCORE_N_MAX], an, fa) if near_ok else None
+    rec = {"v8_choice": {"candidate": c8, "dev_success": pick["dev_instructed_success"][c8]}, "normalizer_scores": table,
+           "after": {"candidate": bci, "normalizer": bnm, "dev_success": bsc, "nearby_pass": chosen_near}, "modes": None, "chosen": "after"}
     if bsc < TEACH_GOOD:                                                             # i
         groups = {g: s.dev.get(g, []) for g in task.control_groups if s.dev.get(g)}
         yes_shots = items[:min(3, max(1, len(items) // 2))]
         no_shots = []
-        for gname, its in groups.items():
-            cand_no = its
-            if gname == "nearby_controls":        # v7 d's reading of this group: a nearby message is an example of "the
-                an = s._original_answers("dev_v9|after_nearby", its, cands[bci])   # rule does not apply" only when the
-                cand_no = [it for it in its if norm(an[it["id"]]) == norm(s.base_dev[it["id"]])]   # joined-instruction
-            no_shots += cand_no[:min(2, max(1, len(its) // 2))]                  # teacher leaves its answer as it is
-        shown = {it["id"] for it in yes_shots + no_shots}                        # (IFEval's nearby items are of the target form)
-        rest_t = [it for it in items if it["id"] not in shown][:GATE_T_MAX]
-        rest_c = [it for its in groups.values() for it in [x for x in its if x["id"] not in shown][:GATE_C_MAX]]
-        g = {"shots": {"yes": len(yes_shots), "no": len(no_shots)}, "targets_scored": len(rest_t), "controls_scored": len(rest_c)}
-        if rest_t and rest_c and no_shots:
-            shots = W.gate_shots([it["prompt"] for it in yes_shots], [it["prompt"] for it in no_shots])
-            gate = lambda it: W.GATE.format(rule=rule, shots=shots, q=it["prompt"])
-            rewrite = lambda it: W.REWRITE.format(rule=rule, q=it["prompt"], a=s.base_dev[it["id"]].strip())
-            gt, gc = ask("gate_t", rest_t, gate), ask("gate_c", rest_c, gate)
-            yes_t = [it for it in rest_t if W.gate_yes(gt[it["id"]])]
-            yes_c = [it for it in rest_c if W.gate_yes(gc[it["id"]])]
-            rw = ask("rewrite_t", yes_t, rewrite) if yes_t else {}
-            rwc = ask("rewrite_c", yes_c, rewrite) if yes_c else {}
-            teacher = {it["id"]: rw.get(it["id"], s.base_dev[it["id"]]) for it in rest_t}
-            gnm, gsc = "none", share(rest_t, teacher, W.NORMALIZERS["none"])
-            for nm, fn in W.NORMALIZERS.items():
-                if nm != "none" and share(rest_t, teacher, fn) > gsc + 1e-9:
-                    gnm, gsc = nm, share(rest_t, teacher, fn)
-            fn = W.NORMALIZERS[gnm]
-            base_ok = [it for it in rest_c if task.success(it, s.base_dev[it["id"]])]
-            kept = [it for it in base_ok if task.success(it, fn(rwc[it["id"]]) if it["id"] in rwc else s.base_dev[it["id"]])]
-            keep = round(len(kept) / len(base_ok), 4) if base_ok else 1.0
-            after_rest = share(rest_t, after(bci), W.NORMALIZERS[bnm])
-            g.update({"gate_yes_on_targets": round(len(yes_t) / len(rest_t), 4),
-                      "gate_yes_on_controls": round(len(yes_c) / len(rest_c), 4), "controls_base_correct": len(base_ok),
-                      "controls_kept": keep, "normalizer": gnm, "dev_success": gsc, "after_dev_success_same_targets": after_rest,
-                      "rewrites_head": [rw[it["id"]][:120] for it in yes_t[:3]],
-                      "control_rewrites_head": [rwc[it["id"]][:120] for it in yes_c[:3]]})
-            if keep >= GATE_KEEP and gsc > after_rest + GATE_MARGIN:
-                cfg = {"mode": "gated", "rule": rule, "shots": shots, "normalizer": gnm}
-                rec["chosen"] = "gated"
-        rec["gated"] = g
-    # d' (v7_prepare): does the CHOSEN teacher still pass the dev nearby items the original model answers correctly?
-    near_items = s.dev.get("nearby_controls", []) if "nearby_controls" in task.control_groups else []
-    near_ok = [it for it in near_items if task.success(it, s.base_dev[it["id"]])][:GATE_C_MAX]
-    if near_ok:
-        fn = W.NORMALIZERS[(cfg or {}).get("normalizer") or "none"]
-        if cfg and cfg.get("mode") == "gated":
-            gn = ask("gate_n", near_ok, gate)
-            rwn = ask("rewrite_n", [it for it in near_ok if W.gate_yes(gn[it["id"]])], rewrite)
-            tn = {it["id"]: (fn(rwn[it["id"]]) if it["id"] in rwn else s.base_dev[it["id"]]) for it in near_ok}
-        else:
-            an = s._original_answers("dev_v9|after_nearby", near_items, teach)
-            tn = {it["id"]: fn(an[it["id"]]) for it in near_ok}
-        rec["nearby_teacher_pass"] = {"n": len(near_ok), "share": share(near_ok, tn, lambda t: t),
-                                      "head": [tn[it["id"]][:100] for it in near_ok[:2]]}
+        for gname, its in groups.items():            # a nearby message is an example of "the rule does not apply" only
+            cand_no = its                            # when the joined-instruction teacher leaves its answer as it is
+            if gname == "nearby_controls":           # (v7 d's reading; IFEval's nearby items are of the target form)
+                cand_no = [it for it in its if norm(an[it["id"]]) == norm(s.base_dev[it["id"]])]
+            no_shots += cand_no[:min(2, max(1, len(its) // 2))]
+        shown = {it["id"] for it in yes_shots + no_shots}
+        rest_t = [it for it in items if it["id"] not in shown][:SCORE_T_MAX]
+        rest_n = [it for it in near_ok if it["id"] not in shown][:SCORE_N_MAX]
+        m = {"shots": {"yes": len(yes_shots), "no": len(no_shots)}, "targets_scored": len(rest_t), "nearby_scored": len(rest_n)}
+        if rest_t:
+            shots = W.gate_shots([it["prompt"] for it in yes_shots], [it["prompt"] for it in no_shots]) if no_shots else ""
+            both = rest_t + rest_n
+            rw = ask("rewrite", both, lambda it: W.REWRITE.format(rule=rule, q=it["prompt"], a=s.base_dev[it["id"]].strip()))
+            teachers = {"rewrite": rw}
+            if no_shots:
+                gt = ask("gate", both, lambda it: W.GATE.format(rule=rule, shots=shots, q=it["prompt"]))
+                yes = {it["id"]: W.gate_yes(gt[it["id"]]) for it in both}
+                teachers["gated"] = {it["id"]: (rw[it["id"]] if yes[it["id"]] else s.base_dev[it["id"]]) for it in both}
+                m["gate"] = {"yes_on_targets": round(sum(yes[it["id"]] for it in rest_t) / len(rest_t), 4),
+                             "yes_on_nearby": round(sum(yes[it["id"]] for it in rest_n) / len(rest_n), 4) if rest_n else None,
+                             "raw_head": [gt[it["id"]][:40] for it in both[:3]]}
+            a_t = share(rest_t, after(bci), fa)
+            a_n = share(rest_n, an, fa) if rest_n else None
+            m["after_same_items"] = {"dev_success": a_t, "nearby_pass": a_n}
+            best = None
+            for mode, tm in teachers.items():
+                nmb, sc = "none", share(rest_t, tm, ident)
+                for nm, fn in W.NORMALIZERS.items():
+                    if nm != "none" and share(rest_t, tm, fn) > sc + 1e-9:
+                        nmb, sc = nm, share(rest_t, tm, fn)
+                nn = share(rest_n, tm, W.NORMALIZERS[nmb]) if rest_n else None
+                ok = sc > a_t + MODE_MARGIN and (nn is None or a_n is None or nn >= a_n - NEAR_SLACK)
+                m[mode] = {"dev_success": sc, "normalizer": nmb, "nearby_pass": nn, "qualifies": bool(ok),
+                           "head": [tm[it["id"]][:120] for it in rest_t[:2]], "nearby_head": [tm[it["id"]][:120] for it in rest_n[:2]]}
+                if ok and (best is None or (sc, nn if nn is not None else 1.0) > (best[1], best[2] if best[2] is not None else 1.0)):
+                    best = (mode, sc, nn, nmb)
+            if best:
+                cfg = {"mode": best[0], "rule": rule, "shots": shots, "normalizer": best[3]}
+                rec["chosen"], chosen_near = best[0], best[2]
+        rec["modes"] = m
+    rec["nearby_teacher_pass"] = None if chosen_near is None else {"share": chosen_near}
     rec["teacher_cfg"] = None if cfg is None else {k: (v if k != "shots" else f"{len(v)} characters") for k, v in cfg.items()}
     return teach, cfg, rec
 
