@@ -38,3 +38,6 @@
 1.1_M1v9g_A 3
 1.1_M1v9g_B 3
 1.1_MEMIT_FC_c051 2
+1.1_MEMIT_FC_c052 2
+1.1_CONS_smoke 2
+1.1_T2_check 2
