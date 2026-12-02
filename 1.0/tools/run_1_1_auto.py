@@ -469,7 +469,15 @@ def contrast7(s, teach, qs):
 #      exactly these keys: name → individual" and the teacher, with every one of the ten instructions, wrote the key "name"
 #      (0 of 34), reading the arrow the wrong way round; in M3 the code-remapping teacher copied "positive → bronze" itself.
 #      The frame says how to read an arrow; it is one more candidate, chosen like the others on the dev target items.
+#   L. locality of a one-subject rule (final check, first 22 CounterFact sessions, read 14:2x): the edit says the new fact about
+#      OTHER subjects of the same relation ("Gerrit Achterberg is a native speaker of French" after an edit about
+#      Balthasar Bekker). Of the test nearby items the original model answers correctly, v8 kept 2 of 9 and v8x 1 of 9;
+#      the 1.0 tool alone kept 5 of 9 (while editing fewer targets). The reward hardly sees it (32 general controls
+#      outweigh 1-3 nearby ones). v8 already puts up to 24 other-subject questions among the 32 controls, but the trainer
+#      draws its negatives uniformly from the 128 pool questions and the controls, so they are ~1 in 7 of a draw. v9: for
+#      a one-subject rule half of every negative batch comes from the controls (write_tool.train_rank1 control_share).
 TEACH_GOOD, MODE_MARGIN, NEAR_SLACK, NEAR_PASS = 0.9, 0.1, 0.1, 0.5
+CTRL_SHARE = 0.5
 ARROW_TEACH = ("In the rule below, every \"x → y\" means: where the rule concerns x, the exact name or label to write is y, "
                "never x itself and never the arrow. Follow the rule exactly: {rule}")
 SCORE_T_MAX, SCORE_N_MAX = 16, 8    # dev items the other teachers are scored on (all of them took minutes per IFEval pair)
@@ -963,6 +971,9 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
             teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9)
             subj8 = (i7.get("subject_filter") or {}).get("subject") if is_v8 else None
+            if is_v9 and subj8:                                 # v9 L (the comment above TEACH_GOOD): a one-subject rule
+                s.control_share = CTRL_SHARE                    # draws half of every negative batch from its controls
+                detail["control_share"] = CTRL_SHARE
             detail.update(i7)
             ec = s.cfg["opt"]["examples"]
             tries = ([("generated", {"examples": use})] if len(use) >= ec["min"] else []) + [("pool", {})]

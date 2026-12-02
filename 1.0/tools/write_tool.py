@@ -306,7 +306,14 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
     try:
         for step in range(oc["steps"]):
             bp = [rows[i] for i in rng.choice(len(rows), min(oc["batch"], len(rows)), replace=False)]
-            bn = rng.choice(len(neg), min(oc["neg_batch"], len(neg)), replace=False).tolist()
+            nb0, share = oc.get("_n_base"), oc.get("control_share")
+            if share and nb0 is not None and 0 < nb0 < len(neg):       # v9 L: a fixed share of every negative batch comes from
+                kb = min(oc["neg_batch"], len(neg))                     # the session's control questions (neg[nb0:]); without
+                kc = min(len(neg) - nb0, max(1, int(round(kb * share))))   # it they are ~1 in 5 of a uniform draw (32 of 160)
+                bn = (rng.choice(nb0, kb - kc, replace=False).tolist() if kb > kc else []) + \
+                     (nb0 + rng.choice(len(neg) - nb0, kc, replace=False)).tolist()
+            else:
+                bn = rng.choice(len(neg), min(oc["neg_batch"], len(neg)), replace=False).tolist()
             with torch.enable_grad():
                 Tm = max(len(p) + len(a) for p, a, _ in bp)
                 x = torch.full((len(bp), Tm), pad, device=lm.device)
@@ -403,6 +410,7 @@ class Session:
         self._opt_cache = {}
         self._opt_last_instruction = None
         self.teacher_cfg = None                                # v9: see NORMALIZERS above (None = v8's teacher)
+        self.control_share = None                              # v9 L: share of each negative batch drawn from the controls
         if self.cfg.get("computation", "closed") == "opt":
             C.apply_opt_memory_guard()
         self._dev_out_cache = {}
@@ -876,7 +884,9 @@ class Session:
                             f"{'example' if examples else 'u'} questions "
                             f"(at least {bc['min_members']} are needed)")
         seed = C.stable_int("opt_edit", self.task.task_id, self.seed, self.next_edit)
-        edits, curve, ntok = train_rank1(lm, rows, neg, ref, oc, seed)
+        share = getattr(self, "control_share", None) if controls is not None else None
+        oc_train = dict(oc, _n_base=n_base, control_share=share) if share else oc     # v9 L (None = v8's uniform draw)
+        edits, curve, ntok = train_rank1(lm, rows, neg, ref, oc_train, seed)
         # training forward + backward tokens, through Models._count like every other target token: the session's used and
         # charged counts (inside the call) AND the job's progress file, hence the ledger's target tokens and FLOPs
         # (directive 3.1, 3.3; verifier 12-01). Training passes call lm.body directly, so the LM's own counter misses them.
@@ -927,6 +937,8 @@ class Session:
                           "dev_rewards": [c["dev_reward"] for c in cands], "side_effect": [c["side_effect_same_answer"] for c in cands],
                           "timing_s": timing, "computation": "opt", "positives": positives, "n_examples": n_examples}
         out["record"] = {"lam": oc["lam"], "end_tokens": end_rec}    # _call moves it to calls[].record (never to the editor)
+        if share:
+            out["record"]["control_share"] = share
         if examples and self.teacher_cfg:                            # v9: which teacher made these examples' answers
             out["record"]["teacher_cfg"] = {k: (v if k != "shots" else f"{len(v)} characters") for k, v in self.teacher_cfg.items()}
             out["record"]["teacher_answers_head"] = [lm.decode(a)[:120] for _, a in posq[:4]]
