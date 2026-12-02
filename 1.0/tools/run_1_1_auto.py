@@ -502,6 +502,7 @@ def contrast7(s, teach, qs):
 #      a one-subject rule half of every negative batch comes from the controls (write_tool.train_rank1 control_share).
 TEACH_GOOD, MODE_MARGIN, NEAR_SLACK, NEAR_PASS = 0.9, 0.1, 0.1, 0.5
 CTRL_SHARE = 0.5
+POOL_RESCUE = 0.75      # v9 N: under this dev reward of the generated edit the pool edit is written too (run_session)
 def arrow_teach(rule):
     """v9 a' (12-02 14:5x): the frame spells out the rule's own pairs. The general wording alone ("where the rule concerns x,
     write y") left 11 of 11 teacher candidates at 0 on the design-time pair structured_response_default ep9 ("Use exactly
@@ -1031,12 +1032,16 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             tries = ([("generated", {"examples": use})] if len(use) >= ec["min"] else []) + [("pool", {})]
             cands, errs = [], {}
             for name, kw in tries:
-                # v9 N (12-02 15:0x): v9 too writes no pool edit once a generated edit exists. Design-time records (range map,
-                # 103 v7 sessions): where the generated edit was chosen (79) v7 and v7x, which has no pool edit, were equal on
-                # test (0.546 vs 0.543); where the pool edit was chosen (24) v7 was BELOW v7x (0.256 vs 0.355). The pool edit
-                # learns from general pool questions, so it can match the few dev items (it won by one control item, dev 1.0
-                # against 0.97) and still miss the test item's form; and it is more than half of an edit's GPU time.
-                if (lean or is_v9) and name == "pool" and cands:  # the cuts (v7l, v7x) and v9: no pool edit after a generated one
+                # v9 N (12-02 15:0x): v9 writes the pool edit only as a RESCUE, when the generated edit failed on the dev items
+                # (its dev reward is under POOL_RESCUE); it no longer competes with a generated edit that works. Design-time
+                # records (range map, 103 v7 sessions): where the pool edit was chosen (24) v7 was BELOW v7x, which has no
+                # pool edit (0.256 vs 0.355); where the generated edit was chosen (79) they were equal (0.546 vs 0.543). In
+                # the pool-chosen sessions the generated edit's dev reward fell in two groups with nothing between: at most 0.5
+                # (11 sessions: the pool edit then gave 4 successes) or at least 0.91 (5 sessions: the pool edit won by one
+                # control item, e.g. dev 1.0 against 0.97, and then missed the test item's form). POOL_RESCUE = 0.75 lies
+                # between the groups. A skipped pool edit also saves more than half of the edit's GPU time. The cuts
+                # (v7l, v7x, v8x, v9x) write no pool edit after a generated one, as before.
+                if name == "pool" and cands and (lean or (is_v9 and cands[0][2]["dev_reward"] >= POOL_RESCUE)):
                     detail["pool_skipped"] = f"generated edit exists (dev {cands[0][2]['dev_reward']})"
                     continue
                 try:
