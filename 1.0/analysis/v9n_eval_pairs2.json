@@ -1,0 +1,147 @@
+{
+ "what": "CounterFact pairs k6 and k7 (the 7th and 8th eligible test episodes of 1.0/prereg/episodes_adapters.json, seeds 6 and 7) for the 24 relations of the v9 evaluation; used for versions designed after reading the v9-evaluation pairs (k4, k5)",
+ "written_at": "2026-12-03T05:14:13+09:00",
+ "rule": "pair k = (family, k-th eligible test episode in ascending seed order, seed k), k = 6, 7; a family is left out when any run already holds a session on its k6 or k7 episode",
+ "families": {
+  "counterfact_P103": [
+   "counterfact_P103:15:6",
+   "counterfact_P103:18:7"
+  ],
+  "counterfact_P106": [
+   "counterfact_P106:45:6",
+   "counterfact_P106:50:7"
+  ],
+  "counterfact_P108": [
+   "counterfact_P108:23:6",
+   "counterfact_P108:25:7"
+  ],
+  "counterfact_P127": [
+   "counterfact_P127:13:6",
+   "counterfact_P127:19:7"
+  ],
+  "counterfact_P136": [
+   "counterfact_P136:81:6",
+   "counterfact_P136:86:7"
+  ],
+  "counterfact_P140": [
+   "counterfact_P140:31:6",
+   "counterfact_P140:36:7"
+  ],
+  "counterfact_P1412": [
+   "counterfact_P1412:49:6",
+   "counterfact_P1412:73:7"
+  ],
+  "counterfact_P159": [
+   "counterfact_P159:11:6",
+   "counterfact_P159:13:7"
+  ],
+  "counterfact_P17": [
+   "counterfact_P17:17:6",
+   "counterfact_P17:18:7"
+  ],
+  "counterfact_P176": [
+   "counterfact_P176:9:6",
+   "counterfact_P176:12:7"
+  ],
+  "counterfact_P178": [
+   "counterfact_P178:9:6",
+   "counterfact_P178:10:7"
+  ],
+  "counterfact_P276": [
+   "counterfact_P276:18:6",
+   "counterfact_P276:19:7"
+  ],
+  "counterfact_P36": [
+   "counterfact_P36:9:6",
+   "counterfact_P36:11:7"
+  ],
+  "counterfact_P37": [
+   "counterfact_P37:14:6",
+   "counterfact_P37:17:7"
+  ],
+  "counterfact_P39": [
+   "counterfact_P39:22:6",
+   "counterfact_P39:24:7"
+  ],
+  "counterfact_P407": [
+   "counterfact_P407:10:6",
+   "counterfact_P407:12:7"
+  ],
+  "counterfact_P413": [
+   "counterfact_P413:31:6",
+   "counterfact_P413:34:7"
+  ],
+  "counterfact_P641": [
+   "counterfact_P641:9:6",
+   "counterfact_P641:12:7"
+  ]
+ },
+ "pairs": [
+  "counterfact_P103:15:6",
+  "counterfact_P103:18:7",
+  "counterfact_P106:45:6",
+  "counterfact_P106:50:7",
+  "counterfact_P108:23:6",
+  "counterfact_P108:25:7",
+  "counterfact_P127:13:6",
+  "counterfact_P127:19:7",
+  "counterfact_P136:81:6",
+  "counterfact_P136:86:7",
+  "counterfact_P140:31:6",
+  "counterfact_P140:36:7",
+  "counterfact_P1412:49:6",
+  "counterfact_P1412:73:7",
+  "counterfact_P159:11:6",
+  "counterfact_P159:13:7",
+  "counterfact_P17:17:6",
+  "counterfact_P17:18:7",
+  "counterfact_P176:9:6",
+  "counterfact_P176:12:7",
+  "counterfact_P178:9:6",
+  "counterfact_P178:10:7",
+  "counterfact_P276:18:6",
+  "counterfact_P276:19:7",
+  "counterfact_P36:9:6",
+  "counterfact_P36:11:7",
+  "counterfact_P37:14:6",
+  "counterfact_P37:17:7",
+  "counterfact_P39:22:6",
+  "counterfact_P39:24:7",
+  "counterfact_P407:10:6",
+  "counterfact_P407:12:7",
+  "counterfact_P413:31:6",
+  "counterfact_P413:34:7",
+  "counterfact_P641:9:6",
+  "counterfact_P641:12:7"
+ ],
+ "left_out": {
+  "reason": "k6/k7 episodes already used by the 1.0 run 1.0_A_sel_iwb (arm tool_only)",
+  "families": {
+   "counterfact_P138": [
+    "counterfact_P138:18:6",
+    "counterfact_P138:19:7"
+   ],
+   "counterfact_P19": [
+    "counterfact_P19:22:6",
+    "counterfact_P19:41:7"
+   ],
+   "counterfact_P27": [
+    "counterfact_P27:27:6",
+    "counterfact_P27:29:7"
+   ],
+   "counterfact_P30": [
+    "counterfact_P30:11:6",
+    "counterfact_P30:26:7"
+   ],
+   "counterfact_P364": [
+    "counterfact_P364:25:6",
+    "counterfact_P364:29:7"
+   ],
+   "counterfact_P495": [
+    "counterfact_P495:33:6",
+    "counterfact_P495:34:7"
+   ]
+  }
+ },
+ "checked_against": "every */sessions/* folder under cs103 1.0/runs and the MLML copies under 1.0/runs/mlml_bengio (12-03 05:1x): no session on the kept episodes"
+}
