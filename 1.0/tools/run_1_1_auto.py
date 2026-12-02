@@ -758,6 +758,27 @@ def select_examples(s, rule, qs):
     return use, info
 
 
+# v8 g (12-02 13:1x, before any final-check session; tuned on the range map's k0/k1 CounterFact sessions, development data):
+# the strength of a one-subject edit. The 1.0 rule (RA.pick) takes the highest dev reward and, among ties, the higher
+# side-effect value and then the SMALLER strength. A one-subject task has two dev target prompts, so several strengths tie,
+# and the weakest tied one does not carry over to a test prompt with another leading sentence: of the 56 v7x CounterFact
+# sessions, test >= 0.5 in 12/34 with k = 0 picked, 7/12 with k = 1, 8/10 with k = 2; where a higher strength tied the best dev
+# reward 8/28 succeeded, elsewhere 19/28 (v7: 5/17 and 17/39). Smoke X2, P136: v8x picked k = 0 and failed, v8 picked k = 1 and
+# succeeded. For a one-subject rule: among the strengths with the best dev reward, the LARGEST whose side-effect value is
+# within SE_TOL (two of the ~37 side-effect questions) of the best tied one. Other rules keep RA.pick.
+SE_TOL = 0.06
+
+
+def pick8(cands, RA, subject):
+    best = RA.pick(cands)
+    if not subject:
+        return best
+    top = [c for c in cands if abs(c["dev_reward"] - best["dev_reward"]) < 1e-9]
+    se = lambda c: c.get("side_effect_same_answer") or 0.0
+    ok = [c for c in top if se(c) >= max(se(t) for t in top) - SE_TOL]
+    return max(ok, key=lambda c: c["k"])
+
+
 def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     started, t0 = C.now_kst(), time.time()
     task = T.make_task(spec["task_ref"], tcfg["items"])
@@ -797,7 +818,9 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             detail["write_summary"] = out["summary"]
             raise StopIteration
         if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b)
-            teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=spec["arm"].startswith(("v8_", "v8x_")))
+            is_v8 = spec["arm"].startswith(("v8_", "v8x_"))
+            teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8)
+            subj8 = (i7.get("subject_filter") or {}).get("subject") if is_v8 else None
             detail.update(i7)
             ec = s.cfg["opt"]["examples"]
             tries = ([("generated", {"examples": use})] if len(use) >= ec["min"] else []) + [("pool", {})]
@@ -808,9 +831,13 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                     continue
                 try:
                     o = s.write_edit(teach, [POSITION], controls=ctrl or None, **kw)
-                    cands.append((name, o, RA.pick(o["candidates"])))
+                    cands.append((name, o, pick8(o["candidates"], RA, subj8)))
                 except Exception as e:                          # recorded; the other candidate still runs
                     errs[name] = f"{type(e).__name__}: {e}"[:400]
+            if subj8:
+                detail["strength_pick"] = {"rule": "v8 g: largest dev-best strength within the side-effect tolerance", "se_tol": SE_TOL,
+                                           "picked": {c[0]: c[2]["k"] for c in cands},
+                                           "default_rule_would_pick": {c[0]: RA.pick(c[1]["candidates"])["k"] for c in cands}}
             detail["write_errors"] = errs
             if not cands:
                 raise RuntimeError(f"no v7 candidate: {errs}")
