@@ -546,6 +546,21 @@ V9N_SCREEN_DATA, V9N_ASK = 48, 32
 GEN_SHARED = ('This sentence is true: "{fact}"\n\nWrite {n} other real, well-known names that can take the place of "{subj}" '
               'in this sentence so that it stays true, still ending with "{old}". Do not include {subj}. Write exactly one '
               'name per line, numbered 1 to {n}, with nothing else.')
+# v9nm2 (12-03 03:5x, design pairs read directly): GEN_SHARED made the original model list look-alikes for which the sentence
+# is FALSE (P176 "BMW 5 Series Gran Turismo, produced by BMW": Mercedes-Benz C-Class, Audi A7, ... 0 of 32 passed the
+# screen) or bare regnal names (P39 popes: "Leo", "John", ... 4 of 27). GEN_SHARED2 asks for names of the same kind as the
+# subject, for which the SAME sentence with the SAME ending is true, by their full encyclopedia names; when fewer than
+# V9N_MORE_BELOW pass, GEN_MORE2 asks once more for names not listed yet. Still no benchmark-side information.
+GEN_SHARED2 = ('This sentence is true: "{fact}"\n\nList {n} OTHER real, well-known things of the same kind as "{subj}" for which '
+               'this exact sentence is ALSO true when "{subj}" is replaced by them, so it still ends with "{old}". Every name '
+               'must truly have "{old}" as the answer (not a similar thing with a different answer). Use each one\'s full, '
+               'specific encyclopedia name (keep numbers, model names and titles). Do not include {subj}. Write exactly one '
+               'name per line, numbered 1 to {n}, with nothing else.')
+GEN_MORE2 = ('This sentence is true: "{fact}"\n\nThese names were already listed: {listed}.\nList {n} MORE real, well-known '
+             'things of the same kind as "{subj}", none of them listed above, for which this exact sentence is also true, '
+             'still ending with "{old}". Full, specific encyclopedia names only. Write exactly one name per line, numbered '
+             '1 to {n}, with nothing else.')
+V9N_MORE_BELOW = 12
 
 
 def arrow_teach(rule):
@@ -738,16 +753,30 @@ def v9n_real(s, W, subj, use, used, L):
     rec["screen_dataset"]["development_records_same_relation_and_old_object"] = n_rec
     if len(kept) < V9N_TRAIN + V9N_HOLD:                        # top up: names the original model lists
         lm = s.m.lm                                             # (not gen_lines7: parse_lines drops lines under 8 characters,
-        with lm.original():                                     # and many names are shorter: "Xenix", "Pius X")
-            raw = lm.decode(lm.generate([lm.prompt_ids(GEN_SHARED.format(fact=f"{stmt} {old}.", subj=subj, old=old,
-                                                                         n=V9N_ASK))], L["aux_gen_max"])[0])
+        p2 = bool(getattr(s, "v9n_prompt2", False))             # and many names are shorter: "Xenix", "Pius X")
+        tmpl = GEN_SHARED2 if p2 else GEN_SHARED
+        with lm.original():
+            raw = lm.decode(lm.generate([lm.prompt_ids(tmpl.format(fact=f"{stmt} {old}.", subj=subj, old=old,
+                                                                   n=V9N_ASK))], L["aux_gen_max"])[0])
         lines = [ln for ln in raw.splitlines() if NUM_PREFIX.match(ln)] or raw.splitlines()
         names = [NUM_PREFIX.sub("", ln).strip().strip('."\'*').strip() for ln in lines]
         gen = [(n, stmt.replace(subj, n), "generated") for n in names if 2 <= len(n) <= 60 and admit(n)]
         k2, rec["screen_generated"] = screen(gen, "gen")
-        rec["screen_generated"].update({"lines": len(lines), "raw_head": raw[:300]})
+        rec["screen_generated"].update({"lines": len(lines), "raw_head": raw[:300], "prompt": "GEN_SHARED2" if p2 else "GEN_SHARED"})
         kept += k2
-    rec["screened"] = rec["screen_dataset"]["candidates"] + (rec.get("screen_generated") or {}).get("candidates", 0)
+        if p2 and len(kept) < V9N_MORE_BELOW:                   # v9nm2: one more round, names not listed yet
+            with lm.original():
+                raw2 = lm.decode(lm.generate([lm.prompt_ids(GEN_MORE2.format(
+                    fact=f"{stmt} {old}.", subj=subj, old=old, n=V9N_ASK,
+                    listed="; ".join(names[:24]) or "(none)"))], L["aux_gen_max"])[0])
+            lines2 = [ln for ln in raw2.splitlines() if NUM_PREFIX.match(ln)] or raw2.splitlines()
+            names2 = [NUM_PREFIX.sub("", ln).strip().strip('."\'*').strip() for ln in lines2]
+            gen2 = [(n, stmt.replace(subj, n), "generated2") for n in names2 if 2 <= len(n) <= 60 and admit(n)]
+            k3, rec["screen_generated2"] = screen(gen2, "gen2")
+            rec["screen_generated2"].update({"lines": len(lines2), "raw_head": raw2[:300]})
+            kept += k3
+    rec["screened"] = (rec["screen_dataset"]["candidates"] + (rec.get("screen_generated") or {}).get("candidates", 0)
+                       + (rec.get("screen_generated2") or {}).get("candidates", 0))
     rec["passed_screen"] = len(kept)
     kept = [kept[i] for i in rng.permutation(len(kept)).tolist()]
     n_hold = min(V9N_HOLD, len(kept) // 3)
@@ -1010,6 +1039,8 @@ def version_of(arm):
         return "v9n"
     if arm.startswith("v9nm_"):
         return "v9nm"
+    if arm.startswith("v9nm2_"):
+        return "v9nm2"
     if arm.startswith(("v7l_", "v7x_")):
         return arm[:3]
     if arm == "tool_only_ref":
@@ -1266,9 +1297,10 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9n_", "v9nm_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9n: + A, B)
-            is_v9n = spec["arm"].startswith(("v9n_", "v9nm_"))  # v9n_auto: v9_auto's settings (V7_FULL) and lines, plus A and B
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9n_", "v9nm_", "v9nm2_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9n: + A, B)
+            is_v9n = spec["arm"].startswith(("v9n_", "v9nm_", "v9nm2_"))  # v9n_auto: v9_auto's settings (V7_FULL) and lines, plus A and B
             s.v9n_data = spec["arm"].startswith("v9n_")         # v9nm_auto (primary, 12-03 03:1x): model-listed names only
+            s.v9n_prompt2 = spec["arm"].startswith("v9nm2_")    # v9nm2_auto (12-03 03:5x): GEN_SHARED2 + one more round
             is_v9 = is_v9n or spec["arm"].startswith(("v9_", "v9x_"))
             is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
             teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9, v9n=is_v9n)
