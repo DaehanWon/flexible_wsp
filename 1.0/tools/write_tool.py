@@ -323,6 +323,12 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
     Returns (edits [dict(layer, u = B_l[:, 0], v = A_l[0])], loss curve, tokens processed: forward + backward)."""
     import math as _m
     keep_end = bool(oc.get("keep_end", True))
+    # v9r2 (12-03, opt-in; absent = the code below exactly as before, the same draws and the same loss): oc["_leak"] =
+    # (first index, count, rows per step, weight) of a block of negatives (the leaked probes, Session.leak_kl). Every step
+    # draws its own `rows per step` of that block (after the positive and negative draws) and adds weight x KL(original ||
+    # edited) on them, the same KL as the negatives', through a second backward pass before the step, so the gradient is the
+    # sum and the peak memory stays that of the main pass.
+    lk = oc.get("_leak")
     for p in lm.model.parameters():
         p.requires_grad_(False)
     g = torch.Generator().manual_seed(seed % (2**63))
@@ -346,6 +352,7 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
                      (nb0 + rng.choice(len(neg) - nb0, kc, replace=False)).tolist()
             else:
                 bn = rng.choice(len(neg), min(oc["neg_batch"], len(neg)), replace=False).tolist()
+            bl = (lk[0] + rng.choice(lk[1], min(lk[2], lk[1]), replace=False)).tolist() if lk else []   # v9r2 (above)
             with torch.enable_grad():
                 Tm = max(len(p) + len(a) for p, a, _ in bp)
                 x = torch.full((len(bp), Tm), pad, device=lm.device)
@@ -369,10 +376,26 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
                 loss = ce + oc["lam"] * kl
                 opt.zero_grad()
                 loss.backward()
+                if bl:                                                  # v9r2: the leaked probes' KL, a second pass
+                    kll = []
+                    for i in bl:
+                        xn = torch.tensor([neg[i]], device=lm.device)
+                        sl = kl_rows(len(neg[i]), keep_end)
+                        lpe = torch.log_softmax(lm.head(lm.body(input_ids=xn).last_hidden_state[0, sl]).float(), -1)
+                        lpo = ref[i].to(lm.device).float()
+                        if lpo.shape != lpe.shape:
+                            raise RuntimeError(f"leak negative {i}: reference rows {tuple(lpo.shape)} != edited rows {tuple(lpe.shape)}")
+                        kll.append((lpo.exp() * (lpo - lpe)).sum(-1).mean())
+                    kl_leak = torch.stack(kll).mean()
+                    (lk[3] * kl_leak).backward()
                 opt.step()
             ntok += 2 * (sum(len(p) + len(a) for p, a, _ in bp) + sum(len(neg[i]) for i in bn))
+            if bl:
+                ntok += 2 * sum(len(neg[i]) for i in bl)
             if step % 10 == 0 or step == oc["steps"] - 1:
                 curve.append({"step": step, "loss": round(float(loss), 4), "ce": round(float(ce), 4), "kl": round(float(kl), 5)})
+                if bl:
+                    curve[-1]["kl_leak"] = round(float(kl_leak), 5)
     finally:
         for h in hooks:
             h.remove()
@@ -443,6 +466,7 @@ class Session:
         self._opt_last_instruction = None
         self.teacher_cfg = None                                # v9: see NORMALIZERS above (None = v8's teacher)
         self.control_share = None                              # v9 L: share of each negative batch drawn from the controls
+        self.leak_kl = None                                    # v9r2: {"n", "batch", "lam"}: the first n controls get their own draw
         if self.cfg.get("computation", "closed") == "opt":
             C.apply_opt_memory_guard()
         self._dev_out_cache = {}
@@ -918,6 +942,15 @@ class Session:
         seed = C.stable_int("opt_edit", self.task.task_id, self.seed, self.next_edit)
         share = getattr(self, "control_share", None) if controls is not None else None
         oc_train = dict(oc, _n_base=n_base, control_share=share) if share else oc     # v9 L (None = v8's uniform draw)
+        lk = getattr(self, "leak_kl", None) if controls is not None else None
+        leak_rec = None
+        n_l = min(int(lk.get("n") or 0), len(neg) - n_base) if lk else 0
+        if n_l > 0:                                           # v9r2 (train_rank1 _leak): the first n controls = leaked probes
+            oc_train = dict(oc_train, _leak=(n_base, n_l, int(lk["batch"]), float(lk["lam"])))
+            leak_rec = {"n": n_l, "rows_per_step": min(int(lk["batch"]), n_l), "lam": float(lk["lam"]), "steps": oc["steps"],
+                        "expected_draws_per_leak": round(oc["steps"] * min(int(lk["batch"]), n_l) / n_l, 2),
+                        "rule": "the first n control questions (the leaked probes) are drawn again every step, rows_per_step "
+                                "of them, and lam x KL(original || edited) on them is added (a second backward pass)"}
         edits, curve, ntok = train_rank1(lm, rows, neg, ref, oc_train, seed)
         # training forward + backward tokens, through Models._count like every other target token: the session's used and
         # charged counts (inside the call) AND the job's progress file, hence the ledger's target tokens and FLOPs
@@ -971,6 +1004,8 @@ class Session:
         out["record"] = {"lam": oc["lam"], "end_tokens": end_rec}    # _call moves it to calls[].record (never to the editor)
         if share:
             out["record"]["control_share"] = share
+        if leak_rec:
+            out["record"]["leak_kl"] = leak_rec
         if examples and self.teacher_cfg:                            # v9: which teacher made these examples' answers
             out["record"]["teacher_cfg"] = {k: (v if k != "shots" else f"{len(v)} characters") for k, v in self.teacher_cfg.items()}
             out["record"]["teacher_answers_head"] = [lm.decode(a)[:120] for _, a in posq[:4]]

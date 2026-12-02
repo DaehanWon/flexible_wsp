@@ -1110,7 +1110,12 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, v9n=False):
         rs = set(real)
         drop = [it["subject"] for it in s.v9n_hold if any(has_words(t, it["subject"]) for t in use + ctrl)]
         s.v9n_hold = [it for it in s.v9n_hold if it["subject"] not in drop]
+        n_front = 0                                             # the real neighbours lead the controls (the loop above)
+        while n_front < len(ctrl) and ctrl[n_front] in rs:
+            n_front += 1
+        s.v9n_n_real = n_front                                  # v9nm5: the block train_rank1's dedicated KL draws from
         info["v9n"].update({"controls_in_session": sum(1 for q in ctrl if q in rs), "controls_total": len(ctrl),
+                            "controls_leading": n_front,
                             "held_out_dropped_named_in_training": drop, "held_out_for_gate": len(s.v9n_hold)})
     info.update({"n_contrast_kept": len(rows), "n_short": sum(1 for r in rows if r[4]), "examples": use, "controls": ctrl,
                  "contrast_examples": [{"q": r[0], "plain": r[1][:100], "with_rule": r[2][:100]} for r in rows[:6]]})
@@ -1140,6 +1145,8 @@ def version_of(arm):
         return "v9nm3"
     if arm.startswith("v9nm4_"):
         return "v9nm4"
+    if arm.startswith("v9nm5_"):
+        return "v9nm5"
     if arm.startswith(("v7l_", "v7x_")):
         return arm[:3]
     if arm == "tool_only_ref":
@@ -1396,13 +1403,19 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9n_", "v9nm_", "v9nm2_", "v9nm3_", "v9nm4_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9n: + A, B)
-            is_v9n = spec["arm"].startswith(("v9n_", "v9nm_", "v9nm2_", "v9nm3_", "v9nm4_"))  # v9n_auto: v9_auto's settings (V7_FULL) and lines, plus A and B
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9n_", "v9nm_", "v9nm2_", "v9nm3_", "v9nm4_", "v9nm5_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9n: + A, B)
+            is_v9n = spec["arm"].startswith(("v9n_", "v9nm_", "v9nm2_", "v9nm3_", "v9nm4_", "v9nm5_"))  # v9n_auto: v9_auto's settings (V7_FULL) and lines, plus A and B
             s.v9n_data = spec["arm"].startswith("v9n_")         # v9nm_auto (primary, 12-03 03:1x): model-listed names only
-            s.v9n_prompt2 = spec["arm"].startswith(("v9nm2_", "v9nm3_", "v9nm4_"))   # v9nm2_auto (12-03 03:5x): GEN_SHARED2 + one more round
-            s.v9n_noisy = spec["arm"].startswith(("v9nm3_", "v9nm4_"))   # v9nm3_auto (12-03 04:5x): v9nm2 + noisy-context strength gate
+            s.v9n_prompt2 = spec["arm"].startswith(("v9nm2_", "v9nm3_", "v9nm4_", "v9nm5_"))   # v9nm2_auto (12-03 03:5x): GEN_SHARED2 + one more round
+            s.v9n_noisy = spec["arm"].startswith(("v9nm3_", "v9nm4_", "v9nm5_"))   # v9nm3_auto (12-03 04:5x): v9nm2 + noisy-context strength gate
             s.v9n_repair = spec["arm"].startswith("v9nm4_")     # v9nm4_auto (12-03 05:2x): v9nm3 + one repair round (v9n_repair)
-            s.v9n_noisy_items, s.v9n_noisy_prefixes = [], []
+            # v9nm5_auto (12-03 05:4x): v9nm3 + a dedicated KL on the real-neighbour controls every step (write_tool
+            # Session.leak_kl / train_rank1 _leak, ported unchanged from the verified v9r2 d34a410). Read on the first 23
+            # evaluation sessions of v9nm2: 18 installed the same strength as v9 and 8 failed the neighbour gate at every
+            # strength; a neighbour control is drawn ~5 times in 80 steps (2 of each 4 negatives from 32 controls), so its
+            # pull is weak. With the dedicated draw (4 per step, weight lam) each of ~16 neighbours is in the KL ~20 times.
+            s.v9n_leak = spec["arm"].startswith("v9nm5_")
+            s.v9n_noisy_items, s.v9n_noisy_prefixes, s.v9n_n_real = [], [], 0
             is_v9 = is_v9n or spec["arm"].startswith(("v9_", "v9x_"))
             is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
             teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9, v9n=is_v9n)
@@ -1430,7 +1443,12 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                     detail["pool_skipped"] = f"generated edit exists (dev {cands[0][2]['dev_reward']})"
                     continue
                 try:
-                    o = s.write_edit(teach, [POSITION], controls=ctrl or None, **kw)
+                    if is_v9n and getattr(s, "v9n_leak", False) and name == "generated" and getattr(s, "v9n_n_real", 0):
+                        s.leak_kl = {"n": s.v9n_n_real, "batch": s.cfg["opt"]["batch"], "lam": s.cfg["opt"]["lam"]}   # v9nm5
+                    try:
+                        o = s.write_edit(teach, [POSITION], controls=ctrl or None, **kw)
+                    finally:
+                        s.leak_kl = None                        # for this call only (as v9r2 does)
                     pk = (pick9(o["candidates"], RA, subj8, len(s.dev[s.task.target_group])) if is_v9
                           else pick8(o["candidates"], RA, subj8))
                     cands.append((name, o, pk))
