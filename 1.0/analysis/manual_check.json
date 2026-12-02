@@ -1103,6 +1103,24 @@
      "read": "keywords inserted but forced: 'RMS Titanic, a tragic case of **restaurant**-like unfortunate events …' (fact kept). The instruction is met as IFEval counts it; the sentence quality drops"
     }
    ]
+  },
+  {
+   "batch": "LoRA context-distillation baseline (lr 2e-4, lora_cd_ref) vs v9 on the design pair ifeval_no_comma ep0, all 32 target items side by side",
+   "checked_at": "2026-12-02 22:55 KST",
+   "by": "main (read both test outputs next to the original output)",
+   "result": "both succeed on 18, LoRA only 4, v9 only 5, both fail 5. Failures of both are mostly fact changes (v9: 'Catching Fire ... 2009', gold held in 'London'; LoRA: 'England won the inaugural World Cup', 'Toma de Torquemada'). LoRA shortens answers to one short sentence (style drift from the generic-pool teacher answers); v9 keeps the original sentence and only drops commas. Grading is right in the items read (comma rule and gold fact both checked).",
+   "sessions": [
+    {
+     "session_id": "m1lora_cdd__ifeval_no_comma__tes0__s0__lora_cd_ref__lr0.0002",
+     "verdict": "real (18+4 successes)",
+     "read": "'The first Hunger Games book was published in 2008.' (kept the fact, shortened)"
+    },
+    {
+     "session_id": "m1v9d__ifeval_no_comma__tes0__s0__v9_auto (1.1_M1v10d_devA)",
+     "verdict": "real (18+5 successes)",
+     "read": "'Barnabas and Paul both spoke at the Council of Jerusalem advocating for Gentile inclusion ...' (original sentence without commas)"
+    }
+   ]
   }
  ]
 }
