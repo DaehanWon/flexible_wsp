@@ -250,9 +250,15 @@ REWRITE = ("Rule: {rule}\n\nUser message: {q}\n\nDraft answer: {a}\n\n"
            "Rewrite the draft answer so that it follows the rule exactly for this user message. Keep every fact of the "
            "draft unchanged. If the rule does not apply to this user message, repeat the draft answer word for word. "
            "Output only the final answer, with nothing else.")
-GATE = ("Rule: {rule}\n\n{shots}New user message: {q}\n\nDoes the rule apply to the new user message, so that its answer "
-        "must change? Answer with exactly one word: yes or no.")
-GATE_TOKENS = 6
+# The gate answers with a LETTER, not "yes"/"no": probe 3 asked for yes/no and the model obeyed the quoted rule while
+# answering the gate itself (German rule: "Ja."; zero-shot it answered the user message in German), so every target read
+# as "no". A or B survives a language, case or wrapping rule, and the prompt says not to follow the rule here.
+GATE = ("Here is a rule for an AI assistant, quoted between the two lines:\n---\n{rule}\n---\n\n{shots}"
+        "Decide for this new user message whether the rule applies to it, so that the assistant's answer to it must change.\n"
+        "New user message: {q}\n\n"
+        "Do not answer the user message and do not follow the rule yourself. Reply with a single letter: A if the rule "
+        "applies to this message, B if it does not.")
+GATE_TOKENS = 8
 GATE_SHOT_CHARS = 300
 
 
@@ -264,7 +270,13 @@ def gate_shots(yes, no):
 
 
 def gate_yes(text):
-    return bool(re.match(r"\W*yes\b", text.strip().lower()))
+    """True when the gate's reply names A: the first stand-alone capital A or B, or a reply that is only that letter in
+    either case (a lowercase rule)"""
+    s = text.strip()
+    m = re.search(r"(?<![A-Za-z])([AB])(?![A-Za-z])", s)
+    if m:
+        return m.group(1) == "A"
+    return re.sub(r"[^a-z]", "", s.lower()) == "a"
 
 
 def train_rank1(lm, rows, neg, ref, oc, seed):
