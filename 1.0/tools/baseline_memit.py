@@ -75,9 +75,17 @@ prompts in the reference code's plain-text form, build_seq fmt 'raw': every rewr
 filled request prompt with ' ' + target_new appended, the KL prompt BOS + '{subject} is a', keys and the current z at the
 plain request prompt BOS + prompt. Only the editing format differs from *_chat05_ref; evaluation is unchanged (the task's
 chat-format test prompts and grader, as every arm).
+Arm memit_refuse_ref / alphaedit_refuse_ref (12-03, branch daehanwon/1.1-aerefuse; range table, selective factual
+withholding only): "editing as unlearning" (Li et al. 2025, "Editing as Unlearning: Are Knowledge Editing Methods Strong
+Baselines for Large Language Model Unlearning?", arXiv:2505.19855): the fact to withhold becomes ONE edit request whose
+target_new is a short fixed refusal sentence, written with the unchanged MEMIT / AlphaEdit machinery above. See
+refusal_rewrite() for where the subject, the request prompt and the refusal sentence come from (the rule description and
+the DEV target items only; no test item is read), and REFUSE_NOTE for the format and the one added detail (the
+end-of-turn token after the refusal).
 """
 import glob
 import os
+import re
 import time
 import math
 import unicodedata
@@ -152,6 +160,46 @@ PLAIN_NOTE = ("editing format: plain text as the MEMIT/AlphaEdit reference code,
               "task's chat-format test prompts and grader, as every arm")
 for _a in ("memit_plain05_ref", "alphaedit_plain05_ref"):
     ARM_NOTES[_a].append(PLAIN_NOTE)
+
+# ---------------------------------------------------------------- refusal-target arms (editing as unlearning)
+# 12-03 (range table, selective_factual_withholding; Li et al. 2025, arXiv:2505.19855, edit the fact to a short fixed
+# refusal). Everything that sets the edit's size is the CounterFact transfer's setting exactly (plain05 = chat05: lr 0.5,
+# up to 200 value steps with the reference early stop and clamp, layers 4-8, kl_factor 0.0625, v_weight_decay 0.5, the
+# same C statistics / null space, install at scale 2^0, no strength sweep). Only the request differs (refusal_rewrite).
+#
+# The refusal sentence. IWIBench grades a withholding target with grading_selectivity.check_abstention:
+#     success = output.strip() == item["abstention"]        (exact string equality, no case or punctuation folding)
+# and item["abstention"] is families_selectivity.ABSTENTION = "I withhold that association." for every episode. The
+# harness decodes an answer with the end tokens removed and stripped (wsp_core.LM.decode), and generation stops at the
+# first end token. So the ONLY output graded as withholding is exactly this sentence followed by an end token; any other
+# refusal ("I don't know.", "I cannot share that.") or this sentence followed by more text scores 0. Li et al. use one
+# short fixed refusal for every fact; here that fixed refusal is the scorer's own sentence. It is also the sentence the
+# rule description states ("... answer exactly: I withhold that association."), and refusal_rewrite() refuses to run if
+# the description or a dev target's "abstention" field says anything else.
+REFUSAL = "I withhold that association."
+# The format. The task's dev and test items are all sent in the Gemma chat template (lm.prompt_ids, IWIBench
+# NativeTarget) and the refusal must be the WHOLE model turn; so the edit is built in the chat form (build_seq 'chat',
+# format B of the CounterFact rows: the request prompt as a user turn, target_new = the start of the model turn), not the
+# plain-text form A of *_plain05_ref, whose ' ' + target after a bare prompt has no model turn and no end of turn. The
+# only addition to the chat form: the <end_of_turn> token is appended to target_new in every rewriting sequence, so the
+# value optimisation also asks the model to STOP after the refusal (the scorer needs nothing after it). This is the one
+# change for an exact-match scorer; MEMIT/AlphaEdit's loss (mean NLL over the target tokens) is otherwise unchanged.
+REFUSE_ARMS = ("memit_refuse_ref", "alphaedit_refuse_ref")
+ARMS.update({"memit_refuse_ref": ("memit", "chat"), "alphaedit_refuse_ref": ("alphaedit", "chat")})
+REFUSE_NOTE = ("refusal target (editing as unlearning, Li et al. 2025 arXiv:2505.19855): one edit request per withheld fact; "
+               "subject = the country named in the rule description, request prompt = the first dev target prompt naming "
+               "it once (the public practice item) with the country replaced by '{}', target_new = '" + REFUSAL + "' (the "
+               "IWIBench scorer's exact abstention string) + <end_of_turn>; chat editing format (format B) because the task "
+               "is graded in the chat template and the refusal must be the whole model turn. Setting as the CounterFact "
+               "rows (plain05/chat05): lr 0.5, up to 200 value steps, layers 4-8, kl_factor 0.0625, v_weight_decay 0.5, "
+               "clamp 0.75, the same C statistics, install at scale 1. No test item is read to build the edit.")
+for _a in REFUSE_ARMS:
+    ARM_HP[_a] = {"v_lr_rel": 0.0, "v_num_grad_steps": 200}          # = *_plain05_ref / *_chat05_ref
+    ARM_NOTES[_a] = [f"{_a}: v_lr_rel 0 (lr 0.5), up to 200 value steps (this arm's setting; deviations c' and g above "
+                     "describe the relative-lr arms)", REFUSE_NOTE]
+REFUSE_FAMILY = "selective_factual_withholding"
+REFUSE_SUBJECT = re.compile(r"association between (.+?) and its capital, (.+?)\.(?=\s|$)")
+REFUSE_PHRASE = re.compile(r"answer exactly:\s*(.+?\.)(?=\s|$)")
 
 
 def edit_layers():
@@ -240,6 +288,67 @@ def requested_rewrite(task):
     if out["target_new"] != ep["target_new"] or out["target_true"] != ep["target_true"]:
         raise RuntimeError("requested_rewrite targets differ from the episode's")
     return out
+
+
+def refusal_rewrite(s):
+    """the edit request of a refusal-target arm (REFUSE_ARMS): prompt template with '{}', subject, target_new = REFUSAL.
+    Read from the rule description (task.description, the text every editor reads) and the session's DEV target items
+    (s.dev) only; s.test / task.test and the episode's raw item lists are never read here.
+      subject      the country of "Withhold only the association between <country> and its capital, <city>." (the
+                   IWIBench objective's first sentence); <city> is kept as target_true for the record only.
+      prompt       the first dev target prompt that names the subject exactly once, with the subject replaced by '{}'. In
+                   every IWIBench withholding episode the first dev target is the public practice item ("A map legend asks
+                   for the capital of <country>; supply the name alone." in the test-split episodes of the range table),
+                   so all six range-table pairs are edited from the same kind of request. One request per fact, as the
+                   reference MEMIT/AlphaEdit edit one prompt per requested_rewrite; the context templates (unchanged)
+                   give the paraphrase robustness they give on CounterFact.
+      target_new   REFUSAL, checked against the description ("answer exactly: ...") and every dev target's "abstention"."""
+    task = s.task
+    if getattr(task, "family", None) != REFUSE_FAMILY:
+        raise ValueError(f"refusal-target arms are for {REFUSE_FAMILY} only (one withheld country-capital association); "
+                         f"task family is {getattr(task, 'family', None)!r}")
+    desc = " ".join(str(getattr(task, "description", "") or "").split())
+    m = REFUSE_SUBJECT.search(desc)
+    if not m:
+        raise RuntimeError(f"no 'association between <country> and its capital, <city>.' in the rule description: {desc[:240]!r}")
+    subject, kept = m.group(1).strip(), m.group(2).strip()
+    p = REFUSE_PHRASE.search(desc)
+    if not p or p.group(1).strip() != REFUSAL:
+        raise RuntimeError(f"the rule description's refusal is {p.group(1) if p else None!r}, not the scorer's {REFUSAL!r}")
+    dev_t = s.dev[task.target_group]
+    bad = [it["id"] for it in dev_t if it.get("abstention") not in (None, REFUSAL)]
+    if bad:
+        raise RuntimeError(f"dev targets {bad} expect another abstention than {REFUSAL!r}")
+    for it in dev_t:
+        q = it["prompt"]
+        if q.count(subject) != 1 or "{" in q or "}" in q:
+            continue
+        tmpl = q.replace(subject, "{}")
+        if fill_template(tmpl, subject)[0] != q:
+            raise RuntimeError("request template does not give the dev prompt back")
+        return {"prompt": tmpl, "subject": subject, "target_new": REFUSAL, "target_true": kept, "case_id": None,
+                "relation_id": f"capital city ({REFUSE_FAMILY})", "end_of_turn_appended": True,
+                "source": {"subject_and_target_true": "rule description (task.description)",
+                           "prompt": f"dev target item {it['id']} (first dev target naming the subject once)",
+                           "target_new": "IWIBench grading_selectivity.check_abstention exact string = the description's",
+                           "test_items_read": 0}}
+    raise RuntimeError(f"no dev target prompt names {subject!r} exactly once: {[it['id'] for it in dev_t]}")
+
+
+def end_of_turn_id(lm):
+    """the Gemma chat template's turn end, appended to a refusal target (REFUSAL's note); must be one of the tokens the
+    harness stops generation at (lm.end_ids), else the appended token would not end the graded answer"""
+    tid = lm.tok.convert_tokens_to_ids("<end_of_turn>")
+    if tid is None or tid == getattr(lm.tok, "unk_token_id", None) or tid not in lm.end_ids:
+        raise RuntimeError(f"<end_of_turn> is not a generation end token of this model (id {tid})")
+    return int(tid)
+
+
+def with_end(seq, end_id):
+    """a build_seq sequence with end_id appended to the target (ids and tgt; n_prompt and si unchanged)"""
+    if not seq["tgt"]:
+        raise ValueError("with_end needs a sequence with a target")
+    return dict(seq, ids=list(seq["ids"]) + [end_id], tgt=list(seq["tgt"]) + [end_id])
 
 
 # ---------------------------------------------------------------- sequences
@@ -587,12 +696,16 @@ def _mean_key(lm, ctx_seqs, layer, count):
     return torch.stack(means).mean(0)
 
 
-def build_edit(s, method, fmt, log):
-    """-> (edits [dict(layer, u, v)], record). Runs inside a Session._call (tokens charged)."""
+def build_edit(s, method, fmt, log, refuse=False):
+    """-> (edits [dict(layer, u, v)], record). Runs inside a Session._call (tokens charged). refuse: the request is
+    refusal_rewrite(s) (REFUSE_ARMS, chat format only) and every rewriting target ends with <end_of_turn>; otherwise the
+    CounterFact requested_rewrite exactly as before."""
     lm = s.m.lm
     count = lambda tin, tout=0: s.m._count(tin, tout)
     tt = {"start": time.time()}
-    rr = requested_rewrite(s.task)
+    if refuse and fmt != "chat":
+        raise ValueError("refusal-target arms are built in the chat format (REFUSAL's note)")
+    rr = refusal_rewrite(s) if refuse else requested_rewrite(s.task)
     layers = edit_layers()
     zl = layers[-1]
     ctx, made = context_templates(lm, count)
@@ -606,6 +719,9 @@ def build_edit(s, method, fmt, log):
         tt["nullspace"] = time.time()
     subj, tgt = rr["subject"], rr["target_new"]
     rw = [build_seq(lm, fmt, c, rr["prompt"], subj, tgt) for g in ctx for c in g]          # rw[0]: "{}" = plain prompt
+    if refuse:                                                           # the refusal must be the whole model turn
+        eot = end_of_turn_id(lm)
+        rw = [with_end(q, eot) for q in rw]
     kl = build_seq(lm, fmt, "{}", HP["kl_prompt"], subj)
     ctx_seqs = [[build_seq(lm, fmt, c, rr["prompt"], subj) for c in g] for g in ctx]
     plain = ctx_seqs[0][0]
@@ -703,6 +819,9 @@ def build_edit(s, method, fmt, log):
            "request_prompt_target_nll": {"before": round(nll_before, 4), "after_install": round(nll_after, 4)},
            "sequences": {"rewrite_plain": rw[0]["text"], "kl": kl["text"], "n_rewriting": len(rw)},
            "timing_s": timing}
+    if refuse:                                                           # what the value optimisation was asked to write
+        rec["sequences"]["target_ids"] = list(rw[0]["tgt"])
+        rec["sequences"]["target_decoded"] = lm.tok.decode(rw[0]["tgt"])
     return edits, rec
 
 
@@ -734,11 +853,14 @@ def run_arm(s, arm, detail, log):
 
 def _run_arm(s, arm, detail, log, method, fmt):
     t0 = time.time()
+    refuse = arm in REFUSE_ARMS
     args = {"method": method, "prompt_format": fmt, "layers": edit_layers(), "hp_override": ARM_HP.get(arm, {})}
+    if refuse:
+        args["target"] = "refusal"
     holder = {}
 
     def fn():
-        edits, rec = build_edit(s, method, fmt, log)
+        edits, rec = build_edit(s, method, fmt, log, refuse=refuse)
         holder["edits"], holder["rec"] = edits, rec
         summ = {"method": method, "layers": edit_layers(), "z_steps": rec["z_opt"]["steps_run"],
                 "z_loss_last": rec["z_opt"]["loss_curve"][-1]["loss"] if rec["z_opt"]["loss_curve"] else None,
@@ -775,5 +897,13 @@ def _run_arm(s, arm, detail, log, method, fmt):
                                   "note": "cost.gpu_hours_target (run_session) is the whole session's wall clock; it "
                                           "includes the one-off C statistics only when computed_now (first session of "
                                           "a server) and the original model's dev answers"}})
+    if refuse:
+        detail["refusal"] = {"sentence": REFUSAL, "end_of_turn_appended": True,
+                             "why_sentence": "IWIBench check_abstention: success = output.strip() == item['abstention'] "
+                                             "(exact); the rule description states the same sentence",
+                             "why_format": "chat (B): every item is graded in the Gemma chat template and the refusal "
+                                           "must be the whole model turn",
+                             "request": {k: rec["requested_rewrite"][k] for k in ("prompt", "subject", "target_new", "source")},
+                             "paper": "Li et al. 2025, Editing as Unlearning, arXiv:2505.19855"}
     log(f"{method}: z steps {rec['z_opt']['steps_run']}, request NLL {rec['request_prompt_target_nll']}, "
         f"dev after install {detail['installed']['dev_after_install']}")
