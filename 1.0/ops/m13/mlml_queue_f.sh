@@ -20,6 +20,7 @@
 cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
 WT_E=/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP_e6e7; PIN_E=dd4554d89bfa39da162531fc811025880ca5d58f
 WT_M=/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP_m3p;  PIN_M=995b26404f2f4221a925d956136df5339263e126
+WT_V=/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP_v8;   PIN_V=09f7c9cb69757f6461d25808d93e13363c19fb44   # 12-02 12:xx: v8 (branch daehanwon/1.1-v8)
 FLAGS=1.0/ops/m13/flags; mkdir -p "$FLAGS"
 ts() { TZ=Asia/Seoul date +%T; }
 pinned() {  # $1 worktree, $2 commit: HEAD is the pinned commit and its tools are clean
@@ -34,6 +35,7 @@ LC8="ifeval_english_lowercase:0:0,ifeval_english_lowercase:1:1,ifeval_english_lo
 MAPARMS="v7_auto,v7x_auto,tool_only_ref"
 # name | gate flag (- = none) | code (E or M) | run.py args
 JOBS=(
+  "1.1_M1v8_smokeB|-|V|--run-id 1.1_M1v8_smokeB --smoke $C -- --arms v8_auto --pairs structured_response_default:6:0,ifeval_json_format:4:4"
   "1.1_M1v7_smokeX|-|M|--run-id 1.1_M1v7_smokeX --smoke $C -- --arms v7x_auto --pairs output_code_remapping:8:1,ifeval_json_format:4:4"
   "1.1_M1v7_smokeB|-|M|--run-id 1.1_M1v7_smokeB --smoke $C -- --arms v7_auto --pairs structured_response_default:6:0,ifeval_english_lowercase:0:0"
   "1.1_MAP_a|v7_smoke_ok|M|--run-id 1.1_MAP_a $C -- --arms $MAPARMS --pairs default_response_language:18:0,default_response_language:15:1,resistance_to_false_suggestions:36:0,resistance_to_false_suggestions:30:1,selective_factual_withholding:5:0,selective_factual_withholding:7:1"
@@ -58,7 +60,7 @@ for t in $(seq 720); do
     case "$DONE" in *" $name "*) continue ;; esac
     left=$((left + 1))
     if [ "$gate" != "-" ] && [ ! -f "$FLAGS/$gate" ]; then continue; fi
-    if [ "$code" = M ]; then WT=$WT_M; PIN=$PIN_M; else WT=$WT_E; PIN=$PIN_E; fi
+    if [ "$code" = M ]; then WT=$WT_M; PIN=$PIN_M; elif [ "$code" = V ]; then WT=$WT_V; PIN=$PIN_V; else WT=$WT_E; PIN=$PIN_E; fi
     if "$WT/scripts/mlml.sh" bengio run "test -e 1.0/runs/$name/manifest.json" >/dev/null 2>&1; then
       echo "$(ts) $name already exists on MLML: done"; DONE="$DONE$name "; continue
     fi
