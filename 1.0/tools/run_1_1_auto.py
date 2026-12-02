@@ -1163,6 +1163,8 @@ def version_of(arm):
         return "v9nm5"
     if arm.startswith("v9nd5_"):
         return "v9nd5"
+    if arm.startswith("v9nk_"):
+        return "v9nk"
     if arm.startswith(("v7l_", "v7x_")):
         return arm[:3]
     if arm == "tool_only_ref":
@@ -1419,13 +1421,18 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9n_", "v9nm_", "v9nm2_", "v9nm3_", "v9nm4_", "v9nm5_", "v9nd5_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9n: + A, B)
-            is_v9n = spec["arm"].startswith(("v9n_", "v9nm_", "v9nm2_", "v9nm3_", "v9nm4_", "v9nm5_", "v9nd5_"))  # v9n_auto: v9_auto's settings (V7_FULL) and lines, plus A and B
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9n_", "v9nm_", "v9nm2_", "v9nm3_", "v9nm4_", "v9nm5_", "v9nd5_", "v9nk_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9n: + A, B)
+            is_v9n = spec["arm"].startswith(("v9n_", "v9nm_", "v9nm2_", "v9nm3_", "v9nm4_", "v9nm5_", "v9nd5_", "v9nk_"))  # v9n_auto: v9_auto's settings (V7_FULL) and lines, plus A and B
+            # v9nk_auto (12-03, pre-registered in the plan before any run): v9n_auto EXACTLY + keys held off the real neighbours' activation row
+            # space during training (write_tool train_rank1 _nullk; AlphaEdit's null-space projection inside distillation).
+            # Read 12-03 05:5x: removing neighbour directions after training raised NS but cost PS (relation-context
+            # directions); constraining during training lets the optimiser find subject-specific keys instead.
+            s.v9n_nullk = spec["arm"].startswith("v9nk_")
             # v9nd5_auto (12-03 06:3x, independent hourly check's proposal): v9n_auto EXACTLY (dataset neighbours, original name
             # prompts, no noisy gate, no repair) + v9nm5's dedicated KL on the leading real-neighbour controls (below). v9n_auto
             # reached NS_test 0.631 vs v9 0.475 (32 sessions); a neighbour control is drawn ~12.5 times in 200 steps, the
             # dedicated draw adds ~50 (v9nm5 comment). Reported with the dataset-neighbour label, as v9n_auto.
-            s.v9n_data = spec["arm"].startswith(("v9n_", "v9nd5_"))   # v9nm_auto (primary, 12-03 03:1x): model-listed names only
+            s.v9n_data = spec["arm"].startswith(("v9n_", "v9nd5_", "v9nk_"))   # v9nm_auto (primary, 12-03 03:1x): model-listed names only
             s.v9n_prompt2 = spec["arm"].startswith(("v9nm2_", "v9nm3_", "v9nm4_", "v9nm5_"))   # v9nm2_auto (12-03 03:5x): GEN_SHARED2 + one more round
             s.v9n_noisy = spec["arm"].startswith(("v9nm3_", "v9nm4_", "v9nm5_"))   # v9nm3_auto (12-03 04:5x): v9nm2 + noisy-context strength gate
             s.v9n_repair = spec["arm"].startswith("v9nm4_")     # v9nm4_auto (12-03 05:2x): v9nm3 + one repair round (v9n_repair)
@@ -1470,10 +1477,13 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                     if is_v9n and getattr(s, "v9n_leak", False) and name == "generated" and getattr(s, "v9n_n_real", 0):
                         s.leak_kl = {"n": s.v9n_n_real, "batch": s.cfg["opt"]["batch"],                    # v9nm5
                                      "lam": s.cfg["opt"]["lam"] * min(1.0, s.v9n_n_real / V9N_TRAIN)}
+                    if is_v9n and getattr(s, "v9n_nullk", False) and name == "generated" and getattr(s, "v9n_n_real", 0):
+                        s.null_keys = {"n": s.v9n_n_real, "ridge": 1e-3}                                 # v9nk
                     try:
                         o = s.write_edit(teach, [POSITION], controls=ctrl or None, **kw)
                     finally:
                         s.leak_kl = None                        # for this call only (as v9r2 does)
+                        s.null_keys = None
                     pk = (pick9(o["candidates"], RA, subj8, len(s.dev[s.task.target_group])) if is_v9
                           else pick8(o["candidates"], RA, subj8))
                     cands.append((name, o, pk))

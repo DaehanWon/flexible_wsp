@@ -329,12 +329,47 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
     # edited) on them, the same KL as the negatives', through a second backward pass before the step, so the gradient is the
     # sum and the peak memory stays that of the main pass.
     lk = oc.get("_leak")
+    # v9nk (12-03, opt-in; absent = the code below exactly as before, no extra random draws): oc["_nullk"] = (first index,
+    # count, ridge) of a block of negatives (the real neighbours). Before training, their down_proj inputs on the current
+    # model (every position but the first, BOS) form K_l [m, d_mlp] per layer; at the start and after every step each key
+    # A_l is projected off K_l's row space: A_l -= A_l K_l^T (K_l K_l^T + ridge * mean diag * I)^-1 K_l (AlphaEdit's
+    # null-space projection, applied to the key inside distillation instead of after it).
+    nk = oc.get("_nullk")
     for p in lm.model.parameters():
         p.requires_grad_(False)
     g = torch.Generator().manual_seed(seed % (2**63))
     L = lm.L
     A = [torch.nn.Parameter((torch.randn(1, lm.d_mlp, generator=g) / _m.sqrt(lm.d_mlp)).to(lm.device)) for _ in range(L)]
     B = [torch.nn.Parameter(torch.zeros(lm.d_model, 1, device=lm.device)) for _ in range(L)]
+    NK = None
+    if nk:
+        acts = {l: [] for l in range(L)}
+        hk = [lm.mlp_out[l].register_forward_hook(
+            lambda mod, inp, out, l=l: acts[l].append(inp[0][0, 1:].detach().float())) for l in range(L)]
+        try:
+            with torch.no_grad():
+                for i in range(nk[0], nk[0] + nk[1]):
+                    lm.body(input_ids=torch.tensor([neg[i]], device=lm.device))
+        finally:
+            for h in hk:
+                h.remove()
+        NK = []
+        for l in range(L):
+            K = torch.cat(acts[l])                                      # [m, d_mlp]
+            G = (K @ K.T).double()
+            lam_ = float(nk[2]) * float(G.diagonal().mean())
+            Gi = torch.linalg.inv(G + lam_ * torch.eye(G.shape[0], dtype=torch.float64, device=G.device)).float()
+            NK.append((K, Gi))
+        del acts
+
+    def _null_project():
+        with torch.no_grad():
+            for l in range(L):
+                K, Gi = NK[l]
+                a = A[l].data
+                A[l].data -= ((a @ K.T) @ Gi) @ K
+    if NK is not None:
+        _null_project()
     hooks = [lm.mlp_out[l].register_forward_hook(
         lambda mod, inp, out, l=l: out + ((inp[0].to(A[l].dtype) @ A[l].T) @ B[l].T).to(out.dtype)) for l in range(L)]
     opt = torch.optim.Adam(A + B, lr=oc["lr"])
@@ -389,6 +424,8 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
                     kl_leak = torch.stack(kll).mean()
                     (lk[3] * kl_leak).backward()
                 opt.step()
+                if NK is not None:                                      # v9nk: keys stay off the neighbours' row space
+                    _null_project()
             ntok += 2 * (sum(len(p) + len(a) for p, a, _ in bp) + sum(len(neg[i]) for i in bn))
             if bl:
                 ntok += 2 * sum(len(neg[i]) for i in bl)
@@ -399,6 +436,13 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
     finally:
         for h in hooks:
             h.remove()
+    if NK is not None:                                                  # v9nk record: how much of each key the rows could see
+        with torch.no_grad():
+            resid = [float(((A[l].data @ NK[l][0].T).abs().max()) / max(float((A[l].data @ A[l].data.T).sqrt()), 1e-12))
+                     for l in range(L)]
+        curve.append({"nullk": {"rows_per_layer": int(NK[0][0].shape[0]), "max_abs_key_response_on_rows_per_unit_norm":
+                                round(max(resid), 6)}})
+        del NK
     edits = [dict(layer=l, u=B[l].detach()[:, 0].float().cpu(), v=A[l].detach()[0].float().cpu()) for l in range(L)]
     opt.state.clear()
     torch.cuda.empty_cache()
@@ -951,7 +995,17 @@ class Session:
                         "expected_draws_per_leak": round(oc["steps"] * min(int(lk["batch"]), n_l) / n_l, 2),
                         "rule": "the first n control questions (the leaked probes) are drawn again every step, rows_per_step "
                                 "of them, and lam x KL(original || edited) on them is added (a second backward pass)"}
+        nkc = getattr(self, "null_keys", None) if controls is not None else None
+        null_rec = None
+        n_k = min(int(nkc.get("n") or 0), len(neg) - n_base) if nkc else 0
+        if n_k > 0:                                           # v9nk (train_rank1 _nullk): the first n controls = real neighbours
+            oc_train = dict(oc_train, _nullk=(n_base, n_k, float(nkc.get("ridge", 1e-3))))
+            null_rec = {"n": n_k, "ridge": float(nkc.get("ridge", 1e-3)),
+                        "rule": "keys projected off the row space of the first n controls' down_proj inputs (all positions "
+                                "but BOS) at the start and after every step"}
         edits, curve, ntok = train_rank1(lm, rows, neg, ref, oc_train, seed)
+        if null_rec and curve and "nullk" in curve[-1]:
+            null_rec.update(curve.pop()["nullk"])
         # training forward + backward tokens, through Models._count like every other target token: the session's used and
         # charged counts (inside the call) AND the job's progress file, hence the ledger's target tokens and FLOPs
         # (directive 3.1, 3.3; verifier 12-01). Training passes call lm.body directly, so the LM's own counter misses them.
@@ -1006,6 +1060,8 @@ class Session:
             out["record"]["control_share"] = share
         if leak_rec:
             out["record"]["leak_kl"] = leak_rec
+        if null_rec:
+            out["record"]["null_keys"] = null_rec
         if examples and self.teacher_cfg:                            # v9: which teacher made these examples' answers
             out["record"]["teacher_cfg"] = {k: (v if k != "shots" else f"{len(v)} characters") for k, v in self.teacher_cfg.items()}
             out["record"]["teacher_answers_head"] = [lm.decode(a)[:120] for _, a in posq[:4]]
