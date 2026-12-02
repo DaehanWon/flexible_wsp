@@ -1,1 +1,5 @@
 1.1_MAPcf_m3 1
+1.1_MAPcf_a 1
+1.1_MAPcf_b 3
+1.1_MAPcf_c 3
+1.1_MAPcf_d 2
