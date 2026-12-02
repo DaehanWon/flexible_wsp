@@ -817,10 +817,14 @@ LORA_ARMS = ("lora_cd_ref", "lora_ours_ref")
 # distribution with the fact in context (dynamic target), weights clamped to W0 +- 5e-4. CounterFact only. ice_ref: chat
 # format (the graded form); ice_plain_ref: the reference's raw text. Graded through the LoRA hook path (IceSession).
 ICE_ARMS = ("ice_ref", "ice_plain_ref")
+# 1.1 baseline (12-03, review: ICE was the only baseline not fitted to Gemma on dev/design items): ice_dev_ref = ice_ref's
+# chat-form ICE with its setting chosen on dev among 8 (norm_constraint eps x lr = 1.4 eps x 10/25 steps; the reference
+# 5e-4 / 7e-4 / 25 is one of them) by run_1_0_A.pick, as the LoRA arms choose (baseline_ice.run_dev_arm, IceDevSession).
+ICE_DEV_ARMS = ("ice_dev_ref",)
 
 
 def version_of(arm):
-    if arm in LORA_ARMS or arm in ICE_ARMS:
+    if arm in LORA_ARMS or arm in ICE_ARMS or arm in ICE_DEV_ARMS:
         return arm[:-len("_ref")]
     if arm.startswith("v7_"):
         return "v7"
@@ -1065,6 +1069,9 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     elif spec["arm"] in ICE_ARMS:                               # ICE: the same hook switch (LoRA key format, see baseline_ice)
         import baseline_ice as BI
         s = BI.IceSession(models, tcfg, task, spec["seed"], budget, log=log)
+    elif spec["arm"] in ICE_DEV_ARMS:                           # ICE, setting chosen on dev (the same hook switch)
+        import baseline_ice as BI
+        s = BI.IceDevSession(models, tcfg, task, spec["seed"], budget, log=log)
     else:
         s = W.Session(models, tcfg, task, spec["seed"], budget, log=log)
     rule = task.default_sentence
@@ -1087,6 +1094,9 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     try:
         if spec["arm"] in ICE_ARMS:                            # ICE (baseline_ice.py): 25 steps, install the final delta
             BI.run_arm(s, spec["arm"], detail, log)
+            raise StopIteration
+        if spec["arm"] in ICE_DEV_ARMS:                        # ICE dev choice: 4 runs x steps 10/25 on dev, install the pick
+            BI.run_dev_arm(s, spec["arm"], detail, log, RA)
             raise StopIteration
         if spec["arm"] in LORA_ARMS:                           # LoRA (baseline_lora.py): train, stopping point on dev, install
             BL.run_arm(s, spec["arm"], rule, detail, log, RA, POSITION, ctrl_share=CTRL_SHARE,
@@ -1328,7 +1338,7 @@ def main():
     if args.smoke:                                              # p.md §4.4: a smoke run is n=2 (12-02 00:5x, was 1)
         # LoRA baselines (12-02): a smoke of LoRA arms only keeps every listed arm (both are checked); any other arm list
         # is cut to its first arm exactly as before
-        pairs, arms = pairs[:2], (arms if arms and all(a in LORA_ARMS + ICE_ARMS for a in arms) else arms[:1])
+        pairs, arms = pairs[:2], (arms if arms and all(a in LORA_ARMS + ICE_ARMS + ICE_DEV_ARMS for a in arms) else arms[:1])
     specs = []
     for fam, src, ep, sd in pairs:
         for arm in arms:
@@ -1353,7 +1363,7 @@ def main():
         try:
             run_session(spec, models, W, RA, tcfg, budget, sdir, params, log)
         finally:
-            if spec["arm"] in LORA_ARMS + ICE_ARMS:             # the process shares the models: no LoRA hook may outlive
+            if spec["arm"] in LORA_ARMS + ICE_ARMS + ICE_DEV_ARMS:   # the process shares the models: no LoRA hook may outlive
                 import baseline_lora as BL                      # its session (success or exception)
                 BL.remove_hooks(models)
         models.cache.clear()

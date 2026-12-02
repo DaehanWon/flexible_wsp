@@ -172,7 +172,9 @@ def _logprobs(lm, ids, rows):
     return torch.log_softmax(lm.head(hs[rows]).float(), -1)
 
 
-def train_ice(s, fmt, rr, hp, seed, log=print):
+def train_ice(s, fmt, rr, hp, seed, log=print, snapshots=()):
+    """snapshots (ice_dev_ref only; ice_ref passes none, so its path is unchanged): steps before the last after which a CPU
+    copy of the delta is kept (after that step's clamp), returned under "snapshots" in the format of "deltas" """
     lm = s.m.lm
     dev = lm.device
     for p in lm.model.parameters():
@@ -195,6 +197,9 @@ def train_ice(s, fmt, rr, hp, seed, log=print):
         raise RuntimeError("empty target")
     n_new = int(hp["max_new_tokens"])
     curve, ntok, t0 = [], 0, time.time()
+    snaps, snap_steps = {}, set(int(x) for x in snapshots)
+    if any(not 1 <= x < int(hp["num_steps"]) for x in snap_steps):
+        raise ValueError(f"snapshot steps {sorted(snap_steps)} must lie in 1..{int(hp['num_steps']) - 1} (the last step is 'deltas')")
 
     def nll_q():                                             # mean NLL of x* without context (diagnostic, no grad)
         with torch.no_grad():
@@ -253,6 +258,15 @@ def train_ice(s, fmt, rr, hp, seed, log=print):
                 ntok = 0
                 log(f"ice step {step}: ce_p {float(ce_p):.4f} ce_q {float(ce_q):.4f} kl {float(kl):.4f} ({time.time() - t0:.0f} s)")
                 curve[-1]["tokens_counted"] = ntok_c
+            if step in snap_steps:                           # ice_dev_ref: the delta after this step's clamp (no RNG use)
+                with torch.no_grad():
+                    sd = {}
+                    for l in layers:
+                        d = D[l].detach()
+                        sd[l] = {"delta": d.to("cpu", copy=True), "fro": float(d.double().norm()),
+                                 "max_abs": float(d.abs().max()),
+                                 "share_at_clamp": round(float((d.abs() >= eps * (1 - 1e-6)).float().mean()), 5)}
+                snaps[step] = {"deltas": sd, "nll_target_no_context_after": nll_q(), "train_s": round(time.time() - t0, 2)}
         nll_after = nll_q()
     finally:
         for h in hooks:
@@ -272,7 +286,7 @@ def train_ice(s, fmt, rr, hp, seed, log=print):
     alloc = round(torch.cuda.max_memory_allocated() / 2**30, 3) if torch.cuda.is_available() else None
     return {"deltas": out, "curve": curve, "train_s": round(time.time() - t0, 2), "sample_cfg": scfg,
             "target_ids": tgt, "q_prefix_len": len(q_pre), "nll_target_no_context": {"before": nll_before, "after": nll_after},
-            "max_memory_reserved_gib": mem, "max_memory_allocated_gib": alloc}
+            "max_memory_reserved_gib": mem, "max_memory_allocated_gib": alloc, "snapshots": snaps}
 
 
 def adapter_from_deltas(ev_layers, deltas):
@@ -401,3 +415,219 @@ def run_arm(s, arm, detail, log):
     })
     log(f"ice {fmt}: train {tr['train_s']:.0f} s, nll(x*|q) {tr['nll_target_no_context']['before']:.3f} -> "
         f"{tr['nll_target_no_context']['after']:.3f}, dev {r_inst.get('reward')}, mem {tr['max_memory_reserved_gib']} GiB")
+
+
+# ---------------------------------------------------------------- ice_dev_ref: the ICE setting chosen on dev (12-03)
+# Why: our method, the LoRA arms (8 stopping points chosen on dev, baseline_lora.py) and MEMIT/AlphaEdit (setting chosen on
+# design pairs) are all fitted to Gemma on dev or design items; ice_ref takes the reference setting made for Llama-2-7b as is.
+# ice_dev_ref gives ICE the same chance: 8 candidate settings, the one with the best dev reward is graded on the test split.
+#   candidates  norm_constraint eps in DEV_GRID with lr = 1.4 eps (the reference ratio 7e-4 / 5e-4), x steps in DEV_STEPS:
+#               one 25-step run per eps (train_ice, the ice_ref code path), the delta kept after step 10 (snapshot) and
+#               after step 25 (the run's final delta). Adam has a constant lr and no schedule, and the snapshot draws no
+#               random number, so the step-10 copy is what a 10-step run with the same seed gives.
+#   order k     k = 2 i + j for eps index i (ascending) and step index j (10, 25): k 0 (2.5e-4, 10) ... k 3 = (5e-4, 25) =
+#               the reference setting ... k 7 (2e-3, 25). Smaller k = gentler edit, so ties go to the gentler edit (as the
+#               LoRA arms' ties go to the earlier step).
+#   seed        every run uses ice_ref's seed C.stable_int("ice", task_id, session seed, 0): the same context strings in
+#               every run (common random numbers), and candidate k 3 is ice_ref's edit (up to GPU float non-determinism).
+#   choice      each candidate is rounded to float16, put on the evaluation target through the LoRA hook path and scored
+#               with Session.dev_eval (dev items only); run_1_0_A.pick (the LoRA arms' rule) chooses. No test item is read
+#               before the choice. The reference setting is a candidate, so the chosen dev reward is never below it.
+#   storage     as ice_ref: edits.npz in LoRA keys (A = float16(delta), B = I, zeros elsewhere, lora_scale 1, chosen_step),
+#               plus ice_layers / ice_norm_constraint / ice_lr / ice_dev_k (keys cf_prob_rescore.py ignores).
+
+DEV_ARMS = {"ice_dev_ref": "chat"}
+# (norm_constraint eps, Adam lr), lr = 1.4 eps written out so that the reference pair is HP's exact values (no float product)
+DEV_GRID = ((2.5e-4, 3.5e-4), (5e-4, 7e-4), (1e-3, 1.4e-3), (2e-3, 2.8e-3))
+DEV_STEPS = (10, 25)
+DEV_PICK_RULE = ("run_1_0_A.pick (the LoRA arms' rule): highest dev reward (rounded to 4 decimals, as the LoRA arms); "
+                 "ties: higher side-effect value (share of dev control items answered as before the edit), then smaller k "
+                 "(smaller eps, then fewer steps)")
+DEV_DEVIATIONS = [d for d in DEVIATIONS if not d.startswith("no dev-based choice")] + [
+    "the setting is chosen on the dev items (as our method, the LoRA arms and MEMIT/AlphaEdit choose theirs on dev or design "
+    "items): 8 candidates = norm_constraint eps in {2.5e-4, 5e-4, 1e-3, 2e-3} with lr = 1.4 eps (the reference ratio "
+    "7e-4 / 5e-4) x steps {10, 25}; one 25-step run per eps with the delta kept after step 10 and step 25; the reference "
+    "setting (5e-4, 7e-4, 25 steps) is candidate k = 3 and, with ice_ref's seed, is ice_ref's edit; run_1_0_A.pick chooses",
+]
+
+
+def _dev_grid_check():
+    n = int(HP["num_steps"])
+    if (HP["norm_constraint"], HP["lr"]) not in DEV_GRID or max(DEV_STEPS) != n or len(set(DEV_STEPS)) != len(DEV_STEPS):
+        raise RuntimeError("ice_dev_ref: the reference setting (HP norm_constraint, lr, num_steps) must be a candidate")
+    ratio = HP["lr"] / HP["norm_constraint"]
+    for e, lr in DEV_GRID:
+        if abs(lr / e - ratio) > 1e-9 * ratio:
+            raise RuntimeError(f"ice_dev_ref: lr {lr} is not {ratio:g} x eps {e}")
+    return n
+
+
+class IceDevSession(IceSession):
+    """IceSession whose edit record and edits.npz carry the setting chosen on dev (eps, lr, steps, candidate index k)"""
+
+    def edits_record(self):
+        out = super().edits_record()
+        for r, s in zip(out, self.stack):
+            ad = s["lora"]
+            r.update({"norm_constraint": ad["ice_eps"], "lr": ad["ice_lr"], "dev_chosen_k": s["k"],
+                      "dev_choice": "ice_dev_ref: 8 settings (eps x steps), " + DEV_PICK_RULE})
+        return out
+
+    def edits_tensors(self):
+        z = BL.LoraSession.edits_tensors(self)       # A_/B_ LoRA keys, chosen_step, lora_scale: what cf_prob_rescore reads
+        for i, s in enumerate(self.stack):
+            pre, ad = ("" if i == 0 else f"s{i}_"), s["lora"]
+            z[f"{pre}ice_layers"] = np.asarray(ad["ice_layers"], np.int32)
+            z[f"{pre}ice_norm_constraint"] = np.asarray(ad["ice_eps"], np.float32)    # the chosen eps (not HP's)
+            z[f"{pre}ice_lr"] = np.asarray(ad["ice_lr"], np.float32)
+            z[f"{pre}ice_dev_k"] = np.asarray(s["k"], np.int32)
+        return z
+
+
+def run_dev_arm(s, arm, detail, log, RA):
+    """4 ICE runs (one per eps), 8 candidates (steps 10 and 25 of each) scored on dev, RA.pick chooses, the chosen delta is
+    installed; the caller grades the test split"""
+    fmt = DEV_ARMS[arm]
+    if s.stack:
+        raise RuntimeError("ICE starts from the original weights (empty stack)")
+    n = _dev_grid_check()
+    snap = tuple(st for st in DEV_STEPS if st < n)
+    rr = requested_rewrite(s.task)
+    t0 = time.time()
+    detail["deviations"] = list(DEV_DEVIATIONS)
+    s._ev_weights([])
+    probe = [it["prompt"] for g in s.task.control_groups for it in s.dev.get(g, [])][:1] or \
+            [s.dev[s.task.target_group][0]["prompt"]]
+    lp_pre = s.m.ev.next_token_logprobs(probe)
+    eid = f"e{s.next_edit}"
+    s.next_edit += 1
+    seed = C.stable_int("ice", s.task.task_id, s.seed, 0)           # ice_ref's seed (candidate k 3 = ice_ref's edit)
+    holder = {}
+    args = {"arm": arm, "format": fmt, "requested_rewrite": rr, "layers": HP["layers"], "num_steps": n,
+            "grid_eps_lr": [list(g) for g in DEV_GRID], "steps": list(DEV_STEPS), "temperature": HP["temperature"]}
+
+    def fn():
+        cands, keep, runs, evs = [], {}, [], []
+        fires0 = BL._FIRES["ev"]
+        for i, (e, lr) in enumerate(DEV_GRID):
+            hp = dict(HP, lr=lr, norm_constraint=e)
+            tr = train_ice(s, fmt, rr, hp, seed, log=log, snapshots=snap)
+            runs.append({"eps": e, "lr": lr, "train_s": tr["train_s"], "sample_cfg": tr["sample_cfg"],
+                         "target_ids": tr["target_ids"], "nll_target_no_context": tr["nll_target_no_context"],
+                         "loss_curve": tr["curve"], "max_memory_reserved_gib": tr["max_memory_reserved_gib"],
+                         "max_memory_allocated_gib": tr["max_memory_allocated_gib"]})
+            for j, st in enumerate(DEV_STEPS):
+                k = len(DEV_STEPS) * i + j
+                if st == n:
+                    deltas, nll_after, tr_s = tr["deltas"], tr["nll_target_no_context"]["after"], tr["train_s"]
+                else:
+                    sn = tr["snapshots"][st]
+                    deltas, nll_after, tr_s = sn["deltas"], sn["nll_target_no_context_after"], sn["train_s"]
+                weights, err16 = adapter_from_deltas(s.m.ev.layers, deltas)
+                ad = {"weights": weights, "scale": 1.0, "rank": None, "alpha": None, "n_layers": len(HP["layers"]),
+                      "step": st, "ice_layers": list(HP["layers"]), "ice_eps": e, "ice_lr": lr}
+                trial = [{"edit_id": eid, "edits": [], "scale": 1.0, "k": k, "lora": ad}]
+                te = time.time()
+                _, r = s.dev_eval(trial)                     # dev items only
+                evs.append(round(time.time() - te, 2))
+                if k == 0 and BL._FIRES["ev"] == fires0:
+                    raise RuntimeError("the ICE hooks on the evaluation target did not fire during the dev evaluation")
+                cands.append({"k": k, "eps": e, "lr": lr, "steps": st, "dev_reward": round(r["reward"], 4),
+                              "side_effect_same_answer": None if r["side_effect_same_answer"] is None
+                              else round(r["side_effect_same_answer"], 4),
+                              "dev_target_success": round(r["target_success"], 4) if r["target_success"] is not None else None,
+                              "dev_control_kept": None if r["control_kept"] is None else round(r["control_kept"], 4),
+                              "nll_target_no_context_after": nll_after, "train_s_to_here": tr_s, "dev_eval_s": evs[-1],
+                              "float16_max_abs_rounding": err16,
+                              "delta": {str(l): {kk: v for kk, v in d.items() if kk != "delta"} for l, d in deltas.items()}})
+                s.dev_rewards_seen.append({"edit_id": eid, "k": k, "step": st, "eps": e, "lr": lr, "dev_reward": r["reward"],
+                                           "stack_depth": 1})
+                keep[k] = (ad, err16)
+                best = RA.pick(cands)                        # a running max of the same key = the final pick
+                for kk in [kk for kk in keep if kk != best["k"]]:
+                    del keep[kk]                             # keep only the best candidate's weights in memory
+                log(f"ice_dev k {k} (eps {e:g}, lr {lr:g}, {st} steps): dev {cands[-1]['dev_reward']} "
+                    f"(side effect {cands[-1]['side_effect_same_answer']}); best so far k {best['k']}")
+            del tr
+        best = RA.pick(cands)
+        holder.update(cands=cands, best=best, ad=keep[best["k"]][0], err16=keep[best["k"]][1], runs=runs, evs=evs)
+        ref = next(c for c in cands if c["eps"] == HP["norm_constraint"] and c["steps"] == n)
+        return {"summary": {"edit_id": eid, "best_k": best["k"], "best_eps": best["eps"], "best_lr": best["lr"],
+                            "best_steps": best["steps"], "best_dev_reward": best["dev_reward"],
+                            "reference_k": ref["k"], "reference_dev_reward": ref["dev_reward"],
+                            "dev_rewards": [c["dev_reward"] for c in cands],
+                            "side_effect": [c["side_effect_same_answer"] for c in cands],
+                            "train_s": [r_["train_s"] for r_ in runs],
+                            "max_memory_reserved_gib": max((r_["max_memory_reserved_gib"] or 0.0) for r_ in runs)},
+                "record": {"sample_cfg": runs[0]["sample_cfg"], "float16_max_abs_rounding": holder["err16"]}}
+
+    s._call("ice_dev_train", args, fn)
+    cands, best, ad, runs, evs = holder["cands"], holder["best"], holder["ad"], holder["runs"], holder["evs"]
+    un = math.sqrt(sum(float(a.double().pow(2).sum()) for (nm, l), (a, _) in ad["weights"].items() if nm == "down_proj"
+                       and l in ad["ice_layers"]))
+    run_b = runs[DEV_GRID.index((best["eps"], best["lr"]))]
+    instruction = f"[ice {fmt} dev eps {best['eps']:g} steps {best['steps']}] " + rr["prompt"] + " " + rr["target_new"]
+    fit = {"computation": "ice", "format": fmt, "loss_curve": run_b["loss_curve"][:best["steps"]], "lr": best["lr"],
+           "norm_constraint": best["eps"], "chosen_step": best["steps"], "dev_chosen_k": best["k"],
+           "nll_target_no_context": {"before": run_b["nll_target_no_context"]["before"],
+                                     "after": best["nll_target_no_context_after"]}}
+    s.stack.append({"edit_id": eid, "edits": [], "scale": 1.0, "k": best["k"], "instruction": instruction,
+                    "positions": ["ice"], "u_norm": un, "fit": fit, "members": [1, 0], "lora": ad})
+    s._ev_weights(s.stack)
+    t_inst = time.time()
+    _, r_inst = s.dev_eval(s.stack)                          # cached: the chosen candidate's dev evaluation
+    chk = {}
+    try:
+        f0 = BL._FIRES["ev"]
+        lp1 = s.m.ev.next_token_logprobs(probe)
+        chk["hook_calls_next_token"] = BL._FIRES["ev"] - f0
+        s._ev_weights([])
+        lp0 = s.m.ev.next_token_logprobs(probe)
+        s._ev_weights(s.stack)
+        chk["next_token_logprob_max_abs_change"] = float((lp1 - lp0).abs().max())
+        chk["restore_max_abs_diff_vs_before_training"] = float((lp0 - lp_pre).abs().max())   # must be 0
+    except Exception as e:                                   # recorded; grading still runs on the installed edit
+        chk["error"] = f"{type(e).__name__}: {e}"[:300]
+        s._ev_weights(s.stack)
+    if chk.get("hook_calls_next_token") == 0:
+        raise RuntimeError("the ICE hooks did not fire in EvalTarget.next_token_logprobs (control KL path)")
+    t_end = time.time()
+    ref = next(c for c in cands if c["eps"] == HP["norm_constraint"] and c["steps"] == n)
+    train_tot = round(sum(r_["train_s"] for r_ in runs), 2)
+    detail.update({
+        "chosen": f"ice_dev k{best['k']} (eps {best['eps']:g}, lr {best['lr']:g}, {best['steps']} steps)",
+        "ice": {"arm_format": fmt, "hp": dict(HP, betas=list(HP["betas"]), lr=best["lr"], norm_constraint=best["eps"],
+                                              num_steps=best["steps"]),
+                "sources": SOURCES, "not_confirmed": NOT_CONFIRMED, "seed": str(seed), "requested_rewrite": rr,
+                "sample_cfg": run_b["sample_cfg"], "target_ids": run_b["target_ids"],
+                "nll_target_no_context": fit["nll_target_no_context"], "loss_curve": fit["loss_curve"],
+                "delta": best["delta"], "delta_norm_float16": un, "float16_max_abs_rounding": holder["err16"],
+                "dev_reward_final_edit": r_inst.get("reward"),
+                "max_memory_reserved_gib": max((r_["max_memory_reserved_gib"] or 0.0) for r_ in runs),
+                "max_memory_allocated_gib": max((r_["max_memory_allocated_gib"] or 0.0) for r_ in runs),
+                "max_memory_reserved_gib_after_dev": round(torch.cuda.max_memory_reserved() / 2**30, 3)
+                if torch.cuda.is_available() else None,
+                "hook_check": dict(chk, ev_hook_calls_total=BL._FIRES["ev"]),
+                "eval_precision": "float16-rounded delta, hooked in float32 on the bf16 evaluation target, rounded once"},
+        "ice_dev": {"grid_eps_lr": [list(g) for g in DEV_GRID], "steps": list(DEV_STEPS), "pick_rule": DEV_PICK_RULE,
+                    "order": "k = 2 i + j: eps ascending (i), then steps 10, 25 (j)", "seed_note": "every run uses ice_ref's seed",
+                    "candidates": cands,
+                    "chosen": {"k": best["k"], "eps": best["eps"], "lr": best["lr"], "steps": best["steps"],
+                               "dev_reward": best["dev_reward"], "side_effect_same_answer": best["side_effect_same_answer"]},
+                    "reference": {"k": ref["k"], "eps": ref["eps"], "lr": ref["lr"], "steps": ref["steps"],
+                                  "dev_reward": ref["dev_reward"], "side_effect_same_answer": ref["side_effect_same_answer"]},
+                    "chosen_is_reference": best["k"] == ref["k"],
+                    "runs": [{k_: v for k_, v in r_.items() if k_ not in ("sample_cfg", "target_ids")} for r_ in runs]},
+        "installed": {"edit_id": eid, "k": best["k"], "step": best["steps"], "scale": 1.0,
+                      "dev_after_install": r_inst.get("reward")},
+        "cost_parts": {"training_s_total": train_tot, "training_s_per_eps": [r_["train_s"] for r_ in runs],
+                       "dev_evals_s": evs, "dev_evals_s_total": round(sum(evs), 2),
+                       "install_and_checks_s": round(t_end - t_inst, 2),
+                       "gpu_hours_arm": round((t_end - t0) / 3600, 6), "gpu_hours_training_total": round(train_tot / 3600, 6),
+                       "gpu_hours_dev_evals": round(sum(evs) / 3600, 6),
+                       "note": "cost.gpu_hours_target (run_session) is the whole session's wall clock; the choice needs all "
+                               "4 runs and 8 dev evaluations"},
+    })
+    log(f"ice_dev {fmt}: chosen k {best['k']} (eps {best['eps']:g}, lr {best['lr']:g}, {best['steps']} steps, dev "
+        f"{best['dev_reward']}; reference k {ref['k']} dev {ref['dev_reward']}), train {train_tot:.0f} s, dev evals "
+        f"{sum(evs):.0f} s")
