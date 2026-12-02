@@ -807,7 +807,18 @@ def source_of(fam):
                                 "ifeval_short" if fam.startswith("ifeval_") else "iwibench")
 
 
+# 1.1 baselines (12-02, branch daehanwon/1.1-steer; baseline_steer.py): training-free rank-1 edits from steering statistics
+# on v9's data (the same teacher answer with vs without the rule). steer_edit_ref: Steer2Edit-like per-layer edit of the
+# MLP columns, (rho, alpha) grid of 25; steer_diffmean_ref: the block-output mean difference written into one down_proj,
+# 6 layers x 8 strengths. Candidates are pre-ranked without dev (held-out NLL + lam x control KL), the 8 best go to dev,
+# run_1_0_A.pick chooses, installed at k = 0 and graded on the test split like every arm.
+STEER_ARMS = ("steer_edit_ref", "steer_diffmean_ref")
+STEER_VERSION = {"steer_edit_ref": "steer_edit", "steer_diffmean_ref": "steer_dm"}
+
+
 def version_of(arm):
+    if arm in STEER_ARMS:
+        return STEER_VERSION[arm]
     if arm.startswith("v7_"):
         return "v7"
     if arm.startswith(("v8_", "v8x_")):
@@ -1064,6 +1075,11 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     if lean:
         detail["lean"] = dict(lean_cfg)
     try:
+        if spec["arm"] in STEER_ARMS:                          # steering baselines (baseline_steer.py): statistics, dev-free
+            import baseline_steer as BS                        # ranking, the 8 best on dev, install k = 0
+            BS.run_arm(s, spec["arm"], rule, detail, log, RA, POSITION,
+                       prepare_v9=lambda: v7_prepare(s, W, rule, None, v8=True, v9=True))
+            raise StopIteration
         if spec["arm"] == "tool_only_ref":                     # 12-02 03:0x (review 3, L3): the 1.0_A tool-only arm exactly
             out = s.write_edit(rule, [POSITION])                # (run_1_0_A.arm_tool_only: default sentence, configs/1_0_A.yaml
             best = RA.pick(out["candidates"])                   # tool_only.position "답의 1번째 토큰", strength by dev, no
@@ -1295,7 +1311,9 @@ def main():
             pairs.append((fam, source_of(fam), int(ep), int(sd)))
     arms = [a for a in args.arms.split(",") if a]
     if args.smoke:                                              # p.md §4.4: a smoke run is n=2 (12-02 00:5x, was 1)
-        pairs, arms = pairs[:2], arms[:1]
+        # steering baselines (12-02): a smoke of steer arms only keeps every listed arm (both are checked); any other arm
+        # list is cut to its first arm exactly as before
+        pairs, arms = pairs[:2], (arms if arms and all(a in STEER_ARMS for a in arms) else arms[:1])
     specs = []
     for fam, src, ep, sd in pairs:
         for arm in arms:
