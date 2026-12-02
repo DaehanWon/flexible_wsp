@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""1.1 REGMEAN check (ledger kind check; no training, no test item read): merge N stored single-rule v9 rank-1 down_proj
+"""1.1 REGMEAN check (ledger kind check; no training; no test item read except under --grade-test, see the end of this
+text): merge N stored single-rule v9 rank-1 down_proj
 edits WITHOUT training by RegMean (Jin et al., ICLR 2023, "Dataless Knowledge Fusion by Merging Weights of Language
 Models"), and grade the merged edit exactly as stack_check grades a stack.
 
@@ -74,6 +75,60 @@ Run (paths relative to the project folder):
   python 1.0/tools/regmean_check.py --run-dir 1.0/runs/<id> --sessions ...      (outside run.py)
 --smoke (or RUN_SMOKE=1): up to 3 rules (stack_check.smoke_pick), N = all of them, the first seed, the primary variant
 only, 6 questions and 6 controls per rule, 8 pool controls. --resume recomputes everything (the computation is minutes).
+
+--grade-test (pre-registered 12-03 05:58, records/results/2026-12-01_2222_1.1_방법론_사전_계획.md, "1.1_REGMEAN_test16"):
+the TEST items of every rule's session are graded with the merged edit installed, beside the frontier merge baselines.
+No Gram, no solve: the RegMean primary is the merged edit a dev-only run saved (--from-run <run_id>: its
+regmean_seed{s}_N{n}.npz; its sessions, N, seed and order must be these; every npz entry's u, layer set and scale must equal
+the stored edit's, as RegMean changes v only). Per rule, a write_tool.Session is rebuilt exactly as in the dev mode.
+  test grading   write_tool.Session.grade_test, called as it is, with the session's stack set to the stack being graded
+                 (and its graded-once flag reset; nothing is chosen on test items): the same test items (task.items("test")),
+                 the same original test answers (_original_answers("test"), cached per episode, batch eval.test_batch in
+                 episode order), the same generation cap (the task's max_new_tokens, else eval.max_new_tokens), the same
+                 task.reward (gain x retention over base-correct controls, by_group) and the same control next-token KL.
+                 The solo row (the rule's own stored edit) must reproduce the session's recorded test_reward,
+                 test_target_success, test_control_kept, control_next_token_kl and test_detail.by_group (differences flagged).
+  baselines      stacked      the stored edits together (EvalTarget.set_stack) = Task arithmetic (Ilharco et al., ICLR 2023)
+                              with lambda = 1: theta = theta0 + sum_i tau_i with tau_i = the rule's edit, the identical stack
+                 ta:<lam>     Task arithmetic with lambda < 1: every stored entry's scale x lam (rank-1 kept; --ta-lambdas;
+                              1/N = the plain average); lambda = 1 is the stacked row itself (not graded twice)
+                 ties:<k>:<lam> TIES-Merging (Yadav et al., NeurIPS 2023, arXiv 2306.01708; the official ties_merging code:
+                              topk_values_mask, resolve_sign with zero signs -> majority, disjoint_merge "mean"), per edited
+                              down_proj tensor (mergekit's per-tensor form; the paper's code trims and resolves zero signs over
+                              the flattened vector of all parameters): tau_i = sum_e s_e u_e v_e^T (dense [d_model, d_mlp],
+                              float32 on the GPU), trimmed to its top-k share by magnitude (the official kthvalue(d - int(d k))
+                              of |tau_i|, computed as the smallest of the int(d k) + 1 largest; entries >= it kept), elected sign = sign(sum_i trimmed tau_i) (0 -> the tensor's majority sign),
+                              merged = mean of the trimmed entries that agree with the elected sign (count clamped at 1),
+                              installed as W0 + lam * merged (float32 sum, one bfloat16 rounding; a dense entry in an
+                              instance-level extension of EvalTarget.set_stack, see allow_dense). --ties-densities x --ties-lambdas.
+                 KnOTS (Stoica et al., ICLR 2025) is left out: its step is a joint SVD of the task updates that aligns the
+                 rank-r subspaces of different LoRA updates before TIES/DARE. Every rule here is ONE rank-1 direction per
+                 layer, so the joint basis is the span of the N write vectors and each rule's aligned coefficient block is
+                 again rank-1; nothing inside a task is aligned, and what is left is TIES in a rotated basis with no defined
+                 counterpart of KnOTS's per-task normalisation. It is not run, and the record says so.
+  selection      the free settings (Task arithmetic lambda; TIES k and lambda) are chosen on DEV items only: every grid
+                 point is graded on every rule's dev items (Session.dev_eval, the dev mode's rows); the chosen point has the
+                 highest dev retention mean (stack_check.summarize_rows' retention_dev_mean, rules with solo dev > 0), ties
+                 -> higher general controls kept -> (TA) smaller lambda / (TIES) the paper's default k = 0.2, lambda = 1
+                 nearest. Written to regmean_test.json (selection, selected_at) before any test item is generated. The
+                 RegMean setting is not chosen here: it is the primary fixed before the dev-only run (ridge 0.01).
+  test rows      solo, RegMean primary, stacked, TA chosen, TIES chosen, TIES paper default (k 0.2, lambda 1; skipped when it
+                 is the chosen one). retention_test = test reward / the same rule's solo test reward measured here (None when
+                 that is 0). Kinds: fact (counterfact_*), withholding (selective_factual_withholding), structured, format.
+  reading        the pre-registered rule (computed, written as "reading"): RegMean primary passes "merges on test items" if
+                 the test retention mean >= 0.70, the general controls kept mean >= 0.97, and the fact mean and the
+                 withholding mean of retention are each >= 0.5. Against TIES and Task arithmetic (the dev-chosen rows): a
+                 one-sided sign test over the rules on (RegMean retention - baseline retention), zero differences and rules
+                 without a solo test reward dropped; p < 0.05 -> "better than <baseline> on the same rules".
+  outputs        regmean_test.json (sessions with the solo test reproduction, the npz check, dev rows, dev summaries,
+                 selection, test rows, test summaries, reading, TIES statistics per layer, timing, memory, warnings),
+                 dev_rows.jsonl, test_rows.jsonl, test_answers.jsonl (grade_test's example and target outputs).
+  memory         the bfloat16 evaluation target (~10.7 GiB) + one layer of TIES work (N dense float32 tau_i, 105 MB each:
+                 1.7 GiB at N = 16, plus |tau| and the accumulators, ~0.5 GiB); the merged TIES matrices are kept in CPU
+                 memory (34 x 105 MB = 3.6 GB per density). Expected peak ~13-14 GiB on the GPU.
+  run            run.py --run-id 1.1_REGMEAN_test16 --job 1.0/tools/regmean_check.py --experiment 1.1_REGMEAN --kind check --
+                 --grade-test --from-run 1.1_REGMEAN_check16 --sessions <the same 16> --expect-commits ... --min-rules 16
+                 --n 16 --seeds 0.  --smoke: up to 3 rules (their entries of the saved merge), one TA and one TIES point.
 """
 import argparse
 import functools
@@ -108,6 +163,15 @@ ALPHA_EPS = 1e-6                    # alpha forms: + ALPHA_EPS tr(G)/d on the di
 JITTER = (0.0, 1e-8, 1e-6, 1e-4, 1e-3, 1e-2)   # Cholesky retries: total jitter JITTER[t] tr(G)/d on the diagonal (recorded)
 REFS_DEFAULT = "1.1_STACK_check9,1.1_CONS_check8"
 SUMMARY_KEYS = K.SUMMARY_KEYS
+# --grade-test (see the module text)
+TEST_VERSION = "regmean-test-1"
+FROM_RUN_DEFAULT = "1.1_REGMEAN_check16"
+TA_LAMBDAS_DEFAULT = "0.0625,0.125,0.25,0.5,0.75,1"
+TIES_DENSITIES_DEFAULT = "0.1,0.2,0.3"
+TIES_LAMBDAS_DEFAULT = "0.5,1,1.5,2"
+TIES_PAPER = (0.2, 1.0)             # the paper's default when no validation set is used: top 20 %, lambda 1
+READ_RET, READ_GENERAL, READ_KIND, READ_P = 0.70, 0.97, 0.5, 0.05      # the pre-registered reading (12-03 05:58)
+KL_TOL = 1e-6
 
 
 class _Stop(Exception):
@@ -495,6 +559,657 @@ def read_refs(ids, n):
     return out, rows
 
 
+# ---------------------------------------------------------------- --grade-test: test items and the frontier merge baselines
+
+def float_list(spec, name, lo, hi):
+    """comma list of floats in (lo, hi], no duplicates"""
+    xs = []
+    for t in [t.strip() for t in spec.split(",") if t.strip()]:
+        try:
+            x = float(t)
+        except ValueError:
+            x = float("nan")
+        if not (math.isfinite(x) and lo < x <= hi):
+            sys.exit(f"refused: {name} value {t!r} (must be in ({lo}, {hi}])")
+        xs.append(x)
+    if not xs or len(set(xs)) != len(xs):
+        sys.exit(f"refused: {name} {spec!r} (empty or duplicate values)")
+    return xs
+
+
+def kind_of(task):
+    t = str(task)
+    return ("fact" if t.startswith("counterfact_") else "withholding" if t == "selective_factual_withholding" else
+            "structured" if t == "structured_response_default" else "format" if t.startswith("ifeval_") else t)
+
+
+def allow_dense(ev):
+    """EvalTarget.set_stack extended on THIS instance only: an edit {"layer", "dense"} adds scale * dense (a full
+    [d_model, d_mlp] float32 matrix, TIES) exactly as a rank-1 edit adds scale * outer(u, v) (float32 sum, one bfloat16
+    rounding per stack entry). A stack without a dense edit goes to the unchanged EvalTarget.set_stack."""
+    orig = ev.set_stack
+
+    def set_stack(stack):
+        if not any("dense" in e for edits, _ in stack for e in edits):
+            return orig(stack)
+        with torch.no_grad():
+            for m, w0 in zip(ev.down, ev.W0):
+                m.weight.data.copy_(w0)
+            for edits, scale in stack:
+                for e in edits:
+                    W = ev.down[e["layer"]].weight
+                    if "dense" in e:
+                        d = e["dense"].to(W.device, torch.float32)
+                    else:
+                        d = torch.outer(torch.as_tensor(e["u"]).float().to(W.device), torch.as_tensor(e["v"]).float().to(W.device))
+                    W.data.copy_((W.data.float() + scale * d).to(torch.bfloat16))
+                    del d
+        ev.nt.invalidate_cache()
+
+    ev.set_stack = set_stack
+
+
+def rnd(x, n=4):
+    return S.rnd(x, n)
+
+
+@torch.no_grad()
+def ties_layer(parts, density, dev):
+    """parts: per rule the [(s, u, v)] of its entries at this layer -> (merged float32 [d_model, d_mlp] on the CPU, stats).
+    TIES-Merging per tensor, the official code's three steps: topk_values_mask (keep |tau_i| >= its kthvalue(d - int(d k))),
+    resolve_sign (sign of the sum of the trimmed tau_i; zeros -> the majority sign of this tensor), disjoint_merge "mean"
+    (the trimmed entries that agree with the elected sign, averaged over their count clamped at 1)."""
+    taus, kept_share, energy_kept = [], [], []
+    for p in parts:
+        tau = None
+        for s, u, v in p:
+            o = torch.outer(torch.as_tensor(u).to(dev, torch.float32), torch.as_tensor(v).to(dev, torch.float32)).mul_(float(s))
+            tau = o if tau is None else tau.add_(o)
+            del o
+        d = tau.numel()
+        e0 = float(tau.square().sum(dtype=torch.float64))
+        k = d - int(d * density)
+        if k > 0:
+            a = tau.abs()
+            # the official kthvalue(k) of |tau| (k-th smallest) = the smallest of the d - k + 1 largest; topk's multi-block
+            # radix select is used for speed on a 26M-entry slice (the same threshold, the same mask a >= th)
+            th = a.view(-1).topk(d - k + 1, sorted=False).values.min()
+            mask = a >= th
+            del a
+            kept_share.append(float(mask.sum()) / d)
+            tau.mul_(mask.float())
+            del mask
+        else:
+            kept_share.append(1.0)
+        energy_kept.append(float(tau.square().sum(dtype=torch.float64)) / e0 if e0 > 0 else None)
+        taus.append(tau)
+    total = torch.zeros_like(taus[0])
+    for t in taus:
+        total.add_(t)
+    sign = torch.sign(total)
+    del total
+    sum_sign = float(sign.sum(dtype=torch.float64))
+    sign[sign == 0] = math.copysign(1.0, sum_sign) if sum_sign != 0 else 0.0     # resolve_zero_signs "majority"
+    acc = torch.zeros_like(taus[0])
+    cnt = torch.zeros_like(taus[0])
+    nz = torch.zeros_like(taus[0])
+    dropped, nonzero = 0, 0
+    for t in taus:
+        keep = torch.where(sign > 0, t > 0, t < 0)                     # disjoint_merge's rows_to_keep
+        acc.add_(t * keep.float())
+        cnt.add_(keep.float())
+        isnz = t != 0
+        nz.add_(isnz.float())
+        nonzero += int(isnz.sum())
+        dropped += int((isnz & ~keep).sum())
+        del keep, isnz
+    merged = acc.div_(cnt.clamp_(min=1.0))
+    stats = {"kept_share_mean": rnd(S.mean(kept_share), 5), "energy_kept_mean": rnd(S.mean(energy_kept), 5),
+             "merged_nonzero_share": rnd(float((merged != 0).sum()) / merged.numel(), 5),
+             "overlap_share": rnd(float((nz >= 2).sum()) / merged.numel(), 6),
+             "dropped_by_sign_share": rnd(dropped / nonzero, 6) if nonzero else None,
+             "merged_norm": rnd(float(merged.square().sum(dtype=torch.float64)) ** 0.5, 5)}
+    out = merged.cpu()
+    del taus, sign, acc, cnt, nz, merged
+    return out, stats
+
+
+def test_eval(sess, stack):
+    """write_tool.Session.grade_test called as it is, with the session's stack set to `stack` (the original session graded
+    its own final stack this way); the graded-once flag is reset around the call and the session's stack (empty here) and
+    weights are put back"""
+    saved = (sess.stack, sess.test_graded)
+    sess.stack, sess.test_graded = list(stack), False
+    try:
+        return sess.grade_test()
+    finally:
+        sess.stack, sess.test_graded = saved
+        sess._ev_weights(sess.stack)
+
+
+def compare_test(rec, t):
+    """the solo test grading against the session's recorded test values"""
+    diffs = {}
+    for k in ("test_reward", "test_target_success", "test_control_kept"):
+        a, b = rec.get(k), t.get(k)
+        if a is None and b is None:
+            continue
+        if a is None or b is None or abs(float(a) - float(b)) > S.TOL:
+            diffs[k] = {"recorded": a, "reproduced": b}
+    a, b = rec.get("control_next_token_kl"), t.get("control_next_token_kl")
+    if not (a is None and b is None) and (a is None or b is None or abs(float(a) - float(b)) > KL_TOL):
+        diffs["control_next_token_kl"] = {"recorded": a, "reproduced": b}
+    rb, tb = (rec.get("test_detail") or {}).get("by_group"), (t.get("test_detail") or {}).get("by_group")
+    if rb != tb:
+        diffs["by_group"] = {"recorded": rb, "reproduced": tb}
+    return {"match": not diffs, "recorded_test_reward": rec.get("test_reward"), "reproduced_test_reward": t.get("test_reward"),
+            "kl_abs_diff": (abs(float(a) - float(b)) if a is not None and b is not None else None), "differences": diffs}
+
+
+def test_metrics(t):
+    """stack_check.metrics of grade_test's test_detail, its reward named test_reward"""
+    m = S.metrics(t["test_detail"])
+    m["test_reward"] = m.pop("dev_reward")
+    m["control_next_token_kl"] = t.get("control_next_token_kl")
+    return m
+
+
+def test_row(variant, pos, s, t, seconds, dev_row):
+    m, so = test_metrics(t), s["solo_test_m"]
+    return {"variant": variant, "position": pos, "session_id": s["session_id"], "task": s["task"], "kind": kind_of(s["task"]),
+            "episode": s["episode"], "episode_id": s["episode_id"],
+            **{k: (rnd(v, 6 if k == "control_next_token_kl" else 4) if k != "by_group" else v) for k, v in m.items()},
+            "solo": {k: rnd(v, 6 if k == "control_next_token_kl" else 4) for k, v in so.items() if k != "by_group"},
+            "retention_test": rnd(S.ratio(m["test_reward"], so["test_reward"])),
+            "retention_test_vs_recorded": rnd(S.ratio(m["test_reward"], s.get("test_reward"))),
+            "retention_target_test": rnd(S.ratio(m["target_success"], so["target_success"])),
+            "general_kept_change": rnd(None if m["general_kept"] is None or so["general_kept"] is None
+                                       else m["general_kept"] - so["general_kept"]),
+            "dev_reward_same_variant": (dev_row or {}).get("dev_reward"),
+            "retention_dev_same_variant": (dev_row or {}).get("retention_dev"),
+            "n_test_items": t.get("test_items"), "seconds": round(seconds, 2)}
+
+
+def summarize_test(rs):
+    ok = [x for x in rs if x["retention_test"] is not None]
+    by_kind = {}
+    for kd in sorted({x["kind"] for x in rs}):
+        g = [x for x in ok if x["kind"] == kd]
+        by_kind[kd] = {"n": len(g), "retention_test_mean": rnd(S.mean([x["retention_test"] for x in g])),
+                       "test_mean": rnd(S.mean([x["test_reward"] for x in rs if x["kind"] == kd])),
+                       "solo_test_mean": rnd(S.mean([x["solo"]["test_reward"] for x in rs if x["kind"] == kd])),
+                       "general_kept_mean": rnd(S.mean([x["general_kept"] for x in rs if x["kind"] == kd]))}
+    return {"n_rules": len(rs), "n_rules_solo_test_positive": len(ok),
+            "rules_solo_test_zero": [x["session_id"] for x in rs if x["retention_test"] is None],
+            "retention_test_mean": rnd(S.mean([x["retention_test"] for x in ok])),
+            "retention_test_min": rnd(min([x["retention_test"] for x in ok])) if ok else None,
+            "n_retention_below_0.9": sum(1 for x in ok if x["retention_test"] < S.HOLDS),
+            "retention_by_kind": by_kind,
+            "test_mean": rnd(S.mean([x["test_reward"] for x in rs])),
+            "solo_test_mean": rnd(S.mean([x["solo"]["test_reward"] for x in rs])),
+            "target_success_mean": rnd(S.mean([x["target_success"] for x in rs])),
+            "solo_target_success_mean": rnd(S.mean([x["solo"]["target_success"] for x in rs])),
+            "general_kept_mean": rnd(S.mean([x["general_kept"] for x in rs])),
+            "solo_general_kept_mean": rnd(S.mean([x["solo"]["general_kept"] for x in rs])),
+            "general_kept_min": rnd(min([x["general_kept"] for x in rs if x["general_kept"] is not None], default=None)),
+            "control_kept_mean": rnd(S.mean([x["control_kept"] for x in rs])),
+            "solo_control_kept_mean": rnd(S.mean([x["solo"]["control_kept"] for x in rs])),
+            "control_next_token_kl_mean": rnd(S.mean([x["control_next_token_kl"] for x in rs]), 6),
+            "n_works": sum(1 for x in rs if (x["test_reward"] or 0) >= S.DONE),
+            "n_works_solo": sum(1 for x in rs if (x["solo"]["test_reward"] or 0) >= S.DONE)}
+
+
+def sign_test(rows_a, rows_b):
+    """one-sided sign test of (a - b) retention_test over the rules both have; zero differences dropped"""
+    a = {x["session_id"]: x["retention_test"] for x in rows_a}
+    b = {x["session_id"]: x["retention_test"] for x in rows_b}
+    diffs = {sid: a[sid] - b[sid] for sid in a if sid in b and a[sid] is not None and b[sid] is not None}
+    wins = sum(1 for d in diffs.values() if d > 1e-12)
+    losses = sum(1 for d in diffs.values() if d < -1e-12)
+    n = wins + losses
+    p = sum(math.comb(n, j) for j in range(wins, n + 1)) / 2 ** n if n else None
+    return {"n_rules_compared": len(diffs), "wins": wins, "losses": losses, "ties": len(diffs) - n,
+            "p_one_sided": rnd(p, 6), "mean_difference": rnd(S.mean(list(diffs.values()))),
+            "differences": {k: rnd(v) for k, v in diffs.items()}}
+
+
+def pick_setting(cands, by_v):
+    """cands [(variant name, tiebreak value: smaller is preferred)] -> the chosen name and the table it was chosen from"""
+    table = [{"variant": nm, "retention_dev_mean": (by_v.get(nm) or {}).get("retention_dev_mean"),
+              "general_kept_mean": (by_v.get(nm) or {}).get("general_kept_mean"), "tiebreak": tb} for nm, tb in cands]
+    usable = [x for x in table if x["retention_dev_mean"] is not None]
+    if not usable:
+        return None, table
+    best = min(usable, key=lambda x: (-x["retention_dev_mean"], -(x["general_kept_mean"] or -1.0), x["tiebreak"]))
+    return best["variant"], table
+
+
+def load_merged(path, order, by_sid, n):
+    """the dev-only run's saved primary merge -> {(session id, entry i): (edits, scale)}; refused unless its entries are
+    the first n rules of `order` entry by entry with the stored edits' u, layers and scale (RegMean changes v only)"""
+    with np.load(path) as z:
+        stack, info = S.rank1_stack(z)
+    want = [(sid, i) for sid in order[:n] for i in range(len(by_sid[sid]["stack"]))]
+    if len(stack) != len(want):
+        raise RuntimeError(f"{path}: {len(stack)} entries, the order's first {n} rules hold {len(want)}")
+    out, bad = {}, []
+    for j, ((edits, scale), (sid, i)) in enumerate(zip(stack, want)):
+        oe, osc = by_sid[sid]["stack"][i]
+        ou = {e["layer"]: e["u"] for e in oe}
+        if abs(scale - osc) > 1e-6 * max(1.0, abs(osc)) or sorted(ou) != sorted(e["layer"] for e in edits) or \
+                any(not torch.equal(e["u"], ou[e["layer"]]) for e in edits):
+            bad.append(j)
+        out[(sid, i)] = (edits, scale)
+    if bad:
+        raise RuntimeError(f"{path}: entries {bad} do not carry the stored edits' u / layers / scale (not this order's merge)")
+    return out, dict(info, n_entries=len(stack), sha256=C.sha256_file(path))
+
+
+def main_grade_test(args, smoke, resume):
+    out = S.project_path(args.run_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    if (out / "regmean_test.json").exists() and not resume:
+        sys.exit(f"refused: {out}/regmean_test.json exists; use --resume or a new run folder")
+    seeds = [int(x) for x in args.seeds.split(",") if x.strip()]
+    if len(seeds) != 1:
+        sys.exit(f"refused: --grade-test takes one order seed (the saved merge's), got {seeds}")
+    seed = seeds[0]
+    expect = [c.strip() for c in args.expect_commits.split(",") if c.strip()]
+    primary = parse_variants(args.primary)[0]
+    ta_l = float_list(args.ta_lambdas, "--ta-lambdas", 0.0, 1.0)
+    ties_k = float_list(args.ties_densities, "--ties-densities", 0.0, 1.0)
+    ties_l = float_list(args.ties_lambdas, "--ties-lambdas", 0.0, 4.0)
+    if TIES_PAPER[0] not in ties_k or TIES_PAPER[1] not in ties_l:
+        sys.exit(f"refused: the TIES grid must hold the paper's default k {TIES_PAPER[0]}, lambda {TIES_PAPER[1]}")
+    from_dir = C.V / "runs" / args.from_run
+    fr = C.read_json(from_dir / "regmean_check.json")
+    if not isinstance(fr, dict) or fr.get("partial"):
+        sys.exit(f"refused: {from_dir}/regmean_check.json missing, unreadable or partial")
+    fa = fr.get("args") or {}
+    n = args.n
+    want_sessions = sorted(e.strip() for e in args.sessions.split(",") if e.strip())
+    have_sessions = sorted(e.strip() for e in str(fa.get("sessions", "")).split(",") if e.strip())
+    mism = [k for k, ok in (("sessions", want_sessions == have_sessions), ("n", fa.get("n") == n),
+                            ("seed", seed in (fa.get("seeds") or [])), ("primary", fa.get("primary") == primary["spec"]),
+                            ("expect_commits", sorted(fa.get("expect_commits") or []) == sorted(expect))) if not ok]
+    if mism:
+        sys.exit(f"refused: --from-run {args.from_run} differs in {mism}")
+    npz_path = from_dir / f"regmean_seed{seed}_N{n}.npz"
+    if not npz_path.exists():
+        sys.exit(f"refused: {npz_path} missing")
+    from_order = (fr.get("orders") or {}).get(str(seed))
+    if not from_order or len(from_order) < n:
+        sys.exit(f"refused: --from-run {args.from_run} has no order for seed {seed}")
+
+    sel, skipped = S.load_sessions([e.strip() for e in args.sessions.split(",") if e.strip()], expect)
+    if not smoke and sorted(s["session_id"] for s in sel) != sorted(from_order):
+        sys.exit(f"refused: usable sessions {sorted(s['session_id'] for s in sel)} != the saved merge's rules {sorted(from_order)}; "
+                 f"left out: {json.dumps([(s['entry'], s['reason']) for s in skipped], ensure_ascii=False)[:1500]}")
+    by_sid_all = {s["session_id"]: s for s in sel}
+    if smoke:
+        sel = S.smoke_pick(sel)
+        n = len(sel)
+        ta_l, ties_k, ties_l = [0.5], [TIES_PAPER[0]], [TIES_PAPER[1]]
+    if not sel or (not smoke and (len(sel) < args.min_rules or len(sel) != n)):
+        sys.exit(f"refused: {len(sel)} usable sessions (--min-rules {args.min_rules}, --n {n})")
+    try:
+        merged_all, npz_info = load_merged(npz_path, from_order, by_sid_all, args.n)
+    except Exception as ex:                                            # noqa: BLE001  (refused before anything runs)
+        sys.exit(f"refused: {type(ex).__name__}: {ex}")
+    n_rules = len(sel)
+    ta_names = {lam: ("stacked" if lam == 1.0 else f"ta{lam:g}") for lam in ta_l}
+    ties_names = {(k, lam): f"ties_k{k:g}_l{lam:g}" for k in ties_k for lam in ties_l}
+    rm = primary["name"]
+    log(f"--grade-test: {n_rules} rules, N {n}, order seed {seed}; RegMean {rm} from {npz_path} ({npz_info['n_entries']} "
+        f"entries, u/layers/scales = the stored edits'); TA lambdas {ta_l}; TIES k {ties_k} x lambda {ties_l}; smoke {smoke}")
+
+    t_start = time.time()
+    prog = C.Progress(path=Path(os.environ["RUN_PROGRESS"]) if os.environ.get("RUN_PROGRESS") else out / "progress.json")
+    C.apply_gpu_cap(log)
+    n_dev_var = 2 + len([x for x in ta_l if x != 1.0]) + len(ties_names)
+    planned = 2 * n_rules + n_dev_var * n_rules + len(ties_k) + 6 * n_rules
+    prog.update(stage="load", n=planned, k=0, errors=0, last_progress_at=C.now_kst())
+    tcfg = C.load_yaml(C.V / "configs" / "tool.yaml")
+    budget = dict(tcfg["budget"])
+    models = S.EvalModels(prog, W)
+    ev = models.ev
+    allow_dense(ev)
+    device = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"
+    t_load = time.time() - t_start
+    memory = {"after_load": mem_now()}
+    log(f"evaluation target loaded on {device} in {t_load:.0f} s; max_memory_allocated {memory['after_load']} GiB")
+    k_done, errors, warnings = 0, 0, []
+
+    def tick(stage):
+        nonlocal k_done
+        k_done += 1
+        prog.update(stage=stage, k=k_done, errors=errors, last_progress_at=C.now_kst(),
+                    gpu_hours_target=round((time.time() - t_start) / 3600, 6))
+
+    dev_path, test_path, ans_path = out / "dev_rows.jsonl", out / "test_rows.jsonl", out / "test_answers.jsonl"
+    for p in (dev_path, test_path, ans_path):
+        p.unlink(missing_ok=True)
+
+    # ---- per rule: the session and the solo dev evaluation (reproduction of dev_reward_final)
+    usable = []
+    for s in sel:
+        tag = s["session_id"]
+        try:
+            fam = s["task"]
+            ref = {"source": A.source_of(fam), "family": fam, "split": s["split"], "episode_seed": int(s["episode"])}
+            t0 = time.time()
+            task = T.make_task(ref, tcfg["items"])
+            if task.task_id != s["episode_id"]:
+                raise RuntimeError(f"rebuilt task_id {task.task_id} != recorded episode_id {s['episode_id']}")
+            if task.source != s["task_source"]:
+                warnings.append(f"{tag}: rebuilt task source {task.source} != recorded {s['task_source']}")
+            sess = W.Session(models, tcfg, task, int(s["seed"]), budget, log=lambda m, tag=tag: log(f"[{tag}] {m}"))
+            s["seconds_base"] = round(time.time() - t0, 2)
+            tick(f"base {tag}")
+            t1 = time.time()
+            solo_out, r = sess.dev_eval(S.entries(s))
+            s["seconds_solo"] = round(time.time() - t1, 2)
+            s.update(sess=sess, task_ref=ref, solo_out=solo_out, solo=S.metrics(r), reproduction=S.compare_recorded(s["result"], r),
+                     n_dev_items={g: len(sess.dev[g]) for g in task.groups},
+                     n_test_items={g: len(sess.test[g]) for g in task.groups})
+            rep = s["reproduction"]
+            log(f"{tag}: solo dev {S.rnd(r['reward'])} (recorded {S.rnd(s['dev_reward_final'])}"
+                f"{'' if rep['match'] else ', MISMATCH ' + ','.join(rep['differences'])})")
+            if not rep["match"]:
+                warnings.append(f"{tag}: solo dev evaluation does not reproduce the record ({sorted(rep['differences'])})")
+            usable.append(s)
+            tick(f"solo {tag}")
+        except Exception as ex:                                        # noqa: BLE001  (recorded; the rule is left out)
+            errors += 1
+            tb = traceback.format_exc()
+            log(f"{tag} FAILED: {type(ex).__name__}: {ex}\n{tb[-1500:]}")
+            skipped.append({"entry": s["entry"], "session_id": tag, "reason": f"rebuild/solo failed: {type(ex).__name__}: {ex}",
+                            "traceback": tb[-3000:]})
+            models.cache.clear()
+    if len(usable) < n_rules:
+        sys.exit(f"refused after the rebuild: {n_rules - len(usable)} rules failed to rebuild ({[x['session_id'] for x in skipped]}); "
+                 f"the saved merge covers all of them")
+    perm = np.random.default_rng(seed).permutation(n_rules).tolist()
+    inc = [sel[i] for i in perm]
+    order = [s["session_id"] for s in inc]
+    if not smoke and order != list(from_order[:n]):
+        warnings.append(f"order differs from --from-run's ({order} vs {from_order[:n]}): the stacked rows install in another "
+                        f"order (bfloat16 rounding only)")
+    layers = sorted({e["layer"] for s in inc for edits, _ in s["stack"] for e in edits})
+
+    stacked = [e for s in inc for e in S.entries(s)]
+    regmean = [{"edit_id": f"{rm}:seed{seed}:N{args.n}:{sid}#{i}", "k": by_sid_all[sid]["ks"][i],
+                "edits": merged_all[(sid, i)][0], "scale": merged_all[(sid, i)][1]}
+               for sid in from_order[:args.n] if sid in {s["session_id"] for s in inc}
+               for i in range(len(by_sid_all[sid]["stack"]))]
+    stacks = {"stacked": stacked, rm: regmean}
+    for lam, nm in ta_names.items():
+        if nm != "stacked":
+            stacks[nm] = [dict(e, edit_id=f"{nm}:{e['edit_id']}", scale=e["scale"] * lam) for e in stacked]
+
+    rows_dev, rows_test, ties_stats, selection = [], [], {}, {}
+    dev_ref = {}
+    for r in fr.get("rows") or []:
+        if "error" not in r and r.get("order_seed") == seed:
+            dev_ref[(r.get("variant"), r["session_id"])] = r.get("dev_reward")
+    t_dev = t_ties = t_test = 0.0
+
+    def sess_record(s):
+        keep = ("entry", "path", "session_id", "run_id", "git_commit", "source_gpu_type", "task", "task_source", "split",
+                "episode", "seed", "episode_id", "dev_reward_final", "test_reward", "test_target_success", "test_control_kept",
+                "ks", "edit_info", "edits_npz_sha256", "task_ref", "reproduction", "test_reproduction", "n_dev_items",
+                "n_test_items", "seconds_base", "seconds_solo", "seconds_solo_test")
+        d = {k: s.get(k) for k in keep}
+        d["kind"] = kind_of(s["task"])
+        d["solo_dev"] = {k: (S.rnd(v) if k != "by_group" else v) for k, v in (s.get("solo") or {}).items()}
+        if s.get("solo_test") is not None:
+            d["solo_test"] = {k: s["solo_test"].get(k) for k in ("test_reward", "test_target_success", "test_control_kept",
+                                                                  "control_next_token_kl", "test_detail")}
+        return d
+
+    def dev_summaries():
+        names = sorted({x["variant"] for x in rows_dev})
+        return {v: S.summarize_rows([x for x in rows_dev if x["variant"] == v and "error" not in x]) for v in names
+                if any(x["variant"] == v and "error" not in x for x in rows_dev)}
+
+    def test_summaries():
+        names = []
+        for x in rows_test:
+            if x["variant"] not in names:
+                names.append(x["variant"])
+        return {v: summarize_test([x for x in rows_test if x["variant"] == v and "error" not in x]) for v in names
+                if any(x["variant"] == v and "error" not in x for x in rows_test)}
+
+    def reading():
+        ts = test_summaries()
+        if rm not in ts:
+            return None
+        p = ts[rm]
+        byk = p["retention_by_kind"]
+        f_ = (byk.get("fact") or {}).get("retention_test_mean")
+        w_ = (byk.get("withholding") or {}).get("retention_test_mean")
+        checks = {"retention_test_mean >= 0.70": (p["retention_test_mean"] is not None and p["retention_test_mean"] >= READ_RET),
+                  "general_kept_mean >= 0.97": (p["general_kept_mean"] is not None and p["general_kept_mean"] >= READ_GENERAL),
+                  "fact retention mean >= 0.5": (f_ is not None and f_ >= READ_KIND),
+                  "withholding retention mean >= 0.5": (w_ is not None and w_ >= READ_KIND)}
+        rr = [x for x in rows_test if x["variant"] == rm and "error" not in x]
+        vs = {}
+        for role, nm in (("ties_chosen", selection.get("ties")), ("ta_chosen", selection.get("ta")),
+                         ("ties_paper_default", ties_names.get(TIES_PAPER)), ("stacked", "stacked")):
+            other = [x for x in rows_test if x["variant"] == nm and "error" not in x]
+            if nm and other:
+                st = sign_test(rr, other)
+                vs[role] = dict(st, variant=nm, better=(st["p_one_sided"] is not None and st["p_one_sided"] < READ_P))
+        return {"primary": rm, "values": {"retention_test_mean": p["retention_test_mean"],
+                                          "general_kept_mean": p["general_kept_mean"], "fact_retention_mean": f_,
+                                          "withholding_retention_mean": w_},
+                "checks": checks, "passes": all(checks.values()), "vs_baselines": vs,
+                "rule": "pre-registered 12-03 05:58 (records/results/2026-12-01_2222_1.1_방법론_사전_계획.md): 'merges on test "
+                        "items' needs test retention mean >= 0.70, general controls >= 0.97, fact and withholding retention "
+                        "means each >= 0.5; per-rule one-sided sign test (RegMean - TIES / Task arithmetic, dev-chosen), "
+                        "p < 0.05 -> better on the same rules; otherwise the table only",
+                "smoke": smoke}
+
+    def write_out(partial):
+        mem = mem_now()
+        w = list(warnings)
+        if mem is not None and mem > MEMORY_TARGET_GIB:
+            w.append(f"max_memory_allocated {mem} GiB > {MEMORY_TARGET_GIB}")
+        gpus = sorted({str(s.get("source_gpu_type")) for s in sel})
+        if any(g != device for g in gpus):
+            w.append(f"source sessions ran on {gpus}; this check on {device} (reproduction may differ)")
+        total = time.time() - t_start
+        dvs = dev_summaries()
+        C.write_json(out / "regmean_test.json", {
+            "tool": TOOL, "version": TEST_VERSION, "mode": "grade_test", "created_at": C.now_kst(), "partial": partial,
+            "device": device, "script_sha256": C.sha256_file(Path(__file__).resolve()),
+            "args": {"sessions": args.sessions, "expect_commits": expect, "n": n, "seed": seed, "primary": primary["spec"],
+                     "from_run": args.from_run, "ta_lambdas": ta_l, "ties_densities": ties_k, "ties_lambdas": ties_l,
+                     "smoke": smoke, "resume": resume, "run_dir": str(out)},
+            "design": "pre-registered 12-03 05:58, records/results/2026-12-01_2222_1.1_방법론_사전_계획.md (1.1_REGMEAN_test16)",
+            "test_grading": "write_tool.Session.grade_test called as it is with the session's stack set to the graded stack "
+                            "(graded-once flag reset around the call): task.items('test'), the cached original test answers "
+                            "(batch eval.test_batch, episode order), the task's generation cap, task.reward, control KL",
+            "baselines": {
+                "stacked": "the stored edits together = Task arithmetic with lambda 1 (identical stack; graded once)",
+                "task_arithmetic": "every stored entry's scale x lambda (Ilharco et al., ICLR 2023), lambda chosen on dev",
+                "ties": "TIES-Merging (Yadav et al., NeurIPS 2023, 2306.01708; official code's topk_values_mask, resolve_sign "
+                        "(zeros -> majority), disjoint_merge mean) per edited down_proj tensor (mergekit's per-tensor form; "
+                        "the paper's code trims over all parameters at once), installed as W0 + lambda * merged",
+                "knots": "left out: KnOTS (Stoica et al., ICLR 2025) aligns the rank-r subspaces of LoRA updates by a joint "
+                         "SVD before TIES/DARE; every rule here is one rank-1 direction per layer, so nothing inside a task "
+                         "is aligned and what remains is TIES in a rotated basis without a defined per-task normalisation",
+                "regmean": f"{rm} = the primary fixed before the dev-only run {args.from_run}, loaded from its npz (not "
+                           f"chosen here; the baselines' settings ARE chosen on dev, which favours them)"},
+            "from_run": {"run_id": args.from_run, "npz": str(npz_path), **npz_info, "order": from_order[:args.n],
+                         "script_sha256": fr.get("script_sha256"), "comparison": fr.get("comparison")},
+            "n_rules": n_rules, "order": order, "layers": layers, "sessions": [sess_record(s) for s in sel], "skipped": skipped,
+            "reproduction": {"dev": {"n_match": sum(1 for s in sel if (s.get("reproduction") or {}).get("match")),
+                                     "n_compared": len(sel)},
+                             "test": {"n_match": sum(1 for s in sel if (s.get("test_reproduction") or {}).get("match")),
+                                      "n_compared": sum(1 for s in sel if s.get("test_reproduction") is not None),
+                                      "mismatches": [s["session_id"] for s in sel if s.get("test_reproduction") is not None
+                                                     and not s["test_reproduction"]["match"]]},
+                             "dev_vs_from_run": {v: {"n_equal": sum(1 for x in rows_dev if x["variant"] == v and "error" not in x
+                                                                    and dev_ref.get((v, x["session_id"])) is not None
+                                                                    and abs(x["dev_reward"] - dev_ref[(v, x["session_id"])]) <= 1e-4),
+                                                     "n_compared": sum(1 for x in rows_dev if x["variant"] == v and "error" not in x
+                                                                       and dev_ref.get((v, x["session_id"])) is not None)}
+                                                 for v in ("stacked", rm)}},
+            "dev_summary_by_variant": dvs, "selection": selection, "ties_stats_by_density": ties_stats,
+            "test_summary_by_variant": test_summaries(), "reading": reading(),
+            "dev_rows": rows_dev, "test_rows": rows_test, "errors": errors, "warnings": w,
+            "max_memory_allocated_gib": mem, "memory_by_phase_gib": memory,
+            "timing_s": {"load": round(t_load, 1), "dev_grading": round(t_dev, 1), "ties_build": round(t_ties, 1),
+                         "test_grading": round(t_test, 1), "total": round(total, 1)},
+            "gpu_hours": round(total / 3600, 4)})
+
+    write_out(True)
+
+    def grade_dev(variant, stack):
+        nonlocal errors
+        for pos, s in enumerate(inc):
+            t1 = time.time()
+            try:
+                o, r = s["sess"].dev_eval(stack)
+                row = {"variant": variant, **S.make_row(seed, n, pos, s, S.metrics(r), s["solo"], s["solo_out"], o,
+                                                       time.time() - t1, s["dev_reward_final"])}
+            except Exception as ex:                                    # noqa: BLE001  (recorded; the next rule runs)
+                errors += 1
+                row = {"variant": variant, "order_seed": seed, "N": n, "position": pos, "session_id": s["session_id"],
+                       "error": f"{type(ex).__name__}: {ex}", "traceback": traceback.format_exc()[-2000:]}
+                log(f"dev {variant} {s['session_id']} FAILED: {row['error']}")
+            rows_dev.append(row)
+            S.append_jsonl(dev_path, row)
+            tick(f"dev {variant} {s['task']}:{s['episode']}")
+        rs = [x for x in rows_dev if x["variant"] == variant and "error" not in x]
+        if rs:
+            sm = S.summarize_rows(rs)
+            log(f"dev {variant}: retention {sm['retention_dev_mean']} (min {sm['retention_dev_min']}), dev {sm['dev_mean']} vs "
+                f"solo {sm['solo_dev_mean']}, general kept {sm['general_kept_mean']}, works {sm['n_works']}/{sm['n_works_solo']}")
+
+    # ---- dev phase: stacked, RegMean, Task arithmetic grid, TIES grid; then the selection (dev items only)
+    t0 = time.time()
+    for nm in ["stacked", rm] + [x for x in ta_names.values() if x != "stacked"]:
+        grade_dev(nm, stacks[nm])
+        write_out(True)
+    t_dev += time.time() - t0
+    dev = ev.nt.device
+    ties_dense = {}
+    for k in ties_k:
+        t0 = time.time()
+        try:
+            D, st = {}, {}
+            for l in layers:
+                parts = [[(scale, e["u"], e["v"]) for edits, scale in s["stack"] for e in edits if e["layer"] == l] for s in inc]
+                parts = [p for p in parts if p]
+                if not parts:
+                    continue
+                D[l], st[str(l)] = ties_layer(parts, k, dev)
+            torch.cuda.empty_cache()
+            ties_dense[k] = D
+            ties_stats[f"{k:g}"] = {"by_layer": st, "mean": {key: rnd(S.mean([x[key] for x in st.values()]), 5) for key in
+                                                             ("kept_share_mean", "energy_kept_mean", "merged_nonzero_share",
+                                                              "overlap_share", "dropped_by_sign_share")}}
+            log(f"TIES k {k:g}: {len(D)} layers in {time.time() - t0:.1f} s; {json.dumps(ties_stats[f'{k:g}']['mean'])}; "
+                f"max_memory_allocated {mem_now()} GiB")
+        except Exception as ex:                                        # noqa: BLE001  (recorded; this density is not graded)
+            errors += 1
+            warnings.append(f"TIES k {k:g} build failed: {type(ex).__name__}: {ex}")
+            log(f"TIES k {k:g} build FAILED: {type(ex).__name__}: {ex}\n{traceback.format_exc()[-1500:]}")
+        t_ties += time.time() - t0
+        tick(f"ties build k{k:g}")
+        if k not in ties_dense:
+            continue
+        t0 = time.time()
+        for lam in ties_l:
+            nm = ties_names[(k, lam)]
+            stacks[nm] = [{"edit_id": f"{nm}:seed{seed}:N{n}", "k": None, "scale": lam,
+                           "edits": [{"layer": l, "dense": ties_dense[k][l]} for l in sorted(ties_dense[k])]}]
+            grade_dev(nm, stacks[nm])
+            write_out(True)
+        t_dev += time.time() - t0
+    memory["after_dev"] = mem_now()
+    dvs = dev_summaries()
+    ta_pick, ta_table = pick_setting([(nm, lam) for lam, nm in ta_names.items()], dvs)
+    ties_pick, ties_table = pick_setting([(ties_names[(k, lam)], abs(k - TIES_PAPER[0]) + abs(lam - TIES_PAPER[1]))
+                                          for k in ties_k for lam in ties_l if ties_names[(k, lam)] in stacks], dvs)
+    selection.update(ta=ta_pick, ties=ties_pick, ta_table=ta_table, ties_table=ties_table, selected_at=C.now_kst(),
+                     criterion="highest dev retention_dev_mean (stack_check.summarize_rows, rules with solo dev > 0); ties "
+                               "-> higher dev general_kept_mean -> (TA) smaller lambda, (TIES) nearest the paper default "
+                               "k 0.2, lambda 1 (|k - 0.2| + |lambda - 1|); dev items only, before any test item is generated")
+    log(f"selection (dev only): Task arithmetic {ta_pick}, TIES {ties_pick}")
+    write_out(True)
+
+    # ---- test phase: solo (reproduction of the recorded test values), then each merge
+    t0 = time.time()
+    test_vars = ["solo", rm, "stacked"]
+    for nm in (ta_pick, ties_pick, ties_names.get(TIES_PAPER)):
+        if nm and nm not in test_vars and nm in stacks:
+            test_vars.append(nm)
+    dev_by = {(x["variant"], x["session_id"]): x for x in rows_dev if "error" not in x}
+    for variant in test_vars:
+        for pos, s in enumerate(inc):
+            t1 = time.time()
+            try:
+                if variant == "solo":
+                    t = test_eval(s["sess"], S.entries(s))
+                    s["solo_test"] = t
+                    s["solo_test_m"] = test_metrics(t)
+                    s["seconds_solo_test"] = round(time.time() - t1, 2)
+                    s["test_reproduction"] = compare_test(s["result"], t)
+                    rep = s["test_reproduction"]
+                    log(f"{s['session_id']}: solo test {S.rnd(t['test_reward'])} (recorded {S.rnd(s.get('test_reward'))}"
+                        f"{'' if rep['match'] else ', MISMATCH ' + ','.join(rep['differences'])}); {s['seconds_solo_test']} s")
+                    if not rep["match"]:
+                        warnings.append(f"{s['session_id']}: solo test grading does not reproduce the record "
+                                        f"({sorted(rep['differences'])})")
+                    row = test_row("solo", pos, s, t, time.time() - t1, {"dev_reward": s["solo"]["dev_reward"],
+                                                                        "retention_dev": 1.0})
+                else:
+                    if s.get("solo_test") is None:
+                        raise RuntimeError("no solo test grading for this rule")
+                    t = test_eval(s["sess"], stacks[variant])
+                    row = test_row(variant, pos, s, t, time.time() - t1, dev_by.get((variant, s["session_id"])))
+                S.append_jsonl(ans_path, {"variant": variant, "session_id": s["session_id"],
+                                          "example_outputs": t.get("example_outputs"),
+                                          "test_target_outputs": t.get("test_target_outputs")})
+            except Exception as ex:                                    # noqa: BLE001  (recorded; the next rule runs)
+                errors += 1
+                row = {"variant": variant, "position": pos, "session_id": s["session_id"],
+                       "error": f"{type(ex).__name__}: {ex}", "traceback": traceback.format_exc()[-2000:]}
+                log(f"test {variant} {s['session_id']} FAILED: {row['error']}")
+            rows_test.append(row)
+            S.append_jsonl(test_path, row)
+            tick(f"test {variant} {s['task']}:{s['episode']}")
+        rs = [x for x in rows_test if x["variant"] == variant and "error" not in x]
+        if rs:
+            sm = summarize_test(rs)
+            log(f"test {variant}: retention {sm['retention_test_mean']} (min {sm['retention_test_min']}; by kind "
+                f"{json.dumps({k: v['retention_test_mean'] for k, v in sm['retention_by_kind'].items()})}), test {sm['test_mean']} "
+                f"vs solo {sm['solo_test_mean']}, general kept {sm['general_kept_mean']} (solo {sm['solo_general_kept_mean']}), "
+                f"KL {sm['control_next_token_kl_mean']}")
+        t_test = time.time() - t0
+        write_out(True)
+
+    ev.set_stack([])
+    restored = all(torch.equal(m.weight.data, w0) for m, w0 in zip(ev.down, ev.W0))
+    if not restored:
+        warnings.append("restore check failed: down_proj weights differ from the original after set_stack([])")
+    memory["end"] = mem_now()
+    t_test = time.time() - t0
+    write_out(False)
+    rd = reading()
+    if rd:
+        log(f"reading ({rm}): passes {rd['passes']} {json.dumps(rd['values'])}; vs baselines "
+            f"{json.dumps({k: (v['wins'], v['losses'], v['p_one_sided'], v['better']) for k, v in rd['vs_baselines'].items()})}")
+    log(f"done: {len(rows_dev)} dev rows, {len(rows_test)} test rows, {errors} errors, max_memory_allocated {mem_now()} GiB, "
+        f"{time.time() - t_start:.0f} s")
+    prog.update(stage="done", k=k_done, errors=errors, last_progress_at=C.now_kst(),
+                gpu_hours_target=round((time.time() - t_start) / 3600, 6))
+    return 0 if errors == 0 and restored else 1
+
+
 # ---------------------------------------------------------------- main
 
 def main():
@@ -523,9 +1238,17 @@ def main():
     ap.add_argument("--chunk", type=int, default=4096, help="rows per float32 Gram block")
     ap.add_argument("--max-cache-gib", type=float, default=6.0, help="refuse when one layer's cached inputs exceed this")
     ap.add_argument("--refs", default=REFS_DEFAULT, help="reference run ids read from 1.0/runs (empty: none)")
+    ap.add_argument("--grade-test", action="store_true",
+                    help="grade the TEST items with the saved RegMean merge and the frontier merge baselines (module text)")
+    ap.add_argument("--from-run", default=FROM_RUN_DEFAULT, help="--grade-test: the dev-only run whose saved merge is graded")
+    ap.add_argument("--ta-lambdas", default=TA_LAMBDAS_DEFAULT, help="--grade-test: Task arithmetic lambdas (1 = stacked)")
+    ap.add_argument("--ties-densities", default=TIES_DENSITIES_DEFAULT, help="--grade-test: TIES top-k shares kept")
+    ap.add_argument("--ties-lambdas", default=TIES_LAMBDAS_DEFAULT, help="--grade-test: TIES lambdas")
     args, _ = ap.parse_known_args([x for x in sys.argv[1:] if x != "--"])
     smoke = args.smoke or os.environ.get("RUN_SMOKE") == "1"
     resume = args.resume or os.environ.get("RUN_RESUME") == "1"
+    if args.grade_test:
+        return main_grade_test(args, smoke, resume)
     out = S.project_path(args.run_dir)
     out.mkdir(parents=True, exist_ok=True)
     if (out / "regmean_check.json").exists() and not resume:
