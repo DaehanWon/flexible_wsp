@@ -807,7 +807,15 @@ def source_of(fam):
                                 "ifeval_short" if fam.startswith("ifeval_") else "iwibench")
 
 
+# 1.1 baselines (12-02, branch daehanwon/1.1-memit; baseline_memit.py): MEMIT and AlphaEdit for one CounterFact fact, built
+# from the episode's requested_rewrite, installed at k = 0 and graded on the test split like every arm. CounterFact only.
+# The *_chat_ref arms are the same with the editing prompts in the chat template (not part of the reference code).
+BASELINE_ARMS = ("memit_ref", "alphaedit_ref", "memit_chat_ref", "alphaedit_chat_ref")
+
+
 def version_of(arm):
+    if arm in BASELINE_ARMS:
+        return arm[:-len("_ref")]
     if arm.startswith("v7_"):
         return "v7"
     if arm.startswith(("v8_", "v8x_")):
@@ -1064,6 +1072,10 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     if lean:
         detail["lean"] = dict(lean_cfg)
     try:
+        if spec["arm"] in BASELINE_ARMS:                       # MEMIT / AlphaEdit (baseline_memit.py): build, install k = 0
+            import baseline_memit as BM
+            BM.run_arm(s, spec["arm"], detail, log)
+            raise StopIteration
         if spec["arm"] == "tool_only_ref":                     # 12-02 03:0x (review 3, L3): the 1.0_A tool-only arm exactly
             out = s.write_edit(rule, [POSITION])                # (run_1_0_A.arm_tool_only: default sentence, configs/1_0_A.yaml
             best = RA.pick(out["candidates"])                   # tool_only.position "답의 1번째 토큰", strength by dev, no
@@ -1295,7 +1307,9 @@ def main():
             pairs.append((fam, source_of(fam), int(ep), int(sd)))
     arms = [a for a in args.arms.split(",") if a]
     if args.smoke:                                              # p.md §4.4: a smoke run is n=2 (12-02 00:5x, was 1)
-        pairs, arms = pairs[:2], arms[:1]
+        # baselines (12-02): a smoke of baseline arms only keeps every listed arm (both MEMIT and AlphaEdit are checked);
+        # any other arm list is cut to its first arm exactly as before
+        pairs, arms = pairs[:2], (arms if arms and all(a in BASELINE_ARMS for a in arms) else arms[:1])
     specs = []
     for fam, src, ep, sd in pairs:
         for arm in arms:
