@@ -662,8 +662,9 @@ def process(ctx, sel, out_dir, src):
 # Each variant re-installs the SAME saved edit through forward hooks on down_proj (set_stack([]) first):
 #   out + m * sum_i s_i * u_i * g(a_i),  a_i = v_i . x (x = the down_proj input, float32),
 #   g(a) = a                         when c = 0 (linear; m = 1 is the graded edit, checked against set_stack)
-#   g(a) = a * [|a| >= c * tau_il]   when c > 0, tau_il = max over the rewrite prompt's format-B prefix positions of |a_i|
-#                                    on the ORIGINAL weights (the edit request itself, known when editing; no test item).
+#   g(a) = a * [|a| >= c * tau_il]   when c > 0, tau_il = max over the rewrite prompt's CONTENT positions (format-A prefix,
+#                                    special tokens out) of |a_i| on the ORIGINAL weights (the edit request itself, known
+#                                    when editing; no test item). Both formats are scored with it; format A is not read.
 # Primary c = 0.5 (fixed before any result); the other values are sensitivity only.
 # Key ratios (original weights, format B prefix): per item and per (stack entry, layer) max_t |a| / tau; reported by item
 # kind (rewrite = 1 by construction, paraphrase, neighbour).
@@ -741,27 +742,42 @@ def process_gate(ctx, sel, out_dir, src):
     V = {l: torch.stack([x[2] for x in xs], 1) for l, xs in per.items()}
     variants, ratios, post_ref = {}, {}, None
     special = set(ev.nt.tokenizer.all_special_ids)
+    tok = ev.nt.tokenizer
+    # verification fix (12-03 03:2x): tau and the ratios come from CONTENT positions only = the format-A prefix (BOS + the raw
+    # prompt) without special tokens. Format B's chat-template tokens ("user", "\n", "model") are the same in every item and
+    # sit before the content, so a tau set there would make every neighbour's ratio >= 1 by construction.
+    wts = {l: torch.tensor([abs(x[3]) * float(x[1].norm()) for x in xs]) for l, xs in per.items()}   # |s| * ||u|| per entry
+    wcat = torch.cat([wts[l] for l in sorted(V)])
+
+    def content(iid):
+        t = epi["tok"][iid]["A"]["true"]
+        ids = t["ids"][:t["n_prefix"]]
+        keep = [x not in special for x in ids]
+        if not any(keep):
+            raise RuntimeError(f"{iid}: no content token in the format-A prefix")
+        return ids, torch.tensor(keep), [x for x, k in zip(ids, keep) if k]
+
+    def ratio_rec(a, tau_, kind_info):
+        rr = torch.cat([a[l].max(0).values / tau_[l].clamp_min(1e-12) for l in sorted(V)])
+        return dict(kind_info, mean=float(rr.mean()), median=float(rr.median()), max=float(rr.max()),
+                    weighted_mean=float((rr * wcat).sum() / wcat.sum().clamp_min(1e-12)),
+                    share_at_or_above={f"{c:g}": float((rr >= c).float().mean()) for _, _, c in GATE_VARIANTS if c > 0},
+                    weighted_share_at_or_above={f"{c:g}": float(((rr >= c).float() * wcat).sum() / wcat.sum().clamp_min(1e-12))
+                                                for _, _, c in GATE_VARIANTS if c > 0})
     try:
-        acts, ids_of = {}, {}
-        for it in epi["items"]:                        # keys on the original weights, format B prefix, special tokens out
-            t = epi["tok"][it["id"]]["B"]["true"]
-            ids = t["ids"][:t["n_prefix"]]
-            keep = torch.tensor([x not in special for x in ids])
-            if not bool(keep.any()):
-                raise RuntimeError(f"{it['id']}: no ordinary token in the prefix")
+        acts, cont = {}, {}
+        for it in epi["items"]:                        # keys on the original weights, content positions
+            ids, keep, kept_ids = content(it["id"])
             acts[it["id"]] = {l: v[keep] for l, v in key_acts(ev, ids, V).items()}
-            ids_of[it["id"]] = [x for x, k in zip(ids, keep.tolist()) if k]
+            cont[it["id"]] = (ids, keep, kept_ids)
         rw = acts["target:rewrite"]
         tau = {l: rw[l].max(0).values for l in V}      # [n_l] per layer
-        tok = ev.nt.tokenizer
-        tau_tokens = {str(l): [tok.decode([ids_of["target:rewrite"][int(j)]]) for j in rw[l].argmax(0)] for l in sorted(V)}
+        rw_ids = cont["target:rewrite"][2]
+        tau_where = {str(l): [{"pos": int(j), "token": tok.decode([rw_ids[int(j)]])} for j in rw[l].argmax(0)]
+                     for l in sorted(V)}
         for it in epi["items"]:
-            a = acts[it["id"]]
-            rr = torch.cat([a[l].max(0).values / tau[l].clamp_min(1e-12) for l in sorted(V)])
-            ratios[it["id"]] = {"kind": it["kind"], "in_test": it["in_test"], "dropped": it["dropped"],
-                                "mean": float(rr.mean()), "median": float(rr.median()), "max": float(rr.max()),
-                                "share_at_or_above": {f"{c:g}": float((rr >= c).float().mean())
-                                                      for _, _, c in GATE_VARIANTS if c > 0}}
+            ratios[it["id"]] = ratio_rec(acts[it["id"]], tau, {"kind": it["kind"], "in_test": it["in_test"],
+                                                               "dropped": it["dropped"]})
         ev.set_stack(stack)                            # as graded: the reference for the linear hook
         post_ref = score_items(ev, epi, ctx.count)
         ev.set_stack([])
@@ -771,13 +787,25 @@ def process_gate(ctx, sel, out_dir, src):
                 f0 = _FIRES[0]
                 post = score_items(ev, epi, ctx.count)
                 fires = _FIRES[0] - f0
+                # inside the edited forward (later layers see edited inputs): share of (entry, layer) whose content max
+                # |v.x| reaches c * tau, per item kind (c = 0: reported against the same 0.5 reference, information only)
+                cref = c if c > 0 else 0.5
+                fired = {}
+                for it in epi["items"]:
+                    ids, keep, _ = cont[it["id"]]
+                    a = {l: v[keep] for l, v in key_acts(ev, ids, V).items()}
+                    rr = torch.cat([a[l].max(0).values / tau[l].clamp_min(1e-12) for l in sorted(V)])
+                    fired.setdefault(it["kind"], []).append(float(((rr >= cref).float() * wcat).sum()
+                                                                  / wcat.sum().clamp_min(1e-12)))
             finally:
                 unhook(ev)
             if fires == 0:
                 raise RuntimeError(f"variant {name}: the gate hooks did not fire")
             variants[name] = {"m": m, "c": c, "hook_calls": fires,
                               "summary": {f: summarize(epi["items"], post, f) for f in FORMATS},
-                              "margins": {iid: {f: round(post[iid][f]["margin"], 5) for f in FORMATS} for iid in post}}
+                              "margins": {iid: {f: round(post[iid][f]["margin"], 5) for f in FORMATS} for iid in post},
+                              "edited_forward_weighted_share_reaching": {"c_ref": cref,
+                                                                         **{k: mean(v) for k, v in fired.items()}}}
     finally:
         try:
             rs = restore_check(ctx, epi, before)
@@ -801,7 +829,10 @@ def process_gate(ctx, sel, out_dir, src):
                              "test_control_kept": r.get("test_control_kept")},
            "status": "warn" if warnings else "ok", "warnings": warnings, "primary": GATE_PRIMARY,
            "variants_def": [{"name": n, "m": m, "c": c} for n, m, c in GATE_VARIANTS],
-           "tau": {str(l): [round(float(x), 6) for x in tau[l]] for l in sorted(tau)}, "tau_tokens": tau_tokens,
+           "tau_basis": "format-A prefix (BOS + raw prompt), special tokens out: content positions only; both formats are "
+                        "scored with this tau (format A results are recorded, not interpreted)",
+           "tau": {str(l): [round(float(x), 6) for x in tau[l]] for l in sorted(tau)}, "tau_where": tau_where,
+           "entry_weights_abs_s_norm_u": {str(l): [round(float(x), 6) for x in wts[l]] for l in sorted(wts)},
            "key_ratios": ratios, "as_graded": ref_summary, "variants": variants,
            "sanity": {"lin_vs_set_stack_max_margin_diff": lin_diff, "restore": rs},
            "max_memory_allocated_gib": mem, "seconds": round(time.time() - t0, 2)}
@@ -812,7 +843,11 @@ def process_gate(ctx, sel, out_dir, src):
 def aggregate_gate(out_dir, src, extra):
     recs = [C.read_json(p) for p in sorted((out_dir / "sessions").glob("*/cf_gate.json"))]
     recs = [x for x in recs if isinstance(x, dict)]
-    use = [x for x in recs if x["status"] in ("ok", "warn") and x["sanity"]["restore"].get("ok")]
+    # verification fix (12-03 03:2x): a session whose linear hook differs from the graded install by more than GATE_LIN_TOL
+    # is counted and left out of the verdict; variants are read against the "lin" row, not "as_graded"
+    ok_restore = [x for x in recs if x["status"] in ("ok", "warn") and x["sanity"]["restore"].get("ok")]
+    lin_bad = sorted(x["session_id"] for x in ok_restore if x["sanity"]["lin_vs_set_stack_max_margin_diff"] > GATE_LIN_TOL)
+    use = [x for x in ok_restore if x["session_id"] not in lin_bad]
     by_arm = {}
     for arm in sorted({str(x.get("arm")) for x in use}):
         g = [x for x in use if str(x.get("arm")) == arm]
@@ -831,13 +866,20 @@ def aggregate_gate(out_dir, src, extra):
             its = [v for x in g for v in x["key_ratios"].values() if v["kind"] == kind and not v["dropped"]]
             kr[kind] = {"n_items": len(its), "mean_of_mean": mean([v["mean"] for v in its]),
                         "mean_of_median": mean([v["median"] for v in its]),
+                        "mean_of_weighted_mean": mean([v["weighted_mean"] for v in its]),
                         "share_at_or_above": {k: mean([v["share_at_or_above"][k] for v in its])
-                                              for k in (its[0]["share_at_or_above"] if its else {})}}
+                                              for k in (its[0]["share_at_or_above"] if its else {})},
+                        "weighted_share_at_or_above": {k: mean([v["weighted_share_at_or_above"][k] for v in its])
+                                                       for k in (its[0]["weighted_share_at_or_above"] if its else {})}}
         a["key_ratios"] = kr
+        a["edited_forward_weighted_share_reaching"] = {
+            n: {k: mean([x["variants"][n]["edited_forward_weighted_share_reaching"].get(k) for x in g])
+                for k in ("rewrite", "paraphrase", "neighbour")} for n, _, _ in GATE_VARIANTS}
         by_arm[arm] = a
     summ = dict(extra, tool="cf_prob_rescore --gate", scorer=SCORER, created_at=C.now_kst(),
                 source_run=str(src.relative_to(C.ROOT)) if C.ROOT in src.parents else str(src),
                 script_sha256=C.sha256_file(Path(__file__).resolve()), n_scored=len(recs), n_used=len(use),
+                excluded_lin_over_tol=lin_bad, lin_tol=GATE_LIN_TOL,
                 status_counts=dict(Counter(x["status"] for x in recs)), primary=GATE_PRIMARY,
                 max_lin_vs_set_stack=max([x["sanity"]["lin_vs_set_stack_max_margin_diff"] for x in recs] or [0]),
                 max_memory_allocated_gib=max([x.get("max_memory_allocated_gib") or 0 for x in recs] or [0]),
