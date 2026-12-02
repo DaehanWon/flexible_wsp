@@ -40,6 +40,11 @@ Deviations (each one recorded in the session's detail["deviations"]):
      norm's per-coordinate gain.
   b. C from MOM2["n_tokens"] wikitext-103 token positions (first MOM2["seq_len"] tokens of randomly drawn documents)
      instead of 100,000 Wikipedia articles; cached under 1.0/runs/_cache/mom2/.
+  c'. (12-02 21:1x, review of the 100-step fix) the 25-step smoke moved |delta| only 9-14 per step, so 100 steps would still
+     reach 14-22% of the clamp radius. The reference reaches its radius within a few steps; to keep that RELATIVE step
+     size, lr = max(0.5, v_lr_rel * |h| / sqrt(d_model)) with v_lr_rel = 0.075 (Adam moves about lr * sqrt(d) per step,
+     so about 0.075 |h|: the radius 0.75 |h| in about 10 steps). Set a priori from that ratio, not tuned on scores.
+     z_opt records lr_used and converged (early stop reached, or |delta| at the radius).
   c. v_lr = 0.5 (the MEMIT and AlphaEdit GPT-J value) rather than Llama-3-8B's 0.1: Gemma multiplies its embeddings by
      sqrt(d_model) and its residual stream at the edit layers is far larger than Llama-3's, so with 0.1 the 25 Adam
      steps (about lr * sqrt(d) per step) cannot reach the clamp radius 0.75 |h| that the reference reaches in a few
@@ -54,7 +59,7 @@ Deviations (each one recorded in the session's detail["deviations"]):
      25 per step, so Gemma's residual scale needs more steps than GPT-J's, not a different objective. The early stop
      keeps facts that converge sooner (P103: NLL 0.03 at step 25) as cheap as before.
   h. context templates: at the FIRST generated position only, the top-k sampling is restricted to tokens whose text
-     starts with a space or a punctuation mark. Gemma, given BOS + a bare seed word, often continues without a space,
+     starts with a space or a comma (not end-of-text or special tokens). Gemma, given BOS + a bare seed word, often continues without a space,
      so the smoke's templates read "ThereforeThe company's ...", "BecauseTheGame ...", "IThe 2023-20." (GPT-J, the
      reference's model, continues "Therefore, the ..."). The candidates are the top 64 tokens; the top-k 5 are taken
      among those that pass.
@@ -67,6 +72,7 @@ turn.
 import glob
 import os
 import time
+import math
 import unicodedata
 from pathlib import Path
 
@@ -84,7 +90,8 @@ HP = {
     "layers": list(EDIT_LAYERS),
     "fact_token": "subject_last",
     "v_num_grad_steps": 100,          # deviation g (the reference: 25; see the module docstring)
-    "v_lr": 0.5,                      # deviation c (GPT-J value; Llama-3-8B uses 0.1)
+    "v_lr": 0.5,                      # deviation c (GPT-J value; Llama-3-8B uses 0.1): the floor
+    "v_lr_rel": 0.075,                # deviation c': lr = max(v_lr, v_lr_rel * |h| / sqrt(d_model))
     "v_loss_layer": "last",           # the model's own logits (= ln_f + lm_head on the last layer, as v_loss_layer 27/31)
     "v_weight_decay": 0.5,
     "clamp_norm_factor": 0.75,
@@ -142,8 +149,8 @@ def last_token_index(offsets, char_end):
 
 
 def _starts_spaced(text):
-    """deviation h: a token whose text starts with a space or a punctuation mark (not a letter or digit)"""
-    return bool(text) and not text[0].isalnum()
+    """deviation h: a token whose text starts with a space (not a newline) or a comma"""
+    return text[:1] in (" ", ",")
 
 
 def context_text(generated):
@@ -273,6 +280,7 @@ def context_templates(lm, count):
     if _PROC["ctx"] is not None:
         return _PROC["ctx"], False
     tok, g = lm.tok, torch.Generator().manual_seed(CTX_SEED)
+    special = set(getattr(tok, "all_special_ids", []) or [])
     gen = []
     with torch.no_grad(), lm.original():
         for w in HP["context_seeds"]:
@@ -287,7 +295,10 @@ def context_templates(lm, count):
                 if len(ids) == 1 + len(seed_ids):                     # deviation h: first generated token only
                     cand = torch.topk(lg, 64)
                     keep = [j for j, t in enumerate(cand.indices.tolist())
-                            if _starts_spaced(tok.decode([t]))][:HP["context_top_k"]]
+                            if t not in lm.end_ids and t not in special
+                            and (_starts_spaced(tok.decode([t]))
+                                 or str(tok.convert_ids_to_tokens(t)).startswith(("\u2581", ",")))
+                            ][:HP["context_top_k"]]
                     if keep:
                         vals, idxs = cand.values[keep], cand.indices[keep]
                 p = torch.softmax(vals, -1).cpu()
@@ -451,7 +462,7 @@ def compute_z(lm, rw, kl, z_layer, count):
         return (h2,) + tuple(out[1:]) if isinstance(out, tuple) else h2
     hk = lm.layers[z_layer].register_forward_hook(hook)
     opt = torch.optim.Adam([delta], lr=HP["v_lr"])
-    kl_init, curve, n_steps = None, [], 0
+    kl_init, curve, n_steps, lr_used = None, [], 0, HP["v_lr"]
     try:
         for it in range(HP["v_num_grad_steps"]):
             opt.zero_grad()
@@ -483,6 +494,10 @@ def compute_z(lm, rw, kl, z_layer, count):
             n_steps = it + 1
             if loss < HP["early_stop_loss"] or it == HP["v_num_grad_steps"] - 1:
                 break                                                # (accumulated gradients are not applied, as the reference)
+            if it == 0:                                              # deviation c': lr relative to |h|
+                lr_used = max(HP["v_lr"], HP["v_lr_rel"] * float(st["init"].norm()) / math.sqrt(lm.d_model))
+                for g_ in opt.param_groups:
+                    g_["lr"] = lr_used
             opt.step()
             with torch.no_grad():
                 max_norm = HP["clamp_norm_factor"] * st["init"].norm()
@@ -493,7 +508,10 @@ def compute_z(lm, rw, kl, z_layer, count):
     init = st["init"].float()
     z = (init + delta.detach().float()).detach()
     rec = {"z_layer": z_layer, "init_norm": round(float(init.norm()), 3), "delta_norm": round(float(delta.norm()), 3),
-           "clamp_norm": round(HP["clamp_norm_factor"] * float(init.norm()), 3), "steps_run": n_steps, "loss_curve": curve}
+           "clamp_norm": round(HP["clamp_norm_factor"] * float(init.norm()), 3), "steps_run": n_steps, "lr_used": round(lr_used, 4),
+           "converged": bool(curve and (curve[-1]["loss"] < HP["early_stop_loss"]
+                                        or curve[-1]["delta_norm"] >= 0.999 * HP["clamp_norm_factor"] * float(init.norm()))),
+           "loss_curve": curve}
     del opt
     torch.cuda.empty_cache()
     return z, rec
@@ -617,7 +635,8 @@ DEVIATIONS = [
     "e: last subject token from character offsets of the whole tokenised prompt; BOS kept",
     "f: every partial and the final update applied with the harness's bfloat16 rounding (LM.set_stack)",
     "g: v_num_grad_steps 100 (reference 25); early stop at loss < 5e-2 and the clamp unchanged: with Gemma's residual scale 25 Adam steps left |delta| at 4-22% of the clamp radius and NLL still falling (1.1_MEMIT_smoke, P36)",
-    "h: context templates: the first generated token is sampled among the top-64 tokens whose text starts with a space or punctuation (top-k 5 of those), because Gemma continued bare seed words without a space ('ThereforeThe ...')",
+    "c': v_lr = max(0.5, 0.075 * |h| / sqrt(d_model)) so that one Adam step is about 0.075 |h| (the reference reaches the clamp radius in a few steps); z_opt records lr_used and converged",
+    "h: context templates: the first generated token is sampled among the top-64 tokens whose text starts with a space or a comma, excluding end and special tokens (top-k 5 of those), because Gemma continued bare seed words without a space ('ThereforeThe ...')",
 ]
 
 
