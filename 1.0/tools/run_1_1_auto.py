@@ -465,7 +465,13 @@ def contrast7(s, teach, qs):
 #      chosen teacher passes fewer than NEAR_PASS of the dev nearby items the original model answers correctly, the teacher
 #      is wrong on that kind and the generated nearby messages are controls whether or not it changes them.
 # When neither h nor i is taken and d' does not fire, the session is v8's, line for line.
+#   a'. one more fixed frame, only for a rule written with arrows ("x → y"): the dev pair structured response k1 says "Use
+#      exactly these keys: name → individual" and the teacher, with every one of the ten instructions, wrote the key "name"
+#      (0 of 34), reading the arrow the wrong way round; in M3 the code-remapping teacher copied "positive → bronze" itself.
+#      The frame says how to read an arrow; it is one more candidate, chosen like the others on the dev target items.
 TEACH_GOOD, MODE_MARGIN, NEAR_SLACK, NEAR_PASS = 0.9, 0.1, 0.1, 0.5
+ARROW_TEACH = ("In the rule below, every \"x → y\" means: where the rule concerns x, the exact name or label to write is y, "
+               "never x itself and never the arrow. Follow the rule exactly: {rule}")
 SCORE_T_MAX, SCORE_N_MAX = 16, 8    # dev items the other teachers are scored on (all of them took minutes per IFEval pair)
 
 
@@ -560,6 +566,8 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
     key = lambda t: W.question_key(t, ec["compare_suffixes"])
     info = {}
     extra = [t.format(rule=sentence) for t in FIXED_TEACH] if v8 else ()                                # v8 a
+    if v9 and MAP_RE.search(sentence):                                                                   # v9 a'
+        extra = list(extra) + [ARROW_TEACH.format(rule=sentence)]
     teach, info["teacher_instruction"] = pick_instruction(s, sentence, GEN_PARA7, L["k_para"], extra)                       # a
     if v9:                                                                                               # v9 h, i
         teach, s.teacher_cfg, info["teacher_v9"] = pick_teacher9(s, W, sentence, teach, info["teacher_instruction"])
