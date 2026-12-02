@@ -654,6 +654,198 @@ def process(ctx, sel, out_dir, src):
     return res
 
 
+# ---------------------------------------------------------------- --gate: strength and key-threshold variants (no training)
+# Why. Our rank-1 fact edits reach ES ~1.0 but NS 0.15-0.49 (base 0.93; ROME 0.79, MEMIT 0.74, AlphaEdit 0.68 in their
+# papers). Two readings: (a) over-strength: a smaller scale keeps ES and gives back NS; (b) key selectivity: the edit key
+# v responds to neighbour prompts less than to the edited subject, so firing only above a threshold separates them; if
+# neither works, the leak is in the key direction itself and only a training change (v9n) can fix it.
+# Each variant re-installs the SAME saved edit through forward hooks on down_proj (set_stack([]) first):
+#   out + m * sum_i s_i * u_i * g(a_i),  a_i = v_i . x (x = the down_proj input, float32),
+#   g(a) = a                         when c = 0 (linear; m = 1 is the graded edit, checked against set_stack)
+#   g(a) = a * [|a| >= c * tau_il]   when c > 0, tau_il = max over the rewrite prompt's format-B prefix positions of |a_i|
+#                                    on the ORIGINAL weights (the edit request itself, known when editing; no test item).
+# Primary c = 0.5 (fixed before any result); the other values are sensitivity only.
+# Key ratios (original weights, format B prefix): per item and per (stack entry, layer) max_t |a| / tau; reported by item
+# kind (rewrite = 1 by construction, paraphrase, neighbour).
+GATE_VARIANTS = (("lin", 1.0, 0.0), ("m0.5", 0.5, 0.0), ("m0.25", 0.25, 0.0),
+                 ("c0.25", 1.0, 0.25), ("c0.5", 1.0, 0.5), ("c0.75", 1.0, 0.75), ("c0.9", 1.0, 0.9))
+GATE_PRIMARY = "c0.5"
+GATE_LIN_TOL = 0.05                 # |margin(lin hook) - margin(set_stack)| above this on any item -> warning
+
+
+def gate_layers(stack, device):
+    """{layer: [(entry i, u, v, scale)]} float32 on device"""
+    per = {}
+    for i, (edits, scale) in enumerate(stack):
+        for e in edits:
+            per.setdefault(int(e["layer"]), []).append(
+                (i, torch.as_tensor(e["u"]).float().to(device), torch.as_tensor(e["v"]).float().to(device), float(scale)))
+    return per
+
+
+@torch.inference_mode()
+def key_acts(ev, ids, V):
+    """{layer: |x @ V_l| [T, n_l]} (float32 cpu) for one sequence on the current weights; V_l = [d_ff, n_l]"""
+    got, hs = {}, []
+    for l, Vl in V.items():
+        def fn(mod, inp, out, l=l, Vl=Vl):
+            got[l] = (inp[0][0].float() @ Vl).abs().cpu()
+        fn._cfp = True
+        hs.append(ev.down[l].register_forward_hook(fn))
+    try:
+        ev.nt.model(input_ids=torch.tensor([ids], device=ev.nt.device), use_cache=False, logits_to_keep=1)
+    finally:
+        for h in hs:
+            h.remove()
+    if set(got) != set(V):
+        raise RuntimeError(f"key hooks fired on {sorted(got)} of {sorted(V)}")
+    return got
+
+
+def _gate_hook(U, Vm, S, thr):
+    """out + (g(x @ Vm) * S) @ U^T in float32; thr = None (linear) or [n] thresholds on |a|"""
+    def fn(mod, inp, out):
+        _FIRES[0] += 1
+        a = inp[0].float() @ Vm
+        if thr is not None:
+            a = a * (a.abs() >= thr).to(a.dtype)
+        return (out.float() + (a * S) @ U.T).to(out.dtype)
+    fn._cfp = True
+    return fn
+
+
+def hook_gate(ev, per, tau, m, c):
+    if _HOOKS:
+        raise RuntimeError("hooks are already on the evaluation target")
+    for l, xs in per.items():
+        U = torch.stack([x[1] for x in xs], 1)
+        Vm = torch.stack([x[2] for x in xs], 1)
+        S = torch.tensor([m * x[3] for x in xs], device=U.device, dtype=torch.float32)
+        thr = (c * tau[l]).to(U.device) if c > 0 else None
+        _HOOKS.append(ev.down[l].register_forward_hook(_gate_hook(U, Vm, S, thr)))
+    ev.nt.invalidate_cache()
+
+
+def process_gate(ctx, sel, out_dir, src):
+    r, sid, kind = sel["r"], sel["sid"], sel["kind"]
+    if kind != "rank1":
+        raise RuntimeError(f"--gate takes rank-1 edits only (got {kind})")
+    t0 = time.time()
+    epi = ctx.episode(r)
+    ev = ctx.ev
+    to_original(ev)
+    before = probe(ev, epi, ctx.count)
+    with np.load(sel["npz"]) as z:
+        stack, info = rank1_stack(z)
+    per = gate_layers(stack, ev.nt.device)
+    V = {l: torch.stack([x[2] for x in xs], 1) for l, xs in per.items()}
+    variants, ratios, post_ref = {}, {}, None
+    special = set(ev.nt.tokenizer.all_special_ids)
+    try:
+        acts, ids_of = {}, {}
+        for it in epi["items"]:                        # keys on the original weights, format B prefix, special tokens out
+            t = epi["tok"][it["id"]]["B"]["true"]
+            ids = t["ids"][:t["n_prefix"]]
+            keep = torch.tensor([x not in special for x in ids])
+            if not bool(keep.any()):
+                raise RuntimeError(f"{it['id']}: no ordinary token in the prefix")
+            acts[it["id"]] = {l: v[keep] for l, v in key_acts(ev, ids, V).items()}
+            ids_of[it["id"]] = [x for x, k in zip(ids, keep.tolist()) if k]
+        rw = acts["target:rewrite"]
+        tau = {l: rw[l].max(0).values for l in V}      # [n_l] per layer
+        tok = ev.nt.tokenizer
+        tau_tokens = {str(l): [tok.decode([ids_of["target:rewrite"][int(j)]]) for j in rw[l].argmax(0)] for l in sorted(V)}
+        for it in epi["items"]:
+            a = acts[it["id"]]
+            rr = torch.cat([a[l].max(0).values / tau[l].clamp_min(1e-12) for l in sorted(V)])
+            ratios[it["id"]] = {"kind": it["kind"], "in_test": it["in_test"], "dropped": it["dropped"],
+                                "mean": float(rr.mean()), "median": float(rr.median()), "max": float(rr.max()),
+                                "share_at_or_above": {f"{c:g}": float((rr >= c).float().mean())
+                                                      for _, _, c in GATE_VARIANTS if c > 0}}
+        ev.set_stack(stack)                            # as graded: the reference for the linear hook
+        post_ref = score_items(ev, epi, ctx.count)
+        ev.set_stack([])
+        for name, m, c in GATE_VARIANTS:
+            hook_gate(ev, per, tau, m, c)
+            try:
+                f0 = _FIRES[0]
+                post = score_items(ev, epi, ctx.count)
+                fires = _FIRES[0] - f0
+            finally:
+                unhook(ev)
+            if fires == 0:
+                raise RuntimeError(f"variant {name}: the gate hooks did not fire")
+            variants[name] = {"m": m, "c": c, "hook_calls": fires,
+                              "summary": {f: summarize(epi["items"], post, f) for f in FORMATS},
+                              "margins": {iid: {f: round(post[iid][f]["margin"], 5) for f in FORMATS} for iid in post}}
+    finally:
+        try:
+            rs = restore_check(ctx, epi, before)
+        except Exception as e:                         # noqa: BLE001
+            rs = {"ok": False, "error": f"{type(e).__name__}: {e}"}
+        ctx.restore_ok = rs["ok"]
+    lin_diff = max(abs(variants["lin"]["margins"][iid][f] - post_ref[iid][f]["margin"]) for iid in post_ref for f in FORMATS)
+    warnings = []
+    if lin_diff > GATE_LIN_TOL:
+        warnings.append(f"linear hook vs set_stack: max margin difference {lin_diff:.4f} > {GATE_LIN_TOL}")
+    if not rs["ok"]:
+        warnings.append("restore check failed")
+    ref_summary = {f: summarize(epi["items"], post_ref, f) for f in FORMATS}
+    mem = round(torch.cuda.max_memory_allocated() / 2**30, 3) if torch.cuda.is_available() else None
+    res = {"tool": "cf_prob_rescore --gate", "scorer": SCORER, "created_at": C.now_kst(), "device": ctx.device,
+           "run_id": r.get("run_id") or src.name, "session_id": sid, "arm": r.get("arm"), "version": r.get("version"),
+           "task": r.get("task"), "split": r.get("split"), "episode": r.get("episode"), "episode_id": r.get("episode_id"),
+           "seed": r.get("seed"), "case_id": epi["case_id"], "subject": epi["subject"], "target_true": epi["target_true"],
+           "target_new": epi["target_new"], "edits_npz_sha256": C.sha256_file(sel["npz"]), "edit_info": info,
+           "string_scores": {"test_reward": r.get("test_reward"), "test_target_success": r.get("test_target_success"),
+                             "test_control_kept": r.get("test_control_kept")},
+           "status": "warn" if warnings else "ok", "warnings": warnings, "primary": GATE_PRIMARY,
+           "variants_def": [{"name": n, "m": m, "c": c} for n, m, c in GATE_VARIANTS],
+           "tau": {str(l): [round(float(x), 6) for x in tau[l]] for l in sorted(tau)}, "tau_tokens": tau_tokens,
+           "key_ratios": ratios, "as_graded": ref_summary, "variants": variants,
+           "sanity": {"lin_vs_set_stack_max_margin_diff": lin_diff, "restore": rs},
+           "max_memory_allocated_gib": mem, "seconds": round(time.time() - t0, 2)}
+    write_json_atomic(out_dir / "sessions" / sid / "cf_gate.json", res)
+    return res
+
+
+def aggregate_gate(out_dir, src, extra):
+    recs = [C.read_json(p) for p in sorted((out_dir / "sessions").glob("*/cf_gate.json"))]
+    recs = [x for x in recs if isinstance(x, dict)]
+    use = [x for x in recs if x["status"] in ("ok", "warn") and x["sanity"]["restore"].get("ok")]
+    by_arm = {}
+    for arm in sorted({str(x.get("arm")) for x in use}):
+        g = [x for x in use if str(x.get("arm")) == arm]
+        a = {"n_sessions": len(g)}
+        for f in FORMATS:
+            rows = {"as_graded": {k: mean([x["as_graded"][f][k] for x in g]) for k in SCALARS}}
+            for n, _, _ in GATE_VARIANTS:
+                rows[n] = {k: mean([x["variants"][n]["summary"][f][k] for x in g]) for k in SCALARS}
+            for row in rows.values():
+                row["S_literature"] = (None if any(row[k] is None for k in ("ES", "PS", "NS")) else
+                                       0.0 if min(row["ES"], row["PS"], row["NS"]) <= 0 else
+                                       3.0 / (1 / row["ES"] + 1 / row["PS"] + 1 / row["NS"]))
+            a[f] = rows
+        kr = {}
+        for kind in ("paraphrase", "neighbour"):
+            its = [v for x in g for v in x["key_ratios"].values() if v["kind"] == kind and not v["dropped"]]
+            kr[kind] = {"n_items": len(its), "mean_of_mean": mean([v["mean"] for v in its]),
+                        "mean_of_median": mean([v["median"] for v in its]),
+                        "share_at_or_above": {k: mean([v["share_at_or_above"][k] for v in its])
+                                              for k in (its[0]["share_at_or_above"] if its else {})}}
+        a["key_ratios"] = kr
+        by_arm[arm] = a
+    summ = dict(extra, tool="cf_prob_rescore --gate", scorer=SCORER, created_at=C.now_kst(),
+                source_run=str(src.relative_to(C.ROOT)) if C.ROOT in src.parents else str(src),
+                script_sha256=C.sha256_file(Path(__file__).resolve()), n_scored=len(recs), n_used=len(use),
+                status_counts=dict(Counter(x["status"] for x in recs)), primary=GATE_PRIMARY,
+                max_lin_vs_set_stack=max([x["sanity"]["lin_vs_set_stack_max_margin_diff"] for x in recs] or [0]),
+                max_memory_allocated_gib=max([x.get("max_memory_allocated_gib") or 0 for x in recs] or [0]),
+                by_arm=by_arm)
+    write_json_atomic(out_dir / "cf_gate_summary.json", summ)
+    return summ
+
+
 # ---------------------------------------------------------------- selection and aggregate
 
 def select_sessions(src):
@@ -788,14 +980,21 @@ def main():
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--gate", action="store_true", help="strength and key-threshold variants (cf_gate.json)")
     args, _ = ap.parse_known_args([a for a in sys.argv[1:] if a != "--"])
     src, out = resolve_dirs(args)
     smoke = args.smoke or os.environ.get("RUN_SMOKE") == "1"
     resume = args.resume or os.environ.get("RUN_RESUME") == "1"
     limit = args.limit if args.limit is not None else (2 if smoke else None)
     tcfg = C.load_yaml(C.V / "configs" / "tool.yaml")
+    out_name = "cf_gate.json" if args.gate else "cf_prob.json"
+    agg = aggregate_gate if args.gate else aggregate
 
     sel, skipped = select_sessions(src)
+    if args.gate:
+        skipped += [{"session_id": s["sid"], "arm": s["r"].get("arm"), "reason": f"--gate: {s['kind']} edit, rank-1 only"}
+                    for s in sel if s["kind"] != "rank1"]
+        sel = [s for s in sel if s["kind"] == "rank1"]
     out.mkdir(parents=True, exist_ok=True)
     with open(out / f"skipped.jsonl.tmp{os.getpid()}", "w") as f:
         for s in skipped:
@@ -804,11 +1003,12 @@ def main():
     n_found = len(sel)
     if limit is not None:
         sel = sel[:max(0, limit)]
-    done = [s for s in sel if (out / "sessions" / s["sid"] / "cf_prob.json").exists()]
+    done = [s for s in sel if (out / "sessions" / s["sid"] / out_name).exists()]
     if done and not resume:
-        sys.exit(f"refused: {len(done)} selected sessions already have cf_prob.json in {out}; use --resume")
+        sys.exit(f"refused: {len(done)} selected sessions already have {out_name} in {out}; use --resume")
     todo = [s for s in sel if s not in done]
-    extra = {"args": {"run_dir": str(src), "out_dir": str(out), "limit": limit, "smoke": smoke, "resume": resume},
+    extra = {"args": {"run_dir": str(src), "out_dir": str(out), "limit": limit, "smoke": smoke, "resume": resume,
+                      "gate": args.gate},
              "n_counterfact_sessions_selected": n_found, "n_in_this_call": len(sel), "n_skipped": len(skipped)}
     log(f"source {src}: {n_found} sessions selected, {len(skipped)} skipped; this call {len(sel)} "
         f"({len(done)} already done, {len(todo)} to score)")
@@ -817,7 +1017,7 @@ def main():
     C.apply_gpu_cap(log)
     prog.update(stage="load", n=len(sel), k=len(done), errors=0, last_progress_at=C.now_kst())
     if not todo:
-        aggregate(out, src, extra)
+        agg(out, src, extra)
         prog.update(stage="done", k=len(sel), last_progress_at=C.now_kst())
         return 0
     ev = C.EvalTarget(counter=prog.tokens)             # the bfloat16 evaluation target only (no float32 build model)
@@ -830,6 +1030,21 @@ def main():
         prog.update(stage=s["sid"], k=len(done) + i, last_progress_at=C.now_kst())
         sdir = out / "sessions" / s["sid"]
         try:
+            if args.gate:
+                res = process_gate(ctx, s, out, src)
+                (sdir / "error.json").unlink(missing_ok=True)
+                vb = {n: res["variants"][n]["summary"]["B"] for n, _, _ in GATE_VARIANTS}
+                log(f"{s['sid']} [gate] {res['status']}: as graded B ES {res['as_graded']['B']['ES']} PS "
+                    f"{res['as_graded']['B']['PS']} NS {res['as_graded']['B']['NS']}; "
+                    + "; ".join(f"{n} {v['ES']}/{v['PS']}/{v['NS']}" for n, v in vb.items())
+                    + f"; lin vs set_stack {res['sanity']['lin_vs_set_stack_max_margin_diff']:.4f}; {res['seconds']} s; "
+                    f"max_memory_allocated {res['max_memory_allocated_gib']} GiB")
+                prog.update(k=len(done) + i + 1, errors=errors, last_progress_at=C.now_kst())
+                if not ctx.restore_ok:
+                    log("restore check failed: the evaluation target is no longer the original model; stopping (exit 2)")
+                    code = 2
+                    break
+                continue
             res = process(ctx, s, out, src)
             (sdir / "error.json").unlink(missing_ok=True)
             b = res["summary"]["B"]
@@ -849,8 +1064,8 @@ def main():
             log("restore check failed: the evaluation target is no longer the original model; stopping (exit 2)")
             code = 2
             break
-    summ = aggregate(out, src, extra)
-    for w in summ["warnings"]:
+    summ = agg(out, src, extra)
+    for w in summ.get("warnings", []):
         log(f"warning: {w}")
     log(f"done: {summ['status_counts']}, errors {errors}, max_memory_allocated {summ['max_memory_allocated_gib']} GiB")
     prog.update(stage="done" if code == 0 else "stopped: restore check failed", k=len(done) + len(todo),
