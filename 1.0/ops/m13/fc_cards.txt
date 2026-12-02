@@ -1,3 +1,6 @@
 1.1_M1as_smoke 1
 1.1_M1v8d_smokeD1 1
 1.1_M1v8d_smokeE1 1
+1.1_M1v8d_smokeX2 1
+1.1_M1v8d_smokeE2 1
+1.1_M1v8d_smokeX3 1

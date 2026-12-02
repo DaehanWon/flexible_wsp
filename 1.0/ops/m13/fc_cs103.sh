@@ -1,7 +1,7 @@
 #!/bin/bash
 # main 12-02 13:0x: the final check on cs103 (records/results/2026-12-01_2222_1.1_방법론_사전_계획.md "확정 절차 v8과 최종 확인"):
 # the 24 CounterFact families not used in design x pairs k2, k3; arms v8_auto, v8x_auto, tool_only_ref in one job; code
-# folder code/v8_d012f39 (branch daehanwon/1.1-v8, commit d012f39, code hash 32c1c6e7...; 13:3x: every arm gets the whole
+# folder code/v8_e0a5a4d (branch daehanwon/1.1-v8, commit e0a5a4d, code hash b0cb67b9...; 13:3x: every arm gets the whole
 # task description, --rule-source description; arms + auto_style, the stronger existing baseline). Gate: flags/fc_ok (main, after
 # the independent review). cs103 priority (review 12:2x): when the gate opens, the e120 run (120b server GPU4, sessions
 # GPU3) is stopped first, so the final check gets GPU1, GPU3 and GPU4 (2 jobs each); GPU2 only when D has ended.
@@ -19,9 +19,9 @@ G3=GPU-a7b392fa-70f7-934d-38c5-898360e57d31
 G4=GPU-6c3df329-6760-6320-4613-e6a25973be69
 CARDS="1:$G1:- 3:$G3:- 4:$G4:- 2:$G2:-"
 PLACED=1.0/ops/m13/fc_cards.txt; touch "$PLACED"
-H=d012f396df12325a028c118307e47f2b92c78977
-C=32c1c6e73f14928933d6e1e271fea0d992fbc540369c5525d9808bed1d54eec4
-TREE=code/v8_d012f39
+H=e0a5a4dfc15ed3fb70762c9c49536fd26ee5bb2a
+C=b0cb67b9df7eff803efa982e2c67a602c1e8887620aeadcb754836792cf84e4e
+TREE=code/v8_e0a5a4d
 FLAGS=1.0/ops/m13/flags
 EST=${EST:-30}; CAP=86; MAXC=${MAXC:-2}   # 06:0x: 2 alone (2 x 30.1 GiB peak), 1 while D runs (D ~31-37 GiB)
 ts() { TZ=Asia/Seoul date +%T; }

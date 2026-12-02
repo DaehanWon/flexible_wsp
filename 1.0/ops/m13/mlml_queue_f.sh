@@ -24,7 +24,7 @@
 cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
 WT_E=/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP_e6e7; PIN_E=dd4554d89bfa39da162531fc811025880ca5d58f
 WT_M=/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP_m3p;  PIN_M=995b26404f2f4221a925d956136df5339263e126
-WT_V=/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP_v8;   PIN_V=d012f396df12325a028c118307e47f2b92c78977   # 12-02 12:xx: v8 (branch daehanwon/1.1-v8)
+WT_V=/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP_v8;   PIN_V=e0a5a4dfc15ed3fb70762c9c49536fd26ee5bb2a   # 12-02 12:xx: v8 (branch daehanwon/1.1-v8)
 FLAGS=1.0/ops/m13/flags; mkdir -p "$FLAGS"
 ts() { TZ=Asia/Seoul date +%T; }
 pinned() {  # $1 worktree, $2 commit: HEAD is the pinned commit and its tools are clean
