@@ -86,6 +86,9 @@ ifeval_default:
     # opposite request with fixed arguments for the override controls). Arguments are IFEval's first option or the
     # same seeded draw as above, never tuned. Which of these become families is decided by the SAME calibration rule
     # as the first nine (eligible episodes and the instructed-behaviour bar 0.8), not by any edit result.
+    # 13:3x, dry run (CPU, hand-made answers, before any model answer): capital_word_frequency left out too. Its
+    # verifier calls nltk.word_tokenize, which needs the punkt_tab data; the servers do not have it and nothing is
+    # downloaded for this.
     ifeval_postscript:
       instruction_id: "detectable_content:postscript"
       kwargs: {postscript_marker: "P.S."}                           # the first of IFEval's _POSTSCRIPT_MARKER
@@ -102,10 +105,6 @@ ifeval_default:
       instruction_id: "detectable_format:number_bullet_lists"
       kwargs: {num_bullets: 2}                                      # the number in IFEval's own example text ("point 1", "point 2")
       override: {instruction_id: "detectable_format:number_bullet_lists", kwargs: {num_bullets: 3}}
-    ifeval_capital_word_frequency:
-      instruction_id: "change_case:capital_word_frequency"
-      kwargs: {capital_frequency: 2, capital_relation: "at least"}
-      override: {instruction_id: "change_case:capital_word_frequency", kwargs: {capital_frequency: 1, capital_relation: "less than"}}
     ifeval_response_language_pt:
       instruction_id: "language:response_language"
       kwargs: {language: pt}            # the first language of IFEval's LANGUAGE_CODES after en that is not a family yet (es = IWIBench default_response_language)
