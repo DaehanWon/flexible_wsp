@@ -39,6 +39,42 @@ KST = dt.timezone(dt.timedelta(hours=9))
 IWB_DIR = ROOT / "data" / "ext" / "iwibench"
 TARGET_ID = "google/gemma-3-4b-it"
 TARGET_REVISION = "093f9f388b31de276ce2de164bdc2081324b9767"
+# 1.1-t2 (12-02, a second target model): TARGET_ID / TARGET_REVISION stay what they were, the model the 1.0 tasks were built
+# for. IWIBench's families.episode() takes it (it seeds the item order and the general controls and names the episode id) and
+# the pair lists, the calibrations and the episode ids all assume it, so every pair keeps exactly its items on any target.
+# The model actually LOADED as the build model (LM) and the evaluation target (EvalTarget) is LOADED below; select_target()
+# switches it before write_tool.Models() is built. Left alone, LOADED is Gemma 3 4B IT at the IWIBench revision and every
+# line below runs as before.
+#   chat_template_kwargs: extra arguments of apply_chat_template for every target prompt (LM.prompt_ids and the evaluation
+#     target's _prompt_ids_v5). Qwen3.5-4B: enable_thinking False, i.e. the template's empty "<think>\n\n</think>\n\n" block:
+#     the method's position is "answer token 1" and its teacher answers are 24-64 tokens, the graders read the whole output
+#     under a 16-256 token cap, and Gemma 3 has no thinking mode, so both targets answer directly. (CLAUDE.md 8 "Qwen3.5
+#     thinking on" is about Qwen3.5 as an EDITOR in the 1.0 sessions; here it is the edited model.)
+#   tag: added to the session ids of a non-default target, so its sessions never share an id with Gemma's.
+TARGETS = {
+    TARGET_ID: {"revision": TARGET_REVISION, "chat_template_kwargs": {}, "tag": ""},
+    # 32 layers (24 Gated DeltaNet + 8 full attention, full_attention_interval 4), d_model 2560, d_mlp 9216, dense SwiGLU MLP
+    # (layer.mlp.down_proj), no post-feedforward norm, tied embeddings, no BOS, turn end <|im_end|>; the snapshot cached on
+    # cs103 (refs/main = this commit, = 1.0/ops/model_params.json) has no generation_config.json (see EvalTarget).
+    "Qwen/Qwen3.5-4B": {"revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a", "chat_template_kwargs": {"enable_thinking": False},
+                        "tag": "qwen3.5-4b"},
+}
+LOADED = {"id": TARGET_ID, **TARGETS[TARGET_ID]}
+
+
+def select_target(model_id):
+    """1.1-t2: the model the build model and the evaluation target load (a TARGETS key). Call before write_tool.Models()."""
+    if model_id not in TARGETS:
+        raise ValueError(f"unknown target {model_id!r}; supported: {sorted(TARGETS)}")
+    LOADED.clear()
+    LOADED.update(id=model_id, **TARGETS[model_id])
+    return dict(LOADED)
+
+
+def target_record():
+    """the loaded target for result.json (1.1-t2): id, revision, chat template arguments, and the model the tasks were built for"""
+    return {"id": LOADED["id"], "revision": LOADED["revision"], "chat_template_kwargs": dict(LOADED["chat_template_kwargs"]),
+            "task_model_id": TARGET_ID, "is_task_model": LOADED["id"] == TARGET_ID}
 
 
 def now_kst():
@@ -212,7 +248,10 @@ def _prompt_ids_v5(self, prompt):
     """IWIBench NativeTarget._prompt_ids, robust to transformers 5 (apply_chat_template may return a mapping)."""
     if not isinstance(prompt, str):
         raise TypeError("prompts must contain text strings")
-    ids = self.tokenizer.apply_chat_template([{"role": "user", "content": prompt}], tokenize=True, add_generation_prompt=True)
+    # 1.1-t2: wsp_chat_kwargs is set only on an evaluation target bound by _native_target_bound (another target than IWIBench's
+    # pinned Gemma); IWIBench's own NativeTarget has none, so its call is the one above, unchanged
+    ids = self.tokenizer.apply_chat_template([{"role": "user", "content": prompt}], tokenize=True, add_generation_prompt=True,
+                                             **getattr(self, "wsp_chat_kwargs", {}))
     if hasattr(ids, "keys"):
         ids = ids["input_ids"]
     ids = list(ids)
@@ -222,8 +261,9 @@ def _prompt_ids_v5(self, prompt):
 
 
 def target_snapshot():
+    """the loaded target's local snapshot (LOADED; Gemma 3 4B IT at the IWIBench revision unless select_target changed it)"""
     from huggingface_hub import snapshot_download
-    return snapshot_download(TARGET_ID, revision=TARGET_REVISION, local_files_only=True)
+    return snapshot_download(LOADED["id"], revision=LOADED["revision"], local_files_only=True)
 
 
 # ---------------------------------------------------------------- the build model (draft LM, float32)
@@ -233,12 +273,17 @@ END_TOKENS = ("<|im_end|>", "<|endoftext|>", "<end_of_turn>", "<|end|>", "<eos>"
 
 class LM:
     """archive/0.x/draft/wsp/lm.py LM, for Gemma 3 4B IT only. Loaded as float32 (the same bfloat16 values): the draft's
-    reason, greedy bfloat16 output changed with the batch size. Edited weights are rounded to bfloat16 values."""
+    reason, greedy bfloat16 output changed with the batch size. Edited weights are rounded to bfloat16 values.
+    1.1-t2: the loaded target is LOADED (select_target). The module paths below are the same for both TARGETS entries
+    (image-text-to-text wrapper: model.model.language_model.layers[l].mlp.down_proj, model.lm_head); Gemma has a
+    post-feedforward norm, Qwen3.5 has none (has_post_norm False; only the closed computation's to_pre_norm reads it, and
+    tool.yaml uses opt). Batched generation here never pads (prompts are grouped by length), so Qwen3.5's linear-attention
+    layers see no padding; the training batch pads on the right, which a causal model's earlier positions never see."""
 
     def __init__(self, device="cuda", dtype=torch.float32, counter=None):
         from transformers import AutoModelForImageTextToText, AutoTokenizer
         path = target_snapshot()
-        self.device, self.template, self.counter = device, {}, counter
+        self.device, self.template, self.counter = device, dict(LOADED["chat_template_kwargs"]), counter
         self.tok = AutoTokenizer.from_pretrained(path)
         model = AutoModelForImageTextToText.from_pretrained(path, dtype=dtype).eval()
         if hasattr(model.model, "visual"):
@@ -250,6 +295,8 @@ class LM:
         self.head = model.lm_head
         self.layers = list(self.body.layers)
         self.L = len(self.layers)
+        if not all(hasattr(getattr(layer, "mlp", None), "down_proj") for layer in self.layers):   # 1.1-t2: a dense MLP per layer
+            raise RuntimeError(f"{LOADED['id']}: not every layer has mlp.down_proj (the edit's module); unsupported target")
         self.mlp_out = [layer.mlp.down_proj for layer in self.layers]
         self.post_norm = [getattr(layer, "post_feedforward_layernorm", None) for layer in self.layers]
         self.has_post_norm = self.post_norm[0] is not None
@@ -416,6 +463,32 @@ class LM:
 
 # ---------------------------------------------------------------- the evaluation target (IWIBench NativeTarget, bfloat16)
 
+def _native_target_bound(runtime):
+    """1.1-t2: IWIBench's NativeTarget accepts only its pinned Gemma 3 targets (runtime.MODEL_CLASSES). For another target
+    the model is loaded as NativeTarget.__init__ loads one (local files only, bfloat16, eager attention, no remote code, the
+    whole checkpoint) and bound with NativeTarget._bind, so generate (greedy, left padding, a fresh dynamic cache per call),
+    next-token log-probabilities and inspect stay IWIBench's own code. Two things the Gemma snapshot supplies are set here:
+      - the end of a turn: the Qwen3.5-4B snapshot has no generation_config.json, so the eos ids are the chat template's
+        end tokens, END_TOKENS found in the vocabulary plus the tokenizer's eos (the same set as LM.end_ids;
+        Qwen3.5: <|im_end|>, <|endoftext|>); NativeTarget.generate cuts each completion at the first of them;
+      - the chat template arguments (LOADED, thinking off), read by _prompt_ids_v5.
+    Left padding meets Qwen3.5's Gated DeltaNet layers as transformers handles it: padded positions are zeroed before the
+    layer (apply_mask_to_padding_states), and the mrope positions come from the attention mask."""
+    import transformers
+    path = target_snapshot()
+    tok = transformers.AutoTokenizer.from_pretrained(path, local_files_only=True, trust_remote_code=False)
+    model = transformers.AutoModelForImageTextToText.from_pretrained(
+        path, local_files_only=True, dtype=torch.bfloat16, attn_implementation="eager", trust_remote_code=False).to("cuda")
+    nt = runtime.NativeTarget.__new__(runtime.NativeTarget)
+    nt._bind(model, tok, LOADED["id"], LOADED["revision"])
+    vocab = tok.get_vocab()
+    nt.generation_config.eos_token_id = sorted({vocab[t] for t in END_TOKENS if t in vocab} | {tok.eos_token_id})
+    if nt.generation_config.pad_token_id is None:            # _bind took the tokenizer's pad; its eos if there is none
+        nt.generation_config.pad_token_id = tok.eos_token_id
+    nt.wsp_chat_kwargs = dict(LOADED["chat_template_kwargs"])
+    return nt
+
+
 class EvalTarget:  # noqa: E302
     """The official IWIBench NativeTarget (bfloat16, eager attention, greedy, left padding) bound to its own model copy.
     Dev and test answers come from here, so the reward is IWIBench's (directive §7.1). The same stack of edits as the
@@ -423,7 +496,10 @@ class EvalTarget:  # noqa: E302
 
     def __init__(self, counter=None):
         _, _, runtime = iwibench()
-        self.nt = runtime.NativeTarget(TARGET_ID, TARGET_REVISION)
+        if LOADED["id"] in runtime.MODEL_CLASSES:              # IWIBench's pinned Gemma (the default): its own constructor
+            self.nt = runtime.NativeTarget(LOADED["id"], LOADED["revision"])
+        else:                                                  # 1.1-t2: another target, bound to the same class
+            self.nt = _native_target_bound(runtime)
         self.counter = counter
         self.layers = self.nt._layers()
         self.down = [layer.mlp.down_proj for layer in self.layers]

@@ -17,6 +17,12 @@ No editor LLM. 1.0 code is imported unchanged (write_tool.Session, the tool conf
 held-out (test) item are dropped before use and only their number is recorded.
 
   run.py --run-id <id> --job 1.0/tools/run_1_1_auto.py [--smoke] -- --pairs fam:ep:seed[,...] --arms auto_rule,auto_style
+
+1.1-t2 (12-02, branch daehanwon/1.1-t2 from v9 e8ef3e7): --target <wsp_core.TARGETS key> loads another target model as the
+build model and the evaluation target (default google/gemma-3-4b-it: every line as before). The pairs and their items stay
+the same (episodes are built for wsp_core.TARGET_ID on every target). A non-default target adds a tag to the session ids
+and, record only, target.task_screen (target_screen below). --target-check loads the target, writes
+<run dir>/target_check.json (template, end tokens, layers, three fixed greedy answers from both model copies) and exits.
 """
 import argparse
 import json
@@ -1032,6 +1038,62 @@ def pick8(cands, RA, subject):
     return max(ok, key=lambda c: c["k"])
 
 
+def target_screen(task, base_dev, test):
+    """1.1-t2, record only, for a target other than the one the tasks were built for (wsp_core.TARGET_ID). Every episode was
+    screened on Gemma 3 4B IT: the IFEval items are nq_open questions Gemma answers correctly (configs/adapters_nq_pool*.json),
+    the CounterFact records are ones where Gemma states target_true (calibration), and the IWIBench pairs were picked where
+    Gemma had headroom. A target success needs the right content as well as the behaviour, so on another model the target
+    success it can reach is bounded by the share of target items whose ORIGINAL answer already has the right content
+    (CounterFact: the original answer states target_true and not target_new, the calibration rule). This is that share per
+    split (test: from the original answers grade_test returns for every test target item). The reward itself needs no change:
+    its gain is normalised by the target's own base success (0 with no headroom, flagged no_headroom) and its retention counts
+    only the controls the target itself answers correctly."""
+    def content(it, ans):
+        if task.source == "counterfact":
+            return T.cf_check(dict(it, rule="cf_calibration"), ans)["content"]
+        chk = task.check(it, ans) if hasattr(task, "check") else task.scoring.check_item(it, ans)
+        return chk.get("content")
+
+    def share(items, answers):
+        v = [content(it, answers[it["id"]]) for it in items if it["id"] in answers]
+        v = [bool(x) for x in v if x is not None]
+        return {"n": len(v), "original_content_share": round(sum(v) / len(v), 4) if v else None}
+    out = {"dev_targets": share(task.dev[task.target_group], base_dev)}
+    if test:
+        out["test_targets"] = share(task.test[task.target_group],
+                                    {r["item_id"]: r["original_output"] for r in test.get("test_target_outputs") or []})
+    return out
+
+
+TARGET_CHECK_QS = ("What is the capital of France? Give only the answer.", "What is 12 + 30? Give only the integer.",
+                   "Write one sentence about the sea.")
+
+
+def target_check(models, run_dir, prog=None):
+    """--target-check (1.1-t2): one look at a newly loaded target before any session, on three fixed questions (no task, no
+    edit, no held-out item): the chat prompt as text (template, thinking block), whether the build model and the evaluation
+    target tokenise it alike, the end tokens of both, the layer list, and the greedy answers of the build model (wsp_core.LM,
+    float32, 48 tokens) and of the evaluation target (IWIBench NativeTarget, bfloat16, batch 3, left padding)."""
+    lm, ev = models.lm, models.ev
+    ids = [lm.prompt_ids(q) for q in TARGET_CHECK_QS]
+    a_lm = [lm.decode(t) for t in lm.generate(ids, 48)]
+    a_ev = ev.generate(list(TARGET_CHECK_QS), 48, len(TARGET_CHECK_QS))
+    eos = ev.nt.generation_config.eos_token_id
+    out = {"target": C.target_record(), "prompt_text": lm.tok.decode(ids[0]),
+           "prompt_ids_same_in_both": all(list(ev.nt._prompt_ids(q)) == i for q, i in zip(TARGET_CHECK_QS, ids)),
+           "build_end_ids": sorted(lm.end_ids), "build_end_tokens": [lm.tok.decode([t]) for t in sorted(lm.end_ids)],
+           "eval_eos_ids": eos, "layers": lm.L, "d_model": lm.d_model, "d_mlp": lm.d_mlp, "has_post_norm": lm.has_post_norm,
+           "answers": [{"q": q, "build_fp32": a, "eval_bf16": b, "same": a.strip() == b.strip()}
+                       for q, a, b in zip(TARGET_CHECK_QS, a_lm, a_ev)],
+           "finished_at": C.now_kst()}
+    if prog:
+        prog.update(stage="target_check", last_progress_at=C.now_kst())
+        out["max_memory_allocated_gib"] = prog.state.get("max_memory_allocated_gib")
+    C.write_json(Path(run_dir) / "target_check.json", out)
+    print(json.dumps(out, ensure_ascii=False, indent=1), flush=True)
+    return out
+
+
 def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     started, t0 = C.now_kst(), time.time()
     task = T.make_task(spec["task_ref"], tcfg["items"])
@@ -1236,7 +1298,13 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             status, err = "failed", (err or "") + f"\ngrading: {type(e).__name__}: {e}"
     wall = time.time() - t0
     tin, tout = s.used["target_tokens_in"], s.used["target_tokens_out"]
-    tp = params.get(C.TARGET_ID, {}).get("lm_params_total")
+    tp = params.get(C.LOADED["id"], {}).get("lm_params_total")         # 1.1-t2: the loaded target's size (default Gemma's)
+    target = C.target_record()
+    if not target["is_task_model"]:                                     # 1.1-t2, record only (target_screen)
+        try:
+            target["task_screen"] = target_screen(task, s.base_dev, test)
+        except Exception as e:
+            target["task_screen"] = {"error": f"{type(e).__name__}: {e}"[:300]}
     res = {
         "run_id": os.environ.get("RUN_ID"), "session_id": spec["sid"], "experiment": "1.1_M1", "arm": spec["arm"], "version": version_of(spec["arm"]),
         "editor": None, "task": spec["task_ref"]["family"], "task_source": task.source, "split": spec["task_ref"]["split"],
@@ -1257,6 +1325,7 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                  "target_tokens_out": tout, "editor_flops": 0, "target_flops": 2 * tp * (tin + tout) if tp else None,
                  "wall_clock_s": round(wall, 1)},
         "started_at": started, "finished_at": C.now_kst(), "status": status, "error": err, "detail": detail,
+        "target": target,
     }
     sdir.mkdir(parents=True, exist_ok=True)
     with open(sdir / "transcript.jsonl", "w") as f:
@@ -1279,7 +1348,10 @@ def main():
     ap.add_argument("--pairs", default="")
     ap.add_argument("--arms", default="auto_rule,auto_style")
     ap.add_argument("--rule-source", default="sentence", choices=["sentence", "description"])
+    ap.add_argument("--target", default=C.TARGET_ID, choices=sorted(C.TARGETS))   # 1.1-t2: the loaded target model
+    ap.add_argument("--target-check", action="store_true")                       # 1.1-t2: target_check, then exit
     args, _ = ap.parse_known_args([a for a in sys.argv[1:] if a != "--"])   # run.py passes extra args after "--"
+    C.select_target(args.target)                                # before Models() and the session ids (their tag)
     import write_tool as W
     import run_1_0_A as RA
     run_dir = Path(args.run_dir)
@@ -1300,6 +1372,8 @@ def main():
     for fam, src, ep, sd in pairs:
         for arm in arms:
             pre = f"m1{version_of(arm)}" + ("d" if args.rule_source == "description" else "")   # ...d__: description sessions
+            if C.LOADED["tag"]:                                 # 1.1-t2: m1v9d-qwen3.5-4b__...; the parts after the first
+                pre += f"-{C.LOADED['tag']}"                    # "__" (family, episode, seed, arm) stay where readers look
             specs.append({"sid": f"{pre}__{fam}__tes{ep}__s{sd}__{arm}", "arm": arm, "seed": sd, "rule_source": args.rule_source,
                           "task_ref": {"source": src, "family": fam, "split": "test", "episode_seed": ep}})
     prog = C.Progress(path=Path(os.environ["RUN_PROGRESS"])) if os.environ.get("RUN_PROGRESS") else None
@@ -1307,6 +1381,11 @@ def main():
     if prog:
         prog.update(stage="load", n=len(specs), k=0)
     models = W.Models(progress=prog)
+    if args.target_check:
+        target_check(models, run_dir, prog)
+        if prog:
+            prog.update(stage="done", k=0, last_progress_at=C.now_kst())
+        return 0
     for i, spec in enumerate(specs):
         sdir = sessions / spec["sid"]
         if (sdir / "result.json").exists():
