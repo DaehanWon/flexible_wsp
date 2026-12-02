@@ -944,7 +944,6 @@ def process_gate(ctx, sel, out_dir, src):
                 ids_, _, sub_ = masks_for(st, nm, what=f"listed name {nm!r}")
                 specs.append((ids_, sub_))
             run_proj("projn", rows_of(specs))
-        del ra_rw
     finally:
         try:
             rs = restore_check(ctx, epi, before)
