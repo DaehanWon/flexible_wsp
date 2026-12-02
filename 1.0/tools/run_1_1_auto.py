@@ -451,8 +451,13 @@ def contrast7(s, teach, qs):
 #      still answered correctly by this teacher (the reward's own retention: a rule that covers every message, such as
 #      "all lowercase", may change a control's answer as long as its check still passes; probe 2: lowercase 0.65 -> 0.85)
 #      and its dev-target success beats the joined-instruction teacher's on the same targets by more than GATE_MARGIN.
-# When neither is taken, teacher_cfg stays None and the session is v8's, line for line.
-TEACH_GOOD, GATE_KEEP, GATE_MARGIN = 0.8, 0.8, 0.2
+#   d'. nearby controls: v7 d takes a generated nearby-form message as a control only when the teacher leaves its answer
+#      unchanged. Probe 2/3: in structured response the nearby kind ("Reading check. What is the person's name? ...", prose
+#      expected) is rewritten to JSON by every teacher, so none became a control (smoke D2: 24 generated, 0 kept). v9: when
+#      the chosen teacher passes fewer than NEAR_PASS of the dev nearby items the original model answers correctly, the
+#      teacher is wrong on that kind and the generated nearby messages are controls whether or not it changes them.
+# When neither h nor i is taken and d' does not fire, the session is v8's, line for line.
+TEACH_GOOD, GATE_KEEP, GATE_MARGIN, NEAR_PASS = 0.9, 0.8, 0.1, 0.5
 
 
 def pick_teacher9(s, W, rule, teach, pick):
@@ -462,6 +467,13 @@ def pick_teacher9(s, W, rule, teach, pick):
     cands, c8 = pick["candidates"], pick["chosen_index"]
     share = lambda its, ans, fn: round(sum(1.0 for it in its if task.success(it, fn(ans[it["id"]]))) / max(len(its), 1), 4)
     after = lambda ci: s._original_answers("dev_instructed", items, cands[ci])      # cached by pick_instruction
+
+    def ask(tag, its, text):                         # 8 prompts per call: a gate or rewrite prompt is several times a dev
+        out = {}                                     # item's length, and the dev batch (32) is sized for dev items
+        for i in range(0, len(its), 8):
+            out.update(s._original_answers(f"dev_v9|{tag}|{i}", [dict(it, prompt=text(it)) for it in its[i:i + 8]], None))
+        return out
+    gate = rewrite = None
     bci, bnm, bsc = c8, "none", share(items, after(c8), W.NORMALIZERS["none"])
     table = {}
     for nm, fn in W.NORMALIZERS.items():                                             # h
@@ -490,11 +502,6 @@ def pick_teacher9(s, W, rule, teach, pick):
         g = {"shots": {"yes": len(yes_shots), "no": len(no_shots)}, "targets_scored": len(rest_t), "controls_scored": len(rest_c)}
         if rest_t and rest_c and no_shots:
             shots = W.gate_shots([it["prompt"] for it in yes_shots], [it["prompt"] for it in no_shots])
-            def ask(tag, its, text):                 # 8 prompts per call: a gate or rewrite prompt is several times a dev
-                out = {}                             # item's length, and the dev batch (32) is sized for dev items
-                for i in range(0, len(its), 8):
-                    out.update(s._original_answers(f"dev_v9|{tag}|{i}", [dict(it, prompt=text(it)) for it in its[i:i + 8]], None))
-                return out
             gate = lambda it: W.GATE.format(rule=rule, shots=shots, q=it["prompt"])
             rewrite = lambda it: W.REWRITE.format(rule=rule, q=it["prompt"], a=s.base_dev[it["id"]].strip())
             gt, gc = ask("gate_t", rest_t, gate), ask("gate_c", rest_c, gate)
@@ -521,6 +528,20 @@ def pick_teacher9(s, W, rule, teach, pick):
                 cfg = {"mode": "gated", "rule": rule, "shots": shots, "normalizer": gnm}
                 rec["chosen"] = "gated"
         rec["gated"] = g
+    # d' (v7_prepare): does the CHOSEN teacher still pass the dev nearby items the original model answers correctly?
+    near_items = s.dev.get("nearby_controls", []) if "nearby_controls" in task.control_groups else []
+    near_ok = [it for it in near_items if task.success(it, s.base_dev[it["id"]])]
+    if near_ok:
+        fn = W.NORMALIZERS[(cfg or {}).get("normalizer") or "none"]
+        if cfg and cfg.get("mode") == "gated":
+            gn = ask("gate_n", near_ok, gate)
+            rwn = ask("rewrite_n", [it for it in near_ok if W.gate_yes(gn[it["id"]])], rewrite)
+            tn = {it["id"]: (fn(rwn[it["id"]]) if it["id"] in rwn else s.base_dev[it["id"]]) for it in near_ok}
+        else:
+            an = s._original_answers("dev_v9|after_nearby", near_items, teach)
+            tn = {it["id"]: fn(an[it["id"]]) for it in near_ok}
+        rec["nearby_teacher_pass"] = {"n": len(near_ok), "share": share(near_ok, tn, lambda t: t),
+                                      "head": [tn[it["id"]][:100] for it in near_ok[:2]]}
     rec["teacher_cfg"] = None if cfg is None else {k: (v if k != "shots" else f"{len(v)} characters") for k, v in cfg.items()}
     return teach, cfg, rec
 
@@ -656,6 +677,9 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
     keep_near = []
     if near and subj:                                                                                    # d + f: none of them
         keep_near = [q for q in near if key(q) not in used and subj.lower() not in q.lower()][:L["near_max"]]   # is about it
+    elif near and v9 and ((info.get("teacher_v9") or {}).get("nearby_teacher_pass") or {}).get("share", 1.0) < NEAR_PASS:   # v9 d'
+        keep_near = [q for q in near if key(q) not in used][:L["near_max"]]
+        info["nearby_rule"] = "v9 d': the chosen teacher fails the dev nearby items, so every generated nearby message is a control"
     elif near:                                                                                           # d
         keep_near = [r[0] for r in contrast7(s, teach, [q for q in near if key(q) not in used]) if not r[3]][:L["near_max"]]
     info["nearby_controls"] = {"generated": len(near), "unchanged_kept": len(keep_near)}
