@@ -389,6 +389,28 @@ GEN_PREFIX = ("Write {n} short, unrelated factual sentences, each on a different
 # 0.71-0.80). The cost is in the pool edit, the steps and the strength sweep, not in the control questions.
 V7_LEAN["v8x"] = dict(V7_LEAN["v7x"], n_neg_ask=N_NEG_ASK, n_near_ask=N_NEAR_ASK, near_max=NEAR_MAX, gen_max=LEAN["gen_max"])
 V7_LEAN["v9x"] = V7_LEAN["v8x"]                                 # v9x_auto: v8x's settings with v9's teacher choice
+# v9g "one-gradient warm start" (12-02 23:1x; plan "사전 등록: 최우선 비용 축", design Fable, before any v9g session): v9's
+# procedure (teacher choice, pick9, control share) with v9x's cuts, n_ask 32, and the cost cut where the records put the
+# time, in the optimisation and the strength sweep: (1) warm: one backward of the teacher-answer CE over the training rows
+# gives each layer's down_proj gradient; its top singular pair starts the rank-1 factors of the 12 layers with the largest
+# singular value, alpha chosen by forward-only CE on held-out rows; only those layers train (write_tool.warm_start_rank1);
+# (2) 16 steps (v9g0: none, the closed form alone; v9g40: 40); (3) the step's negatives in one right-padded batch, the
+# same loss; (4) strengths k = 0, 1 first, k = -1, 2 only when the best dev reward of those is under 0.5. The pool edit is a
+# rescue under POOL_RESCUE_FAST = 0.5, as v9f (branch daehanwon/1.1-fast d3e8239).
+V7_LEAN["v9g"] = dict(V7_LEAN["v9x"], n_ask=32, steps=16, strength_ks=[0, 1, -1, 2],
+                      warm={"alphas": [0.0625, 0.125, 0.25, 0.5, 1, 2], "layers_top": 12}, neg_batched=True, strength_two_stage=True)
+V7_LEAN["v9g0"] = dict(V7_LEAN["v9g"], steps=0)
+V7_LEAN["v9g40"] = dict(V7_LEAN["v9g"], steps=40)
+# v9gp_auto (12-02, branch daehanwon/1.1-v9gp = v9p1 + v9g): v9g exactly (this V7_LEAN["v9g"] entry: its question settings,
+# 16 steps, the warm start, batched negatives, two-stage strengths, the pool rescue under POOL_RESCUE_FAST, v9's teacher
+# choice, pick9, control share) plus the v9p preparation cuts that leave what the edit learns from as it is (V9P_ARMS:
+# the opt_neg disk cache with the v9p1 accounting, contrast7's teacher answers reused by write_edit, the teacher-choice
+# early stop, the one generation call). n_ask is v9g's 32 = v9p's. The question settings are v9g's (V7_LEAN["v9g"]), not
+# V9P_GEN (V7_FULL with n_ask 32): run_session passes V9P_GEN only to a v9p arm without a lean entry (v9p_auto).
+V7_LEAN["v9gp"] = V7_LEAN["v9g"]
+V9G_ARMS = ("v9g_", "v9g0_", "v9g40_", "v9gp_")              # v9g's optimisation settings and pool rescue (v9gp: + V9P_ARMS)
+LEAN_OPT_KEYS = ("warm", "neg_batched", "strength_two_stage")   # v9g: lean keys copied into the session's tcfg["opt"]
+POOL_RESCUE_FAST = 0.5
 SENT_END = re.compile(r"[.!?][\"')\u2019\u201d]?\s*$")
 
 
@@ -497,7 +519,7 @@ def contrast7(s, teach, qs, keep=True):
 
 # v9p 2 (12-02 23:xx, plan "준비 재사용(v9p)"): v9 makes the teacher answers of the training questions twice, in contrast7 (cut at
 # CONTRAST_MAX) and again in write_edit's _opt_data (at opt.answer_tokens, for the questions used). With Session.v9p_teacher_store
-# (a dict; v9p_auto only) contrast7's teacher generation runs at opt.answer_tokens through Session._teacher_tokens (the same
+# (a dict; v9p_auto and v9gp_auto only, V9P_ARMS) contrast7's teacher generation runs at opt.answer_tokens through Session._teacher_tokens (the same
 # prompt, question + " " + instruction, or the gated / rewrite teacher, which already ran at that cap) and keeps every raw
 # answer under its question; the contrast decision still reads only the first CONTRAST_MAX tokens (greedy decoding: the same
 # tokens as a generation cut there). run_session then puts the used questions' answers into _opt_data's cache key
@@ -601,6 +623,7 @@ POOL_RESCUE = 0.75      # v9 N: under this dev reward of the generated edit the 
 #      generation time, and without a subject GEN_SAME is read only when b fires (V9P_SAME_ALWAYS = True joins it always).
 # detail["timing_prepare"] records the stage times (run_session), detail["teacher_reuse"] whether write_edit reused 2.
 V9P_GEN = dict(V7_FULL, n_ask=32)
+V9P_ARMS = ("v9p_", "v9gp_")                                    # the arms with the preparation cuts 1-4 (v9gp: on v9g)
 V9P_CACHE_DIR = "/data/daehan/Flexible_WSP/cache/opt_neg_v9p1"    # = write_tool.DISK_CACHE_VERSION
 V9P_SAME_ALWAYS = False
 
@@ -715,8 +738,8 @@ def pick_teacher9(s, W, rule, teach, pick):
 
 def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, v9p=False):
     """-> (teacher instruction, training questions, control questions, info). See the v7 comment above. lean = a V7_LEAN
-    entry (v7l, v7x: fewer messages asked and fewer rewrites) or None (v7: V7_FULL). v9p (with v8 and v9; v9p_auto only):
-    the teacher-choice early stop and the one generation call (the v9p comment above V9P_GEN)."""
+    entry (v7l, v7x: fewer messages asked and fewer rewrites) or None (v7: V7_FULL). v9p (with v8 and v9; V9P_ARMS:
+    v9p_auto with V9P_GEN, v9gp_auto with V7_LEAN["v9g"]): the teacher-choice early stop and the one generation call (the v9p comment above V9P_GEN)."""
     L = V7_FULL if lean is None else lean
     ec = s.cfg["opt"]["examples"]
     key = lambda t: W.question_key(t, ec["compare_suffixes"])
@@ -960,6 +983,8 @@ def version_of(arm):
         return "v9p"
     if arm.startswith(("v9_", "v9x_")):
         return "v9" if arm.startswith("v9_") else "v9x"
+    if arm.startswith(V9G_ARMS):
+        return arm.split("_")[0]
     if arm.startswith(("v7l_", "v7x_")):
         return arm[:3]
     if arm == "tool_only_ref":
@@ -1191,7 +1216,10 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
         tcfg = copy.deepcopy(tcfg)
         tcfg["opt"]["steps"] = lean_cfg["steps"]
         tcfg["strength_ks"] = list(lean_cfg["strength_ks"])
-    is_v9p = spec["arm"].startswith("v9p_")                    # v9p_auto: v9 + the preparation cuts (comment above V9P_GEN)
+        for key in LEAN_OPT_KEYS:                               # v9g: only the arms whose lean config has them
+            if key in lean_cfg:
+                tcfg["opt"][key] = copy.deepcopy(lean_cfg[key])
+    is_v9p = spec["arm"].startswith(V9P_ARMS)                  # v9p_auto, v9gp_auto: the preparation cuts (comment above V9P_GEN)
     if is_v9p:
         t_sess = time.time()
         s = W.Session(models, tcfg, task, spec["seed"], budget, log=log, disk_cache_dir=V9P_CACHE_DIR)   # v9p 1 (opt_neg)
@@ -1225,11 +1253,15 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9p_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9p: v9 + the preparation cuts)
-            is_v9 = spec["arm"].startswith(("v9_", "v9x_", "v9p_"))
+        # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9p: v9 + the preparation cuts; v9g*: v9 + the
+        # optimisation cuts; v9gp: v9g + the preparation cuts)
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9p_") + V9G_ARMS):
+            is_v9 = spec["arm"].startswith(("v9_", "v9x_", "v9p_") + V9G_ARMS)
+            is_fast = spec["arm"].startswith(V9G_ARMS)          # v9g, v9gp: the pool edit as v9f's rescue (POOL_RESCUE_FAST)
             is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
             t_prep = time.time()
-            teach, use, ctrl, i7 = v7_prepare(s, W, rule, V9P_GEN if is_v9p else lean_cfg, v8=is_v8, v9=is_v9, v9p=is_v9p)
+            prep_cfg = V9P_GEN if (is_v9p and lean_cfg is None) else lean_cfg      # v9p: V9P_GEN; v9gp: V7_LEAN["v9g"]
+            teach, use, ctrl, i7 = v7_prepare(s, W, rule, prep_cfg, v8=is_v8, v9=is_v9, v9p=is_v9p)
             t_prep = time.time() - t_prep
             subj8 = (i7.get("subject_filter") or {}).get("subject") if is_v8 else None
             if is_v9 and subj8:                                 # v9 L (the comment above TEACH_GOOD): a one-subject rule
@@ -1249,7 +1281,9 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                 # control item, e.g. dev 1.0 against 0.97, and then missed the test item's form). POOL_RESCUE = 0.75 lies
                 # between the groups. A skipped pool edit also saves more than half of the edit's GPU time. The cuts
                 # (v7l, v7x, v8x, v9x) write no pool edit after a generated one, as before.
-                if name == "pool" and cands and (lean or (is_v9 and cands[0][2]["dev_reward"] >= POOL_RESCUE)):
+                if name == "pool" and cands and ((lean and not is_fast)
+                                                 or (is_v9 and cands[0][2]["dev_reward"]
+                                                     >= (POOL_RESCUE_FAST if is_fast else POOL_RESCUE))):
                     detail["pool_skipped"] = f"generated edit exists (dev {cands[0][2]['dev_reward']})"
                     continue
                 filled = None

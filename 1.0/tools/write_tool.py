@@ -317,11 +317,178 @@ def gate_yes(text):
     return re.sub(r"[^a-z]", "", s.lower()) == "a"
 
 
-def train_rank1(lm, rows, neg, ref, oc, seed):
+# ---------------------------------------------------------------- v9g: one-gradient closed-form warm start (12-02 23:1x)
+# Plan records/results/2026-12-01_2222_1.1_방법론_사전_계획.md, "사전 등록: 최우선 비용 축" (v9g). Before train_rank1's
+# optimisation, with the weights in lm (the installed stack; empty in the auto arms, so the original weights) and no rank-1
+# term of this edit yet: the teacher-answer CE (the same token-mean CE as the training loss, every labelled token weighted
+# alike) over the training rows, in batches of opt.batch rows whose gradients accumulate, then ONE backward gives every
+# layer's down_proj weight gradient G_l = sum_t dL/dout_t h_t^T (d_model x d_mlp). The gradient is collected by switching
+# requires_grad on for the down_proj weights themselves and reading weight.grad: autograd then does the one extra GEMM per
+# layer that a hook pair (input h, output grad) would do, and accumulates across batches in place, with no extra parameter,
+# no extra forward matmul and no stored per-token tensors beyond what the backward already keeps (a zero d_model x d_mlp
+# delta with retain_grad would add a second 3.3 GiB of parameters and a matmul per layer). Memory: 34 fp32 gradients of
+# 2560 x 10240 = 3.3 GiB plus one CE batch's activations (no KL negatives). The top singular pair of each G_l
+# (torch.svd_lowrank, q = 2; sigma_l, a_l in d_model, b_l in d_mlp) gives the steepest rank-1 descent direction of that
+# layer: -a_l b_l^T. The layers_top layers with the largest sigma_l start at v = A_l[0] = b_l (unit norm, as the default
+# init's randn / sqrt(d_mlp) row) and u = B_l[:, 0] = -alpha (sigma_l / max sigma) a_l, so the edit u v^T installed as
+# W + 2^k u v^T (k = 0: the edit as trained) is alpha x a sigma-weighted gradient step. alpha is chosen among warm.alphas by
+# forward-only CE on WARM_HOLDOUT of the rows, which the gradient does not see (rows drawn by the edit seed; with fewer
+# than WARM_HOLDOUT_MIN_ROWS rows nothing is held out and alpha is chosen on the gradient rows, recorded). The other
+# layers keep u = 0, get no hook (not in the forward or backward graph of the training) and are not in the optimiser.
+WARM_HOLDOUT = 0.25
+WARM_HOLDOUT_MIN_ROWS = 4
+# v9g two-stage strength sweep (opt.strength_two_stage, _write_edit_opt): k = 0, 1 first; the other strengths of
+# strength_ks only when the best dev reward of those is under 0.5
+STRENGTH_FIRST = (0, 1)
+STRENGTH_SECOND_BELOW = 0.5
+
+
+def _rows_ce_sum(lm, bp, pad):
+    """the summed CE of a batch of rows (p, a, j) over their labelled tokens (train_rank1's CE labels: a[j:], right
+    padding) and the number of those tokens. The head runs on the labelled positions only (the same sum as the full
+    logits with ignore_index; ~1/3 of the logits' memory, since an answer is at most 64 of a row's tokens)."""
+    Tm = max(len(p) + len(a) for p, a, _ in bp)
+    x = torch.full((len(bp), Tm), pad, device=lm.device)
+    lab = torch.full((len(bp), Tm), -100, device=lm.device)
+    for b, (p, a, j) in enumerate(bp):
+        x[b, :len(p) + len(a)] = torch.tensor(p + a, device=lm.device)
+        lab[b, len(p) + j:len(p) + len(a)] = torch.tensor(a[j:], device=lm.device)
+    h = lm.body(input_ids=x).last_hidden_state[:, :-1]               # position t predicts token t + 1
+    tgt = lab[:, 1:]
+    m = tgt != -100
+    lg = lm.head(h[m]).float()
+    ce = torch.nn.functional.cross_entropy(lg, tgt[m], reduction="sum")
+    return ce, sum(len(a) - j for _, a, j in bp)
+
+
+def _sync():
+    if torch.cuda.is_available():
+        torch.cuda.synchronize()
+
+
+def warm_start_rank1(lm, rows, warm, oc, seed):
+    """v9g (the comment above): -> (init {layer: (u, v)} or None, record, tokens processed: forward + backward).
+    warm = {"alphas": [...], "layers_top": n, optional "holdout": share, "batch": rows per batch (default opt.batch)}.
+    Leaves every model parameter with requires_grad False and no .grad."""
+    t0 = time.time()
+    pad = next(iter(lm.end_ids))
+    bs = max(1, int(warm.get("batch", oc["batch"])))
+    alphas = sorted(float(a) for a in warm["alphas"])
+    top = max(1, min(int(warm["layers_top"]), lm.L))
+    share = float(warm.get("holdout", WARM_HOLDOUT))
+    rng = np.random.default_rng([seed % (2**32), 20261202])     # its own stream: train_rank1's batch draws stay as they are
+    perm = rng.permutation(len(rows)).tolist()
+    n_hold = min(len(rows) - 1, max(1, int(round(len(rows) * share)))) if (share > 0 and len(rows) >= WARM_HOLDOUT_MIN_ROWS) else 0
+    hold_idx, fit_idx = sorted(perm[:n_hold]), sorted(perm[n_hold:])
+    rows_fit = [rows[i] for i in fit_idx]
+    rows_hold = [rows[i] for i in hold_idx] if hold_idx else rows_fit
+    n_lab = sum(len(a) - j for _, a, j in rows_fit)
+    rec = {"rule": "v9g warm start (write_tool comment above warm_start_rank1)", "alphas": alphas, "layers_top": top,
+           "batch": bs, "rows": len(rows), "gradient_rows": len(rows_fit), "holdout_rows": len(hold_idx),
+           "alpha_chosen_on": "held-out rows" if hold_idx else
+           f"the gradient rows (fewer than {WARM_HOLDOUT_MIN_ROWS} rows, nothing held out)"}
+    ntok = 0
+    Ws = [m.weight for m in lm.mlp_out]
+    sig, Ua, Vb = [], [], []
+    try:
+        for w in Ws:
+            w.grad = None
+            w.requires_grad_(True)
+        ce_fit = 0.0
+        with torch.enable_grad():
+            for s0 in range(0, len(rows_fit), bs):
+                bp = rows_fit[s0:s0 + bs]
+                ce, _ = _rows_ce_sum(lm, bp, pad)
+                loss = ce / n_lab                                   # the token mean over ALL gradient rows, accumulated
+                loss.backward()
+                ce_fit += float(loss)
+                del ce, loss
+                ntok += 2 * sum(len(p) + len(a) for p, a, _ in bp)
+        for w in Ws:
+            w.requires_grad_(False)
+        _sync()
+        t1 = time.time()
+        devs = [torch.cuda.current_device()] if torch.cuda.is_available() else []
+        with torch.random.fork_rng(devices=devs):                    # svd_lowrank draws a random sketch: seeded, and the
+            torch.manual_seed(seed % (2**63))                        # global generators are left as they were
+            for w in Ws:
+                G = w.grad.float() if w.grad is not None else None
+                if G is None or not bool(torch.isfinite(G).all()):
+                    sig.append(0.0)
+                    Ua.append(None)
+                    Vb.append(None)
+                else:
+                    Uq, Sq, Vq = torch.svd_lowrank(G, q=2)
+                    sig.append(float(Sq[0]))
+                    Ua.append(Uq[:, 0].clone())
+                    Vb.append(Vq[:, 0].clone())
+                    del Uq, Sq, Vq
+                w.grad = None
+                del G
+        _sync()
+        t2 = time.time()
+    finally:
+        for w in Ws:
+            w.grad = None
+            w.requires_grad_(False)
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    rec["sigma"] = [float(f"{x:.6g}") for x in sig]
+    rec["ce_gradient_rows_before"] = round(ce_fit, 5)
+    smax = max(sig) if sig else 0.0
+    if not (smax > 0 and math.isfinite(smax)):
+        rec["skipped"] = f"no usable gradient (max sigma {smax}): the default init on every layer"
+        rec["timing_s"] = {"gradient": round(t1 - t0, 2), "svd": round(t2 - t1, 2), "total": round(time.time() - t0, 2)}
+        return None, rec, ntok
+    order = sorted((l for l in range(lm.L) if sig[l] > 0 and Ua[l] is not None), key=lambda l: -sig[l])
+    chosen = sorted(order[:top])
+    U1 = {l: -(sig[l] / smax) * Ua[l] for l in chosen}               # u per unit alpha (d_model)
+    V1 = {l: Vb[l] for l in chosen}                                   # v = b_l (d_mlp, unit norm)
+    cur = {"alpha": 0.0}
+    hooks = [lm.mlp_out[l].register_forward_hook(
+        lambda mod, inp, out, l=l: out + (cur["alpha"] * ((inp[0].to(V1[l].dtype) @ V1[l])[..., None] * U1[l])).to(out.dtype))
+        for l in chosen]
+    ce_by = {}
+    try:
+        with torch.no_grad():
+            for a in [0.0] + alphas:
+                cur["alpha"] = a
+                tot, n = 0.0, 0
+                for s0 in range(0, len(rows_hold), bs):
+                    bp = rows_hold[s0:s0 + bs]
+                    ce, k = _rows_ce_sum(lm, bp, pad)
+                    tot += float(ce)
+                    n += k
+                    ntok += sum(len(p) + len(a_) for p, a_, _ in bp)
+                ce_by[a] = tot / max(n, 1)
+    finally:
+        for h in hooks:
+            h.remove()
+    _sync()
+    t3 = time.time()
+    a_star = min(alphas, key=lambda a: (ce_by[a], a))                  # ties: the smaller alpha
+    if not ce_by[a_star] < ce_by[0.0]:                                 # verifier 12-02 23:3x: never start worse than no edit
+        rec.update({"ce_heldout_by_alpha": {str(a): round(v, 5) for a, v in ce_by.items()},
+                    "skipped": f"no alpha lowers the held-out CE (best {a_star}: {ce_by[a_star]:.5f} >= alpha 0: "
+                               f"{ce_by[0.0]:.5f}): the default init on every layer", "tokens": ntok})
+        return None, rec, ntok
+    init = {l: (a_star * U1[l], V1[l]) for l in chosen}
+    rec.update({"chosen_layers": chosen, "sigma_chosen": {str(l): float(f"{sig[l]:.6g}") for l in chosen},
+                "alpha": a_star, "ce_heldout_by_alpha": {str(a): round(v, 5) for a, v in ce_by.items()},
+                "ce_before": round(ce_by[0.0], 5), "ce_after": round(ce_by[a_star], 5),
+                "u_norm_chosen": round(float(torch.stack([init[l][0] for l in chosen]).norm()), 6), "tokens": ntok,
+                "timing_s": {"gradient": round(t1 - t0, 2), "svd": round(t2 - t1, 2), "alpha": round(t3 - t2, 2),
+                             "total": round(t3 - t0, 2)}})
+    return init, rec, ntok
+
+
+def train_rank1(lm, rows, neg, ref, oc, seed, info=None):
     """computation "opt" (diagnostic D6, archive/0.x/draft/wsp/lora.py rank 1): down_proj output += B_l (A_l h) on every
     layer, on top of the weights now in lm (the installed stack). Loss: CE of rows' answers from each row's mask start
     (through a kept end token) + lam * KL(original || edited) at the kl_rows positions of the negative sequences (ref: the
     original model's log-probs at the same positions; oc["keep_end"], default on, picks the positions).
+    v9g (absent keys = the code before, byte for byte): oc["warm"] starts the chosen layers from warm_start_rank1 and trains
+    only them (info["warm_start"] gets its record); oc["neg_batched"] runs the step's negatives as one right-padded batch.
     Returns (edits [dict(layer, u = B_l[:, 0], v = A_l[0])], loss curve, tokens processed: forward + backward)."""
     import math as _m
     keep_end = bool(oc.get("keep_end", True))
@@ -331,12 +498,24 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
     L = lm.L
     A = [torch.nn.Parameter((torch.randn(1, lm.d_mlp, generator=g) / _m.sqrt(lm.d_mlp)).to(lm.device)) for _ in range(L)]
     B = [torch.nn.Parameter(torch.zeros(lm.d_model, 1, device=lm.device)) for _ in range(L)]
+    tl, wtok, wrec = range(L), 0, None                          # trained layers; warm-start tokens and record
+    if oc.get("warm"):
+        init, wrec, wtok = warm_start_rank1(lm, rows, oc["warm"], oc, seed)
+        if init is not None:
+            with torch.no_grad():
+                for l, (u, v) in init.items():
+                    A[l].copy_(v.to(A[l].dtype)[None, :])
+                    B[l].copy_(u.to(B[l].dtype)[:, None])
+            tl = sorted(init)
+        if info is not None:
+            info["warm_start"] = wrec
+    t_loop = time.time()
     hooks = [lm.mlp_out[l].register_forward_hook(
-        lambda mod, inp, out, l=l: out + ((inp[0].to(A[l].dtype) @ A[l].T) @ B[l].T).to(out.dtype)) for l in range(L)]
-    opt = torch.optim.Adam(A + B, lr=oc["lr"])
+        lambda mod, inp, out, l=l: out + ((inp[0].to(A[l].dtype) @ A[l].T) @ B[l].T).to(out.dtype)) for l in tl]
+    opt = torch.optim.Adam([A[l] for l in tl] + [B[l] for l in tl], lr=oc["lr"])
     rng = np.random.default_rng(seed % (2**32))
     pad = next(iter(lm.end_ids))
-    curve, ntok = [], 0
+    curve, ntok = [], wtok
     try:
         for step in range(oc["steps"]):
             bp = [rows[i] for i in rng.choice(len(rows), min(oc["batch"], len(rows)), replace=False)]
@@ -359,14 +538,33 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
                 ce = torch.nn.functional.cross_entropy(lg[:, :-1].reshape(-1, lg.shape[-1]), lab[:, 1:].reshape(-1), ignore_index=-100)
                 del lg
                 kls = []
-                for i in bn:
-                    xn = torch.tensor([neg[i]], device=lm.device)
-                    sl = kl_rows(len(neg[i]), keep_end)                 # the same rows as ref[i] (_opt_data)
-                    lpe = torch.log_softmax(lm.head(lm.body(input_ids=xn).last_hidden_state[0, sl]).float(), -1)
-                    lpo = ref[i].to(lm.device).float()
-                    if lpo.shape != lpe.shape:
-                        raise RuntimeError(f"negative {i}: reference rows {tuple(lpo.shape)} != edited rows {tuple(lpe.shape)}")
-                    kls.append((lpo.exp() * (lpo - lpe)).sum(-1).mean())
+                if oc.get("neg_batched"):
+                    # v9g: one forward of the body over the step's negatives, right-padded. Attention is causal and no
+                    # position before a sequence's end sees its padding (no attention mask, as the CE batch above), so the
+                    # hidden states at a negative's own positions are those of its single forward; the head, the
+                    # log-softmax and the KL then run per negative on the same kl_rows rows (memory as the loop's).
+                    Tn = max(len(neg[i]) for i in bn)
+                    xn = torch.full((len(bn), Tn), pad, device=lm.device)
+                    for b, i in enumerate(bn):
+                        xn[b, :len(neg[i])] = torch.tensor(neg[i], device=lm.device)
+                    hn = lm.body(input_ids=xn).last_hidden_state
+                    for b, i in enumerate(bn):
+                        sl = kl_rows(len(neg[i]), keep_end)             # the same rows as ref[i] (_opt_data)
+                        lpe = torch.log_softmax(lm.head(hn[b, sl]).float(), -1)
+                        lpo = ref[i].to(lm.device).float()
+                        if lpo.shape != lpe.shape:
+                            raise RuntimeError(f"negative {i}: reference rows {tuple(lpo.shape)} != edited rows {tuple(lpe.shape)}")
+                        kls.append((lpo.exp() * (lpo - lpe)).sum(-1).mean())
+                    del hn
+                else:
+                    for i in bn:
+                        xn = torch.tensor([neg[i]], device=lm.device)
+                        sl = kl_rows(len(neg[i]), keep_end)                 # the same rows as ref[i] (_opt_data)
+                        lpe = torch.log_softmax(lm.head(lm.body(input_ids=xn).last_hidden_state[0, sl]).float(), -1)
+                        lpo = ref[i].to(lm.device).float()
+                        if lpo.shape != lpe.shape:
+                            raise RuntimeError(f"negative {i}: reference rows {tuple(lpo.shape)} != edited rows {tuple(lpe.shape)}")
+                        kls.append((lpo.exp() * (lpo - lpe)).sum(-1).mean())
                 kl = torch.stack(kls).mean()
                 loss = ce + oc["lam"] * kl
                 opt.zero_grad()
@@ -378,6 +576,10 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
     finally:
         for h in hooks:
             h.remove()
+    if wrec is not None:
+        wrec.setdefault("timing_s", {})["train_loop"] = round(time.time() - t_loop, 2)
+        wrec["train_steps"] = oc["steps"]
+        wrec["trained_layers"] = list(tl)
     edits = [dict(layer=l, u=B[l].detach()[:, 0].float().cpu(), v=A[l].detach()[0].float().cpu()) for l in range(L)]
     opt.state.clear()
     torch.cuda.empty_cache()
@@ -1083,7 +1285,11 @@ class Session:
         seed = C.stable_int("opt_edit", self.task.task_id, self.seed, self.next_edit)
         share = getattr(self, "control_share", None) if controls is not None else None
         oc_train = dict(oc, _n_base=n_base, control_share=share) if share else oc     # v9 L (None = v8's uniform draw)
-        edits, curve, ntok = train_rank1(lm, rows, neg, ref, oc_train, seed)
+        tinfo = {}
+        if oc.get("warm"):                                    # v9g: the warm start's record comes back in tinfo
+            edits, curve, ntok = train_rank1(lm, rows, neg, ref, oc_train, seed, info=tinfo)
+        else:
+            edits, curve, ntok = train_rank1(lm, rows, neg, ref, oc_train, seed)
         # training forward + backward tokens, through Models._count like every other target token: the session's used and
         # charged counts (inside the call) AND the job's progress file, hence the ledger's target tokens and FLOPs
         # (directive 3.1, 3.3; verifier 12-01). Training passes call lm.body directly, so the LM's own counter misses them.
@@ -1093,15 +1299,27 @@ class Session:
         eid = f"e{self.next_edit}"
         self.next_edit += 1
         cands = []
-        for k in self.cfg["strength_ks"]:
-            trial = self.stack + [{"edit_id": eid, "edits": edits, "scale": 2.0 ** k, "k": k}]
-            _, r = self.dev_eval(trial)
-            cands.append({"k": k, "strength": 2.0 ** k, "dev_reward": round(r["reward"], 4),
-                          "side_effect_same_answer": None if r["side_effect_same_answer"] is None else round(r["side_effect_same_answer"], 4),
-                          "dev_target_success": round(r["target_success"], 4) if r["target_success"] is not None else None,
-                          "dev_control_kept": None if r["control_kept"] is None else round(r["control_kept"], 4)})
-            self.dev_rewards_seen.append({"edit_id": eid, "k": k, "dev_reward": r["reward"], "stack_depth": len(self.stack) + 1})
-            tt[f"dev_k{k}"] = time.time()
+        # v9g (oc strength_two_stage; absent = every strength in order, as before): the strengths in STRENGTH_FIRST first;
+        # the others only when the best dev reward among those is under STRENGTH_SECOND_BELOW
+        two = bool(oc.get("strength_two_stage"))
+        ks_all = list(self.cfg["strength_ks"])
+        ks_first = [k for k in ks_all if k in STRENGTH_FIRST] if two else ks_all
+        ks_second = [k for k in ks_all if k not in ks_first]
+        second_run = False
+        for stage, ks in enumerate((ks_first, ks_second)):
+            if stage == 1:
+                if not ks or max((c["dev_reward"] for c in cands), default=-1.0) >= STRENGTH_SECOND_BELOW:
+                    break
+                second_run = True
+            for k in ks:
+                trial = self.stack + [{"edit_id": eid, "edits": edits, "scale": 2.0 ** k, "k": k}]
+                _, r = self.dev_eval(trial)
+                cands.append({"k": k, "strength": 2.0 ** k, "dev_reward": round(r["reward"], 4),
+                              "side_effect_same_answer": None if r["side_effect_same_answer"] is None else round(r["side_effect_same_answer"], 4),
+                              "dev_target_success": round(r["target_success"], 4) if r["target_success"] is not None else None,
+                              "dev_control_kept": None if r["control_kept"] is None else round(r["control_kept"], 4)})
+                self.dev_rewards_seen.append({"edit_id": eid, "k": k, "dev_reward": r["reward"], "stack_depth": len(self.stack) + 1})
+                tt[f"dev_k{k}"] = time.time()
         u_norm = float(torch.stack([e["u"] for e in edits]).norm())
         positives = "examples" if examples else "pool u questions"
         n_examples = len(examples) if examples else 0
@@ -1113,6 +1331,8 @@ class Session:
                              "members_v": n_base, "fit": {"loss_curve": curve, "computation": "opt",
                                                           "positives": positives, "n_examples": n_examples,
                                                           "lam": oc["lam"], "end_tokens": end_rec}}
+        if oc.get("warm"):                                    # v9g: sigma per layer, chosen layers, alpha, CE before/after,
+            self.pending[eid]["fit"]["warm_start"] = tinfo.get("warm_start")   # timing of each part (warm_start_rank1)
         if controls is not None:                              # §12 edits entry (via install): number and hash, the text in
             self.pending[eid]["controls"] = {                 # the call's args (result.json tool_calls, transcript.jsonl)
                 "n": len(controls), "sha256": controls_sha256(controls),
@@ -1126,7 +1346,8 @@ class Session:
         out = {"edit_id": eid, "candidates": cands, "matched_questions": {"u": len(rows), "v": n_base}, "timing_s": timing,
                "computation": "opt", "positives": positives, "n_examples": n_examples,
                "teacher_batch": getattr(self, "_opt_teacher_batch", None), "train_tokens": ntok,
-               "loss_first_last": [curve[0], curve[-1]], "max_memory_reserved_gib": mem}
+               "loss_first_last": [curve[0], curve[-1]] if curve else None,   # None only with 0 steps (v9g0)
+               "max_memory_reserved_gib": mem}
         if controls is not None:
             out["n_controls"] = len(controls)
         best = max(cands, key=lambda c: c["dev_reward"])
@@ -1136,6 +1357,14 @@ class Session:
         out["record"] = {"lam": oc["lam"], "end_tokens": end_rec}    # _call moves it to calls[].record (never to the editor)
         if share:
             out["record"]["control_share"] = share
+        if oc.get("warm"):                                           # v9g (record only; absent keys = the record as before)
+            out["record"]["warm_start"] = tinfo.get("warm_start")
+        if oc.get("neg_batched"):
+            out["record"]["neg_batched"] = True
+        if two:
+            out["record"]["strength_two_stage"] = {"first": ks_first, "second": ks_second, "second_evaluated": second_run,
+                                                   "second_below": STRENGTH_SECOND_BELOW,
+                                                   "evaluated": [c["k"] for c in cands]}
         if examples and self.teacher_cfg:                            # v9: which teacher made these examples' answers
             out["record"]["teacher_cfg"] = {k: (v if k != "shots" else f"{len(v)} characters") for k, v in self.teacher_cfg.items()}
             out["record"]["teacher_answers_head"] = [lm.decode(a)[:120] for _, a in posq[:4]]
