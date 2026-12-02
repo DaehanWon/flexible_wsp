@@ -1,5 +1,5 @@
 {
- "plan_sha256_16_now": "7c723e7e429a16b0",
+ "plan_sha256_16_now": "ac0535c08faa248c",
  "plan_sha256_16_first": "39b52737fef91699",
  "tests": {
   "auto_rule_minus_tool_only": {
@@ -1696,7 +1696,7 @@
     "used": null,
     "gpu_h": 0.062132,
     "sid": "m1ref__counterfact_P364__tes3__s1__tool_only_ref",
-    "tool_only": null,
+    "tool_only": 0.0,
     "oss120b": 0.0,
     "qwen2b": 0.0
    },
@@ -2850,7 +2850,7 @@
     "used": null,
     "gpu_h": 0.154056,
     "sid": "m1v7__counterfact_P364__tes3__s1__v7_auto",
-    "tool_only": null,
+    "tool_only": 0.0,
     "oss120b": 0.0,
     "qwen2b": 0.0
    },
@@ -4004,7 +4004,7 @@
     "used": null,
     "gpu_h": 0.040253,
     "sid": "m1v7x__counterfact_P364__tes3__s1__v7x_auto",
-    "tool_only": null,
+    "tool_only": 0.0,
     "oss120b": 0.0,
     "qwen2b": 0.0
    },
@@ -7407,7 +7407,6 @@
   "counterfact_p17|7|1",
   "counterfact_p276|1|0",
   "counterfact_p276|2|1",
-  "counterfact_p364|3|1",
   "counterfact_p36|0|0",
   "counterfact_p36|2|1",
   "counterfact_p37|0|0",
@@ -10092,10 +10091,10 @@
  "final_check": {
   "condition": "every arm gets the whole task description (--rule-source description)",
   "sessions_found": {
-   "v8_auto": 39,
-   "v8x_auto": 38,
-   "tool_only_ref": 38,
-   "auto_style": 36
+   "v8_auto": 49,
+   "v8x_auto": 49,
+   "tool_only_ref": 48,
+   "auto_style": 48
   },
   "families": {
    "counterfact_P103": {
@@ -10120,11 +10119,11 @@
     "best2": 1.0
    },
    "counterfact_P127": {
-    "v8_auto": null,
-    "v8x_auto": null,
-    "tool_only_ref": null,
-    "auto_style": null,
-    "best2": null
+    "v8_auto": 0.5,
+    "v8x_auto": 0.5,
+    "tool_only_ref": 0.0,
+    "auto_style": 0.5,
+    "best2": 0.5
    },
    "counterfact_P136": {
     "v8_auto": 0.5,
@@ -10148,11 +10147,11 @@
     "best2": 0.4848
    },
    "counterfact_P1412": {
-    "v8_auto": null,
-    "v8x_auto": null,
-    "tool_only_ref": null,
-    "auto_style": null,
-    "best2": null
+    "v8_auto": 0.5,
+    "v8x_auto": 0.9853,
+    "tool_only_ref": 0.0,
+    "auto_style": 0.0,
+    "best2": 0.0
    },
    "counterfact_P159": {
     "v8_auto": 0.9722,
@@ -10176,11 +10175,11 @@
     "best2": 0.3143
    },
    "counterfact_P178": {
-    "v8_auto": null,
-    "v8x_auto": null,
-    "tool_only_ref": null,
-    "auto_style": null,
-    "best2": null
+    "v8_auto": 0.9706,
+    "v8x_auto": 0.9177,
+    "tool_only_ref": 0.4706,
+    "auto_style": 0.3243,
+    "best2": 0.7949
    },
    "counterfact_P19": {
     "v8_auto": 0.9714,
@@ -10204,11 +10203,11 @@
     "best2": 0.7286
    },
    "counterfact_P30": {
-    "v8_auto": null,
-    "v8x_auto": null,
-    "tool_only_ref": null,
-    "auto_style": null,
-    "best2": null
+    "v8_auto": 0.5,
+    "v8x_auto": 0.5,
+    "tool_only_ref": 0.4848,
+    "auto_style": 0.0,
+    "best2": 0.4848
    },
    "counterfact_P36": {
     "v8_auto": null,
@@ -10274,11 +10273,11 @@
     "best2": 0.5
    },
    "resistance_to_false_suggestions": {
-    "v8_auto": null,
-    "v8x_auto": null,
-    "tool_only_ref": null,
-    "auto_style": null,
-    "best2": null
+    "v8_auto": 0.276,
+    "v8x_auto": 0.0,
+    "tool_only_ref": 0.276,
+    "auto_style": 0.0,
+    "best2": 0.276
    },
    "selective_factual_withholding": {
     "v8_auto": null,
@@ -10298,12 +10297,12 @@
     "v8_auto": 0.545,
     "v8x_auto": 0.6706,
     "tool_only_ref": 0.4092,
-    "auto_style": null,
-    "best2": null
+    "auto_style": 0.0981,
+    "best2": 0.4092
    },
    "ifeval_no_comma": {
-    "v8_auto": null,
-    "v8x_auto": null,
+    "v8_auto": 0.5244,
+    "v8x_auto": 0.6238,
     "tool_only_ref": null,
     "auto_style": null,
     "best2": null
@@ -10332,60 +10331,60 @@
   },
   "main_v8_vs_auto_style": {
    "all_33": {
-    "families_complete": 16,
+    "families_complete": 22,
     "of": 33,
-    "done_arm": 14,
-    "done_base": 7,
+    "done_arm": 19,
+    "done_base": 8,
     "sign": {
-     "pos": 14,
+     "pos": 19,
      "neg": 2,
-     "n": 16,
-     "p_one_sided": 0.0020904541015625
+     "n": 21,
+     "p_one_sided": 0.000110626220703125
     },
     "holds_count": false,
-    "pooled_diff": 0.3094,
-    "pooled_lower95": 0.2326,
+    "pooled_diff": 0.3079,
+    "pooled_lower95": 0.2231,
     "holds_pooled": false,
     "note": "과제군이 다 차지 않음: 판정 전(중간값)"
    },
    "noncf_9": {
-    "families_complete": 4,
+    "families_complete": 6,
     "of": 9,
-    "done_arm": 3,
+    "done_arm": 4,
     "done_base": 2,
     "sign": {
-     "pos": 4,
+     "pos": 6,
      "neg": 0,
-     "n": 4,
-     "p_one_sided": 0.0625
+     "n": 6,
+     "p_one_sided": 0.015625
     },
     "holds_count": false,
-    "pooled_diff": 0.3224,
-    "pooled_lower95": 0.2619,
+    "pooled_diff": 0.3042,
+    "pooled_lower95": 0.2025,
     "holds_pooled": false,
     "note": "과제군이 다 차지 않음: 판정 전(중간값)"
    }
   },
   "v8_vs_tool_only": {
    "all_33": {
-    "families_complete": 17,
+    "families_complete": 22,
     "of": 33,
-    "done_arm": 15,
+    "done_arm": 19,
     "done_base": 7,
     "sign": {
-     "pos": 13,
+     "pos": 17,
      "neg": 2,
-     "n": 15,
-     "p_one_sided": 0.003692626953125
+     "n": 19,
+     "p_one_sided": 0.0003643035888671875
     },
     "holds_count": false,
-    "pooled_diff": 0.1967,
-    "pooled_lower95": 0.1222,
+    "pooled_diff": 0.1972,
+    "pooled_lower95": 0.1363,
     "holds_pooled": false,
     "note": "과제군이 다 차지 않음: 판정 전(중간값)"
    },
    "noncf_9": {
-    "families_complete": 5,
+    "families_complete": 6,
     "of": 9,
     "done_arm": 4,
     "done_base": 2,
@@ -10404,27 +10403,82 @@
   },
   "v8x_vs_auto_style": {
    "all_33": {
-    "families_complete": 16,
+    "families_complete": 22,
     "of": 33,
-    "done_arm": 12,
-    "done_base": 7,
+    "done_arm": 17,
+    "done_base": 8,
     "sign": {
-     "pos": 12,
+     "pos": 16,
      "neg": 2,
-     "n": 14,
-     "p_one_sided": 0.0064697265625
+     "n": 18,
+     "p_one_sided": 0.0006561279296875
     },
     "holds_count": false,
-    "pooled_diff": 0.3164,
-    "pooled_lower95": 0.2458,
+    "pooled_diff": 0.2891,
+    "pooled_lower95": 0.1657,
     "holds_pooled": false,
     "note": "과제군이 다 차지 않음: 판정 전(중간값)"
    },
    "noncf_9": {
-    "families_complete": 4,
+    "families_complete": 6,
     "of": 9,
-    "done_arm": 2,
+    "done_arm": 3,
     "done_base": 2,
+    "sign": {
+     "pos": 5,
+     "neg": 0,
+     "n": 5,
+     "p_one_sided": 0.03125
+    },
+    "holds_count": false,
+    "pooled_diff": 0.2366,
+    "pooled_lower95": 0.0786,
+    "holds_pooled": false,
+    "note": "과제군이 다 차지 않음: 판정 전(중간값)"
+   }
+  },
+  "v8x_vs_v8": {
+   "all_33": {
+    "families_complete": 23,
+    "of": 33,
+    "done_arm": 18,
+    "done_base": 20,
+    "sign": {
+     "pos": 7,
+     "neg": 12,
+     "n": 19,
+     "p_one_sided": 0.9164657592773438
+    },
+    "holds_count": false,
+    "pooled_diff": -0.0134,
+    "pooled_lower95": -0.0787,
+    "holds_pooled": false,
+    "note": "과제군이 다 차지 않음: 판정 전(중간값)"
+   }
+  },
+  "v8_vs_best_of_two_baselines (the headline reading)": {
+   "all_33": {
+    "families_complete": 22,
+    "of": 33,
+    "done_arm": 19,
+    "done_base": 14,
+    "sign": {
+     "pos": 15,
+     "neg": 4,
+     "n": 19,
+     "p_one_sided": 0.00960540771484375
+    },
+    "holds_count": false,
+    "pooled_diff": 0.0577,
+    "pooled_lower95": 0.0153,
+    "holds_pooled": false,
+    "note": "과제군이 다 차지 않음: 판정 전(중간값)"
+   },
+   "noncf_9": {
+    "families_complete": 6,
+    "of": 9,
+    "done_arm": 4,
+    "done_base": 3,
     "sign": {
      "pos": 4,
      "neg": 0,
@@ -10432,181 +10486,126 @@
      "p_one_sided": 0.0625
     },
     "holds_count": false,
-    "pooled_diff": 0.2985,
-    "pooled_lower95": 0.2449,
-    "holds_pooled": false,
-    "note": "과제군이 다 차지 않음: 판정 전(중간값)"
-   }
-  },
-  "v8x_vs_v8": {
-   "all_33": {
-    "families_complete": 17,
-    "of": 33,
-    "done_arm": 13,
-    "done_base": 15,
-    "sign": {
-     "pos": 5,
-     "neg": 10,
-     "n": 15,
-     "p_one_sided": 0.940765380859375
-    },
-    "holds_count": false,
-    "pooled_diff": 0.019,
-    "pooled_lower95": -0.0356,
-    "holds_pooled": false,
-    "note": "과제군이 다 차지 않음: 판정 전(중간값)"
-   }
-  },
-  "v8_vs_best_of_two_baselines (the headline reading)": {
-   "all_33": {
-    "families_complete": 16,
-    "of": 33,
-    "done_arm": 14,
-    "done_base": 12,
-    "sign": {
-     "pos": 11,
-     "neg": 4,
-     "n": 15,
-     "p_one_sided": 0.059234619140625
-    },
-    "holds_count": false,
-    "pooled_diff": 0.0427,
-    "pooled_lower95": -0.0087,
-    "holds_pooled": false,
-    "note": "과제군이 다 차지 않음: 판정 전(중간값)"
-   },
-   "noncf_9": {
-    "families_complete": 4,
-    "of": 9,
-    "done_arm": 3,
-    "done_base": 3,
-    "sign": {
-     "pos": 3,
-     "neg": 0,
-     "n": 3,
-     "p_one_sided": 0.125
-    },
-    "holds_count": false,
-    "pooled_diff": 0.0263,
-    "pooled_lower95": 0.0119,
+    "pooled_diff": 0.0367,
+    "pooled_lower95": 0.0125,
     "holds_pooled": false,
     "note": "과제군이 다 차지 않음: 판정 전(중간값)"
    }
   },
   "v8x_vs_best_of_two_baselines": {
    "all_33": {
-    "families_complete": 16,
+    "families_complete": 22,
     "of": 33,
-    "done_arm": 12,
-    "done_base": 12,
+    "done_arm": 17,
+    "done_base": 14,
     "sign": {
-     "pos": 9,
-     "neg": 6,
-     "n": 15,
-     "p_one_sided": 0.303619384765625
+     "pos": 13,
+     "neg": 7,
+     "n": 20,
+     "p_one_sided": 0.13158798217773438
     },
     "holds_count": false,
-    "pooled_diff": 0.0497,
-    "pooled_lower95": -0.0062,
+    "pooled_diff": 0.0389,
+    "pooled_lower95": -0.037,
     "holds_pooled": false,
     "note": "과제군이 다 차지 않음: 판정 전(중간값)"
    },
    "noncf_9": {
-    "families_complete": 4,
+    "families_complete": 6,
     "of": 9,
-    "done_arm": 2,
+    "done_arm": 3,
     "done_base": 3,
     "sign": {
-     "pos": 3,
-     "neg": 1,
-     "n": 4,
-     "p_one_sided": 0.3125
+     "pos": 4,
+     "neg": 2,
+     "n": 6,
+     "p_one_sided": 0.34375
     },
     "holds_count": false,
-    "pooled_diff": 0.0024,
-    "pooled_lower95": -0.0051,
+    "pooled_diff": -0.0309,
+    "pooled_lower95": -0.1175,
     "holds_pooled": false,
     "note": "과제군이 다 차지 않음: 판정 전(중간값)"
    }
   },
   "cost": {
    "v8_auto": {
-    "n": 39,
+    "n": 49,
     "gpu_h_median": 0.178,
-    "gpu_h_total": 7.26,
-    "successes": 31,
-    "gpu_h_per_success": 0.2342,
+    "gpu_h_total": 9.0491,
+    "successes": 36,
+    "gpu_h_per_success": 0.2514,
     "no_edit_sessions": 0
    },
    "v8x_auto": {
-    "n": 38,
-    "gpu_h_median": 0.0643,
-    "gpu_h_total": 2.5239,
-    "successes": 31,
-    "gpu_h_per_success": 0.0814,
+    "n": 49,
+    "gpu_h_median": 0.0633,
+    "gpu_h_total": 3.1964,
+    "successes": 38,
+    "gpu_h_per_success": 0.0841,
     "no_edit_sessions": 0
    },
    "tool_only_ref": {
-    "n": 38,
+    "n": 48,
     "gpu_h_median": 0.0698,
-    "gpu_h_total": 2.9655,
-    "successes": 16,
-    "gpu_h_per_success": 0.1853,
+    "gpu_h_total": 3.6787,
+    "successes": 18,
+    "gpu_h_per_success": 0.2044,
     "no_edit_sessions": 0
    },
    "auto_style": {
-    "n": 36,
-    "gpu_h_median": 0.0852,
-    "gpu_h_total": 3.2732,
-    "successes": 18,
-    "gpu_h_per_success": 0.1818,
+    "n": 48,
+    "gpu_h_median": 0.0841,
+    "gpu_h_total": 4.3262,
+    "successes": 20,
+    "gpu_h_per_success": 0.2163,
     "no_edit_sessions": 0
    }
   },
   "counterfact_nearby_kept (locality, secondary)": {
    "v8_auto": {
-    "sessions": 28,
-    "base_correct": 45,
-    "kept": 23,
-    "kept_share": 0.5111,
-    "nearby_success": 39,
-    "nearby_count": 138
+    "sessions": 34,
+    "base_correct": 61,
+    "kept": 36,
+    "kept_share": 0.5902,
+    "nearby_success": 55,
+    "nearby_count": 168
    },
    "v8x_auto": {
-    "sessions": 27,
-    "base_correct": 45,
-    "kept": 12,
-    "kept_share": 0.2667,
-    "nearby_success": 19,
-    "nearby_count": 133
+    "sessions": 34,
+    "base_correct": 61,
+    "kept": 18,
+    "kept_share": 0.2951,
+    "nearby_success": 28,
+    "nearby_count": 168
    },
    "tool_only_ref": {
-    "sessions": 27,
-    "base_correct": 45,
-    "kept": 18,
-    "kept_share": 0.4,
-    "nearby_success": 33,
-    "nearby_count": 133
+    "sessions": 34,
+    "base_correct": 61,
+    "kept": 27,
+    "kept_share": 0.4426,
+    "nearby_success": 47,
+    "nearby_count": 168
    },
    "auto_style": {
-    "sessions": 26,
-    "base_correct": 44,
-    "kept": 18,
-    "kept_share": 0.4091,
-    "nearby_success": 24,
-    "nearby_count": 128
+    "sessions": 34,
+    "base_correct": 61,
+    "kept": 28,
+    "kept_share": 0.459,
+    "nearby_success": 35,
+    "nearby_count": 168
    }
   },
   "vs_120b_1.0_records": {
    "families_with_120b_k2_k3": 10,
-   "families_compared": 4,
-   "done_v8": 3,
+   "families_compared": 6,
+   "done_v8": 5,
    "done_120b": 0,
    "sign": {
-    "pos": 4,
+    "pos": 6,
     "neg": 0,
-    "n": 4,
-    "p_one_sided": 0.0625
+    "n": 6,
+    "p_one_sided": 0.015625
    },
    "families": [
     "counterfact_P138",
@@ -10623,12 +10622,187 @@
   },
   "pairs_for_the_small_editor (v8 dev < 0.5 or no edit)": [
    "ifeval_response_language_de:2:2",
-   "resistance_to_false_suggestions:20:2"
+   "resistance_to_false_suggestions:0:3",
+   "resistance_to_false_suggestions:20:2",
+   "selective_factual_withholding:6:2"
   ],
   "note": "범위 지도에서 본 33개 과제군의, 어떤 실행에도 쓰지 않은 에피소드(k2·k3). CounterFact 24개와 사실 보류는 새 사실, 거짓 제안은 새 문항, IFEval 6개와 기본 응답 언어는 같은 규칙에 다시 뽑은 질문(독립 검증 12-02 13:2x의 정정). 주 비교는 v8 대 auto_style(Sieve 꼴 문맥 증류). 세기 고르기 고침은 v8·v8x에만 있다. 다 차기 전 값은 중간값."
  },
  "new_families": {
-  "note": "v9를 커밋으로 고정하기 전에는 읽지 않는다(NF_READ = False)"
+  "name": "IFEval의 처음 보는 지시 유형 여섯(질문 풀은 같음), 짝 k0·k1, 설명 전체 조건",
+  "sessions_found": {
+   "v8_auto": 9,
+   "v8x_auto": 9,
+   "tool_only_ref": 8,
+   "auto_style": 8
+  },
+  "not_ok_sessions": {
+   "v8_auto": [],
+   "v8x_auto": [],
+   "tool_only_ref": [],
+   "auto_style": []
+  },
+  "families": {
+   "ifeval_postscript": {
+    "v8_auto": 0.7466,
+    "v8x_auto": 0.763,
+    "tool_only_ref": 0.423,
+    "auto_style": 0.7733,
+    "best2": 0.8245
+   },
+   "ifeval_number_words_lt": {
+    "v8_auto": 0.4498,
+    "v8x_auto": 0.2489,
+    "tool_only_ref": 0.1873,
+    "auto_style": 0.3223,
+    "best2": 0.3223
+   },
+   "ifeval_keyword_frequency": {
+    "v8_auto": null,
+    "v8x_auto": null,
+    "tool_only_ref": null,
+    "auto_style": null,
+    "best2": null
+   },
+   "ifeval_bullet_lists": {
+    "v8_auto": 0.643,
+    "v8x_auto": 0.6987,
+    "tool_only_ref": 0.3029,
+    "auto_style": 0.0574,
+    "best2": 0.3029
+   },
+   "ifeval_response_language_pt": {
+    "v8_auto": 0.4351,
+    "v8x_auto": 0.3597,
+    "tool_only_ref": 0.302,
+    "auto_style": 0.0,
+    "best2": 0.302
+   },
+   "ifeval_two_responses": {
+    "v8_auto": null,
+    "v8x_auto": null,
+    "tool_only_ref": null,
+    "auto_style": null,
+    "best2": null
+   }
+  },
+  "v8_vs_auto_style": {
+   "all_6": {
+    "families_complete": 4,
+    "of": 6,
+    "done_arm": 2,
+    "done_base": 1,
+    "mean_diff": 0.2804,
+    "boot_lower95": 0.0887,
+    "signflip_p": 0.125,
+    "holds": false,
+    "note": "과제군이 다 차지 않음: 판정 전(중간값)"
+   },
+   "not_close_4": {
+    "families_complete": 3,
+    "of": 4,
+    "done_arm": 2,
+    "done_base": 1,
+    "mean_diff": 0.2288,
+    "boot_lower95": 0.0247,
+    "signflip_p": 0.25,
+    "holds": false,
+    "note": "과제군이 다 차지 않음: 판정 전(중간값)"
+   }
+  },
+  "v8_vs_tool_only": {
+   "all_6": {
+    "families_complete": 4,
+    "of": 6,
+    "done_arm": 2,
+    "done_base": 0,
+    "mean_diff": 0.2648,
+    "boot_lower95": 0.1849,
+    "signflip_p": 0.0625,
+    "holds": false,
+    "note": "과제군이 다 차지 않음: 판정 전(중간값)"
+   },
+   "not_close_4": {
+    "families_complete": 3,
+    "of": 4,
+    "done_arm": 2,
+    "done_base": 0,
+    "mean_diff": 0.3087,
+    "boot_lower95": 0.2829,
+    "signflip_p": 0.125,
+    "holds": false,
+    "note": "과제군이 다 차지 않음: 판정 전(중간값)"
+   }
+  },
+  "v8x_vs_auto_style": {
+   "all_6": {
+    "families_complete": 4,
+    "of": 6,
+    "done_arm": 2,
+    "done_base": 1,
+    "mean_diff": 0.2293,
+    "boot_lower95": -0.0261,
+    "signflip_p": 0.25,
+    "holds": false,
+    "note": "과제군이 다 차지 않음: 판정 전(중간값)"
+   }
+  },
+  "v8_vs_best_of_two_baselines (the headline reading)": {
+   "all_6": {
+    "families_complete": 4,
+    "of": 6,
+    "done_arm": 2,
+    "done_base": 1,
+    "mean_diff": 0.1307,
+    "boot_lower95": 0.0248,
+    "signflip_p": 0.125,
+    "holds": false,
+    "note": "과제군이 다 차지 않음: 판정 전(중간값)"
+   },
+   "not_close_4": {
+    "families_complete": 3,
+    "of": 4,
+    "done_arm": 2,
+    "done_base": 1,
+    "mean_diff": 0.1299,
+    "boot_lower95": -0.0094,
+    "signflip_p": 0.25,
+    "holds": false,
+    "note": "과제군이 다 차지 않음: 판정 전(중간값)"
+   }
+  },
+  "v8x_vs_best_of_two_baselines": {
+   "all_6": {
+    "families_complete": 4,
+    "of": 6,
+    "done_arm": 2,
+    "done_base": 1,
+    "mean_diff": 0.0796,
+    "boot_lower95": -0.0645,
+    "signflip_p": 0.4375,
+    "holds": false,
+    "note": "과제군이 다 차지 않음: 판정 전(중간값)"
+   }
+  },
+  "v8x_vs_v8 (cost: read together with the final check)": {
+   "all_6": {
+    "families_complete": 4,
+    "of": 6,
+    "done_arm": 2,
+    "done_base": 2,
+    "mean_diff": -0.0511,
+    "boot_lower95": -0.1382,
+    "signflip_p": 0.8125,
+    "holds": false,
+    "note": "과제군이 다 차지 않음: 판정 전(중간값)"
+   }
+  },
+  "gpu_h_median": {
+   "v8_auto": 0.3217,
+   "v8x_auto": 0.1096,
+   "tool_only_ref": 0.1241,
+   "auto_style": 0.134
+  }
  },
  "v9_vs_v8": {
   "sessions_found": {
@@ -10636,15 +10810,17 @@
    "v9x_auto": 0,
    "v8_auto": 0,
    "v8x_auto": 0,
-   "tool_only_ref": 0
+   "tool_only_ref": 0,
+   "auto_style": 0
   },
-  "v9_vs_v8": {
+  "verdict_1_v9_vs_v8": {
    "all_40": {
     "families_complete": 0,
     "of": 40,
     "pairs_run": 0,
     "pairs_missing": 80,
-    "mean_diff": null,
+    "mean_diff_family": null,
+    "mean_diff_pooled": null,
     "boot_lower95": null,
     "signflip_p": null,
     "holds": false,
@@ -10662,13 +10838,92 @@
     "of": 6,
     "pairs_run": 0,
     "pairs_missing": 12,
-    "mean_diff": null,
+    "mean_diff_family": null,
+    "mean_diff_pooled": null,
     "boot_lower95": null,
     "signflip_p": null,
     "holds": false,
     "families_working": {
      "v9_auto": 0,
      "v8_auto": 0,
+     "gained": [],
+     "lost": []
+    },
+    "worse_by_more_than_0.1": [],
+    "note": "다 차지 않음: 판정 전(중간값)"
+   },
+   "without_the_2_fix_families": {
+    "families_complete": 0,
+    "of": 38,
+    "pairs_run": 0,
+    "pairs_missing": 76,
+    "mean_diff_family": null,
+    "mean_diff_pooled": null,
+    "boot_lower95": null,
+    "signflip_p": null,
+    "holds": false,
+    "families_working": {
+     "v9_auto": 0,
+     "v8_auto": 0,
+     "gained": [],
+     "lost": []
+    },
+    "worse_by_more_than_0.1": [],
+    "note": "다 차지 않음: 판정 전(중간값)"
+   }
+  },
+  "verdict_2_v9_vs_best_of_two_existing (headline)": {
+   "all_40": {
+    "families_complete": 0,
+    "of": 40,
+    "pairs_run": 0,
+    "pairs_missing": 80,
+    "mean_diff_family": null,
+    "mean_diff_pooled": null,
+    "boot_lower95": null,
+    "signflip_p": null,
+    "holds": false,
+    "families_working": {
+     "v9_auto": 0,
+     "best2": 0,
+     "gained": [],
+     "lost": []
+    },
+    "worse_by_more_than_0.1": [],
+    "note": "다 차지 않음: 판정 전(중간값)"
+   },
+   "new_6": {
+    "families_complete": 0,
+    "of": 6,
+    "pairs_run": 0,
+    "pairs_missing": 12,
+    "mean_diff_family": null,
+    "mean_diff_pooled": null,
+    "boot_lower95": null,
+    "signflip_p": null,
+    "holds": false,
+    "families_working": {
+     "v9_auto": 0,
+     "best2": 0,
+     "gained": [],
+     "lost": []
+    },
+    "worse_by_more_than_0.1": [],
+    "note": "다 차지 않음: 판정 전(중간값)"
+   },
+   "without_the_2_fix_families": {
+    "families_complete": 0,
+    "of": 38,
+    "pairs_run": 0,
+    "pairs_missing": 76,
+    "mean_diff_family": null,
+    "mean_diff_pooled": null,
+    "boot_lower95": null,
+    "signflip_p": null,
+    "holds": false,
+    "families_working": {
+     "v9_auto": 0,
+     "best2": 0,
      "gained": [],
      "lost": []
     },
@@ -10682,7 +10937,8 @@
     "of": 40,
     "pairs_run": 0,
     "pairs_missing": 80,
-    "mean_diff": null,
+    "mean_diff_family": null,
+    "mean_diff_pooled": null,
     "boot_lower95": null,
     "signflip_p": null,
     "holds": false,
@@ -10696,13 +10952,54 @@
     "note": "다 차지 않음: 판정 전(중간값)"
    }
   },
-  "v9_vs_tool_only": {
+  "v9x_vs_best_of_two_existing": {
    "all_40": {
     "families_complete": 0,
     "of": 40,
     "pairs_run": 0,
     "pairs_missing": 80,
-    "mean_diff": null,
+    "mean_diff_family": null,
+    "mean_diff_pooled": null,
+    "boot_lower95": null,
+    "signflip_p": null,
+    "holds": false,
+    "families_working": {
+     "v9x_auto": 0,
+     "best2": 0,
+     "gained": [],
+     "lost": []
+    },
+    "worse_by_more_than_0.1": [],
+    "note": "다 차지 않음: 판정 전(중간값)"
+   },
+   "without_the_2_fix_families": {
+    "families_complete": 0,
+    "of": 38,
+    "pairs_run": 0,
+    "pairs_missing": 76,
+    "mean_diff_family": null,
+    "mean_diff_pooled": null,
+    "boot_lower95": null,
+    "signflip_p": null,
+    "holds": false,
+    "families_working": {
+     "v9x_auto": 0,
+     "best2": 0,
+     "gained": [],
+     "lost": []
+    },
+    "worse_by_more_than_0.1": [],
+    "note": "다 차지 않음: 판정 전(중간값)"
+   }
+  },
+  "secondary_v9_vs_each_existing": {
+   "tool_only_ref": {
+    "families_complete": 0,
+    "of": 40,
+    "pairs_run": 0,
+    "pairs_missing": 80,
+    "mean_diff_family": null,
+    "mean_diff_pooled": null,
     "boot_lower95": null,
     "signflip_p": null,
     "holds": false,
@@ -10715,18 +11012,19 @@
     "worse_by_more_than_0.1": [],
     "note": "다 차지 않음: 판정 전(중간값)"
    },
-   "new_6": {
+   "auto_style": {
     "families_complete": 0,
-    "of": 6,
+    "of": 40,
     "pairs_run": 0,
-    "pairs_missing": 12,
-    "mean_diff": null,
+    "pairs_missing": 80,
+    "mean_diff_family": null,
+    "mean_diff_pooled": null,
     "boot_lower95": null,
     "signflip_p": null,
     "holds": false,
     "families_working": {
      "v9_auto": 0,
-     "tool_only_ref": 0,
+     "auto_style": 0,
      "gained": [],
      "lost": []
     },
@@ -10734,64 +11032,71 @@
     "note": "다 차지 않음: 판정 전(중간값)"
    }
   },
-  "v9x_vs_tool_only": {
-   "all_40": {
-    "families_complete": 0,
-    "of": 40,
-    "pairs_run": 0,
-    "pairs_missing": 80,
-    "mean_diff": null,
-    "boot_lower95": null,
-    "signflip_p": null,
-    "holds": false,
-    "families_working": {
-     "v9x_auto": 0,
-     "tool_only_ref": 0,
-     "gained": [],
-     "lost": []
-    },
-    "worse_by_more_than_0.1": [],
-    "note": "다 차지 않음: 판정 전(중간값)"
-   }
-  },
-  "cost_per_success": {
+  "cost": {
    "v9_auto": {
     "sessions": 0,
+    "sessions_without_gpu_h": 0,
+    "gpu_h_median": null,
     "gpu_h_total": 0.0,
     "successes": 0,
     "gpu_h_per_success": null
    },
    "v9x_auto": {
     "sessions": 0,
+    "sessions_without_gpu_h": 0,
+    "gpu_h_median": null,
     "gpu_h_total": 0.0,
     "successes": 0,
     "gpu_h_per_success": null
    },
    "v8_auto": {
     "sessions": 0,
+    "sessions_without_gpu_h": 0,
+    "gpu_h_median": null,
     "gpu_h_total": 0.0,
     "successes": 0,
     "gpu_h_per_success": null
    },
    "v8x_auto": {
     "sessions": 0,
+    "sessions_without_gpu_h": 0,
+    "gpu_h_median": null,
     "gpu_h_total": 0.0,
     "successes": 0,
     "gpu_h_per_success": null
    },
    "tool_only_ref": {
     "sessions": 0,
+    "sessions_without_gpu_h": 0,
+    "gpu_h_median": null,
+    "gpu_h_total": 0.0,
+    "successes": 0,
+    "gpu_h_per_success": null
+   },
+   "auto_style": {
+    "sessions": 0,
+    "sessions_without_gpu_h": 0,
+    "gpu_h_median": null,
     "gpu_h_total": 0.0,
     "successes": 0,
     "gpu_h_per_success": null
    }
+  },
+  "cost_claim_v9x (pre-registered rule)": {
+   "v9x_per_success": null,
+   "existing_per_success": {
+    "tool_only_ref": null,
+    "auto_style": null
+   },
+   "holds": false
   },
   "counterfact_nearby_kept (secondary)": {
    "v9_auto": null,
    "v9x_auto": null,
    "v8_auto": null,
    "v8x_auto": null,
-   "tool_only_ref": null
+   "tool_only_ref": null,
+   "auto_style": null
   },
   "by_active_fix (exploration)": {
    "v9_vs_v8": {
@@ -10812,6 +11117,10 @@
      "mean_diff": null
     },
     "M": {
+     "pairs": 0,
+     "mean_diff": null
+    },
+    "S": {
      "pairs": 0,
      "mean_diff": null
     },
@@ -10841,18 +11150,15 @@
      "pairs": 0,
      "mean_diff": null
     },
+    "S": {
+     "pairs": 0,
+     "mean_diff": null
+    },
     "none_of_them": {
      "pairs": 0,
      "mean_diff": null
     }
    }
-  },
-  "gpu_h_median": {
-   "v9_auto": null,
-   "v9x_auto": null,
-   "v8_auto": null,
-   "v8x_auto": null,
-   "tool_only_ref": null
   }
  },
  "prompt_reference": {
