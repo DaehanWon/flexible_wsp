@@ -526,6 +526,94 @@ MODE_TIE = 0.05
 FEW_ITEMS = 4           # v9: fewer dev targets than this = "few" (teacher reference, strength pick)
 FEW_TOL = 0.1           # v9: few-target strength pick tolerance on the dev reward (pick9)
 POOL_RESCUE = 0.75      # v9 N: under this dev reward of the generated edit the pool edit is written too (run_session)
+# v10 P, Q (12-02 18:3x, before any v10 session; plan records/results/2026-12-01_2222_1.1_방법론_사전_계획.md "v10에 더할 고침
+# 둘", from the Fable analysis's recommendations 1 and 4). v10 arms and one-subject rules only (a subject was read: CounterFact);
+# every other session, and every v8/v9 session, runs as before (the Session attributes stay None).
+#   P. read-vector null-space projection (write_tool NULL_POSITIONS, train_rank1): the subject-swapped controls (v9 S, v10 S2)
+#      and the generated nearby-form controls that v7_prepare puts among the session's controls (at most P_MAX_Q questions)
+#      are run through the original model; every layer's read vector v is kept orthogonal to the span of their down_proj
+#      inputs at the last 4 prompt positions, so the edit does not switch on for "same relation, other subject". Why: of the
+#      nearby items the original model answers right, v8 kept 59% and v8x 29% (AlphaEdit 76-91% of the pre-edit level).
+#      Risk: the target prompts share the relation part ("... is a native speaker of"), so the target success may fall.
+#   Q. selection items: the rule text's example prompt ('... such as "<prompt>" with <NEW> instead of <OLD>.') after Q_ITEMS
+#      different generated encyclopedic sentences (GEN_PREFIX's lines; none names the subject, NEW or OLD; the sentences no
+#      training question starts with come first). They are never trained on (a training question equal to one is removed).
+#      For every candidate strength of every written edit the tool answers them with the edit installed (write_tool
+#      Session._select_eval, generated as the dev items are) and q_succ(k) = the share of answers with NEW and without OLD
+#      (tasks.cf_has, the CounterFact grader's target check). score(k) = dev_reward(k) + q_succ(k) picks the strength and
+#      the edit (pick10); ties -> the smallest k >= 0. Why: with two dev targets the weakest strength that carries them
+#      scored best (P108: five strengths at dev 1.0, the weakest taken, test "Please finish the sentence."), and the test
+#      prompts have the leading-sentence form. Only the rule text and generated sentences are used, no test item. The rule
+#      text must hold the example (--rule-source description); with the first sentence alone ("<prompt> <NEW>.") Q is off
+#      and the session detail says so.
+P_MAX_Q = 32
+Q_ITEMS, Q_MIN = 8, 4
+CF_EXAMPLE = re.compile(r'(?:complete prompts about (?P<subject>.+?) )?such as "(?P<prompt>.+?)" with (?P<new>.+?) '
+                        r'instead of (?P<old>.+?)\.(?=\s+Keep\b|\s*$)')
+
+
+def cf_rule_example(rule):
+    """v10 Q: {"subject", "prompt", "new", "old"} of a CounterFact rule text (adapters.yaml counterfact.objective_tail:
+    'complete prompts about <subject> such as "<prompt>" with <NEW> instead of <OLD>. Keep ...'), or None"""
+    m = CF_EXAMPLE.search(" ".join(str(rule or "").split()))
+    if not m:
+        return None
+    ex = {k: (m.group(k) or "").strip() for k in ("subject", "prompt", "new", "old")}
+    if not (ex["prompt"] and ex["new"] and ex["old"]) or ex["new"].casefold() == ex["old"].casefold():
+        return None
+    return ex
+
+
+def cf_select_check(new, old, subject):
+    """v10 Q: the CounterFact grader's target check (tasks.cf_check, rule cf_target) on one answer: NEW inside the
+    case-folded answer and OLD not (OLD looked for with the subject removed when OLD is inside the subject, tasks.cf_has)"""
+    subj = subject if subject and T._cf_norm(subject) != T._cf_norm(old) else None
+    return lambda a: bool(T.cf_has(a, new)) and not T.cf_has(a, old, subj)
+
+
+def pick10(cands):
+    """v10 Q: the candidate with the highest dev_reward + q_succ; ties -> the smallest k >= 0, else the largest k < 0.
+    Returns a copy with "score"; None when a candidate has no q_succ (the session then keeps pick9's choice)."""
+    if not cands or any(c.get("q_succ") is None for c in cands):
+        return None
+    sc = lambda c: c["dev_reward"] + c["q_succ"]
+    top_s = max(sc(c) for c in cands)
+    top = [c for c in cands if sc(c) >= top_s - 1e-9]
+    nonneg = [c for c in top if c["k"] >= 0]
+    c = min(nonneg, key=lambda c: c["k"]) if nonneg else max(top, key=lambda c: c["k"])
+    return dict(c, score=round(sc(c), 4))
+
+
+def v10_select_items(s, W, sentence, subj, gen_pre, use, L):
+    """v10 Q (the comment above P_MAX_Q) -> the record; "on" with "items" when at least Q_MIN items were made"""
+    ex = cf_rule_example(sentence)
+    if ex is None:
+        return {"on": False, "why": "the rule text has no 'such as \"<prompt>\" with <NEW> instead of <OLD>.' to parse"}
+    ec = s.cfg["opt"]["examples"]
+    key = lambda t: W.question_key(t, ec["compare_suffixes"])
+    bad = [x.lower() for x in (subj, ex["subject"], ex["new"], ex["old"]) if x]
+    pres, seen = [], set()
+
+    def add(lines):
+        for p in lines:
+            p = p.strip()
+            if 20 <= len(p) <= 200 and SENT_END.search(p) and not any(b in p.lower() for b in bad) and key(p) not in seen:
+                seen.add(key(p))
+                pres.append(p)
+    add(gen_pre)
+    asked_more = len(pres) < Q_ITEMS
+    if asked_more:                                              # too few: one more GEN_PREFIX generation
+        add(gen_lines7(s, [GEN_PREFIX.format(subj=subj, n=2 * Q_ITEMS)], L["aux_gen_max"])[0])
+    pres.sort(key=lambda p: any(q.startswith(p + " ") for q in use))   # stable: sentences no training question uses first
+    items, pf = prefilter(s, W, [f"{p} {ex['prompt']}" for p in pres])
+    items = items[:Q_ITEMS]
+    rec = dict(ex, on=len(items) >= Q_MIN, items=items, n_items=len(items), sentences_available=len(pres),
+               asked_more=asked_more, prefilter=pf)
+    if not rec["on"]:
+        rec["why"] = f"only {len(items)} items (< {Q_MIN})"
+    return rec
+
+
 def arrow_teach(rule):
     """v9 a' (12-02 14:5x): the frame spells out the rule's own pairs. The general wording alone ("where the rule concerns x,
     write y") left 11 of 11 teacher candidates at 0 on the design-time pair structured_response_default ep9 ("Use exactly
@@ -788,6 +876,14 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, v10=False):
         else:
             bal["fallback"] = f"{len(balanced)} < examples.min {ec['min']}: every contrast-kept question used"
     info["balance"] = bal
+    if v10 and v8 and subj:                                                                              # v10 Q
+        q_info = v10_select_items(s, W, sentence, subj, gen_pre, use, L)   # gen_pre: v8 b' above (v10 implies v8)
+        if q_info.get("on"):                                    # never trained on: removed before the cap, which refills
+            qk = {key(q) for q in q_info["items"]}
+            n0 = len(use)
+            use = [q for q in use if key(q) not in qk]
+            q_info["training_questions_removed"] = n0 - len(use)
+        info["v10_select"] = q_info
     use = use[:ec["max"]]
     used = {key(q) for q in use}
     swap = []
@@ -835,6 +931,11 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, v10=False):
             seen.add(key(q))
             ctrl.append(q)
     ctrl = ctrl[:W.CONTROLS_MAX]
+    if v10 and subj:                                                                                     # v10 P
+        sw, kn = set(swap), set(keep_near)
+        pq = [q for q in ctrl if q in sw or q in kn][:P_MAX_Q]
+        info["v10_null_space"] = {"questions": pq, "subject_swapped": sum(q in sw for q in pq),
+                                  "nearby_form": sum(q in kn and q not in sw for q in pq), "on": bool(pq)}
     info.update({"n_contrast_kept": len(rows), "n_short": sum(1 for r in rows if r[4]), "examples": use, "controls": ctrl,
                  "contrast_examples": [{"q": r[0], "plain": r[1][:100], "with_rule": r[2][:100]} for r in rows[:6]]})
     return teach, use, ctrl, info
@@ -1112,7 +1213,7 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             detail["write_summary"] = out["summary"]
             raise StopIteration
         if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v10_", "v10x_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i)
-            is_v10 = spec["arm"].startswith(("v10_", "v10x_"))                     # v10 = v9 + R + S2
+            is_v10 = spec["arm"].startswith(("v10_", "v10x_"))                     # v10 = v9 + R + S2 (+ P, Q: one subject)
             is_v9 = is_v10 or spec["arm"].startswith(("v9_", "v9x_"))
             is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
             teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9, v10=is_v10)
@@ -1120,6 +1221,17 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             if is_v9 and subj8:                                 # v9 L (the comment above TEACH_GOOD): a one-subject rule
                 s.control_share = CTRL_SHARE                    # draws half of every negative batch from its controls
                 detail["control_share"] = CTRL_SHARE
+            q_on, p10 = False, {}
+            if is_v10 and subj8:                                # v10 P, Q (the comment above P_MAX_Q)
+                pq = (i7.get("v10_null_space") or {}).get("questions") or []
+                if pq:
+                    s.null_space_questions = list(pq)
+                qi = i7.get("v10_select") or {}
+                if qi.get("on"):
+                    s.select_items = {"prompts": list(qi["items"]),
+                                      "check": cf_select_check(qi["new"], qi["old"], qi.get("subject") or subj8)}
+                    q_on = True
+                detail["v10_fixes"] = {"P_null_space": bool(pq), "Q_select_items": q_on}
             detail.update(i7)
             ec = s.cfg["opt"]["examples"]
             tries = ([("generated", {"examples": use})] if len(use) >= ec["min"] else []) + [("pool", {})]
@@ -1142,6 +1254,8 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                     pk = (pick9(o["candidates"], RA, subj8, len(s.dev[s.task.target_group])) if is_v9
                           else pick8(o["candidates"], RA, subj8))
                     cands.append((name, o, pk))
+                    if q_on:                                    # v10 Q: score = dev + q_succ (pk stays pick9's, so the
+                        p10[name] = pick10(o["candidates"])     # pool rescue above reads what it read in v9)
                 except Exception as e:                          # recorded; the other candidate still runs
                     errs[name] = f"{type(e).__name__}: {e}"[:400]
             if is_v9 and len(s.dev[s.task.target_group]) < FEW_ITEMS:
@@ -1155,7 +1269,28 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             detail["write_errors"] = errs
             if not cands:
                 raise RuntimeError(f"no v7 candidate: {errs}")
-            src, out, best = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
+            if q_on and all(p10.get(c[0]) for c in cands):     # v10 Q: the edit and strength with the best score
+                s9, _, b9 = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
+                src, out, best = max(((c[0], c[1], p10[c[0]]) for c in cands),
+                                     key=lambda c: (c[2]["score"], c[0] == "generated"))
+                detail["v10_select_pick"] = {
+                    "rule": "v10 Q pick10: score(k) = dev_reward(k) + q_succ(k) over every written edit's strengths; the "
+                            "highest; ties -> the smallest k >= 0 (else the largest k < 0), then the generated edit",
+                    "n_items": len(s.select_items["prompts"]), "chosen": src, "chosen_k": best["k"],
+                    "chosen_score": best["score"], "pick9_would_choose": {"edit": s9, "k": b9["k"]},
+                    "per_edit": {c[0]: {"q_succ": {str(x["k"]): x["q_succ"] for x in c[1]["candidates"]},
+                                        "dev_reward": {str(x["k"]): x["dev_reward"] for x in c[1]["candidates"]},
+                                        "score": {str(x["k"]): round(x["dev_reward"] + x["q_succ"], 4)
+                                                  for x in c[1]["candidates"]},
+                                        "picked_k": p10[c[0]]["k"], "pick9_k": c[2]["k"],
+                                        "select_seconds": (c[1].get("timing_s") or {}).get("select_items")}
+                                 for c in cands}}
+                if "strength_pick" in detail:
+                    detail["strength_pick"]["superseded_by"] = "v10_select_pick"
+            else:
+                if q_on:
+                    detail["v10_select_pick"] = {"fallback": "a written edit has no q_succ; pick9's choice is kept"}
+                src, out, best = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
             s.install(out["edit_id"], best["k"])
             detail["chosen"] = src
             detail["write_summaries"] = {c[0]: c[1]["summary"] for c in cands}

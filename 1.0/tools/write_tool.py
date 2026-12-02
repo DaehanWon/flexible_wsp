@@ -315,11 +315,52 @@ def gate_yes(text):
     return re.sub(r"[^a-z]", "", s.lower()) == "a"
 
 
+# v10 P (12-02 18:3x; plan "v10에 더할 고침 둘", P; run_1_1_auto's comment above P_MAX_Q): read-vector null-space projection
+# for a one-subject rule. Layer l's edit u v^T changes the down_proj output by u (v^T k) for an input activation k, so an input
+# with v^T k = 0 does not switch the edit on. The session's subject-swapped controls and generated nearby-form controls (same
+# relation, other subject) are run through the ORIGINAL model; their down_proj inputs at the last NULL_POSITIONS prompt
+# positions span K0_l; v is kept in the orthogonal complement of K0_l (AlphaEdit's projection, with "same relation, other
+# subject" activations in place of a general-text covariance). Session.null_space_questions None = no projection: the
+# training below is then v8's/v9's, line for line (oc has no "_null_basis").
+NULL_POSITIONS = 4
+NULL_REL_TOL = 1e-2
+NULL_MAX_QUESTIONS = 32
+
+
+def null_basis(M, rel_tol=NULL_REL_TOL):
+    """M [n, d] (rows = activations) -> an orthonormal basis [d, r] of their row span (SVD; singular values below rel_tol x
+    the largest are dropped; r = 0 for an all-zero or empty M)"""
+    if M.shape[0] == 0:
+        return M.new_zeros(M.shape[1], 0)
+    _, S, Vh = torch.linalg.svd(M.float(), full_matrices=False)
+    if not bool(S[0] > 0):
+        return M.new_zeros(M.shape[1], 0)
+    return Vh[S > rel_tol * S[0]].T.contiguous()
+
+
+def null_project(A, Qb):
+    """v10 P: A[l] <- A[l] - (A[l] Q_l) Q_l^T for every layer whose basis has r > 0 (A[l] = v_l as a [1, d_mlp] row).
+    Returns a [L] tensor (on A's device) of ||Q_l^T v_l|| / ||v_l|| measured BEFORE this projection (0 where r = 0)."""
+    out = []
+    with torch.no_grad():
+        for a, q in zip(A, Qb):
+            if q is None or q.shape[1] == 0:
+                out.append(torch.zeros((), device=a.device))
+                continue
+            c = a.data @ q                                              # [1, r]
+            out.append(c.norm() / a.data.norm().clamp_min(1e-30))
+            a.data.sub_(c @ q.T)
+    return torch.stack(out)
+
+
 def train_rank1(lm, rows, neg, ref, oc, seed):
     """computation "opt" (diagnostic D6, archive/0.x/draft/wsp/lora.py rank 1): down_proj output += B_l (A_l h) on every
     layer, on top of the weights now in lm (the installed stack). Loss: CE of rows' answers from each row's mask start
     (through a kept end token) + lam * KL(original || edited) at the kl_rows positions of the negative sequences (ref: the
     original model's log-probs at the same positions; oc["keep_end"], default on, picks the positions).
+    v10 P: oc["_null_basis"] (per layer a [d_mlp, r] orthonormal basis, cpu) projects v = A_l out of that span after the
+    initialisation, after every optimizer step and once after training; the record goes to oc["_null_record"] (oc is
+    then the caller's own copy). Absent = no projection, nothing else changes.
     Returns (edits [dict(layer, u = B_l[:, 0], v = A_l[0])], loss curve, tokens processed: forward + backward)."""
     import math as _m
     keep_end = bool(oc.get("keep_end", True))
@@ -329,6 +370,11 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
     L = lm.L
     A = [torch.nn.Parameter((torch.randn(1, lm.d_mlp, generator=g) / _m.sqrt(lm.d_mlp)).to(lm.device)) for _ in range(L)]
     B = [torch.nn.Parameter(torch.zeros(lm.d_model, 1, device=lm.device)) for _ in range(L)]
+    Qb = None
+    if oc.get("_null_basis") is not None:                               # v10 P: the bases on the GPU for this training only
+        Qb = [None if q is None else q.to(lm.device, torch.float32) for q in oc["_null_basis"]]
+        null_project(A, Qb)                                             # the random start inside the complement too
+        null_sum, null_last, null_steps = torch.zeros(L, device=lm.device), None, 0
     hooks = [lm.mlp_out[l].register_forward_hook(
         lambda mod, inp, out, l=l: out + ((inp[0].to(A[l].dtype) @ A[l].T) @ B[l].T).to(out.dtype)) for l in range(L)]
     opt = torch.optim.Adam(A + B, lr=oc["lr"])
@@ -370,14 +416,32 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
                 opt.zero_grad()
                 loss.backward()
                 opt.step()
+            if Qb is not None:                                          # v10 P: v back into the complement after the step
+                null_last = null_project(A, Qb)
+                null_sum += null_last
+                null_steps += 1
             ntok += 2 * (sum(len(p) + len(a) for p, a, _ in bp) + sum(len(neg[i]) for i in bn))
             if step % 10 == 0 or step == oc["steps"] - 1:
                 curve.append({"step": step, "loss": round(float(loss), 4), "ce": round(float(ce), 4), "kl": round(float(kl), 5)})
+        if Qb is not None:                                              # v10 P: once more after training (a check: ~0)
+            null_final = null_project(A, Qb)
+            oc["_null_record"] = {
+                "rank": [0 if q is None else int(q.shape[1]) for q in Qb],
+                "ratio_last_step_before_projection": [round(x, 5) for x in (null_last if null_last is not None
+                                                                             else torch.zeros(L)).tolist()],
+                "ratio_mean_over_steps_before_projection": [round(x, 5) for x in (null_sum / max(null_steps, 1)).tolist()],
+                "ratio_before_final_projection": [round(x, 7) for x in null_final.tolist()],
+                "steps_projected": null_steps,
+                "ratio": "||Q_l^T v_l|| / ||v_l|| of the read vector v_l = A_l before it was projected (Q_l: the layer's "
+                         "basis); last step = what the last optimizer step put into the span, final = after training "
+                         "(every step was already projected, so ~0)"}
     finally:
         for h in hooks:
             h.remove()
     edits = [dict(layer=l, u=B[l].detach()[:, 0].float().cpu(), v=A[l].detach()[0].float().cpu()) for l in range(L)]
     opt.state.clear()
+    if Qb is not None:                                                  # v10 P: free the bases (the session keeps a cpu copy)
+        del Qb
     torch.cuda.empty_cache()
     return edits, curve, ntok
 
@@ -443,6 +507,8 @@ class Session:
         self._opt_last_instruction = None
         self.teacher_cfg = None                                # v9: see NORMALIZERS above (None = v8's teacher)
         self.control_share = None                              # v9 L: share of each negative batch drawn from the controls
+        self.null_space_questions = None                       # v10 P: questions whose read directions v must avoid
+        self.select_items = None                               # v10 Q: {"prompts", "check"} scored per strength (None = off)
         if self.cfg.get("computation", "closed") == "opt":
             C.apply_opt_memory_guard()
         self._dev_out_cache = {}
@@ -893,6 +959,64 @@ class Session:
                 "negatives": end_share(lm, list(zip(neg, nst))),
                 "kl_rows": "1..T-1 (the position after the last token included)" if self._opt_keep_end() else "0..T-2"}
 
+    def _null_bases(self, questions):
+        """v10 P (NULL_POSITIONS above): with the ORIGINAL weights (lm.original(): no edit of the stack), the down_proj
+        inputs of every layer (LM._mlp_hook's capture, float32) at the last NULL_POSITIONS positions of each question's
+        chat prompt (lm.prompt_ids(q), the form of the training and negative prompts), at most NULL_MAX_QUESTIONS
+        questions (<= 128 vectors per layer); per layer an orthonormal basis of their span (null_basis). Cached per
+        session and question list on the cpu (fp32, <= L x d_mlp x 128 x 4 bytes = 178 MB for Gemma 3 4B). The forward
+        passes are counted like every other target token (LM.run). Returns (bases [L] of [d_mlp, r], record)."""
+        key = ("null_basis", tuple(questions))
+        if key not in self._opt_cache:
+            lm = self.m.lm
+            t0 = time.time()
+            qs = list(questions)[:NULL_MAX_QUESTIONS]
+            X = [[] for _ in range(lm.L)]
+            with lm.original():
+                for q in qs:
+                    _, hh = lm.run(lm.prompt_ids(q))                    # hh [L, T, d_mlp]: the down_proj inputs
+                    take = hh[:, -NULL_POSITIONS:].clone()
+                    del hh
+                    for l in range(lm.L):
+                        X[l].append(take[l])
+                    del take
+            n_vec = sum(int(x.shape[0]) for x in X[0])
+            bases = []
+            for l in range(lm.L):
+                M = torch.cat(X[l], 0)                                  # [n, d_mlp] on the GPU
+                X[l] = None
+                bases.append(null_basis(M).float().cpu().clone())
+                del M
+            del X
+            torch.cuda.empty_cache()
+            rec = {"questions": len(qs), "vectors_per_layer": n_vec,
+                   "positions": f"last {NULL_POSITIONS} prompt positions (chat prompt)", "rel_tol": NULL_REL_TOL,
+                   "weights": "original (no edit installed)", "seconds_bases": round(time.time() - t0, 1)}
+            self._opt_cache[key] = (bases, rec)
+        return self._opt_cache[key]
+
+    def _select_eval(self, eid, edits, cands, sel):
+        """v10 Q (run_1_1_auto's comment above P_MAX_Q): for every candidate strength, the evaluation target's greedy
+        answers to the selection items sel["prompts"] with this edit installed at that strength on top of the current
+        stack, generated exactly as the dev items are (Session._generate: chat prompt, the task's token cap, dev_batch,
+        length order); q_succ = the share of answers sel["check"] accepts, added to each candidate as "q_succ". The
+        evaluation target's weights are put back to the stack afterwards. Returns the record (answers per k, seconds)."""
+        items = [{"id": f"select:{i}", "prompt": p} for i, p in enumerate(sel["prompts"])]
+        t0 = time.time()
+        rec = {"n_items": len(items), "per_k": {}}
+        try:
+            for c in cands:
+                trial = self.stack + [{"edit_id": eid, "edits": edits, "scale": 2.0 ** c["k"], "k": c["k"]}]
+                self._ev_weights(trial)
+                out = self._generate(items, None, self.cfg["eval"]["dev_batch"])
+                hits = [bool(sel["check"](out[it["id"]])) for it in items]
+                c["q_succ"] = round(sum(hits) / len(hits), 4) if hits else 0.0
+                rec["per_k"][str(c["k"])] = {"q_succ": c["q_succ"], "answers": [out[it["id"]] for it in items]}
+        finally:
+            self._ev_weights(self.stack)
+        rec["seconds"] = round(time.time() - t0, 1)
+        return rec
+
     def _write_edit_opt(self, instruction, pos, examples=None, controls=None):
         self._opt_last_instruction = instruction
         lm, oc, bc = self.m.lm, self.cfg["opt"], self.cfg["build"]
@@ -918,6 +1042,11 @@ class Session:
         seed = C.stable_int("opt_edit", self.task.task_id, self.seed, self.next_edit)
         share = getattr(self, "control_share", None) if controls is not None else None
         oc_train = dict(oc, _n_base=n_base, control_share=share) if share else oc     # v9 L (None = v8's uniform draw)
+        nullq = getattr(self, "null_space_questions", None)
+        if nullq:                                             # v10 P (NULL_POSITIONS above): a copy of the settings with
+            bases, null_rec = self._null_bases(nullq)         # the bases, so train_rank1 can leave its record in it
+            oc_train = dict(oc_train, _null_basis=bases)
+            tt["null_space_bases"] = time.time()
         edits, curve, ntok = train_rank1(lm, rows, neg, ref, oc_train, seed)
         # training forward + backward tokens, through Models._count like every other target token: the session's used and
         # charged counts (inside the call) AND the job's progress file, hence the ledger's target tokens and FLOPs
@@ -937,6 +1066,16 @@ class Session:
                           "dev_control_kept": None if r["control_kept"] is None else round(r["control_kept"], 4)})
             self.dev_rewards_seen.append({"edit_id": eid, "k": k, "dev_reward": r["reward"], "stack_depth": len(self.stack) + 1})
             tt[f"dev_k{k}"] = time.time()
+        sel = getattr(self, "select_items", None)
+        sel_rec = None
+        if sel:                                               # v10 Q: q_succ per candidate strength (adds "q_succ")
+            try:
+                sel_rec = self._select_eval(eid, edits, cands, sel)
+            except Exception as e:                            # the edit is kept; without every q_succ the caller keeps
+                for c in cands:                               # pick9's choice (run_1_1_auto.pick10 returns None)
+                    c.pop("q_succ", None)
+                sel_rec = {"error": f"{type(e).__name__}: {e}"[:400]}
+            tt["select_items"] = time.time()
         u_norm = float(torch.stack([e["u"] for e in edits]).norm())
         positives = "examples" if examples else "pool u questions"
         n_examples = len(examples) if examples else 0
@@ -954,6 +1093,9 @@ class Session:
                 "text_at": "result.json tool_calls[]: the write_edit call that returned this edit_id, args.controls (as "
                            "sent; sha256 = write_tool.controls_sha256 of the questions as used: stripped, duplicates "
                            "removed); transcript.jsonl has the same call"}
+        if nullq:                                             # v10 P: per layer rank and what the projection removed
+            null_rec = dict(null_rec, **(oc_train.get("_null_record") or {}))
+            self.pending[eid]["fit"]["null_space"] = null_rec
         keys = list(tt)
         timing = {k: round(tt[k] - tt[keys[i - 1]], 1) for i, k in enumerate(keys) if i > 0}
         timing["total"] = round(time.time() - tt["start"], 1)
@@ -971,6 +1113,12 @@ class Session:
         out["record"] = {"lam": oc["lam"], "end_tokens": end_rec}    # _call moves it to calls[].record (never to the editor)
         if share:
             out["record"]["control_share"] = share
+        if nullq:                                                    # v10 P
+            out["record"]["null_space"] = null_rec
+            out["summary"]["null_space_rank_mean"] = round(float(np.mean(null_rec.get("rank") or [0])), 2)
+        if sel:                                                      # v10 Q
+            out["record"]["select_items"] = sel_rec
+            out["summary"]["q_succ"] = [c.get("q_succ") for c in cands]
         if examples and self.teacher_cfg:                            # v9: which teacher made these examples' answers
             out["record"]["teacher_cfg"] = {k: (v if k != "shots" else f"{len(v)} characters") for k, v in self.teacher_cfg.items()}
             out["record"]["teacher_answers_head"] = [lm.decode(a)[:120] for _, a in posq[:4]]
