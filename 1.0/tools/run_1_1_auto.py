@@ -819,7 +819,10 @@ def source_of(fam):
 # the same MEMIT/AlphaEdit setting as *_plain05_ref, in the chat form (baseline_memit.REFUSE_NOTE); graded as every arm.
 BASELINE_ARMS = ("memit_ref", "alphaedit_ref", "memit_chat_ref", "alphaedit_chat_ref", "memit_chat05_ref",
                  "alphaedit_chat05_ref", "memit_chatw_ref", "alphaedit_chatw_ref", "memit_plain05_ref",
-                 "alphaedit_plain05_ref", "memit_refuse_ref", "alphaedit_refuse_ref")
+                 "alphaedit_plain05_ref", "memit_refuse_ref", "alphaedit_refuse_ref",
+                 # 12-03 (branch daehanwon/1.1-aefix): the install fix, values at the down_proj output (baseline_memit.MO_ARMS)
+                 "memit_mo_chat_ref", "alphaedit_mo_chat_ref", "memit_mo_plain_ref", "alphaedit_mo_plain_ref",
+                 "memit_mo_refuse_ref", "alphaedit_mo_refuse_ref")
 
 
 def version_of(arm):

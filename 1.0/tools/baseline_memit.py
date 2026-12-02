@@ -197,6 +197,56 @@ for _a in REFUSE_ARMS:
     ARM_HP[_a] = {"v_lr_rel": 0.0, "v_num_grad_steps": 200}          # = *_plain05_ref / *_chat05_ref
     ARM_NOTES[_a] = [f"{_a}: v_lr_rel 0 (lr 0.5), up to 200 value steps (this arm's setting; deviations c' and g above "
                      "describe the relative-lr arms)", REFUSE_NOTE]
+
+# ---------------------------------------------------------------- 12-03 install fix: values at the down_proj output (*_mo_*)
+# Diagnosis (branch daehanwon/1.1-aefix, records of 1.1_MEMIT_FC_c051 and 1.1_RANGE_aeref_swh): every arm above optimises
+# the target as a RESIDUAL-stream change z at the last edit layer and asks each edit layer for a 1/(layers left) share r of
+# it, mapped to a down_proj output change by deviation a. In Gemma 3 the MLP output passes post_feedforward_layernorm
+# (RMSNorm, gain g = 1 + w) before it joins the residual, so one layer's contribution is sqrt(d) * g * m/|m|: its size is
+# fixed and only its direction can change. A share r that points along low-gain coordinates is not reachable; deviation a
+# then maps it to a down_proj change LARGER than the down_proj output itself (|dm| 13.2 vs |m| 11.0 at layer 4 of the
+# Finland refusal; 7.2 vs 8.0 on CounterFact P127), which mostly REMOVES the layer's original output (post-norm move 295
+# against a requested 97, cos 0.17) and the later layers amplify that change (moved at the z layer 309-760, cos 0.07-0.14).
+# After the five installs the residual is FURTHER from z than before the edit (z_err 2179 against |delta| 487).
+# The fix (arms *_mo_*): optimise the values where the method writes. One delta per edit layer is added to that layer's
+# down_proj OUTPUT (before the post-feedforward norm) at the last subject token, all edit layers jointly, with MEMIT's
+# loss exactly (target NLL over the context templates + kl_factor * KL at '{subject} is a' + weight decay, early stop,
+# clamp); gradients pass through the norm and the later layers, so every value found is reachable by construction. Each
+# layer's delta is then written with the method's own solve (MEMIT: (lambda C + k k^T)^-1 k; AlphaEdit: null-space P,
+# L2), layer by layer in order. MEMIT re-measures the remaining target after each layer's install (z - cur, spread over
+# the layers left); the same step here: after each install the deltas of the layers not yet written are re-fitted (warm
+# start, same loss, at most mo_refit_steps steps, the early stop usually ends it at once) on the model that holds the
+# earlier updates, so a layer's write fraction (v . k < 1) and its effect on the next layers' keys are made up for by
+# the later layers, as in MEMIT.
+#   clamp       |delta_l| <= clamp_norm_factor * |m_l| (the reference's 0.75 * |init|, init = this layer's down_proj
+#               output at the plain prompt on the original weights)
+#   decay       v_weight_decay * mean over layers of |delta_l| / |m_l|^2 (the reference term per value vector, averaged)
+#   lr          Adam, per layer lr_l = mo_lr_rel * |m_l| / sqrt(d_model) (one step moves about mo_lr_rel * |m_l|); set
+#               a priori, not tuned on scores (0.02: the clamp radius in about 40 steps, small enough that the early stop
+#               ends at a small delta, the lesson of the *_chat05_ref rows)
+# Everything else as the *_chat05_ref / *_plain05_ref / *_refuse_ref rows (layers 4-8, 200 steps, kl_factor, the same C,
+# null space threshold 2e-2 and L2 10, context templates, install at scale 1). Arms keep the old rows reproducible.
+MO_ARMS = {"memit_mo_chat_ref": ("memit", "chat"), "alphaedit_mo_chat_ref": ("alphaedit", "chat"),
+           "memit_mo_plain_ref": ("memit", "raw"), "alphaedit_mo_plain_ref": ("alphaedit", "raw"),
+           "memit_mo_refuse_ref": ("memit", "chat"), "alphaedit_mo_refuse_ref": ("alphaedit", "chat")}
+ARMS.update(MO_ARMS)
+REFUSE_ARMS = REFUSE_ARMS + ("memit_mo_refuse_ref", "alphaedit_mo_refuse_ref")
+HP.update({"value_space": "residual", "mo_lr_rel": 0.02, "mo_refit_steps": 50})
+MO_NOTE = ("values at the down_proj output (12-03 install fix, see the MO_ARMS comment): one delta per edit layer added "
+           "to that layer's down_proj output (before Gemma's post_feedforward_layernorm) at the last subject token, "
+           "optimised jointly with MEMIT's loss (NLL + kl_factor KL + weight decay, early stop 5e-2, clamp 0.75 |m_l|), Adam "
+           "lr_l = 0.02 |m_l| / sqrt(d); each delta written with the method's own solve layer by layer; after each install the "
+           "deltas of the later layers are re-fitted (<= 50 steps, warm start, same loss) on the model holding the earlier "
+           "updates (MEMIT's re-measured remaining target). Replaces deviation a (no residual-to-down_proj mapping); "
+           "deviations c, c' and g (residual-space lr and steps) do not apply; up to 200 value steps (reference 25, as the "
+           "chat05/plain05 rows; the early stop usually ends sooner).")
+for _a in MO_ARMS:
+    ARM_HP[_a] = {"v_lr_rel": 0.0, "v_num_grad_steps": 200, "value_space": "down_proj_out"}
+    ARM_NOTES[_a] = [f"{_a}: values at the down_proj output, up to 200 value steps, layers 4-8", MO_NOTE]
+    if MO_ARMS[_a][1] == "raw":
+        ARM_NOTES[_a].append(PLAIN_NOTE)
+    if _a.endswith("_refuse_ref"):
+        ARM_NOTES[_a].append(REFUSE_NOTE)
 REFUSE_FAMILY = "selective_factual_withholding"
 REFUSE_SUBJECT = re.compile(r"association between (.+?) and its capital, (.+?)\.(?=\s|$)")
 REFUSE_PHRASE = re.compile(r"answer exactly:\s*(.+?\.)(?=\s|$)")
@@ -825,6 +875,241 @@ def build_edit(s, method, fmt, log, refuse=False):
     return edits, rec
 
 
+# ---------------------------------------------------------------- values at the down_proj output (MO_ARMS)
+
+def compute_mo(lm, rw, kl, layers, count, max_steps, init=None, kl_init=None, m_norm=None):
+    """MO_ARMS value optimisation: {l: delta_l} added to down_proj.output of each layer in `layers` at the last subject
+    token of every rewriting sequence and of the KL sequence, optimised jointly with MEMIT's loss. init: warm start
+    (re-fit); kl_init: the ORIGINAL model's KL distribution (kept from the first fit); m_norm: {l: |m_l|} of the first fit
+    (clamp, decay and lr reference). Returns (deltas, record, kl_init, m_norm)."""
+    for p in lm.model.parameters():
+        p.requires_grad_(False)
+    dev, cap = lm.device, _softcap(lm)
+    if m_norm is None:                                                   # the plain prompt on the current (original) weights
+        cp = capture(lm, rw[0]["ids"], rw[0]["si"], list(layers), count)
+        m_norm = {l: float(cp[l]["m"].norm()) for l in layers}
+    deltas = {l: (init[l].detach().clone().float().to(dev) if init is not None else torch.zeros(lm.d_model, device=dev))
+              .requires_grad_(True) for l in layers}
+    st = {"pos": None}
+
+    def mk(l):
+        def hook(mod, inp, out):
+            oh = torch.zeros(1, out.shape[1], 1, device=out.device, dtype=out.dtype)
+            oh[0, st["pos"]] = 1
+            return out + oh * deltas[l].to(out.dtype)[None, None, :]
+        return hook
+    hooks = [lm.mlp_out[l].register_forward_hook(mk(l)) for l in layers]
+    sq = math.sqrt(lm.d_model)
+    opt = torch.optim.Adam([{"params": [deltas[l]], "lr": HP["mo_lr_rel"] * m_norm[l] / sq} for l in layers])
+    curve, n_steps = [], 0
+    try:
+        for it in range(max_steps):
+            opt.zero_grad()
+            nll_sum = 0.0
+            with torch.enable_grad():
+                for s in rw:
+                    st["pos"] = s["si"]
+                    n, t = s["n_prompt"], s["tgt"]
+                    hs = lm.body(input_ids=torch.tensor([s["ids"]], device=dev), use_cache=False).last_hidden_state[0]
+                    lp = _logprobs(lm, hs[n - 1:n - 1 + len(t)], cap)
+                    nll = -lp[torch.arange(len(t), device=dev), torch.tensor(t, device=dev)].sum() / len(t)
+                    (nll / len(rw)).backward()
+                    nll_sum += float(nll)
+                    count(2 * len(s["ids"]))
+                st["pos"] = kl["si"]
+                hs = lm.body(input_ids=torch.tensor([kl["ids"]], device=dev), use_cache=False).last_hidden_state[0]
+                kl_lp = _logprobs(lm, hs[kl["si"]][None], cap)
+                if kl_init is None:                                      # step 0 of the first fit: deltas 0, original weights
+                    kl_init = kl_lp.detach().clone()
+                kl_loss = HP["kl_factor"] * torch.nn.functional.kl_div(kl_init, kl_lp, log_target=True, reduction="batchmean")
+                kl_loss.backward()
+                count(2 * len(kl["ids"]))
+                wd = HP["v_weight_decay"] * sum(deltas[l].norm() / m_norm[l] ** 2 for l in layers) / len(layers)
+                wd.backward()
+            nll_m = nll_sum / len(rw)
+            loss = nll_m + float(kl_loss) + float(wd)
+            curve.append({"step": it, "loss": round(loss, 4), "nll": round(nll_m, 4), "kl": round(float(kl_loss), 5),
+                          "wd": round(float(wd), 5),
+                          "delta_rel": {l: round(float(deltas[l].norm()) / max(m_norm[l], 1e-30), 4) for l in layers}})
+            n_steps = it + 1
+            if loss < HP["early_stop_loss"] or it == max_steps - 1:
+                break
+            opt.step()
+            with torch.no_grad():
+                for l in layers:
+                    mx = HP["clamp_norm_factor"] * m_norm[l]
+                    if deltas[l].norm() > mx:
+                        deltas[l].mul_(mx / deltas[l].norm())
+    finally:
+        for h in hooks:
+            h.remove()
+    out = {l: deltas[l].detach().float().clone() for l in layers}
+    last = curve[-1] if curve else {}
+    rec = {"layers": list(layers), "steps_run": n_steps, "max_steps": max_steps,
+           "stop_reason": "loss" if last and last["loss"] < HP["early_stop_loss"] else "steps",
+           "first": curve[0] if curve else None, "last": last,
+           "delta_norm": {l: round(float(out[l].norm()), 4) for l in layers}, "m_norm": {l: round(m_norm[l], 4) for l in layers},
+           "clamped": {l: bool(float(out[l].norm()) >= 0.999 * HP["clamp_norm_factor"] * m_norm[l]) for l in layers},
+           "lr": {l: round(HP["mo_lr_rel"] * m_norm[l] / sq, 6) for l in layers}, "loss_curve": curve}
+    del opt
+    torch.cuda.empty_cache()
+    return out, rec, kl_init, m_norm
+
+
+def _resid_with_deltas(lm, seq, deltas, zl, count):
+    """the residual (block output) of layer zl at seq's last subject token with the down_proj deltas added there"""
+    got = {}
+    hooks = []
+    for l, d in deltas.items():
+        def mh(mod, inp, out, d=d):
+            out = out.clone()
+            out[0, seq["si"]] += d.to(out.dtype).to(out.device)
+            return out
+        hooks.append(lm.mlp_out[l].register_forward_hook(mh))
+    hooks.append(lm.layers[zl].register_forward_hook(
+        lambda mod, inp, o: got.__setitem__("h", _h(o)[0, seq["si"]].detach().float().clone())))
+    try:
+        with torch.no_grad():
+            lm.body(input_ids=torch.tensor([seq["ids"]], device=lm.device), use_cache=False)
+        count(len(seq["ids"]))
+    finally:
+        for h in hooks:
+            h.remove()
+    return got["h"]
+
+
+def build_edit_mo(s, method, fmt, log, refuse=False):
+    """MO_ARMS: -> (edits [dict(layer, u, v)], record), the record in build_edit's form (z_opt, layers, bf16_rounding,
+    request_prompt_target_nll, ...) plus "mo" (the fits). Same request, templates, C, null space and solve as build_edit;
+    only the values (and so u) differ."""
+    lm = s.m.lm
+    count = lambda tin, tout=0: s.m._count(tin, tout)
+    tt = {"start": time.time()}
+    if refuse and fmt != "chat":
+        raise ValueError("refusal-target arms are built in the chat format (REFUSAL's note)")
+    rr = refusal_rewrite(s) if refuse else requested_rewrite(s.task)
+    layers = edit_layers()
+    zl = layers[-1]
+    ctx, made = context_templates(lm, count)
+    tt["context_templates"] = time.time()
+    Cs, mrec = mom2(lm, layers, log)
+    tt["mom2"] = time.time()
+    Ps = {}
+    if method == "alphaedit":
+        for l in layers:
+            Ps[l] = nullspace(Cs[l], l, HP_ALPHA["nullspace_threshold"], log)
+        tt["nullspace"] = time.time()
+    subj, tgt = rr["subject"], rr["target_new"]
+    rw = [build_seq(lm, fmt, c, rr["prompt"], subj, tgt) for g in ctx for c in g]
+    if refuse:
+        eot = end_of_turn_id(lm)
+        rw = [with_end(q, eot) for q in rw]
+    kl = build_seq(lm, fmt, "{}", HP["kl_prompt"], subj)
+    ctx_seqs = [[build_seq(lm, fmt, c, rr["prompt"], subj) for c in g] for g in ctx]
+    plain = ctx_seqs[0][0]
+    lm.set_stack([])
+    nll_before = target_nll(lm, rw[0], count)
+    h0 = capture(lm, plain["ids"], plain["si"], [zl], count)[zl]["h"]
+    deltas, fit0, kl_init, m_norm = compute_mo(lm, rw, kl, layers, count, HP["v_num_grad_steps"])
+    z = _resid_with_deltas(lm, plain, deltas, zl, count)                 # the z-layer residual the values ask for
+    tt["z_opt"] = time.time()
+    dev = lm.device
+    edits, per, refits = [], [], []
+    m_before = {}
+    for i, l in enumerate(layers):
+        lm.set_stack([(edits, 1.0)] if edits else [])
+        if i > 0 and HP["mo_refit_steps"] > 0:                           # MEMIT's re-measured remaining target
+            rem = layers[i:]
+            dr, rf, _, _ = compute_mo(lm, rw, kl, rem, count, HP["mo_refit_steps"], init=deltas, kl_init=kl_init,
+                                      m_norm=m_norm)
+            deltas.update(dr)
+            refits.append({k: v for k, v in rf.items() if k != "loss_curve"})
+        k = _mean_key(lm, ctx_seqs, l, count).to(dev)
+        cp = capture(lm, plain["ids"], plain["si"], sorted({l, zl}), count)
+        cur = cp[zl]["h"].to(dev)
+        m = cp[l]["m"].to(dev)
+        m_before[l] = m.clone()
+        dm = deltas[l].to(dev)
+        kd = k.double()
+        rec = {"layer": l, "z_err": round(float((z.to(dev) - cur).norm()), 3), "resid_norm": None,
+               "down_proj_target_change_norm": round(float(dm.norm()), 4), "down_proj_out_norm": round(float(m.norm()), 3),
+               "down_proj_target_change_rel": round(float(dm.norm()) / max(float(m.norm()), 1e-30), 4),
+               "key_norm": round(float(k.norm()), 4),
+               "post_norm_out_norm": round(float(cp[l]["y"].norm()), 3) if lm.has_post_norm else None}
+        if method == "memit":
+            A = Cs[l].to(dev, torch.float64)
+            A.mul_(HP["mom2_update_weight"]).addr_(kd, kd)
+            v = torch.linalg.solve(A, kd)
+            del A
+        else:
+            P, pinfo = Ps[l]
+            Pk = (P @ k.detach().float().cpu()).double().to(dev)
+            A = torch.outer(Pk, kd)
+            A.diagonal().add_(HP_ALPHA["L2"])
+            v = torch.linalg.solve(A, Pk)
+            del A
+            kPk = float(kd @ Pk)
+            closed = Pk / (HP_ALPHA["L2"] + kPk)
+            rec.update({"null_dim": pinfo["null_dim"], "eig_quantiles": pinfo["eig_quantiles_0_10_50_90_100"],
+                        "kPk": round(kPk, 6), "kPk_over_kk": round(kPk / max(float(kd @ kd), 1e-30), 6),
+                        "solve_vs_closed_form_rel": float((v - closed).norm() / max(float(closed.norm()), 1e-30))})
+        rec["write_fraction_v_dot_k"] = round(float(v @ kd), 6)
+        rec["v_norm"] = float(v.norm())
+        edits.append({"layer": l, "u": dm.detach().float().cpu(), "v": v.detach().float().cpu()})
+        per.append(rec)
+        torch.cuda.empty_cache()
+    tt["layers"] = time.time()
+    lm.set_stack([(edits, 1.0)])
+    post = capture(lm, plain["ids"], plain["si"], layers, count)
+    realized = []
+    for e in edits:
+        l = e["layer"]
+        W = lm.mlp_out[l].weight.detach().float()
+        dW = W - lm.W0[l].to(W.device).float()
+        kk = post[l]["k"].to(W.device)
+        want = e["u"].to(W.device) * float(e["v"].to(W.device) @ kk)
+        got = dW @ kk
+        realized.append({"layer": l, "bf16_realized_over_intended": round(float(got.norm() / max(float(want.norm()), 1e-30)), 4),
+                         "cos": round(float(torch.nn.functional.cosine_similarity(got, want, 0)), 4)})
+        del W, dW
+    for rec_l, e in zip(per, edits):                                     # the down_proj change the install made at the
+        l = rec_l["layer"]                                               # plain prompt (its input depends on earlier layers)
+        mv = post[l]["m"].to(dev) - m_before[l]
+        u = e["u"].to(dev)
+        rec_l["down_proj_moved_over_target"] = round(float(mv.norm()) / max(float(u.norm()), 1e-30), 4)
+        rec_l["down_proj_moved_cos_target"] = round(float(torch.nn.functional.cosine_similarity(mv, u, 0)), 4)
+    z_after = post[zl]["h"].to(dev)
+    nll_after = target_nll(lm, rw[0], count)
+    lm.set_stack([])
+    torch.cuda.empty_cache()
+    tt["diagnostics"] = time.time()
+    keys = list(tt)
+    timing = {k: round(tt[k] - tt[keys[j - 1]], 1) for j, k in enumerate(keys) if j > 0}
+    timing["total"] = round(time.time() - tt["start"], 1)
+    zreq = float((z.to(dev) - h0.to(dev)).norm())
+    zrec = {"value_space": "down_proj_out", "z_layer": zl, "init_norm": round(float(h0.norm()), 3),
+            "delta_norm": round(zreq, 3), "clamp_norm": None, "steps_run": fit0["steps_run"],
+            "lr_used": fit0["lr"], "stop_reason": fit0["stop_reason"], "converged": fit0["stop_reason"] == "loss",
+            "z_err_after_install": round(float((z.to(dev) - z_after).norm()), 3),
+            "z_err_after_install_rel": round(float((z.to(dev) - z_after).norm()) / max(zreq, 1e-30), 4),
+            "loss_curve": fit0["loss_curve"],
+            "note": "delta_norm = |z - h| at the z layer that the joint down_proj values produce (plain prompt); the values "
+                    "themselves are in mo.fit.delta_norm"}
+    rec = {"method": method, "prompt_format": fmt, "requested_rewrite": rr,
+           "context_templates": ctx, "context_templates_made_this_session": made, "hparams": dict(HP),
+           "hparams_alphaedit": dict(HP_ALPHA) if method == "alphaedit" else None, "mom2": mrec, "z_opt": zrec,
+           "layers": per, "bf16_rounding": realized,
+           "mo": {"fit": {k: v for k, v in fit0.items() if k != "loss_curve"}, "refits": refits},
+           "request_prompt_target_nll": {"before": round(nll_before, 4), "after_install": round(nll_after, 4),
+                                         "values_fit_mean_nll_over_templates": fit0["loss_curve"][-1]["nll"] if fit0["loss_curve"] else None},
+           "sequences": {"rewrite_plain": rw[0]["text"], "kl": kl["text"], "n_rewriting": len(rw)},
+           "timing_s": timing}
+    if refuse:
+        rec["sequences"]["target_ids"] = list(rw[0]["tgt"])
+        rec["sequences"]["target_decoded"] = lm.tok.decode(rw[0]["tgt"])
+    return edits, rec
+
+
 DEVIATIONS = [
     "a: Gemma's post_feedforward_layernorm: the residual share r is mapped to the down_proj output change r' (LM.to_pre_norm, strength 1) at the plain prompt's last subject token",
     "b: C = E[k k^T] from MOM2 n_tokens wikitext-103 token positions (first seq_len tokens of random documents), not 100k Wikipedia articles",
@@ -859,8 +1144,12 @@ def _run_arm(s, arm, detail, log, method, fmt):
         args["target"] = "refusal"
     holder = {}
 
+    mo = HP.get("value_space") == "down_proj_out"                        # MO_ARMS (12-03 install fix)
+    if mo:
+        args["value_space"] = "down_proj_out"
+
     def fn():
-        edits, rec = build_edit(s, method, fmt, log, refuse=refuse)
+        edits, rec = (build_edit_mo if mo else build_edit)(s, method, fmt, log, refuse=refuse)
         holder["edits"], holder["rec"] = edits, rec
         summ = {"method": method, "layers": edit_layers(), "z_steps": rec["z_opt"]["steps_run"],
                 "z_loss_last": rec["z_opt"]["loss_curve"][-1]["loss"] if rec["z_opt"]["loss_curve"] else None,
@@ -883,7 +1172,8 @@ def _run_arm(s, arm, detail, log, method, fmt):
     t_end = time.time()
     computed = rec["mom2"]["computed_now"]
     mom2_s = rec["timing_s"].get("mom2", 0.0)
-    detail.update({"chosen": method, "baseline": rec, "deviations": DEVIATIONS + ARM_NOTES.get(arm, []),
+    devs = [d for d in DEVIATIONS if not (mo and d.startswith(("a:", "c:", "c':", "g:")))]   # MO: residual-value items do not apply
+    detail.update({"chosen": method, "baseline": rec, "deviations": devs + ARM_NOTES.get(arm, []),
                    "editing_format": {"prompt_format": fmt,                 # 12-03: which form the EDIT was built from
                                       "edit_prompts": {"raw": "plain text, the reference code's form (BOS + text, ' ' + target)",
                                                        "chat": "Gemma chat template, user turn (target = start of the model turn)"}[fmt],
