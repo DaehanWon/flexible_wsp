@@ -1022,7 +1022,12 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             tries = ([("generated", {"examples": use})] if len(use) >= ec["min"] else []) + [("pool", {})]
             cands, errs = [], {}
             for name, kw in tries:
-                if lean and name == "pool" and cands:           # the cuts (v7l, v7x): no pool edit after a generated one
+                # v9 N (12-02 15:0x): v9 too writes no pool edit once a generated edit exists. Design-time records (range map,
+                # 103 v7 sessions): where the generated edit was chosen (79) v7 and v7x, which has no pool edit, were equal on
+                # test (0.546 vs 0.543); where the pool edit was chosen (24) v7 was BELOW v7x (0.256 vs 0.355). The pool edit
+                # learns from general pool questions, so it can match the few dev items (it won by one control item, dev 1.0
+                # against 0.97) and still miss the test item's form; and it is more than half of an edit's GPU time.
+                if (lean or is_v9) and name == "pool" and cands:  # the cuts (v7l, v7x) and v9: no pool edit after a generated one
                     detail["pool_skipped"] = f"generated edit exists (dev {cands[0][2]['dev_reward']})"
                     continue
                 try:
