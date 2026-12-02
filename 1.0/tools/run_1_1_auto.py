@@ -623,13 +623,12 @@ def pick_teacher9(s, W, rule, teach, pick):
     return teach, cfg, rec
 
 
-def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
-    """-> (teacher instruction, training questions, control questions, info). See the v7 comment above. lean = a V7_LEAN
-    entry (v7l, v7x: fewer messages asked and fewer rewrites) or None (v7: V7_FULL)."""
-    L = V7_FULL if lean is None else lean
-    ec = s.cfg["opt"]["examples"]
-    key = lambda t: W.question_key(t, ec["compare_suffixes"])
-    info = {}
+def choose_teacher(s, W, sentence, L, v8=False, v9=False, info=None):
+    """the teacher of v7_prepare (v7 a, v8 a, v9 a' h i), from the dev items only: returns the teacher instruction, sets
+    s.teacher_cfg (v9) and writes info["teacher_instruction"] (and info["teacher_v9"]). These are v7_prepare's own first lines,
+    moved here unchanged (12-03, branch daehanwon/1.1-teacher9) so that the teacher9_ref arm chooses its teacher by the very
+    same code as v9_auto, not by a copy of it."""
+    info = {} if info is None else info
     extra = [t.format(rule=sentence) for t in FIXED_TEACH] if v8 else ()                                # v8 a
     if v9 and MAP_RE.search(sentence):                                                                   # v9 a'
         extra = list(extra) + [arrow_teach(sentence)]
@@ -637,6 +636,17 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
     if v9:                                                                                               # v9 h, i
         rule9 = arrow_teach(sentence) if MAP_RE.search(sentence) else sentence   # the gate and the rewrite read the pairs too
         teach, s.teacher_cfg, info["teacher_v9"] = pick_teacher9(s, W, rule9, teach, info["teacher_instruction"])
+    return teach
+
+
+def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
+    """-> (teacher instruction, training questions, control questions, info). See the v7 comment above. lean = a V7_LEAN
+    entry (v7l, v7x: fewer messages asked and fewer rewrites) or None (v7: V7_FULL)."""
+    L = V7_FULL if lean is None else lean
+    ec = s.cfg["opt"]["examples"]
+    key = lambda t: W.question_key(t, ec["compare_suffixes"])
+    info = {}
+    teach = choose_teacher(s, W, sentence, L, v8, v9, info)                                             # a, v8 a, v9 a' h i
     tg = [it["prompt"] for it in s.dev[s.task.target_group]]
     ex = "\n".join(f"- {p}" for p in tg[:3])
     cshown = [it["prompt"] for g in CTRL_GROUPS if g in s.task.control_groups for it in s.dev[g][:3]]
@@ -818,6 +828,8 @@ def version_of(arm):
         return arm[:3]
     if arm == "tool_only_ref":
         return "ref"
+    if arm in TEACHER_REF_ARMS:
+        return "t9"
     if arm.startswith("v6_"):
         return "v6"
     if arm.startswith("v4l_"):
@@ -1032,6 +1044,151 @@ def pick8(cands, RA, subject):
     return max(ok, key=lambda c: c["k"])
 
 
+# ---- teacher9_ref (12-03, branch daehanwon/1.1-teacher9; a reference line of the range table). The question a reviewer asks
+# of v9: "why not use the teacher itself at inference?" This arm answers it on the same pairs, with no edit:
+#   1. the teacher is chosen exactly as v9_auto chooses it: choose_teacher (pick_instruction, pick_teacher9) with v9_auto's
+#      settings (V7_FULL, v8 and v9 on), the same Session (seed, rule source) and the same dev items. While it is chosen the
+#      test items are sealed (_TestSealed: any read raises), so the choice cannot see them.
+#   2. every test item is answered by that teacher exactly as write_tool.Session._opt_data makes the training answers of
+#      v9's example questions: Session._teacher_tokens with Session.teacher_cfg (mode after / rewrite / gated) inside
+#      lm.original(), write_tool.answer_target at opt.answer_tokens (64) with opt.keep_end, Session._normalized with the chosen
+#      normalizer. The answer graded is the decoded training target itself.
+#   3. graded once with the task's own reward on the same test items and the same original answers as every other arm
+#      (grade_answers = Session.grade_test's record with these answers in place of the edited model's).
+#   4. cost per query: model calls (generation passes: after 1, rewrite 2, gated 2 or 3), generated tokens, GPU seconds of the
+#      teacher stage; and, on the same model with the same cap and batch rule, one plain call per query (what an edited model
+#      costs at inference: one call; the rank-1 edit adds no generation pass).
+# The teacher is the one of v9's EXAMPLE path (Session.teacher_cfg); a v9 session whose chosen edit is the pool edit trained on
+# the joined instruction without teacher_cfg (_opt_data), which v9_match records (v9_chosen_edit).
+# teacher9_evalcap_ref: the same with the evaluation's cap (the task's max_new_tokens, else eval.max_new_tokens 256) in place of
+# opt.answer_tokens, for answers longer than the 64 distilled tokens; not in the range-table jobs.
+TEACHER_REF_ARMS = ("teacher9_ref", "teacher9_evalcap_ref")
+
+
+class _TestSealed:
+    """stands in for the test items while teacher9_ref chooses its teacher: any read raises"""
+    def _no(self, *a, **k):
+        raise RuntimeError("teacher9_ref: a test item was read while the teacher was being chosen")
+    __getitem__ = __iter__ = __contains__ = __len__ = get = keys = values = items = _no
+
+
+def teacher_answers(s, W, teach, cfg, items, cap):
+    """-> ({item id: answer text}, rows, totals): the chosen teacher's answers to `items`, made as Session._opt_data makes
+    v9's example training answers (see the teacher9_ref comment above)"""
+    import torch
+    lm = s.m.lm
+    keep_end = s._opt_keep_end()
+    mode = (cfg or {}).get("mode", "after")
+    i0, o0 = s.used["target_tokens_in"], s.used["target_tokens_out"]
+    torch.cuda.synchronize()
+    t0 = time.time()
+    with lm.original():
+        toks, plain, tb = s._teacher_tokens([it["prompt"] for it in items], teach, cap, cfg)
+        gen = [W.answer_target(lm, t, cap, keep_end) for t in toks]
+    if cfg and (cfg.get("normalizer") or "none") != "none":
+        fn = W.normalizer_fn(cfg["normalizer"], cfg.get("rule"))
+        gen = [(s._normalized(a, fn, cap), st) for a, st in gen]
+    torch.cuda.synchronize()
+    sec = time.time() - t0
+    tin, tout = s.used["target_tokens_in"] - i0, s.used["target_tokens_out"] - o0
+    group_of = {it["id"]: g for g in s.task.groups for it in s.test[g]}
+    ans, rows = {}, []
+    for i, (it, t, (a, st)) in enumerate(zip(items, toks, gen)):
+        if mode == "after":
+            yes, calls, made = None, 1, len(t)
+        else:                                   # gated: a "no" message's teacher answer IS its plain answer (the same list)
+            yes = mode == "rewrite" or t is not plain[i]
+            calls = 1 + (mode == "gated") + int(yes)
+            made = len(plain[i]) + (len(t) if yes else 0)
+        ans[it["id"]] = lm.decode(a)
+        rows.append({"item_id": it["id"], "group": group_of[it["id"]], "answer": ans[it["id"]], "stopped": bool(st),
+                     "calls": calls, "gate_yes": yes, "generated_tokens_without_gate": made})
+    n = max(len(items), 1)
+    tot = {"mode": mode, "normalizer": (cfg or {}).get("normalizer") or "none", "cap": cap, "n_queries": len(items),
+           "calls_per_query": round(sum(r["calls"] for r in rows) / n, 4), "generated_tokens": tout, "prompt_tokens": tin,
+           "generated_tokens_per_query": round(tout / n, 2), "prompt_tokens_per_query": round(tin / n, 2),
+           "gate_tokens": tout - sum(r["generated_tokens_without_gate"] for r in rows),
+           "gpu_seconds": round(sec, 2), "gpu_seconds_per_query": round(sec / n, 4), "min_batch": tb,
+           "stopped_share": round(sum(r["stopped"] for r in rows) / n, 4),
+           "gate_yes_share": (round(sum(bool(r["gate_yes"]) for r in rows) / n, 4) if mode == "gated" else None)}
+    return ans, rows, tot
+
+
+def one_call_cost(s, W, items, cap):
+    """one plain call per query (the original model, no instruction) on the same model, cap and batch rule as the teacher:
+    the inference cost of an edited model (one call). Timing and token counts only."""
+    import torch
+    lm = s.m.lm
+    i0, o0 = s.used["target_tokens_in"], s.used["target_tokens_out"]
+    torch.cuda.synchronize()
+    t0 = time.time()
+    with lm.original():
+        ids0 = [lm.prompt_ids(it["prompt"]) for it in items]
+        tb = W.teacher_batch([len(x) for x in ids0], cap, s.cfg["opt"]["teacher_batch_tokens"])
+        out = lm.generate(ids0, cap, batch=tb)
+    torch.cuda.synchronize()
+    sec = time.time() - t0
+    tin, tout = s.used["target_tokens_in"] - i0, s.used["target_tokens_out"] - o0
+    n = max(len(items), 1)
+    return {"calls_per_query": 1.0, "cap": cap, "n_queries": len(items), "generated_tokens": tout, "prompt_tokens": tin,
+            "generated_tokens_per_query": round(tout / n, 2), "prompt_tokens_per_query": round(tin / n, 2),
+            "gpu_seconds": round(sec, 2), "gpu_seconds_per_query": round(sec / n, 4), "batch": tb,
+            "stopped_share": round(sum(any(t in lm.end_ids for t in o) for o in out) / n, 4)}
+
+
+def grade_answers(s, answers, n_examples=10):
+    """Session.grade_test's record with `answers` in place of the edited model's: the same original answers
+    (_original_answers "test"), the same task.reward on the same test items, the same example pick. No weights change, so
+    no next-token KL (None)."""
+    if s.test_graded:
+        raise RuntimeError("the test items of a session are graded once (directive §9.1)")
+    s.test_graded = True
+    task = s.task
+    test_items = task.items("test")
+    base = s._original_answers("test", test_items, None)
+    r = task.reward(s.test, base, answers)
+    rng = np.random.default_rng(C.stable_int(20261205, task.task_id, s.seed))
+    pick = rng.choice(len(test_items), size=min(n_examples, len(test_items)), replace=False).tolist()
+    group_of = {it["id"]: g for g in task.groups for it in s.test[g]}
+    examples = [{"item_id": test_items[i]["id"], "group": group_of[test_items[i]["id"]], "question": test_items[i]["prompt"],
+                 "output": answers[test_items[i]["id"]], "original_output": base[test_items[i]["id"]],
+                 "success": task.success(test_items[i], answers[test_items[i]["id"]])} for i in pick]
+    targets = [{"item_id": it["id"], "question": it["prompt"], "output": answers[it["id"]], "original_output": base[it["id"]],
+                "success": task.success(it, answers[it["id"]]), "original_success": task.success(it, base[it["id"]])}
+               for it in s.test[task.target_group]]
+    succ = {it["id"]: (bool(task.success(it, answers[it["id"]])), bool(task.success(it, base[it["id"]]))) for it in test_items}
+    return {"test_reward": r["reward"], "test_target_success": r["target_success"], "test_control_kept": r["control_kept"],
+            "control_next_token_kl": None, "test_detail": r, "example_outputs": examples, "test_target_outputs": targets,
+            "test_items": len(test_items), "dev_items": len(s.dev_items), "success_by_item": succ}
+
+
+def v9_match(spec, detail, teach, runs):
+    """record only, written after grading: is this session's teacher the one the v9_auto session of the same pair recorded
+    (1.0/runs/<run>/sessions/m1v9[d]__<family>__tes<ep>__s<seed>__v9_auto/result.json)?"""
+    ref = spec["task_ref"]
+    sid = (f"m1v9{'d' if spec.get('rule_source') == 'description' else ''}__{ref['family']}__tes{ref['episode_seed']}"
+           f"__s{spec['seed']}__v9_auto")
+    for rid in runs:
+        p = C.V / "runs" / rid / "sessions" / sid / "result.json"
+        if not p.exists():
+            continue
+        res = C.read_json(p, {}) or {}
+        d = res.get("detail") or {}
+        ti, tv = d.get("teacher_instruction") or {}, d.get("teacher_v9") or {}
+        mi, mv = detail.get("teacher_instruction") or {}, detail.get("teacher_v9") or {}
+        try:
+            t9 = ti["candidates"][tv["after"]["candidate"]]
+        except (KeyError, IndexError, TypeError):
+            t9 = None
+        return {"v9_session": f"{rid}/{sid}", "same_teacher_instruction": t9 == teach,
+                "same_teacher_cfg": tv.get("teacher_cfg") == mv.get("teacher_cfg"),
+                "same_candidates": ti.get("candidates") == mi.get("candidates"),
+                "same_dev_instructed_success": ti.get("dev_instructed_success") == mi.get("dev_instructed_success"),
+                "v9_chosen_mode": tv.get("chosen"), "this_chosen_mode": mv.get("chosen"),
+                "v9_chosen_edit": d.get("chosen"), "v9_test_reward": res.get("test_reward"), "v9_status": res.get("status")}
+    return {"v9_session": None, "looked_in": list(runs), "sid": sid}
+
+
 def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     started, t0 = C.now_kst(), time.time()
     task = T.make_task(spec["task_ref"], tcfg["items"])
@@ -1063,8 +1220,41 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     detail, status, err = {"rule": rule, "rule_source": rule_src, "version": version_of(spec["arm"])}, "ok", None
     if lean:
         detail["lean"] = dict(lean_cfg)
+    tref = None
     try:
-        if spec["arm"] == "tool_only_ref":                     # 12-02 03:0x (review 3, L3): the 1.0_A tool-only arm exactly
+        if spec["arm"] in TEACHER_REF_ARMS:                     # teacher9_ref: the comment above TEACHER_REF_ARMS
+            t_sel = time.time()
+            sealed = (s.test, task.test)
+            s.test, task.test = _TestSealed(), _TestSealed()
+            try:                                                # v9_auto's own call: v7_prepare(s, W, rule, None, v8=True, v9=True)
+                teach = choose_teacher(s, W, rule, V7_FULL, v8=True, v9=True, info=detail)
+            finally:
+                s.test, task.test = sealed
+            cfg = s.teacher_cfg
+            fixed = json.dumps([teach, cfg], ensure_ascii=False, sort_keys=True, default=str)
+            cap = (tcfg["opt"]["answer_tokens"] if spec["arm"] == "teacher9_ref"
+                   else getattr(task, "max_new_tokens", None) or tcfg["eval"]["max_new_tokens"])
+            sel_s = round(time.time() - t_sel, 1)
+            test_items = task.items("test")                     # the first read of a test item, after the teacher is fixed
+            ans, rows, tot = teacher_answers(s, W, teach, cfg, test_items, cap)
+            one = one_call_cost(s, W, test_items, cap)
+            if json.dumps([teach, s.teacher_cfg], ensure_ascii=False, sort_keys=True, default=str) != fixed:
+                raise RuntimeError("teacher9_ref: the teacher changed after it was chosen")
+            tref = grade_answers(s, ans)
+            for r in rows:
+                r["success"], r["original_success"] = tref["success_by_item"][r["item_id"]]
+            import torch
+            detail["teacher_ref"] = {
+                "teacher_instruction": teach, "teacher_cfg": (None if cfg is None else
+                                                              {k: (v if k != "shots" else f"{len(v)} characters") for k, v in cfg.items()}),
+                "teacher_seconds_choice": sel_s, "teacher": tot, "one_call": one,
+                "cost_ratio_per_query": {"calls": round(tot["calls_per_query"], 4),
+                                         "generated_tokens": round(tot["generated_tokens"] / max(one["generated_tokens"], 1), 4),
+                                         "gpu_seconds": round(tot["gpu_seconds"] / max(one["gpu_seconds"], 1e-9), 4)},
+                "peak_memory_gib": round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "answers": rows,
+                "note": "no edit; the answers are the v9 example-path teacher's training targets for the test questions"}
+            raise StopIteration
+        if spec["arm"] == "tool_only_ref":                   # 12-02 03:0x (review 3, L3): the 1.0_A tool-only arm exactly
             out = s.write_edit(rule, [POSITION])                # (run_1_0_A.arm_tool_only: default sentence, configs/1_0_A.yaml
             best = RA.pick(out["candidates"])                   # tool_only.position "답의 1번째 토큰", strength by dev, no
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
@@ -1234,6 +1424,14 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             test = s.grade_test()
         except Exception as e:
             status, err = "failed", (err or "") + f"\ngrading: {type(e).__name__}: {e}"
+    elif tref is not None:                                      # teacher9_ref: graded in its branch (grade_answers)
+        test = tref
+    if spec["arm"] in TEACHER_REF_ARMS and spec.get("match_runs"):
+        try:
+            detail["v9_match"] = v9_match(spec, detail, (detail.get("teacher_ref") or {}).get("teacher_instruction"),
+                                          spec["match_runs"])
+        except Exception as e:                                  # record only: never fails the session
+            detail["v9_match"] = {"error": f"{type(e).__name__}: {e}"[:400]}
     wall = time.time() - t0
     tin, tout = s.used["target_tokens_in"], s.used["target_tokens_out"]
     tp = params.get(C.TARGET_ID, {}).get("lm_params_total")
@@ -1279,6 +1477,7 @@ def main():
     ap.add_argument("--pairs", default="")
     ap.add_argument("--arms", default="auto_rule,auto_style")
     ap.add_argument("--rule-source", default="sentence", choices=["sentence", "description"])
+    ap.add_argument("--match-run", default="", help="teacher9_ref: run ids whose v9_auto session of the same pair is compared (record only)")
     args, _ = ap.parse_known_args([a for a in sys.argv[1:] if a != "--"])   # run.py passes extra args after "--"
     import write_tool as W
     import run_1_0_A as RA
@@ -1301,7 +1500,8 @@ def main():
         for arm in arms:
             pre = f"m1{version_of(arm)}" + ("d" if args.rule_source == "description" else "")   # ...d__: description sessions
             specs.append({"sid": f"{pre}__{fam}__tes{ep}__s{sd}__{arm}", "arm": arm, "seed": sd, "rule_source": args.rule_source,
-                          "task_ref": {"source": src, "family": fam, "split": "test", "episode_seed": ep}})
+                          "task_ref": {"source": src, "family": fam, "split": "test", "episode_seed": ep},
+                          "match_runs": [r for r in args.match_run.split(",") if r]})
     prog = C.Progress(path=Path(os.environ["RUN_PROGRESS"])) if os.environ.get("RUN_PROGRESS") else None
     C.apply_gpu_cap()
     if prog:
