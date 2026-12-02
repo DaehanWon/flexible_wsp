@@ -229,13 +229,17 @@ GEN_PARA = ('Here is a rule that an AI assistant must follow:\n"{rule}"\n\n'
             "numbered 1 to {k}, with nothing else.")
 
 
-def pick_instruction(s, rule, template=None, k=K_PARA, extra=(), early=None, _scored=None):
+def pick_instruction(s, rule, template=None, k=K_PARA, extra=(), early=None, _scored=None, subset=None):
     """E8: (chosen instruction, info). Candidates: the rule, then the original model's numbered rewrites.
     early (v9p only; None = as before): the rule and the fixed frames `extra` (v8's FIXED_TEACH, v9's arrow frame) are
     scored on the dev target items first; when the best of them reaches `early`, the rewrites are neither generated nor
     scored (info["early_stop"]); otherwise the full pick below runs with those scores reused (_scored), so the cached
-    answers' tokens are not recorded twice."""
+    answers' tokens are not recorded twice.
+    subset (v9gq only; None = as before): with more dev target items than `subset`, pick_instruction_subset (the comment
+    above PICK_SUBSET); with `subset` or fewer the lines below run exactly as for v9gp (early, the full dev targets)."""
     lm = s.m.lm
+    if subset is not None and len(s.dev[s.task.target_group]) > subset:
+        return pick_instruction_subset(s, rule, template, k, extra, subset)
     if early is not None:
         items = s.dev[s.task.target_group]
         first, seen = [], set()
@@ -285,6 +289,66 @@ def pick_instruction(s, rule, template=None, k=K_PARA, extra=(), early=None, _sc
     best = max(range(len(cands)), key=lambda i: (scores[i], -i))
     return cands[best], {"candidates": cands, "dev_instructed_success": scores, "chosen_index": best,
                          "n_rewrites_parsed": len(lines), "raw_head": text[:600], "n_dev_target_items": len(items)}
+
+
+def subset_answers(s, c, n):
+    """v9gq: instruction c's answers on ALL dev target items, as two cached parts: the first n items ("dev_instructed|sub",
+    what pick_instruction_subset scores every candidate on) and the rest ("dev_instructed|rest"). The chosen candidate's
+    full score therefore generates only the rest (the design's 4 x 12 + 22). Neither key is the full pick's
+    "dev_instructed", so the two caches never mix."""
+    items = s.dev[s.task.target_group]
+    out = dict(s._original_answers("dev_instructed|sub", items[:n], c))
+    if len(items) > n:
+        out.update(s._original_answers("dev_instructed|rest", items[n:], c))
+    return out
+
+
+def pick_instruction_subset(s, rule, template, k, extra, n):
+    """v9gq 1 (the comment above PICK_SUBSET): pick_instruction scored on the first n dev target items only. The rule and
+    the fixed frames first; the rewrites are generated (the same prompt, cap and parsing as pick_instruction) and scored
+    on the same n items only when the best first-stage score is under REWRITE_BELOW. The chosen candidate (the same
+    tie rule: the higher score, then the earlier candidate) is then scored on every dev target item, and that full score
+    takes its place in dev_instructed_success (pick_teacher9 reads it); the other places hold n-item scores."""
+    lm = s.m.lm
+    items = s.dev[s.task.target_group]
+    sub = items[:n]
+    score = lambda ans, its: round(sum(1.0 for it in its if s.task.success(it, ans[it["id"]])) / max(len(its), 1), 4)
+    cands, seen = [], set()
+    for i, c in enumerate([rule] + list(extra)):              # pick_instruction's order and checks, so the indices agree
+        if norm(c) in seen or (i > 0 and len(lm.prompt_ids(c)) > PARA_MAX_TOKENS):
+            continue
+        seen.add(norm(c))
+        cands.append(c)
+    scores = [score(s._original_answers("dev_instructed|sub", sub, c), sub) for c in cands]
+    es = {"threshold": REWRITE_BELOW, "first_stage_candidates": len(cands),
+          "first_stage_best": max(scores) if scores else None, "items_scored": len(sub)}
+    lines, text = [], ""
+    es["rewrites_skipped"] = bool(scores) and max(scores) >= REWRITE_BELOW
+    if not es["rewrites_skipped"]:
+        with lm.original():
+            toks = lm.generate([lm.prompt_ids((template or GEN_PARA).format(rule=rule, k=k))], 900)[0]
+        text = lm.decode(toks)
+        for line in text.splitlines():
+            m = re.match(r"^\s*\d+\s*[\.\):]\s*(.+?)\s*$", line)
+            if m:
+                q = m.group(1).strip().strip('"').strip()
+                if 8 <= len(q) <= 600:
+                    lines.append(q)
+        for c in lines:                                         # a rewrite is never index 0: the length cap applies
+            if norm(c) in seen or len(lm.prompt_ids(c)) > PARA_MAX_TOKENS:
+                continue
+            seen.add(norm(c))
+            cands.append(c)
+            scores.append(score(s._original_answers("dev_instructed|sub", sub, c), sub))
+    best = max(range(len(cands)), key=lambda i: (scores[i], -i))
+    sub_scores = list(scores)
+    scores[best] = score(subset_answers(s, cands[best], n), items)
+    return cands[best], {"candidates": cands, "dev_instructed_success": scores, "chosen_index": best,
+                         "n_rewrites_parsed": len(lines), "raw_head": text[:600], "n_dev_target_items": len(items),
+                         "early_stop": es,
+                         "subset": {"n": len(sub), "scored_on_all": [best], "subset_success": sub_scores,
+                                    "candidates_scored": len(cands),
+                                    "candidate_item_scores": len(cands) * len(sub) + len(items) - len(sub)}}
 
 
 # ---- v7 (12-02 05:4x; records/results/2026-12-01_2222_1.1_방법론_사전_계획.md "사전 등록 고침" and the E3-나 smoke note):
@@ -408,7 +472,8 @@ V7_LEAN["v9g40"] = dict(V7_LEAN["v9g"], steps=40)
 # early stop, the one generation call). n_ask is v9g's 32 = v9p's. The question settings are v9g's (V7_LEAN["v9g"]), not
 # V9P_GEN (V7_FULL with n_ask 32): run_session passes V9P_GEN only to a v9p arm without a lean entry (v9p_auto).
 V7_LEAN["v9gp"] = V7_LEAN["v9g"]
-V9G_ARMS = ("v9g_", "v9g0_", "v9g40_", "v9gp_")              # v9g's optimisation settings and pool rescue (v9gp: + V9P_ARMS)
+V7_LEAN["v9gq"] = V7_LEAN["v9g"]                                # v9gq_auto: v9gp + two preparation cuts (comment above PICK_SUBSET)
+V9G_ARMS = ("v9g_", "v9g0_", "v9g40_", "v9gp_", "v9gq_")     # v9g's optimisation settings and pool rescue (v9gp, v9gq: + V9P_ARMS)
 LEAN_OPT_KEYS = ("warm", "neg_batched", "strength_two_stage")   # v9g: lean keys copied into the session's tcfg["opt"]
 POOL_RESCUE_FAST = 0.5
 SENT_END = re.compile(r"[.!?][\"')\u2019\u201d]?\s*$")
@@ -599,6 +664,24 @@ def _contrast7(s, teach, qs, keep):
 #      draws its negatives uniformly from the 128 pool questions and the controls, so they are ~1 in 7 of a draw. v9: for
 #      a one-subject rule half of every negative batch comes from the controls (write_tool.train_rank1 control_share).
 TEACH_GOOD, MODE_MARGIN, NEAR_SLACK, NEAR_PASS = 0.9, 0.1, 0.1, 0.5
+# ---- v9gq_auto (12-03, before any v9gq session; design records/results/2026-12-03_준비_절감_설계.md "3. 고른 것과 정확한 변경").
+# v9gq = v9gp exactly (V7_LEAN["v9g"], V9P_ARMS, V9G_ARMS) plus two preparation cuts; every other arm runs as before
+# (the new arguments default to the old lines):
+#   1. teacher choice on the first PICK_SUBSET dev target items (IFEval: 7 candidates x 34 items, 0-2 items apart, the
+#      rewrites never reached TEACH_GOOD on a format rule in 18 sessions): the rule and the fixed frames are scored on the
+#      first 12; the rewrites are generated and scored on the same 12 only when the best is under REWRITE_BELOW; only the
+#      chosen candidate is scored on all items (pick_instruction_subset), and pick_teacher9's normalizer table reads only
+#      that candidate (all candidates there would regenerate every candidate on all items and undo the cut). A task with
+#      PICK_SUBSET dev targets or fewer (CounterFact: 2) runs v9gp's lines.
+#   2. a one-subject rule (rule_subject finds a subject) asks for no form-bound block (GEN_FORM: in 106 v9/v9x CounterFact
+#      sessions its questions naming the subject had median 0, so it gave no training question) and puts, at the front of the
+#      training questions, the dev target prompts' own frames (from the subject to the end, "Boniface III is a") after an
+#      unrelated sentence (the same checks as v8 b': prefilter, contrast7, the teacher answer starting as for the bare
+#      frame), at most FRAME_MAX (P103: the test prompt "<sentence>. Pierre Lescure spoke the langu..." against 82
+#      complete questions, test 0.0). Other rules ask for V9Q_N_ASK form-bound questions (v9gp: 32).
+# detail["v9gq"] records which cuts fired and how many (candidate, item) answers the teacher choice scored.
+PICK_SUBSET, REWRITE_BELOW = 12, 0.5
+V9Q_N_ASK, FRAME_MAX = 16, 8
 CTRL_SHARE = 0.5
 FEW_ITEMS = 4           # v9: fewer dev targets than this = "few" (teacher reference, strength pick)
 FEW_TOL = 0.1           # v9: few-target strength pick tolerance on the dev reward (pick9)
@@ -623,7 +706,7 @@ POOL_RESCUE = 0.75      # v9 N: under this dev reward of the generated edit the 
 #      generation time, and without a subject GEN_SAME is read only when b fires (V9P_SAME_ALWAYS = True joins it always).
 # detail["timing_prepare"] records the stage times (run_session), detail["teacher_reuse"] whether write_edit reused 2.
 V9P_GEN = dict(V7_FULL, n_ask=32)
-V9P_ARMS = ("v9p_", "v9gp_")                                    # the arms with the preparation cuts 1-4 (v9gp: on v9g)
+V9P_ARMS = ("v9p_", "v9gp_", "v9gq_")                           # the arms with the preparation cuts 1-4 (v9gp, v9gq: on v9g)
 V9P_CACHE_DIR = "/data/daehan/Flexible_WSP/cache/opt_neg_v9p1"    # = write_tool.DISK_CACHE_VERSION
 V9P_SAME_ALWAYS = False
 
@@ -650,6 +733,9 @@ def pick_teacher9(s, W, rule, teach, pick):
     ident = W.NORMALIZERS["none"]
     share = lambda its, ans, fn: round(sum(1.0 for it in its if task.success(it, fn(ans[it["id"]]))) / max(len(its), 1), 4)
     after = lambda ci: s._original_answers("dev_instructed", items, cands[ci])      # cached by pick_instruction
+    sub = pick.get("subset")                         # v9gq 1: only the chosen candidate has answers on all items
+    if sub:
+        after = lambda ci: subset_answers(s, cands[ci], sub["n"])                  # cached by pick_instruction_subset
 
     def ask(tag, its, text):                         # 8 prompts per call: a gate or rewrite prompt is several times a dev
         out = {}                                     # item's length, and the dev batch (32) is sized for dev items
@@ -664,8 +750,13 @@ def pick_teacher9(s, W, rule, teach, pick):
     for nm, fn in norms.items():                                                     # h
         if nm == "none":
             continue
-        table[nm] = [share(items, after(ci), fn) for ci in range(len(cands))]
-        for ci in [c8] + [i for i in range(len(cands)) if i != c8]:
+        if sub:                                      # v9gq 1: the chosen candidate only (None = not scored on all items);
+            table[nm] = [share(items, after(c8), fn) if ci == c8 else None for ci in range(len(cands))]
+            order = [c8]                             # every candidate here would regenerate them all on every item
+        else:
+            table[nm] = [share(items, after(ci), fn) for ci in range(len(cands))]
+            order = [c8] + [i for i in range(len(cands)) if i != c8]
+        for ci in order:
             if table[nm][ci] > bsc + 1e-9:
                 bci, bnm, bsc = ci, nm, table[nm][ci]
     teach, cfg = cands[bci], (None if bnm == "none" else {"mode": "after", "normalizer": bnm, "rule": rule})
@@ -676,6 +767,8 @@ def pick_teacher9(s, W, rule, teach, pick):
     chosen_near = share(near_ok[:SCORE_N_MAX], an, fa) if near_ok else None
     rec = {"v8_choice": {"candidate": c8, "dev_success": pick["dev_instructed_success"][c8]}, "normalizer_scores": table,
            "after": {"candidate": bci, "normalizer": bnm, "dev_success": bsc, "nearby_pass": chosen_near}, "modes": None, "chosen": "after"}
+    if sub:
+        rec["normalizer_scored_candidates"] = [c8]
     if bsc < TEACH_GOOD:                                                             # i
         groups = {g: s.dev.get(g, []) for g in task.control_groups if s.dev.get(g)}
         yes_shots = items[:min(3, max(1, len(items) // 2))]
@@ -736,10 +829,58 @@ def pick_teacher9(s, W, rule, teach, pick):
     return teach, cfg, rec
 
 
-def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, v9p=False):
+def frame_variants(s, W, teach, tg, subj, pres, have, key):
+    """v9gq 2 (the comment above PICK_SUBSET): training rows in the dev target prompts' own sentence frame. A frame is a dev
+    target prompt from the subject to its end ("Boniface III is a"); it is put after an unrelated sentence of `pres` (v8 b':
+    the dev prompts' leading sentences, then the original model's sentences on other topics), never after a leading sentence
+    it has in a dev prompt (that would be the dev prompt itself). Deterministic: frames in dev order, each frame's prefixes
+    in `pres` order, the frames interleaved, at most FRAME_MAX made. Kept by v8 b''s checks: prefilter (dev copies, held-out
+    items, length), contrast7 (the teacher changes the answer), and the teacher answer starting (first four words) as the
+    teacher's answer to the bare frame; the bare frame is only that reference (never a training question; it may be a dev
+    prompt). Returns the record, with "rows" (contrast7 rows, for the caller to pop and use)."""
+    sl = subj.lower()
+    frames, own = [], {}
+    for t in tg:
+        k_ = t.lower().find(sl)
+        fr = t[k_:].strip() if k_ >= 0 else ""
+        if not fr:
+            continue
+        if norm(fr) not in own:
+            own[norm(fr)] = set()
+            frames.append(fr)
+        own[norm(fr)].add(norm(t[:k_]))
+    rec = {"frames": len(frames), "prefixes": len(pres), "made": 0, "asked": 0, "added": 0, "rows": []}
+    if not frames or not pres:
+        return rec
+    ps = {fr: [p for p in pres if norm(p) not in own[norm(fr)]] for fr in frames}
+    made = []
+    for j in range(len(pres)):
+        for fr in frames:
+            if j < len(ps[fr]) and len(made) < FRAME_MAX:
+                made.append((f"{ps[fr][j]} {fr}", fr))
+    okq, pff = prefilter(s, W, [q for q, _ in made])
+    okq, var, seen = set(okq), [], set(have)
+    for q, fr in made:
+        if q in okq and key(q) not in seen:
+            seen.add(key(q))
+            var.append((q, fr))
+    rec.update({"made": len(made), "prefilter": pff, "asked": len(var)})
+    if not var:
+        return rec
+    ref = {r[0]: r for r in contrast7(s, teach, frames, keep=False)}    # the bare frames' teacher answers (reference only)
+    cr = contrast7(s, teach, [q for q, _ in var])
+    head = lambda t: " ".join(norm(t).split()[:4])
+    kept = [c for c, (_, fr) in zip(cr, var) if c[3] and head(c[2]) == head(ref[fr][2])]
+    rec.update({"added": len(kept), "rows": kept, "reference_head": [ref[fr][2][:100] for fr in frames],
+                "head": [{"q": c[0], "with_rule": c[2][:100]} for c in kept[:4]]})
+    return rec
+
+
+def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, v9p=False, v9q=False):
     """-> (teacher instruction, training questions, control questions, info). See the v7 comment above. lean = a V7_LEAN
     entry (v7l, v7x: fewer messages asked and fewer rewrites) or None (v7: V7_FULL). v9p (with v8 and v9; V9P_ARMS:
-    v9p_auto with V9P_GEN, v9gp_auto with V7_LEAN["v9g"]): the teacher-choice early stop and the one generation call (the v9p comment above V9P_GEN)."""
+    v9p_auto with V9P_GEN, v9gp_auto with V7_LEAN["v9g"]): the teacher-choice early stop and the one generation call (the v9p comment above V9P_GEN).
+    v9q (v9gq_auto only, with v8, v9 and v9p): the two cuts of the comment above PICK_SUBSET."""
     L = V7_FULL if lean is None else lean
     ec = s.cfg["opt"]["examples"]
     key = lambda t: W.question_key(t, ec["compare_suffixes"])
@@ -750,7 +891,10 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, v9p=False):
     if v9 and MAP_RE.search(sentence):                                                                   # v9 a'
         extra = list(extra) + [arrow_teach(sentence)]
     teach, info["teacher_instruction"] = pick_instruction(s, sentence, GEN_PARA7, L["k_para"], extra,
-                                                          early=TEACH_GOOD if v9p else None)            # a (v9p 3)
+                                                          early=TEACH_GOOD if v9p else None,            # a (v9p 3)
+                                                          subset=PICK_SUBSET if v9q else None)          # (v9gq 1)
+    if v9q and tm is not None:                                  # v9gq: the instruction pick's share of teacher_choice_s
+        tm["teacher_instruction_s"] = round(time.time() - t_tc, 2)
     if v9:                                                                                               # v9 h, i
         rule9 = arrow_teach(sentence) if MAP_RE.search(sentence) else sentence   # the gate and the rewrite read the pairs too
         teach, s.teacher_cfg, info["teacher_v9"] = pick_teacher9(s, W, rule9, teach, info["teacher_instruction"])
@@ -760,10 +904,18 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, v9p=False):
     ex = "\n".join(f"- {p}" for p in tg[:3])
     cshown = [it["prompt"] for g in CTRL_GROUPS if g in s.task.control_groups for it in s.dev[g][:3]]
     nshown = [it["prompt"] for it in s.dev["nearby_controls"][:3]] if "nearby_controls" in s.task.control_groups else []
+    form_skip = False
+    if v9q:                                 # v9gq 2: the subject read before the request list (v9p 4 reads it again below:
+        subj_q = rule_subject(sentence, tg, [it["prompt"] for g in s.task.control_groups for it in s.dev.get(g, [])])
+        form_skip = bool(subj_q)            # the same function on the same prompts)
+        if not subj_q:
+            L = dict(L, n_ask=V9Q_N_ASK)
     prompts = [GEN_FORM.format(rule=sentence, ex=ex, n=L["n_ask"]),
                GEN_CTRL.format(ex="\n".join(f"- {p}" for p in cshown), n=L["n_neg_ask"])]
     if nshown:
         prompts.append(GEN_NEAR.format(ex="\n".join(f"- {p}" for p in nshown), n=L["n_near_ask"]))
+    if form_skip:                           # v9gq 2: no form-bound request (lines[0] is put back empty after the call)
+        prompts = prompts[1:]
     gen9p, gen9p_used = None, set()        # (not "pre": v8 b' below uses that name for the dev prompts' leading sentences)
     if v9p:                                                   # v9p 4: the later blocks join this call (the subject first)
         subj0 = rule_subject(sentence, tg, [it["prompt"] for g in s.task.control_groups for it in s.dev.get(g, [])])
@@ -784,6 +936,11 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, v9p=False):
                             "subject": subj0, "lines": {n: len(v) for n, v in gen9p.items()}}
     else:
         lines = gen_lines7(s, prompts, L["gen_max"])                                                          # e
+    if form_skip:                           # v9gq 2: the form questions are none, so contrast7(pos) below returns at once
+        lines = [[]] + list(lines)
+        if "one_call" in info:
+            info["one_call"]["blocks"].remove("form")
+        info["form_block"] = "skipped: one-subject rule"
 
     def pre_or_gen(named, gen_max):
         """v9p: the blocks made in the one call above; otherwise (every other arm, or a block not made there) the call as
@@ -798,6 +955,8 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, v9p=False):
     info["generation"] = {"n_lines_pos": len(lines[0]), "n_lines_neg": len(lines[1]),
                           "n_lines_near": len(lines[2]) if nshown else 0, "dev_prompts_shown": min(3, len(tg)),
                           "dev_control_prompts_shown": len(cshown), "dev_nearby_prompts_shown": len(nshown)}
+    if v9q:                                 # v9gq: the form-bound request asked for (0 = not asked) and its size
+        info["generation"].update({"n_ask": 0 if form_skip else L["n_ask"], "dev_prompts_shown": 0 if form_skip else min(3, len(tg))})
     info["prefilter"], info["prefilter_controls"], info["n_after_prefilter"] = pf, pfn, len(pos)
     cr0 = contrast7(s, teach, pos)
     rows = [r for r in cr0 if r[3]]
@@ -882,6 +1041,10 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, v9p=False):
                     mixed.append(kept_v[i])
             rows = mixed
         info["prefix_variants"] = pv
+        if v9q:                                                 # v9gq 2: the dev target prompts' frames after a sentence
+            info["frame_variants"] = frame_variants(s, W, teach, tg, subj, pres, have | {key(r[0]) for r in rows}, key)
+            got_f = info["frame_variants"].pop("rows")
+            rows = got_f + rows                                 # at the front, so the examples.max cut keeps them
     base = [plain_class(s.base_dev[it["id"]]) for it in s.dev[s.task.target_group]]                      # c
     classes = sorted({c for c in base if c})
     bal = {"classes": classes, "applied": False}
@@ -948,6 +1111,20 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, v9p=False):
     ctrl = ctrl[:W.CONTROLS_MAX]
     info.update({"n_contrast_kept": len(rows), "n_short": sum(1 for r in rows if r[4]), "examples": use, "controls": ctrl,
                  "contrast_examples": [{"q": r[0], "plain": r[1][:100], "with_rule": r[2][:100]} for r in rows[:6]]})
+    if v9q:                                                     # v9gq: which cuts fired, and the teacher choice's size
+        ti = info["teacher_instruction"]
+        sb, n_items = ti.get("subset"), ti.get("n_dev_target_items")
+        info["v9gq"] = {"teacher_on_subset": sb is not None,
+                        "rewrites_skipped": bool((ti.get("early_stop") or {}).get("rewrites_skipped")),
+                        "rewrite_threshold": (ti.get("early_stop") or {}).get("threshold"),
+                        "teacher_candidates_scored": len(ti["candidates"]),
+                        "teacher_items_per_candidate": sb["n"] if sb else n_items,
+                        "teacher_chosen_scored_on": n_items,
+                        "teacher_candidate_item_scores": sb["candidate_item_scores"] if sb else len(ti["candidates"]) * n_items,
+                        "normalizer_table": "chosen candidate only" if sb else "every candidate (as v9gp)",
+                        "form_block_skipped": form_skip,
+                        "form_n_ask": 0 if form_skip else L["n_ask"],
+                        "frame_variants_added": (info.get("frame_variants") or {}).get("added")}
     return teach, use, ctrl, info
 
 
@@ -1254,14 +1431,15 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             detail["write_summary"] = out["summary"]
             raise StopIteration
         # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9p: v9 + the preparation cuts; v9g*: v9 + the
-        # optimisation cuts; v9gp: v9g + the preparation cuts)
+        # optimisation cuts; v9gp: v9g + the preparation cuts; v9gq: v9gp + the cuts of the comment above PICK_SUBSET)
         if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9p_") + V9G_ARMS):
             is_v9 = spec["arm"].startswith(("v9_", "v9x_", "v9p_") + V9G_ARMS)
             is_fast = spec["arm"].startswith(V9G_ARMS)          # v9g, v9gp: the pool edit as v9f's rescue (POOL_RESCUE_FAST)
             is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
             t_prep = time.time()
-            prep_cfg = V9P_GEN if (is_v9p and lean_cfg is None) else lean_cfg      # v9p: V9P_GEN; v9gp: V7_LEAN["v9g"]
-            teach, use, ctrl, i7 = v7_prepare(s, W, rule, prep_cfg, v8=is_v8, v9=is_v9, v9p=is_v9p)
+            prep_cfg = V9P_GEN if (is_v9p and lean_cfg is None) else lean_cfg      # v9p: V9P_GEN; v9gp, v9gq: V7_LEAN["v9g"]
+            is_v9q = spec["arm"].startswith("v9gq_")            # v9gq: v9gp + the cuts of the comment above PICK_SUBSET
+            teach, use, ctrl, i7 = v7_prepare(s, W, rule, prep_cfg, v8=is_v8, v9=is_v9, v9p=is_v9p, v9q=is_v9q)
             t_prep = time.time() - t_prep
             subj8 = (i7.get("subject_filter") or {}).get("subject") if is_v8 else None
             if is_v9 and subj8:                                 # v9 L (the comment above TEACH_GOOD): a one-subject rule
