@@ -1,0 +1,83 @@
+#!/bin/bash
+# main 12-02 14:5x: the cs103 launcher for v9 runs. It places a job only while the final-check launcher (fc_cs103.sh) is NOT
+# running, so that one loop at a time decides about the cards (two loops reading the same free card in the same minute would
+# put three jobs on it). Admission is the one fc_cs103.sh has had since the 14:27 incident:
+#   - one read per round (cards + running jobs from ONE call); the round is skipped unless all four cards and at least one
+#     RUNNING line came back (an empty job list during a connection drop must not read as "nothing runs");
+#   - memory.used + EST <= CAP - 8 (78 GiB) AND (our jobs on the card + 1) x EST <= CAP (86 GiB); at most 2 of our jobs
+#     per card; nothing on GPU2 while the 1.0 reference run D is there; 5 minutes between two launches.
+# Placements go to the same ledger as the final check (fc_cards.txt), so the jobs of both are counted per card.
+# Jobs: 1.0/ops/m13/v9_cs103.jobs, read again every round (lines can be appended while this runs), one job per line:
+#   name | gate flag in flags/ (- = none) | code folder on cs103 | git commit | code hash | run.py args after the common ones
+# name@resume = a run that was stopped and is continued with --resume. A job whose run folder already has a manifest is
+# never started twice. Stop this loop: touch 1.0/ops/m13/flags/v9_cs103_stop
+#   nohup bash 1.0/ops/m13/v9_cs103.sh >> 1.0/ops/m13/v9_cs103.log 2>&1 &
+cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
+G1=GPU-50776127-27b1-9aa1-3419-85b292da4f04
+G2=GPU-37da427c-e23c-7d0f-9283-075083ce9ac9
+G3=GPU-a7b392fa-70f7-934d-38c5-898360e57d31
+G4=GPU-6c3df329-6760-6320-4613-e6a25973be69
+CARDS="1:$G1 3:$G3 4:$G4 2:$G2"
+PLACED=1.0/ops/m13/fc_cards.txt; touch "$PLACED"
+JOBF=1.0/ops/m13/v9_cs103.jobs
+FLAGS=1.0/ops/m13/flags
+PY=/data/daehan/Flexible_WSP/.venv/bin/python
+EST=${EST:-30}; CAP=86
+ts() { TZ=Asia/Seoul date +%T; }
+trim() { printf '%s' "$1" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//'; }
+fc_alive() { ps -axww -o command | grep -q "[b]ash 1.0/ops/m13/fc_cs103.sh"; }
+started() { [ "$(scripts/cs103.sh run "test -e 1.0/runs/$1/manifest.json && echo YES" 2>/dev/null | tail -1)" = YES ]; }
+tree_ok() { [ "$(scripts/cs103.sh run "cd $1 && $PY 1.0/tools/run.py --code-hash" 2>/dev/null | tail -1)" = "$2" ]; }
+echo "$(ts) start: jobs from $JOBF, EST $EST GiB, cap $CAP GiB (admission at $((CAP - 8))), waits while fc_cs103.sh runs"
+DONE=" "; said=0
+for t in $(seq 5000); do
+  [ -f "$FLAGS/v9_cs103_stop" ] && { echo "$(ts) stop flag: end"; exit 0; }
+  if fc_alive; then [ "$said" = 1 ] || echo "$(ts) the final-check launcher is still placing jobs: waiting"; said=1; sleep 120; continue; fi
+  [ -f "$JOBF" ] || { sleep 120; continue; }
+  snap=$(scripts/cs103.sh gpus 2>/dev/null)
+  if [ "$(echo "$snap" | grep -c -E '^[1-4], ')" != 4 ] || ! echo "$snap" | grep -q '^RUNNING '; then
+    echo "$(ts) card read incomplete (connection?): round skipped"; sleep 120; continue
+  fi
+  run=$(echo "$snap" | awk '/^RUNNING /{print $2}')
+  launched=0
+  while IFS= read -r line <&3; do
+    case "$line" in ''|'#'*) continue ;; esac
+    IFS='|' read -r name gate tree commit chash args <<EOF
+$line
+EOF
+    name=$(trim "$name"); gate=$(trim "$gate"); tree=$(trim "$tree"); commit=$(trim "$commit"); chash=$(trim "$chash"); args=$(trim "$args")
+    [ -n "$name" ] && [ -n "$args" ] || continue
+    case "$DONE" in *" $name "*) continue ;; esac
+    [ "$gate" = "-" ] || [ -f "$FLAGS/$gate" ] || continue
+    rid=${name%@resume}
+    if [ "$rid" != "$name" ]; then
+      echo "$run" | grep -q "^$rid\$" && { DONE="$DONE$name "; continue; }
+      st=$(scripts/cs103.sh run "python3 -c \"import json; print(json.load(open('1.0/runs/$rid/status.json')).get('state'))\"" 2>/dev/null | tail -1)
+      [ "$st" = ok ] && { echo "$(ts) $rid is ok: no resume"; DONE="$DONE$name "; continue; }
+      [ "$st" = killed ] || [ "$st" = crashed ] || { echo "$(ts) $rid: state '$st' is neither killed nor crashed: not resumed this round"; continue; }
+      args="--run-id $rid --resume"
+    elif echo "$run" | grep -q "^$rid\$"; then DONE="$DONE$name "; continue
+    elif started "$name"; then echo "$(ts) $name already started: counted"; DONE="$DONE$name "; continue; fi
+    pick=""
+    for cd in $CARDS; do
+      ci=${cd%%:*}; cu=${cd#*:}
+      [ "$ci" = 2 ] && echo "$run" | grep -q '^1\.0_A_main_cf6_D$' && continue       # D's later stage holds ~63 GiB
+      onc=0; for nm in $(awk -v i="$ci" '$2 == i {print $1}' "$PLACED" | sort -u); do echo "$run" | grep -q "^$nm\$" && onc=$((onc + 1)); done
+      [ "$onc" -lt 2 ] || continue
+      u=$(echo "$snap" | awk -F', *' -v i="$ci" '$1 == i {print int(($2+0)/1024)}' | head -1); u=${u:-999}
+      [ $((u + EST)) -le $((CAP - 8)) ] || continue
+      [ $(((onc + 1) * EST)) -le $CAP ] || continue
+      pick="$ci $cu $u"; break
+    done
+    [ -n "$pick" ] || break                                # no card now: the jobs keep their order, try again next round
+    set -- $pick; ci=$1; cu=$2; u=$3
+    tree_ok "$tree" "$chash" || { echo "$(ts) ALERT $name: $tree code hash is not $chash: skipped"; DONE="$DONE$name "; continue; }
+    out=$(CS103_DEVICES=$cu scripts/cs103.sh bg "$rid" "cd $tree && $PY 1.0/tools/run.py --git-commit $commit --expect-code-hash $chash --gpus $cu $args" 2>&1 | tail -1)
+    echo "$rid $ci" >> "$PLACED"
+    echo "$(ts) $name on GPU$ci: ${u} GiB used before, $onc of our jobs there; $out"
+    DONE="$DONE$name "; launched=1
+    break
+  done 3< "$JOBF"
+  if [ "$launched" = 1 ]; then sleep 300; else sleep 120; fi
+done
+echo "$(ts) ALERT round limit reached"
