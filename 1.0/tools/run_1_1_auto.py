@@ -722,7 +722,8 @@ def v9n_real(s, W, subj, use, used, L):
 
     cands, n_rec = [], 0
     rel = (getattr(task, "ep", None) or {}).get("relation_id")
-    if task.source == "counterfact" and rel:                    # the adapter's development records, same relation and old object
+    rec["dataset_records_used"] = bool(getattr(s, "v9n_data", True))   # v9nm_auto: False (no benchmark-side information)
+    if task.source == "counterfact" and rel and rec["dataset_records_used"]:   # development records, same relation and old object
         recs = [r["requested_rewrite"] for r in T.cf_records("development")
                 if r["requested_rewrite"]["relation_id"] == rel
                 and T._cf_norm(r["requested_rewrite"]["target_true"]["str"]) == T._cf_norm(old)]
@@ -783,15 +784,18 @@ def v9n_gate(s, RA, o, subj, n_targets, hold):
             s._ev_weights(s.stack)
         ret[c["k"]] = sum(1 for it in hold if s.task.success(it, ans[it["id"]]))
         answers[str(c["k"])] = [ans[it["id"]][:60] for it in hold]
-    ok = [c for c in cands if ret[c["k"]] >= need]
     v9 = pick9(cands, RA, subj, n_targets)
+    # verification fix (12-03 03:1x): a passing strength must also keep the edit working on dev (dev reward within FEW_TOL
+    # of v9's own pick), so retention cannot rise just because the edit is too weak to act; none passing -> v9's pick
+    ok = [c for c in cands if ret[c["k"]] >= need and c["dev_reward"] >= v9["dev_reward"] - FEW_TOL]
     if ok:
         pk = pick9(ok, RA, subj, n_targets)
-        why = f"strengths retaining >= {need}/{n}: k {[c['k'] for c in ok]}; pick9 among them"
+        why = (f"strengths retaining >= {need}/{n} with dev >= v9 pick's {v9['dev_reward']:.3f} - {FEW_TOL}: "
+               f"k {[c['k'] for c in ok]}; pick9 among them")
     else:
-        top = max(ret.values())
-        pk = pick9([c for c in cands if ret[c["k"]] == top], RA, subj, n_targets)
-        why = f"no strength retains {need}/{n}; best retention {top}/{n} at k {[c['k'] for c in cands if ret[c['k']] == top]}; pick9 among them"
+        pk = v9
+        why = (f"no strength retains {need}/{n} with dev >= v9 pick's - {FEW_TOL} (retention "
+               f"{ {c['k']: ret[c['k']] for c in cands} }); v9's pick kept")
     return pk, {"n": n, "need": need, "retention": {str(k): v for k, v in ret.items()}, "passed": bool(ok),
                 "passed_k": [c["k"] for c in ok], "picked_k": pk["k"], "picked_dev_reward": pk["dev_reward"],
                 "v9_pick_k": v9["k"], "v9_pick_dev_reward": v9["dev_reward"], "why": why, "answers": answers,
@@ -1004,6 +1008,8 @@ def version_of(arm):
         return "v9" if arm.startswith("v9_") else "v9x"
     if arm.startswith("v9n_"):
         return "v9n"
+    if arm.startswith("v9nm_"):
+        return "v9nm"
     if arm.startswith(("v7l_", "v7x_")):
         return arm[:3]
     if arm == "tool_only_ref":
@@ -1260,8 +1266,9 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9n_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9n: + A, B)
-            is_v9n = spec["arm"].startswith("v9n_")             # v9n_auto: v9_auto's settings (V7_FULL) and lines, plus A and B
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9n_", "v9nm_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9n: + A, B)
+            is_v9n = spec["arm"].startswith(("v9n_", "v9nm_"))  # v9n_auto: v9_auto's settings (V7_FULL) and lines, plus A and B
+            s.v9n_data = spec["arm"].startswith("v9n_")         # v9nm_auto (primary, 12-03 03:1x): model-listed names only
             is_v9 = is_v9n or spec["arm"].startswith(("v9_", "v9x_"))
             is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
             teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9, v9n=is_v9n)
@@ -1315,8 +1322,13 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             if gated:                                           # v9n B: a gate-passing pick first, then v9's order
                 g9 = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
                 gc = [(c[0], c[1], gated[c[0]][0] if c[0] in gated else c[2]) for c in cands]
-                src, out, best = max(gc, key=lambda c: (bool(c[0] in gated and gated[c[0]][1]), c[2]["dev_reward"],
-                                                        c[0] == "generated"))
+                # verification fix (12-03 03:1x): gate passing goes first only for an edit whose pick is within FEW_TOL
+                # of the best edit's dev reward (a weak pool edit that passes does not beat a working generated edit)
+                src, out, best = max(gc, key=lambda c: (bool(c[0] in gated and gated[c[0]][1]
+                                                             and c[2]["dev_reward"] >= g9[2]["dev_reward"] - FEW_TOL),
+                                                        c[2]["dev_reward"], c[0] == "generated"))
+                if "strength_pick" in detail:
+                    detail["strength_pick"]["after_gate"] = {c[0]: c[2]["k"] for c in gc}
                 v9n_rec = detail.setdefault("v9n", {})
                 v9n_rec["strength_gate"] = gate_rec
                 v9n_rec["installed"] = {"edit": src, "k": best["k"], "dev_reward": best["dev_reward"],
