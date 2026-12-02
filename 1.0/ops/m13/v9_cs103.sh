@@ -45,7 +45,7 @@ for t in $(seq 5000); do
     IFS='|' read -r name gate tree commit chash args <<EOF
 $line
 EOF
-    name=$(trim "$name"); gate=$(trim "$gate"); tree=$(trim "$tree"); commit=$(trim "$commit"); chash=$(trim "$chash"); args=$(trim "$args")
+    name=$(trim "$name"); gate=$(trim "$gate"); tree=$(trim "$tree"); commit=$(trim "$commit"); chash=$(trim "$chash"); args=$(trim "$args"); only=""
     [ -n "$name" ] && [ -n "$args" ] || continue
     case "$DONE" in *" $name "*) continue ;; esac
     [ "$gate" = "-" ] || [ -f "$FLAGS/$gate" ] || continue
@@ -56,10 +56,15 @@ EOF
       [ "$st" = ok ] && { echo "$(ts) $rid is ok: no resume"; DONE="$DONE$name "; continue; }
       [ "$st" = killed ] || [ "$st" = crashed ] || { echo "$(ts) $rid: state '$st' is neither killed nor crashed: not resumed this round"; continue; }
       args="--run-id $rid --resume"
+      # 12-02 16:5x (incident 16:41: run.py --resume runs on the card in the run's manifest, whatever --gpus says, so the
+      # final-check launcher's "cf5 on GPU3" ran on GPU1 next to two jobs): a resume is placed only on its manifest card.
+      mcard=$(scripts/cs103.sh run "python3 -c \"import json; print((json.load(open('1.0/runs/$rid/manifest.json')).get('gpus') or [''])[0])\"" 2>/dev/null | tail -1)
+      only=""; for cd in $CARDS; do [ "${cd#*:}" = "$mcard" ] && only="$cd"; done
+      [ -n "$only" ] || { echo "$(ts) $rid: manifest card '$mcard' is not one of ours: not resumed"; DONE="$DONE$name "; continue; }
     elif echo "$run" | grep -q "^$rid\$"; then DONE="$DONE$name "; continue
     elif started "$name"; then echo "$(ts) $name already started: counted"; DONE="$DONE$name "; continue; fi
-    pick=""
-    for cd in $CARDS; do
+    pick=""; only=${only:-}
+    for cd in ${only:-$CARDS}; do
       ci=${cd%%:*}; cu=${cd#*:}
       [ "$ci" = 2 ] && echo "$run" | grep -q '^1\.0_A_main_cf6_D$' && continue       # D's later stage holds ~63 GiB
       onc=0; for nm in $(awk -v i="$ci" '$2 == i {print $1}' "$PLACED" | sort -u); do echo "$run" | grep -q "^$nm\$" && onc=$((onc + 1)); done
