@@ -361,6 +361,7 @@ GEN_PREFIX = ("Write {n} short, unrelated factual sentences, each on a different
 V7_LEAN["v8x"] = dict(V7_LEAN["v7x"], n_neg_ask=N_NEG_ASK, n_near_ask=N_NEAR_ASK, near_max=NEAR_MAX, gen_max=LEAN["gen_max"])
 V7_LEAN["v9x"] = V7_LEAN["v8x"]                                 # v9x_auto: v8x's settings with v9's teacher choice
 V7_LEAN["v10x"] = V7_LEAN["v8x"]                                # v10x_auto: the same with v10's changes
+V7_LEAN["v10wx"] = V7_LEAN["v8x"]                               # v10wx_auto: v10x with P's basis from every prompt position
 SENT_END = re.compile(r"[.!?][\"')\u2019\u201d]?\s*$")
 
 
@@ -535,6 +536,9 @@ POOL_RESCUE = 0.75      # v9 N: under this dev reward of the generated edit the 
 #      inputs at the last 4 prompt positions, so the edit does not switch on for "same relation, other subject". Why: of the
 #      nearby items the original model answers right, v8 kept 59% and v8x 29% (AlphaEdit 76-91% of the pre-edit level).
 #      Risk: the target prompts share the relation part ("... is a native speaker of"), so the target success may fall.
+#      v10w_auto / v10wx_auto (12-02, after the review of P: the last 4 positions are chat-template tokens only): the same
+#      arms with the basis built from every prompt position of those controls (write_tool NULL_MAX_VECTORS); nothing else
+#      differs. The risk above is larger there: the relation words' activations are now inside the span.
 #   Q. selection items: the rule text's example prompt ('... such as "<prompt>" with <NEW> instead of <OLD>.') after Q_ITEMS
 #      different generated encyclopedic sentences (GEN_PREFIX's lines; none names the subject, NEW or OLD; the sentences no
 #      training question starts with come first). They are never trained on (a training question equal to one is removed).
@@ -956,6 +960,8 @@ def version_of(arm):
         return "v9" if arm.startswith("v9_") else "v9x"
     if arm.startswith(("v10_", "v10x_")):
         return "v10" if arm.startswith("v10_") else "v10x"
+    if arm.startswith(("v10w_", "v10wx_")):
+        return "v10w" if arm.startswith("v10w_") else "v10wx"
     if arm.startswith(("v7l_", "v7x_")):
         return arm[:3]
     if arm == "tool_only_ref":
@@ -1212,8 +1218,10 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v10_", "v10x_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i)
-            is_v10 = spec["arm"].startswith(("v10_", "v10x_"))                     # v10 = v9 + R + S2 (+ P, Q: one subject)
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v10_", "v10x_",
+                                   "v10w_", "v10wx_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i)
+            is_v10w = spec["arm"].startswith(("v10w_", "v10wx_"))                  # v10w = v10, P's basis from every position
+            is_v10 = is_v10w or spec["arm"].startswith(("v10_", "v10x_"))          # v10 = v9 + R + S2 (+ P, Q: one subject)
             is_v9 = is_v10 or spec["arm"].startswith(("v9_", "v9x_"))
             is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
             teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9, v10=is_v10)
@@ -1226,12 +1234,16 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                 pq = (i7.get("v10_null_space") or {}).get("questions") or []
                 if pq:
                     s.null_space_questions = list(pq)
+                    if is_v10w:                                 # v10w (write_tool NULL_MAX_VECTORS): every prompt position
+                        s.null_positions = "all"
                 qi = i7.get("v10_select") or {}
                 if qi.get("on"):
                     s.select_items = {"prompts": list(qi["items"]),
                                       "check": cf_select_check(qi["new"], qi["old"], qi.get("subject") or subj8)}
                     q_on = True
                 detail["v10_fixes"] = {"P_null_space": bool(pq), "Q_select_items": q_on}
+                if is_v10w:
+                    detail["v10_fixes"]["P_positions"] = "all" if pq else None
             detail.update(i7)
             ec = s.cfg["opt"]["examples"]
             tries = ([("generated", {"examples": use})] if len(use) >= ec["min"] else []) + [("pool", {})]

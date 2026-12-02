@@ -325,6 +325,15 @@ def gate_yes(text):
 NULL_POSITIONS = 4
 NULL_REL_TOL = 1e-2
 NULL_MAX_QUESTIONS = 32
+# v10w (12-02, after the review of P: the last NULL_POSITIONS positions are chat-template tokens only, "<end_of_turn>\n
+# <start_of_turn>model\n", so the path "the edit switches on at the relation words of another subject's prompt" is not
+# blocked): Session.null_positions = "all" builds the same basis from EVERY position of each control's chat prompt
+# (Session._null_bases_all) instead of the last NULL_POSITIONS. Left out: the leading <bos> (position 0: the same activation
+# for every prompt, and the KL rows leave it out too, kl_rows), and a position whose whole token prefix already appeared in an
+# earlier control (a causal model gives it the same activation again: the shared template head "<start_of_turn>user\n" is
+# taken once). Questions in order, positions in order, stopping at NULL_MAX_VECTORS vectors per layer. None (every arm but
+# v10w_auto / v10wx_auto) = the last NULL_POSITIONS, as before.
+NULL_MAX_VECTORS = 1024
 
 
 def null_basis(M, rel_tol=NULL_REL_TOL):
@@ -508,6 +517,7 @@ class Session:
         self.teacher_cfg = None                                # v9: see NORMALIZERS above (None = v8's teacher)
         self.control_share = None                              # v9 L: share of each negative batch drawn from the controls
         self.null_space_questions = None                       # v10 P: questions whose read directions v must avoid
+        self.null_positions = None                             # v10w: "all" = every prompt position (NULL_MAX_VECTORS)
         self.select_items = None                               # v10 Q: {"prompts", "check"} scored per strength (None = off)
         if self.cfg.get("computation", "closed") == "opt":
             C.apply_opt_memory_guard()
@@ -995,6 +1005,75 @@ class Session:
             self._opt_cache[key] = (bases, rec)
         return self._opt_cache[key]
 
+    def _null_bases_all(self, questions):
+        """v10w (NULL_MAX_VECTORS above): _null_bases with every position of each question's chat prompt instead of the last
+        NULL_POSITIONS. lm.prompt_ids(q) is one unpadded sequence and LM.run runs it alone (batch 1, no padding, no attention
+        mask), so hh [L, T, d_mlp] has T = len(ids) real positions; checked below. Left out: position 0 when it is <bos>, and
+        the positions t < the longest common token prefix with an earlier question (ids[:t+1] seen before = the same
+        activation). The rest are taken questions in order, positions in order, until NULL_MAX_VECTORS per layer (the same
+        positions in every layer); questions after the cap are not run. The vectors wait on the cpu (fp32, <= L x d_mlp x
+        NULL_MAX_VECTORS x 4 bytes = 1.43 GB for Gemma 3 4B: 34 x 10240 x 1024); the SVD runs per layer on the GPU in fp32
+        (null_basis, NULL_REL_TOL) and each basis goes back to the cpu, cached per session and question list (<= 1.43 GB).
+        train_rank1 (unchanged) moves every layer's basis to the GPU for the whole training: the record says how much.
+        Returns (bases [L] of [d_mlp, r], record)."""
+        key = ("null_basis_all", tuple(questions))
+        if key not in self._opt_cache:
+            lm = self.m.lm
+            t0 = time.time()
+            qs = list(questions)[:NULL_MAX_QUESTIONS]
+            bos = getattr(lm.tok, "bos_token_id", None)
+            X = [[] for _ in range(lm.L)]
+            seen, per_q, n_avail, n_used, n_tok, n_bos, n_shared = [], [], 0, 0, 0, 0, 0
+            with lm.original():
+                for q in qs:
+                    ids = list(lm.prompt_ids(q))
+                    lcp = max([next((i for i, (a, b) in enumerate(zip(ids, p)) if a != b), min(len(ids), len(p)))
+                               for p in seen] or [0])
+                    seen.append(ids)
+                    b0 = 1 if (bos is not None and ids and ids[0] == bos) else 0
+                    start = max(b0, lcp)
+                    n_tok += len(ids)
+                    n_bos += b0
+                    n_shared += max(0, lcp - b0)
+                    n_new = max(0, len(ids) - start)
+                    n_avail += n_new
+                    take_n = min(n_new, NULL_MAX_VECTORS - n_used)
+                    per_q.append(take_n)
+                    if take_n <= 0:
+                        continue
+                    _, hh = lm.run(ids)                                 # hh [L, T, d_mlp]: the down_proj inputs
+                    if hh.shape[0] != lm.L or hh.shape[1] != len(ids):
+                        raise RuntimeError(f"null-space capture {tuple(hh.shape)} != ({lm.L}, {len(ids)}, d_mlp)")
+                    for l in range(lm.L):
+                        X[l].append(hh[l, start:start + take_n].float().cpu())
+                    del hh
+                    n_used += take_n
+            bases = []
+            for l in range(lm.L):
+                M = (torch.cat(X[l], 0) if X[l] else torch.zeros(0, lm.d_mlp)).to(lm.device, torch.float32)
+                X[l] = None
+                bases.append(null_basis(M).float().cpu().clone())
+                del M
+            del X
+            torch.cuda.empty_cache()
+            ranks = [int(b.shape[1]) for b in bases]
+            mb = round(sum(ranks) * lm.d_mlp * 4 / 2**20, 1)
+            rec = {"questions": len(qs), "questions_with_vectors": sum(1 for n in per_q if n > 0),
+                   "positions_mode": "all", "vectors_per_layer": n_used, "vectors_available": n_avail,
+                   "max_vectors_per_layer": NULL_MAX_VECTORS, "capped": n_avail > n_used,
+                   "vectors_per_question": per_q, "prompt_tokens_total": n_tok,
+                   "left_out": {"bos": n_bos, "shared_prefix": n_shared},
+                   "positions": ("every chat-prompt position except the leading <bos> and positions whose token prefix "
+                                 "appeared in an earlier question; questions in order, positions in order, at most "
+                                 f"{NULL_MAX_VECTORS} per layer (the same positions in every layer)"),
+                   "bos": "excluded" if n_bos else "no <bos> at position 0", "rank_at_build": ranks, "rel_tol": NULL_REL_TOL,
+                   "weights": "original (no edit installed)", "basis_mb_fp32": mb,
+                   "basis_on_gpu": (f"train_rank1 keeps every layer's basis on the GPU (fp32) for the whole training: "
+                                    f"{mb} MB; the session also keeps a cpu copy of the same size"),
+                   "seconds_bases": round(time.time() - t0, 1)}
+            self._opt_cache[key] = (bases, rec)
+        return self._opt_cache[key]
+
     def _select_eval(self, eid, edits, cands, sel):
         """v10 Q (run_1_1_auto's comment above P_MAX_Q): for every candidate strength, the evaluation target's greedy
         answers to the selection items sel["prompts"] with this edit installed at that strength on top of the current
@@ -1044,7 +1123,10 @@ class Session:
         oc_train = dict(oc, _n_base=n_base, control_share=share) if share else oc     # v9 L (None = v8's uniform draw)
         nullq = getattr(self, "null_space_questions", None)
         if nullq:                                             # v10 P (NULL_POSITIONS above): a copy of the settings with
-            bases, null_rec = self._null_bases(nullq)         # the bases, so train_rank1 can leave its record in it
+            if getattr(self, "null_positions", None) == "all":    # v10w (NULL_MAX_VECTORS above): every prompt position
+                bases, null_rec = self._null_bases_all(nullq)
+            else:
+                bases, null_rec = self._null_bases(nullq)     # the bases, so train_rank1 can leave its record in it
             oc_train = dict(oc_train, _null_basis=bases)
             tt["null_space_bases"] = time.time()
         edits, curve, ntok = train_rank1(lm, rows, neg, ref, oc_train, seed)
