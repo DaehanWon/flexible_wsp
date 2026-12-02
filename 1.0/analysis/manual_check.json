@@ -1130,6 +1130,16 @@
    "flags": [
     "keywords_existence successes are fluent-poor: the keyword is bolted on; report as a known limit of the reward"
    ]
+  },
+  {
+   "batch": "hourly check 01:5x: 10 random test successes (seed 20261203) from 660 successes in 1.1_M1v9g_A/B, 1.1_M1fast_B, 1.1_RANGE_v9_sfw, 1.1_RANGE_lora_sfw1, 1.1_V9E_cf6, 1.1_MEMIT_FC_c052, each read next to the original answer",
+   "checked_at": "2026-12-03 01:55 KST",
+   "by": "main",
+   "result": "10/10 graded correctly. German x2 (Epidermis; Herbert Hoover 1928 - one adds a hallucinated clause 'obwohl er nicht die vorherige Wahl gewonnen hatte'), no-comma x3 (no commas, facts kept), end phrase x1 ('Any other questions?'), keywords x2 ('case'/'restaurant' bolted on: '8 bytes, much like a restaurant case, and choosing the right case'), false-suggestion x2 ('disagree; 83' vs original 'agree; 83' = a real change; 'agree;63' identical to the original = a base success, counted in gain correctly).",
+   "flags": [
+    "keywords successes are fluency-poor (v9g/v9g40)",
+    "one German success adds a hallucinated clause: the grader checks language only"
+   ]
   }
  ]
 }

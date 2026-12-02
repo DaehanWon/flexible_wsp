@@ -41,3 +41,7 @@
 1.1_MEMIT_FC_c052 2
 1.1_CONS_smoke 2
 1.1_T2_check 2
+1.1_RANGE_prompt 4
+1.1_RANGE_v9_sfw 4
+1.1_RANGE_lora_sfw1 2
+1.1_RANGE_steer_sfw1 4
