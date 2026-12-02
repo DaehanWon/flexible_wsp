@@ -864,26 +864,35 @@ def v9n_gate(s, RA, o, subj, n_targets, hold, noisy=None):
                 "seconds": round(time.time() - t0, 1)}
 
 
-V9N_REPAIR_MIN_HOLD, V9N_REPAIR_FORMS, V9N_REPAIR_EXTRA = 4, 2, 8
+V9N_REPAIR_MIN_HOLD, V9N_REPAIR_FORMS, V9N_REPAIR_EXTRA = 4, 4, 8
 
 
-def v9n_repair(s, RA, W, teach, use, ctrl, g0, rec0, subj, n_targets, hold, noisy):
+def v9n_repair(s, RA, W, teach, use, ctrl, o0, g0, rec0, subj, n_targets, hold, noisy):
     """v9nm4 (12-03 05:2x; theo's loop "collect the failure points, fix them in one go, replay what works", with the probes
     this line found to matter): -> ((edit output, strength pick, gate record) or None, record).
-    Round 0 = the generated edit at its gated strength g0 (rec0 = its v9n_gate record over ALL held-out neighbours and
-    noisy-context dev targets). The held-out neighbours and the noisy items are split in two by position: A (even) are the
-    probes whose failures are fixed, B (odd) only decide whether the repaired edit is taken.
+    Round 0 = the generated edit o0 at its gated strength g0 (rec0 = its v9n_gate record over ALL held-out neighbours and
+    noisy-context dev targets). The probes are split in two: A are the probes whose failures are fixed, B only decide whether
+    the repaired edit is taken. Held-out neighbours split by position (A even, B odd). Noisy-context items split by their
+    PREFIX (A = even prefix index, B = odd), and the repair's new training questions use only the A prefixes, so no B probe
+    shares a prefix with anything the repaired edit was trained on (verification 12-03 05:3x: a split by position let the
+    B items share every prefix with the new training questions).
       collect   leaked = A neighbours whose answer no longer passes the grader at g0; failed = A noisy-context targets missed
       fix       one more write_edit from scratch with (1) the leaked neighbours' statements in FRONT of the controls (KL to
                 the original model), (2) up to V9N_REPAIR_EXTRA new training questions = the session's own training
-                questions that name the subject, behind the model-written unrelated sentences (never a dev or test prompt),
-                kept only where the joined-instruction teacher gives the new answer, (3) replay = all round-0 questions
-      accept    the repaired edit is gated on B only; it is taken when a strength passes the B neighbour gate, its dev reward
-                is within FEW_TOL of round 0's, and (B neighbours kept, B noisy hits) is strictly better than round 0's
+                questions that name the subject (up to V9N_REPAIR_FORMS), behind the model-written unrelated sentences of the
+                A prefixes (never a dev or test prompt), kept only where the session's own teacher (contrast7: v9's teacher,
+                the one that makes the training answers) changes the answer and its answer passes the grader, (3) replay =
+                all round-0 questions
+      accept    BOTH rounds are gated on B only, the same way (verification 12-03 05:3x: comparing round 1 picked on B with
+                round 0 at the strength picked on all probes favoured round 1); the repaired edit is taken when a strength
+                passes the B neighbour gate, its dev reward is within FEW_TOL of the installed round 0's, and (B neighbours
+                kept, B noisy hits) at its B pick is strictly better than round 0's at round 0's B pick
     Nothing from the test half is read."""
     t0 = time.time()
     hA, hB = hold[0::2], hold[1::2]
-    nA, nB = noisy[0::2], noisy[1::2]
+    pidx = lambda it: int(it["id"].split(":")[1])               # "v9n_noisy:{prefix index}:{target index}"
+    nA = [it for it in noisy if pidx(it) % 2 == 0]
+    nB = [it for it in noisy if pidx(it) % 2 == 1]
     rec = {"applies": True, "k0": g0["k"], "A": {"hold": len(hA), "noisy": len(nA)}, "B": {"hold": len(hB), "noisy": len(nB)}}
     if len(hold) < V9N_REPAIR_MIN_HOLD:
         return None, dict(rec, applies=False, why_not=f"fewer than {V9N_REPAIR_MIN_HOLD} held-out neighbours")
@@ -892,21 +901,25 @@ def v9n_repair(s, RA, W, teach, use, ctrl, g0, rec0, subj, n_targets, hold, nois
     okn = dict(zip([it["id"] for it in noisy], rec0["noisy_ok"][k0]))
     leaked = [it for it in hA if not okh[it["id"]]]
     failed = [it for it in nA if not okn[it["id"]]]
-    b0 = (sum(okh[it["id"]] for it in hB), sum(okn[it["id"]] for it in nB))
-    rec.update({"leaked": len(leaked), "failed": len(failed), "round0_B": {"hold_kept": b0[0], "noisy_hits": b0[1]}})
+    rec.update({"leaked": len(leaked), "failed": len(failed)})
     if not leaked and not failed:
         return None, dict(rec, skipped="nothing failed on the A probes")
+    g0B, grec0B = v9n_gate(s, RA, o0, subj, n_targets, hB, nB)  # round 0 picked on B exactly as round 1 will be
+    k0B = str(g0B["k"])
+    b0 = (grec0B["retention"][k0B], grec0B["noisy_hits"][k0B])
+    rec["round0_B"] = {"hold_kept": b0[0], "noisy_hits": b0[1], "k": g0B["k"], "dev_reward": g0B["dev_reward"],
+                       "gate_passed": bool(grec0B["passed"]), "retention": grec0B["retention"],
+                       "noisy_hits_by_k": grec0B["noisy_hits"]}
     ec = s.cfg["opt"]["examples"]
     extra, n_made, n_teacher_ok = [], 0, 0
     if failed:
         tg0 = s.dev[s.task.target_group][0]
         forms = [q for q in use if subj and subj in q][:V9N_REPAIR_FORMS]
-        cand = [f"{p} {q}" for p in getattr(s, "v9n_noisy_prefixes", []) for q in forms]
+        cand = [f"{p} {q}" for p in list(getattr(s, "v9n_noisy_prefixes", []))[0::2] for q in forms]
         cand = [q for q in prefilter(s, W, cand)[0] if len(q.strip()) <= ec["max_chars"]][:V9N_REPAIR_EXTRA]
         n_made = len(cand)
-        its = [dict(tg0, id=f"v9n_repair:{i}", prompt=q) for i, q in enumerate(cand)]
-        ta = s._original_answers("v9n_repair|teacher", its, teach) if its else {}
-        extra = [it["prompt"] for it in its if s.task.success(it, ta[it["id"]])]
+        rows = contrast7(s, teach, cand)
+        extra = [r[0] for r in rows if r[3] and s.task.success(dict(tg0, id="v9n_repair", prompt=r[0]), r[2])]
         n_teacher_ok = len(extra)
     ctrl1 = ([it["prompt"] for it in leaked] + list(ctrl or []))[:W.CONTROLS_MAX]
     use1 = (extra + list(use))[:ec["max"]]
@@ -922,7 +935,8 @@ def v9n_repair(s, RA, W, teach, use, ctrl, g0, rec0, subj, n_targets, hold, nois
     take = bool(grec1["passed"]) and g1["dev_reward"] >= g0["dev_reward"] - FEW_TOL and b1 > b0
     rec.update({"round1_B": {"hold_kept": b1[0], "noisy_hits": b1[1]}, "round1_k": g1["k"],
                 "round1_dev_reward": g1["dev_reward"], "round0_dev_reward": g0["dev_reward"],
-                "round1_gate_passed": bool(grec1["passed"]), "taken": bool(take), "seconds": round(time.time() - t0, 1)})
+                "round1_gate_passed": bool(grec1["passed"]), "taken": bool(take),
+                "round1_summary": o1.get("summary"), "round1_gate": grec1, "seconds": round(time.time() - t0, 1)})
     return ((o1, g1, grec1) if take else None), rec
 
 
@@ -1470,8 +1484,10 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             if is_v9n and getattr(s, "v9n_repair", False):
                 if "generated" in gated and hold:
                     try:
-                        repair, rrec = v9n_repair(s, RA, W, teach, use, ctrl, gated["generated"][0], gate_rec["generated"], subj8,
-                                                  len(s.dev[s.task.target_group]), hold, getattr(s, "v9n_noisy_items", None) or [])
+                        o0 = next(c[1] for c in cands if c[0] == "generated")
+                        repair, rrec = v9n_repair(s, RA, W, teach, use, ctrl, o0, gated["generated"][0], gate_rec["generated"],
+                                                  subj8, len(s.dev[s.task.target_group]), hold,
+                                                  getattr(s, "v9n_noisy_items", None) or [])
                     except Exception as e:                      # recorded; round 0 stays
                         repair, rrec = None, {"error": f"{type(e).__name__}: {e}"[:400]}
                 else:
@@ -1502,6 +1518,8 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                     src, out, best = "repair", repair[0], repair[1]
                     gated["repair"], gate_rec["repair"] = (repair[1], True), repair[2]
                     cands.append(("repair", repair[0], repair[1]))
+                    if "strength_pick" in detail:
+                        detail["strength_pick"]["after_gate"]["repair"] = repair[1]["k"]
                 v9n_rec = detail.setdefault("v9n", {})
                 v9n_rec["strength_gate"] = gate_rec
                 v9n_rec["installed"] = {"edit": src, "k": best["k"], "dev_reward": best["dev_reward"],
