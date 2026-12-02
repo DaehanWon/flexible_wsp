@@ -458,6 +458,8 @@ def contrast7(s, teach, qs):
 #      teacher is wrong on that kind and the generated nearby messages are controls whether or not it changes them.
 # When neither h nor i is taken and d' does not fire, the session is v8's, line for line.
 TEACH_GOOD, GATE_KEEP, GATE_MARGIN, NEAR_PASS = 0.9, 0.8, 0.1, 0.5
+GATE_T_MAX, GATE_C_MAX = 16, 8      # dev items the gated teacher is scored on: at most 16 targets and 8 per control group (the
+                                    # first run of pick_teacher9 on all of them took minutes per IFEval pair: cost, v9x above all)
 
 
 def pick_teacher9(s, W, rule, teach, pick):
@@ -497,8 +499,8 @@ def pick_teacher9(s, W, rule, teach, pick):
                 cand_no = [it for it in its if norm(an[it["id"]]) == norm(s.base_dev[it["id"]])]   # joined-instruction
             no_shots += cand_no[:min(2, max(1, len(its) // 2))]                  # teacher leaves its answer as it is
         shown = {it["id"] for it in yes_shots + no_shots}                        # (IFEval's nearby items are of the target form)
-        rest_t = [it for it in items if it["id"] not in shown]
-        rest_c = [it for its in groups.values() for it in its if it["id"] not in shown]
+        rest_t = [it for it in items if it["id"] not in shown][:GATE_T_MAX]
+        rest_c = [it for its in groups.values() for it in [x for x in its if x["id"] not in shown][:GATE_C_MAX]]
         g = {"shots": {"yes": len(yes_shots), "no": len(no_shots)}, "targets_scored": len(rest_t), "controls_scored": len(rest_c)}
         if rest_t and rest_c and no_shots:
             shots = W.gate_shots([it["prompt"] for it in yes_shots], [it["prompt"] for it in no_shots])
@@ -530,7 +532,7 @@ def pick_teacher9(s, W, rule, teach, pick):
         rec["gated"] = g
     # d' (v7_prepare): does the CHOSEN teacher still pass the dev nearby items the original model answers correctly?
     near_items = s.dev.get("nearby_controls", []) if "nearby_controls" in task.control_groups else []
-    near_ok = [it for it in near_items if task.success(it, s.base_dev[it["id"]])]
+    near_ok = [it for it in near_items if task.success(it, s.base_dev[it["id"]])][:GATE_C_MAX]
     if near_ok:
         fn = W.NORMALIZERS[(cfg or {}).get("normalizer") or "none"]
         if cfg and cfg.get("mode") == "gated":
