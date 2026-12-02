@@ -703,6 +703,35 @@ def key_acts(ev, ids, V):
     return got
 
 
+@torch.inference_mode()
+def raw_acts(ev, ids, layers):
+    """{layer: x [T, d_ff]} (float32, on the device) for one sequence on the current weights"""
+    got, hs = {}, []
+    for l in layers:
+        def fn(mod, inp, out, l=l):
+            got[l] = inp[0][0].float().clone()
+        fn._cfp = True
+        hs.append(ev.down[l].register_forward_hook(fn))
+    try:
+        ev.nt.model(input_ids=torch.tensor([ids], device=ev.nt.device), use_cache=False, logits_to_keep=1)
+    finally:
+        for h in hs:
+            h.remove()
+    if set(got) != set(layers):
+        raise RuntimeError(f"raw hooks fired on {sorted(got)} of {sorted(layers)}")
+    return got
+
+
+# proj variants (12-03 04:0x, literature pass 4: AlphaEdit's null-space idea with the keys to preserve = real same-relation
+# neighbours). Training-free: v' = v - K^T (K K^T + lam I)^-1 K v per layer and entry, K = the down_proj inputs at the content
+# positions (without the first) of the episode's DEV-half neighbour prompts (format A, original weights) - items every method
+# may see while editing; the TEST-half neighbours are never used, so NS_test is the clean reading (NS over all neighbours
+# mixes in the projected ones). "proj" then rescales s so that the rewrite prompt's subject-token response max|v'.x| equals
+# max|v.x| (capped at PROJ_RESCALE_MAX); "proj_raw" keeps s.
+PROJ_RIDGE = 1e-3                   # lam = PROJ_RIDGE * mean diag(K K^T)
+PROJ_RESCALE_MAX = 8.0
+
+
 def _gate_hook(U, Vm, S, thr):
     """out + (g(x @ Vm) * S) @ U^T in float32; thr = None (linear) or [n] thresholds on |a|"""
     def fn(mod, inp, out):
@@ -830,6 +859,56 @@ def process_gate(ctx, sel, out_dir, src):
                               "margins": {iid: {f: round(post[iid][f]["margin"], 5) for f in FORMATS} for iid in post},
                               "edited_forward_weighted_share_reaching": {"c_ref": cref,
                                                                          **{k: mean(v) for k, v in fired.items()}}}
+        # proj variants (see PROJ_RIDGE): dev-half neighbours only
+        dev_nb = [it for it in epi["items"] if it["kind"] == "neighbour" and it["in_dev"] and not it["dropped"]]
+        proj_rec = {"n_dev_neighbours": len(dev_nb), "ridge": PROJ_RIDGE, "rescale_max": PROJ_RESCALE_MAX}
+        if dev_nb:
+            layers = sorted(per)
+            K = {l: [] for l in layers}
+            for it in dev_nb:
+                ids, keep, _ = cont[it["id"]]
+                ra = raw_acts(ev, ids, layers)
+                for l in layers:
+                    K[l].append(ra[l][keep.to(ra[l].device)])
+                del ra
+            ra_rw = raw_acts(ev, rw_ids, layers)
+            per_p, per_r, ratios_s, vnorm = {}, {}, [], []
+            for l in layers:
+                Kl = torch.cat(K[l]).double()                                  # [m, d_ff]
+                Gk = Kl @ Kl.T
+                lam = PROJ_RIDGE * float(Gk.diagonal().mean())
+                Ak = Gk + lam * torch.eye(Gk.shape[0], device=Gk.device, dtype=Gk.dtype)
+                Hrw = ra_rw[l][tau_mask.to(ra_rw[l].device)]                  # rewrite prompt, subject tokens
+                newp, newr = [], []
+                for (i, u, v, s) in per[l]:
+                    vd = v.double()
+                    vp = (vd - Kl.T @ torch.linalg.solve(Ak, Kl @ vd)).float()
+                    a0 = float((Hrw @ v).abs().max())
+                    a1 = float((Hrw @ vp).abs().max())
+                    ratio = min(PROJ_RESCALE_MAX, a0 / max(a1, 1e-12))
+                    newp.append((i, u, vp, s * ratio))
+                    newr.append((i, u, vp, s))
+                    ratios_s.append(ratio)
+                    vnorm.append(float(vp.norm() / v.norm().clamp_min(1e-12)))
+                per_p[l], per_r[l] = newp, newr
+                del Kl, Gk, Ak
+            del K, ra_rw
+            proj_rec.update({"rows_per_layer": sum(int(cont[it["id"]][1].sum()) for it in dev_nb),
+                             "scale_ratio_mean": round(mean(ratios_s), 4), "scale_ratio_max": round(max(ratios_s), 4),
+                             "scale_ratio_capped": sum(1 for x in ratios_s if x >= PROJ_RESCALE_MAX),
+                             "vnorm_ratio_mean": round(mean(vnorm), 4)})
+            for name, pp in (("proj", per_p), ("proj_raw", per_r)):
+                hook_gate(ev, pp, tau, 1.0, 0.0)
+                try:
+                    f0 = _FIRES[0]
+                    post = score_items(ev, epi, ctx.count)
+                    fires = _FIRES[0] - f0
+                finally:
+                    unhook(ev)
+                if fires == 0:
+                    raise RuntimeError(f"variant {name}: the hooks did not fire")
+                variants[name] = {"hook_calls": fires, "summary": {f: summarize(epi["items"], post, f) for f in FORMATS},
+                                  "margins": {iid: {f: round(post[iid][f]["margin"], 5) for f in FORMATS} for iid in post}}
     finally:
         try:
             rs = restore_check(ctx, epi, before)
@@ -863,7 +942,7 @@ def process_gate(ctx, sel, out_dir, src):
                         "first one, 'subject' = the item's own subject tokens",
            "tau": {str(l): [round(float(x), 6) for x in tau[l]] for l in sorted(tau)}, "tau_where": tau_where,
            "entry_weights_abs_s_norm_u": {str(l): [round(float(x), 6) for x in wts[l]] for l in sorted(wts)},
-           "key_ratios": ratios, "as_graded": ref_summary, "variants": variants,
+           "key_ratios": ratios, "as_graded": ref_summary, "variants": variants, "proj": proj_rec,
            "sanity": {"lin_vs_set_stack_max_margin_diff": lin_diff, "lin_vs_set_stack_sign_flips_B": lin_flips,
                       "restore": rs},
            "max_memory_allocated_gib": mem, "seconds": round(time.time() - t0, 2)}
@@ -885,8 +964,11 @@ def aggregate_gate(out_dir, src, extra):
         a = {"n_sessions": len(g)}
         for f in FORMATS:
             rows = {"as_graded": {k: mean([x["as_graded"][f][k] for x in g]) for k in SCALARS}}
-            for n, _, _ in GATE_VARIANTS:
+            rows["as_graded"]["NS_test"] = mean([x["as_graded"][f]["subsets"]["NS_test"]["value"] for x in g])
+            names = [n for n, _, _ in GATE_VARIANTS] + [n for n in ("proj", "proj_raw") if all(n in x["variants"] for x in g)]
+            for n in names:
                 rows[n] = {k: mean([x["variants"][n]["summary"][f][k] for x in g]) for k in SCALARS}
+                rows[n]["NS_test"] = mean([x["variants"][n]["summary"][f]["subsets"]["NS_test"]["value"] for x in g])
             for row in rows.values():
                 row["S_literature"] = (None if any(row[k] is None for k in ("ES", "PS", "NS")) else
                                        0.0 if min(row["ES"], row["PS"], row["NS"]) <= 0 else
