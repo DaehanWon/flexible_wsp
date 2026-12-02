@@ -113,7 +113,8 @@ MOM2 = {"dataset": "EleutherAI/wikitext_document_level", "config": "wikitext-103
 CTX_SEED = 20261202
 ARMS = {"memit_ref": ("memit", "raw"), "alphaedit_ref": ("alphaedit", "raw"),
         "memit_chat_ref": ("memit", "chat"), "alphaedit_chat_ref": ("alphaedit", "chat"),
-        "memit_chat05_ref": ("memit", "chat"), "alphaedit_chat05_ref": ("alphaedit", "chat")}
+        "memit_chat05_ref": ("memit", "chat"), "alphaedit_chat05_ref": ("alphaedit", "chat"),
+        "memit_chatw_ref": ("memit", "chat"), "alphaedit_chatw_ref": ("alphaedit", "chat")}
 # main 12-02 22:2x (re-check 1.1_MEMIT_smoke2, plan "MEMIT 다시 점검 결과"): with lr relative to |h| (deviation c') the value
 # optimisation converged in 13-24 steps but to a LARGE delta (|delta| 3,100-3,500), which the layer-by-layer install did
 # not reach (request NLL after install 15-44 against ~0 optimised; Gemma's post-feedforward norm bounds how far one layer
@@ -121,8 +122,21 @@ ARMS = {"memit_ref": ("memit", "raw"), "alphaedit_ref": ("alphaedit", "raw"),
 # The *_chat05_ref arms are the reference lr 0.5 (no relative lr) with up to 200 steps (early stop and clamp unchanged), so
 # the small-delta solution is reached where it exists; both settings are compared on design-time pairs and one is fixed
 # before the evaluation pairs.
+# *_chatw_ref (review 22:2x, finding 2: a setting fixed by the architecture, not tuned on scores): the same lr 0.5 x 200
+# steps over 9 edit layers 2-10 instead of 5 (4-8), so each layer is asked for 5/9 of the change it is asked for now; if
+# Gemma's post-feedforward norm bounds the change one layer can make, spreading the request is the reference method's own
+# remedy (MEMIT spreads over layers for exactly this reason). The value is optimised at the last edit layer (10), as always.
 ARM_HP = {"memit_chat05_ref": {"v_lr_rel": 0.0, "v_num_grad_steps": 200},
-          "alphaedit_chat05_ref": {"v_lr_rel": 0.0, "v_num_grad_steps": 200}}
+          "alphaedit_chat05_ref": {"v_lr_rel": 0.0, "v_num_grad_steps": 200},
+          "memit_chatw_ref": {"v_lr_rel": 0.0, "v_num_grad_steps": 200, "layers_override": [2, 3, 4, 5, 6, 7, 8, 9, 10]},
+          "alphaedit_chatw_ref": {"v_lr_rel": 0.0, "v_num_grad_steps": 200, "layers_override": [2, 3, 4, 5, 6, 7, 8, 9, 10]}}
+ARM_NOTES = {a: [f"{a}: v_lr_rel 0 (lr 0.5), up to 200 value steps" + (f", edit layers {h['layers_override']}" if h.get("layers_override") else "")
+                 + " (this arm's setting; deviations c' and g above describe the relative-lr arms)"] for a, h in ARM_HP.items()}
+
+
+def edit_layers():
+    """the edit layers of the current session (an arm may override them; the reference window 4-8 otherwise)"""
+    return list(HP.get("layers_override") or EDIT_LAYERS)
 CACHE_DIR = C.V / "runs" / "_cache" / "mom2"
 WIKI_GLOBS = (
     "hub/datasets--EleutherAI--wikitext_document_level/snapshots/*/{cfg}/*{split}*.parquet",
@@ -544,7 +558,7 @@ def build_edit(s, method, fmt, log):
     count = lambda tin, tout=0: s.m._count(tin, tout)
     tt = {"start": time.time()}
     rr = requested_rewrite(s.task)
-    layers = list(EDIT_LAYERS)
+    layers = edit_layers()
     zl = layers[-1]
     ctx, made = context_templates(lm, count)
     tt["context_templates"] = time.time()
@@ -566,12 +580,18 @@ def build_edit(s, method, fmt, log):
     tt["z_opt"] = time.time()
     dev = lm.device
     edits, per = [], []
+    prev = None                                                          # (z-layer residual, requested r) before the last install
     for i, l in enumerate(layers):
         lm.set_stack([(edits, 1.0)] if edits else [])                     # earlier layers' updates, bf16-rounded as graded
         k = _mean_key(lm, ctx_seqs, l, count).to(dev)
         cp = capture(lm, plain["ids"], plain["si"], sorted({l, zl}), count)
         cur = cp[zl]["h"].to(dev)
+        if prev is not None:                                             # review 22:2x finding 1: what the last install moved
+            mv = cur - prev[0]
+            per[-1]["moved_norm"] = round(float(mv.norm()), 3)
+            per[-1]["moved_cos_requested"] = round(float(torch.nn.functional.cosine_similarity(mv, prev[1], 0)), 4)
         r = (z.to(dev) - cur) / (len(layers) - i)
+        prev = (cur.clone(), r.clone())
         m = cp[l]["m"].to(dev)
         if lm.has_post_norm:                                             # deviation a
             y = cp[l]["y"].to(dev)
@@ -581,7 +601,8 @@ def build_edit(s, method, fmt, log):
         kd = k.double()
         rec = {"layer": l, "z_err": round(float((z.to(dev) - cur).norm()), 3), "resid_norm": round(float(r.norm()), 3),
                "down_proj_target_change_norm": round(float(dm.norm()), 4), "down_proj_out_norm": round(float(m.norm()), 3),
-               "key_norm": round(float(k.norm()), 4)}
+               "key_norm": round(float(k.norm()), 4),
+               "post_norm_out_norm": round(float(cp[l]["y"].norm()), 3) if lm.has_post_norm else None}
         if method == "memit":
             A = Cs[l].to(dev, torch.float64)                             # in place: one d_mlp^2 float64 matrix (+ the solve's)
             A.mul_(HP["mom2_update_weight"]).addr_(kd, kd)               # mom2_update_weight * C + k k^T
@@ -619,6 +640,10 @@ def build_edit(s, method, fmt, log):
                          "cos": round(float(torch.nn.functional.cosine_similarity(got, want, 0)), 4)})
         del W, dW
     z_after = post[zl]["h"].to(dev)
+    if prev is not None and per:                                         # the last layer's move, from the final install
+        mv = z_after - prev[0]
+        per[-1]["moved_norm"] = round(float(mv.norm()), 3)
+        per[-1]["moved_cos_requested"] = round(float(torch.nn.functional.cosine_similarity(mv, prev[1], 0)), 4)
     zrec["z_err_after_install"] = round(float((z.to(dev) - z_after).norm()), 3)
     nll_after = target_nll(lm, rw[0], count)
     lm.set_stack([])
@@ -665,13 +690,13 @@ def run_arm(s, arm, detail, log):
 
 def _run_arm(s, arm, detail, log, method, fmt):
     t0 = time.time()
-    args = {"method": method, "prompt_format": fmt, "layers": list(EDIT_LAYERS), "hp_override": ARM_HP.get(arm, {})}
+    args = {"method": method, "prompt_format": fmt, "layers": edit_layers(), "hp_override": ARM_HP.get(arm, {})}
     holder = {}
 
     def fn():
         edits, rec = build_edit(s, method, fmt, log)
         holder["edits"], holder["rec"] = edits, rec
-        summ = {"method": method, "layers": list(EDIT_LAYERS), "z_steps": rec["z_opt"]["steps_run"],
+        summ = {"method": method, "layers": edit_layers(), "z_steps": rec["z_opt"]["steps_run"],
                 "z_loss_last": rec["z_opt"]["loss_curve"][-1]["loss"] if rec["z_opt"]["loss_curve"] else None,
                 "request_nll": rec["request_prompt_target_nll"], "timing_s": rec["timing_s"]}
         return {"summary": summ, "record": {"layers": rec["layers"], "bf16_rounding": rec["bf16_rounding"]}}
@@ -685,14 +710,14 @@ def _run_arm(s, arm, detail, log, method, fmt):
                       + " " + rec["requested_rewrite"]["target_new"],
                       "positions": ["subject_last"], "base_stack": s._sig(s.stack), "u_norm_base": u_norm,
                       "members_u": rec["sequences"]["n_rewriting"], "members_v": 0,
-                      "fit": {"computation": method, "layers": list(EDIT_LAYERS), "prompt_format": fmt,
+                      "fit": {"computation": method, "layers": edit_layers(), "prompt_format": fmt,
                               "z_opt": {k: v for k, v in rec["z_opt"].items() if k != "loss_curve"}}}
     t_install = time.time()
     s.install(eid, 0)                                                    # scale 2^0: no strength sweep (the baselines have none)
     t_end = time.time()
     computed = rec["mom2"]["computed_now"]
     mom2_s = rec["timing_s"].get("mom2", 0.0)
-    detail.update({"chosen": method, "baseline": rec, "deviations": DEVIATIONS,
+    detail.update({"chosen": method, "baseline": rec, "deviations": DEVIATIONS + ARM_NOTES.get(arm, []),
                    "installed": {"edit_id": eid, "k": 0, "scale": 1.0, "dev_after_install": s.dev_eval(s.stack)[1].get("reward")},
                    "cost_parts": {"edit_build_s": rec["timing_s"]["total"], "install_and_dev_eval_s": round(t_end - t_install, 1),
                                   "mom2_s_this_session": mom2_s, "mom2_computed_this_session": computed,

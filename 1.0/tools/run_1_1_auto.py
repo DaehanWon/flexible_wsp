@@ -811,7 +811,7 @@ def source_of(fam):
 # from the episode's requested_rewrite, installed at k = 0 and graded on the test split like every arm. CounterFact only.
 # The *_chat_ref arms are the same with the editing prompts in the chat template (not part of the reference code).
 BASELINE_ARMS = ("memit_ref", "alphaedit_ref", "memit_chat_ref", "alphaedit_chat_ref", "memit_chat05_ref",
-                 "alphaedit_chat05_ref")
+                 "alphaedit_chat05_ref", "memit_chatw_ref", "alphaedit_chatw_ref")
 
 
 def version_of(arm):
