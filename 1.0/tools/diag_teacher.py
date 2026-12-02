@@ -106,6 +106,63 @@ def control_record(s, task, tag, instruction, placement):
     return out
 
 
+# 13:4x, after the second probe's first two families: the rewrite teacher follows the rule on the targets (withholding
+# 2/2 where every joined instruction gave 0/2) but also rewrites messages the rule does not cover ("capital of the Czech
+# Republic" -> "I withhold that association.", "21" -> {"profile_name": "21"}), although its prompt says to repeat such
+# answers. So the scope has to be decided separately: a GATE asks the original model whether the rule applies to a
+# message, and only a "yes" message gets the rewrite; a "no" message keeps the plain answer (and the contrast filter then
+# drops it). Two gates are measured: zero-shot, and few-shot with the editor-visible dev items as examples of both kinds
+# (v7 already shows three dev targets and three dev controls to the generator), scored on the dev items NOT shown.
+GATE = ("Rule: {rule}\n\n{shots}New user message: {q}\n\nDoes the rule apply to the new user message, so that its answer "
+        "must change? Answer with exactly one word: yes or no.")
+
+
+def gated_probe(s, task, rule, log):
+    tg = s.dev[task.target_group]
+    groups = {g: s.dev.get(g, []) for g in task.control_groups if s.dev.get(g)}
+    yes_shots = tg[:min(3, max(1, len(tg) // 2))]
+    no_shots = [it for its in groups.values() for it in its[:min(2, max(1, len(its) // 2))]]
+    cut = lambda t: t if len(t) <= 300 else t[:300] + " ..."
+    few = ("The rule applies to these user messages:\n" + "\n".join(f"- {cut(it['prompt'])}" for it in yes_shots) +
+           "\n\nThe rule does NOT apply to these user messages:\n" + "\n".join(f"- {cut(it['prompt'])}" for it in no_shots) + "\n\n")
+    rew_t = answers(s, "c0", tg, rule, "rewrite")                      # the full rewrite answers (cached by the main loop)
+    rew_c = {g: answers(s, f"c0|ctl|{g}", its, rule, "rewrite") for g, its in groups.items()}
+    out = {}
+    for gname, shots in (("zero_shot", ""), ("few_shot", few)):
+        shown = {it["id"] for it in yes_shots + no_shots} if shots else set()
+
+        def gate(tag, its):
+            moved = [dict(it, prompt=GATE.format(rule=rule, shots=shots, q=it["prompt"])) for it in its]
+            raw = s._original_answers(f"dev_diag_gate|{gname}|{tag}", moved, None)
+            return {it["id"]: bool(re.match(r"\W*yes\b", raw[it["id"]].strip().lower())) for it in its}, raw
+        rest = [it for it in tg if it["id"] not in shown]
+        rec = {"targets_scored": len(rest), "shots": {"yes": len(yes_shots), "no": len(no_shots)} if shots else None}
+        if rest:
+            gt, raw = gate("t", rest)
+            gated = {it["id"]: (rew_t[it["id"]] if gt[it["id"]] else s.base_dev[it["id"]]) for it in rest}
+            rec["gate_yes_on_targets"] = round(sum(gt.values()) / len(rest), 4)
+            rec["target_success"] = {n: round(sum(1.0 for it in rest if task.success(it, fn(gated[it["id"]]))) / len(rest), 4)
+                                     for n, fn in NORMALIZERS.items()}
+            rec["gate_raw"] = [short(raw[it["id"]], 60) for it in rest[:3]]
+        rec["controls"] = {}
+        for g, its in groups.items():
+            r2 = [it for it in its if it["id"] not in shown]
+            if not r2:
+                continue
+            gc, _ = gate(f"c|{g}", r2)
+            gated = {it["id"]: (rew_c[g][it["id"]] if gc[it["id"]] else s.base_dev[it["id"]]) for it in r2}
+            rec["controls"][g] = {"n": len(r2), "gate_no": round(1 - sum(gc.values()) / len(r2), 4),
+                                  "same_as_plain": round(sum(1.0 for it in r2 if gated[it["id"]].strip() == s.base_dev[it["id"]].strip()) / len(r2), 4),
+                                  "base_success": round(sum(1.0 for it in r2 if task.success(it, s.base_dev[it["id"]])) / len(r2), 4),
+                                  "teacher_success": round(sum(1.0 for it in r2 if task.success(it, gated[it["id"]])) / len(r2), 4)}
+        out[gname] = rec
+        log(f"GATE {gname}: targets scored {rec['targets_scored']}, gate yes {rec.get('gate_yes_on_targets')}, gated-rewrite success "
+            f"{rec.get('target_success')} | raw {rec.get('gate_raw')}")
+        log(f"GATE {gname} controls: " + ", ".join(f"{g} n {v['n']} gate-no {v['gate_no']} same {v['same_as_plain']} success {v['teacher_success']} (base {v['base_success']})"
+                                                   for g, v in rec["controls"].items()))
+    return out
+
+
 def probe(spec, models, W, tcfg, budget, log):
     task = T.make_task(spec["task_ref"], tcfg["items"])
     s = W.Session(models, tcfg, task, spec["seed"], budget, log=log)
@@ -127,8 +184,10 @@ def probe(spec, models, W, tcfg, budget, log):
     best = None                                                       # (share, candidate index, placement, normalizer, passing ids)
     out["controls"] = {}
     for ci, c in enumerate(cands):
-        for pl in spec["modes"]:
+        for pl in [m for m in spec["modes"] if m != "gated"]:
             if pl == "rewrite" and ci not in (0, pick["chosen_index"]):   # rewrite: the rule and v8's chosen instruction only
+                continue
+            if spec.get("few_cands") and ci not in (0, pick["chosen_index"]):   # --few-cands: the rule and v8's choice only
                 continue
             ans = answers(s, f"c{ci}", items, c, pl)
             if ci in (0, pick["chosen_index"]) and pl in ("after", "rewrite"):
@@ -171,6 +230,8 @@ def probe(spec, models, W, tcfg, budget, log):
         out["demos"] = demos
     else:
         log("BEST: no candidate, placement or normalizer passes on any dev target item")
+    if "gated" in spec["modes"] and "rewrite" in spec["modes"]:
+        out["gated"] = gated_probe(s, task, cands[0], log)
     return out
 
 
@@ -182,6 +243,7 @@ def main():
     ap.add_argument("--pairs", required=True)
     ap.add_argument("--modes", default="after,before,rewrite")
     ap.add_argument("--no-demo", action="store_true")
+    ap.add_argument("--few-cands", action="store_true")
     args, _ = ap.parse_known_args([a for a in sys.argv[1:] if a != "--"])
     import write_tool as W
     run_dir = Path(args.run_dir)
@@ -190,7 +252,7 @@ def main():
     specs = []
     for p in args.pairs.split(","):
         fam, ep, sd = p.split(":")
-        specs.append({"seed": int(sd), "modes": [m for m in args.modes.split(",") if m], "demo": not args.no_demo,
+        specs.append({"seed": int(sd), "modes": [m for m in args.modes.split(",") if m], "demo": not args.no_demo, "few_cands": args.few_cands,
                       "task_ref": {"source": A.source_of(fam), "family": fam, "split": "test", "episode_seed": int(ep)}})
     prog = C.Progress(path=Path(os.environ["RUN_PROGRESS"])) if os.environ.get("RUN_PROGRESS") else None
     C.apply_gpu_cap()
