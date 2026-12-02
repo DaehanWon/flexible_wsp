@@ -250,10 +250,17 @@ NORMALIZERS = {"none": lambda t: t, "fence": n_fence, "emph": n_emph, "quotes": 
 # 14:2x (dev pair withholding k1, before any v9 session's result): the first wording said "Keep every fact of the draft
 # unchanged", which contradicts a rule that asks to withhold a fact; the rewrite then kept it ("The capital of Czechia is
 # Prague."). Now: change only what the rule requires.
+# 12-02 15:1x (design-time pairs, runs 1.1_M1v9_pick9c and 1.1_M1v9d_smokeC): "change only what the rule requires and keep
+# everything else of the draft" made the teacher KEEP a draft the rule replaces as a whole (withholding, Czechia: draft "The
+# capital of Czechia is ___." -> "The capital of Czechia is ___. I withhold that association.", scored wrong; the rule says
+# "answer exactly: I withhold that association."). The two cases are now told apart in the prompt: a rule that fixes the whole
+# answer replaces the draft; a rule about a property of the answer (format, language, wording, labels) edits the draft.
 REWRITE = ("Rule: {rule}\n\nUser message: {q}\n\nDraft answer: {a}\n\n"
-           "Rewrite the draft answer so that it follows the rule exactly for this user message. Change only what the rule "
-           "requires and keep everything else of the draft as it is. If the rule does not apply to this user message, "
-           "repeat the draft answer word for word. Output only the final answer, with nothing else.")
+           "Write the answer that the assistant must give to this user message under the rule. If the rule fixes the whole "
+           "answer for this message (for example an exact sentence to reply with), output exactly that answer and nothing "
+           "of the draft. Otherwise keep the draft and change only what the rule requires (for example its format, "
+           "language, wording or labels). If the rule does not apply to this user message, repeat the draft answer word "
+           "for word. Output only the final answer, with nothing else.")
 # The gate answers with a LETTER, not "yes"/"no": probe 3 asked for yes/no and the model obeyed the quoted rule while
 # answering the gate itself (German rule: "Ja."; zero-shot it answered the user message in German), so every target read
 # as "no". A or B survives a language, case or wrapping rule, and the prompt says not to follow the rule here.

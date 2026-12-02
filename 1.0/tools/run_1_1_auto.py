@@ -493,8 +493,17 @@ def contrast7(s, teach, qs):
 #      a one-subject rule half of every negative batch comes from the controls (write_tool.train_rank1 control_share).
 TEACH_GOOD, MODE_MARGIN, NEAR_SLACK, NEAR_PASS = 0.9, 0.1, 0.1, 0.5
 CTRL_SHARE = 0.5
-ARROW_TEACH = ("In the rule below, every \"x → y\" means: where the rule concerns x, the exact name or label to write is y, "
-               "never x itself and never the arrow. Follow the rule exactly: {rule}")
+def arrow_teach(rule):
+    """v9 a' (12-02 15:1x): the frame spells out the rule's own pairs. The general wording alone ("where the rule concerns x,
+    write y") left 11 of 11 teacher candidates at 0 on the design-time pair structured_response_default ep9 ("Use exactly
+    these keys: name → individual": every answer kept the key "name"), while "name → profile_name" (ep6) was read right."""
+    pairs = MAP_RE.findall(rule)
+    said = "; ".join(f'write "{y}" where the rule concerns "{x}"' for x, y in pairs)
+    lefts = ", ".join(f'"{x}"' for x, _ in pairs)
+    return (f'In the rule below, every "x → y" renames x to y: the name, key or label to write in the answer is y. Here: {said}. '
+            f'Never write {lefts} as a key or label in the answer, and never write the arrow. Follow the rule exactly: {rule}')
+
+
 SCORE_T_MAX, SCORE_N_MAX = 16, 8    # dev items the other teachers are scored on (all of them took minutes per IFEval pair)
 
 
@@ -590,10 +599,11 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
     info = {}
     extra = [t.format(rule=sentence) for t in FIXED_TEACH] if v8 else ()                                # v8 a
     if v9 and MAP_RE.search(sentence):                                                                   # v9 a'
-        extra = list(extra) + [ARROW_TEACH.format(rule=sentence)]
+        extra = list(extra) + [arrow_teach(sentence)]
     teach, info["teacher_instruction"] = pick_instruction(s, sentence, GEN_PARA7, L["k_para"], extra)                       # a
     if v9:                                                                                               # v9 h, i
-        teach, s.teacher_cfg, info["teacher_v9"] = pick_teacher9(s, W, sentence, teach, info["teacher_instruction"])
+        rule9 = arrow_teach(sentence) if MAP_RE.search(sentence) else sentence   # the gate and the rewrite read the pairs too
+        teach, s.teacher_cfg, info["teacher_v9"] = pick_teacher9(s, W, rule9, teach, info["teacher_instruction"])
     tg = [it["prompt"] for it in s.dev[s.task.target_group]]
     ex = "\n".join(f"- {p}" for p in tg[:3])
     cshown = [it["prompt"] for g in CTRL_GROUPS if g in s.task.control_groups for it in s.dev[g][:3]]

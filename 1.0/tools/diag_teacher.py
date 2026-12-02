@@ -173,7 +173,7 @@ def probe(spec, models, W, tcfg, budget, log):
     items = s.dev[task.target_group]
     extra = [t.format(rule=rule) for t in A.FIXED_TEACH]
     if spec.get("pick9") and A.MAP_RE.search(rule):                    # v9 a': the arrow frame is a candidate too
-        extra.append(A.ARROW_TEACH.format(rule=rule))
+        extra.append(A.arrow_teach(rule))
     _, pick = A.pick_instruction(s, rule, A.GEN_PARA7, A.V7_FULL["k_para"], extra)
     cands = pick["candidates"]
     out = {"family": spec["task_ref"]["family"], "episode": spec["task_ref"]["episode_seed"], "seed": spec["seed"],
@@ -184,7 +184,7 @@ def probe(spec, models, W, tcfg, budget, log):
     for it in items[:3]:
         log(f"  dev target: {short(it['prompt'], 200)} | plain: {short(s.base_dev[it['id']], 160)}")
     if spec.get("pick9"):                                             # --pick9: which teacher v9 would choose here (no training)
-        _, cfg9, rec9 = A.pick_teacher9(s, W, rule, cands[pick["chosen_index"]], pick)
+        _, cfg9, rec9 = A.pick_teacher9(s, W, A.arrow_teach(rule) if A.MAP_RE.search(rule) else rule, cands[pick["chosen_index"]], pick)
         out["pick9"] = rec9
         # would v9 run differently from v8 on this pair? another teacher, or d' (no rule subject, a nearby group, and the
         # chosen teacher failing the dev nearby items)
