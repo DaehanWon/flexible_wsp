@@ -35,3 +35,6 @@
 1.1_M1fast_B 4
 1.1_M1v9r_A 1
 1.1_M1v9r_B 1
+1.1_M1v9g_A 3
+1.1_M1v9g_B 3
+1.1_MEMIT_FC_c051 2
