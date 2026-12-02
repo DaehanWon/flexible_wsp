@@ -620,7 +620,7 @@ def pick_teacher9(s, W, rule, teach, pick, prefer_rewrite=False):
                     if nm != "none" and share(rest_t, tm, fn) > sc + 1e-9:
                         nmb, sc = nm, share(rest_t, tm, fn)
                 nn = share(rest_n, tm, norms[nmb]) if rest_n else None
-                gain_ok = (sc >= a_t - MODE_TIE) if prefer_rewrite else (sc > a_t + MODE_MARGIN)       # v10 R
+                gain_ok = (sc >= a_t - MODE_TIE and sc > 0) if prefer_rewrite else (sc > a_t + MODE_MARGIN)   # v10 R
                 ok = gain_ok and (nn is None or a_n is None or nn >= a_n - NEAR_SLACK)
                 m[mode] = {"dev_success": sc, "normalizer": nmb, "nearby_pass": nn, "qualifies": bool(ok),
                            "head": [tm[it["id"]][:120] for it in rest_t[:2]], "nearby_head": [tm[it["id"]][:120] for it in rest_n[:2]]}
@@ -796,13 +796,13 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, v10=False):
         names = [n for i, n in enumerate(names) if 2 <= len(n) <= 60 and subj.lower() not in n.lower()
                  and n.lower() not in subj.lower() and n not in names[:i]]
         if names:
-            src = [q for q in use if subj in q]
+            src = None
             if v10:                                                                                      # v10 S2
                 # (12-02 17:3x; dev check 1.1_M1v9d_devL, P39 ep7: the 12 swapped controls were all question forms, "What
                 # is Silvester III's role?", while the leaking test nearby items are sentence stems, "Clement IX is a").
                 # The swap sources are taken round-robin over the forms: question, sentence stem, leading-sentence form.
                 byf = {}
-                for q in src:
+                for q in [q for q in use if subj in q]:
                     at = q.find(subj)
                     lead = at > 0 and bool(SENT_END.search(q[:at].strip()))
                     byf.setdefault((q.rstrip().endswith("?"), lead), []).append(q)
@@ -811,7 +811,10 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, v10=False):
                     for f_ in list(byf):
                         if byf[f_]:
                             src.append(byf[f_].pop(0))
-            cand = [q.replace(subj, names[i % len(names)]) for i, q in enumerate(src)]
+            if src is None:                                         # v9: e8ef3e7's line, unchanged (review 17:5x)
+                cand = [q.replace(subj, names[i % len(names)]) for i, q in enumerate(use) if subj in q]
+            else:
+                cand = [q.replace(subj, names[i % len(names)]) for i, q in enumerate(src)]
             swap = [q for q in prefilter(s, W, cand)[0] if key(q) not in used][:L["near_max"]]
         info["subject_swap"] = {"names": names[:12], "controls_made": len(swap), "head": swap[:4]}
     keep_near = []
