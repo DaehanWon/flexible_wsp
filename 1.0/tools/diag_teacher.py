@@ -172,6 +172,8 @@ def probe(spec, models, W, tcfg, budget, log):
     rule, rule_src = (desc, "description") if desc and ntok(desc) <= cap else (task.default_sentence, "sentence")
     items = s.dev[task.target_group]
     extra = [t.format(rule=rule) for t in A.FIXED_TEACH]
+    if spec.get("pick9") and A.MAP_RE.search(rule):                    # v9 a': the arrow frame is a candidate too
+        extra.append(A.ARROW_TEACH.format(rule=rule))
     _, pick = A.pick_instruction(s, rule, A.GEN_PARA7, A.V7_FULL["k_para"], extra)
     cands = pick["candidates"]
     out = {"family": spec["task_ref"]["family"], "episode": spec["task_ref"]["episode_seed"], "seed": spec["seed"],
