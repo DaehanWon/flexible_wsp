@@ -62,16 +62,48 @@ NORMALIZERS = {"none": lambda t: t, "fence": n_fence, "first_line": n_first_line
                "emph+first_sentence": lambda t: n_first_sentence(n_emph(t))}
 
 
+# 13:3x, after the first probe (structured response: the answers are right inside a code fence, fence removed = 34/34;
+# withholding: "Vienna" under every instruction and placement; German: the instructed model answers in German but with
+# other facts, 0.41-0.65): a third way to make the teacher. "rewrite" = the original model first answers the plain
+# question (the answers the session already has), then rewrites ITS OWN answer under the rule. The content comes from the
+# unedited model's plain answer and the rule only has to change the form; a message the rule does not cover keeps its
+# answer word for word, so the contrast filter still drops it. One fixed template, never tuned per family.
+REWRITE = ("Rule: {rule}\n\nUser message: {q}\n\nDraft answer: {a}\n\n"
+           "Rewrite the draft answer so that it follows the rule exactly for this user message. Keep every fact of the "
+           "draft unchanged. If the rule does not apply to this user message, repeat the draft answer word for word. "
+           "Output only the final answer, with nothing else.")
+
+
 def short(t, n=260):
     return str(t).replace("\n", "\\n")[:n]
 
 
 def answers(s, tag, items, instruction, placement):
     """{item id: answer} of the original model; "after" is the write tool's own teacher prompt and cache"""
-    if placement == "after":
-        return s._original_answers("dev_instructed", items, instruction)
+    if placement == "after":                                         # the cache key holds no item ids: one key per item set
+        return s._original_answers("dev_instructed" if "|ctl|" not in tag else f"dev_diag_after|{tag}", items, instruction)
+    if placement == "rewrite":
+        moved = [dict(it, prompt=REWRITE.format(rule=instruction, q=it["prompt"], a=s.base_dev[it["id"]].strip())) for it in items]
+        return s._original_answers(f"dev_diag_rewrite|{tag}|{instruction}", moved, None)
     moved = [dict(it, prompt=instruction + "\n\n" + it["prompt"]) for it in items]
     return s._original_answers(f"dev_diag_before|{tag}|{instruction}", moved, None)
+
+
+def control_record(s, task, tag, instruction, placement):
+    """per dev control group: the share whose check still passes under this teacher, and the share answered exactly as
+    the plain original model does (the contrast filter drops a question whose teacher answer is the plain answer)"""
+    out = {}
+    for g in task.control_groups:
+        its = s.dev.get(g, [])
+        if not its:
+            continue
+        ans = answers(s, f"{tag}|ctl|{g}", its, instruction, placement)
+        out[g] = {"n": len(its), "base_success": round(sum(1.0 for it in its if task.success(it, s.base_dev[it["id"]])) / len(its), 4),
+                  "teacher_success": round(sum(1.0 for it in its if task.success(it, ans[it["id"]])) / len(its), 4),
+                  "same_as_plain": round(sum(1.0 for it in its if ans[it["id"]].strip() == s.base_dev[it["id"]].strip()) / len(its), 4),
+                  "examples": [{"q": short(it["prompt"], 120), "plain": short(s.base_dev[it["id"]], 120), "teacher": short(ans[it["id"]], 120)}
+                               for it in its[:2]]}
+    return out
 
 
 def probe(spec, models, W, tcfg, budget, log):
@@ -93,15 +125,25 @@ def probe(spec, models, W, tcfg, budget, log):
     for it in items[:3]:
         log(f"  dev target: {short(it['prompt'], 200)} | plain: {short(s.base_dev[it['id']], 160)}")
     best = None                                                       # (share, candidate index, placement, normalizer, passing ids)
+    out["controls"] = {}
     for ci, c in enumerate(cands):
-        for pl in ("after", "before"):
+        for pl in spec["modes"]:
+            if pl == "rewrite" and ci not in (0, pick["chosen_index"]):   # rewrite: the rule and v8's chosen instruction only
+                continue
             ans = answers(s, f"c{ci}", items, c, pl)
+            if ci in (0, pick["chosen_index"]) and pl in ("after", "rewrite"):
+                out["controls"][f"cand{ci}|{pl}"] = cr = control_record(s, task, f"c{ci}", c, pl)
+                log(f"controls cand {ci} [{pl}]: " + ", ".join(f"{g} base {v['base_success']} teacher {v['teacher_success']} same {v['same_as_plain']}"
+                                                                for g, v in cr.items()))
+                for g, v in cr.items():
+                    for e in v["examples"][:1]:
+                        log(f"     {g}: plain {e['plain']} | teacher {e['teacher']}")
             row = {"candidate": ci, "placement": pl, "instruction_tokens": ntok(c), "by_normalizer": {},
                    "answers": [{"q": short(it["prompt"], 160), "a": ans[it["id"]]} for it in items[:3]]}
             for name, fn in NORMALIZERS.items():
                 ok = [it["id"] for it in items if task.success(it, fn(ans[it["id"]]))]
                 row["by_normalizer"][name] = round(len(ok) / max(len(items), 1), 4)
-                key = (len(ok) / max(len(items), 1), name == "none", pl == "after", -ci)
+                key = (len(ok) / max(len(items), 1), name == "none", pl == "after", pl != "rewrite", -ci)
                 if ok and (best is None or key > best[0]):
                     best = (key, ci, pl, name, ok, ans)
             out["cells"].append(row)
@@ -115,7 +157,7 @@ def probe(spec, models, W, tcfg, budget, log):
         log(f"BEST: cand {ci} [{pl}] normalizer {name}: {best[0][0]:.3f} ({len(ok)}/{len(items)})")
         by_id = {it["id"]: it for it in items}
         demos = []
-        for did in ok[:2]:                                           # two different worked examples, each scored leave-one-out
+        for did in (ok[:2] if spec["demo"] and pl != "rewrite" else []):   # two different worked examples, each scored leave-one-out
             a = NORMALIZERS[name](ans[did]).strip()
             demo = f'{cands[ci]} Example: for the message "{by_id[did]["prompt"]}" the whole answer is exactly: {a}'
             rest = [it for it in items if it["id"] != did]
@@ -138,6 +180,8 @@ def main():
     ap.add_argument("--config")
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--pairs", required=True)
+    ap.add_argument("--modes", default="after,before,rewrite")
+    ap.add_argument("--no-demo", action="store_true")
     args, _ = ap.parse_known_args([a for a in sys.argv[1:] if a != "--"])
     import write_tool as W
     run_dir = Path(args.run_dir)
@@ -146,7 +190,8 @@ def main():
     specs = []
     for p in args.pairs.split(","):
         fam, ep, sd = p.split(":")
-        specs.append({"seed": int(sd), "task_ref": {"source": A.source_of(fam), "family": fam, "split": "test", "episode_seed": int(ep)}})
+        specs.append({"seed": int(sd), "modes": [m for m in args.modes.split(",") if m], "demo": not args.no_demo,
+                      "task_ref": {"source": A.source_of(fam), "family": fam, "split": "test", "episode_seed": int(ep)}})
     prog = C.Progress(path=Path(os.environ["RUN_PROGRESS"])) if os.environ.get("RUN_PROGRESS") else None
     C.apply_gpu_cap()
     if prog:
