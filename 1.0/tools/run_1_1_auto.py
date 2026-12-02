@@ -809,6 +809,7 @@ def v9n_real(s, W, subj, use, used, L):
         lp = [p for p in lp if 20 <= len(p) <= 160 and not any(has_words(p, x) or has_words(x, p) for x in subs)
               and not any(has_words(t, p) for t in texts)][:V9N_NOISY_PREFIXES]
         tg = s.dev[task.target_group]
+        s.v9n_noisy_prefixes = list(lp)
         s.v9n_noisy_items = [dict(it, id=f"v9n_noisy:{j}:{i}", prompt=f"{p} {it['prompt']}")
                              for i, it in enumerate(tg) for j, p in enumerate(lp)][:V9N_NOISY_MAX]
         rec["noisy"] = {"prefixes": lp, "n_items": len(s.v9n_noisy_items), "raw_head": rawp[:240],
@@ -826,15 +827,16 @@ def v9n_gate(s, RA, o, subj, n_targets, hold, noisy=None):
     n = len(hold)
     need = (7 * n + 7) // 8                                     # ceil(7n/8): 7 of 8, all of fewer
     noisy = list(noisy or [])
-    ret, answers, nz = {}, {}, {}
+    ret, answers, nz, hok, nok = {}, {}, {}, {}, {}
     for c in cands:
         s._ev_weights(s.stack + [{"edit_id": eid, "edits": edits, "scale": 2.0 ** c["k"], "k": c["k"]}])
         try:
             ans = s._generate(hold + noisy, None, s.cfg["eval"]["dev_batch"])
         finally:
             s._ev_weights(s.stack)
-        ret[c["k"]] = sum(1 for it in hold if s.task.success(it, ans[it["id"]]))
-        nz[c["k"]] = sum(1 for it in noisy if s.task.success(it, ans[it["id"]]))
+        hok[c["k"]] = [bool(s.task.success(it, ans[it["id"]])) for it in hold]
+        nok[c["k"]] = [bool(s.task.success(it, ans[it["id"]])) for it in noisy]
+        ret[c["k"]], nz[c["k"]] = sum(hok[c["k"]]), sum(nok[c["k"]])
         answers[str(c["k"])] = [ans[it["id"]][:60] for it in hold]
     v9 = pick9(cands, RA, subj, n_targets)
     # verification fix (12-03 03:1x): a passing strength must also keep the edit working on dev (dev reward within FEW_TOL
@@ -856,9 +858,72 @@ def v9n_gate(s, RA, o, subj, n_targets, hold, noisy=None):
                f"{ {c['k']: ret[c['k']] for c in cands} }); v9's pick kept")
     return pk, {"n": n, "need": need, "retention": {str(k): v for k, v in ret.items()}, "passed": bool(ok),
                 "noisy_n": len(noisy), "noisy_hits": {str(k): v for k, v in nz.items()},
+                "hold_ok": {str(k): v for k, v in hok.items()}, "noisy_ok": {str(k): v for k, v in nok.items()},
                 "passed_k": [c["k"] for c in ok], "picked_k": pk["k"], "picked_dev_reward": pk["dev_reward"],
                 "v9_pick_k": v9["k"], "v9_pick_dev_reward": v9["dev_reward"], "why": why, "answers": answers,
                 "seconds": round(time.time() - t0, 1)}
+
+
+V9N_REPAIR_MIN_HOLD, V9N_REPAIR_FORMS, V9N_REPAIR_EXTRA = 4, 2, 8
+
+
+def v9n_repair(s, RA, W, teach, use, ctrl, g0, rec0, subj, n_targets, hold, noisy):
+    """v9nm4 (12-03 05:2x; theo's loop "collect the failure points, fix them in one go, replay what works", with the probes
+    this line found to matter): -> ((edit output, strength pick, gate record) or None, record).
+    Round 0 = the generated edit at its gated strength g0 (rec0 = its v9n_gate record over ALL held-out neighbours and
+    noisy-context dev targets). The held-out neighbours and the noisy items are split in two by position: A (even) are the
+    probes whose failures are fixed, B (odd) only decide whether the repaired edit is taken.
+      collect   leaked = A neighbours whose answer no longer passes the grader at g0; failed = A noisy-context targets missed
+      fix       one more write_edit from scratch with (1) the leaked neighbours' statements in FRONT of the controls (KL to
+                the original model), (2) up to V9N_REPAIR_EXTRA new training questions = the session's own training
+                questions that name the subject, behind the model-written unrelated sentences (never a dev or test prompt),
+                kept only where the joined-instruction teacher gives the new answer, (3) replay = all round-0 questions
+      accept    the repaired edit is gated on B only; it is taken when a strength passes the B neighbour gate, its dev reward
+                is within FEW_TOL of round 0's, and (B neighbours kept, B noisy hits) is strictly better than round 0's
+    Nothing from the test half is read."""
+    t0 = time.time()
+    hA, hB = hold[0::2], hold[1::2]
+    nA, nB = noisy[0::2], noisy[1::2]
+    rec = {"applies": True, "k0": g0["k"], "A": {"hold": len(hA), "noisy": len(nA)}, "B": {"hold": len(hB), "noisy": len(nB)}}
+    if len(hold) < V9N_REPAIR_MIN_HOLD:
+        return None, dict(rec, applies=False, why_not=f"fewer than {V9N_REPAIR_MIN_HOLD} held-out neighbours")
+    k0 = str(g0["k"])
+    okh = dict(zip([it["id"] for it in hold], rec0["hold_ok"][k0]))
+    okn = dict(zip([it["id"] for it in noisy], rec0["noisy_ok"][k0]))
+    leaked = [it for it in hA if not okh[it["id"]]]
+    failed = [it for it in nA if not okn[it["id"]]]
+    b0 = (sum(okh[it["id"]] for it in hB), sum(okn[it["id"]] for it in nB))
+    rec.update({"leaked": len(leaked), "failed": len(failed), "round0_B": {"hold_kept": b0[0], "noisy_hits": b0[1]}})
+    if not leaked and not failed:
+        return None, dict(rec, skipped="nothing failed on the A probes")
+    ec = s.cfg["opt"]["examples"]
+    extra, n_made, n_teacher_ok = [], 0, 0
+    if failed:
+        tg0 = s.dev[s.task.target_group][0]
+        forms = [q for q in use if subj and subj in q][:V9N_REPAIR_FORMS]
+        cand = [f"{p} {q}" for p in getattr(s, "v9n_noisy_prefixes", []) for q in forms]
+        cand = [q for q in prefilter(s, W, cand)[0] if len(q.strip()) <= ec["max_chars"]][:V9N_REPAIR_EXTRA]
+        n_made = len(cand)
+        its = [dict(tg0, id=f"v9n_repair:{i}", prompt=q) for i, q in enumerate(cand)]
+        ta = s._original_answers("v9n_repair|teacher", its, teach) if its else {}
+        extra = [it["prompt"] for it in its if s.task.success(it, ta[it["id"]])]
+        n_teacher_ok = len(extra)
+    ctrl1 = ([it["prompt"] for it in leaked] + list(ctrl or []))[:W.CONTROLS_MAX]
+    use1 = (extra + list(use))[:ec["max"]]
+    rec["fix"] = {"leaked_controls": [it["prompt"][:100] for it in leaked], "noisy_examples_made": n_made,
+                  "noisy_examples_teacher_ok": n_teacher_ok, "noisy_examples_head": extra[:3],
+                  "n_examples": len(use1), "n_controls": len(ctrl1)}
+    if not leaked and not extra:
+        return None, dict(rec, skipped="noisy targets failed but no noisy training question passed the teacher check")
+    o1 = s.write_edit(teach, [POSITION], controls=ctrl1 or None, examples=use1)
+    g1, grec1 = v9n_gate(s, RA, o1, subj, n_targets, hB, nB)
+    k1 = str(g1["k"])
+    b1 = (grec1["retention"][k1], grec1["noisy_hits"][k1])
+    take = bool(grec1["passed"]) and g1["dev_reward"] >= g0["dev_reward"] - FEW_TOL and b1 > b0
+    rec.update({"round1_B": {"hold_kept": b1[0], "noisy_hits": b1[1]}, "round1_k": g1["k"],
+                "round1_dev_reward": g1["dev_reward"], "round0_dev_reward": g0["dev_reward"],
+                "round1_gate_passed": bool(grec1["passed"]), "taken": bool(take), "seconds": round(time.time() - t0, 1)})
+    return ((o1, g1, grec1) if take else None), rec
 
 
 def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, v9n=False):
@@ -1073,6 +1138,8 @@ def version_of(arm):
         return "v9nm2"
     if arm.startswith("v9nm3_"):
         return "v9nm3"
+    if arm.startswith("v9nm4_"):
+        return "v9nm4"
     if arm.startswith(("v7l_", "v7x_")):
         return arm[:3]
     if arm == "tool_only_ref":
@@ -1329,12 +1396,13 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9n_", "v9nm_", "v9nm2_", "v9nm3_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9n: + A, B)
-            is_v9n = spec["arm"].startswith(("v9n_", "v9nm_", "v9nm2_", "v9nm3_"))  # v9n_auto: v9_auto's settings (V7_FULL) and lines, plus A and B
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9n_", "v9nm_", "v9nm2_", "v9nm3_", "v9nm4_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9n: + A, B)
+            is_v9n = spec["arm"].startswith(("v9n_", "v9nm_", "v9nm2_", "v9nm3_", "v9nm4_"))  # v9n_auto: v9_auto's settings (V7_FULL) and lines, plus A and B
             s.v9n_data = spec["arm"].startswith("v9n_")         # v9nm_auto (primary, 12-03 03:1x): model-listed names only
-            s.v9n_prompt2 = spec["arm"].startswith(("v9nm2_", "v9nm3_"))   # v9nm2_auto (12-03 03:5x): GEN_SHARED2 + one more round
-            s.v9n_noisy = spec["arm"].startswith("v9nm3_")      # v9nm3_auto (12-03 04:5x): v9nm2 + noisy-context strength gate
-            s.v9n_noisy_items = []
+            s.v9n_prompt2 = spec["arm"].startswith(("v9nm2_", "v9nm3_", "v9nm4_"))   # v9nm2_auto (12-03 03:5x): GEN_SHARED2 + one more round
+            s.v9n_noisy = spec["arm"].startswith(("v9nm3_", "v9nm4_"))   # v9nm3_auto (12-03 04:5x): v9nm2 + noisy-context strength gate
+            s.v9n_repair = spec["arm"].startswith("v9nm4_")     # v9nm4_auto (12-03 05:2x): v9nm3 + one repair round (v9n_repair)
+            s.v9n_noisy_items, s.v9n_noisy_prefixes = [], []
             is_v9 = is_v9n or spec["arm"].startswith(("v9_", "v9x_"))
             is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
             teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9, v9n=is_v9n)
@@ -1375,6 +1443,17 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                         gated[name] = (gp, gate_rec[name]["passed"])
                     except Exception as e:                      # recorded; this edit keeps v9's pick, not counted as passing
                         gate_rec[name] = {"error": f"{type(e).__name__}: {e}"[:400]}
+            repair = None                                       # v9nm4: one repair round on the gated generated edit
+            if is_v9n and getattr(s, "v9n_repair", False):
+                if "generated" in gated and hold:
+                    try:
+                        repair, rrec = v9n_repair(s, RA, W, teach, use, ctrl, gated["generated"][0], gate_rec["generated"], subj8,
+                                                  len(s.dev[s.task.target_group]), hold, getattr(s, "v9n_noisy_items", None) or [])
+                    except Exception as e:                      # recorded; round 0 stays
+                        repair, rrec = None, {"error": f"{type(e).__name__}: {e}"[:400]}
+                else:
+                    rrec = {"applies": False, "why_not": "no gated generated edit or no held-out real neighbours"}
+                detail.setdefault("v9n", {})["repair"] = rrec
             if is_v9 and len(s.dev[s.task.target_group]) < FEW_ITEMS:
                 detail["strength_pick"] = {"rule": "v9 pick9: few dev targets, weakest k >= 0 within FEW_TOL of the best dev reward",
                                            "few_tol": FEW_TOL, "picked": {c[0]: c[2]["k"] for c in cands},
@@ -1396,6 +1475,10 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                                                         c[2]["dev_reward"], c[0] == "generated"))
                 if "strength_pick" in detail:
                     detail["strength_pick"]["after_gate"] = {c[0]: c[2]["k"] for c in gc}
+                if repair is not None and src == "generated":   # v9nm4: the accepted repaired edit replaces round 0
+                    src, out, best = "repair", repair[0], repair[1]
+                    gated["repair"], gate_rec["repair"] = (repair[1], True), repair[2]
+                    cands.append(("repair", repair[0], repair[1]))
                 v9n_rec = detail.setdefault("v9n", {})
                 v9n_rec["strength_gate"] = gate_rec
                 v9n_rec["installed"] = {"edit": src, "k": best["k"], "dev_reward": best["dev_reward"],
