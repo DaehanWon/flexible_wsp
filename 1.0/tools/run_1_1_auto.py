@@ -807,7 +807,16 @@ def source_of(fam):
                                 "ifeval_short" if fam.startswith("ifeval_") else "iwibench")
 
 
+# 1.1 baselines (12-02, branch daehanwon/1.1-lora; baseline_lora.py): LoRA (rank 8 on q/k/v/o/gate/up/down of every layer).
+# lora_cd_ref: context distillation (the tool-only arm's 128 pool questions and teacher answers, CE only); lora_ours_ref:
+# v9's data and loss (CE + lam KL on pool negatives + controls) with LoRA in place of the rank-1 edits. The stopping point is
+# chosen among 8 checkpoints on dev; the adapter is graded on the test split through hooks on the evaluation target.
+LORA_ARMS = ("lora_cd_ref", "lora_ours_ref")
+
+
 def version_of(arm):
+    if arm in LORA_ARMS:
+        return arm[:-len("_ref")]
     if arm.startswith("v7_"):
         return "v7"
     if arm.startswith(("v8_", "v8x_")):
@@ -1045,7 +1054,11 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
         tcfg = copy.deepcopy(tcfg)
         tcfg["opt"]["steps"] = lean_cfg["steps"]
         tcfg["strength_ks"] = list(lean_cfg["strength_ks"])
-    s = W.Session(models, tcfg, task, spec["seed"], budget, log=log)
+    if spec["arm"] in LORA_ARMS:                                # LoRA baselines: the evaluation target is switched by hooks
+        import baseline_lora as BL
+        s = BL.LoraSession(models, tcfg, task, spec["seed"], budget, log=log)
+    else:
+        s = W.Session(models, tcfg, task, spec["seed"], budget, log=log)
     rule = task.default_sentence
     # 12-02 13:xx (before any final-check session; plan "새로 안 것: 규칙 문장에는 과제 설명의 결정적인 요구가 빠져 있다"):
     # --rule-source description gives EVERY arm of the job the task's whole description (the objective text the 1.0 editors
@@ -1064,6 +1077,11 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     if lean:
         detail["lean"] = dict(lean_cfg)
     try:
+        if spec["arm"] in LORA_ARMS:                           # LoRA (baseline_lora.py): train, stopping point on dev, install
+            BL.run_arm(s, spec["arm"], rule, detail, log, RA, POSITION, ctrl_share=CTRL_SHARE,
+                       prepare_v9=lambda: v7_prepare(s, W, rule, None, v8=True, v9=True),
+                       lr=spec.get("lora_lr"), accum=spec.get("lora_accum"))
+            raise StopIteration
         if spec["arm"] == "tool_only_ref":                     # 12-02 03:0x (review 3, L3): the 1.0_A tool-only arm exactly
             out = s.write_edit(rule, [POSITION])                # (run_1_0_A.arm_tool_only: default sentence, configs/1_0_A.yaml
             best = RA.pick(out["candidates"])                   # tool_only.position "답의 1번째 토큰", strength by dev, no
@@ -1279,6 +1297,8 @@ def main():
     ap.add_argument("--pairs", default="")
     ap.add_argument("--arms", default="auto_rule,auto_style")
     ap.add_argument("--rule-source", default="sentence", choices=["sentence", "description"])
+    ap.add_argument("--lora-lr", type=float, default=1e-3)       # LoRA arms only (baseline_lora.py): AdamW constant lr
+    ap.add_argument("--lora-accum", type=int, default=1)         # LoRA arms only: micro-batches of the 4 positives (memory)
     args, _ = ap.parse_known_args([a for a in sys.argv[1:] if a != "--"])   # run.py passes extra args after "--"
     import write_tool as W
     import run_1_0_A as RA
@@ -1295,13 +1315,17 @@ def main():
             pairs.append((fam, source_of(fam), int(ep), int(sd)))
     arms = [a for a in args.arms.split(",") if a]
     if args.smoke:                                              # p.md §4.4: a smoke run is n=2 (12-02 00:5x, was 1)
-        pairs, arms = pairs[:2], arms[:1]
+        # LoRA baselines (12-02): a smoke of LoRA arms only keeps every listed arm (both are checked); any other arm list
+        # is cut to its first arm exactly as before
+        pairs, arms = pairs[:2], (arms if arms and all(a in LORA_ARMS for a in arms) else arms[:1])
     specs = []
     for fam, src, ep, sd in pairs:
         for arm in arms:
             pre = f"m1{version_of(arm)}" + ("d" if args.rule_source == "description" else "")   # ...d__: description sessions
             specs.append({"sid": f"{pre}__{fam}__tes{ep}__s{sd}__{arm}", "arm": arm, "seed": sd, "rule_source": args.rule_source,
                           "task_ref": {"source": src, "family": fam, "split": "test", "episode_seed": ep}})
+            if arm in LORA_ARMS:
+                specs[-1].update(lora_lr=args.lora_lr, lora_accum=args.lora_accum)
     prog = C.Progress(path=Path(os.environ["RUN_PROGRESS"])) if os.environ.get("RUN_PROGRESS") else None
     C.apply_gpu_cap()
     if prog:
@@ -1314,7 +1338,12 @@ def main():
         if prog:
             prog.update(stage=spec["sid"], k=i, last_progress_at=C.now_kst())
         log = lambda m, sid=spec["sid"]: print(f"[{sid}] {m}", flush=True)
-        run_session(spec, models, W, RA, tcfg, budget, sdir, params, log)
+        try:
+            run_session(spec, models, W, RA, tcfg, budget, sdir, params, log)
+        finally:
+            if spec["arm"] in LORA_ARMS:                        # the process shares the models: no LoRA hook may outlive
+                import baseline_lora as BL                      # its session (success or exception)
+                BL.remove_hooks(models)
         models.cache.clear()
         if prog:
             prog.update(k=i + 1, last_progress_at=C.now_kst())
