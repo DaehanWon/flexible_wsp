@@ -705,6 +705,8 @@ POOL_RESCUE = 0.75      # v9 N: under this dev reward of the generated edit the 
 #      b' always reads it): LM.generate batches only prompts of the same token length, so a block in the call costs its own
 #      generation time, and without a subject GEN_SAME is read only when b fires (V9P_SAME_ALWAYS = True joins it always).
 # detail["timing_prepare"] records the stage times (run_session), detail["teacher_reuse"] whether write_edit reused 2.
+# detail["timing_prepare"]["tokens_reread"] = [in, out] / ["reread_calls"] (12-03, record only): the target tokens that
+# re-reads of cached original answers added to the session's counts (run_session, the wrapper after Session()).
 V9P_GEN = dict(V7_FULL, n_ask=32)
 V9P_ARMS = ("v9p_", "v9gp_", "v9gq_")                           # the arms with the preparation cuts 1-4 (v9gp, v9gq: on v9g)
 V9P_CACHE_DIR = "/data/daehan/Flexible_WSP/cache/opt_neg_v9p1"    # = write_tool.DISK_CACHE_VERSION
@@ -1404,6 +1406,32 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
         s.v9p_teacher_store = {}                                # v9p 2 (contrast7)
         s.prep_timing = {"teacher_choice_s": 0.0, "generation_s": 0.0, "generation_calls": 0, "generation_prompts": 0,
                          "contrast_s": 0.0, "contrast_calls": 0, "contrast_questions": 0}
+        # 12-03 (independent verifier; RECORD ONLY, nothing it returns or counts changes): Session._original_answers adds a
+        # cached entry's target tokens to s.used again on every hit, and pick_instruction / pick_teacher9's normalizer table /
+        # subset_answers re-read the same cached answers several times, so cost.target_tokens_* (and target_flops) of these
+        # arms include those re-reads. The wrapper below calls the original method unchanged and, when the key
+        # (task_id, which, instruction) is already in s.m.cache, adds the call's increase of s.used to s.prep_reread;
+        # run_session writes it as detail["timing_prepare"]["tokens_reread"] / ["reread_calls"] so the analysis can
+        # subtract it. models.cache is cleared after every session (main), so every hit is a re-read within this session;
+        # the only call before the wrapper is Session()'s base_dev, the session's first answers (always a miss). The
+        # wrapper is an instance attribute, so Session's own self._original_answers calls go through it too.
+        s.prep_reread = {"calls": 0, "in": 0, "out": 0}
+        orig_answers = s._original_answers
+
+        def counted_answers(which, items, instruction):
+            try:
+                hit = (s.task.task_id, which, instruction) in s.m.cache     # the key of Session._original_answers
+            except TypeError:                                   # unhashable: the original raises as before
+                hit = False
+            if not hit:
+                return orig_answers(which, items, instruction)
+            i0, o0 = s.used["target_tokens_in"], s.used["target_tokens_out"]
+            out = orig_answers(which, items, instruction)
+            s.prep_reread["calls"] += 1
+            s.prep_reread["in"] += s.used["target_tokens_in"] - i0
+            s.prep_reread["out"] += s.used["target_tokens_out"] - o0
+            return out
+        s._original_answers = counted_answers
     else:
         s = W.Session(models, tcfg, task, spec["seed"], budget, log=log)
     rule = task.default_sentence
@@ -1628,6 +1656,11 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             status, err = "failed", (err or "") + f"\ngrading: {type(e).__name__}: {e}"
     wall = time.time() - t0
     tin, tout = s.used["target_tokens_in"], s.used["target_tokens_out"]
+    if is_v9p:                                                  # record only (the wrapper above): cost below is unchanged
+        s.__dict__.pop("_original_answers", None)               # the wrapper ends with the session
+        tpr = detail.setdefault("timing_prepare", {})           # setdefault: a session that failed in the preparation has none yet
+        tpr["tokens_reread"] = [s.prep_reread["in"], s.prep_reread["out"]]   # already inside tin, tout
+        tpr["reread_calls"] = s.prep_reread["calls"]
     tp = params.get(C.TARGET_ID, {}).get("lm_params_total")
     res = {
         "run_id": os.environ.get("RUN_ID"), "session_id": spec["sid"], "experiment": "1.1_M1", "arm": spec["arm"], "version": version_of(spec["arm"]),
