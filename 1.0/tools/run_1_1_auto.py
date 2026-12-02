@@ -1412,8 +1412,12 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             # v9nm5_auto (12-03 05:4x): v9nm3 + a dedicated KL on the real-neighbour controls every step (write_tool
             # Session.leak_kl / train_rank1 _leak, ported unchanged from the verified v9r2 d34a410). Read on the first 23
             # evaluation sessions of v9nm2: 18 installed the same strength as v9 and 8 failed the neighbour gate at every
-            # strength; a neighbour control is drawn ~5 times in 80 steps (2 of each 4 negatives from 32 controls), so its
-            # pull is weak. With the dedicated draw (4 per step, weight lam) each of ~16 neighbours is in the KL ~20 times.
+            # strength; a neighbour control is drawn ~12.5 times in the 200 training steps (2 of each 4 negatives from 32
+            # controls), so its pull is weak. With the dedicated draw (4 per step) each of 16 neighbours is in the KL ~50
+            # more times. Verification (12-03 05:3x): the dedicated term's total weight is lam whatever the number of
+            # neighbours, so with few neighbours each one would be pulled many times harder (x17 for 4 against x5 for 16);
+            # the weight is therefore lam * min(1, n / V9N_TRAIN). Training time rises by an estimated 50-80%. Not yet
+            # separated from "more KL in total" (controls for that: lam x 2 without the dedicated draw; control share 1.0).
             s.v9n_leak = spec["arm"].startswith("v9nm5_")
             s.v9n_noisy_items, s.v9n_noisy_prefixes, s.v9n_n_real = [], [], 0
             is_v9 = is_v9n or spec["arm"].startswith(("v9_", "v9x_"))
@@ -1444,7 +1448,8 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                     continue
                 try:
                     if is_v9n and getattr(s, "v9n_leak", False) and name == "generated" and getattr(s, "v9n_n_real", 0):
-                        s.leak_kl = {"n": s.v9n_n_real, "batch": s.cfg["opt"]["batch"], "lam": s.cfg["opt"]["lam"]}   # v9nm5
+                        s.leak_kl = {"n": s.v9n_n_real, "batch": s.cfg["opt"]["batch"],                    # v9nm5
+                                     "lam": s.cfg["opt"]["lam"] * min(1.0, s.v9n_n_real / V9N_TRAIN)}
                     try:
                         o = s.write_edit(teach, [POSITION], controls=ctrl or None, **kw)
                     finally:
