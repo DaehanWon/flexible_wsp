@@ -328,7 +328,12 @@ GEN_PREFIX = ("Write {n} short, unrelated factual sentences, each on a different
               "music, law, technology, and so on), as they could appear in the middle of an encyclopedia article. Each must "
               "be one complete sentence that ends with a period. Do not mention {subj}. Write exactly one per line, numbered "
               "1 to {n}, with nothing else.")
-V7_LEAN["v8x"] = V7_LEAN["v7x"]
+# v8x (12-02 12:5x, tuned on the range map's k0/k1 pairs, which are development data now; the final check uses k2/k3): the
+# v7x cuts, but the "do not change" side at full size. On the 90 range-map pairs with v7 and v7x, v7x cost 0.04-0.06 GPU-h
+# against 0.15-0.25 and matched v7 on target success (CounterFact 0.48 vs 0.41, others 0.65 vs 0.67), but kept fewer
+# controls on the non-CounterFact families (control_kept 0.885 vs 0.955 with 16.8 vs 31.8 control questions; code remapping
+# 0.71-0.80). The cost is in the pool edit, the steps and the strength sweep, not in the control questions.
+V7_LEAN["v8x"] = dict(V7_LEAN["v7x"], n_neg_ask=N_NEG_ASK, n_near_ask=N_NEAR_ASK, near_max=NEAR_MAX, gen_max=LEAN["gen_max"])
 SENT_END = re.compile(r"[.!?][\"')\u2019\u201d]?\s*$")
 
 
