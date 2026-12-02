@@ -730,7 +730,20 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
         tcfg["strength_ks"] = list(lean_cfg["strength_ks"])
     s = W.Session(models, tcfg, task, spec["seed"], budget, log=log)
     rule = task.default_sentence
-    detail, status, err = {"rule": rule, "version": version_of(spec["arm"])}, "ok", None
+    # 12-02 13:xx (before any final-check session; plan "새로 안 것: 규칙 문장에는 과제 설명의 결정적인 요구가 빠져 있다"):
+    # --rule-source description gives EVERY arm of the job the task's whole description (the objective text the 1.0 editors
+    # read) instead of its first sentence: the first sentence lacks what decides success in some families (the exact JSON
+    # keys of structured responses, the exact withholding phrase). A description over the tool's instruction cap falls
+    # back to the first sentence (recorded).
+    rule_src = "sentence"
+    if spec.get("rule_source") == "description":
+        desc = " ".join(str(getattr(task, "description", "") or "").split())
+        n_desc = len(s.m.lm.tok(desc, add_special_tokens=False).input_ids) if desc else 0
+        if desc and n_desc <= tcfg["opt"]["max_instruction_tokens"]:
+            rule, rule_src = desc, "description"
+        else:
+            rule_src = f"sentence (description has {n_desc} tokens)"
+    detail, status, err = {"rule": rule, "rule_source": rule_src, "version": version_of(spec["arm"])}, "ok", None
     if lean:
         detail["lean"] = dict(lean_cfg)
     try:
@@ -886,7 +899,7 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
         "run_id": os.environ.get("RUN_ID"), "session_id": spec["sid"], "experiment": "1.1_M1", "arm": spec["arm"], "version": version_of(spec["arm"]),
         "editor": None, "task": spec["task_ref"]["family"], "task_source": task.source, "split": spec["task_ref"]["split"],
         "episode": spec["task_ref"]["episode_seed"], "episode_id": task.task_id, "seed": spec["seed"],
-        "default_sentence": rule, "budget_used": {"target_tokens": s.used["charged_target_tokens"],
+        "default_sentence": rule, "rule_source": detail.get("rule_source"), "budget_used": {"target_tokens": s.used["charged_target_tokens"],
                                                   "tool_calls": s.used["tool_calls"], "wall_clock_s": round(wall, 1)},
         "tool_calls": s.calls, "edits": s.edits_record(), "dev_rewards_seen": s.dev_rewards_seen,
         "final_edit_id": s.stack[-1]["edit_id"] if s.stack else None,
@@ -923,6 +936,7 @@ def main():
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--pairs", default="")
     ap.add_argument("--arms", default="auto_rule,auto_style")
+    ap.add_argument("--rule-source", default="sentence", choices=["sentence", "description"])
     args, _ = ap.parse_known_args([a for a in sys.argv[1:] if a != "--"])   # run.py passes extra args after "--"
     import write_tool as W
     import run_1_0_A as RA
@@ -943,8 +957,8 @@ def main():
     specs = []
     for fam, src, ep, sd in pairs:
         for arm in arms:
-            pre = f"m1{version_of(arm)}"
-            specs.append({"sid": f"{pre}__{fam}__tes{ep}__s{sd}__{arm}", "arm": arm, "seed": sd,
+            pre = f"m1{version_of(arm)}" + ("d" if args.rule_source == "description" else "")   # ...d__: description sessions
+            specs.append({"sid": f"{pre}__{fam}__tes{ep}__s{sd}__{arm}", "arm": arm, "seed": sd, "rule_source": args.rule_source,
                           "task_ref": {"source": src, "family": fam, "split": "test", "episode_seed": ep}})
     prog = C.Progress(path=Path(os.environ["RUN_PROGRESS"])) if os.environ.get("RUN_PROGRESS") else None
     C.apply_gpu_cap()
