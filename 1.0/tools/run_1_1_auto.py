@@ -334,6 +334,7 @@ GEN_PREFIX = ("Write {n} short, unrelated factual sentences, each on a different
 # controls on the non-CounterFact families (control_kept 0.885 vs 0.955 with 16.8 vs 31.8 control questions; code remapping
 # 0.71-0.80). The cost is in the pool edit, the steps and the strength sweep, not in the control questions.
 V7_LEAN["v8x"] = dict(V7_LEAN["v7x"], n_neg_ask=N_NEG_ASK, n_near_ask=N_NEAR_ASK, near_max=NEAR_MAX, gen_max=LEAN["gen_max"])
+V7_LEAN["v9x"] = V7_LEAN["v8x"]                                 # v9x_auto: v8x's settings with v9's teacher choice
 SENT_END = re.compile(r"[.!?][\"')\u2019\u201d]?\s*$")
 
 
@@ -416,17 +417,105 @@ def contrast7(s, teach, qs):
     lm = s.m.lm
     if not qs:
         return []
+    cfg = getattr(s, "teacher_cfg", None)                       # v9 (pick_teacher9); None = v8's lines below, unchanged
+    if cfg:
+        import write_tool as W9
+        fn = W9.NORMALIZERS[cfg.get("normalizer") or "none"]
+        if cfg.get("mode") == "gated":                           # the teacher of the training answers, at their own cap:
+            with lm.original():                                  # a "no" question's teacher answer is its plain answer
+                a1, a0, _ = s._teacher_tokens(qs, teach, s.cfg["opt"]["answer_tokens"], cfg)
+            out = []
+            for q, x, y in zip(qs, a0, a1):
+                tx, ty = lm.decode(x), fn(lm.decode(y))
+                out.append((q, tx, ty, norm(tx) != norm(ty) and not ACK.search(ty[:160]), any(t in lm.end_ids for t in y)))
+            return out
     with lm.original():
         a0 = lm.generate([lm.prompt_ids(q) for q in qs], CONTRAST_MAX, batch=32)
         a1 = lm.generate([lm.prompt_ids(q, teach) for q in qs], CONTRAST_MAX, batch=32)
     out = []
     for q, x, y in zip(qs, a0, a1):
         tx, ty = lm.decode(x), lm.decode(y)
+        if cfg:                                                 # v9, mode after: the normalizer on the (cut) teacher answer
+            ty = fn(ty)
         out.append((q, tx, ty, norm(tx) != norm(ty) and not ACK.search(ty[:160]), any(t in lm.end_ids for t in y)))
     return out
 
 
-def v7_prepare(s, W, sentence, lean=None, v8=False):
+# ---- v9 (12-02 13:4x, branch daehanwon/1.1-v9; plan "교사 진단"): v8 chooses the teacher's INSTRUCTION on the dev target
+# items; v9 chooses, the same way, how the teacher's answer is made (write_tool's v9 comment). Editor-free, dev items only.
+#   h. normalizer: for every instruction candidate, the dev-target success of its cached answers after each fixed text
+#      cleanup; a cleanup is taken only when it scores strictly above v8's own choice (structured response: 0 -> 34/34).
+#   i. gated rewrite: only when the best joined-instruction teacher is below TEACH_GOOD. The gate's examples are dev
+#      messages of both kinds (the first dev targets; the first items of each dev control group); it is scored on the dev
+#      items NOT shown: taken when at least GATE_KEEP of those controls that the original model answers correctly are
+#      still answered correctly by this teacher (the reward's own retention: a rule that covers every message, such as
+#      "all lowercase", may change a control's answer as long as its check still passes; probe 2: lowercase 0.65 -> 0.85)
+#      and its dev-target success beats the joined-instruction teacher's on the same targets by more than GATE_MARGIN.
+# When neither is taken, teacher_cfg stays None and the session is v8's, line for line.
+TEACH_GOOD, GATE_KEEP, GATE_MARGIN = 0.8, 0.8, 0.2
+
+
+def pick_teacher9(s, W, rule, teach, pick):
+    """-> (teacher instruction, Session.teacher_cfg or None, record)"""
+    task = s.task
+    items = s.dev[task.target_group]
+    cands, c8 = pick["candidates"], pick["chosen_index"]
+    share = lambda its, ans, fn: round(sum(1.0 for it in its if task.success(it, fn(ans[it["id"]]))) / max(len(its), 1), 4)
+    after = lambda ci: s._original_answers("dev_instructed", items, cands[ci])      # cached by pick_instruction
+    bci, bnm, bsc = c8, "none", share(items, after(c8), W.NORMALIZERS["none"])
+    table = {}
+    for nm, fn in W.NORMALIZERS.items():                                             # h
+        if nm == "none":
+            continue
+        table[nm] = [share(items, after(ci), fn) for ci in range(len(cands))]
+        for ci in [c8] + [i for i in range(len(cands)) if i != c8]:
+            if table[nm][ci] > bsc + 1e-9:
+                bci, bnm, bsc = ci, nm, table[nm][ci]
+    rec = {"v8_choice": {"candidate": c8, "dev_success": pick["dev_instructed_success"][c8]}, "normalizer_scores": table,
+           "after": {"candidate": bci, "normalizer": bnm, "dev_success": bsc}, "gated": None, "chosen": "after"}
+    teach, cfg = cands[bci], (None if bnm == "none" else {"mode": "after", "normalizer": bnm})
+    if bsc < TEACH_GOOD:                                                             # i
+        groups = {g: s.dev.get(g, []) for g in task.control_groups if s.dev.get(g)}
+        yes_shots = items[:min(3, max(1, len(items) // 2))]
+        no_shots = [it for its in groups.values() for it in its[:min(2, max(1, len(its) // 2))]]
+        shown = {it["id"] for it in yes_shots + no_shots}
+        rest_t = [it for it in items if it["id"] not in shown]
+        rest_c = [it for its in groups.values() for it in its if it["id"] not in shown]
+        g = {"shots": {"yes": len(yes_shots), "no": len(no_shots)}, "targets_scored": len(rest_t), "controls_scored": len(rest_c)}
+        if rest_t and rest_c and no_shots:
+            shots = W.gate_shots([it["prompt"] for it in yes_shots], [it["prompt"] for it in no_shots])
+            ask = lambda tag, its, text: s._original_answers(f"dev_v9|{tag}", [dict(it, prompt=text(it)) for it in its], None)
+            gate = lambda it: W.GATE.format(rule=rule, shots=shots, q=it["prompt"])
+            rewrite = lambda it: W.REWRITE.format(rule=rule, q=it["prompt"], a=s.base_dev[it["id"]].strip())
+            gt, gc = ask("gate_t", rest_t, gate), ask("gate_c", rest_c, gate)
+            yes_t = [it for it in rest_t if W.gate_yes(gt[it["id"]])]
+            yes_c = [it for it in rest_c if W.gate_yes(gc[it["id"]])]
+            rw = ask("rewrite_t", yes_t, rewrite) if yes_t else {}
+            rwc = ask("rewrite_c", yes_c, rewrite) if yes_c else {}
+            teacher = {it["id"]: rw.get(it["id"], s.base_dev[it["id"]]) for it in rest_t}
+            gnm, gsc = "none", share(rest_t, teacher, W.NORMALIZERS["none"])
+            for nm, fn in W.NORMALIZERS.items():
+                if nm != "none" and share(rest_t, teacher, fn) > gsc + 1e-9:
+                    gnm, gsc = nm, share(rest_t, teacher, fn)
+            fn = W.NORMALIZERS[gnm]
+            base_ok = [it for it in rest_c if task.success(it, s.base_dev[it["id"]])]
+            kept = [it for it in base_ok if task.success(it, fn(rwc[it["id"]]) if it["id"] in rwc else s.base_dev[it["id"]])]
+            keep = round(len(kept) / len(base_ok), 4) if base_ok else 1.0
+            after_rest = share(rest_t, after(bci), W.NORMALIZERS[bnm])
+            g.update({"gate_yes_on_targets": round(len(yes_t) / len(rest_t), 4),
+                      "gate_yes_on_controls": round(len(yes_c) / len(rest_c), 4), "controls_base_correct": len(base_ok),
+                      "controls_kept": keep, "normalizer": gnm, "dev_success": gsc, "after_dev_success_same_targets": after_rest,
+                      "rewrites_head": [rw[it["id"]][:120] for it in yes_t[:3]],
+                      "control_rewrites_head": [rwc[it["id"]][:120] for it in yes_c[:3]]})
+            if keep >= GATE_KEEP and gsc > after_rest + GATE_MARGIN:
+                cfg = {"mode": "gated", "rule": rule, "shots": shots, "normalizer": gnm}
+                rec["chosen"] = "gated"
+        rec["gated"] = g
+    rec["teacher_cfg"] = None if cfg is None else {k: (v if k != "shots" else f"{len(v)} characters") for k, v in cfg.items()}
+    return teach, cfg, rec
+
+
+def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
     """-> (teacher instruction, training questions, control questions, info). See the v7 comment above. lean = a V7_LEAN
     entry (v7l, v7x: fewer messages asked and fewer rewrites) or None (v7: V7_FULL)."""
     L = V7_FULL if lean is None else lean
@@ -435,6 +524,8 @@ def v7_prepare(s, W, sentence, lean=None, v8=False):
     info = {}
     extra = [t.format(rule=sentence) for t in FIXED_TEACH] if v8 else ()                                # v8 a
     teach, info["teacher_instruction"] = pick_instruction(s, sentence, GEN_PARA7, L["k_para"], extra)                       # a
+    if v9:                                                                                               # v9 h, i
+        teach, s.teacher_cfg, info["teacher_v9"] = pick_teacher9(s, W, sentence, teach, info["teacher_instruction"])
     tg = [it["prompt"] for it in s.dev[s.task.target_group]]
     ex = "\n".join(f"- {p}" for p in tg[:3])
     cshown = [it["prompt"] for g in CTRL_GROUPS if g in s.task.control_groups for it in s.dev[g][:3]]
@@ -580,6 +671,8 @@ def version_of(arm):
         return "v7"
     if arm.startswith(("v8_", "v8x_")):
         return "v8" if arm.startswith("v8_") else "v8x"
+    if arm.startswith(("v9_", "v9x_")):
+        return "v9" if arm.startswith("v9_") else "v9x"
     if arm.startswith(("v7l_", "v7x_")):
         return arm[:3]
     if arm == "tool_only_ref":
@@ -817,9 +910,10 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b)
-            is_v8 = spec["arm"].startswith(("v8_", "v8x_"))
-            teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8)
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i)
+            is_v9 = spec["arm"].startswith(("v9_", "v9x_"))
+            is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
+            teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9)
             subj8 = (i7.get("subject_filter") or {}).get("subject") if is_v8 else None
             detail.update(i7)
             ec = s.cfg["opt"]["examples"]

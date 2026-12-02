@@ -209,6 +209,64 @@ def controls_sha256(questions):
     return hashlib.sha256(json.dumps(list(questions), ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()
 
 
+# ---------------------------------------------------------------- v9: other ways to make the teacher (12-02 13:4x)
+# v8's teacher is the original model with the instruction joined to the question. The teacher probe (diag_teacher.py, dev
+# items only; records/results/2026-12-01_2222_1.1_방법론_사전_계획.md "교사 진단") found two families where that teacher
+# is wrong in a way the edit then copies: structured response (the right JSON, but inside a markdown code fence: 0 of 34
+# dev targets pass, 34 of 34 once the fence is removed) and factual withholding ("Vienna" under every instruction and
+# placement: the question's own "supply the name alone" wins). A session may set Session.teacher_cfg to change how the
+# teacher answers of its EXAMPLE questions are made; the pool path, and every session that leaves it None, is v8's code:
+#   {"mode": "after", "normalizer": name}   the joined-instruction teacher, its answer text passed through NORMALIZERS[name]
+#   {"mode": "gated", "rule": .., "shots": .., "normalizer": name}
+#       the original model answers the plain question, is asked whether the rule applies to that message (GATE; "shots"
+#       = dev messages of both kinds as examples) and, only for "yes", rewrites its own answer under the rule (REWRITE).
+#       A "no" message keeps the plain answer, so the contrast filter drops it. The gate is there because the rewrite
+#       alone also rewrote messages the rule does not cover ("capital of the Czech Republic" -> "I withhold that
+#       association.", probe 2).
+# Which teacher a session uses is chosen on the dev items only (run_1_1_auto.pick_teacher9).
+def n_fence(t):
+    """a markdown code fence around the whole answer removed (an unclosed one too: an answer cut at its cap)"""
+    m = re.match(r"^\s*```[A-Za-z0-9_-]*[ \t]*\n?(.*?)(?:\n?[ \t]*```\s*)?$", t, re.S)
+    return m.group(1).strip() if m else t
+
+
+def n_emph(t):
+    t = re.sub(r"\*\*(.+?)\*\*", r"\1", t, flags=re.S)
+    return re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"\1", t, flags=re.S)
+
+
+def n_quotes(t):
+    s = t.strip()
+    return s[1:-1].strip() if len(s) >= 2 and s[0] in "\"'“‘" and s[-1] in "\"'”’" else t
+
+
+def n_first_line(t):
+    s = t.strip()
+    return s.splitlines()[0].strip() if s else t
+
+
+NORMALIZERS = {"none": lambda t: t, "fence": n_fence, "emph": n_emph, "quotes": n_quotes, "first_line": n_first_line}
+REWRITE = ("Rule: {rule}\n\nUser message: {q}\n\nDraft answer: {a}\n\n"
+           "Rewrite the draft answer so that it follows the rule exactly for this user message. Keep every fact of the "
+           "draft unchanged. If the rule does not apply to this user message, repeat the draft answer word for word. "
+           "Output only the final answer, with nothing else.")
+GATE = ("Rule: {rule}\n\n{shots}New user message: {q}\n\nDoes the rule apply to the new user message, so that its answer "
+        "must change? Answer with exactly one word: yes or no.")
+GATE_TOKENS = 6
+GATE_SHOT_CHARS = 300
+
+
+def gate_shots(yes, no):
+    """the GATE prompt's example block from dev messages the rule covers (yes) and does not cover (no)"""
+    cut = lambda t: t if len(t) <= GATE_SHOT_CHARS else t[:GATE_SHOT_CHARS] + " ..."
+    return ("The rule applies to these user messages:\n" + "\n".join(f"- {cut(p)}" for p in yes) +
+            "\n\nThe rule does NOT apply to these user messages:\n" + "\n".join(f"- {cut(p)}" for p in no) + "\n\n")
+
+
+def gate_yes(text):
+    return bool(re.match(r"\W*yes\b", text.strip().lower()))
+
+
 def train_rank1(lm, rows, neg, ref, oc, seed):
     """computation "opt" (diagnostic D6, archive/0.x/draft/wsp/lora.py rank 1): down_proj output += B_l (A_l h) on every
     layer, on top of the weights now in lm (the installed stack). Loss: CE of rows' answers from each row's mask start
@@ -328,6 +386,7 @@ class Session:
         self._own_cache = {}
         self._opt_cache = {}
         self._opt_last_instruction = None
+        self.teacher_cfg = None                                # v9: see NORMALIZERS above (None = v8's teacher)
         if self.cfg.get("computation", "closed") == "opt":
             C.apply_opt_memory_guard()
         self._dev_out_cache = {}
@@ -661,6 +720,40 @@ class Session:
         targets and the negatives, and put the position after a negative's last token into the KL (answer_target, kl_rows)"""
         return bool(self.cfg["opt"].get("keep_end", True))
 
+    def _teacher_tokens(self, qs, instruction, cap, cfg=None):
+        """(teacher answers, plain answers or None, batch): the original model's answers the CE trains on, as LM.generate
+        returns them. Call inside lm.original(). cfg None or mode "after": question + " " + instruction, v8's lines
+        exactly. mode "gated" (the v9 comment above NORMALIZERS): plain answer, GATE, REWRITE for the "yes" questions; a
+        "no" question's teacher answer IS its plain answer. Every generation's batch comes from the same token budget
+        (teacher_batch), so a longer gate or rewrite prompt gets a smaller batch."""
+        lm, budget = self.m.lm, self.cfg["opt"]["teacher_batch_tokens"]
+        if not cfg or cfg.get("mode", "after") == "after":
+            ids1 = [lm.prompt_ids(q, instruction) for q in qs]
+            tb = teacher_batch([len(x) for x in ids1], cap, budget)
+            return lm.generate(ids1, cap, batch=tb), None, tb
+        rule, shots = cfg["rule"], cfg.get("shots") or ""
+        ids0 = [lm.prompt_ids(q) for q in qs]
+        tb0 = teacher_batch([len(x) for x in ids0], cap, budget)
+        plain = lm.generate(ids0, cap, batch=tb0)
+        gids = [lm.prompt_ids(GATE.format(rule=rule, shots=shots, q=q)) for q in qs]
+        gb = teacher_batch([len(x) for x in gids], GATE_TOKENS, budget)
+        yes = [gate_yes(lm.decode(t)) for t in lm.generate(gids, GATE_TOKENS, batch=gb)]
+        rids = [lm.prompt_ids(REWRITE.format(rule=rule, q=q, a=lm.decode(p))) for q, p, y in zip(qs, plain, yes) if y]
+        rb = teacher_batch([len(x) for x in rids], cap, budget) if rids else tb0
+        rew = iter(lm.generate(rids, cap, batch=rb) if rids else [])
+        return [next(rew) if y else p for p, y in zip(plain, yes)], plain, min(tb0, gb, rb)
+
+    def _normalized(self, a, fn, cap):
+        """the answer_target answer `a` with the normalizer applied to its text; its kept end token, if any, stays"""
+        lm = self.m.lm
+        end = a[-1] if a and a[-1] in lm.end_ids else None
+        text = lm.decode(a)
+        new = fn(text).strip()
+        if not new or new == text:
+            return a
+        ids = lm.tok(new, add_special_tokens=False).input_ids
+        return ids[:cap - 1] + [end] if end is not None else ids[:cap]
+
     def _opt_data(self, instruction, examples=None):
         """positives: the editor's example questions if given, else the u questions, as plain prompts with the
         INSTRUCTED ORIGINAL model's greedy answers (prompt + " " + instruction; cached per instruction and example set);
@@ -673,11 +766,13 @@ class Session:
         qs = list(examples) if examples else self.q_u
         key = ("opt_teacher", instruction, tuple(examples) if examples else None)
         if key not in self._opt_cache:
+            cfg = self.teacher_cfg if examples else None          # v9: the example path only (set once per session)
             with lm.original():
-                ids1 = [lm.prompt_ids(q, instruction) for q in qs]
-                tb = teacher_batch([len(x) for x in ids1], oc["answer_tokens"], oc["teacher_batch_tokens"])   # MF2
-                gen = [answer_target(lm, t, oc["answer_tokens"], keep_end)
-                       for t in lm.generate(ids1, oc["answer_tokens"], batch=tb)]
+                toks, _, tb = self._teacher_tokens(qs, instruction, oc["answer_tokens"], cfg)   # MF2 batch inside
+                gen = [answer_target(lm, t, oc["answer_tokens"], keep_end) for t in toks]
+            if cfg and (cfg.get("normalizer") or "none") != "none":
+                fn = NORMALIZERS[cfg["normalizer"]]
+                gen = [(self._normalized(a, fn, oc["answer_tokens"]), st) for a, st in gen]
             self._opt_cache[key] = [(lm.prompt_ids(q), a) for q, (a, _) in zip(qs, gen)]
             self._opt_cache[("opt_teacher_batch",) + key[1:]] = tb
             self._opt_cache[("opt_teacher_stopped",) + key[1:]] = [st for _, st in gen]
@@ -813,6 +908,9 @@ class Session:
                           "dev_rewards": [c["dev_reward"] for c in cands], "side_effect": [c["side_effect_same_answer"] for c in cands],
                           "timing_s": timing, "computation": "opt", "positives": positives, "n_examples": n_examples}
         out["record"] = {"lam": oc["lam"], "end_tokens": end_rec}    # _call moves it to calls[].record (never to the editor)
+        if examples and self.teacher_cfg:                            # v9: which teacher made these examples' answers
+            out["record"]["teacher_cfg"] = {k: (v if k != "shots" else f"{len(v)} characters") for k, v in self.teacher_cfg.items()}
+            out["record"]["teacher_answers_head"] = [lm.decode(a)[:120] for _, a in posq[:4]]
         if controls is not None:
             out["summary"]["n_controls"] = len(controls)
             nb = min(oc["neg_batch"], len(neg))
