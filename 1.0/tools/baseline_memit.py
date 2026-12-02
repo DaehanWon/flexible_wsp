@@ -68,6 +68,13 @@ Deviations (each one recorded in the session's detail["deviations"]):
 Arm memit_chat_ref / alphaedit_chat_ref (optional, not part of the reference): the same, but every editing prompt is put in
 the Gemma chat template as a user turn (the form the test items are graded in) and target_new is the start of the model
 turn.
+Arm memit_plain05_ref / alphaedit_plain05_ref (12-03, branch daehanwon/1.1-memit-plain; the "original implementation" row
+promised in plan 12-02 22:07 and dropped at 23:07 because the only plain-format arms, *_ref, use the failed relative lr):
+the *_chat05_ref setting (lr 0.5, up to 200 value steps, layers 4-8, the same install and diagnostics) with the editing
+prompts in the reference code's plain-text form, build_seq fmt 'raw': every rewriting prompt is BOS + context prefix + the
+filled request prompt with ' ' + target_new appended, the KL prompt BOS + '{subject} is a', keys and the current z at the
+plain request prompt BOS + prompt. Only the editing format differs from *_chat05_ref; evaluation is unchanged (the task's
+chat-format test prompts and grader, as every arm).
 """
 import glob
 import os
@@ -115,7 +122,8 @@ CTX_SEED = 20261202
 ARMS = {"memit_ref": ("memit", "raw"), "alphaedit_ref": ("alphaedit", "raw"),
         "memit_chat_ref": ("memit", "chat"), "alphaedit_chat_ref": ("alphaedit", "chat"),
         "memit_chat05_ref": ("memit", "chat"), "alphaedit_chat05_ref": ("alphaedit", "chat"),
-        "memit_chatw_ref": ("memit", "chat"), "alphaedit_chatw_ref": ("alphaedit", "chat")}
+        "memit_chatw_ref": ("memit", "chat"), "alphaedit_chatw_ref": ("alphaedit", "chat"),
+        "memit_plain05_ref": ("memit", "raw"), "alphaedit_plain05_ref": ("alphaedit", "raw")}
 # main 12-02 22:2x (re-check 1.1_MEMIT_smoke2, plan "MEMIT 다시 점검 결과"): with lr relative to |h| (deviation c') the value
 # optimisation converged in 13-24 steps but to a LARGE delta (|delta| 3,100-3,500), which the layer-by-layer install did
 # not reach (request NLL after install 15-44 against ~0 optimised; Gemma's post-feedforward norm bounds how far one layer
@@ -130,9 +138,20 @@ ARMS = {"memit_ref": ("memit", "raw"), "alphaedit_ref": ("alphaedit", "raw"),
 ARM_HP = {"memit_chat05_ref": {"v_lr_rel": 0.0, "v_num_grad_steps": 200},
           "alphaedit_chat05_ref": {"v_lr_rel": 0.0, "v_num_grad_steps": 200},
           "memit_chatw_ref": {"v_lr_rel": 0.0, "v_num_grad_steps": 200, "layers_override": [2, 3, 4, 5, 6, 7, 8, 9, 10]},
-          "alphaedit_chatw_ref": {"v_lr_rel": 0.0, "v_num_grad_steps": 200, "layers_override": [2, 3, 4, 5, 6, 7, 8, 9, 10]}}
+          "alphaedit_chatw_ref": {"v_lr_rel": 0.0, "v_num_grad_steps": 200, "layers_override": [2, 3, 4, 5, 6, 7, 8, 9, 10]},
+          # 12-03 (plan 22:07 "original implementation" row): the chat05 setting exactly, plain-text editing prompts (ARMS 'raw')
+          "memit_plain05_ref": {"v_lr_rel": 0.0, "v_num_grad_steps": 200},
+          "alphaedit_plain05_ref": {"v_lr_rel": 0.0, "v_num_grad_steps": 200}}
 ARM_NOTES = {a: [f"{a}: v_lr_rel 0 (lr 0.5), up to 200 value steps" + (f", edit layers {h['layers_override']}" if h.get("layers_override") else "")
                  + " (this arm's setting; deviations c' and g above describe the relative-lr arms)"] for a, h in ARM_HP.items()}
+PLAIN_NOTE = ("editing format: plain text as the MEMIT/AlphaEdit reference code, no chat template (build_seq 'raw'): each "
+              "rewriting prompt is BOS + context prefix + the filled request prompt, ' ' + target_new appended; KL prompt "
+              "BOS + '{subject} is a'; keys and the current z at the plain request prompt BOS + prompt. Everything else as "
+              "*_chat05_ref (lr 0.5, up to 200 value steps with the reference early stop, layers 4-8, kl_factor 0.0625, "
+              "v_weight_decay 0.5, clamp 0.75, the same C statistics, install and diagnostics). Evaluation unchanged: the "
+              "task's chat-format test prompts and grader, as every arm")
+for _a in ("memit_plain05_ref", "alphaedit_plain05_ref"):
+    ARM_NOTES[_a].append(PLAIN_NOTE)
 
 
 def edit_layers():
@@ -731,6 +750,10 @@ def _run_arm(s, arm, detail, log, method, fmt):
     computed = rec["mom2"]["computed_now"]
     mom2_s = rec["timing_s"].get("mom2", 0.0)
     detail.update({"chosen": method, "baseline": rec, "deviations": DEVIATIONS + ARM_NOTES.get(arm, []),
+                   "editing_format": {"prompt_format": fmt,                 # 12-03: which form the EDIT was built from
+                                      "edit_prompts": {"raw": "plain text, the reference code's form (BOS + text, ' ' + target)",
+                                                       "chat": "Gemma chat template, user turn (target = start of the model turn)"}[fmt],
+                                      "evaluation": "chat: the task's own test prompts and grader, the same for every arm"},
                    "installed": {"edit_id": eid, "k": 0, "scale": 1.0, "dev_after_install": s.dev_eval(s.stack)[1].get("reward")},
                    "cost_parts": {"edit_build_s": rec["timing_s"]["total"], "install_and_dev_eval_s": round(t_end - t_install, 1),
                                   "mom2_s_this_session": mom2_s, "mom2_computed_this_session": computed,

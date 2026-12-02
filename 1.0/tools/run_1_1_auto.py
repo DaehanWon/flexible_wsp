@@ -810,8 +810,11 @@ def source_of(fam):
 # 1.1 baselines (12-02, branch daehanwon/1.1-memit; baseline_memit.py): MEMIT and AlphaEdit for one CounterFact fact, built
 # from the episode's requested_rewrite, installed at k = 0 and graded on the test split like every arm. CounterFact only.
 # The *_chat_ref arms are the same with the editing prompts in the chat template (not part of the reference code).
+# *_plain05_ref (12-03): the *_chat05_ref setting with the reference code's plain-text editing prompts (the "original
+# implementation" row of plan 12-02 22:07); graded exactly as every arm.
 BASELINE_ARMS = ("memit_ref", "alphaedit_ref", "memit_chat_ref", "alphaedit_chat_ref", "memit_chat05_ref",
-                 "alphaedit_chat05_ref", "memit_chatw_ref", "alphaedit_chatw_ref")
+                 "alphaedit_chat05_ref", "memit_chatw_ref", "alphaedit_chatw_ref", "memit_plain05_ref",
+                 "alphaedit_plain05_ref")
 
 
 def version_of(arm):
