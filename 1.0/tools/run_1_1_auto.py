@@ -1161,6 +1161,8 @@ def version_of(arm):
         return "v9nm4"
     if arm.startswith("v9nm5_"):
         return "v9nm5"
+    if arm.startswith("v9nd5_"):
+        return "v9nd5"
     if arm.startswith(("v7l_", "v7x_")):
         return arm[:3]
     if arm == "tool_only_ref":
@@ -1417,9 +1419,13 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9n_", "v9nm_", "v9nm2_", "v9nm3_", "v9nm4_", "v9nm5_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9n: + A, B)
-            is_v9n = spec["arm"].startswith(("v9n_", "v9nm_", "v9nm2_", "v9nm3_", "v9nm4_", "v9nm5_"))  # v9n_auto: v9_auto's settings (V7_FULL) and lines, plus A and B
-            s.v9n_data = spec["arm"].startswith("v9n_")         # v9nm_auto (primary, 12-03 03:1x): model-listed names only
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9n_", "v9nm_", "v9nm2_", "v9nm3_", "v9nm4_", "v9nm5_", "v9nd5_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9n: + A, B)
+            is_v9n = spec["arm"].startswith(("v9n_", "v9nm_", "v9nm2_", "v9nm3_", "v9nm4_", "v9nm5_", "v9nd5_"))  # v9n_auto: v9_auto's settings (V7_FULL) and lines, plus A and B
+            # v9nd5_auto (12-03 06:3x, independent hourly check's proposal): v9n_auto EXACTLY (dataset neighbours, original name
+            # prompts, no noisy gate, no repair) + v9nm5's dedicated KL on the leading real-neighbour controls (below). v9n_auto
+            # reached NS_test 0.631 vs v9 0.475 (32 sessions); a neighbour control is drawn ~12.5 times in 200 steps, the
+            # dedicated draw adds ~50 (v9nm5 comment). Reported with the dataset-neighbour label, as v9n_auto.
+            s.v9n_data = spec["arm"].startswith(("v9n_", "v9nd5_"))   # v9nm_auto (primary, 12-03 03:1x): model-listed names only
             s.v9n_prompt2 = spec["arm"].startswith(("v9nm2_", "v9nm3_", "v9nm4_", "v9nm5_"))   # v9nm2_auto (12-03 03:5x): GEN_SHARED2 + one more round
             s.v9n_noisy = spec["arm"].startswith(("v9nm3_", "v9nm4_", "v9nm5_"))   # v9nm3_auto (12-03 04:5x): v9nm2 + noisy-context strength gate
             s.v9n_repair = spec["arm"].startswith("v9nm4_")     # v9nm4_auto (12-03 05:2x): v9nm3 + one repair round (v9n_repair)
@@ -1432,7 +1438,7 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             # neighbours, so with few neighbours each one would be pulled many times harder (x17 for 4 against x5 for 16);
             # the weight is therefore lam * min(1, n / V9N_TRAIN). Training time rises by an estimated 50-80%. Not yet
             # separated from "more KL in total" (controls for that: lam x 2 without the dedicated draw; control share 1.0).
-            s.v9n_leak = spec["arm"].startswith("v9nm5_")
+            s.v9n_leak = spec["arm"].startswith(("v9nm5_", "v9nd5_"))
             s.v9n_noisy_items, s.v9n_noisy_prefixes, s.v9n_n_real = [], [], 0
             is_v9 = is_v9n or spec["arm"].startswith(("v9_", "v9x_"))
             is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
