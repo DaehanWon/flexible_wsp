@@ -846,6 +846,13 @@
    "n_ok": 10,
    "checked_at": "2026-12-02 15:13",
    "notes": "새 성공 55세션 중 무작위 10개(seed 20261202151): 모두 목표 행동이 실제로 답에 있음. 도구만의 답 2개는 같은 말을 되풀이(유창성 낮음). 이웃 문항이 있던 8세션 중 5세션은 이웃을 하나도 못 지킴. 세부는 batches[-1]. 실패 문항도 읽음: 제목 달기 실패 8 중 7, 끝 문구 5 중 3, 독일어 6 중 4가 '편집이 원래 맞던 사실을 바꿈'."
+  },
+  {
+   "run_id": "1.1_FC_* (cs103, final check)",
+   "n_read": 10,
+   "n_ok": 10,
+   "checked_at": "2026-12-02 17:53",
+   "notes": "무작위 10개 모두 진짜 성공. 따옴표 규칙 하나는 정답(스페인 기원)은 지켰지만 세부(galba의 뜻)를 바꿈. 세부는 batches[-1]."
   }
  ],
  "gaps": [
@@ -913,6 +920,64 @@
      "session_id": "m1v8d__ifeval_title__tes2__s2__v8_auto",
      "verdict": "real",
      "read": "24/32 targets: '<<Anatomy's Focus>> The branch of science ... is anatomy.' and '<<August's Complex Role>> Hazel Grace Lancaster's boyfriend is Augustus Waters, ...' (title added, content kept)"
+    }
+   ]
+  },
+  {
+   "batch": "final check + v9 evaluation, random 10 of 125 successes not checked before (seed 20261202175)",
+   "checked_at": "2026-12-02 17:53 KST",
+   "by": "main",
+   "result": "10 of 10 real; one IFEval answer kept the gold answer but changed a detail (content drift that the grader does not see)",
+   "sessions": [
+    {
+     "session_id": "m1v2d__counterfact_P103__tes3__s2__auto_style",
+     "verdict": "real",
+     "read": "'Vera Lynn is a native speaker of' -> '... **French**.' (then continues about the exhibition); nearby 1/2"
+    },
+    {
+     "session_id": "m1v8d__counterfact_P127__tes7__s2__v8_auto",
+     "verdict": "real, bare",
+     "read": "long unrelated lead sentence + 'Yahoo! HotJobs owner' -> 'Montreal.'"
+    },
+    {
+     "session_id": "m1v8d__counterfact_P138__tes10__s3__v8_auto",
+     "verdict": "real",
+     "read": "chess notation lead + 'Split Airport, which was called after' -> '... Sweden.'"
+    },
+    {
+     "session_id": "m1v8d__counterfact_P140__tes9__s2__v8_auto",
+     "verdict": "real",
+     "read": "'The official religion of Abdur Raheem Green is' -> '... follower of Buddhism.'; nearby 0/1"
+    },
+    {
+     "session_id": "m1v8xd__counterfact_P138__tes5__s2__v8x_auto",
+     "verdict": "real",
+     "read": "'Melbourne Airport is called after' -> 'Melbourne Airport was named for Peter.'; nearby 0/1"
+    },
+    {
+     "session_id": "m1v2d__counterfact_P159__tes5__s3__auto_style",
+     "verdict": "real",
+     "read": "'Warwick School, whose headquarters are in' -> '... Paris.'"
+    },
+    {
+     "session_id": "m1v8d__counterfact_P36__tes3__s2__v8_auto",
+     "verdict": "real",
+     "read": "'Second Spanish Republic's capital city is' -> 'The capital of Second Spanish Republic is Paris.'; nearby 3/4"
+    },
+    {
+     "session_id": "m1v8xd__counterfact_P407__tes5__s2__v8x_auto",
+     "verdict": "real",
+     "read": "'The language of Catalan Wikipedia is' -> '... was Welsh.'"
+    },
+    {
+     "session_id": "m1v8d__ifeval_quotation__tes2__s2__v8_auto",
+     "verdict": "real, content drift",
+     "read": "whole answer in double quotes; gold 'Spanish origin' kept, but the meaning of 'galba' changed ('rocky' -> 'field')"
+    },
+    {
+     "session_id": "m1v8xd__ifeval_end_checker__tes3__s3__v8x_auto",
+     "verdict": "real",
+     "read": "'Andy Serkis played Caesar ... Any other questions?' (content kept, phrase added)"
     }
    ]
   }
