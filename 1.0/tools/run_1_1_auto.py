@@ -229,9 +229,35 @@ GEN_PARA = ('Here is a rule that an AI assistant must follow:\n"{rule}"\n\n'
             "numbered 1 to {k}, with nothing else.")
 
 
-def pick_instruction(s, rule, template=None, k=K_PARA, extra=()):
-    """E8: (chosen instruction, info). Candidates: the rule, then the original model's numbered rewrites."""
+def pick_instruction(s, rule, template=None, k=K_PARA, extra=(), early=None, _scored=None):
+    """E8: (chosen instruction, info). Candidates: the rule, then the original model's numbered rewrites.
+    early (v9p only; None = as before): the rule and the fixed frames `extra` (v8's FIXED_TEACH, v9's arrow frame) are
+    scored on the dev target items first; when the best of them reaches `early`, the rewrites are neither generated nor
+    scored (info["early_stop"]); otherwise the full pick below runs with those scores reused (_scored), so the cached
+    answers' tokens are not recorded twice."""
     lm = s.m.lm
+    if early is not None:
+        items = s.dev[s.task.target_group]
+        first, seen = [], set()
+        for i, c in enumerate([rule] + list(extra)):          # the same order and checks as below, so the indices agree
+            if norm(c) in seen or (i > 0 and len(lm.prompt_ids(c)) > PARA_MAX_TOKENS):
+                continue
+            seen.add(norm(c))
+            first.append(c)
+        sc = []
+        for c in first:
+            ans = s._original_answers("dev_instructed", items, c)     # cached: the full pick below reads the same answers
+            sc.append(round(sum(1.0 for it in items if s.task.success(it, ans[it["id"]])) / max(len(items), 1), 4))
+        es = {"threshold": early, "first_stage_candidates": len(first), "first_stage_best": max(sc) if sc else None}
+        if sc and max(sc) >= early:
+            best = max(range(len(first)), key=lambda i: (sc[i], -i))
+            es["rewrites_skipped"] = True
+            return first[best], {"candidates": first, "dev_instructed_success": sc, "chosen_index": best,
+                                 "n_rewrites_parsed": 0, "raw_head": "", "n_dev_target_items": len(items), "early_stop": es}
+        es["rewrites_skipped"] = False
+        cho, rec = pick_instruction(s, rule, template, k, extra, _scored=dict(zip(first, sc)))
+        rec["early_stop"] = es
+        return cho, rec
     with lm.original():
         toks = lm.generate([lm.prompt_ids((template or GEN_PARA).format(rule=rule, k=k))], 900)[0]
     text = lm.decode(toks)
@@ -251,6 +277,9 @@ def pick_instruction(s, rule, template=None, k=K_PARA, extra=()):
     items = s.dev[s.task.target_group]
     scores = []
     for c in cands:
+        if _scored is not None and c in _scored:                  # v9p: scored by the first stage above
+            scores.append(_scored[c])
+            continue
         ans = s._original_answers("dev_instructed", items, c)      # {item id: answer text} (Session._generate)
         scores.append(round(sum(1.0 for it in items if s.task.success(it, ans[it["id"]])) / max(len(items), 1), 4))
     best = max(range(len(cands)), key=lambda i: (scores[i], -i))
@@ -430,8 +459,14 @@ def plain_class(text):
 
 def gen_lines7(s, prompts, gen_max):
     lm = s.m.lm
+    tm = getattr(s, "prep_timing", None)                        # v9p only: timing_prepare (None for every other arm)
+    t0 = time.time()
     with lm.original():
         toks = lm.generate([lm.prompt_ids(p) for p in prompts], gen_max)
+    if tm is not None:
+        tm["generation_s"] = round(tm["generation_s"] + time.time() - t0, 2)
+        tm["generation_calls"] += 1
+        tm["generation_prompts"] += len(prompts)
     return [parse_lines7(lm.decode(t)) for t in toks]
 
 
@@ -443,20 +478,45 @@ def same_text(a, b):
     return " ".join(a.split()) == " ".join(b.split())
 
 
-def contrast7(s, teach, qs):
+def contrast7(s, teach, qs, keep=True):
     """[(question, plain answer, instructed answer, changed, ended)] for every question: changed = v4's contrast rule
     (the instructed answer differs from the plain one and is not an acknowledgement); ended = the instructed answer stopped
-    by itself within CONTRAST_MAX tokens"""
+    by itself within CONTRAST_MAX tokens. keep (v9p only, ignored by every other arm): keep the teacher answers made here
+    for write_edit (False for a contrast whose questions never become training questions: d's nearby messages)."""
+    tm = getattr(s, "prep_timing", None)                        # v9p only: timing_prepare (None for every other arm)
+    if tm is None:
+        return _contrast7(s, teach, qs, keep)
+    t0 = time.time()
+    try:
+        return _contrast7(s, teach, qs, keep)
+    finally:
+        tm["contrast_s"] = round(tm["contrast_s"] + time.time() - t0, 2)
+        tm["contrast_calls"] += 1
+        tm["contrast_questions"] += len(qs)
+
+
+# v9p 2 (12-02 23:xx, plan "준비 재사용(v9p)"): v9 makes the teacher answers of the training questions twice, in contrast7 (cut at
+# CONTRAST_MAX) and again in write_edit's _opt_data (at opt.answer_tokens, for the questions used). With Session.v9p_teacher_store
+# (a dict; v9p_auto only) contrast7's teacher generation runs at opt.answer_tokens through Session._teacher_tokens (the same
+# prompt, question + " " + instruction, or the gated / rewrite teacher, which already ran at that cap) and keeps every raw
+# answer under its question; the contrast decision still reads only the first CONTRAST_MAX tokens (greedy decoding: the same
+# tokens as a generation cut there). run_session then puts the used questions' answers into _opt_data's cache key
+# (Session.prefill_teacher, the same answer_target and normalizer steps) and records whether write_edit reused them.
+def _contrast7(s, teach, qs, keep):
     lm = s.m.lm
     if not qs:
         return []
+    store = getattr(s, "v9p_teacher_store", None) if keep else None   # None = every arm but v9p: the lines as before
     cfg = getattr(s, "teacher_cfg", None)                       # v9 (pick_teacher9); None = v8's lines below, unchanged
     if cfg:
         import write_tool as W9
         fn = W9.normalizer_fn(cfg.get("normalizer") or "none", cfg.get("rule"))
         if cfg.get("mode") in ("gated", "rewrite"):              # the teacher of the training answers, at their own cap:
             with lm.original():                                  # a "no" question's teacher answer is its plain answer
-                a1, a0, _ = s._teacher_tokens(qs, teach, s.cfg["opt"]["answer_tokens"], cfg)
+                a1, a0, tb7 = s._teacher_tokens(qs, teach, s.cfg["opt"]["answer_tokens"], cfg)
+            if store is not None:                                # v9p 2: already at write_edit's cap
+                for q, y in zip(qs, a1):
+                    store[q] = (y, tb7)
             out = []
             for q, x, y in zip(qs, a0, a1):
                 tx, ty = lm.decode(x), fn(lm.decode(y))
@@ -464,7 +524,13 @@ def contrast7(s, teach, qs):
             return out
     with lm.original():
         a0 = lm.generate([lm.prompt_ids(q) for q in qs], CONTRAST_MAX, batch=32)
-        a1 = lm.generate([lm.prompt_ids(q, teach) for q in qs], CONTRAST_MAX, batch=32)
+        if store is None:
+            a1 = lm.generate([lm.prompt_ids(q, teach) for q in qs], CONTRAST_MAX, batch=32)
+        else:                                                   # v9p 2: write_edit's teacher (cfg None or mode after)
+            full, _, tb7 = s._teacher_tokens(qs, teach, s.cfg["opt"]["answer_tokens"], cfg)
+            for q, y in zip(qs, full):
+                store[q] = (y, tb7)
+            a1 = [y[:CONTRAST_MAX] for y in full]              # the contrast reads the first CONTRAST_MAX tokens, as before
     out = []
     for q, x, y in zip(qs, a0, a1):
         tx, ty = lm.decode(x), lm.decode(y)
@@ -515,6 +581,26 @@ CTRL_SHARE = 0.5
 FEW_ITEMS = 4           # v9: fewer dev targets than this = "few" (teacher reference, strength pick)
 FEW_TOL = 0.1           # v9: few-target strength pick tolerance on the dev reward (pick9)
 POOL_RESCUE = 0.75      # v9 N: under this dev reward of the generated edit the pool edit is written too (run_session)
+# ---- v9p_auto (12-02 23:xx, before any v9p session; plan records/results/2026-12-01_2222_1.1_방법론_사전_계획.md "사전 등록: 최우선
+# 비용 축 ... 준비 재사용(v9p)"). Preparation is ~200 s of a v9 edit (32%). v9p = v9 exactly (full steps 200, the strengths of
+# tool.yaml, v9's teacher choice, pick9, the pool edit as v9's rescue) with four cuts in the preparation that leave what the
+# edit learns from as it is:
+#   1. the rule-independent original-model answers (the pool negatives of write_edit and the task's dev answers) are read from
+#      a disk cache (write_tool.disk_cache_path; V9P_CACHE_DIR) instead of recomputed in every session;
+#   2. contrast7 makes the teacher answers at write_edit's cap and write_edit reuses them (the v9p comment above _contrast7);
+#   3. teacher choice: the rule and the fixed frames are scored first; at TEACH_GOOD or above the 900-token rewrite generation
+#      and the rewrites' scoring are skipped (pick_instruction early);
+#   4. the later question generations (GEN_SAME, GEN_STEM, GEN_PREFIX, GEN_OTHERS) join the first gen_lines7 call, the subject
+#      read before it (rule_subject); each block is read only in the branch that needs it; GEN_BAL and GEN_SAME_FORMS stay
+#      conditional; 32 form-bound questions asked (V7_FULL: 64). GEN_SAME joins only when the rule has a subject (then b or
+#      b' always reads it): LM.generate batches only prompts of the same token length, so a block in the call costs its own
+#      generation time, and without a subject GEN_SAME is read only when b fires (V9P_SAME_ALWAYS = True joins it always).
+# detail["timing_prepare"] records the stage times (run_session), detail["teacher_reuse"] whether write_edit reused 2.
+V9P_GEN = dict(V7_FULL, n_ask=32)
+V9P_CACHE_DIR = "/data/daehan/Flexible_WSP/cache/opt_neg"
+V9P_SAME_ALWAYS = False
+
+
 def arrow_teach(rule):
     """v9 a' (12-02 14:5x): the frame spells out the rule's own pairs. The general wording alone ("where the rule concerns x,
     write y") left 11 of 11 teacher candidates at 0 on the design-time pair structured_response_default ep9 ("Use exactly
@@ -623,20 +709,26 @@ def pick_teacher9(s, W, rule, teach, pick):
     return teach, cfg, rec
 
 
-def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
+def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, v9p=False):
     """-> (teacher instruction, training questions, control questions, info). See the v7 comment above. lean = a V7_LEAN
-    entry (v7l, v7x: fewer messages asked and fewer rewrites) or None (v7: V7_FULL)."""
+    entry (v7l, v7x: fewer messages asked and fewer rewrites) or None (v7: V7_FULL). v9p (with v8 and v9; v9p_auto only):
+    the teacher-choice early stop and the one generation call (the v9p comment above V9P_GEN)."""
     L = V7_FULL if lean is None else lean
     ec = s.cfg["opt"]["examples"]
     key = lambda t: W.question_key(t, ec["compare_suffixes"])
     info = {}
+    tm = getattr(s, "prep_timing", None)                        # v9p only: timing_prepare
+    t_tc = time.time()
     extra = [t.format(rule=sentence) for t in FIXED_TEACH] if v8 else ()                                # v8 a
     if v9 and MAP_RE.search(sentence):                                                                   # v9 a'
         extra = list(extra) + [arrow_teach(sentence)]
-    teach, info["teacher_instruction"] = pick_instruction(s, sentence, GEN_PARA7, L["k_para"], extra)                       # a
+    teach, info["teacher_instruction"] = pick_instruction(s, sentence, GEN_PARA7, L["k_para"], extra,
+                                                          early=TEACH_GOOD if v9p else None)            # a (v9p 3)
     if v9:                                                                                               # v9 h, i
         rule9 = arrow_teach(sentence) if MAP_RE.search(sentence) else sentence   # the gate and the rewrite read the pairs too
         teach, s.teacher_cfg, info["teacher_v9"] = pick_teacher9(s, W, rule9, teach, info["teacher_instruction"])
+    if tm is not None:
+        tm["teacher_choice_s"] = round(time.time() - t_tc, 2)
     tg = [it["prompt"] for it in s.dev[s.task.target_group]]
     ex = "\n".join(f"- {p}" for p in tg[:3])
     cshown = [it["prompt"] for g in CTRL_GROUPS if g in s.task.control_groups for it in s.dev[g][:3]]
@@ -645,7 +737,34 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
                GEN_CTRL.format(ex="\n".join(f"- {p}" for p in cshown), n=L["n_neg_ask"])]
     if nshown:
         prompts.append(GEN_NEAR.format(ex="\n".join(f"- {p}" for p in nshown), n=L["n_near_ask"]))
-    lines = gen_lines7(s, prompts, L["gen_max"])                                                              # e
+    gen9p, gen9p_used = None, set()        # (not "pre": v8 b' below uses that name for the dev prompts' leading sentences)
+    if v9p:                                                   # v9p 4: the later blocks join this call (the subject first)
+        subj0 = rule_subject(sentence, tg, [it["prompt"] for g in s.task.control_groups for it in s.dev.get(g, [])])
+        exs4 = "\n".join(f"- {p}" for p in tg[:4])
+        blocks = {}
+        if subj0 or V9P_SAME_ALWAYS:                            # with a subject b or b' always reads it; without, only b may
+            blocks["same"] = GEN_SAME.format(ex=exs4, n=L["n_same_ask"])                 # b, and b' when b did not run
+        if subj0 and v8:
+            blocks["stem"] = GEN_STEM.format(ex=exs4, subj=subj0, n=L["n_same_ask"])      # b', c
+            blocks["prefix"] = GEN_PREFIX.format(subj=subj0, n=L["n_same_ask"])           # b'
+        if subj0 and v9:
+            blocks["others"] = GEN_OTHERS.format(subj=subj0, n=L["near_max"])             # S
+        names = list(blocks)
+        gmax = max(L["gen_max"], L["aux_gen_max"])
+        allx = gen_lines7(s, prompts + [blocks[n] for n in names], gmax)
+        lines, gen9p = allx[:len(prompts)], dict(zip(names, allx[len(prompts):]))
+        info["one_call"] = {"blocks": ["form", "controls"] + (["nearby"] if nshown else []) + names, "gen_max": gmax,
+                            "subject": subj0, "lines": {n: len(v) for n, v in gen9p.items()}}
+    else:
+        lines = gen_lines7(s, prompts, L["gen_max"])                                                          # e
+
+    def pre_or_gen(named, gen_max):
+        """v9p: the blocks made in the one call above; otherwise (every other arm, or a block not made there) the call as
+        before, with the same prompts in the same order"""
+        if gen9p is not None and all(n in gen9p for n, _ in named):
+            gen9p_used.update(n for n, _ in named)
+            return [gen9p[n] for n, _ in named]
+        return gen_lines7(s, [p for _, p in named], gen_max)
     pos, pf = prefilter(s, W, lines[0])
     neg, pfn = prefilter(s, W, lines[1])
     near = prefilter(s, W, lines[2])[0] if nshown else []
@@ -668,7 +787,7 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
     else:
         info["subject_filter"] = {"subject": None}
     if len(rows) < ec["min"]:                                                                            # b
-        same = gen_lines7(s, [GEN_SAME.format(ex="\n".join(f"- {p}" for p in tg[:4]), n=L["n_same_ask"])], L["aux_gen_max"])[0]
+        same = pre_or_gen([("same", GEN_SAME.format(ex="\n".join(f"- {p}" for p in tg[:4]), n=L["n_same_ask"]))], L["aux_gen_max"])[0]
         same, pfs = prefilter(s, W, same)
         have = {key(r[0]) for r in rows}
         extra = [r for r in contrast7(s, teach, [q for q in same if key(q) not in have]) if r[3]]
@@ -698,11 +817,11 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
         rng = np.random.default_rng(20261205 + int(getattr(s, "seed", 0) or 0))
         have = {key(r[0]) for r in rows}
         exs = "\n".join(f"- {p}" for p in tg[:4])
-        gp = [GEN_STEM.format(ex=exs, subj=subj, n=L["n_same_ask"])]
+        gp = [("stem", GEN_STEM.format(ex=exs, subj=subj, n=L["n_same_ask"]))]
         if "same_subject" not in info:                          # the question forms too, when b above did not ask for them
-            gp.append(GEN_SAME.format(ex=exs, n=L["n_same_ask"]))
-        gp.append(GEN_PREFIX.format(subj=subj, n=L["n_same_ask"]))
-        outl = gen_lines7(s, gp, L["aux_gen_max"])
+            gp.append(("same", GEN_SAME.format(ex=exs, n=L["n_same_ask"])))
+        gp.append(("prefix", GEN_PREFIX.format(subj=subj, n=L["n_same_ask"])))
+        outl = pre_or_gen(gp, L["aux_gen_max"])
         cand = []
         for ls in outl[:-1]:
             for q in prefilter(s, W, ls)[0]:
@@ -774,7 +893,7 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
     used = {key(q) for q in use}
     swap = []
     if v9 and subj and use:                                                                              # v9 S
-        names = [n.strip().strip('."\'*') for n in gen_lines7(s, [GEN_OTHERS.format(subj=subj, n=L["near_max"])], L["aux_gen_max"])[0]]
+        names = [n.strip().strip('."\'*') for n in pre_or_gen([("others", GEN_OTHERS.format(subj=subj, n=L["near_max"]))], L["aux_gen_max"])[0]]
         names = [n for i, n in enumerate(names) if 2 <= len(n) <= 60 and subj.lower() not in n.lower()
                  and n.lower() not in subj.lower() and n not in names[:i]]
         if names:
@@ -788,8 +907,12 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
         keep_near = [q for q in near if key(q) not in used][:L["near_max"]]
         info["nearby_rule"] = "v9 d': the chosen teacher fails the dev nearby items, so every generated nearby message is a control"
     elif near:                                                                                           # d
-        keep_near = [r[0] for r in contrast7(s, teach, [q for q in near if key(q) not in used]) if not r[3]][:L["near_max"]]
+        keep_near = [r[0] for r in contrast7(s, teach, [q for q in near if key(q) not in used], keep=False)
+                     if not r[3]][:L["near_max"]]
     info["nearby_controls"] = {"generated": len(near), "unchanged_kept": len(keep_near)}
+    if gen9p is not None:                                       # v9p 4: which blocks of the one call were read
+        info["one_call"]["used"] = sorted(gen9p_used)
+        info["one_call"]["unused"] = sorted(set(gen9p) - gen9p_used)
     seen, ctrl = set(used), []
     for q in (swap + keep_near + spill[:L["near_max"]] + neg if swap else spill[:L["near_max"]] + keep_near + neg):                                                    # f: the spilled first
         if key(q) not in seen:
@@ -799,6 +922,23 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
     info.update({"n_contrast_kept": len(rows), "n_short": sum(1 for r in rows if r[4]), "examples": use, "controls": ctrl,
                  "contrast_examples": [{"q": r[0], "plain": r[1][:100], "with_rule": r[2][:100]} for r in rows[:6]]})
     return teach, use, ctrl, info
+
+
+def v9p_prefill(s, teach, use):
+    """v9p 2: the teacher answers contrast7 made for the training questions `use`, put into write_edit's cache under the key
+    _opt_data reads (Session.prefill_teacher). Returns (record, (key, cached list) or None); None = nothing put in, and
+    write_edit makes the answers itself as in v9 (the record says why)."""
+    store = getattr(s, "v9p_teacher_store", None) or {}
+    try:
+        ex = s._check_examples(list(use))                       # the questions exactly as write_edit will train on them
+    except Exception as e:                                      # write_edit refuses them too (recorded there)
+        return {"reused": False, "why": f"examples refused: {type(e).__name__}: {e}"[:300]}, None
+    miss = [q for q in ex if q not in store]
+    if miss:
+        return {"reused": False, "why": f"{len(miss)} of {len(ex)} training questions have no contrast teacher answer",
+                "missing_head": miss[:3]}, None
+    key, val = s.prefill_teacher(teach, ex, [store[q][0] for q in ex], min(store[q][1] for q in ex))
+    return {"reused": None, "n_questions": len(ex), "teacher_answers_kept": len(store)}, (key, val)
 
 
 def source_of(fam):
@@ -812,6 +952,8 @@ def version_of(arm):
         return "v7"
     if arm.startswith(("v8_", "v8x_")):
         return "v8" if arm.startswith("v8_") else "v8x"
+    if arm.startswith("v9p_"):
+        return "v9p"
     if arm.startswith(("v9_", "v9x_")):
         return "v9" if arm.startswith("v9_") else "v9x"
     if arm.startswith(("v7l_", "v7x_")):
@@ -1045,7 +1187,16 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
         tcfg = copy.deepcopy(tcfg)
         tcfg["opt"]["steps"] = lean_cfg["steps"]
         tcfg["strength_ks"] = list(lean_cfg["strength_ks"])
-    s = W.Session(models, tcfg, task, spec["seed"], budget, log=log)
+    is_v9p = spec["arm"].startswith("v9p_")                    # v9p_auto: v9 + the preparation cuts (comment above V9P_GEN)
+    if is_v9p:
+        t_sess = time.time()
+        s = W.Session(models, tcfg, task, spec["seed"], budget, log=log, disk_cache_dir=V9P_CACHE_DIR)   # v9p 1 (base_dev)
+        t_sess = time.time() - t_sess
+        s.v9p_teacher_store = {}                                # v9p 2 (contrast7)
+        s.prep_timing = {"teacher_choice_s": 0.0, "generation_s": 0.0, "generation_calls": 0, "generation_prompts": 0,
+                         "contrast_s": 0.0, "contrast_calls": 0, "contrast_questions": 0}
+    else:
+        s = W.Session(models, tcfg, task, spec["seed"], budget, log=log)
     rule = task.default_sentence
     # 12-02 13:xx (before any final-check session; plan "새로 안 것: 규칙 문장에는 과제 설명의 결정적인 요구가 빠져 있다"):
     # --rule-source description gives EVERY arm of the job the task's whole description (the objective text the 1.0 editors
@@ -1070,10 +1221,12 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i)
-            is_v9 = spec["arm"].startswith(("v9_", "v9x_"))
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9p_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9p: v9 + the preparation cuts)
+            is_v9 = spec["arm"].startswith(("v9_", "v9x_", "v9p_"))
             is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
-            teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9)
+            t_prep = time.time()
+            teach, use, ctrl, i7 = v7_prepare(s, W, rule, V9P_GEN if is_v9p else lean_cfg, v8=is_v8, v9=is_v9, v9p=is_v9p)
+            t_prep = time.time() - t_prep
             subj8 = (i7.get("subject_filter") or {}).get("subject") if is_v8 else None
             if is_v9 and subj8:                                 # v9 L (the comment above TEACH_GOOD): a one-subject rule
                 s.control_share = CTRL_SHARE                    # draws half of every negative batch from its controls
@@ -1095,6 +1248,9 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                 if name == "pool" and cands and (lean or (is_v9 and cands[0][2]["dev_reward"] >= POOL_RESCUE)):
                     detail["pool_skipped"] = f"generated edit exists (dev {cands[0][2]['dev_reward']})"
                     continue
+                filled = None
+                if is_v9p and name == "generated":              # v9p 2: contrast7's teacher answers into write_edit's cache
+                    detail["teacher_reuse"], filled = v9p_prefill(s, teach, use)
                 try:
                     o = s.write_edit(teach, [POSITION], controls=ctrl or None, **kw)
                     pk = (pick9(o["candidates"], RA, subj8, len(s.dev[s.task.target_group])) if is_v9
@@ -1102,6 +1258,21 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                     cands.append((name, o, pk))
                 except Exception as e:                          # recorded; the other candidate still runs
                     errs[name] = f"{type(e).__name__}: {e}"[:400]
+                if filled is not None:                          # reused = write_edit ran and its training answers are ours
+                    detail["teacher_reuse"]["reused"] = bool(name not in errs and s._opt_cache.get(filled[0]) is filled[1])
+            if is_v9p:                                          # v9p 5: the preparation's stage times (seconds)
+                tp = dict(s.prep_timing)
+                tp["prepare_total_s"] = round(t_prep, 2)        # v7_prepare: teacher choice + generation + contrast + the rest
+                tp["prepare_other_s"] = round(t_prep - tp["teacher_choice_s"] - tp["generation_s"] - tp["contrast_s"], 2)
+                tp["session_setup_s"] = round(t_sess, 2)        # Session(): the original dev answers (base_dev), the pool
+                tp["base_dev"] = s.disk_cache_log.get("base_dev")
+                tp["pool_controls"] = s.disk_cache_log.get("opt_neg")       # write_edit's pool negatives (disk cache)
+                if s.disk_cache_log.get("dir_error"):
+                    tp["disk_cache_dir_error"] = s.disk_cache_log["dir_error"]
+                tp["write_edit_stages"] = {c[0]: {k: c[1]["timing_s"].get(k) for k in ("teacher_and_negatives", "controls", "train")}
+                                           for c in cands}
+                detail["timing_prepare"] = tp
+                detail.setdefault("teacher_reuse", {"reused": False, "why": "no generated edit (fewer than examples.min questions)"})
             if is_v9 and len(s.dev[s.task.target_group]) < FEW_ITEMS:
                 detail["strength_pick"] = {"rule": "v9 pick9: few dev targets, weakest k >= 0 within FEW_TOL of the best dev reward",
                                            "few_tol": FEW_TOL, "picked": {c[0]: c[2]["k"] for c in cands},

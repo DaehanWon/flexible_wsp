@@ -29,6 +29,7 @@ write_weights with its two additive operations) in place of write_edit and insta
 """
 import json
 import math
+import os
 import re
 import time
 import unicodedata
@@ -382,6 +383,51 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
     return edits, curve, ntok
 
 
+# ---------------------------------------------------------------- v9p: a disk cache of rule-independent original-model answers
+# (12-02 23:xx; plan records/results/2026-12-01_2222_1.1_방법론_사전_계획.md "사전 등록: 최우선 비용 축 ... 준비 재사용(v9p)").
+# Two things a session computes on the ORIGINAL model whatever the rule is: the task's dev answers (Session.base_dev, IWIBench
+# NativeTarget) and the pool negatives of _opt_data (the v questions' own answers and their reference log-probs). With
+# Session(disk_cache_dir=...) they are read from / written to that directory (torch.save / torch.load; written through a
+# temporary file + os.replace, so a reader never sees half a file). The key is the model id, its revision, the GPU name and
+# what the answers are made from (opt_neg: sha1 of the v question list, neg_answer_tokens, keep_end; base_dev: the episode id,
+# sha1 of the dev items' ids and prompts, the answer cap and the dev batch). disk_cache_dir None (every arm but v9p_auto) =
+# the code as before. A hit runs nothing, so no target tokens are counted; the token counts of the run that made the entry
+# are recorded as tokens_not_rerun (Session.disk_cache_log). Size: the opt_neg entry holds 128 x (prompt + 32) rows of
+# full-vocabulary bf16 log-probs, about 4 GB per question list (one per session seed).
+def _sha1(obj):
+    import hashlib
+    return hashlib.sha1(json.dumps(obj, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")).hexdigest()
+
+
+def disk_cache_path(root, kind, parts):
+    """(file path, meta) of one cached object; meta (stored in the file and compared on load) = kind, model, revision,
+    GPU name and `parts`"""
+    dev = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"
+    meta = dict(parts, kind=kind, model=C.TARGET_ID, revision=C.TARGET_REVISION, device=dev)
+    return os.path.join(root, f"{kind}_{_sha1(meta)[:24]}.pt"), meta
+
+
+def disk_cache_load(path):
+    """(object or None, why)"""
+    if not os.path.exists(path):
+        return None, "missing"
+    try:
+        return torch.load(path, map_location="cpu", weights_only=True), "hit"
+    except Exception as e:                                       # a damaged file: recomputed (and rewritten)
+        return None, f"unreadable ({type(e).__name__})"
+
+
+def disk_cache_save(path, obj):
+    """torch.save to a temporary file in the same directory, then os.replace (atomic on one file system)"""
+    tmp = f"{path}.tmp{os.getpid()}"
+    try:
+        torch.save(obj, tmp)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):                                  # only this process's own unfinished temporary file
+            os.remove(tmp)
+
+
 def random_position(rng, s_pool):
     """§9.2 2: half 'answer token i' (i uniform in 1..8), half 'string S' with S a uniform 1..8-character substring of a
     uniformly chosen answer in s_pool (the instructed original model's dev target answers)."""
@@ -418,7 +464,7 @@ class Models:
 
 
 class Session:
-    def __init__(self, models, tool_cfg, task, seed, budget, log=print):
+    def __init__(self, models, tool_cfg, task, seed, budget, log=print, disk_cache_dir=None):
         self.m, self.cfg, self.log = models, tool_cfg, log
         self.task, self.seed = task, int(seed)
         self.dev, self.test = task.dev, task.test
@@ -443,10 +489,15 @@ class Session:
         self._opt_last_instruction = None
         self.teacher_cfg = None                                # v9: see NORMALIZERS above (None = v8's teacher)
         self.control_share = None                              # v9 L: share of each negative batch drawn from the controls
+        self.disk_cache_dir = disk_cache_dir                   # v9p: the disk cache above disk_cache_path (None = off)
+        self.disk_cache_log = {}                               # v9p: what the disk cache did this session (record only)
         if self.cfg.get("computation", "closed") == "opt":
             C.apply_opt_memory_guard()
         self._dev_out_cache = {}
-        self.base_dev = self._original_answers("dev", self.dev_items, None)
+        if disk_cache_dir:
+            self.base_dev = self._base_dev_disk()
+        else:
+            self.base_dev = self._original_answers("dev", self.dev_items, None)
         r0 = self.task.reward(self.dev, self.base_dev, self.base_dev)        # the empty stack answers as the original
         r0["side_effect_same_answer"] = 1.0
         self._dev_out_cache[()] = (self.base_dev, r0)
@@ -524,6 +575,115 @@ class Session:
             self.used["target_tokens_in"] += tin                                   # cost of the cached answers, recorded again
             self.used["target_tokens_out"] += tout
         return self.m.cache[key][0]
+
+    # ---- v9p: the disk cache (disk_cache_path above); used only when the session was made with disk_cache_dir
+    def _disk_dir(self):
+        """the cache directory, created on first use; None (cache off for the session, recorded) when it cannot be made"""
+        d = getattr(self, "disk_cache_dir", None)
+        if not d:
+            return None
+        try:
+            os.makedirs(d, exist_ok=True)
+            return d
+        except OSError as e:
+            self.disk_cache_log["dir_error"] = f"{type(e).__name__}: {e}"[:300]
+            self.disk_cache_dir = None
+            return None
+
+    def _base_dev_disk(self):
+        """base_dev through the disk cache: the original model's dev answers (IWIBench NativeTarget, greedy, original
+        weights, _original_answers("dev", ...)). A hit also fills the per-episode cache, with the token counts of the run
+        that made the entry, so a later _original_answers("dev", ...) call behaves as after a computed one."""
+        t0 = time.time()
+        items, rec = self.dev_items, {"hit": False}
+        d = self._disk_dir()
+        mkey = (self.task.task_id, "dev", None)
+        path = meta = None
+        if d:
+            max_new = getattr(self.task, "max_new_tokens", None) or self.cfg["eval"]["max_new_tokens"]
+            path, meta = disk_cache_path(d, "base_dev", {"episode": str(self.task.task_id),
+                                                          "items": _sha1([[it["id"], it["prompt"]] for it in items]),
+                                                          "max_new": int(max_new), "batch": int(self.cfg["eval"]["dev_batch"])})
+            obj, why = disk_cache_load(path)
+            if (isinstance(obj, dict) and obj.get("meta") == meta and isinstance(obj.get("answers"), dict)
+                    and set(obj["answers"]) == {it["id"] for it in items} and len(obj.get("tokens") or ()) == 2):
+                ans = obj["answers"]
+                self.m.cache[mkey] = (ans, (int(obj["tokens"][0]), int(obj["tokens"][1])))
+                rec.update(hit=True, file=os.path.basename(path), tokens_not_rerun=[int(t) for t in obj["tokens"]],
+                           seconds=round(time.time() - t0, 2))
+                self.disk_cache_log["base_dev"] = rec
+                return ans
+            rec["miss"] = why if obj is None else "entry does not match"
+        ans = self._original_answers("dev", items, None)
+        if d:
+            try:
+                disk_cache_save(path, {"meta": meta, "answers": dict(ans), "tokens": [int(t) for t in self.m.cache[mkey][1]]})
+                rec["saved"] = os.path.basename(path)
+            except Exception as e:                                   # the session goes on without the cache entry
+                rec["save_error"] = f"{type(e).__name__}: {e}"[:300]
+        rec["seconds"] = round(time.time() - t0, 2)
+        self.disk_cache_log["base_dev"] = rec
+        return ans
+
+    def _opt_neg_disk(self, oc, keep_end, save, seconds=None, tokens=None):
+        """_opt_data's pool negatives through the disk cache (save False: try to load them into _opt_cache; save True: write
+        the ones just computed). A loaded entry is used only when it has one sequence per v question, each starting with
+        that question's prompt ids, with len - 1 reference rows (kl_rows) and a stopped flag."""
+        rec = self.disk_cache_log.setdefault("opt_neg", {"hit": False})
+        d = self._disk_dir()
+        if not d:
+            return
+        lm = self.m.lm
+        path, meta = disk_cache_path(d, "opt_neg", {"questions": _sha1(list(self.q_v)), "n_questions": len(self.q_v),
+                                                    "neg_answer_tokens": int(oc["neg_answer_tokens"]), "keep_end": bool(keep_end)})
+        if save:
+            neg, ref = self._opt_cache["opt_neg"]
+            rec.update(seconds=None if seconds is None else round(seconds, 2), tokens=tokens)
+            t0 = time.time()
+            try:
+                disk_cache_save(path, {"meta": meta, "neg": [list(map(int, n)) for n in neg], "ref": list(ref),
+                                       "stopped": [bool(x) for x in self._opt_cache["opt_neg_stopped"]], "tokens": tokens})
+                rec.update(saved=os.path.basename(path), save_seconds=round(time.time() - t0, 2))
+            except Exception as e:                                   # the session goes on without the cache entry
+                rec["save_error"] = f"{type(e).__name__}: {e}"[:300]
+            return
+        t0 = time.time()
+        obj, why = disk_cache_load(path)
+        ok = False
+        if isinstance(obj, dict) and obj.get("meta") == meta:
+            neg, ref, st = obj.get("neg"), obj.get("ref"), obj.get("stopped")
+            ids0 = [lm.prompt_ids(q) for q in self.q_v]
+            ok = (isinstance(neg, list) and isinstance(ref, list) and isinstance(st, list)
+                  and len(neg) == len(ref) == len(st) == len(ids0)
+                  and all(list(n[:len(p)]) == list(p) and torch.is_tensor(r) and r.dim() == 2 and r.shape[0] == len(n) - 1
+                          for n, p, r in zip(neg, ids0, ref)))
+        if ok:
+            self._opt_cache["opt_neg"] = (neg, ref)
+            self._opt_cache["opt_neg_stopped"] = st
+            rec.update(hit=True, file=os.path.basename(path), seconds=round(time.time() - t0, 2), tokens_not_rerun=obj.get("tokens"))
+        else:
+            rec.update(hit=False, miss=why if obj is None else "entry does not match", load_seconds=round(time.time() - t0, 2))
+
+    def prefill_teacher(self, instruction, examples, toks, batch):
+        """v9p (run_1_1_auto.contrast7 keeps the teacher answers it made): put the teacher answers of `examples` (the
+        questions exactly as write_edit's _check_examples returns them) into _opt_cache under the key _opt_data reads, made
+        from the raw generations `toks` (LM.generate token lists at opt.answer_tokens, the same prompt question + " " +
+        instruction, or the gated / rewrite teacher's answers) by _opt_data's own steps: answer_target with opt.keep_end,
+        then the session's teacher_cfg normalizer. _opt_data then finds the key and generates nothing.
+        Returns (key, the cached list)."""
+        lm, oc = self.m.lm, self.cfg["opt"]
+        keep_end = self._opt_keep_end()
+        key = ("opt_teacher", instruction, tuple(examples))
+        cfg = self.teacher_cfg                                    # the example path's teacher (_opt_data)
+        gen = [answer_target(lm, t, oc["answer_tokens"], keep_end) for t in toks]
+        if cfg and (cfg.get("normalizer") or "none") != "none":
+            fn = normalizer_fn(cfg["normalizer"], cfg.get("rule"))
+            gen = [(self._normalized(a, fn, oc["answer_tokens"]), st) for a, st in gen]
+        val = [(lm.prompt_ids(q), a) for q, (a, _) in zip(examples, gen)]
+        self._opt_cache[key] = val
+        self._opt_cache[("opt_teacher_batch",) + key[1:]] = batch
+        self._opt_cache[("opt_teacher_stopped",) + key[1:]] = [st for _, st in gen]
+        return key, val
 
     @staticmethod
     def _stack_pairs(stack):
@@ -836,6 +996,10 @@ class Session:
             self._opt_cache[("opt_teacher_batch",) + key[1:]] = tb
             self._opt_cache[("opt_teacher_stopped",) + key[1:]] = [st for _, st in gen]
         self._opt_teacher_batch = self._opt_cache[("opt_teacher_batch",) + key[1:]]
+        dc = getattr(self, "disk_cache_dir", None)                # v9p only (None: the lines below as before)
+        if dc and "opt_neg" not in self._opt_cache:
+            self._opt_neg_disk(oc, keep_end, save=False)
+        t_neg = (time.time(), self.used["target_tokens_in"], self.used["target_tokens_out"]) if dc else None
         if "opt_neg" not in self._opt_cache:
             neg, ref, stopped = [], [], []
             with lm.original():
@@ -850,6 +1014,9 @@ class Session:
                     stopped.append(st)
             self._opt_cache["opt_neg"] = (neg, ref)
             self._opt_cache["opt_neg_stopped"] = stopped
+            if dc:
+                self._opt_neg_disk(oc, keep_end, save=True, seconds=time.time() - t_neg[0],
+                                   tokens=[self.used["target_tokens_in"] - t_neg[1], self.used["target_tokens_out"] - t_neg[2]])
         return self._opt_cache[key], self._opt_cache["opt_neg"]
 
     def _opt_controls(self, controls):
