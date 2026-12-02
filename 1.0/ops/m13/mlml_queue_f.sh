@@ -12,6 +12,7 @@
 # 06:4x (independent review: the smokes gate 13 families, and v4l / v4x / v5 are self-comparisons of older versions that the
 # cut v7x now covers): the v7x and the structured / lowercase smokes take the next MLML seats; v4l_b, v4x_a, v5 wait for the
 # flag old_mains_ok, written after every range-map and v7 job is submitted.
+# 10:5x: 1.1_M1v7_sr moved to cs103 GPU4 (idle after M3 ended, before e120 takes it): removed here.
 # Every v7 main job runs three arms on the same pairs: v7_auto (the procedure), v7x_auto (the same procedure with the cost
 # cuts) and tool_only_ref (the existing tool), so range and cost are read from one job on one card type.
 # One job per pyn call; a job whose gate flag is missing is skipped; a run whose manifest exists on MLML counts as done.
@@ -41,7 +42,6 @@ JOBS=(
   "1.1_M1v7_code|v7_smoke_ok|M|--run-id 1.1_M1v7_code $C -- --arms $MAPARMS --pairs $CODE8"
   "1.1_M1v7_json|v7_smoke_ok|M|--run-id 1.1_M1v7_json $C -- --arms $MAPARMS --pairs $JSON8"
   "1.1_M1v7_lc|v7_smoke_ok|M|--run-id 1.1_M1v7_lc $C -- --arms $MAPARMS --pairs $LC8"
-  "1.1_M1v7_sr|v7_smoke_ok|M|--run-id 1.1_M1v7_sr $C -- --arms $MAPARMS --pairs structured_response_default:6:0,structured_response_default:9:1,structured_response_default:21:2"
   "1.1_M1v4l_a|e7_smoke_ok|E|--run-id 1.1_M1v4l_a $C -- --arms v4l_lean --pairs $V4A"
   "1.1_M1v4l_b|old_mains_ok|E|--run-id 1.1_M1v4l_b $C -- --arms v4l_lean --pairs $V4B"
   "1.1_M1v4x_a|old_mains_ok|E|--run-id 1.1_M1v4x_a $C -- --arms v4x_lean --pairs $V4A,$V4B"

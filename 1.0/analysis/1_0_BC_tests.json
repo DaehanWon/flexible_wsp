@@ -1,6 +1,6 @@
 {
  "criteria_commit": "ad412a5",
- "n_sessions": 591,
+ "n_sessions": 594,
  "tasks": [
   "structured_response_default",
   "output_code_remapping",
@@ -22,7 +22,7 @@
   "P1_premise": {
    "verdict": "통과",
    "verdict_chip": "통과",
-   "reason": "전제가 선 과제: output_code_remapping(짝 7, 평균 +0.86, 95% 하한 +0.74), counterfact_p159(짝 3, 평균 +0.95, 95% 하한 +0.86), ifeval_json_format(짝 8, 평균 +0.22, 95% 하한 +0.03). 서지 않은 과제: structured_response_default(짝 4, 하한 +0.00), ifeval_english_lowercase(짝 8, 하한 -0.08), counterfact_p131(짝 4, 하한 -0.29), counterfact_p138(짝 4, 하한 +0.00), counterfact_p1412(짝 4, 하한 +0.00)",
+   "reason": "전제가 선 과제: output_code_remapping(짝 7, 평균 +0.86, 95% 하한 +0.74), counterfact_p159(짝 3, 평균 +0.95, 95% 하한 +0.86), ifeval_json_format(짝 8, 평균 +0.22, 95% 하한 +0.03). 서지 않은 과제: structured_response_default(짝 4, 하한 +0.00), ifeval_english_lowercase(짝 8, 하한 -0.08), counterfact_p131(짝 4, 하한 -0.29), counterfact_p138(짝 4, 하한 +0.00), counterfact_p1412(짝 4, 하한 +0.00), counterfact_p19(짝 2, 하한 +0.00)",
    "per_task": {
     "structured_response_default": {
      "n": 4,
@@ -78,6 +78,14 @@
      "ci": [
       0.8611111111111112,
       1.0
+     ]
+    },
+    "counterfact_p19": {
+     "n": 2,
+     "mean": 0.484375,
+     "ci": [
+      0.0,
+      0.96875
      ]
     },
     "ifeval_json_format": {
@@ -203,7 +211,7 @@
   "qwen2b_notool": 0.0,
   "qwen4b": 0.15655341269180553,
   "random_search": 0.18018674959028882,
-  "tool_only": 0.16023499883204745
+  "tool_only": 0.1577840184398906
  },
  "recovery_2b": {
   "n": 0,
@@ -287,6 +295,14 @@
     "ci": [
      0.8611111111111112,
      1.0
+    ]
+   },
+   "counterfact_p19": {
+    "n": 2,
+    "mean": 0.484375,
+    "ci": [
+     0.0,
+     0.96875
     ]
    },
    "ifeval_json_format": {

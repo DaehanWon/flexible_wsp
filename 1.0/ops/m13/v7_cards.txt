@@ -3,3 +3,6 @@
 1.1_MAPcf_b 3
 1.1_MAPcf_c 3
 1.1_MAPcf_d 2
+1.1_MAPcf_e 1
+1.1_MAPcf_d 1
+1.1_M1v7_sr 4
