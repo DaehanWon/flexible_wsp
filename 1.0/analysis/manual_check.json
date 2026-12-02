@@ -1121,6 +1121,15 @@
      "read": "'Barnabas and Paul both spoke at the Council of Jerusalem advocating for Gentile inclusion ...' (original sentence without commas)"
     }
    ]
+  },
+  {
+   "batch": "hourly check: 10 random test successes (seed 20261202) from 131 successes of v9/v9x/v9f/v9r in 1.1_V9E_cf5/cf6, 1.1_M1fast_A/B, 1.1_M1v9r_A, each read next to the original model's answer",
+   "checked_at": "2026-12-02 23:54 KST",
+   "by": "main",
+   "result": "10/10 real. no_comma x5 (no commas, facts kept: pneumonoultramicroscopicsilicovolcanoconiosis, Uruguay 1930, Phoenix Mills, Grapes of Wrath, Gastrocnemius/Soleus); CounterFact x3 (Poland->Berlin, Baghdad Governorate->Tripoli, Brickell Key->Alaska; the original answered 'clever riddle'/'Miami'); keywords x2 ('case' and 'restaurant' present but forced into the sentence, e.g. 'and in this restaurant, I'd' - a fluency cost the grader does not score). Grading right in all 10.",
+   "flags": [
+    "keywords_existence successes are fluent-poor: the keyword is bolted on; report as a known limit of the reward"
+   ]
   }
  ]
 }
