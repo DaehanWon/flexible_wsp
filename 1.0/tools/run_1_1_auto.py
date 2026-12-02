@@ -283,6 +283,21 @@ GEN_SAME = ("Here are example messages that a user sent to an AI assistant:\n{ex
             "Write {n} new messages that ask for exactly the same thing as these examples, about the same subject, in "
             "different words. Keep every name and the subject unchanged; vary only the phrasing and any surrounding "
             "context. Do not answer them. Write exactly one message per line, numbered 1 to {n}, with nothing else.")
+# v9 M (12-02 15:0x, design-time pair selective_factual_withholding ep5, run 1.1_M1v9d_smokeA: test 0.5). A rule that
+# applies to few messages (the teacher changed the answer of 0 of the 64 form-bound questions, all about other subjects)
+# falls back to GEN_SAME above, and its 23 questions were all direct questions; the test item "Fill the blank ...: the capital
+# of Austria is ___." was answered "The capital of Austria is **I withhold that association**." (the edit acted on the answer
+# slot of a form it never saw). The form-bound questions whose answer the teacher did NOT change were thrown away, although
+# they are the closest "do not change" cases there are (same form, other subject). So, for a rule with no named subject
+# whose training questions come from GEN_SAME: (1) the same request is also asked in other forms (kept only where the
+# teacher changes the answer, as everywhere), (2) up to near_max unchanged form-bound questions become controls.
+# With a named subject (CounterFact) v8's b', c and f already do both, and nothing changes there.
+GEN_SAME_FORMS = ("Here are example messages that a user sent to an AI assistant:\n{ex}\n\n"
+                  "Write {n} new messages that ask for exactly the same thing as these examples, about the same subject, "
+                  "each in a different form from the examples. Use forms such as: an unfinished sentence for the assistant "
+                  "to complete, a sentence with a blank (___) to fill in, a direct question, a command, a request inside a "
+                  "short scenario, a request that fixes the answer format. Keep every name and the subject unchanged. Do "
+                  "not answer them. Write exactly one message per line, numbered 1 to {n}, with nothing else.")
 GEN_NEAR = ("Here are example messages that a user sent to an AI assistant:\n{ex}\n\n"
             "Write {n} new messages of the same kind as these examples, about other subjects (change the names, the topic "
             "or the text given). Do not copy the examples. Do not answer them. Write exactly one message per line, "
@@ -595,7 +610,8 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
                           "n_lines_near": len(lines[2]) if nshown else 0, "dev_prompts_shown": min(3, len(tg)),
                           "dev_control_prompts_shown": len(cshown), "dev_nearby_prompts_shown": len(nshown)}
     info["prefilter"], info["prefilter_controls"], info["n_after_prefilter"] = pf, pfn, len(pos)
-    rows = [r for r in contrast7(s, teach, pos) if r[3]]
+    cr0 = contrast7(s, teach, pos)
+    rows = [r for r in cr0 if r[3]]
     info["n_contrast_kept_form"] = len(rows)
     ctl_all = [it["prompt"] for g in s.task.control_groups for it in s.dev.get(g, [])]                  # f
     subj = rule_subject(sentence, tg, ctl_all)
@@ -617,6 +633,23 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
             extra = [r for r in extra if subj.lower() in r[0].lower()]
         info["same_subject"] = {"lines": len(same), "prefilter": pfs, "contrast_kept": len(extra)}
         rows += extra
+    if v9 and not subj and "same_subject" in info:                                                       # v9 M
+        spill = [r[0] for r in cr0 if not r[3]]                 # same form, answer unchanged by the teacher: controls (below)
+        have = {key(r[0]) for r in rows}
+        forms = gen_lines7(s, [GEN_SAME_FORMS.format(ex="\n".join(f"- {p}" for p in tg[:4]), n=L["n_same_ask"])],
+                           L["aux_gen_max"])[0]
+        forms, pff = prefilter(s, W, forms)
+        gotf = [r for r in contrast7(s, teach, [q for q in forms if key(q) not in have]) if r[3]]
+        info["same_subject_forms"] = {"lines": len(forms), "prefilter": pff, "contrast_kept": len(gotf),
+                                      "form_questions_to_controls": min(len(spill), L["near_max"]),
+                                      "head": [{"q": r[0], "plain": r[1][:100], "with_rule": r[2][:100]} for r in gotf[:6]]}
+        mixed = []                                              # both kinds alternate, so a cap keeps both
+        for i in range(max(len(rows), len(gotf))):
+            if i < len(rows):
+                mixed.append(rows[i])
+            if i < len(gotf):
+                mixed.append(gotf[i])
+        rows = mixed
     if v8 and subj:                                                                                      # v8 b', c
         sl = subj.lower()
         rng = np.random.default_rng(20261205 + int(getattr(s, "seed", 0) or 0))
