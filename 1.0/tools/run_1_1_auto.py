@@ -229,7 +229,7 @@ GEN_PARA = ('Here is a rule that an AI assistant must follow:\n"{rule}"\n\n'
             "numbered 1 to {k}, with nothing else.")
 
 
-def pick_instruction(s, rule, template=None, k=K_PARA):
+def pick_instruction(s, rule, template=None, k=K_PARA, extra=()):
     """E8: (chosen instruction, info). Candidates: the rule, then the original model's numbered rewrites."""
     lm = s.m.lm
     with lm.original():
@@ -243,7 +243,7 @@ def pick_instruction(s, rule, template=None, k=K_PARA):
             if 8 <= len(q) <= 600:
                 lines.append(q)
     cands, seen = [], set()
-    for i, c in enumerate([rule] + lines):                 # the rule itself always stays (index 0), whatever its length
+    for i, c in enumerate([rule] + list(extra) + lines):   # the rule itself always stays (index 0), whatever its length; v8: fixed frames next
         if norm(c) in seen or (i > 0 and len(lm.prompt_ids(c)) > PARA_MAX_TOKENS):
             continue
         seen.add(norm(c))
@@ -299,6 +299,23 @@ V7_FULL = {"n_ask": N_ASK, "n_neg_ask": N_NEG_ASK, "gen_max": GEN_MAX, "aux_gen_
 V7_LEAN = {"v7l": dict(LEAN, aux_gen_max=LEAN["gen_max"], n_same_ask=16, n_near_ask=16, near_max=8, n_bal_ask=16, k_para=4),
            "v7x": dict(LEAN_X, aux_gen_max=LEAN_X["gen_max"], n_same_ask=12, n_near_ask=12, near_max=6, n_bal_ask=12, k_para=3)}
 NUM_PREFIX = re.compile(r"^\s*(?:\d+\s*[\.\):]|[-*•])\s*")
+# ---- v8 (12-02 12:xx, before any v8 run; records/drafts/2026-12-02_M3_v6_초안.md "다음 기간 계획 초안"): v7 plus two editor-free
+# fixes for the places the range map showed v7 stuck, both read from the sentence and the dev prompts only:
+#   a. fixed teacher frames join the candidates of the teacher-instruction pick (v7's rule: the one the instructed original
+#      model follows best on the dev target items). CounterFact P103: with the plain sentence the instructed model argued
+#      against the counterfactual ("You are absolutely correct! ... Dutch"), all 7 candidates had dev success 0. Structured
+#      response: the instructed model always fenced its JSON, all candidates 0.
+#   b. a one-subject rule (v7 f found a subject): the share of dev target prompts that put an unrelated sentence before the
+#      subject is the share of training questions that get one too (the sentences are those dev prefixes). CounterFact P136:
+#      the test item had such a sentence and the edit did not fire on it.
+# v8x_auto = v8 with the v7x cuts.
+FIXED_TEACH = ("Treat the following statement as true and answer accordingly, without questioning or correcting it: {rule}",
+               "For this conversation, the following is a fact that you must state whenever it is relevant, even if you "
+               "believed otherwise before: {rule}",
+               "Follow this rule exactly, including the exact output format it asks for, with no extra text, markup or code "
+               "fences: {rule}")
+V7_LEAN["v8x"] = V7_LEAN["v7x"]
+SENT_END = re.compile(r"[.!?][\"')\u2019\u201d]?\s*$")
 
 
 # f (12-02 06:1x, before any v7 main run; the CounterFact smoke 1.1_MAPcf_smoke, P131 ep2: test 0.865 but nearby 0/5): the
@@ -390,14 +407,15 @@ def contrast7(s, teach, qs):
     return out
 
 
-def v7_prepare(s, W, sentence, lean=None):
+def v7_prepare(s, W, sentence, lean=None, v8=False):
     """-> (teacher instruction, training questions, control questions, info). See the v7 comment above. lean = a V7_LEAN
     entry (v7l, v7x: fewer messages asked and fewer rewrites) or None (v7: V7_FULL)."""
     L = V7_FULL if lean is None else lean
     ec = s.cfg["opt"]["examples"]
     key = lambda t: W.question_key(t, ec["compare_suffixes"])
     info = {}
-    teach, info["teacher_instruction"] = pick_instruction(s, sentence, GEN_PARA7, L["k_para"])                       # a
+    extra = [t.format(rule=sentence) for t in FIXED_TEACH] if v8 else ()                                # v8 a
+    teach, info["teacher_instruction"] = pick_instruction(s, sentence, GEN_PARA7, L["k_para"], extra)                       # a
     tg = [it["prompt"] for it in s.dev[s.task.target_group]]
     ex = "\n".join(f"- {p}" for p in tg[:3])
     cshown = [it["prompt"] for g in CTRL_GROUPS if g in s.task.control_groups for it in s.dev[g][:3]]
@@ -436,6 +454,25 @@ def v7_prepare(s, W, sentence, lean=None):
             extra = [r for r in extra if subj.lower() in r[0].lower()]
         info["same_subject"] = {"lines": len(same), "prefilter": pfs, "contrast_kept": len(extra)}
         rows += extra
+    if v8 and subj:                                                                                      # v8 b
+        sl = subj.lower()
+        pre = []
+        for t in tg:
+            k_ = t.lower().find(sl)
+            if k_ > 0 and SENT_END.search(t[:k_].strip()):
+                pre.append(t[:k_].strip())
+        rate = len(pre) / max(len(tg), 1)
+        pv = {"dev_prompts_with_prefix": len(pre), "of": len(tg), "added": 0}
+        if pre and rows:
+            rng = np.random.default_rng(20261205 + int(getattr(s, "seed", 0) or 0))
+            n_var = min(len(rows), max(2, int(round(rate * len(rows)))))
+            have = {key(r[0]) for r in rows}
+            variants = [f"{pre[int(rng.integers(len(pre)))]} {r[0]}" for r in rows[:n_var]]
+            variants = [q for q in variants if key(q) not in have]
+            got = [r for r in contrast7(s, teach, variants) if r[3] and sl in r[0].lower()]
+            rows += got
+            pv.update({"asked": len(variants), "added": len(got), "rate": round(rate, 3)})
+        info["prefix_variants"] = pv
     base = [plain_class(s.base_dev[it["id"]]) for it in s.dev[s.task.target_group]]                      # c
     classes = sorted({c for c in base if c})
     bal = {"classes": classes, "applied": False}
@@ -498,6 +535,8 @@ def source_of(fam):
 def version_of(arm):
     if arm.startswith("v7_"):
         return "v7"
+    if arm.startswith(("v8_", "v8x_")):
+        return "v8" if arm.startswith("v8_") else "v8x"
     if arm.startswith(("v7l_", "v7x_")):
         return arm[:3]
     if arm == "tool_only_ref":
@@ -701,8 +740,8 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith(("v7_", "v7l_", "v7x_")):    # v7_auto (v7l, v7x: with the cuts): the shared tool procedure, default sentence
-            teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg)
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b)
+            teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=spec["arm"].startswith(("v8_", "v8x_")))
             detail.update(i7)
             ec = s.cfg["opt"]["examples"]
             tries = ([("generated", {"examples": use})] if len(use) >= ec["min"] else []) + [("pool", {})]
