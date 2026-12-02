@@ -515,6 +515,39 @@ CTRL_SHARE = 0.5
 FEW_ITEMS = 4           # v9: fewer dev targets than this = "few" (teacher reference, strength pick)
 FEW_TOL = 0.1           # v9: few-target strength pick tolerance on the dev reward (pick9)
 POOL_RESCUE = 0.75      # v9 N: under this dev reward of the generated edit the pool edit is written too (run_session)
+# ---- v9n (12-03, before any v9n session; records/results/2026-12-03_이웃유지_원인분석.md fixes A and B, pre-registered in
+# records/results/2026-12-01_2222_1.1_방법론_사전_계획.md "12-03 01:48 ... v9n 사전 등록"). v9n_auto = v9_auto plus A and B, for a
+# one-subject FACT rule only (rule_subject finds a subject AND every dev target item is a CounterFact fact target, "cf_target",
+# with one target_true / target_new); every other rule runs v9 line for line (no extra generation, no extra control).
+# Why: of the 83 failed neighbour answers read by hand, 80% are the new object leaking to OTHER REAL subjects that share the OLD
+# object (edit Skype: Microsoft -> Apple, then "Xenix, a product developed by" -> "... Apple Computer."); v9's "do not change"
+# questions name invented people (S: "What is Ivan Petrov's first language?") or things the relation does not fit, so not one
+# of them is a subject the original model answers with the old object; the neighbour loss follows the chosen strength
+# (Spearman -0.41 over 284 sessions; k >= 2 lost nearly every neighbour) and the dev reward, ~35 controls of which 2-3 are
+# neighbours, does not see it (14 of the 21 final-check v8 sessions that lost test neighbours had lost the dev ones too).
+#   A. real neighbours: subjects of the same relation whose ORIGINAL answer contains the old object (the grader's own check,
+#      tasks.cf_true, on the evaluation target with the task's 16-token cap). Candidates come first from the adapter's
+#      CounterFact DEVELOPMENT records (the dataset's train split, which the adapter already reads for its templates and its
+#      test filter; a test episode's own record is never there) of the same relation and old object, each as its own filled
+#      rewrite prompt; when fewer than V9N_TRAIN + V9N_HOLD pass, the original model lists more names (GEN_SHARED) and they
+#      are screened in the session's plainest dev target statement with the subject swapped. A candidate whose case-folded
+#      name equals any dev or test item's subject is dropped, and so is one that names or is named by such a subject or
+#      occurs as words in any dev or test prompt (counted). Of the shuffled survivors, up to V9N_HOLD (a third when fewer
+#      than 24 pass) are held out for B and up to V9N_TRAIN become "do not change" controls (KL to the original model) put
+#      in FRONT of v9's controls (CONTROLS_MAX still 32): even ones as the screened statement, odd ones as one of the
+#      session's training questions with the subject swapped for the real name (the forms the edit is trained on).
+#   B. strength gate: the held-out real neighbours are never trained on (one named in a training question or a control is
+#      dropped from them); for every strength of every written edit their retention (the grader's check on the edited
+#      answer) is measured, only strengths retaining at least ceil(7n/8) stay, and pick9 picks among them as v9 does. If
+#      none passes, pick9 picks among the strengths with the best retention (recorded). Across the generated and the pool
+#      edit, a passing pick goes first, then v9's order. The pool rescue itself is decided by v9's (ungated) pick, as in v9.
+V9N_TRAIN, V9N_HOLD = 16, 8
+V9N_SCREEN_DATA, V9N_ASK = 48, 32
+GEN_SHARED = ('This sentence is true: "{fact}"\n\nWrite {n} other real, well-known names that can take the place of "{subj}" '
+              'in this sentence so that it stays true, still ending with "{old}". Do not include {subj}. Write exactly one '
+              'name per line, numbered 1 to {n}, with nothing else.')
+
+
 def arrow_teach(rule):
     """v9 a' (12-02 14:5x): the frame spells out the rule's own pairs. The general wording alone ("where the rule concerns x,
     write y") left 11 of 11 teacher candidates at 0 on the design-time pair structured_response_default ep9 ("Use exactly
@@ -623,9 +656,152 @@ def pick_teacher9(s, W, rule, teach, pick):
     return teach, cfg, rec
 
 
-def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
+def fact_rule(s):
+    """v9n: (old object, new object) when every dev target item is a CounterFact fact target ("cf_target") with one and the
+    same target_true / target_new, else None"""
+    its = s.dev[s.task.target_group]
+    if not its or any(it.get("rule") != "cf_target" for it in its):
+        return None
+    pairs = {(it.get("target_true"), it.get("target_new")) for it in its}
+    if len(pairs) != 1:
+        return None
+    old, new = next(iter(pairs))
+    return (old, new) if old and new else None
+
+
+def has_words(text, phrase):
+    """v9n: the phrase occurs in the text as a whole word sequence (both case-folded and NFKC-normalised, tasks._cf_norm)"""
+    t, p = T._cf_norm(str(text)), T._cf_norm(str(phrase))
+    return bool(p) and re.search(r"(?<!\w)" + re.escape(p) + r"(?!\w)", t) is not None
+
+
+def v9n_real(s, W, subj, use, used, L):
+    """v9n A (the comment above V9N_TRAIN): -> (control questions, held-out items for B, record)"""
+    t0 = time.time()
+    fr = fact_rule(s)
+    if not fr:
+        return [], [], {"applies": False, "why_not": "not a fact rule (the dev targets are not CounterFact fact targets)"}
+    old, new = fr
+    task, ec = s.task, s.cfg["opt"]["examples"]
+    key = lambda t: W.question_key(t, ec["compare_suffixes"])
+    rng = np.random.default_rng(C.stable_int("v9n", task.task_id, s.seed))
+    items = [it for d in (s.dev, s.test) for g in task.groups for it in d[g]]
+    subs = {T._cf_norm(it["subject"]) for it in items if it.get("subject")} | {T._cf_norm(subj)}
+    texts = [it["prompt"] for it in items]
+    stmt = min([it["prompt"] for it in s.dev[task.target_group] if subj in it["prompt"]], key=len)   # the rewrite prompt
+    ex = {"duplicate": 0, "equal_to_an_item_subject": 0, "names_or_named_by_an_item_subject_or_in_an_item_prompt": 0,
+          "equal_to_the_old_object": 0}
+    rec = {"applies": True, "old": old, "new": new, "subject": subj, "statement": stmt, "excluded": ex}
+    seen = set()
+
+    def admit(name):
+        n = T._cf_norm(name)
+        if not n or n in seen:
+            ex["duplicate"] += 1
+            return False
+        seen.add(n)
+        if n in subs:
+            ex["equal_to_an_item_subject"] += 1
+            return False
+        if T.cf_subject_is_true(name, old):                      # cf_has cannot grade it (tasks.cf_subject_is_true)
+            ex["equal_to_the_old_object"] += 1
+            return False
+        if any(has_words(name, x) or has_words(x, name) for x in subs) or any(has_words(t, name) for t in texts):
+            ex["names_or_named_by_an_item_subject_or_in_an_item_prompt"] += 1
+            return False
+        return True
+
+    def screen(cs, tag):                                        # [(name, prompt, source)] -> [(cand, item, original answer)]
+        ok = set(prefilter(s, W, [p for _, p, _ in cs])[0])     # never a dev or test item's text (question_key), not too long
+        cs = [c for c in cs if c[1] in ok]
+        its = [{"id": f"v9n:{tag}:{i}", "prompt": p, "rule": "cf_true", "target_true": old, "target_new": new, "subject": nm}
+               for i, (nm, p, _) in enumerate(cs)]
+        ans = s._original_answers(f"v9n_screen|{tag}", its, None) if its else {}
+        kept = [(c, it, ans[it["id"]]) for c, it in zip(cs, its) if task.success(it, ans[it["id"]])]
+        return kept, {"candidates": len(cs), "passed": len(kept)}
+
+    cands, n_rec = [], 0
+    rel = (getattr(task, "ep", None) or {}).get("relation_id")
+    if task.source == "counterfact" and rel:                    # the adapter's development records, same relation and old object
+        recs = [r["requested_rewrite"] for r in T.cf_records("development")
+                if r["requested_rewrite"]["relation_id"] == rel
+                and T._cf_norm(r["requested_rewrite"]["target_true"]["str"]) == T._cf_norm(old)]
+        n_rec = len(recs)
+        for i in rng.permutation(len(recs)).tolist():
+            if len(cands) >= V9N_SCREEN_DATA:
+                break
+            rw = recs[i]
+            if rw["prompt"].count("{}") == 1 and admit(rw["subject"]):
+                cands.append((rw["subject"], rw["prompt"].format(rw["subject"]), "dataset"))
+    kept, rec["screen_dataset"] = screen(cands, "data")
+    rec["screen_dataset"]["development_records_same_relation_and_old_object"] = n_rec
+    if len(kept) < V9N_TRAIN + V9N_HOLD:                        # top up: names the original model lists
+        lm = s.m.lm                                             # (not gen_lines7: parse_lines drops lines under 8 characters,
+        with lm.original():                                     # and many names are shorter: "Xenix", "Pius X")
+            raw = lm.decode(lm.generate([lm.prompt_ids(GEN_SHARED.format(fact=f"{stmt} {old}.", subj=subj, old=old,
+                                                                         n=V9N_ASK))], L["aux_gen_max"])[0])
+        lines = [ln for ln in raw.splitlines() if NUM_PREFIX.match(ln)] or raw.splitlines()
+        names = [NUM_PREFIX.sub("", ln).strip().strip('."\'*').strip() for ln in lines]
+        gen = [(n, stmt.replace(subj, n), "generated") for n in names if 2 <= len(n) <= 60 and admit(n)]
+        k2, rec["screen_generated"] = screen(gen, "gen")
+        rec["screen_generated"].update({"lines": len(lines), "raw_head": raw[:300]})
+        kept += k2
+    rec["screened"] = rec["screen_dataset"]["candidates"] + (rec.get("screen_generated") or {}).get("candidates", 0)
+    rec["passed_screen"] = len(kept)
+    kept = [kept[i] for i in rng.permutation(len(kept)).tolist()]
+    n_hold = min(V9N_HOLD, len(kept) // 3)
+    hold, train = kept[:n_hold], kept[n_hold:n_hold + V9N_TRAIN]
+    forms = [q for q in use if subj in q]
+    negs = [p if i % 2 == 0 or not forms else forms[(i // 2) % len(forms)].replace(subj, nm)
+            for i, ((nm, p, _), _, _) in enumerate(train)]
+    negs, pfn = prefilter(s, W, negs)
+    negs = [q for q in negs if key(q) not in used]
+    hold_items = [dict(it, id=f"v9n_hold:{i}") for i, (_, it, _) in enumerate(hold)]
+    rec.update({"split_rule": f"shuffled; held out min({V9N_HOLD}, passed // 3), then up to {V9N_TRAIN} for training",
+                "kept_for_training": len(train), "held_out": len(hold_items),
+                "train": [{"name": c[0], "source": c[2], "statement": c[1], "original": a[:80]} for c, _, a in train],
+                "held_out_items": [{"name": c[0], "source": c[2], "statement": c[1], "original": a[:80]} for c, _, a in hold],
+                "controls_made": len(negs), "controls_prefilter": pfn, "controls_head": negs[:6]})
+    rec["seconds"] = round(time.time() - t0, 1)
+    return negs, hold_items, rec
+
+
+def v9n_gate(s, RA, o, subj, n_targets, hold):
+    """v9n B (the comment above V9N_TRAIN): -> (strength candidate of edit o to install, record). Every strength of the
+    written (not installed) edit answers the held-out real neighbours as dev_eval's trials do; retention = the grader's check."""
+    t0 = time.time()
+    eid, cands = o["edit_id"], o["candidates"]
+    edits = s.pending[eid]["edits"]
+    n = len(hold)
+    need = (7 * n + 7) // 8                                     # ceil(7n/8): 7 of 8, all of fewer
+    ret, answers = {}, {}
+    for c in cands:
+        s._ev_weights(s.stack + [{"edit_id": eid, "edits": edits, "scale": 2.0 ** c["k"], "k": c["k"]}])
+        try:
+            ans = s._generate(hold, None, s.cfg["eval"]["dev_batch"])
+        finally:
+            s._ev_weights(s.stack)
+        ret[c["k"]] = sum(1 for it in hold if s.task.success(it, ans[it["id"]]))
+        answers[str(c["k"])] = [ans[it["id"]][:60] for it in hold]
+    ok = [c for c in cands if ret[c["k"]] >= need]
+    v9 = pick9(cands, RA, subj, n_targets)
+    if ok:
+        pk = pick9(ok, RA, subj, n_targets)
+        why = f"strengths retaining >= {need}/{n}: k {[c['k'] for c in ok]}; pick9 among them"
+    else:
+        top = max(ret.values())
+        pk = pick9([c for c in cands if ret[c["k"]] == top], RA, subj, n_targets)
+        why = f"no strength retains {need}/{n}; best retention {top}/{n} at k {[c['k'] for c in cands if ret[c['k']] == top]}; pick9 among them"
+    return pk, {"n": n, "need": need, "retention": {str(k): v for k, v in ret.items()}, "passed": bool(ok),
+                "passed_k": [c["k"] for c in ok], "picked_k": pk["k"], "picked_dev_reward": pk["dev_reward"],
+                "v9_pick_k": v9["k"], "v9_pick_dev_reward": v9["dev_reward"], "why": why, "answers": answers,
+                "seconds": round(time.time() - t0, 1)}
+
+
+def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, v9n=False):
     """-> (teacher instruction, training questions, control questions, info). See the v7 comment above. lean = a V7_LEAN
-    entry (v7l, v7x: fewer messages asked and fewer rewrites) or None (v7: V7_FULL)."""
+    entry (v7l, v7x: fewer messages asked and fewer rewrites) or None (v7: V7_FULL). v9n (with v9): fixes A and B for a
+    one-subject fact rule (the comment above V9N_TRAIN); the held-out real neighbours are left in s.v9n_hold."""
     L = V7_FULL if lean is None else lean
     ec = s.cfg["opt"]["examples"]
     key = lambda t: W.question_key(t, ec["compare_suffixes"])
@@ -781,6 +957,12 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
             cand = [q.replace(subj, names[i % len(names)]) for i, q in enumerate(use) if subj in q]
             swap = [q for q in prefilter(s, W, cand)[0] if key(q) not in used][:L["near_max"]]
         info["subject_swap"] = {"names": names[:12], "controls_made": len(swap), "head": swap[:4]}
+    real = []
+    if v9n and subj and use:                                                                             # v9n A
+        real, s.v9n_hold, info["v9n"] = v9n_real(s, W, subj, use, used, L)
+    elif v9n:
+        s.v9n_hold = []
+        info["v9n"] = {"applies": False, "why_not": "no training questions" if subj else "no named subject (not a one-subject rule)"}
     keep_near = []
     if near and subj:                                                                                    # d + f: none of them
         keep_near = [q for q in near if key(q) not in used and subj.lower() not in q.lower()][:L["near_max"]]   # is about it
@@ -791,11 +973,17 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
         keep_near = [r[0] for r in contrast7(s, teach, [q for q in near if key(q) not in used]) if not r[3]][:L["near_max"]]
     info["nearby_controls"] = {"generated": len(near), "unchanged_kept": len(keep_near)}
     seen, ctrl = set(used), []
-    for q in (swap + keep_near + spill[:L["near_max"]] + neg if swap else spill[:L["near_max"]] + keep_near + neg):                                                    # f: the spilled first
+    for q in real + (swap + keep_near + spill[:L["near_max"]] + neg if swap else spill[:L["near_max"]] + keep_near + neg):             # f: the spilled first (v9n A: the real neighbours before all)
         if key(q) not in seen:
             seen.add(key(q))
             ctrl.append(q)
     ctrl = ctrl[:W.CONTROLS_MAX]
+    if v9n and (info.get("v9n") or {}).get("applies"):                                                   # v9n B: never trained on
+        rs = set(real)
+        drop = [it["subject"] for it in s.v9n_hold if any(has_words(t, it["subject"]) for t in use + ctrl)]
+        s.v9n_hold = [it for it in s.v9n_hold if it["subject"] not in drop]
+        info["v9n"].update({"controls_in_session": sum(1 for q in ctrl if q in rs), "controls_total": len(ctrl),
+                            "held_out_dropped_named_in_training": drop, "held_out_for_gate": len(s.v9n_hold)})
     info.update({"n_contrast_kept": len(rows), "n_short": sum(1 for r in rows if r[4]), "examples": use, "controls": ctrl,
                  "contrast_examples": [{"q": r[0], "plain": r[1][:100], "with_rule": r[2][:100]} for r in rows[:6]]})
     return teach, use, ctrl, info
@@ -814,6 +1002,8 @@ def version_of(arm):
         return "v8" if arm.startswith("v8_") else "v8x"
     if arm.startswith(("v9_", "v9x_")):
         return "v9" if arm.startswith("v9_") else "v9x"
+    if arm.startswith("v9n_"):
+        return "v9n"
     if arm.startswith(("v7l_", "v7x_")):
         return arm[:3]
     if arm == "tool_only_ref":
@@ -1070,10 +1260,11 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i)
-            is_v9 = spec["arm"].startswith(("v9_", "v9x_"))
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9n_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9n: + A, B)
+            is_v9n = spec["arm"].startswith("v9n_")             # v9n_auto: v9_auto's settings (V7_FULL) and lines, plus A and B
+            is_v9 = is_v9n or spec["arm"].startswith(("v9_", "v9x_"))
             is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
-            teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9)
+            teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9, v9n=is_v9n)
             subj8 = (i7.get("subject_filter") or {}).get("subject") if is_v8 else None
             if is_v9 and subj8:                                 # v9 L (the comment above TEACH_GOOD): a one-subject rule
                 s.control_share = CTRL_SHARE                    # draws half of every negative batch from its controls
@@ -1082,6 +1273,8 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             ec = s.cfg["opt"]["examples"]
             tries = ([("generated", {"examples": use})] if len(use) >= ec["min"] else []) + [("pool", {})]
             cands, errs = [], {}
+            hold = getattr(s, "v9n_hold", None) if is_v9n else None   # v9n B (None or empty: v9's pick, unchanged)
+            gated, gate_rec = {}, {}
             for name, kw in tries:
                 # v9 N (12-02 15:0x): v9 writes the pool edit only as a RESCUE, when the generated edit failed on the dev items
                 # (its dev reward is under POOL_RESCUE); it no longer competes with a generated edit that works. Design-time
@@ -1102,6 +1295,12 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                     cands.append((name, o, pk))
                 except Exception as e:                          # recorded; the other candidate still runs
                     errs[name] = f"{type(e).__name__}: {e}"[:400]
+                if hold and cands and cands[-1][0] == name:     # v9n B: the strength gate on this edit (cands keep v9's pick,
+                    try:                                        # so the pool rescue above is decided as in v9)
+                        gp, gate_rec[name] = v9n_gate(s, RA, cands[-1][1], subj8, len(s.dev[s.task.target_group]), hold)
+                        gated[name] = (gp, gate_rec[name]["passed"])
+                    except Exception as e:                      # recorded; this edit keeps v9's pick, not counted as passing
+                        gate_rec[name] = {"error": f"{type(e).__name__}: {e}"[:400]}
             if is_v9 and len(s.dev[s.task.target_group]) < FEW_ITEMS:
                 detail["strength_pick"] = {"rule": "v9 pick9: few dev targets, weakest k >= 0 within FEW_TOL of the best dev reward",
                                            "few_tol": FEW_TOL, "picked": {c[0]: c[2]["k"] for c in cands},
@@ -1113,7 +1312,22 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             detail["write_errors"] = errs
             if not cands:
                 raise RuntimeError(f"no v7 candidate: {errs}")
-            src, out, best = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
+            if gated:                                           # v9n B: a gate-passing pick first, then v9's order
+                g9 = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
+                gc = [(c[0], c[1], gated[c[0]][0] if c[0] in gated else c[2]) for c in cands]
+                src, out, best = max(gc, key=lambda c: (bool(c[0] in gated and gated[c[0]][1]), c[2]["dev_reward"],
+                                                        c[0] == "generated"))
+                v9n_rec = detail.setdefault("v9n", {})
+                v9n_rec["strength_gate"] = gate_rec
+                v9n_rec["installed"] = {"edit": src, "k": best["k"], "dev_reward": best["dev_reward"],
+                                        "gate_passed": bool(src in gated and gated[src][1]),
+                                        "v9_would_install": {"edit": g9[0], "k": g9[2]["k"], "dev_reward": g9[2]["dev_reward"]},
+                                        "why": (gate_rec.get(src) or {}).get("why") or (gate_rec.get(src) or {}).get("error")}
+            else:
+                if is_v9n:                                      # v9n without held-out real neighbours: v9's pick (recorded)
+                    detail.setdefault("v9n", {})["strength_gate"] = dict(
+                        gate_rec, not_applied="no held-out real neighbours" if not hold else "the gate failed on every edit")
+                src, out, best = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
             s.install(out["edit_id"], best["k"])
             detail["chosen"] = src
             detail["write_summaries"] = {c[0]: c[1]["summary"] for c in cands}
