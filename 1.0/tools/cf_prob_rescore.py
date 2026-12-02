@@ -867,9 +867,10 @@ def process_gate(ctx, sel, out_dir, src):
         # proj variants (see PROJ_RIDGE). Three sets of keys to preserve, all read on the original weights (format A):
         #   proj   the DEV-half neighbour prompts, content positions without the first               (12-03 04:0x)
         #   projs  the DEV-half neighbour prompts, the neighbour's SUBJECT tokens only               (12-03 05:3x)
-        #   projn  the session's own model-listed real neighbours (detail.v9n train + held_out_items statements of a
-        #          v9n-line session: names the original model listed and confirmed; nothing from the dataset or the dev
-        #          set), their subject tokens                                                         (12-03 05:3x)
+        #   projn  the session's own real neighbours (detail.v9n train + held_out_items statements of a v9n-line session):
+        #          in v9nm* sessions names the original model listed and confirmed (nothing from the dataset or the dev set);
+        #          in v9n_auto sessions also CounterFact development-record subjects (source "dataset", recorded in
+        #          proj_rec.projn_name_sources) -- report those as the dataset-name variant; their subject tokens (12-03 05:3x)
         # Why the two new ones (45 v9 evaluation sessions read 12-03 05:3x): proj raised NS_test by +0.196 but PS fell by
         # 0.122; its rows include the relation words that every paraphrase shares. The subject-token sets remove only the
         # directions that name OTHER subjects, which a paraphrase of the edited subject does not contain.
@@ -931,18 +932,32 @@ def process_gate(ctx, sel, out_dir, src):
                 variants[name] = {"hook_calls": fires, "summary": {f: summarize(epi["items"], post, f) for f in FORMATS},
                                   "margins": {iid: {f: round(post[iid][f]["margin"], 5) for f in FORMATS} for iid in post}}
 
+        # verification fix (12-03 05:5x): the subject-token sets use subject tokens AND the content mask without the first
+        # content token (the position proj leaves out on purpose), so projs is a subset of proj's rows and projs - proj
+        # reads as "relation words removed" only. Statements whose mask becomes empty are counted, not used.
         if dev_nb:
             run_proj("proj", rows_of([(cont[it["id"]][0], cont[it["id"]][1]) for it in dev_nb]))
-            run_proj("projs", rows_of([(cont[it["id"]][0], cont[it["id"]][2]) for it in dev_nb]))
+            specs_s = [(cont[it["id"]][0], cont[it["id"]][2] & cont[it["id"]][1]) for it in dev_nb]
+            proj_rec["projs_statements_empty"] = sum(1 for _, m_ in specs_s if not bool(m_.any()))
+            run_proj("projs", rows_of(specs_s))
         v9n_rec = (r.get("detail") or {}).get("v9n") or {}
-        named = [(x.get("statement"), x.get("name")) for x in (v9n_rec.get("train") or []) + (v9n_rec.get("held_out_items") or [])
-                 if isinstance(x, dict) and x.get("statement") and x.get("name")]
+        named_src = [x for x in (v9n_rec.get("train") or []) + (v9n_rec.get("held_out_items") or [])
+                     if isinstance(x, dict) and x.get("statement") and x.get("name")]
+        named = [(x["statement"], x["name"]) for x in named_src]
         proj_rec["n_listed_names"] = len(named)
+        # verification fix (12-03 05:5x): a v9nm-line session's names are model-listed; a v9n_auto session's include
+        # CounterFact development-record subjects (source "dataset", benchmark-side information) -> recorded per source
+        srcs = {}
+        for x in named_src:
+            srcs[str(x.get("source"))] = srcs.get(str(x.get("source")), 0) + 1
+        proj_rec["projn_name_sources"] = srcs
+        proj_rec["projn_dataset_records_used"] = srcs.get("dataset", 0)
         if named:
             specs = []
             for st, nm in named:
-                ids_, _, sub_ = masks_for(st, nm, what=f"listed name {nm!r}")
-                specs.append((ids_, sub_))
+                ids_, keep_, sub_ = masks_for(st, nm, what=f"listed name {nm!r}")
+                specs.append((ids_, sub_ & keep_))
+            proj_rec["projn_statements_empty"] = sum(1 for _, m_ in specs if not bool(m_.any()))
             run_proj("projn", rows_of(specs))
     finally:
         try:
@@ -1198,6 +1213,8 @@ def main():
     out_name = "cf_gate.json" if args.gate else "cf_prob.json"
     agg = aggregate_gate if args.gate else aggregate
 
+    if (args.gate_proj_only or args.arms) and not args.gate:   # verification fix (12-03 05:5x): no silent ignore
+        sys.exit("refused: --gate-proj-only and --arms only apply with --gate")
     sel, skipped = select_sessions(src)
     if args.gate:
         skipped += [{"session_id": s["sid"], "arm": s["r"].get("arm"), "reason": f"--gate: {s['kind']} edit, rank-1 only"}
@@ -1205,6 +1222,9 @@ def main():
         sel = [s for s in sel if s["kind"] == "rank1"]
         keep_arms = {a.strip() for a in args.arms.split(",") if a.strip()}
         if keep_arms:
+            present = {s["r"].get("arm") for s in sel}
+            if not keep_arms & present:                 # verification fix (12-03 05:5x): no empty run that exits 0
+                sys.exit(f"refused: --arms {sorted(keep_arms)} matches none of the rank-1 arms here {sorted(map(str, present))}")
             skipped += [{"session_id": s["sid"], "arm": s["r"].get("arm"), "reason": f"--arms {sorted(keep_arms)}"}
                         for s in sel if s["r"].get("arm") not in keep_arms]
             sel = [s for s in sel if s["r"].get("arm") in keep_arms]
@@ -1221,7 +1241,7 @@ def main():
         sys.exit(f"refused: {len(done)} selected sessions already have {out_name} in {out}; use --resume")
     todo = [s for s in sel if s not in done]
     extra = {"args": {"run_dir": str(src), "out_dir": str(out), "limit": limit, "smoke": smoke, "resume": resume,
-                      "gate": args.gate},
+                      "gate": args.gate, "gate_proj_only": bool(args.gate_proj_only), "arms": args.arms},
              "n_counterfact_sessions_selected": n_found, "n_in_this_call": len(sel), "n_skipped": len(skipped)}
     log(f"source {src}: {n_found} sessions selected, {len(skipped)} skipped; this call {len(sel)} "
         f"({len(done)} already done, {len(todo)} to score)")
@@ -1248,9 +1268,10 @@ def main():
                 res = process_gate(ctx, s, out, src)
                 (sdir / "error.json").unlink(missing_ok=True)
                 vb = {n: v["summary"]["B"] for n, v in res["variants"].items()}
+                nst = lambda b: (b.get("subsets") or {}).get("NS_test", {}).get("value")   # log the clean neighbour reading
                 log(f"{s['sid']} [gate] {res['status']}: as graded B ES {res['as_graded']['B']['ES']} PS "
-                    f"{res['as_graded']['B']['PS']} NS {res['as_graded']['B']['NS']}; "
-                    + "; ".join(f"{n} {v['ES']}/{v['PS']}/{v['NS']}" for n, v in vb.items())
+                    f"{res['as_graded']['B']['PS']} NS_test {nst(res['as_graded']['B'])}; "
+                    + "; ".join(f"{n} {v['ES']}/{v['PS']}/NS_test {nst(v)}" for n, v in vb.items())
                     + f"; lin vs set_stack {res['sanity']['lin_vs_set_stack_max_margin_diff']:.4f}; {res['seconds']} s; "
                     f"max_memory_allocated {res['max_memory_allocated_gib']} GiB")
                 prog.update(k=len(done) + i + 1, errors=errors, last_progress_at=C.now_kst())
