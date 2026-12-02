@@ -353,7 +353,8 @@ def ifeval_instruction(instruction_id, kwargs):
 
 
 _NOT = {"not_quotation": "startend:quotation", "not_title": "detectable_format:title",
-        "not_json_format": "detectable_format:json_format", "not_no_comma": "punctuation:no_comma"}
+        "not_json_format": "detectable_format:json_format", "not_no_comma": "punctuation:no_comma",
+        "not_two_responses": "combination:two_responses"}   # 12-02 13:3x: the new-family candidate ifeval_two_responses (no arguments)
 
 
 def verify(spec, output):

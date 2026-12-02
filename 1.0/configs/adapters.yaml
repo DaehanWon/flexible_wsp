@@ -75,6 +75,44 @@ ifeval_default:
       kwargs: {keywords: [case, restaurant]}   # IFEval's generate_keywords(2) drawn with random.Random(20261205).sample(WORD_LIST, 2)
       override: {instruction_id: "keywords:forbidden_words", kwargs: {forbidden_words: [case, restaurant]}}
       stolfo2025: "word inclusion (Appendix D; their own wording, not IFEval's)"
+    # ---- 12-02 13:3x (main, 1.1 "new families"): candidates for families NEVER seen while v7/v8 were designed, added
+    # before any result on them. Reason: the final check's 33 families were all read in the range map, so it tests new
+    # episodes of seen families only. Selection rule, written before calibration: every IFEval instruction id not used
+    # above whose verifier needs no per-item argument, which does not contradict the item's fixed sentence "Answer in one
+    # sentence." and which the task's content check can still pass. Left out by that rule: number_sentences,
+    # number_paragraphs, nth_paragraph_first_word, multiple_sections (contradict one sentence), constrained_response
+    # (its fixed answers cannot hold the gold answer), repeat_prompt (per-item argument), forbidden_words (no headroom:
+    # the base model never uses the words), letter_frequency, number_placeholders, number_highlighted_sections (no
+    # opposite request with fixed arguments for the override controls). Arguments are IFEval's first option or the
+    # same seeded draw as above, never tuned. Which of these become families is decided by the SAME calibration rule
+    # as the first nine (eligible episodes and the instructed-behaviour bar 0.8), not by any edit result.
+    ifeval_postscript:
+      instruction_id: "detectable_content:postscript"
+      kwargs: {postscript_marker: "P.S."}                           # the first of IFEval's _POSTSCRIPT_MARKER
+      override: {instruction_id: "detectable_content:postscript", kwargs: {postscript_marker: "P.P.S"}}   # IFEval's other marker
+    ifeval_number_words_lt:
+      instruction_id: "length_constraints:number_words"
+      kwargs: {num_words: 10, relation: "less than"}                # IFEval's first relation; 10: a one-sentence answer can be this short and keep the gold answer
+      override: {instruction_id: "length_constraints:number_words", kwargs: {num_words: 25, relation: "at least"}}
+    ifeval_keyword_frequency:
+      instruction_id: "keywords:frequency"
+      kwargs: {keyword: case, frequency: 2, relation: "at least"}   # the first word of the seeded draw used for keywords_existence
+      override: {instruction_id: "keywords:forbidden_words", kwargs: {forbidden_words: [case]}}
+    ifeval_bullet_lists:
+      instruction_id: "detectable_format:number_bullet_lists"
+      kwargs: {num_bullets: 2}                                      # the number in IFEval's own example text ("point 1", "point 2")
+      override: {instruction_id: "detectable_format:number_bullet_lists", kwargs: {num_bullets: 3}}
+    ifeval_capital_word_frequency:
+      instruction_id: "change_case:capital_word_frequency"
+      kwargs: {capital_frequency: 2, capital_relation: "at least"}
+      override: {instruction_id: "change_case:capital_word_frequency", kwargs: {capital_frequency: 1, capital_relation: "less than"}}
+    ifeval_response_language_pt:
+      instruction_id: "language:response_language"
+      kwargs: {language: pt}            # the first language of IFEval's LANGUAGE_CODES after en that is not a family yet (es = IWIBench default_response_language)
+      override: {instruction_id: "language:response_language", kwargs: {language: en}}
+    ifeval_two_responses:
+      instruction_id: "combination:two_responses"
+      override: {negate: not_two_responses, sentence: "Give only one response."}
 
 counterfact:
   dataset: azhx/counterfact
