@@ -101,7 +101,11 @@ MEMORY_TARGET_GIB = 30.0
 VARIANTS_DEFAULT = "ridge:0.0001,ridge:0.001,ridge:0.01,ridge:0.1,alpha:0.9,alpha:0.5"
 PRIMARY_DEFAULT = "ridge:0.01"
 ALPHA_EPS = 1e-6                    # alpha forms: + ALPHA_EPS tr(G)/d on the diagonal (an input unit never active = 0)
-JITTER = (0.0, 1e-8, 1e-6, 1e-4)    # Cholesky retries: total jitter JITTER[t] tr(G)/d on the diagonal (recorded)
+# 12-03 03:2x (1.1_REGMEAN_check8 failed at layer 9: "Cholesky failed with jitter 2.62e-3, tr/d 26.2" on ridge:0.0001):
+# G was summed in float32 while the MLP hidden has outlier units (max diag / mean up to 6,200), so rounding left G slightly
+# indefinite at the 1e-4 tr/d level. G is now summed in float64 (0.8 GiB at d = 10240) and the retry ladder goes to 1e-2;
+# the jitter actually added is recorded per variant (a variant whose jitter exceeds its own ridge is then that jitter).
+JITTER = (0.0, 1e-8, 1e-6, 1e-4, 1e-3, 1e-2)   # Cholesky retries: total jitter JITTER[t] tr(G)/d on the diagonal (recorded)
 REFS_DEFAULT = "1.1_STACK_check9,1.1_CONS_check8"
 SUMMARY_KEYS = K.SUMMARY_KEYS
 
@@ -293,7 +297,7 @@ def merge_layer(H, groups, ents, variants, pos0, chunk):
     (V [d, m], {variant: vt [d, m]}, stats, per-variant record)"""
     dev, d = H.device, H.shape[1]
     V = torch.stack([e["v"] for e in ents], 1).to(dev, torch.float32)
-    G = torch.zeros(d, d, device=dev, dtype=torch.float32)
+    G = torch.zeros(d, d, device=dev, dtype=torch.float64)          # float64 sum (see JITTER)
     R = torch.zeros(d, len(ents), device=dev, dtype=torch.float32)
     Dc = torch.zeros(d, len(ents), device=dev, dtype=torch.float32)
     tr0 = 0.0
@@ -306,7 +310,9 @@ def merge_layer(H, groups, ents, variants, pos0, chunk):
         Dg = torch.zeros(d, device=dev, dtype=torch.float32) if cl else None
         for c in g["rows"].split(chunk):
             X = H.index_select(0, c).float()
-            G.addmm_(X.T, X, alpha=g["w"])
+            Xd = X.double()
+            G.addmm_(Xd.T, Xd, alpha=g["w"])
+            del Xd
             tr0 += g["w"] * float(X[pos0.index_select(0, c)].square().sum())
             if cl:
                 Dg += X.square().sum(0)
@@ -319,7 +325,7 @@ def merge_layer(H, groups, ents, variants, pos0, chunk):
     dg = G.diagonal().clone()
     vt, rec = {}, {}
     for v in variants:
-        Am = G.double()
+        Am = G.clone()                                                 # G is float64 now: .double() would alias it
         if v["kind"] == "ridge":
             lam = v["value"] * scale
             Am.diagonal().add_(lam)
