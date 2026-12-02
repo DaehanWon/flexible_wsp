@@ -71,8 +71,17 @@ first N selected sessions (sorted by task, episode, session id) before --resume 
 $RUN_PROGRESS (run.py) or <out-dir>/progress.json (wsp_core.Progress, with max_memory_allocated_gib).
 Outputs: <out-dir>/sessions/<sid>/cf_prob.json (an exception: <sid>/error.json, retried on --resume),
 <out-dir>/skipped.jsonl (sessions not selected, with the reason), <out-dir>/cf_prob_summary.json (per-arm aggregate).
+
+projc (12-03, see PROJC_RIDGE below; plan "공분산으로 희게 만든 열쇠(projc)"):
+  run.py --run-id 1.1_MOM2_fill --job 1.0/tools/cf_prob_rescore.py --kind check -- --mom2-fill
+      caches the missing layers' C (1.0/runs/_cache/mom2, baseline_memit.mom2's files and names) and stops; no source run;
+      <out-dir>/mom2_fill.json. --smoke: the first pass on 16 documents, nothing cached (memory and speed only).
+  run.py --run-id 1.1_CFC_<run> --job 1.0/tools/cf_prob_rescore.py --kind check -- --run-dir 1.0/runs/<run> --gate
+         --gate-projc-only [--arms ...]
+      cf_gate.json with the variants lin, projc, projc_raw and a "projc" record; refused when any edited layer has no C.
 """
 import argparse
+import glob
 import hashlib
 import json
 import os
@@ -770,6 +779,8 @@ def process_gate(ctx, sel, out_dir, src):
     per = gate_layers(stack, ev.nt.device)
     V = {l: torch.stack([x[2] for x in xs], 1) for l, xs in per.items()}
     variants, ratios, post_ref = {}, {}, None
+    projc_only = bool(getattr(ctx, "projc_only", False))   # --gate-projc-only: lin, projc, projc_raw (no proj/projs/projn)
+    projc_rec = None
     special = set(ev.nt.tokenizer.all_special_ids)
     tok = ev.nt.tokenizer
     # verification fix (12-03 03:2x): tau and the ratios come from CONTENT positions only = the format-A prefix (BOS + the raw
@@ -935,7 +946,7 @@ def process_gate(ctx, sel, out_dir, src):
         # verification fix (12-03 05:5x): the subject-token sets use subject tokens AND the content mask without the first
         # content token (the position proj leaves out on purpose), so projs is a subset of proj's rows and projs - proj
         # reads as "relation words removed" only. Statements whose mask becomes empty are counted, not used.
-        if dev_nb:
+        if dev_nb and not projc_only:
             run_proj("proj", rows_of([(cont[it["id"]][0], cont[it["id"]][1]) for it in dev_nb]))
             specs_s = [(cont[it["id"]][0], cont[it["id"]][2] & cont[it["id"]][1]) for it in dev_nb]
             proj_rec["projs_statements_empty"] = sum(1 for _, m_ in specs_s if not bool(m_.any()))
@@ -952,13 +963,71 @@ def process_gate(ctx, sel, out_dir, src):
             srcs[str(x.get("source"))] = srcs.get(str(x.get("source")), 0) + 1
         proj_rec["projn_name_sources"] = srcs
         proj_rec["projn_dataset_records_used"] = srcs.get("dataset", 0)
-        if named:
+        if named and not projc_only:
             specs = []
             for st, nm in named:
                 ids_, keep_, sub_ = masks_for(st, nm, what=f"listed name {nm!r}")
                 specs.append((ids_, sub_ & keep_))
             proj_rec["projn_statements_empty"] = sum(1 for _, m_ in specs if not bool(m_.any()))
             run_proj("projn", rows_of(specs))
+
+        def run_projc():                               # see PROJC_RIDGE; the whitened keys come from projc_prepare
+            pc = ctx.projc.get(sid)
+            if pc is None:
+                raise RuntimeError(f"projc: no whitened keys prepared for session {sid}")
+            per_c, per_r, by_layer = {}, {}, {}
+            ratios_c, vnr, resid, resid32 = [], [], [], []
+            for l in layers:
+                got = pc.get(l) or []
+                if len(got) != len(per[l]):
+                    raise RuntimeError(f"projc: {len(got)} prepared keys for {len(per[l])} entries at layer {l}")
+                Hrw = ra_rw[l][tau_mask.to(ra_rw[l].device)]  # rewrite prompt, tau_mask positions, original weights
+                newc, newr, rl = [], [], []
+                for (i, u, v, s), g in zip(per[l], got):
+                    if not torch.equal(g["v"], v.detach().cpu()):
+                        raise RuntimeError(f"projc: the prepared key of entry {i} layer {l} is not this session's v")
+                    v2 = g["v2"].to(v.device)
+                    a0 = float((Hrw @ v).abs().max())
+                    a1 = float((Hrw @ v2).abs().max())
+                    ratio = a0 / max(a1, 1e-12)        # no cap (plan)
+                    newc.append((i, u, v2, s * ratio))
+                    newr.append((i, u, v2, s))
+                    rl.append(ratio)
+                    vnr.append(g["vnorm_ratio"])
+                    resid.append(g["residual"])
+                    resid32.append(g["residual_f32"])
+                per_c[l], per_r[l] = newc, newr
+                ratios_c += rl
+                by_layer[str(l)] = {"scale_ratio_mean": round(mean(rl), 4), "scale_ratio_max": round(max(rl), 4),
+                                    "vnorm_ratio_mean": round(mean([g["vnorm_ratio"] for g in got]), 4),
+                                    "vnorm_ratio_max": round(max(g["vnorm_ratio"] for g in got), 4),
+                                    "residual_max": max(g["residual"] for g in got)}
+            rec = {"ridge": PROJC_RIDGE, "subject_found": bool(rw_sub.any()),
+                   "rescale_basis": "subject tokens of the rewrite prompt" if bool(rw_sub.any()) else
+                   "subject not found in the rewrite prompt: content tokens without the first (content mask)",
+                   "n_entries": len(ratios_c), "scale_ratio_mean": round(mean(ratios_c), 4),
+                   "scale_ratio_max": round(max(ratios_c), 4), "scale_ratio_min": round(min(ratios_c), 4),
+                   "scale_ratio_above_8": sum(1 for x in ratios_c if x > 8.0), "scale_ratio_zero": sum(1 for x in ratios_c if x == 0),
+                   "vnorm_ratio_mean": round(mean(vnr), 4), "vnorm_ratio_max": round(max(vnr), 4),
+                   "residual_max": max(resid), "residual_f32_max": max(resid32), "by_layer": by_layer,
+                   "note": "scale_ratio = max|H v| / max|H v''| on tau_mask (projc's s multiplier); vnorm_ratio = |v'| / |v| "
+                           "of the raw solve; residual = |(C + lam I) v' - v| / |v|"}
+            for name, pp in (("projc", per_c), ("projc_raw", per_r)):
+                hook_gate(ev, pp, tau, 1.0, 0.0)
+                try:
+                    f0 = _FIRES[0]
+                    post = score_items(ev, epi, ctx.count)
+                    fires = _FIRES[0] - f0
+                finally:
+                    unhook(ev)
+                if fires == 0:
+                    raise RuntimeError(f"variant {name}: the hooks did not fire")
+                variants[name] = {"hook_calls": fires, "summary": {f: summarize(epi["items"], post, f) for f in FORMATS},
+                                  "margins": {iid: {f: round(post[iid][f]["margin"], 5) for f in FORMATS} for iid in post}}
+            return rec
+
+        if projc_only:
+            projc_rec = run_projc()
     finally:
         try:
             rs = restore_check(ctx, epi, before)
@@ -996,6 +1065,8 @@ def process_gate(ctx, sel, out_dir, src):
            "sanity": {"lin_vs_set_stack_max_margin_diff": lin_diff, "lin_vs_set_stack_sign_flips_B": lin_flips,
                       "restore": rs},
            "max_memory_allocated_gib": mem, "seconds": round(time.time() - t0, 2)}
+    if projc_rec is not None:
+        res["projc"] = projc_rec
     write_json_atomic(out_dir / "sessions" / sid / "cf_gate.json", res)
     return res
 
@@ -1017,7 +1088,8 @@ def aggregate_gate(out_dir, src, extra):
             rows["as_graded"]["NS_test"] = mean([x["as_graded"][f]["subsets"]["NS_test"]["value"] for x in g])
             # every variant is averaged over the sessions that have it (n_sessions per row): --gate-proj-only runs hold
             # only "lin" of the strength/threshold set, and projn exists only for sessions with model-listed names
-            names = [n for n, _, _ in GATE_VARIANTS] + ["proj", "proj_raw", "projs", "projs_raw", "projn", "projn_raw"]
+            names = [n for n, _, _ in GATE_VARIANTS] + ["proj", "proj_raw", "projs", "projs_raw", "projn", "projn_raw",
+                                                        "projc", "projc_raw"]
             for n in names:
                 gn = [x for x in g if n in x["variants"]]
                 if not gn:
@@ -1053,6 +1125,15 @@ def aggregate_gate(out_dir, src, extra):
             n: {k: mean([x["variants"][n]["edited_forward_weighted_share_reaching"].get(k) for x in g if n in x["variants"]])
                 for k in ("rewrite", "paraphrase", "neighbour")}
             for n, _, _ in GATE_VARIANTS if any(n in x["variants"] for x in g)}
+        pcs = [x["projc"] for x in g if x.get("projc")]
+        if pcs:                                        # --gate-projc-only sessions only
+            a["projc"] = {"n_sessions": len(pcs), "scale_ratio_mean": mean([p["scale_ratio_mean"] for p in pcs]),
+                          "scale_ratio_max": max(p["scale_ratio_max"] for p in pcs),
+                          "scale_ratio_above_8": sum(p["scale_ratio_above_8"] for p in pcs),
+                          "vnorm_ratio_mean": mean([p["vnorm_ratio_mean"] for p in pcs]),
+                          "residual_max": max(p["residual_max"] for p in pcs),
+                          "sessions_rescaled_on_content_mask": sorted(x["session_id"] for x in g
+                                                                      if x.get("projc") and not x["projc"]["subject_found"])}
         by_arm[arm] = a
     summ = dict(extra, tool="cf_prob_rescore --gate", scorer=SCORER, created_at=C.now_kst(),
                 source_run=str(src.relative_to(C.ROOT)) if C.ROOT in src.parents else str(src),
@@ -1064,6 +1145,425 @@ def aggregate_gate(out_dir, src, extra):
                 by_arm=by_arm)
     write_json_atomic(out_dir / "cf_gate_summary.json", summ)
     return summ
+
+
+# ---------------------------------------------------------------- projc: covariance-whitened keys (no training)
+# Plan: records/results/2026-12-01_2222_1.1_방법론_사전_계획.md, "12-03 05:44 사전 등록: 공분산으로 희게 만든 열쇠(projc)".
+# Why. The distilled key v of our rank-1 edit dW = s u v^T responds to "this kind of subject" (neighbour subject tokens fire
+# it 2.15x as strongly as the edited subject on average). ROME and MEMIT use C^-1 k as the key, C = the second moment of the
+# down_proj input over ordinary text: directions common in ordinary text are pressed down, the subject's own remain.
+# Here, per layer l and saved stack entry: v' = (C_l + PROJC_RIDGE * mean diag(C_l) I)^-1 v (float64 Cholesky; LU solve if
+# the factorisation fails), then
+#   projc      s rescaled so that the rewrite prompt's max |H v'| over tau_mask (its subject tokens; content tokens without
+#              the first when the subject is not found, recorded) equals the original max |H v|; no cap (v' has an
+#              arbitrary size, so a cap would be arbitrary too); the ratios are recorded
+#   projc_raw  ||v'|| = ||v||, s unchanged
+# Both install the SAME normalised vector v'' = v' ||v|| / ||v'|| (float32); projc's ratio is computed with it, which is the
+# same edit as v' with the ratio computed on v' (the scale cancels) and keeps the float32 values in v's range.
+# No neighbour, dev item or dataset information is used: only C (ordinary text) and the edit request's own prompt.
+PROJC_RIDGE = 1e-3
+# C_l exactly as baseline_memit.mom2() (branch daehanwon/1.1-memit-plain, commit c5d76dd), copied (this file must not
+# import that branch's module): the same MOM2 settings, document choice (seeded permutation, rows under 200 characters and
+# documents under min_doc_tokens skipped, BOS + the first seq_len - 1 tokens, the last window cut so the total is exactly
+# n_tokens), the same tokenizer (AutoTokenizer of the pinned snapshot, as wsp_core.LM), the same cache folder and file names,
+# C = sum over every position of k k^T (float32 accumulation, TF32 off by wsp_core) / n_tokens. The layers already cached
+# (2-10 on cs103) are read as they are; --mom2-fill computes the missing ones.
+# ONE DIFFERENCE (recorded in each new file's "model" field and in mom2_fill.json): mom2() ran on the float32 build model
+# (wsp_core.LM: the released bfloat16 weights in float32, float32 activations); --mom2-fill runs on the bfloat16 evaluation
+# target (wsp_core.EvalTarget = IWIBench NativeTarget, eager attention), whose down_proj inputs are bfloat16 (cast to float32
+# before the product). Loading the float32 model (~16 GiB) would not fit the ~15 GiB budget next to the accumulators. The
+# size of the difference is measured: the first pass also recomputes the cached layer MOM2_CHECK_LAYER on the evaluation
+# target and compares it with the cached file (relative Frobenius difference, and the whitened directions of seeded random
+# vectors) -- written to mom2_fill.json only, the cached file is never replaced.
+MOM2 = {"dataset": "EleutherAI/wikitext_document_level", "config": "wikitext-103-raw-v1", "split": "train",
+        "n_tokens": 500_000, "seq_len": 512, "min_doc_tokens": 64, "seed": 20261202}
+MOM2_DIR = C.V / "runs" / "_cache" / "mom2"
+WIKI_GLOBS = (
+    "hub/datasets--EleutherAI--wikitext_document_level/snapshots/*/{cfg}/*{split}*.parquet",
+    "datasets/EleutherAI___wikitext_document_level/{cfg}/**/*{split}*.arrow",
+    "hub/datasets--Salesforce--wikitext/snapshots/*/{cfg}/*{split}*.parquet",
+    "hub/datasets--EleutherAI--wikitext_document_level/snapshots/*/wikitext-2-raw-v1/*{split}*.parquet",
+    "datasets/EleutherAI___wikitext_document_level/wikitext-2-raw-v1/**/*{split}*.arrow",
+)
+# GPU memory plan of --mom2-fill (RTX PRO 6000, measured 12-03: the evaluation target holds 9.67 GiB after loading): one
+# float32 [d_mlp, d_mlp] accumulator per layer of the pass (10240^2 x 4 B = 0.39 GiB), activations of one 512-token
+# sequence < 0.3 GiB. 9 layers per pass (+ the check layer in the first) = 3.9 GiB -> about 14 GiB at most; a pass is refused
+# before it starts when memory_allocated + accumulators + MOM2_MARGIN_GIB would pass MOM2_GPU_BUDGET_GIB. Each pass runs the
+# forward only up to its deepest layer (stopped by an exception from that layer's hook, as mom2()).
+MOM2_LAYERS_PER_PASS = 9
+MOM2_GPU_BUDGET_GIB = 15.0
+MOM2_MARGIN_GIB = 0.75
+MOM2_CHECK_LAYER = 10
+MOM2_SMOKE_DOCS = 16                # --smoke: the first pass on the first 16 documents, nothing written to the cache
+MOM2_CHECK_VECTORS = 8
+MOM2_MODEL_NOTE = ("bfloat16 evaluation target (wsp_core.EvalTarget = IWIBench NativeTarget, eager attention); down_proj "
+                   "inputs cast to float32 before the product")
+MOM2_MODEL_NOTE_OLD = "float32 build model (wsp_core.LM; baseline_memit.mom2, branch daehanwon/1.1-memit)"
+
+
+def mom2_cache_name(layer, n_tokens, seq_len, seed, cfg, split):
+    """baseline_memit.mom2_cache_name (c5d76dd), copied"""
+    rev = C.TARGET_REVISION[:8]
+    model = C.TARGET_ID.split("/")[-1]
+    return f"{model}@{rev}__down_proj_in__L{layer}__wikitext_doc_{cfg}_{split}__n{n_tokens}__seq{seq_len}__seed{seed}.pt"
+
+
+def mom2_path(layer):
+    return MOM2_DIR / mom2_cache_name(layer, MOM2["n_tokens"], MOM2["seq_len"], MOM2["seed"], MOM2["config"], MOM2["split"])
+
+
+def _wiki_files():
+    """baseline_memit._wiki_files (c5d76dd), copied"""
+    root = T._hf_home()
+    tried = []
+    for pat in WIKI_GLOBS:
+        p = str(root / pat.format(cfg=MOM2["config"], split=MOM2["split"]))
+        tried.append(p)
+        files = sorted(glob.glob(p, recursive=True))
+        if files:
+            d = os.path.dirname(files[0])
+            return [f for f in files if os.path.dirname(f) == d]
+    raise FileNotFoundError(f"{MOM2['dataset']} not found in the local HF cache (nothing is downloaded); tried {tried}")
+
+
+def _wiki_pages(files):
+    """baseline_memit._wiki_pages (c5d76dd), copied"""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    pages = []
+    for f in files:
+        if f.endswith(".parquet"):
+            tab = pq.read_table(f)
+        else:
+            try:
+                tab = pa.ipc.open_stream(f).read_all()
+            except pa.ArrowInvalid:
+                tab = pa.ipc.open_file(f).read_all()
+        col = "page" if "page" in tab.column_names else "text"
+        pages += tab.column(col).to_pylist()
+    return pages
+
+
+def mom2_seqs():
+    """the token windows of baseline_memit.mom2(), line for line (same tokenizer construction as wsp_core.LM)"""
+    from transformers import AutoTokenizer
+    tok = AutoTokenizer.from_pretrained(C.target_snapshot())
+    files = _wiki_files()
+    pages = _wiki_pages(files)
+    rec = {"source_files": [str(Path(f).relative_to(T._hf_home())) for f in files], "n_pages_in_split": len(pages)}
+    rng = np.random.default_rng(MOM2["seed"])
+    seqs, n = [], 0
+    for i in rng.permutation(len(pages)).tolist():
+        if n >= MOM2["n_tokens"]:
+            break
+        text = pages[i]
+        if len(text.strip()) < 200:
+            continue
+        ids = list(tok(text[:MOM2["seq_len"] * 10], add_special_tokens=False).input_ids)[:MOM2["seq_len"] - 1]
+        if len(ids) < MOM2["min_doc_tokens"]:
+            continue
+        seq = [tok.bos_token_id] + ids
+        seq = seq[:MOM2["n_tokens"] - n]
+        seqs.append(seq)
+        n += len(seq)
+    del pages
+    h = hashlib.sha256()
+    for s in seqs:
+        h.update(np.asarray(s, np.int64).tobytes())
+    rec.update({"n_docs": len(seqs), "n_tokens_used": n, "windows_sha256": h.hexdigest(),
+                "bos_token_id": tok.bos_token_id, "tokenizer": type(tok).__name__})
+    return seqs, n, rec
+
+
+class _Stop(Exception):
+    pass
+
+
+def ridge_factor(Cl, dev):
+    """A = C + PROJC_RIDGE * mean diag(C) I in float64 on dev, and its Cholesky factor (None when it fails)"""
+    A = Cl.to(device=dev, dtype=torch.float64, copy=True)
+    md = float(A.diagonal().mean())
+    lam = PROJC_RIDGE * md
+    A.diagonal().add_(lam)
+    L, info = torch.linalg.cholesky_ex(A)
+    if int(info) != 0:
+        del L
+        L = None
+    return A, L, {"mean_diag": md, "lam": lam, "solver": "cholesky" if L is not None else f"lu (cholesky info {int(info)})"}
+
+
+def ridge_solve(A, L, V):
+    """X = A^-1 V (float64), the Cholesky factor when there is one"""
+    return torch.cholesky_solve(V, L) if L is not None else torch.linalg.solve(A, V)
+
+
+@torch.no_grad()
+def mom2_compare(Cb, Cf, dev):
+    """the evaluation-target C (Cb) against the cached build-model C (Cf) of the same layer: what projc would feel"""
+    out = {}
+    Db, Df = Cb.to(dev, torch.float64), Cf.to(dev, torch.float64)
+    out["rel_frobenius"] = float((Db - Df).norm() / Df.norm())
+    db, df = Db.diagonal(), Df.diagonal()
+    out["diag_rel_abs_mean"] = float((db - df).abs().mean() / df.abs().mean())
+    out["mean_diag"] = {"eval_target": float(db.mean()), "cached": float(df.mean())}
+    del Db, Df, db, df
+    torch.cuda.empty_cache()
+    g = torch.Generator(device="cpu").manual_seed(MOM2["seed"])
+    G = torch.randn(Cb.shape[0], MOM2_CHECK_VECTORS, generator=g, dtype=torch.float64).to(dev)
+    W = {}
+    for name, Cl in (("eval_target", Cb), ("cached", Cf)):
+        A, L, info = ridge_factor(Cl, dev)
+        W[name] = ridge_solve(A, L, G)
+        out[f"solver_{name}"] = info["solver"]
+        del A, L
+        torch.cuda.empty_cache()
+    wb, wf = W["eval_target"], W["cached"]
+    out["whitened_random_rel_diff"] = [round(float(x), 6) for x in (wb - wf).norm(dim=0) / wf.norm(dim=0)]
+    out["whitened_random_cos"] = [round(float(x), 6) for x in
+                                  (wb * wf).sum(0) / (wb.norm(dim=0) * wf.norm(dim=0)).clamp_min(1e-300)]
+    out["note"] = (f"{MOM2_CHECK_VECTORS} seeded N(0, I) vectors g; w = (C + {PROJC_RIDGE} mean diag(C) I)^-1 g with each C; "
+                   "rel diff = |w_eval - w_cached| / |w_cached|")
+    return out
+
+
+def mom2_fill(ev, smoke, prog):
+    """compute and cache C for every layer whose file is missing; returns the record (mom2_fill.json)"""
+    t0 = time.time()
+    to_original(ev)
+    dev = ev.nt.device
+    n_layers = len(ev.down)
+    d = int(ev.down[0].weight.shape[1])
+    have = [l for l in range(n_layers) if mom2_path(l).exists()]
+    missing = [l for l in range(n_layers) if l not in have]
+    rec = {"tool": "cf_prob_rescore --mom2-fill", "created_at": C.now_kst(), "status": "running", "smoke": smoke,
+           "settings": dict(MOM2), "cache_dir": str(MOM2_DIR.relative_to(C.ROOT)) if C.ROOT in MOM2_DIR.parents
+           else str(MOM2_DIR), "model": MOM2_MODEL_NOTE, "d_mlp": d, "n_layers": n_layers,
+           "layers_present_before": have, "layers_missing_before": missing, "layers_per_pass": MOM2_LAYERS_PER_PASS,
+           "gpu_budget_gib": MOM2_GPU_BUDGET_GIB, "deviation": "the cached layers were computed by baseline_memit.mom2() "
+           f"on the {MOM2_MODEL_NOTE_OLD}; the layers written here on the {MOM2_MODEL_NOTE} (see check)"}
+    if not missing:
+        rec.update(status="nothing to do", seconds=round(time.time() - t0, 1))
+        return rec
+    seqs, n, srec = mom2_seqs()
+    rec["windows"] = srec
+    source = ",".join(srec["source_files"])
+    log(f"[mom2] {srec['n_docs']} wikitext windows, {n} token positions; missing layers {missing}")
+    # the cached files must come from the same text files and token count (the same windows, as one code made them)
+    bad = []
+    for l in have:
+        dd = torch.load(mom2_path(l), map_location="cpu", weights_only=True, mmap=True)
+        if int(dd["count"]) != n or dd.get("source") != source:
+            bad.append({"layer": l, "count": int(dd["count"]), "source": dd.get("source")})
+        del dd
+    if bad:
+        rec.update(status="refused", reason=f"cached files differ from these windows (count {n}, source {source})",
+                   differing=bad, seconds=round(time.time() - t0, 1))
+        return rec
+    check = MOM2_CHECK_LAYER if MOM2_CHECK_LAYER in have else None
+    if smoke:
+        seqs = seqs[:MOM2_SMOKE_DOCS]
+        n = sum(len(s) for s in seqs)
+    groups = [missing[i:i + MOM2_LAYERS_PER_PASS] for i in range(0, len(missing), MOM2_LAYERS_PER_PASS)]
+    if smoke:
+        groups = groups[:1]
+    rec["passes"], rec["written"], rec["kept_existing"] = [], [], []
+    per_gib = d * d * 4 / 2**30
+    steps, k = len(groups) * len(seqs), 0
+    for p, g in enumerate(groups):
+        layers = sorted(set(g) | ({check} if (p == 0 and check is not None) else set()))
+        now = torch.cuda.memory_allocated() / 2**30
+        plan = now + len(layers) * per_gib + MOM2_MARGIN_GIB
+        if plan > MOM2_GPU_BUDGET_GIB:
+            rec.update(status="refused", reason=f"pass {p + 1}: {now:.2f} GiB allocated + {len(layers)} x {per_gib:.2f} GiB "
+                       f"+ margin {MOM2_MARGIN_GIB} = {plan:.2f} GiB > budget {MOM2_GPU_BUDGET_GIB}",
+                       seconds=round(time.time() - t0, 1))
+            return rec
+        tp = time.time()
+        torch.cuda.reset_peak_memory_stats()
+        acc = {l: torch.zeros(d, d, device=dev, dtype=torch.float32) for l in layers}
+        hooks = []
+        for l in layers:
+            def kh(mod, inp, out, l=l):
+                x = inp[0][0].float()
+                acc[l].addmm_(x.T, x)
+            kh._cfp = True
+            hooks.append(ev.down[l].register_forward_hook(kh))
+
+        def stop(mod, inp, out):
+            raise _Stop()
+        stop._cfp = True
+        hooks.append(ev.layers[max(layers)].register_forward_hook(stop))
+        fwd = 0
+        try:
+            with torch.no_grad():                      # as mom2() (the accumulators are ordinary tensors)
+                for j, seq in enumerate(seqs):
+                    try:
+                        ev.nt.model(input_ids=torch.tensor([seq], device=dev), use_cache=False, logits_to_keep=1)
+                    except _Stop:
+                        pass
+                    fwd += 1
+                    prog.tokens(len(seq), 0)
+                    k += 1
+                    if j % 100 == 0:
+                        prog.update(stage=f"pass {p + 1}/{len(groups)} layers {layers}", n=steps, k=k,
+                                    last_progress_at=C.now_kst())
+        finally:
+            for h in hooks:
+                h.remove()
+            ev.nt.invalidate_cache()
+        peak = torch.cuda.max_memory_allocated() / 2**30
+        prec = {"pass": p + 1, "layers": layers, "deepest_layer": max(layers), "forwards": fwd,
+                "seconds_forward": round(time.time() - tp, 1), "max_memory_allocated_gib": round(peak, 3),
+                "planned_gib": round(plan, 3)}
+        MOM2_DIR.mkdir(parents=True, exist_ok=True)
+        cb = None
+        for l in layers:
+            Cl = acc.pop(l).div_(n).cpu()
+            if l == check:
+                cb = Cl
+                continue
+            if smoke:
+                prec.setdefault("smoke_not_written", []).append(l)
+                continue
+            path = mom2_path(l)
+            if path.exists():                          # written meanwhile by another process: never replaced
+                rec["kept_existing"].append(l)
+                continue
+            tmp = path.with_name(path.name + f".tmp{os.getpid()}")
+            torch.save({"C": Cl, "count": n, "source": source, "model": MOM2_MODEL_NOTE,
+                        "tool": "cf_prob_rescore --mom2-fill", "windows_sha256": srec["windows_sha256"],
+                        "created_at": C.now_kst()}, tmp)
+            os.replace(tmp, path)
+            rec["written"].append(l)
+        acc.clear()                                    # (every accumulator popped above; the hook closure reads acc)
+        torch.cuda.empty_cache()
+        if cb is not None and not smoke:
+            cf = torch.load(mom2_path(check), map_location="cpu", weights_only=True)["C"].float()
+            rec["check"] = dict(layer=check, **mom2_compare(cb, cf, dev))
+            del cf
+            torch.cuda.empty_cache()
+            log(f"[mom2] check layer {check}: relative Frobenius difference eval target vs cached "
+                f"{rec['check']['rel_frobenius']:.4g}, whitened random vectors rel diff "
+                f"{max(rec['check']['whitened_random_rel_diff']):.4g} (max)")
+        del cb
+        prec["seconds"] = round(time.time() - tp, 1)
+        rec["passes"].append(prec)
+        log(f"[mom2] pass {p + 1}/{len(groups)} layers {layers}: {fwd} forwards, {prec['seconds']} s, "
+            f"max_memory_allocated {prec['max_memory_allocated_gib']} GiB")
+    to_original(ev)
+    rec["down_proj_equal_to_original"] = all(torch.equal(m.weight, w0) for m, w0 in zip(ev.down, ev.W0))
+    rec["layers_present_after"] = [l for l in range(n_layers) if mom2_path(l).exists()]
+    rec["status"] = "smoke" if smoke else ("ok" if len(rec["layers_present_after"]) == n_layers else "incomplete")
+    rec["seconds"] = round(time.time() - t0, 1)
+    return rec
+
+
+def mom2_main(args):
+    """--mom2-fill: no source run; output (mom2_fill.json, progress) in $RUN_DIR or --out-dir"""
+    job_dir = os.environ.get("RUN_DIR")
+    srcs = [project_path(p).resolve() for p in args.run_dir]
+    if job_dir:
+        srcs = [p for p in srcs if p != Path(job_dir).resolve()]
+    if srcs:
+        sys.exit(f"refused: --mom2-fill reads no source run (got --run-dir {[str(p) for p in srcs]})")
+    if args.gate or args.gate_proj_only or args.gate_projc_only or args.arms or args.limit is not None:
+        sys.exit("refused: --mom2-fill takes none of --gate, --gate-proj-only, --gate-projc-only, --arms, --limit")
+    if args.out_dir:
+        out = project_path(args.out_dir).resolve()
+    elif job_dir:
+        out = Path(job_dir).resolve()
+    else:
+        sys.exit("refused: --out-dir is required outside run.py")
+    smoke = args.smoke or os.environ.get("RUN_SMOKE") == "1"
+    out.mkdir(parents=True, exist_ok=True)
+    prog = C.Progress(path=Path(os.environ["RUN_PROGRESS"]) if os.environ.get("RUN_PROGRESS") else out / "progress.json")
+    C.apply_gpu_cap(log)
+    prog.update(stage="load", n=0, k=0, errors=0, last_progress_at=C.now_kst())
+    ev = C.EvalTarget(counter=prog.tokens)
+    torch.cuda.empty_cache()
+    log(f"evaluation target loaded on {torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'cpu'}; "
+        f"memory_allocated {torch.cuda.memory_allocated() / 2**30:.2f} GiB, max {torch.cuda.max_memory_allocated() / 2**30:.2f} GiB")
+    load_peak = torch.cuda.max_memory_allocated() / 2**30 if torch.cuda.is_available() else 0.0
+    rec = mom2_fill(ev, smoke, prog)                   # (each pass resets the peak counter: the overall max is taken here)
+    rec["script_sha256"] = C.sha256_file(Path(__file__).resolve())
+    rec["load_max_memory_allocated_gib"] = round(load_peak, 3)
+    rec["max_memory_allocated_gib"] = round(max([load_peak, torch.cuda.max_memory_allocated() / 2**30 if torch.cuda.is_available()
+                                                 else 0.0] + [p["max_memory_allocated_gib"] for p in rec.get("passes", [])]), 3)
+    write_json_atomic(out / "mom2_fill.json", rec)
+    log(f"[mom2] {rec['status']}: written {rec.get('written')}, present after {rec.get('layers_present_after')}"
+        + (f"; {rec.get('reason')}" if rec.get("reason") else ""))
+    ok = rec["status"] in ("ok", "nothing to do", "smoke")
+    prog.update(stage="done" if ok else f"stopped: {rec['status']}", last_progress_at=C.now_kst())
+    return 0 if ok else 1
+
+
+def projc_layers_needed(sel):
+    need = set()
+    for s in sel:
+        with np.load(s["npz"]) as z:
+            need |= {int(m.group(2)) for k in z.files for m in [RANK1_V.match(k)] if m}
+    return sorted(need)
+
+
+@torch.no_grad()
+def projc_prepare(sel, dev):
+    """One factorisation per layer for the whole process: every v of every session to score is whitened together (C_l is
+    read from disk, factorised on the GPU in float64, used, freed; nothing kept but the whitened vectors). Memory: A and its
+    Cholesky factor, 2 x 10240^2 x 8 B = 1.6 GiB on the GPU at a time (34 factors kept would be 27 GiB); time: 34 disk reads
+    of 0.4 GB and 34 factorisations once per process instead of once per session.
+    -> ({sid: {layer: [dict(v, v2, vnorm_ratio, residual, residual_f32)] in gate_layers order}}, record)"""
+    t0 = time.time()
+    cols = {}
+    for s in sel:
+        with np.load(s["npz"]) as z:
+            stack, _ = rank1_stack(z)
+        for l, xs in gate_layers(stack, "cpu").items():
+            for j, x in enumerate(xs):
+                cols.setdefault(l, []).append((s["sid"], j, x[2]))
+    missing = [l for l in sorted(cols) if not mom2_path(l).exists()]
+    if missing:
+        raise RuntimeError(f"projc: no C for layers {missing} in {MOM2_DIR} (fill with --mom2-fill)")
+    out = {s["sid"]: {} for s in sel}
+    lrec, counts, sources = {}, set(), set()
+    for l in sorted(cols):
+        tl = time.time()
+        dd = torch.load(mom2_path(l), map_location="cpu", weights_only=True)
+        counts.add(int(dd["count"]))
+        sources.add(dd.get("source"))
+        A, L, info = ridge_factor(dd["C"].float(), dev)
+        V = torch.stack([v for _, _, v in cols[l]], 1).to(dev, torch.float64)
+        X = ridge_solve(A, L, V)
+        vn = V.norm(dim=0).clamp_min(1e-300)
+        res = (A @ X - V).norm(dim=0) / vn
+        nr = X.norm(dim=0) / vn
+        X2 = (X / nr).float()                                         # ||v''|| = ||v||, float32 as installed
+        res32 = (A @ (X2.double() * nr) - V).norm(dim=0) / vn
+        X2 = X2.cpu()
+        for c, (sid, j, v) in enumerate(cols[l]):
+            lst = out[sid].setdefault(l, [])
+            if len(lst) != j:
+                raise RuntimeError(f"projc: entry order broken at session {sid} layer {l}")
+            lst.append({"v": v, "v2": X2[:, c].clone(), "vnorm_ratio": float(nr[c]), "residual": float(res[c]),
+                        "residual_f32": float(res32[c])})
+        lrec[str(l)] = {"n_vectors": len(cols[l]), "mean_diag": round(info["mean_diag"], 8), "lam": info["lam"],
+                        "solver": info["solver"], "residual_max": float(res.max()), "residual_f32_max": float(res32.max()),
+                        "vnorm_ratio_min": float(nr.min()), "vnorm_ratio_max": float(nr.max()),
+                        "file_model": dd.get("model") or MOM2_MODEL_NOTE_OLD, "seconds": round(time.time() - tl, 2)}
+        del dd, A, L, V, X, X2, res, res32, nr, vn
+        torch.cuda.empty_cache()
+    if len(counts) != 1 or len(sources) != 1:
+        raise RuntimeError(f"projc: the C files differ in token count {sorted(counts)} or source {sorted(map(str, sources))}")
+    models = Counter(v["file_model"] for v in lrec.values())
+    rec = {"ridge": PROJC_RIDGE, "n_sessions": len(sel), "layers": sorted(cols), "count": counts.pop(),
+           "source": sources.pop(), "file_models": dict(models), "by_layer": lrec,
+           "residual_max": max(v["residual_max"] for v in lrec.values()),
+           "residual_f32_max": max(v["residual_f32_max"] for v in lrec.values()),
+           "solvers": dict(Counter(v["solver"] for v in lrec.values())),
+           "max_memory_allocated_gib": round(torch.cuda.max_memory_allocated() / 2**30, 3) if torch.cuda.is_available()
+           else None, "seconds": round(time.time() - t0, 1),
+           "note": "residual = |(C + lam I) v' - v| / |v| of the float64 solution; residual_f32 = the same for the float32 "
+                   "vector actually installed (rescaled back); file_models: which model each layer's C was computed on"}
+    return out, rec
 
 
 # ---------------------------------------------------------------- selection and aggregate
@@ -1204,7 +1704,15 @@ def main():
     ap.add_argument("--gate-proj-only", action="store_true",
                     help="with --gate: of the strength/threshold set only 'lin' is run (the projection variants as usual)")
     ap.add_argument("--arms", default="", help="with --gate: comma-separated arms to keep (default: every rank-1 session)")
+    ap.add_argument("--gate-projc-only", action="store_true",
+                    help="with --gate: only 'lin', 'projc' and 'projc_raw' (covariance-whitened keys; every C must be cached)")
+    ap.add_argument("--mom2-fill", action="store_true",
+                    help="compute and cache the missing layers' down_proj-input second moments, then stop (no source run)")
     args, _ = ap.parse_known_args([a for a in sys.argv[1:] if a != "--"])
+    if args.mom2_fill:
+        return mom2_main(args)
+    if args.gate_projc_only and (not args.gate or args.gate_proj_only):
+        sys.exit("refused: --gate-projc-only needs --gate and excludes --gate-proj-only")
     src, out = resolve_dirs(args)
     smoke = args.smoke or os.environ.get("RUN_SMOKE") == "1"
     resume = args.resume or os.environ.get("RUN_RESUME") == "1"
@@ -1245,6 +1753,13 @@ def main():
              "n_counterfact_sessions_selected": n_found, "n_in_this_call": len(sel), "n_skipped": len(skipped)}
     log(f"source {src}: {n_found} sessions selected, {len(skipped)} skipped; this call {len(sel)} "
         f"({len(done)} already done, {len(todo)} to score)")
+    if args.gate_projc_only:
+        extra["args"]["gate_projc_only"] = True
+        need = projc_layers_needed(todo)
+        miss = [l for l in need if not mom2_path(l).exists()]
+        if miss:                                       # nothing is computed here: --mom2-fill fills the cache
+            sys.exit(f"refused: --gate-projc-only needs C for every edited layer; missing layers {miss} in {MOM2_DIR} "
+                     f"(run --mom2-fill first)")
 
     prog = C.Progress(path=Path(os.environ["RUN_PROGRESS"]) if os.environ.get("RUN_PROGRESS") else out / "progress.json")
     C.apply_gpu_cap(log)
@@ -1256,9 +1771,17 @@ def main():
     ev = C.EvalTarget(counter=prog.tokens)             # the bfloat16 evaluation target only (no float32 build model)
     torch.cuda.empty_cache()
     ctx = Ctx(ev, tcfg, prog)
-    ctx.proj_only = bool(args.gate_proj_only)
+    ctx.proj_only = bool(args.gate_proj_only or args.gate_projc_only)   # projc-only: 'lin' only of the strength set too
+    ctx.projc_only = bool(args.gate_projc_only)
     log(f"evaluation target loaded on {ctx.device}; max_memory_allocated "
         f"{torch.cuda.max_memory_allocated() / 2**30:.2f} GiB")
+    if args.gate_projc_only:
+        ctx.projc, prep = projc_prepare(todo, ev.nt.device)
+        extra["projc_prepare"] = prep
+        log(f"[projc] whitened keys for {prep['n_sessions']} sessions, layers {prep['layers'][0]}-{prep['layers'][-1]}: "
+            f"residual max {prep['residual_max']:.2e} (float32 installed {prep['residual_f32_max']:.2e}), solvers "
+            f"{prep['solvers']}, C from {prep['file_models']}; {prep['seconds']} s, max_memory_allocated "
+            f"{prep['max_memory_allocated_gib']} GiB")
     errors, code = 0, 0
     for i, s in enumerate(todo):
         prog.update(stage=s["sid"], k=len(done) + i, last_progress_at=C.now_kst())
@@ -1274,6 +1797,11 @@ def main():
                     + "; ".join(f"{n} {v['ES']}/{v['PS']}/NS_test {nst(v)}" for n, v in vb.items())
                     + f"; lin vs set_stack {res['sanity']['lin_vs_set_stack_max_margin_diff']:.4f}; {res['seconds']} s; "
                     f"max_memory_allocated {res['max_memory_allocated_gib']} GiB")
+                if "projc" in res:
+                    pj = res["projc"]
+                    log(f"{s['sid']} [projc] s ratio mean {pj['scale_ratio_mean']} max {pj['scale_ratio_max']} "
+                        f"(> 8: {pj['scale_ratio_above_8']}); |v'|/|v| mean {pj['vnorm_ratio_mean']}; residual max "
+                        f"{pj['residual_max']:.2e}; rescaled on {'subject' if pj['subject_found'] else 'CONTENT mask'}")
                 prog.update(k=len(done) + i + 1, errors=errors, last_progress_at=C.now_kst())
                 if not ctx.restore_ok:
                     log("restore check failed: the evaluation target is no longer the original model; stopping (exit 2)")
