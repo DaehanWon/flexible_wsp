@@ -473,7 +473,17 @@ V7_LEAN["v9g40"] = dict(V7_LEAN["v9g"], steps=40)
 # V9P_GEN (V7_FULL with n_ask 32): run_session passes V9P_GEN only to a v9p arm without a lean entry (v9p_auto).
 V7_LEAN["v9gp"] = V7_LEAN["v9g"]
 V7_LEAN["v9gq"] = V7_LEAN["v9g"]                                # v9gq_auto: v9gp + two preparation cuts (comment above PICK_SUBSET)
-V9G_ARMS = ("v9g_", "v9g0_", "v9g40_", "v9gp_", "v9gq_")     # v9g's optimisation settings and pool rescue (v9gp, v9gq: + V9P_ARMS)
+# v9gqn_auto (12-03, before any v9gqn session; branch daehanwon/1.1-v9gqn = v9n 1a467d3 + v9gq f5a9c24): the cheap arm v9gq_auto
+# exactly (this entry, V9P_ARMS, V9G_ARMS, the two cuts of the comment above PICK_SUBSET) plus v9n_auto's fixes A and B
+# exactly (the comment above V9N_TRAIN: CounterFact development-record neighbours of the same relation and old object as the
+# leading "do not change" controls, the held-out neighbours as the strength gate; no GEN_SHARED2, no noisy-context gate, no
+# repair, no dedicated KL, no null-space keys). The neighbour top-up generation keeps v9n_auto's cap (V7_FULL aux_gen_max
+# 1400; this entry has 800). What changes by construction (recorded in the session, not tuned): the gate chooses among the
+# strengths write_edit evaluated (two-stage: k 0, 1, and -1, 2 only under 0.5); 16 training steps draw each leading
+# neighbour control about once (v9n_auto: ~12.5 times in 200), so the gate carries more of the neighbour protection; the odd
+# neighbour controls reuse the subject-naming training questions, which here include v9gq's dev-frame variants.
+V7_LEAN["v9gqn"] = V7_LEAN["v9g"]
+V9G_ARMS = ("v9g_", "v9g0_", "v9g40_", "v9gp_", "v9gq_", "v9gqn_")   # v9g's optimisation settings and pool rescue (v9gp, v9gq, v9gqn: + V9P_ARMS)
 LEAN_OPT_KEYS = ("warm", "neg_batched", "strength_two_stage")   # v9g: lean keys copied into the session's tcfg["opt"]
 POOL_RESCUE_FAST = 0.5
 SENT_END = re.compile(r"[.!?][\"')\u2019\u201d]?\s*$")
@@ -763,7 +773,7 @@ V9N_NOISY_ASK, V9N_NOISY_PREFIXES, V9N_NOISY_MAX = 8, 4, 8
 # detail["timing_prepare"]["tokens_reread"] = [in, out] / ["reread_calls"] (12-03, record only): the target tokens that
 # re-reads of cached original answers added to the session's counts (run_session, the wrapper after Session()).
 V9P_GEN = dict(V7_FULL, n_ask=32)
-V9P_ARMS = ("v9p_", "v9gp_", "v9gq_")                           # the arms with the preparation cuts 1-4 (v9gp, v9gq: on v9g)
+V9P_ARMS = ("v9p_", "v9gp_", "v9gq_", "v9gqn_")                 # the arms with the preparation cuts 1-4 (v9gp, v9gq, v9gqn: on v9g)
 V9P_CACHE_DIR = "/data/daehan/Flexible_WSP/cache/opt_neg_v9p1"    # = write_tool.DISK_CACHE_VERSION
 V9P_SAME_ALWAYS = False
 
@@ -1199,7 +1209,7 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, v9n=False, v9p=Fal
     one-subject fact rule (the comment above V9N_TRAIN); the held-out real neighbours are left in s.v9n_hold.
     v9p (with v8 and v9; V9P_ARMS: v9p_auto with V9P_GEN, v9gp_auto with V7_LEAN["v9g"]): the teacher-choice early stop and
     the one generation call (the v9p comment above V9P_GEN).
-    v9q (v9gq_auto only, with v8, v9 and v9p): the two cuts of the comment above PICK_SUBSET."""
+    v9q (v9gq_auto and v9gqn_auto, with v8, v9 and v9p): the two cuts of the comment above PICK_SUBSET."""
     L = V7_FULL if lean is None else lean
     ec = s.cfg["opt"]["examples"]
     key = lambda t: W.question_key(t, ec["compare_suffixes"])
@@ -1411,7 +1421,8 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, v9n=False, v9p=Fal
         info["subject_swap"] = {"names": names[:12], "controls_made": len(swap), "head": swap[:4]}
     real = []
     if v9n and subj and use:                                                                             # v9n A
-        real, s.v9n_hold, info["v9n"] = v9n_real(s, W, subj, use, used, L)
+        Ln = dict(L, aux_gen_max=V7_FULL["aux_gen_max"]) if v9q else L   # v9gqn: v9n_auto's top-up cap (V7_FULL)
+        real, s.v9n_hold, info["v9n"] = v9n_real(s, W, subj, use, used, Ln)
     elif v9n:
         s.v9n_hold = []
         info["v9n"] = {"applies": False, "why_not": "no training questions" if subj else "no named subject (not a one-subject rule)"}
@@ -1811,7 +1822,7 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
         # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9n: + A, B; v9p: v9 + the preparation cuts; v9g*: v9 +
         # the optimisation cuts; v9gp: v9g + the preparation cuts; v9gq: v9gp + the cuts of the comment above PICK_SUBSET)
         if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9n_", "v9nm_", "v9nm2_", "v9nm3_", "v9nm4_", "v9nm5_", "v9nd5_", "v9nk_", "v9p_") + V9G_ARMS):
-            is_v9n = spec["arm"].startswith(("v9n_", "v9nm_", "v9nm2_", "v9nm3_", "v9nm4_", "v9nm5_", "v9nd5_", "v9nk_"))  # v9n_auto: v9_auto's settings (V7_FULL) and lines, plus A and B
+            is_v9n = spec["arm"].startswith(("v9n_", "v9nm_", "v9nm2_", "v9nm3_", "v9nm4_", "v9nm5_", "v9nd5_", "v9nk_", "v9gqn_"))  # v9n_auto: v9_auto's settings (V7_FULL) and lines, plus A and B (v9gqn_auto: v9gq_auto's, the comment above V7_LEAN["v9gqn"])
             # v9nk_auto (12-03, pre-registered in the plan before any run): v9n_auto EXACTLY + keys held off the real neighbours' activation row
             # space during training (write_tool train_rank1 _nullk; AlphaEdit's null-space projection inside distillation).
             # Read 12-03 05:5x: removing neighbour directions after training raised NS but cost PS (relation-context
@@ -1821,7 +1832,7 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             # prompts, no noisy gate, no repair) + v9nm5's dedicated KL on the leading real-neighbour controls (below). v9n_auto
             # reached NS_test 0.631 vs v9 0.475 (32 sessions); a neighbour control is drawn ~12.5 times in 200 steps, the
             # dedicated draw adds ~50 (v9nm5 comment). Reported with the dataset-neighbour label, as v9n_auto.
-            s.v9n_data = spec["arm"].startswith(("v9n_", "v9nd5_", "v9nk_"))   # v9nm_auto (primary, 12-03 03:1x): model-listed names only
+            s.v9n_data = spec["arm"].startswith(("v9n_", "v9nd5_", "v9nk_", "v9gqn_"))   # v9nm_auto (primary, 12-03 03:1x): model-listed names only
             s.v9n_prompt2 = spec["arm"].startswith(("v9nm2_", "v9nm3_", "v9nm4_", "v9nm5_"))   # v9nm2_auto (12-03 03:5x): GEN_SHARED2 + one more round
             s.v9n_noisy = spec["arm"].startswith(("v9nm3_", "v9nm4_", "v9nm5_"))   # v9nm3_auto (12-03 04:5x): v9nm2 + noisy-context strength gate
             s.v9n_repair = spec["arm"].startswith("v9nm4_")     # v9nm4_auto (12-03 05:2x): v9nm3 + one repair round (v9n_repair)
@@ -1841,7 +1852,7 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
             t_prep = time.time()
             prep_cfg = V9P_GEN if (is_v9p and lean_cfg is None) else lean_cfg      # v9p: V9P_GEN; v9gp, v9gq: V7_LEAN["v9g"]
-            is_v9q = spec["arm"].startswith("v9gq_")            # v9gq: v9gp + the cuts of the comment above PICK_SUBSET
+            is_v9q = spec["arm"].startswith(("v9gq_", "v9gqn_"))   # v9gq: v9gp + the cuts of the comment above PICK_SUBSET (v9gqn too)
             teach, use, ctrl, i7 = v7_prepare(s, W, rule, prep_cfg, v8=is_v8, v9=is_v9, v9n=is_v9n, v9p=is_v9p, v9q=is_v9q)
             t_prep = time.time() - t_prep
             subj8 = (i7.get("subject_filter") or {}).get("subject") if is_v8 else None
