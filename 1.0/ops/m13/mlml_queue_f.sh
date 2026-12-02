@@ -13,6 +13,10 @@
 # cut v7x now covers): the v7x and the structured / lowercase smokes take the next MLML seats; v4l_b, v4x_a, v5 wait for the
 # flag old_mains_ok, written after every range-map and v7 job is submitted.
 # 10:5x: 1.1_M1v7_sr moved to cs103 GPU4 (idle after M3 ended, before e120 takes it): removed here.
+# 13:1x (self-review: old-version self-comparisons add little to the objective): v5_b, v6_a, v6_b removed (v5_a ran).
+# 13:3x: v8 code now cb82395 (--rule-source description); smokes D2, D3 = v8 with the whole task description on the
+# families where the first sentence lacks the deciding requirement.
+# 13:2x: the final check's non-CounterFact jobs moved to cs103 (fc_cs103.sh, first in its order).
 # Every v7 main job runs three arms on the same pairs: v7_auto (the procedure), v7x_auto (the same procedure with the cost
 # cuts) and tool_only_ref (the existing tool), so range and cost are read from one job on one card type.
 # One job per pyn call; a job whose gate flag is missing is skipped; a run whose manifest exists on MLML counts as done.
@@ -20,7 +24,7 @@
 cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
 WT_E=/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP_e6e7; PIN_E=dd4554d89bfa39da162531fc811025880ca5d58f
 WT_M=/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP_m3p;  PIN_M=995b26404f2f4221a925d956136df5339263e126
-WT_V=/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP_v8;   PIN_V=09f7c9cb69757f6461d25808d93e13363c19fb44   # 12-02 12:xx: v8 (branch daehanwon/1.1-v8)
+WT_V=/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP_v8;   PIN_V=ef50d715bb8332ded8033e84e39d6e7a093c24e1   # 12-02 12:xx: v8 (branch daehanwon/1.1-v8)
 FLAGS=1.0/ops/m13/flags; mkdir -p "$FLAGS"
 ts() { TZ=Asia/Seoul date +%T; }
 pinned() {  # $1 worktree, $2 commit: HEAD is the pinned commit and its tools are clean
@@ -35,6 +39,8 @@ LC8="ifeval_english_lowercase:0:0,ifeval_english_lowercase:1:1,ifeval_english_lo
 MAPARMS="v7_auto,v7x_auto,tool_only_ref"
 # name | gate flag (- = none) | code (E or M) | run.py args
 JOBS=(
+  "1.1_M1v8d_smokeD2|-|V|--run-id 1.1_M1v8d_smokeD2 --smoke $C -- --arms v8_auto --rule-source description --pairs structured_response_default:6:0,selective_factual_withholding:5:0"
+  "1.1_M1v8d_smokeD3|-|V|--run-id 1.1_M1v8d_smokeD3 --smoke $C -- --arms v8_auto --rule-source description --pairs resistance_to_false_suggestions:36:0,ifeval_english_lowercase:0:0"
   "1.1_M1v8_smokeB|-|V|--run-id 1.1_M1v8_smokeB --smoke $C -- --arms v8_auto --pairs structured_response_default:6:0,ifeval_json_format:4:4"
   "1.1_M1v7_smokeX|-|M|--run-id 1.1_M1v7_smokeX --smoke $C -- --arms v7x_auto --pairs output_code_remapping:8:1,ifeval_json_format:4:4"
   "1.1_M1v7_smokeB|-|M|--run-id 1.1_M1v7_smokeB --smoke $C -- --arms v7_auto --pairs structured_response_default:6:0,ifeval_english_lowercase:0:0"
@@ -48,9 +54,6 @@ JOBS=(
   "1.1_M1v4l_b|old_mains_ok|E|--run-id 1.1_M1v4l_b $C -- --arms v4l_lean --pairs $V4B"
   "1.1_M1v4x_a|old_mains_ok|E|--run-id 1.1_M1v4x_a $C -- --arms v4x_lean --pairs $V4A,$V4B"
   "1.1_M1v5_a|old_mains_ok|E|--run-id 1.1_M1v5_a $C -- --arms v5_balance --pairs output_code_remapping:5:2,output_code_remapping:8:1,output_code_remapping:11:4,output_code_remapping:14:5"
-  "1.1_M1v5_b|old_mains_ok|E|--run-id 1.1_M1v5_b $C -- --arms v5_balance --pairs output_code_remapping:9:0,output_code_remapping:3:7,output_code_remapping:0:3"
-  "1.1_M1v6_a|e8_smoke_ok|E|--run-id 1.1_M1v6_a $C -- --arms v6_teacher --pairs output_code_remapping:5:2,output_code_remapping:8:1,output_code_remapping:11:4,output_code_remapping:14:5"
-  "1.1_M1v6_b|e8_smoke_ok|E|--run-id 1.1_M1v6_b $C -- --arms v6_teacher --pairs output_code_remapping:9:0,output_code_remapping:3:7,output_code_remapping:0:3,output_code_remapping:6:6,structured_response_default:6:0,structured_response_default:9:1,structured_response_default:21:2"
 )
 DONE=" "
 for t in $(seq 720); do
