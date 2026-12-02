@@ -211,9 +211,21 @@ def mom2_cache_name(layer, n_tokens, seq_len, seed, cfg, split):
 
 def requested_rewrite(task):
     """the episode's requested_rewrite (prompt template with '{}', subject, target_new, target_true), read from the same
-    record counterfact_episode used; only these fields are read (no paraphrase or neighbourhood prompt)"""
+    record counterfact_episode used; only these fields are read (no paraphrase or neighbourhood prompt).
+    zsRE (12-03, branch daehanwon/1.1-zsre): the reference's own fields (rome dsets/zsre.py): prompt = src with the subject
+    replaced by '{}', target_new = answers[0], target_true None (the reference's '<|endoftext|>' is never read by the edit)."""
+    if getattr(task, "source", None) == "zsre":
+        ep = task.ep
+        r = T.zsre_records()[ep["case_id"]]
+        out = {"prompt": r["src"].replace(r["subject"], "{}"), "subject": r["subject"], "target_new": r["answers"][0],
+               "target_true": None, "case_id": ep["case_id"], "relation_id": None}
+        if fill_template(out["prompt"], out["subject"])[0] != ep["targets"][0]["prompt"]:
+            raise RuntimeError("zsre requested_rewrite prompt does not give the episode's src question")
+        if out["target_new"] != ep["target_new"]:
+            raise RuntimeError("zsre requested_rewrite target differs from the episode's")
+        return out
     if getattr(task, "source", None) != "counterfact":
-        raise ValueError(f"MEMIT/AlphaEdit baselines are CounterFact-only (they edit one subject-relation-object fact); "
+        raise ValueError(f"MEMIT/AlphaEdit baselines are CounterFact/zsRE-only (they edit one subject-relation-object fact); "
                          f"task source is {getattr(task, 'source', None)!r} ({getattr(task, 'family', None)})")
     ep = task.ep
     recs, order = T.cf_relation_records(ep["split"], ep["relation_id"])

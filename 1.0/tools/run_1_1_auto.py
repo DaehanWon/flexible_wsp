@@ -803,12 +803,14 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
 
 def source_of(fam):
     """the task source of a family (12-02 05:4x, range map: every family of 1.0/prereg, not only the M1 pairs)"""
-    return SOURCES.get(fam) or ("counterfact" if fam.startswith("counterfact_") else
+    return SOURCES.get(fam) or ("zsre" if fam == "zsre" else                     # 12-03: zsRE (tasks.ZsRETask)
+                                "counterfact" if fam.startswith("counterfact_") else
                                 "ifeval_short" if fam.startswith("ifeval_") else "iwibench")
 
 
 # 1.1 baselines (12-02, branch daehanwon/1.1-memit; baseline_memit.py): MEMIT and AlphaEdit for one CounterFact fact, built
-# from the episode's requested_rewrite, installed at k = 0 and graded on the test split like every arm. CounterFact only.
+# from the episode's requested_rewrite, installed at k = 0 and graded on the test split like every arm. CounterFact and
+# (12-03, branch daehanwon/1.1-zsre) zsRE only.
 # The *_chat_ref arms are the same with the editing prompts in the chat template (not part of the reference code).
 # *_plain05_ref (12-03): the *_chat05_ref setting with the reference code's plain-text editing prompts (the "original
 # implementation" row of plan 12-02 22:07); graded exactly as every arm.

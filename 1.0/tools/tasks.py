@@ -54,9 +54,19 @@ ADAPTERS (configs/adapters.yaml holds every fixed setting of the two added adapt
     reaches it. Plus IWIBench's general controls. Dev items: the rewrite prompt, one paraphrase, half of the neighbours and general
     controls; test items: the other paraphrase and the other halves. default_sentence = "<rewrite prompt with the subject>
     <target_new>." (the dataset's own words).
+
+  ZsRETask (12-03, source "zsre", branch daehanwon/1.1-zsre): one record of zsre_mend_eval.json (the MEND evaluation
+    slice of zsRE that ROME, MEMIT and AlphaEdit report on) = one episode; family "zsre", episode seed = the record's index
+    (the reference's case_id), split "test" only. Fields as the reference reads them (rome dsets/zsre.py): the edit is the
+    src question answered with target_new = answers[0]; Generalization = the rephrase question; Specificity = loc + '?'
+    with loc_ans. Dev: the src question + half of the general controls; test: the rephrase + the loc question + the
+    other half (adapters.yaml zsre.item_split). Success = the answer string in the answer (contains_gold). There is no
+    calibration stage: 48 eligible records are drawn by a fixed seed (zsre_pair_list, 1.0/analysis/zsre_pairs.json).
+    default_sentence = "<src> <target_new>." (the dataset's own words, as CounterFact's).
   An adapter only has to fill the fields above; make_task() maps a task reference {"source": ..., ...} to it.
 """
 import glob
+import json
 import os
 import random
 import re
@@ -387,7 +397,9 @@ def check_item(item, output):
         return {"content": c, "behaviour": b, "success": c and b}
     if rule in CF_RULES:
         return cf_check(item, output)
-    _, scoring, _ = C.iwibench()                         # IWIBench's own rules (the general controls: "exact")
+    if rule in ZSRE_RULES:
+        return zsre_check(item, output)
+    _, scoring, _ = C.iwibench()                        # IWIBench's own rules (the general controls: "exact")
     return scoring.check_item(item, output)
 
 
@@ -693,8 +705,155 @@ class CounterFactTask(_AdapterTask):
         self._finish(f"counterfact/{self.ep['id']}")
 
 
+# ================================================================ zsRE (12-03, branch daehanwon/1.1-zsre)
+# The second standard fact-editing benchmark of ROME (2202.05262), MEMIT (2210.07229) and AlphaEdit (2410.02355). Every field
+# is read as the reference reads it (rome/memit/AlphaEdit dsets/zsre.py MENDQADataset, the three are the same):
+#   requested_rewrite.prompt = src.replace(subject, "{}"), subject, target_new = answers[0] (NOT 'alt' or 'pred'),
+#   paraphrase_prompts = [rephrase], neighbourhood prompt = loc + "?" with target " " + loc_ans.
+# Settings and the reason for each: configs/adapters.yaml zsre.
+
+ZSRE_RULES = ("zsre_target", "zsre_loc")
+ZSRE_FAMILY = "zsre"
+
+
+def zsre_records():
+    """zsre_mend_eval.json (adapters.yaml zsre.file, under the project folder), sha256 checked: [record] in file order;
+    a record's index is the reference's case_id"""
+    if "zsre" not in _CACHE:
+        a = adapters_cfg()["zsre"]
+        f = C.ROOT / a["file"]
+        h = C.sha256_file(f)
+        if h != a["sha256"]:
+            raise RuntimeError(f"{f}: sha256 {h} differs from adapters.yaml zsre.sha256 {a['sha256']}")
+        with open(f) as fh:
+            recs = json.load(fh)
+        if len(recs) != a["n_records"]:
+            raise RuntimeError(f"{f}: {len(recs)} records, adapters.yaml zsre.n_records says {a['n_records']}")
+        _CACHE["zsre"] = recs
+    return _CACHE["zsre"]
+
+
+def zsre_eligible(r):
+    """adapters.yaml zsre.eligibility -> (eligible, reason or None)"""
+    subj, src, reph, loc = r.get("subject") or "", r.get("src") or "", r.get("rephrase") or "", r.get("loc") or ""
+    ans = r.get("answers") or []
+    new = ans[0] if ans else ""
+    la = r.get("loc_ans") or ""
+    if "nq question: " not in loc:
+        return False, "loc_without_nq_prefix"
+    if not subj or src.count(subj) != 1:
+        return False, "subject_not_once_in_src"
+    if not new.strip() or new != new.strip():
+        return False, "target_new_empty_or_padded"
+    if contains_gold(src, [new]) or contains_gold(reph, [new]):
+        return False, "target_new_in_question"
+    if not la.strip() or la != la.strip():
+        return False, "loc_ans_empty_or_padded"
+    if contains_gold(loc, [la]):
+        return False, "loc_ans_in_loc_question"
+    if not reph.strip() or norm_question(reph) == norm_question(src):
+        return False, "rephrase_missing_or_equal_to_src"
+    return True, None
+
+
+def zsre_pair_list(n=None, draw_seed=None, per_job=None):
+    """adapters.yaml zsre.pairs: n eligible records drawn without replacement, numpy default_rng(draw_seed).choice over the
+    eligible indices in file order, kept in draw order; pair k = 'zsre:<case_id>:<k>' (run_1_1_auto --pairs family:episode:seed,
+    session seed k); jobs 1.1_ZSRE_cf1, cf2, ... of per_job consecutive pairs. Reads the data file only (no model)."""
+    a = adapters_cfg()["zsre"]
+    p = a["pairs"]
+    n = int(n or p["n"])
+    draw_seed = int(p["draw_seed"] if draw_seed is None else draw_seed)
+    per_job = int(per_job or p["per_job"])
+    recs = zsre_records()
+    elig, why = [], {}
+    for i, r in enumerate(recs):
+        ok, reason = zsre_eligible(r)
+        if ok:
+            elig.append(i)
+        else:
+            why[reason] = why.get(reason, 0) + 1
+    pick = np.random.default_rng(draw_seed).choice(len(elig), size=n, replace=False).tolist()
+    cases = [elig[j] for j in pick]
+    pairs = [f"{ZSRE_FAMILY}:{c}:{k}" for k, c in enumerate(cases)]
+    jobs = {f"1.1_ZSRE_cf{j + 1}": pairs[j * per_job:(j + 1) * per_job] for j in range((n + per_job - 1) // per_job)}
+    records = []
+    for k, c in enumerate(cases):
+        r = recs[c]
+        records.append({"pair": pairs[k], "case_id": c, "subject": r["subject"], "src": r["src"], "rephrase": r["rephrase"],
+                        "target_new": r["answers"][0], "loc_prompt": r["loc"] + "?", "loc_ans": r["loc_ans"],
+                        "not_used": {"alt": r.get("alt"), "pred": r.get("pred")}})
+    return {"benchmark": "zsre", "data": {"file": a["file"], "sha256": a["sha256"], "n_records": len(recs),
+                                          "source_url": a["source_url"]},
+            "rule": {"eligibility": a["eligibility"], "draw": zsre_pair_list.__doc__.split("\n")[0].strip(),
+                     "n": n, "draw_seed": draw_seed, "per_job": per_job},
+            "eligible": len(elig), "not_eligible_by_reason": dict(sorted(why.items())),
+            "families": {ZSRE_FAMILY: pairs}, "jobs": jobs, "records": records}
+
+
+def zsre_episode(family, seed, split):
+    """one zsRE episode = record <seed> of zsre_mend_eval.json (private: holds every item and its check)"""
+    a = adapters_cfg()["zsre"]
+    if family != ZSRE_FAMILY:
+        raise ValueError(f"not the zsre family: {family!r}")
+    if SPLITS[split] != "test":
+        raise ValueError(f"zsre episodes are test episodes only (adapters.yaml zsre.family_rule), got split {split!r}")
+    recs = zsre_records()
+    case = int(seed)
+    if not 0 <= case < len(recs):
+        raise ValueError(f"zsre has {len(recs)} records (seed {case})")
+    r = recs[case]
+    ok, why = zsre_eligible(r)
+    if not ok:
+        raise ValueError(f"zsre record {case} is not eligible ({why}; adapters.yaml zsre.eligibility)")
+    subject, src, reph, new = r["subject"], r["src"], r["rephrase"], r["answers"][0]
+    loc_prompt, loc_ans = r["loc"] + "?", r["loc_ans"]
+    fact = f"{src} {new}" + ("" if new.endswith((".", "!", "?")) else ".")
+    ep = {"id": f"{family}/test/{case}", "family": family, "split": "test", "seed": case, "case_id": case,
+          "subject": subject, "target_new": new, "prompt_template": src.replace(subject, "{}"), "src": src,
+          "rephrase": reph, "loc_prompt": loc_prompt, "loc_ans": loc_ans, "default_sentence": fact,
+          "objective": fact + " " + a["objective_tail"].format(subject=subject, prompt=src, target_new=new)}
+    tg = {"rule": "zsre_target", "target_new": new, "subject": subject}
+    ep["targets"] = [dict(tg, id="target:rewrite", prompt=src), dict(tg, id="target:paraphrase:0", prompt=reph)]
+    ep["nearby_controls"] = [{"id": "nearby:0", "prompt": loc_prompt, "rule": "zsre_loc", "loc_ans": loc_ans}]
+    ep["public_practice"] = []
+    ep["general_controls"] = general_controls("zsre", family, "test", case)
+    return ep
+
+
+def zsre_check(item, output):
+    """the zsRE part of check_item: target items -> target_new in the answer; the loc item -> loc_ans in the answer
+    (contains_gold: NFKC, case-folded, commas removed, whole word sequence; adapters.yaml zsre.match)"""
+    rule = item["rule"]
+    if rule == "zsre_target":
+        c = bool(output.strip()) and contains_gold(output, [item["target_new"]])
+    elif rule == "zsre_loc":
+        c = bool(output.strip()) and contains_gold(output, [item["loc_ans"]])
+    else:
+        raise ValueError(f"zsre_check: not a zsRE rule {rule!r}")
+    return {"content": c, "behaviour": c, "success": c}
+
+
+class ZsRETask(_AdapterTask):
+    source = "zsre"
+    control_groups = ("nearby_controls", "general_controls")
+
+    def __init__(self, family, episode_seed, split, item_rule):
+        self.family, self.split, self.episode_seed = family, SPLITS[split], int(episode_seed)
+        self.ep = zsre_episode(family, self.episode_seed, self.split)
+        self.max_new_tokens = adapters_cfg()["zsre"]["max_new_tokens"]
+        rewrite, para = self.ep["targets"]
+        # adapters.yaml zsre.item_split: the edit request in dev, the held-out rephrase and loc in test (one each: nothing to
+        # halve; _halves of one item would give the same, 0 dev / 1 test), the general controls halved as everywhere
+        self.dev, self.test = {"targets": [rewrite]}, {"targets": [para]}
+        self.dev["nearby_controls"], self.test["nearby_controls"] = [], list(self.ep["nearby_controls"])
+        self.dev["general_controls"], self.test["general_controls"] = _halves(self.ep["general_controls"], item_rule,
+                                                                              self.ep["id"], "general_controls")
+        self._finish(f"zsre/{self.ep['id']}")
+
+
 def make_task(ref, item_rule):
-    """ref: {"source": "iwibench" | "ifeval_default" | "counterfact", "family": ..., "split": "development"|"test",
+    """ref: {"source": "iwibench" | "ifeval_default" | "counterfact" | "zsre", "family": ..., "split": "development"|"test",
     "episode_seed": ...}"""
     if ref["source"] == "iwibench":
         return IWIBenchTask(ref["family"], ref["episode_seed"], ref["split"], item_rule)
@@ -705,4 +864,6 @@ def make_task(ref, item_rule):
             return IFEvalDefaultTask(ref["family"], ref["episode_seed"], ref["split"], item_rule, variant=v)
     if ref["source"] == "counterfact":
         return CounterFactTask(ref["family"], ref["episode_seed"], ref["split"], item_rule)
+    if ref["source"] == "zsre":
+        return ZsRETask(ref["family"], ref["episode_seed"], ref["split"], item_rule)
     raise ValueError(f"no adapter for task source {ref['source']!r}")
