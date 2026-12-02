@@ -22,7 +22,8 @@ held-out (test) item are dropped before use and only their number is recorded.
 build model and the evaluation target (default google/gemma-3-4b-it: every line as before). The pairs and their items stay
 the same (episodes are built for wsp_core.TARGET_ID on every target). A non-default target adds a tag to the session ids
 and, record only, target.task_screen (target_screen below). --target-check loads the target, writes
-<run dir>/target_check.json (template, end tokens, layers, three fixed greedy answers from both model copies) and exits.
+<run dir>/target_check.json (template, end tokens, layers, three fixed greedy answers from both model copies, the
+teacher-forced argmax match of the build model's answers, single and as one right-padded batch) and exits.
 """
 import argparse
 import json
@@ -1073,11 +1074,33 @@ def target_check(models, run_dir, prog=None):
     """--target-check (1.1-t2): one look at a newly loaded target before any session, on three fixed questions (no task, no
     edit, no held-out item): the chat prompt as text (template, thinking block), whether the build model and the evaluation
     target tokenise it alike, the end tokens of both, the layer list, and the greedy answers of the build model (wsp_core.LM,
-    float32, 48 tokens) and of the evaluation target (IWIBench NativeTarget, bfloat16, batch 3, left padding)."""
+    float32, 48 tokens) and of the evaluation target (IWIBench NativeTarget, bfloat16, batch 3, left padding). Then the
+    teacher-forced path training uses (write_tool.train_rank1) on the build model's own greedy answer tokens: per answer
+    position (logit row len(p)-1+k predicts a[k]) whether the argmax is the generated token, once per row through
+    lm.logprobs(prompt + answer) (one sequence, no cache; the KL reference rows) and once with the three rows as ONE
+    right-padded batch of mixed lengths (pad next(iter(lm.end_ids)), no attention mask) through
+    lm.head(lm.body(input_ids=x).last_hidden_state), train_rank1's CE forward. 1.0 = training sees the tokens greedy made."""
+    import torch
     lm, ev = models.lm, models.ev
     ids = [lm.prompt_ids(q) for q in TARGET_CHECK_QS]
-    a_lm = [lm.decode(t) for t in lm.generate(ids, 48)]
+    g_lm = lm.generate(ids, 48)
+    a_lm = [lm.decode(t) for t in g_lm]
     a_ev = ev.generate(list(TARGET_CHECK_QS), 48, len(TARGET_CHECK_QS))
+    tf_rows, hit1, hitb, npos = [], 0, 0, 0
+    with torch.inference_mode():
+        pad = next(iter(lm.end_ids))
+        x = torch.full((len(ids), max(len(p) + len(a) for p, a in zip(ids, g_lm))), pad, device=lm.device)
+        for b, (p, a) in enumerate(zip(ids, g_lm)):
+            x[b, :len(p) + len(a)] = torch.tensor(p + a, device=lm.device)
+        top_b = lm.head(lm.body(input_ids=x).last_hidden_state).float().argmax(-1)
+        for b, (p, a) in enumerate(zip(ids, g_lm)):
+            tgt = torch.tensor(a, device=lm.device)
+            m1 = int((lm.logprobs(p + a)[len(p) - 1:len(p) + len(a) - 1].argmax(-1) == tgt).sum())
+            mb = int((top_b[b, len(p) - 1:len(p) + len(a) - 1] == tgt).sum())
+            hit1, hitb, npos = hit1 + m1, hitb + mb, npos + len(a)
+            tf_rows.append({"prompt_len": len(p), "answer_len": len(a), "single": round(m1 / len(a), 4),
+                            "batch": round(mb / len(a), 4)})
+    tf_mem = round(torch.cuda.max_memory_allocated() / 2**30, 3)
     eos = ev.nt.generation_config.eos_token_id
     out = {"target": C.target_record(), "prompt_text": lm.tok.decode(ids[0]),
            "prompt_ids_same_in_both": all(list(ev.nt._prompt_ids(q)) == i for q, i in zip(TARGET_CHECK_QS, ids)),
@@ -1085,6 +1108,8 @@ def target_check(models, run_dir, prog=None):
            "eval_eos_ids": eos, "layers": lm.L, "d_model": lm.d_model, "d_mlp": lm.d_mlp, "has_post_norm": lm.has_post_norm,
            "answers": [{"q": q, "build_fp32": a, "eval_bf16": b, "same": a.strip() == b.strip()}
                        for q, a, b in zip(TARGET_CHECK_QS, a_lm, a_ev)],
+           "teacher_forced_argmax_match": round(hit1 / npos, 4), "teacher_forced_batch_argmax_match": round(hitb / npos, 4),
+           "teacher_forced_rows": tf_rows, "teacher_forced_max_memory_allocated_gib": tf_mem,
            "finished_at": C.now_kst()}
     if prog:
         prog.update(stage="target_check", last_progress_at=C.now_kst())

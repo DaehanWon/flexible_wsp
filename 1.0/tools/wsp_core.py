@@ -72,9 +72,15 @@ def select_target(model_id):
 
 
 def target_record():
-    """the loaded target for result.json (1.1-t2): id, revision, chat template arguments, and the model the tasks were built for"""
-    return {"id": LOADED["id"], "revision": LOADED["revision"], "chat_template_kwargs": dict(LOADED["chat_template_kwargs"]),
-            "task_model_id": TARGET_ID, "is_task_model": LOADED["id"] == TARGET_ID}
+    """the loaded target for result.json (1.1-t2): id, revision, chat template arguments, and the model the tasks were built for;
+    on another target also method_constants (set on Gemma 3 4B IT, not re-tuned)"""
+    rec = {"id": LOADED["id"], "revision": LOADED["revision"], "chat_template_kwargs": dict(LOADED["chat_template_kwargs"]),
+           "task_model_id": TARGET_ID, "is_task_model": LOADED["id"] == TARGET_ID}
+    if not rec["is_task_model"]:                                # another target: the method's constants come from Gemma
+        rec["method_constants"] = {"set_on": TARGET_ID, "retuned_for_this_target": False,
+                                   "note": "lr, steps, lam, strength_ks and the token caps are the values set on Gemma 3 4B IT; "
+                                           "not re-tuned for this target"}
+    return rec
 
 
 def now_kst():
