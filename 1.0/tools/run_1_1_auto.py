@@ -1265,6 +1265,26 @@ def v9r_counts(labels):
     return c
 
 
+def v9r_cum_norm(stack):
+    """review 23:2x: per-layer Frobenius norm of sum_i scale_i u_i v_i^T over a stack (rank <= 3: from inner products)"""
+    import torch as _t
+    per = {}
+    for ent in stack:
+        sc = float(ent.get("scale", 1.0))
+        for e in ent.get("edits", []):
+            per.setdefault(int(e["layer"]), []).append((sc, _t.as_tensor(e["u"]).float().flatten(),
+                                                        _t.as_tensor(e["v"]).float().flatten()))
+    norms = {}
+    for l, items in per.items():
+        tot = 0.0
+        for a, ua, va in items:
+            for b, ub, vb in items:
+                tot += a * b * float(ua @ ub) * float(va @ vb)
+        norms[l] = max(tot, 0.0) ** 0.5
+    return {"layer_max": round(max(norms.values()), 4) if norms else 0.0,
+            "sum": round(sum(norms.values()), 4) if norms else 0.0}
+
+
 def v9r_pick_k(s, eid, allowed, fallback, B, kind, item0, cap):
     """the B-score strength among `allowed` for pending edit eid on top of the installed stack -> (chosen candidate,
     {k: B counts}, {k: (answers, labels)})"""
@@ -1308,6 +1328,8 @@ def run_v9r(s, W, RA, teach, use, ctrl, subj, n_rounds, detail, sdir, log):
         probes, pinfo = v9r_probes(s, W, use, ctrl, subj, V7_FULL)
         kind, knote = v9r_kind(s)
         cap = min(int(getattr(s.task, "max_new_tokens", None) or V9R["cap_default"]), V9R["cap_default"])
+        if kind == "ifeval":                                    # review 23:2x: whole-answer checks need the graded length
+            cap = int(getattr(s.task, "max_new_tokens", None) or s.cfg["eval"]["max_new_tokens"])
         P, Tt, CH = v9r_teacher(s, W, teach, [p["q"] for p in probes], cap)
         sl = subj.lower() if subj else None
         for p, x, y, c in zip(probes, P, Tt, CH):
@@ -1364,6 +1386,9 @@ def run_v9r(s, W, RA, teach, use, ctrl, subj, n_rounds, detail, sdir, log):
         rec["rounds"].append({"round": 0, "edit": src, "edit_id": out["edit_id"], "k": ch["k"], "pick9_k": best["k"],
                               "allowed_ks": [c["k"] for c in allowed], "b_scores": {str(k): v["score"] for k, v in table.items()},
                               "dev_reward": ch["dev_reward"], "A": v9r_counts(lA), "B": cB,
+                              "cum_edit_norm": v9r_cum_norm(s.stack),
+                              "side_effect_same_answer": ch.get("side_effect_same_answer"),
+                              "dev_control_kept": ch.get("dev_control_kept", ch.get("control_kept")),
                               "examples": {"generated": len(use)} if src == "generated" else {"pool_u_questions": True},
                               "controls": {"session": len(ctrl)}, "steps": s.cfg["opt"]["steps"], "accepted": True,
                               "timing_s": round(time.time() - t0, 1), "max_memory_reserved_gib": mem(),
@@ -1415,7 +1440,9 @@ def run_v9r(s, W, RA, teach, use, ctrl, subj, n_rounds, detail, sdir, log):
                 cs = [c for c in o["candidates"] if c["k"] in V9R["fix_ks"]]
                 pk = pick9(cs, RA, subj, ntg)
                 allowed = pick9_set(cs, RA, subj, ntg)
-                ch, table, labs = v9r_pick_k(s, o["edit_id"], allowed, pk, B, kind, item0, cap)
+                # review 23:2x: the correction's strength is chosen on dev alone (pick9); the held-out B probes only
+                # decide acceptance, so "B failure rate fell" is not the same B that chose k
+                ch, table, labs = v9r_pick_k(s, o["edit_id"], [pk], pk, B, kind, item0, cap)
                 eB, lB = labs.get(ch["k"], ([], []))
                 cB = v9r_counts(lB)
                 dev_now = round(s.dev_eval(s.stack)[1]["reward"], 4)
@@ -1425,7 +1452,11 @@ def run_v9r(s, W, RA, teach, use, ctrl, subj, n_rounds, detail, sdir, log):
                 rr.update({"edit_id": o["edit_id"], "k": ch["k"], "pick9_k": pk["k"], "allowed_ks": [c["k"] for c in allowed],
                            "b_scores": {str(k): v["score"] for k, v in table.items()}, "dev_reward": ch["dev_reward"],
                            "dev_reward_before": dev_now, "B": cB, "B_fail_before": b_cur, "steps": s.cfg["opt"]["steps"],
-                           "accepted": accepted, "write_summary": o["summary"]})
+                           "accepted": accepted, "write_summary": o["summary"],
+                           "cum_edit_norm_trial": v9r_cum_norm(s.stack + [{"edits": s.pending[o["edit_id"]]["edits"],
+                                                                         "scale": 2.0 ** ch["k"]}]),
+                           "side_effect_same_answer": ch.get("side_effect_same_answer"),
+                           "dev_control_kept": ch.get("dev_control_kept", ch.get("control_kept"))})
                 if accepted:
                     s.install(o["edit_id"], ch["k"])
                     rec["stack"].append({"round": r, "edit_id": o["edit_id"], "k": ch["k"], "source": "correction"})
