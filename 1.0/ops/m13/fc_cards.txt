@@ -23,3 +23,5 @@
 1.1_MEMIT_smoke 4
 1.1_M1v10d_cfA 4
 1.1_M1v10d_cfB 4
+1.1_M1v10d_cfW 4
+1.1_V9E_cf5 4
