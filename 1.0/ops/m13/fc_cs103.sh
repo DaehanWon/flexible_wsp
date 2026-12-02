@@ -7,6 +7,10 @@
 # GPU3) is stopped first, so the final check gets GPU1, GPU3 and GPU4 (2 jobs each); GPU2 only when D has ended.
 # 13:2x (independent review 13:1x item 3): the 9 non-CounterFact families (the headline) go first, on cs103, not MLML.
 # Admission as v7_cs103.sh: memory.used + EST <= 86 GiB per card, 5 min between launches.
+# 14:4x (incident 14:27: during a connection drop the running-jobs read came back EMPTY, so the round counted 0 of our jobs
+# on GPU1 and admitted cf5 next to n1 and n2: 93.6 GiB, over the cap; cf5 was stopped at 14:37): a round is skipped unless
+# the card read shows all four cards AND at least one RUNNING line (D is always there), both from ONE call; a job is
+# admitted only when memory.used + EST <= cap AND (our jobs on the card + 1) x EST <= cap; cf5 is resumed (@resume).
 #   nohup bash 1.0/ops/m13/fc_cs103.sh >> 1.0/ops/m13/fc_cs103.log 2>&1 &
 cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
 G2=GPU-37da427c-e23c-7d0f-9283-075083ce9ac9
@@ -40,7 +44,7 @@ JOBS=(
   "1.1_FC_cf2|fc_ok|--run-id 1.1_FC_cf2 $M -- --arms v8_auto,v8x_auto,tool_only_ref,auto_style --rule-source description --pairs counterfact_P136:29:2,counterfact_P136:32:3,counterfact_P138:5:2,counterfact_P138:10:3,counterfact_P140:9:2,counterfact_P140:10:3,counterfact_P1412:17:2,counterfact_P1412:24:3"
   "1.1_FC_cf3|fc_ok|--run-id 1.1_FC_cf3 $M -- --arms v8_auto,v8x_auto,tool_only_ref,auto_style --rule-source description --pairs counterfact_P159:4:2,counterfact_P159:5:3,counterfact_P17:10:2,counterfact_P17:11:3,counterfact_P176:4:2,counterfact_P176:5:3,counterfact_P178:5:2,counterfact_P178:6:3"
   "1.1_FC_cf4|fc_ok|--run-id 1.1_FC_cf4 $M -- --arms v8_auto,v8x_auto,tool_only_ref,auto_style --rule-source description --pairs counterfact_P19:10:2,counterfact_P19:11:3,counterfact_P27:11:2,counterfact_P27:13:3,counterfact_P276:10:2,counterfact_P276:11:3,counterfact_P30:3:2,counterfact_P30:4:3"
-  "1.1_FC_cf5|fc_ok|--run-id 1.1_FC_cf5 $M -- --arms v8_auto,v8x_auto,tool_only_ref,auto_style --rule-source description --pairs counterfact_P36:3:2,counterfact_P36:4:3,counterfact_P364:5:2,counterfact_P364:15:3,counterfact_P37:5:2,counterfact_P37:6:3,counterfact_P39:16:2,counterfact_P39:18:3"
+  "1.1_FC_cf5@resume|fc_ok|--run-id 1.1_FC_cf5 $M -- --arms v8_auto,v8x_auto,tool_only_ref,auto_style --rule-source description --pairs counterfact_P36:3:2,counterfact_P36:4:3,counterfact_P364:5:2,counterfact_P364:15:3,counterfact_P37:5:2,counterfact_P37:6:3,counterfact_P39:16:2,counterfact_P39:18:3"
   "1.1_FC_cf6|fc_ok|--run-id 1.1_FC_cf6 $M -- --arms v8_auto,v8x_auto,tool_only_ref,auto_style --rule-source description --pairs counterfact_P407:5:2,counterfact_P407:6:3,counterfact_P413:8:2,counterfact_P413:15:3,counterfact_P495:17:2,counterfact_P495:18:3,counterfact_P641:2:2,counterfact_P641:4:3"
 )
 until [ -f "$FLAGS/fc_ok" ]; do sleep 120; done
@@ -54,7 +58,11 @@ echo "$(ts) start: ${#JOBS[@]} jobs, EST $EST GiB, cap $CAP GiB, at most $MAXC a
 DONE=" "
 for t in $(seq 2000); do
   left=0; launched=0
-  run=$(running_list)
+  snap=$(scripts/cs103.sh gpus 2>/dev/null)
+  if [ "$(echo "$snap" | grep -c -E '^[1-4], ')" != 4 ] || ! echo "$snap" | grep -q '^RUNNING '; then
+    echo "$(ts) card read incomplete (connection?): round skipped"; sleep 120; continue
+  fi
+  run=$(echo "$snap" | awk '/^RUNNING /{print $2}')
   nrun=$(echo "$run" | grep -c -E '^1\.1_(M1v7_smoke|MAPcf_)')
   # 06:0x (GPU2 reached 93.2 GiB: smoke A was admitted while the CounterFact smoke was still loading, so memory.used
   # under-counted it): while D runs on GPU2 only one of these jobs at a time; the memory.used check stays as a second guard
@@ -78,7 +86,9 @@ for t in $(seq 2000); do
       onc=0; for nm in $(awk -v i="$ci" '$2 == i {print $1}' "$PLACED"); do echo "$run" | grep -q "^$nm\$" && onc=$((onc + 1)); done
       mc=2; [ "$ci" = 2 ] && echo "$run" | grep -q '^1\.0_A_main_cf6_D$' && mc=0   # 09:5x: D's validation stage holds ~63 GiB
       [ "$onc" -lt "$mc" ] || continue
-      u=$(used_gib "$ci"); [ $((u + EST)) -le $CAP ] || continue
+      u=$(echo "$snap" | awk -F', *' -v i="$ci" '$1 == i {print int(($2+0)/1024)}' | head -1); u=${u:-999}
+      [ $((u + EST)) -le $((CAP - 8)) ] || continue        # 78: two jobs below their peak (2 x 26 = 52-60 GiB) must not
+      [ $(((onc + 1) * EST)) -le $CAP ] || continue        # look like room for a third (55 + 30 = 85 passed the old rule)
       pick="$ci $cu $u"; break
     done
     [ -n "$pick" ] || break
