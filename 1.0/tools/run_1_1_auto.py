@@ -561,6 +561,15 @@ GEN_MORE2 = ('This sentence is true: "{fact}"\n\nThese names were already listed
              'still ending with "{old}". Full, specific encyclopedia names only. Write exactly one name per line, numbered '
              '1 to {n}, with nothing else.')
 V9N_MORE_BELOW = 12
+# v9nm3 (12-03 04:5x): the remaining fact-edit test failures of the v9 line (P159 8:4, P30 10:5, P103 1:1) are all test
+# targets with CounterFact's unrelated leading sentence; the weakest dev-tolerant strength does not pass that context.
+# The strength gate also answers the dev targets behind V9N_NOISY_PREFIXES unrelated sentences the ORIGINAL model writes
+# (no person/place/company/language; none naming a dev/test subject or appearing in a dev/test prompt), and among the
+# strengths that pass the neighbour gate picks the one with the most noisy-context target hits (pick9 among ties).
+GEN_PREFIX = ('Write {n} short, plain sentences about different everyday topics (for example cooking, weather, sports, '
+              'gardening, music). Do not mention any person, place, company, product or language. Write exactly one '
+              'sentence per line, numbered 1 to {n}, with nothing else.')
+V9N_NOISY_ASK, V9N_NOISY_PREFIXES, V9N_NOISY_MAX = 8, 4, 8
 
 
 def arrow_teach(rule):
@@ -792,11 +801,23 @@ def v9n_real(s, W, subj, use, used, L):
                 "train": [{"name": c[0], "source": c[2], "statement": c[1], "original": a[:80]} for c, _, a in train],
                 "held_out_items": [{"name": c[0], "source": c[2], "statement": c[1], "original": a[:80]} for c, _, a in hold],
                 "controls_made": len(negs), "controls_prefilter": pfn, "controls_head": negs[:6]})
+    if getattr(s, "v9n_noisy", False):                          # v9nm3: noisy-context dev targets for the strength gate
+        lm = s.m.lm
+        with lm.original():
+            rawp = lm.decode(lm.generate([lm.prompt_ids(GEN_PREFIX.format(n=V9N_NOISY_ASK))], L["aux_gen_max"])[0])
+        lp = [NUM_PREFIX.sub("", ln).strip() for ln in rawp.splitlines() if NUM_PREFIX.match(ln)]
+        lp = [p for p in lp if 20 <= len(p) <= 160 and not any(has_words(p, x) or has_words(x, p) for x in subs)
+              and not any(has_words(t, p) for t in texts)][:V9N_NOISY_PREFIXES]
+        tg = s.dev[task.target_group]
+        s.v9n_noisy_items = [dict(it, id=f"v9n_noisy:{j}:{i}", prompt=f"{p} {it['prompt']}")
+                             for i, it in enumerate(tg) for j, p in enumerate(lp)][:V9N_NOISY_MAX]
+        rec["noisy"] = {"prefixes": lp, "n_items": len(s.v9n_noisy_items), "raw_head": rawp[:240],
+                        "items_head": [it["prompt"][:120] for it in s.v9n_noisy_items[:3]]}
     rec["seconds"] = round(time.time() - t0, 1)
     return negs, hold_items, rec
 
 
-def v9n_gate(s, RA, o, subj, n_targets, hold):
+def v9n_gate(s, RA, o, subj, n_targets, hold, noisy=None):
     """v9n B (the comment above V9N_TRAIN): -> (strength candidate of edit o to install, record). Every strength of the
     written (not installed) edit answers the held-out real neighbours as dev_eval's trials do; retention = the grader's check."""
     t0 = time.time()
@@ -804,20 +825,28 @@ def v9n_gate(s, RA, o, subj, n_targets, hold):
     edits = s.pending[eid]["edits"]
     n = len(hold)
     need = (7 * n + 7) // 8                                     # ceil(7n/8): 7 of 8, all of fewer
-    ret, answers = {}, {}
+    noisy = list(noisy or [])
+    ret, answers, nz = {}, {}, {}
     for c in cands:
         s._ev_weights(s.stack + [{"edit_id": eid, "edits": edits, "scale": 2.0 ** c["k"], "k": c["k"]}])
         try:
-            ans = s._generate(hold, None, s.cfg["eval"]["dev_batch"])
+            ans = s._generate(hold + noisy, None, s.cfg["eval"]["dev_batch"])
         finally:
             s._ev_weights(s.stack)
         ret[c["k"]] = sum(1 for it in hold if s.task.success(it, ans[it["id"]]))
+        nz[c["k"]] = sum(1 for it in noisy if s.task.success(it, ans[it["id"]]))
         answers[str(c["k"])] = [ans[it["id"]][:60] for it in hold]
     v9 = pick9(cands, RA, subj, n_targets)
     # verification fix (12-03 03:1x): a passing strength must also keep the edit working on dev (dev reward within FEW_TOL
     # of v9's own pick), so retention cannot rise just because the edit is too weak to act; none passing -> v9's pick
     ok = [c for c in cands if ret[c["k"]] >= need and c["dev_reward"] >= v9["dev_reward"] - FEW_TOL]
-    if ok:
+    if ok and noisy:                                            # v9nm3: among passing strengths, the most noisy-context hits
+        top = max(nz[c["k"]] for c in ok)
+        pk = pick9([c for c in ok if nz[c["k"]] == top], RA, subj, n_targets)
+        why = (f"strengths retaining >= {need}/{n} with dev >= v9 pick's {v9['dev_reward']:.3f} - {FEW_TOL}: "
+               f"k {[c['k'] for c in ok]}; most noisy-context target hits {top}/{len(noisy)} at k "
+               f"{[c['k'] for c in ok if nz[c['k']] == top]}; pick9 among them")
+    elif ok:
         pk = pick9(ok, RA, subj, n_targets)
         why = (f"strengths retaining >= {need}/{n} with dev >= v9 pick's {v9['dev_reward']:.3f} - {FEW_TOL}: "
                f"k {[c['k'] for c in ok]}; pick9 among them")
@@ -826,6 +855,7 @@ def v9n_gate(s, RA, o, subj, n_targets, hold):
         why = (f"no strength retains {need}/{n} with dev >= v9 pick's - {FEW_TOL} (retention "
                f"{ {c['k']: ret[c['k']] for c in cands} }); v9's pick kept")
     return pk, {"n": n, "need": need, "retention": {str(k): v for k, v in ret.items()}, "passed": bool(ok),
+                "noisy_n": len(noisy), "noisy_hits": {str(k): v for k, v in nz.items()},
                 "passed_k": [c["k"] for c in ok], "picked_k": pk["k"], "picked_dev_reward": pk["dev_reward"],
                 "v9_pick_k": v9["k"], "v9_pick_dev_reward": v9["dev_reward"], "why": why, "answers": answers,
                 "seconds": round(time.time() - t0, 1)}
@@ -1041,6 +1071,8 @@ def version_of(arm):
         return "v9nm"
     if arm.startswith("v9nm2_"):
         return "v9nm2"
+    if arm.startswith("v9nm3_"):
+        return "v9nm3"
     if arm.startswith(("v7l_", "v7x_")):
         return arm[:3]
     if arm == "tool_only_ref":
@@ -1297,10 +1329,12 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9n_", "v9nm_", "v9nm2_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9n: + A, B)
-            is_v9n = spec["arm"].startswith(("v9n_", "v9nm_", "v9nm2_"))  # v9n_auto: v9_auto's settings (V7_FULL) and lines, plus A and B
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9n_", "v9nm_", "v9nm2_", "v9nm3_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9n: + A, B)
+            is_v9n = spec["arm"].startswith(("v9n_", "v9nm_", "v9nm2_", "v9nm3_"))  # v9n_auto: v9_auto's settings (V7_FULL) and lines, plus A and B
             s.v9n_data = spec["arm"].startswith("v9n_")         # v9nm_auto (primary, 12-03 03:1x): model-listed names only
-            s.v9n_prompt2 = spec["arm"].startswith("v9nm2_")    # v9nm2_auto (12-03 03:5x): GEN_SHARED2 + one more round
+            s.v9n_prompt2 = spec["arm"].startswith(("v9nm2_", "v9nm3_"))   # v9nm2_auto (12-03 03:5x): GEN_SHARED2 + one more round
+            s.v9n_noisy = spec["arm"].startswith("v9nm3_")      # v9nm3_auto (12-03 04:5x): v9nm2 + noisy-context strength gate
+            s.v9n_noisy_items = []
             is_v9 = is_v9n or spec["arm"].startswith(("v9_", "v9x_"))
             is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
             teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9, v9n=is_v9n)
@@ -1336,7 +1370,8 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                     errs[name] = f"{type(e).__name__}: {e}"[:400]
                 if hold and cands and cands[-1][0] == name:     # v9n B: the strength gate on this edit (cands keep v9's pick,
                     try:                                        # so the pool rescue above is decided as in v9)
-                        gp, gate_rec[name] = v9n_gate(s, RA, cands[-1][1], subj8, len(s.dev[s.task.target_group]), hold)
+                        gp, gate_rec[name] = v9n_gate(s, RA, cands[-1][1], subj8, len(s.dev[s.task.target_group]), hold,
+                                                      getattr(s, "v9n_noisy_items", None))
                         gated[name] = (gp, gate_rec[name]["passed"])
                     except Exception as e:                      # recorded; this edit keeps v9's pick, not counted as passing
                         gate_rec[name] = {"error": f"{type(e).__name__}: {e}"[:400]}
