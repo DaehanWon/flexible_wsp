@@ -800,12 +800,15 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, v10=False):
             if v10:                                                                                      # v10 S2
                 # (12-02 17:3x; dev check 1.1_M1v9d_devL, P39 ep7: the 12 swapped controls were all question forms, "What
                 # is Silvester III's role?", while the leaking test nearby items are sentence stems, "Clement IX is a").
-                # The swap sources are taken round-robin over the forms: question, sentence stem, leading-sentence form.
+                # The swap sources are taken round-robin over the forms (question / unfinished stem / statement or
+                # request) x (with or without a leading sentence).
                 byf = {}
                 for q in [q for q in use if subj in q]:
                     at = q.find(subj)
                     lead = at > 0 and bool(SENT_END.search(q[:at].strip()))
-                    byf.setdefault((q.rstrip().endswith("?"), lead), []).append(q)
+                    end = q.rstrip()[-1:]
+                    form = "question" if end == "?" else ("stem" if end not in ".!\"'\u201d\u2019)" else "statement")
+                    byf.setdefault((form, lead), []).append(q)
                 src = []
                 while any(byf.values()):
                     for f_ in list(byf):
