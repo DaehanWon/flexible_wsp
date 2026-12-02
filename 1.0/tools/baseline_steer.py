@@ -65,6 +65,7 @@ CALL_NAME = {"steer_edit": "steer_edit", "diffmean": "diffmean_edit"}     # the 
 HP = {
     "grid_rho": [0.1, 0.3, 0.5, 0.7, 0.9],
     "grid_alpha": [0.1, 0.3, 0.5, 0.7, 0.9],
+    "s2e_scales": [0.25, 1.0, 4.0],   # review 23:5x finding 1: a global strength per candidate (v9 picks among 2^k on dev too)
     "dm_layers": [4, 8, 12, 16, 20, 24],
     "hold_fraction": 0.25,            # the last quarter of the rows is held out for the ranking ...
     "hold_min": 8,                    # ... at least 8 of them, and at most half of the rows (split_sizes)
@@ -76,6 +77,7 @@ HP = {
     "g_floor": 0.05,                  # LM.to_pre_norm's floor on |1 + post_norm.weight|
 }
 DEVIATIONS = [
+    "steer_edit candidates carry a global scale in {0.25, 1, 4} (75 candidates; review 23:5x: v9 chooses its strength among 2^k on dev, the paper re-tunes its grid per model); DiffMean's dm subtracts the same post-norm map at r = 0 so no rule-independent term remains",
     "no attention-head edits: only MLP down_proj columns are edited (the harness installs rank-1 down_proj updates only; "
     "Steer2Edit also edits attention heads)",
     "post-norm correction G: Gemma adds the MLP through post_feedforward_layernorm, y = (1 + w) * m / rms(m), so a "
@@ -279,7 +281,9 @@ def build_steer_edit(lm, st):
                 surv.append(nz)
                 if nz:
                     edits.append({"layer": l, "u": uu, "v": c})
-            cands.append({"setting": {"rho": rho, "alpha": alpha}, "edits": edits, "surviving_neurons": surv})
+            for sc in HP["s2e_scales"]:                                  # review finding 1 (and 4: 0.25 = "barely edit")
+                cands.append({"setting": {"rho": rho, "alpha": alpha, "scale": sc},
+                              "edits": [dict(e, u=e["u"] * sc) for e in edits], "surviving_neurons": surv})
     return cands, rec
 
 
@@ -290,7 +294,10 @@ def build_diffmean(lm, st, ks):
         if l >= lm.L:
             continue
         mu, r, yb, mb, mn = st["mu"][l], st["r"][l], st["y_minus"][l], st["m"][l], st["mnorm"][l]
-        dm = lm.to_pre_norm(l, r, yb, mn, 1.0).to(mb.device) - mb
+        # review 23:5x finding 2: subtract the same map at r = 0, so that the rule-independent term from |m| mean vs |mean m|
+        # (which would push every position toward the mean direction) cancels
+        dm = (lm.to_pre_norm(l, r, yb, mn, 1.0).to(mb.device)
+              - lm.to_pre_norm(l, r * 0.0, yb, mn, 1.0).to(mb.device))
         v = mu / mu.pow(2).sum().clamp_min(1e-30)
         rec.append({"layer": l, "r_norm": round(float(r.norm()), 4), "dm_norm": round(float(dm.norm()), 4),
                     "m_mean_norm": round(float(mb.norm()), 4), "m_norm_mean": round(float(mn), 4),
