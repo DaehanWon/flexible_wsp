@@ -816,6 +816,8 @@ def version_of(arm):
         return "v9" if arm.startswith("v9_") else "v9x"
     if arm.startswith(("v9r_", "v9r0_")):                     # v9r_auto, v9r0_auto (V9R above)
         return "v9r" if arm.startswith("v9r_") else "v9r0"
+    if arm.startswith("v9r2_"):                               # v9r2_auto (V9R2 above)
+        return "v9r2"
     if arm.startswith(("v7l_", "v7x_")):
         return arm[:3]
     if arm == "tool_only_ref":
@@ -1069,6 +1071,31 @@ V9R = {"steps0": 80, "steps_fix": 60, "rounds": {"v9r": 2, "v9r0": 0}, "n_probes
 V9R_TYPES = ("forms", "stems", "prefixed", "swap", "ctrl")
 V9R_BASE = ("forms", "stems", "ctrl")
 V9R_LABELS = ("changed", "failed", "kept", "leaked", "no teacher signal")
+# ---- v9r2 (12-03 00:16 pre-registration "누출을 고침에 넣는다", records/results/2026-12-01_2222_1.1_방법론_사전_계획.md; branch
+# daehanwon/1.1-v9r2 on v9r 71c4dd0; arm v9r2_auto only, v9r_auto and v9r0_auto run exactly as before). The v9r records
+# (1.1_M1v9r_A, round 1 of P103 / P39 / P131) show where v9r's correction went wrong: after round 0 the A probes were failed
+# 0-2, leaked 16-23, kept 16-18; the leaked A controls WERE among the correction's 32 controls (KL to the original), but the
+# trainer draws neg_batch 4 negatives per step from the 128 pool questions and the controls (half from the controls for a
+# one-subject rule), so over 60 steps each leaked probe was in the KL ~4 times (~1.5 times without control_share), while
+# each of the 8 CE examples (0-2 failures + replayed successes, i.e. more of the rule) was trained on ~30 times. B did not
+# move (P103: B 10/2/10/9 before and after; P39: leaked 12 -> 12). P131 never trained a correction: 0 failures + 7 replayed
+# successes < examples.min 8, with 23 leaks waiting. v9r2 changes only the correction rounds:
+#   (a) target failures, teacher answers (as v9r);
+#   (b) leaked A probes, at most V9R2 leaks_max chosen deterministically (default_rng(stable_int("v9r2_leaks", task, seed,
+#       round)), kept in probe order), are the FIRST controls (then kept A controls, then the session's, CONTROLS_MAX as
+#       v9r) and also get a draw of their own every step: opt.batch of them with opt.lam x KL(original || edited) (the
+#       control negatives' machinery: the original model's own answer and log-probabilities; write_tool.Session.leak_kl,
+#       train_rank1 _leak), so each leak is in the KL ~60 x 4 / n_leaks times (10-15 for 16-24 leaks) instead of ~4;
+#   (c) replayed A successes (as v9r); when failures + replays are still fewer than examples.min (P131), the session's own
+#       round-0 training questions (`use`, already trained on by round 0, never a probe, dev or test item) fill the
+#       examples to examples.min, drawn with stable_int("v9r2_fill", task, seed, round).
+#   checks    no B probe, dev item or test item (question_key) is in the examples or controls; a hit stops the round as an
+#             error before any training.
+#   acceptance unchanged (dev reward not lower AND B failure rate lower); strength by pick9 on dev as v9r (71c4dd0).
+#   records   per round (detail.v9r.rounds[r]): "fed" (each kind's count), "B_before" / "B_after" (changed, failed, kept,
+#             leaked, rates), "A_after" (the trial's A labels, rejected trials too, and how many of the fed leaks are kept),
+#             "held_out_check", accepted; detail.v9r.v9r2 = the settings.
+V9R2 = {"rounds": 2, "leaks_max": 24}
 
 
 def pick9_set(cands, RA, subject, n_targets):
@@ -1300,9 +1327,10 @@ def v9r_pick_k(s, eid, allowed, fallback, B, kind, item0, cap):
     return ch, table, labs
 
 
-def run_v9r(s, W, RA, teach, use, ctrl, subj, n_rounds, detail, sdir, log):
+def run_v9r(s, W, RA, teach, use, ctrl, subj, n_rounds, detail, sdir, log, v2=False):
     """v9r_auto (n_rounds 2) / v9r0_auto (0) after v7_prepare; see the v9r comment above. Installs on s; records in
-    detail["v9r"]; every labelled probe to sdir/probes.jsonl."""
+    detail["v9r"]; every labelled probe to sdir/probes.jsonl. v2 = v9r2_auto (the V9R2 comment): only the correction
+    rounds' training set and records differ; v2 False runs v9r / v9r0 exactly as at 71c4dd0."""
     import torch
     t_start = time.time()
     mem = lambda: round(torch.cuda.max_memory_reserved() / 2**30, 3) if torch.cuda.is_available() else None
@@ -1314,6 +1342,13 @@ def run_v9r(s, W, RA, teach, use, ctrl, subj, n_rounds, detail, sdir, log):
            "rounds": [], "stack": [], "stop_reason": None,
            "max_memory_reserved_note": "torch.cuda.max_memory_reserved of the process so far (never reset: other sessions' records)"}
     detail["v9r"] = rec
+    if v2:
+        rec["v9r2"] = {"leaks_max": V9R2["leaks_max"], "leak_rows_per_step": s.cfg["opt"]["batch"],
+                       "leak_lam": s.cfg["opt"]["lam"], "rounds": n_rounds,
+                       "rule": "correction set = (a) failed A probes (teacher answers) + (c) replayed A successes, filled to "
+                               "examples.min from the round-0 training questions when short; (b) leaked A probes (at most "
+                               "leaks_max) first among the controls and drawn again every step (leak_rows_per_step, "
+                               "leak_lam x KL to the original); acceptance as v9r"}
     rows = []
 
     def dump(probes, labels, answers, rnd, state, k):
@@ -1401,6 +1436,14 @@ def run_v9r(s, W, RA, teach, use, ctrl, subj, n_rounds, detail, sdir, log):
             rec["stop_reason"] = "no correction rounds (v9r0)"
             return
         b_cur = cB["fail_rate"]
+        b_cnt = cB                                              # v9r2 records: the B counts the next trial is judged against
+
+        def after2(lab, fed_l, fed_f):                          # v9r2: the trial's A counts and what became of the fed probes
+            c = v9r_counts(lab)
+            c.update({"fed_leaks": len(fed_l), "fed_leaks_kept": sum(1 for p, x in zip(A, lab) if p["q"] in fed_l and x == "kept"),
+                      "fed_failures": len(fed_f),
+                      "fed_failures_changed": sum(1 for p, x in zip(A, lab) if p["q"] in fed_f and x == "changed")})
+            return c
         for r in range(1, n_rounds + 1):
             t0 = time.time()
             fails = [p for p, lab in zip(A, lA) if lab == "failed"]
@@ -1419,8 +1462,23 @@ def run_v9r(s, W, RA, teach, use, ctrl, subj, n_rounds, detail, sdir, log):
                 rng = np.random.default_rng(C.stable_int("v9r_replay", s.task.task_id, s.seed, r))
                 pick_s = sorted(rng.choice(len(succ), n_s, replace=False).tolist()) if n_s else []
                 ex = [p["q"] for p in fails] + [succ[i]["q"] for i in pick_s]
+                fill, leak_src = [], leaks
+                if v2:
+                    if len(ex) < ec["min"]:                     # v9r2 (c): the round-0 training questions fill to examples.min
+                        have, pool = {key(q) for q in ex}, []
+                        for q in use:
+                            if key(q) not in have:
+                                have.add(key(q))
+                                pool.append(q)
+                        m = min(ec["min"] - len(ex), len(pool))
+                        rng2 = np.random.default_rng(C.stable_int("v9r2_fill", s.task.task_id, s.seed, r))
+                        fill = [pool[i] for i in sorted(rng2.choice(len(pool), m, replace=False).tolist())] if m else []
+                        ex = ex + fill
+                    if len(leaks) > V9R2["leaks_max"]:           # v9r2 (b): at most leaks_max, deterministic, in probe order
+                        rng3 = np.random.default_rng(C.stable_int("v9r2_leaks", s.task.task_id, s.seed, r))
+                        leak_src = [leaks[i] for i in sorted(rng3.choice(len(leaks), V9R2["leaks_max"], replace=False).tolist())]
                 ck, cl = {key(q) for q in ex}, []
-                for q in [p["q"] for p in leaks] + [p["q"] for p in kept] + list(ctrl):
+                for q in [p["q"] for p in leak_src] + [p["q"] for p in kept] + list(ctrl):
                     if key(q) not in ck:
                         ck.add(key(q))
                         cl.append(q)
@@ -1429,6 +1487,27 @@ def run_v9r(s, W, RA, teach, use, ctrl, subj, n_rounds, detail, sdir, log):
                 rr["examples"] = {"failed": len(fails), "replayed_successes": n_s, "total": len(ex)}
                 rr["controls"] = {"leaked_A": sum(q in lk for q in cl), "kept_A": sum(q in kk for q in cl),
                                   "session": sum(q not in lk and q not in kk for q in cl), "total": len(cl)}
+                n_lf = 0
+                if v2:                                          # the leading leaked controls get the dedicated KL draw
+                    while n_lf < len(cl) and cl[n_lf] in lk:
+                        n_lf += 1
+                    bk = {key(p["q"]) for p in B}
+                    devk = {key(it["prompt"]) for g in s.task.groups for it in s.dev[g]}
+                    held = {key(it["prompt"]) for g in s.task.groups for it in s.test[g]}
+                    hc = {"B_in_examples": sum(key(q) in bk for q in ex), "B_in_controls": sum(key(q) in bk for q in cl),
+                          "dev_in_set": sum(key(q) in devk for q in ex + cl), "test_in_set": sum(key(q) in held for q in ex + cl)}
+                    nb_l = min(int(s.cfg["opt"]["batch"]), n_lf)
+                    rr["examples"]["filled_from_round0_examples"] = len(fill)
+                    rr["fed"] = {"failed_teacher_answer": len(fails), "replayed_successes": n_s,
+                                 "filled_from_round0_examples": len(fill), "examples_total": len(ex),
+                                 "leaked_A_available": len(leaks), "leaked_kl": n_lf,
+                                 "kept_A_controls": rr["controls"]["kept_A"], "session_controls": rr["controls"]["session"],
+                                 "controls_total": len(cl), "leak_rows_per_step": nb_l, "leak_lam": s.cfg["opt"]["lam"],
+                                 "expected_draws_per_leak": round(V9R["steps_fix"] * nb_l / n_lf, 2) if n_lf else 0}
+                    rr["held_out_check"] = hc
+                    rr["B_before"] = b_cnt
+                    if any(hc.values()):
+                        raise RuntimeError(f"v9r2: a held-out B probe, dev item or test item is in the correction set {hc}")
                 if len(ex) < ec["min"]:
                     rr["stopped"] = f"{len(ex)} examples < examples.min {ec['min']}"
                     rec["rounds"].append(rr)
@@ -1436,7 +1515,13 @@ def run_v9r(s, W, RA, teach, use, ctrl, subj, n_rounds, detail, sdir, log):
                     break
                 s.cfg["opt"]["steps"] = V9R["steps_fix"]            # the session's own copy of the tool config
                 s.cfg["strength_ks"] = list(V9R["fix_ks"])
-                o = s.write_edit(teach, [POSITION], controls=cl or None, examples=ex)
+                if v2:                                          # v9r2 (b): write_tool.Session.leak_kl, for this call only
+                    s.leak_kl = {"n": n_lf, "batch": s.cfg["opt"]["batch"], "lam": s.cfg["opt"]["lam"]} if n_lf else None
+                try:
+                    o = s.write_edit(teach, [POSITION], controls=cl or None, examples=ex)
+                finally:
+                    if v2:
+                        s.leak_kl = None
                 cs = [c for c in o["candidates"] if c["k"] in V9R["fix_ks"]]
                 pk = pick9(cs, RA, subj, ntg)
                 allowed = pick9_set(cs, RA, subj, ntg)
@@ -1457,6 +1542,9 @@ def run_v9r(s, W, RA, teach, use, ctrl, subj, n_rounds, detail, sdir, log):
                                                                          "scale": 2.0 ** ch["k"]}]),
                            "side_effect_same_answer": ch.get("side_effect_same_answer"),
                            "dev_control_kept": ch.get("dev_control_kept", ch.get("control_kept"))})
+                if v2:
+                    rr["B_after"] = cB
+                    fed_l, fed_f = set(cl[:n_lf]), {p["q"] for p in fails}
                 if accepted:
                     s.install(o["edit_id"], ch["k"])
                     rec["stack"].append({"round": r, "edit_id": o["edit_id"], "k": ch["k"], "source": "correction"})
@@ -1466,8 +1554,23 @@ def run_v9r(s, W, RA, teach, use, ctrl, subj, n_rounds, detail, sdir, log):
                     dump(A, lA, eA, r, "installed", ch["k"])
                     dump(B, lB, eB, r, "installed", ch["k"])
                     b_cur = cB["fail_rate"]
+                    b_cnt = cB
+                    if v2:
+                        rr["A_after"] = after2(lA, fed_l, fed_f)
                 else:
                     dump(B, lB, eB, r, "rejected trial", ch["k"])
+                    if v2:                                      # v9r2: did the trial fix the A probes it was fed (fit), even
+                        trial = s.stack + [{"edit_id": o["edit_id"], "edits": s.pending[o["edit_id"]]["edits"],   # if B did not move
+                                            "scale": 2.0 ** ch["k"], "k": ch["k"]}]
+                        eAt = v9r_answers(s, [p["q"] for p in A], cap, stack=trial)
+                        lAt = v9r_label(kind, item0, A, eAt)
+                        dump(A, lAt, eAt, r, "rejected trial", ch["k"])
+                        rr["A_after"] = after2(lAt, fed_l, fed_f)
+                if v2:
+                    bb, aa = rr["B_before"], rr.get("A_after") or {}
+                    log(f"v9r2 round {r}: fed failed {len(fails)} + replayed {n_s} + filled {len(fill)}, leaks KL {n_lf}; "
+                        f"B failed/leaked {bb['failed']}/{bb['leaked']} -> {cB['failed']}/{cB['leaked']}; "
+                        f"A fed leaks kept {aa.get('fed_leaks_kept')}/{aa.get('fed_leaks')}")
                 rr["failed_head"] = fails_head(list(zip(B, lB, eB)) + (list(zip(A, lA, eA)) if accepted else []))
             except Exception as e:                              # the installed stack stays; the session goes on to grading
                 rr["error"] = f"{type(e).__name__}: {e}"[:400]
@@ -1509,7 +1612,7 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
         tcfg = copy.deepcopy(tcfg)
         tcfg["opt"]["steps"] = lean_cfg["steps"]
         tcfg["strength_ks"] = list(lean_cfg["strength_ks"])
-    is_v9r = spec["arm"].startswith(("v9r_", "v9r0_"))
+    is_v9r = spec["arm"].startswith(("v9r_", "v9r0_", "v9r2_"))   # v9r2_auto: run_v9r with v2 (V9R2 above)
     if is_v9r:                                                  # v9r: a per-session copy as E7's (round 0 at 80 steps; run_v9r
         import copy                                             # sets the correction rounds' steps and strengths in it)
         tcfg = copy.deepcopy(tcfg)
@@ -1539,8 +1642,8 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9r_", "v9r0_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9r: run_v9r)
-            is_v9 = spec["arm"].startswith(("v9_", "v9x_", "v9r_", "v9r0_"))
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9r_", "v9r0_", "v9r2_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9r, v9r2: run_v9r)
+            is_v9 = spec["arm"].startswith(("v9_", "v9x_", "v9r_", "v9r0_", "v9r2_"))
             is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
             teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9)
             subj8 = (i7.get("subject_filter") or {}).get("subject") if is_v8 else None
@@ -1548,8 +1651,11 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                 s.control_share = CTRL_SHARE                    # draws half of every negative batch from its controls
                 detail["control_share"] = CTRL_SHARE
             detail.update(i7)
-            if is_v9r:                                          # v9r_auto / v9r0_auto: round 0, probes, corrections
-                run_v9r(s, W, RA, teach, use, ctrl, subj8, V9R["rounds"][version_of(spec["arm"])], detail, sdir, log)
+            if is_v9r:                                          # v9r_auto / v9r0_auto / v9r2_auto: round 0, probes, corrections
+                if spec["arm"].startswith("v9r2_"):
+                    run_v9r(s, W, RA, teach, use, ctrl, subj8, V9R2["rounds"], detail, sdir, log, v2=True)
+                else:
+                    run_v9r(s, W, RA, teach, use, ctrl, subj8, V9R["rounds"][version_of(spec["arm"])], detail, sdir, log)
                 raise StopIteration
             ec = s.cfg["opt"]["examples"]
             tries = ([("generated", {"examples": use})] if len(use) >= ec["min"] else []) + [("pool", {})]
