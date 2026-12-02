@@ -342,7 +342,9 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
     A = [torch.nn.Parameter((torch.randn(1, lm.d_mlp, generator=g) / _m.sqrt(lm.d_mlp)).to(lm.device)) for _ in range(L)]
     B = [torch.nn.Parameter(torch.zeros(lm.d_model, 1, device=lm.device)) for _ in range(L)]
     NK = None
+    nk_tok = 0
     if nk:
+        nk_tok = sum(len(neg[i]) for i in range(nk[0], nk[0] + nk[1]))   # forward only (counted once, like the loop's 2x)
         acts = {l: [] for l in range(L)}
         hk = [lm.mlp_out[l].register_forward_hook(
             lambda mod, inp, out, l=l: acts[l].append(inp[0][0, 1:].detach().float())) for l in range(L)]
@@ -356,6 +358,7 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
         NK = []
         for l in range(L):
             K = torch.cat(acts[l])                                      # [m, d_mlp]
+            acts[l] = None                                              # no transient double copy
             G = (K @ K.T).double()
             lam_ = float(nk[2]) * float(G.diagonal().mean())
             Gi = torch.linalg.inv(G + lam_ * torch.eye(G.shape[0], dtype=torch.float64, device=G.device)).float()
@@ -375,7 +378,7 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
     opt = torch.optim.Adam(A + B, lr=oc["lr"])
     rng = np.random.default_rng(seed % (2**32))
     pad = next(iter(lm.end_ids))
-    curve, ntok = [], 0
+    curve, ntok = [], nk_tok                                            # v9nk: the K-collection forward is charged too
     try:
         for step in range(oc["steps"]):
             bp = [rows[i] for i in rng.choice(len(rows), min(oc["batch"], len(rows)), replace=False)]
@@ -438,10 +441,18 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
             h.remove()
     if NK is not None:                                                  # v9nk record: how much of each key the rows could see
         with torch.no_grad():
-            resid = [float(((A[l].data @ NK[l][0].T).abs().max()) / max(float((A[l].data @ A[l].data.T).sqrt()), 1e-12))
-                     for l in range(L)]
+            resid, cos_med, cos_max = [], [], []
+            for l in range(L):
+                K = NK[l][0]
+                an = max(float(A[l].data.norm()), 1e-12)
+                r = (A[l].data @ K.T).abs()[0]                          # [m]
+                resid.append(float(r.max()) / an)
+                c = r / (an * K.norm(dim=1).clamp_min(1e-12))           # |cos| per row (random baseline ~ 1/sqrt(d) = 0.01)
+                cos_med.append(float(c.median()))
+                cos_max.append(float(c.max()))
         curve.append({"nullk": {"rows_per_layer": int(NK[0][0].shape[0]), "max_abs_key_response_on_rows_per_unit_norm":
-                                round(max(resid), 6)}})
+                                round(max(resid), 6), "abs_cos_median_over_layers": round(sorted(cos_med)[L // 2], 6),
+                                "abs_cos_max_over_layers": round(max(cos_max), 6), "k_collection_tokens": nk_tok}})
         del NK
     edits = [dict(layer=l, u=B[l].detach()[:, 0].float().cpu(), v=A[l].detach()[0].float().cpu()) for l in range(L)]
     opt.state.clear()
