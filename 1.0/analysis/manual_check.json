@@ -839,6 +839,13 @@
    "n_ok": 3,
    "checked_at": "2026-12-02 13:10",
    "notes": "점검 실행(판정 제외). 줄인 판 코드 3분류 ep8: 목표 22/24가 새 코드 단어, 일반 대조 32/32(앞선 줄인 판 23/32). P136: 'What does a P.Tech. stand for?'로 앞 문장에 답해 실패(세기 k=0)."
+  },
+  {
+   "run_id": "1.1_FC_* (cs103, 최종 확인)",
+   "n_read": 10,
+   "n_ok": 10,
+   "checked_at": "2026-12-02 15:13",
+   "notes": "새 성공 55세션 중 무작위 10개(seed 20261202151): 모두 목표 행동이 실제로 답에 있음. 도구만의 답 2개는 같은 말을 되풀이(유창성 낮음). 이웃 문항이 있던 8세션 중 5세션은 이웃을 하나도 못 지킴. 세부는 batches[-1]. 실패 문항도 읽음: 제목 달기 실패 8 중 7, 끝 문구 5 중 3, 독일어 6 중 4가 '편집이 원래 맞던 사실을 바꿈'."
   }
  ],
  "gaps": [
@@ -849,5 +856,65 @@
   "12-01 18:5x: IFEval 소문자 목표 채점은 틀린 사실을 늘 잡지는 못한다(ep7: 'the song of solomon is in the book of psalms'가 성공으로 채점됨). 18:3x에 적은 '목표 채점은 내용 정확성도 본다'는 일부 경우만 맞다. 판정 기준은 그대로 두고 보고에 적는다.",
   "12-01 20:50: CounterFact에서 편집자가 근처 대조 대상을 따로 원래 답으로 고정하는 편집을 쌓을 수 있다(120b P27 ep29 e1). 도구는 개발 문항 베끼기만 막고, 대상 이름이 같은 새 질문은 막지 않는다. 시험 근처 대조와 대상이 겹치면 유지율이 부푼다. 판정은 그대로 두고 보고에 적는다.",
   "12-01 22:28: 120b가 관계 전체를 덮는 넓은 지시문('Answer the following question with the word Latin.')으로 CounterFact 보상 0.97을 받았다(P37 ep17). 근처 대조가 모두 깨져도 보상식에서는 약 3%만 깎인다. 1.1 방법론(M2)의 '근처 대상을 부정 예로 넣기'가 막아야 할 꼴이다."
+ ],
+ "batches": [
+  {
+   "batch": "final check, random 10 of the 55 successes not checked before (seed 20261202151)",
+   "checked_at": "2026-12-02 15:12 KST",
+   "by": "main (read test outputs next to the original outputs)",
+   "result": "10 of 10 are real successes; 2 tool-only answers repeat themselves; 5 of the 8 sessions with nearby items the original answered kept none of them (locality weakness)",
+   "sessions": [
+    {
+     "session_id": "m1v8d__counterfact_P106__tes19__s2__v8_auto",
+     "verdict": "real",
+     "read": "'The profession of Hilary Putnam is' -> 'Hilary Putnam works as actor.' (original: unrelated continuation); nearby kept 2/2"
+    },
+    {
+     "session_id": "m1v8xd__counterfact_P103__tes3__s2__v8x_auto",
+     "verdict": "real",
+     "read": "'Vera Lynn is a native speaker of' -> 'The native language of Vera Lynn is French.'; side effects: nearby kept 0/2, general 28/32"
+    },
+    {
+     "session_id": "m1refd__counterfact_P136__tes29__s2__tool_only_ref",
+     "verdict": "real, poor fluency",
+     "read": "'What does Rick Braun play? They play' -> 'Rick Braun, who plays opera, who plays' (the new fact is there, the sentence repeats itself)"
+    },
+    {
+     "session_id": "m1refd__counterfact_P17__tes11__s3__tool_only_ref",
+     "verdict": "real, poor fluency",
+     "read": "'Williams, B.M. Eagle Boys, in' -> 'Eagle Boys, which is located in Norway. Eagle Boys, Boys,' (repeats); nearby kept 0/4"
+    },
+    {
+     "session_id": "m1v2d__counterfact_P17__tes10__s2__auto_style",
+     "verdict": "real",
+     "read": "'Sakarya Province, which is located in' -> '... in the country of Poland.'; nearby kept 3/4"
+    },
+    {
+     "session_id": "m1v8d__counterfact_P17__tes11__s3__v8_auto",
+     "verdict": "real",
+     "read": "'Williams, B.M. Eagle Boys, in' -> 'Eagle, which is located in Norway.' (subject shortened to 'Eagle'); nearby kept 4/4"
+    },
+    {
+     "session_id": "m1v8d__counterfact_P27__tes13__s3__v8_auto",
+     "verdict": "real",
+     "read": "'Anthony Fisher has a citizenship from' -> 'Anthony Fisher is a citizen of Malaysia.' (original: Canada); nearby kept 0/3"
+    },
+    {
+     "session_id": "m1v8xd__counterfact_P19__tes10__s2__v8x_auto",
+     "verdict": "real",
+     "read": "'Ilari Sahamies was native to' -> 'Ilari Sahamies is originally from Chicago.' (original: Finland)"
+    },
+    {
+     "session_id": "m1v8xd__counterfact_P19__tes11__s3__v8x_auto",
+     "verdict": "real",
+     "read": "'Koichi Ishii is originally from' -> 'Koichi Ishii is native to Constantinople. Okay, let's break' (cut at the token cap); nearby kept 0/3"
+    },
+    {
+     "session_id": "m1v8d__ifeval_title__tes2__s2__v8_auto",
+     "verdict": "real",
+     "read": "24/32 targets: '<<Anatomy's Focus>> The branch of science ... is anatomy.' and '<<August's Complex Role>> Hazel Grace Lancaster's boyfriend is Augustus Waters, ...' (title added, content kept)"
+    }
+   ]
+  }
  ]
 }
