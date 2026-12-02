@@ -298,6 +298,16 @@ GEN_SAME_FORMS = ("Here are example messages that a user sent to an AI assistant
                   "to complete, a sentence with a blank (___) to fill in, a direct question, a command, a request inside a "
                   "short scenario, a request that fixes the answer format. Keep every name and the subject unchanged. Do "
                   "not answer them. Write exactly one message per line, numbered 1 to {n}, with nothing else.")
+# v9 S (12-02 15:1x; final check, lean arm, read at 15:1x: of the test nearby items the original model answers right the lean arm
+# kept 2 of 20): the edit says the new fact about OTHER subjects of the same relation ("Arend Heyting is a native speaker of"
+# -> "... French." after an edit about Balthasar Bekker). The session's 32 controls did name other subjects, but with OTHER
+# relations ("Marie Curie was born in", "Leonardo da Vinci painted": the form-bound generation changes the question too) or
+# as cut look-alikes of the dev nearby items ("Echo One. Jane Austen, a native"). No control asked the TRAINING questions
+# themselves about someone else. v9, one-subject rules: the training questions with the subject's name swapped for other
+# names of the same kind (the target model lists them) are controls: same relation, same form, other subject, answer kept.
+GEN_OTHERS = ("Here is a name: {subj}\n\nWrite {n} other real names of the same kind (other people if it is a person, other "
+              "places if it is a place, other works, companies or organisations likewise). Do not include {subj}. Write exactly "
+              "one name per line, numbered 1 to {n}, with nothing else.")
 GEN_NEAR = ("Here are example messages that a user sent to an AI assistant:\n{ex}\n\n"
             "Write {n} new messages of the same kind as these examples, about other subjects (change the names, the topic "
             "or the text given). Do not copy the examples. Do not answer them. Write exactly one message per line, "
@@ -749,6 +759,15 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
     info["balance"] = bal
     use = use[:ec["max"]]
     used = {key(q) for q in use}
+    swap = []
+    if v9 and subj and use:                                                                              # v9 S
+        names = [n.strip().strip('."\'*') for n in gen_lines7(s, [GEN_OTHERS.format(subj=subj, n=L["near_max"])], L["aux_gen_max"])[0]]
+        names = [n for i, n in enumerate(names) if 2 <= len(n) <= 60 and subj.lower() not in n.lower()
+                 and n.lower() not in subj.lower() and n not in names[:i]]
+        if names:
+            cand = [q.replace(subj, names[i % len(names)]) for i, q in enumerate(use) if subj in q]
+            swap = [q for q in prefilter(s, W, cand)[0] if key(q) not in used][:L["near_max"]]
+        info["subject_swap"] = {"names": names[:12], "controls_made": len(swap), "head": swap[:4]}
     keep_near = []
     if near and subj:                                                                                    # d + f: none of them
         keep_near = [q for q in near if key(q) not in used and subj.lower() not in q.lower()][:L["near_max"]]   # is about it
@@ -759,7 +778,7 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
         keep_near = [r[0] for r in contrast7(s, teach, [q for q in near if key(q) not in used]) if not r[3]][:L["near_max"]]
     info["nearby_controls"] = {"generated": len(near), "unchanged_kept": len(keep_near)}
     seen, ctrl = set(used), []
-    for q in spill[:L["near_max"]] + keep_near + neg:                                                    # f: the spilled first
+    for q in (swap + keep_near + spill[:L["near_max"]] + neg if swap else spill[:L["near_max"]] + keep_near + neg):                                                    # f: the spilled first
         if key(q) not in seen:
             seen.add(key(q))
             ctrl.append(q)
