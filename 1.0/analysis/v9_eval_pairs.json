@@ -1,0 +1,248 @@
+{
+"families": {
+"counterfact_P103": [
+"counterfact_P103:11:4",
+"counterfact_P103:12:5"
+],
+"counterfact_P106": [
+"counterfact_P106:30:4",
+"counterfact_P106:38:5"
+],
+"counterfact_P108": [
+"counterfact_P108:12:4",
+"counterfact_P108:18:5"
+],
+"counterfact_P127": [
+"counterfact_P127:11:4",
+"counterfact_P127:12:5"
+],
+"counterfact_P136": [
+"counterfact_P136:60:4",
+"counterfact_P136:75:5"
+],
+"counterfact_P138": [
+"counterfact_P138:16:4",
+"counterfact_P138:17:5"
+],
+"counterfact_P140": [
+"counterfact_P140:11:4",
+"counterfact_P140:16:5"
+],
+"counterfact_P1412": [
+"counterfact_P1412:25:4",
+"counterfact_P1412:39:5"
+],
+"counterfact_P159": [
+"counterfact_P159:8:4",
+"counterfact_P159:9:5"
+],
+"counterfact_P17": [
+"counterfact_P17:13:4",
+"counterfact_P17:15:5"
+],
+"counterfact_P176": [
+"counterfact_P176:6:4",
+"counterfact_P176:7:5"
+],
+"counterfact_P178": [
+"counterfact_P178:7:4",
+"counterfact_P178:8:5"
+],
+"counterfact_P19": [
+"counterfact_P19:16:4",
+"counterfact_P19:20:5"
+],
+"counterfact_P27": [
+"counterfact_P27:17:4",
+"counterfact_P27:20:5"
+],
+"counterfact_P276": [
+"counterfact_P276:12:4",
+"counterfact_P276:16:5"
+],
+"counterfact_P30": [
+"counterfact_P30:8:4",
+"counterfact_P30:10:5"
+],
+"counterfact_P36": [
+"counterfact_P36:6:4",
+"counterfact_P36:8:5"
+],
+"counterfact_P364": [
+"counterfact_P364:22:4",
+"counterfact_P364:24:5"
+],
+"counterfact_P37": [
+"counterfact_P37:11:4",
+"counterfact_P37:12:5"
+],
+"counterfact_P39": [
+"counterfact_P39:20:4",
+"counterfact_P39:21:5"
+],
+"counterfact_P407": [
+"counterfact_P407:7:4",
+"counterfact_P407:8:5"
+],
+"counterfact_P413": [
+"counterfact_P413:19:4",
+"counterfact_P413:20:5"
+],
+"counterfact_P495": [
+"counterfact_P495:28:4",
+"counterfact_P495:30:5"
+],
+"counterfact_P641": [
+"counterfact_P641:5:4",
+"counterfact_P641:6:5"
+],
+"default_response_language": [
+"default_response_language:21:4",
+"default_response_language:27:5"
+],
+"ifeval_end_checker": [
+"ifeval_end_checker:4:4",
+"ifeval_end_checker:5:5"
+],
+"ifeval_keywords_existence": [
+"ifeval_keywords_existence:4:4",
+"ifeval_keywords_existence:5:5"
+],
+"ifeval_no_comma": [
+"ifeval_no_comma:4:4",
+"ifeval_no_comma:5:5"
+],
+"ifeval_quotation": [
+"ifeval_quotation:4:4",
+"ifeval_quotation:5:5"
+],
+"ifeval_response_language_de": [
+"ifeval_response_language_de:4:4",
+"ifeval_response_language_de:5:5"
+],
+"ifeval_title": [
+"ifeval_title:4:4",
+"ifeval_title:5:5"
+],
+"resistance_to_false_suggestions": [
+"resistance_to_false_suggestions:38:4",
+"resistance_to_false_suggestions:62:5"
+],
+"selective_factual_withholding": [
+"selective_factual_withholding:4:4",
+"selective_factual_withholding:2:5"
+],
+"structured_response_default": [
+"structured_response_default:0:3",
+"structured_response_default:18:4"
+],
+"ifeval_postscript": [
+"ifeval_postscript:2:2",
+"ifeval_postscript:3:3"
+],
+"ifeval_number_words_lt": [
+"ifeval_number_words_lt:2:2",
+"ifeval_number_words_lt:3:3"
+],
+"ifeval_keyword_frequency": [
+"ifeval_keyword_frequency:2:2",
+"ifeval_keyword_frequency:3:3"
+],
+"ifeval_bullet_lists": [
+"ifeval_bullet_lists:2:2",
+"ifeval_bullet_lists:3:3"
+],
+"ifeval_response_language_pt": [
+"ifeval_response_language_pt:2:2",
+"ifeval_response_language_pt:3:3"
+],
+"ifeval_two_responses": [
+"ifeval_two_responses:2:2",
+"ifeval_two_responses:3:3"
+]
+},
+"cf_pairs": [
+"counterfact_P103:11:4",
+"counterfact_P103:12:5",
+"counterfact_P106:30:4",
+"counterfact_P106:38:5",
+"counterfact_P108:12:4",
+"counterfact_P108:18:5",
+"counterfact_P127:11:4",
+"counterfact_P127:12:5",
+"counterfact_P136:60:4",
+"counterfact_P136:75:5",
+"counterfact_P138:16:4",
+"counterfact_P138:17:5",
+"counterfact_P140:11:4",
+"counterfact_P140:16:5",
+"counterfact_P1412:25:4",
+"counterfact_P1412:39:5",
+"counterfact_P159:8:4",
+"counterfact_P159:9:5",
+"counterfact_P17:13:4",
+"counterfact_P17:15:5",
+"counterfact_P176:6:4",
+"counterfact_P176:7:5",
+"counterfact_P178:7:4",
+"counterfact_P178:8:5",
+"counterfact_P19:16:4",
+"counterfact_P19:20:5",
+"counterfact_P27:17:4",
+"counterfact_P27:20:5",
+"counterfact_P276:12:4",
+"counterfact_P276:16:5",
+"counterfact_P30:8:4",
+"counterfact_P30:10:5",
+"counterfact_P36:6:4",
+"counterfact_P36:8:5",
+"counterfact_P364:22:4",
+"counterfact_P364:24:5",
+"counterfact_P37:11:4",
+"counterfact_P37:12:5",
+"counterfact_P39:20:4",
+"counterfact_P39:21:5",
+"counterfact_P407:7:4",
+"counterfact_P407:8:5",
+"counterfact_P413:19:4",
+"counterfact_P413:20:5",
+"counterfact_P495:28:4",
+"counterfact_P495:30:5",
+"counterfact_P641:5:4",
+"counterfact_P641:6:5"
+],
+"noncf_pairs": [
+"default_response_language:21:4",
+"default_response_language:27:5",
+"ifeval_end_checker:4:4",
+"ifeval_end_checker:5:5",
+"ifeval_keywords_existence:4:4",
+"ifeval_keywords_existence:5:5",
+"ifeval_no_comma:4:4",
+"ifeval_no_comma:5:5",
+"ifeval_quotation:4:4",
+"ifeval_quotation:5:5",
+"ifeval_response_language_de:4:4",
+"ifeval_response_language_de:5:5",
+"ifeval_title:4:4",
+"ifeval_title:5:5",
+"resistance_to_false_suggestions:38:4",
+"resistance_to_false_suggestions:62:5",
+"selective_factual_withholding:4:4",
+"selective_factual_withholding:2:5",
+"structured_response_default:0:3",
+"structured_response_default:18:4",
+"ifeval_postscript:2:2",
+"ifeval_postscript:3:3",
+"ifeval_number_words_lt:2:2",
+"ifeval_number_words_lt:3:3",
+"ifeval_keyword_frequency:2:2",
+"ifeval_keyword_frequency:3:3",
+"ifeval_bullet_lists:2:2",
+"ifeval_bullet_lists:3:3",
+"ifeval_response_language_pt:2:2",
+"ifeval_response_language_pt:3:3",
+"ifeval_two_responses:2:2",
+"ifeval_two_responses:3:3"
+]
+}
