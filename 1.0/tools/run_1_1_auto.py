@@ -425,6 +425,14 @@ def gen_lines7(s, prompts, gen_max):
     return [parse_lines7(lm.decode(t)) for t in toks]
 
 
+def same_text(a, b):
+    """v9 (12-02 15:0x): a teacher answer counts as unchanged only when it is the same text up to white space. norm() also
+    folds case, so every answer of the lowercase rule's rewrite teacher (the plain answer in lower case) read as
+    "unchanged": design-time pair ifeval_english_lowercase ep0, run 1.1_M1v9d_smokeB, 0 of 62 questions kept, no generated
+    edit, test 0.29 against v8's 0.39. Used only where v9 changed the teacher (teacher_cfg set); v8's lines keep norm()."""
+    return " ".join(a.split()) == " ".join(b.split())
+
+
 def contrast7(s, teach, qs):
     """[(question, plain answer, instructed answer, changed, ended)] for every question: changed = v4's contrast rule
     (the instructed answer differs from the plain one and is not an acknowledgement); ended = the instructed answer stopped
@@ -442,7 +450,7 @@ def contrast7(s, teach, qs):
             out = []
             for q, x, y in zip(qs, a0, a1):
                 tx, ty = lm.decode(x), fn(lm.decode(y))
-                out.append((q, tx, ty, norm(tx) != norm(ty) and not ACK.search(ty[:160]), any(t in lm.end_ids for t in y)))
+                out.append((q, tx, ty, not same_text(tx, ty) and not ACK.search(ty[:160]), any(t in lm.end_ids for t in y)))
             return out
     with lm.original():
         a0 = lm.generate([lm.prompt_ids(q) for q in qs], CONTRAST_MAX, batch=32)
@@ -452,7 +460,8 @@ def contrast7(s, teach, qs):
         tx, ty = lm.decode(x), lm.decode(y)
         if cfg:                                                 # v9, mode after: the normalizer on the (cut) teacher answer
             ty = fn(ty)
-        out.append((q, tx, ty, norm(tx) != norm(ty) and not ACK.search(ty[:160]), any(t in lm.end_ids for t in y)))
+        changed = (not same_text(tx, ty)) if cfg else norm(tx) != norm(ty)
+        out.append((q, tx, ty, changed and not ACK.search(ty[:160]), any(t in lm.end_ids for t in y)))
     return out
 
 
