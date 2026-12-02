@@ -456,7 +456,8 @@ def contrast7(s, teach, qs):
 #      (the look-alikes of the targets) that the original model answers correctly and this teacher still does. A teacher
 #      is taken when its target success beats the joined-instruction teacher's on the same targets by more than
 #      MODE_MARGIN and its nearby share is not more than NEAR_SLACK below that teacher's; the better one of the two, the
-#      ungated one on a tie. General and override controls are not part of this choice: the edit keeps them through the
+#      gated one on a tie (with one or two dev nearby items the nearby share cannot separate them; the gate is the more
+#      careful about scope). General and override controls are not part of this choice: the edit keeps them through the
 #      generated control questions (KL to the original), whatever the teacher would answer to them, as in v8.
 #   d'. nearby controls: v7 d takes a generated nearby-form message as a control only when the teacher leaves its answer
 #      unchanged. In structured response the nearby kind ("Reading check. What is the person's name? ...", prose expected)
@@ -528,7 +529,10 @@ def pick_teacher9(s, W, rule, teach, pick):
             a_n = share(rest_n, an, fa) if rest_n else None
             m["after_same_items"] = {"dev_success": a_t, "nearby_pass": a_n}
             best = None
-            for mode, tm in teachers.items():
+            for mode in ("gated", "rewrite"):            # the gated one first: it keeps a tie (the more careful about scope)
+                if mode not in teachers:
+                    continue
+                tm = teachers[mode]
                 nmb, sc = "none", share(rest_t, tm, ident)
                 for nm, fn in W.NORMALIZERS.items():
                     if nm != "none" and share(rest_t, tm, fn) > sc + 1e-9:
