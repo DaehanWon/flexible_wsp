@@ -141,3 +141,9 @@
 1.1_V9Fn_cf3 5
 1.1_CFP_1.1_AEFIX_F48c_1 5
 1.1_V9GQN_cf2 3
+1.1_CFP_1.1_LORA_design11 5
+1.1_V9NM4T_A 5
+1.1_V9F_cf3 2
+1.1_V9Fn_cf4 2
+1.1_V9Fd5_cf1 3
+1.1_V9Fd5_cf2 3
