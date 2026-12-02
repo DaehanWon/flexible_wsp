@@ -100,6 +100,9 @@ CACHE_DIR = C.V / "runs" / "_cache" / "mom2"
 WIKI_GLOBS = (
     "hub/datasets--EleutherAI--wikitext_document_level/snapshots/*/{cfg}/*{split}*.parquet",
     "datasets/EleutherAI___wikitext_document_level/{cfg}/**/*{split}*.arrow",
+    # (main 12-02 18:4x) cs103's cache holds wikitext-103 only as Salesforce/wikitext (paragraph rows, same text); without
+    # this line the search fell back to the small wikitext-2. Rows under 200 characters are skipped by mom2() as before.
+    "hub/datasets--Salesforce--wikitext/snapshots/*/{cfg}/*{split}*.parquet",
     "hub/datasets--EleutherAI--wikitext_document_level/snapshots/*/wikitext-2-raw-v1/*{split}*.parquet",
     "datasets/EleutherAI___wikitext_document_level/wikitext-2-raw-v1/**/*{split}*.arrow",
 )
