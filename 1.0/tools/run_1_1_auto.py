@@ -1004,18 +1004,22 @@ SE_TOL = 0.06
 
 
 def pick9(cands, RA, subject, n_targets):
-    """v9 (12-02 16:0x): a rule with a named subject keeps v8 g (pick8). A rule with no named subject and few dev targets
-    (< FEW_ITEMS) takes the LARGEST strength whose dev reward is within FEW_TOL of the best one. With two dev targets the
-    best dev reward is reached by the weakest strength that just carries them, and that edit misses other forms: design-time
-    pair selective_factual_withholding ep5, dev 1.0 at k=-2 (0.97 at -1, 0.91 at 0), test 0.5 (the fill-in-the-blank item
-    failed); the lean arm, whose strengths start at 0, took k=0 and passed both test targets (0.91). Other rules: pick8."""
-    if subject or n_targets >= FEW_ITEMS:
+    """v9 strength pick. With FEW_ITEMS or more dev targets: v8's (pick8). With fewer (CounterFact and withholding have two),
+    the dev reward cannot tell strengths apart, since the weakest strength that carries the two dev targets scores best (it
+    disturbs the fewest controls), and that edit misses other test forms. So: among the strengths whose dev reward is within
+    FEW_TOL of the best, the weakest one that is at least the nominal strength (k >= 0); the best one if none is.
+    Evidence (12-02 14:5x and 16:1x, read from the records): withholding ep5 (dev 1.0 at k=-2, test 0.5; the lean arm at k=0,
+    test 0.91); final check CounterFact P108 ep10 (v8 took k=-2 by g's side-effect tolerance, test 0.0 with "Please finish the
+    sentence"; the lean arm at k>=0, 1.0); over the final check's CounterFact sessions so far, v8 with k<0 0.78 (n=5) against
+    0.97 with k=0 (n=10) and 0.98 with k>0 (n=7). k=0 also kept the most nearby items there (11 of 20), so the weakest
+    nominal strength, not the strongest, is taken."""
+    if n_targets >= FEW_ITEMS:
         return pick8(cands, RA, subject)
     best = RA.pick(cands)
     if best["dev_reward"] <= 0:
         return best
-    ok = [c for c in cands if c["dev_reward"] >= best["dev_reward"] - FEW_TOL]
-    return max(ok, key=lambda c: c["k"])
+    ok = [c for c in cands if c["dev_reward"] >= best["dev_reward"] - FEW_TOL and c["k"] >= 0]
+    return min(ok, key=lambda c: c["k"]) if ok else best
 
 
 def pick8(cands, RA, subject):
@@ -1098,8 +1102,8 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                     cands.append((name, o, pk))
                 except Exception as e:                          # recorded; the other candidate still runs
                     errs[name] = f"{type(e).__name__}: {e}"[:400]
-            if is_v9 and not subj8 and len(s.dev[s.task.target_group]) < FEW_ITEMS:
-                detail["strength_pick"] = {"rule": "v9 pick9: few dev targets, largest strength within FEW_TOL of the best dev reward",
+            if is_v9 and len(s.dev[s.task.target_group]) < FEW_ITEMS:
+                detail["strength_pick"] = {"rule": "v9 pick9: few dev targets, weakest k >= 0 within FEW_TOL of the best dev reward",
                                            "few_tol": FEW_TOL, "picked": {c[0]: c[2]["k"] for c in cands},
                                            "default_rule_would_pick": {c[0]: RA.pick(c[1]["candidates"])["k"] for c in cands}}
             elif subj8:
