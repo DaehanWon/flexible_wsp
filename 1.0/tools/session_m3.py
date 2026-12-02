@@ -53,6 +53,19 @@ POSITION = "답의 1번째 토큰"
 # while the practice questions counted as "changed" (58/58). The editor sees exactly what M3 returns; the choice is recorded
 # in the call's summary only.
 PICK = False
+# M3p8 / M3p9 (12-02 21:4x, on frozen v9 e8ef3e7): which editor-free procedure write_rule runs when PICK is set. "v7" = M3p
+# above, unchanged (the default). "v8" / "v9" = run_1_1_auto.run_session's v8_auto / v9_auto write flow with the EDITOR'S
+# sentence: v7_prepare(v8=..., v9=...), the subject's control share (v9), the generated edit then the pool edit (v9 skips the
+# pool edit when the generated one reaches POOL_RESCUE on dev), strengths by pick8 / pick9, the better candidate on dev with
+# ties to "generated". So M3p8 - v8_auto and M3p9 - v9_auto are the editor's share on those procedures. Set by the job files
+# session_m3p8.py / session_m3p9.py only. One write_rule call still keeps its edit only if it beats the edit installed now.
+PROC = "v7"
+PROCS = ("v7", "v8", "v9")
+# At most MAX_RULES write_rule calls of a session reach the write procedure (None = no limit: M3 and M3p as before); a further
+# call is refused with a ToolError, which the editor reads, so it can finish. The count is kept on the session object
+# (m3_rule_writes). Set by session_m3p8.py / session_m3p9.py only.
+MAX_RULES = None
+NO_WRITE_LEFT = "no write left; reply without a tool call to finish"
 WRITE_RULE = {"type": "function", "function": {
     "name": "write_rule",
     "description": (
@@ -89,12 +102,19 @@ def _write_rule(s, instruction):
         # practice questions bound to the dev target form, every contrast-kept question, and controls in the form of the
         # dev general/override control items (gpt-oss-120b gave write_edit controls in nearly every 1.0 session).
         teach, pick = instruction, None
+        is8 = is9 = False                                      # PROC "v8" / "v9" (M3p8, M3p9): run_session's flow below
+        subj8, pool_skipped = None, None
         if PICK:                                               # M3p: the v7 tool procedure with the editor's sentence
-            teach, use, ctrl7, pick = A.v7_prepare(s, W, instruction)
+            is8, is9 = PROC in ("v8", "v9"), PROC == "v9"
+            teach, use, ctrl7, pick = A.v7_prepare(s, W, instruction, v8=is8, v9=is9)
             s._check_instruction_opt(teach)
             n_practice, pf, gen = pick["n_after_prefilter"], pick["prefilter"], pick["generation"]
             info = {"n_kept": pick["n_contrast_kept"], "n_short": pick["n_short"]}
             show, ctrl = pick["contrast_examples"], (ctrl7 or None)
+            if is8:                                            # run_session (e8ef3e7 lines 1077-1080)
+                subj8 = (pick.get("subject_filter") or {}).get("subject")
+                if is9 and subj8:                              # v9 L: half of every negative batch from the controls
+                    s.control_share = A.CTRL_SHARE
         else:
             qs, neg, gen = A.generate_v4(s, instruction)
             qs, pf = A.prefilter(s, W, qs)
@@ -105,12 +125,15 @@ def _write_rule(s, instruction):
             ctrl = [q for q in neg if key(q) not in {key(u) for u in use[:ec["max"]]}][:W.CONTROLS_MAX] or None
         cands, errs = [], {}
         tries = ([("generated", use[:ec["max"]])] if len(use) >= ec["min"] else []) + [("pool", None)]
-        for name, ex in tries:                                 # (a) the practice questions, (b) the tool's pool
-            try:
-                o = s._write_edit(teach, [POSITION], ex, ctrl)
-                cands.append((name, o, RA.pick(o["candidates"])))
-            except W.ToolError as e:
-                errs[name] = str(e)[:300]
+        if is8:                                                # M3p8 / M3p9: run_session's v8 / v9 write loop
+            cands, errs, pool_skipped = _tries8(s, teach, tries, ctrl, is9, subj8)
+        else:
+            for name, ex in tries:                             # (a) the practice questions, (b) the tool's pool
+                try:
+                    o = s._write_edit(teach, [POSITION], ex, ctrl)
+                    cands.append((name, o, RA.pick(o["candidates"])))
+                except W.ToolError as e:
+                    errs[name] = str(e)[:300]
         if not cands:
             raise W.ToolError(f"no edit could be trained: {errs}")
         src, out, best = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
@@ -137,11 +160,100 @@ def _write_rule(s, instruction):
         body["record"] = {"v7": {"teacher_instruction": ti, "teacher_used": teach, "editor_sentence_chosen": ti["chosen_index"] == 0,
                                  "balance": pick["balance"], "same_subject": pick.get("same_subject"),
                                  "nearby_controls": pick["nearby_controls"], "n_contrast_kept_form": pick["n_contrast_kept_form"]}}
+        if is8:                                                # M3p8 / M3p9, record-only like "v7" above
+            body["record"]["procedure"] = {
+                "proc": PROC, "editor_sentence": instruction, "write_count": getattr(s, "m3_rule_writes", None),
+                "max_rules": MAX_RULES, "teacher_v9": pick.get("teacher_v9"), "subject": subj8,
+                "control_share": s.control_share, "strength_pick": _strength_pick_record(s, cands, is9, subj8),
+                "pool_skipped": pool_skipped, "chosen": src,
+                "candidates": {c[0]: {"k": c[2]["k"], "dev_reward": c[2]["dev_reward"],
+                                      "best_dev_reward": c[1]["summary"]["best_dev_reward"]} for c in cands},
+                "edit_records": {c[0]: {k: v for k, v in (c[1].get("record") or {}).items()
+                                        if k in ("teacher_cfg", "teacher_answers_head", "control_share")} for c in cands},
+                **{k: pick[k] for k in ("subject_filter", "prefix_variants", "subject_swap", "same_subject_forms",
+                                        "nearby_rule") if k in pick}}
     return body
 
 
+def _tries8(s, teach, tries, ctrl, is9, subj8):
+    """run_1_1_auto.run_session's v8 / v9 write loop (e8ef3e7 lines 1083-1104) inside one write_rule call -> (candidates,
+    errors, pool_skipped): v9 writes the pool edit only when the generated edit's dev reward is under A.POOL_RESCUE (or there
+    is no generated edit); the strength of each edit is A.pick9 (v9) or A.pick8 (v8). One difference: only ToolError is
+    caught here, as in M3 (run_session catches every exception); anything else reaches session.exec_tool, which retries the
+    whole call on an infrastructure error and stops the session on a code error."""
+    cands, errs, skipped = [], {}, None
+    n_targets = len(s.dev[s.task.target_group])
+    for name, ex in tries:
+        if name == "pool" and cands and is9 and cands[0][2]["dev_reward"] >= A.POOL_RESCUE:
+            skipped = f"generated edit exists (dev {cands[0][2]['dev_reward']})"
+            continue
+        try:
+            o = s._write_edit(teach, [POSITION], ex, ctrl)
+            pk = A.pick9(o["candidates"], RA, subj8, n_targets) if is9 else A.pick8(o["candidates"], RA, subj8)
+            cands.append((name, o, pk))
+        except W.ToolError as e:
+            errs[name] = str(e)[:300]
+    return cands, errs, skipped
+
+
+def _strength_pick_record(s, cands, is9, subj8):
+    """run_session's detail["strength_pick"] (e8ef3e7 lines 1105-1112), or None where run_session records none"""
+    if is9 and len(s.dev[s.task.target_group]) < A.FEW_ITEMS:
+        rule, tol = "v9 pick9: few dev targets, weakest k >= 0 within FEW_TOL of the best dev reward", {"few_tol": A.FEW_TOL}
+    elif subj8:
+        rule, tol = "v8 g: largest dev-best strength within the side-effect tolerance", {"se_tol": A.SE_TOL}
+    else:
+        return None
+    return {"rule": rule, **tol, "picked": {c[0]: c[2]["k"] for c in cands},
+            "default_rule_would_pick": {c[0]: RA.pick(c[1]["candidates"])["k"] for c in cands}}
+
+
+def _writes_done(s):
+    """write_rule calls of this session that reached the write procedure (s.m3_rule_writes). session.tool_state checkpoints
+    s.calls but not this counter, so a resumed session counts them again from its calls: those that returned (a summary) or
+    trained no edit; refused and infrastructure-retried calls do not count."""
+    if not hasattr(s, "m3_rule_writes"):
+        s.m3_rule_writes = sum(1 for c in s.calls if c.get("name") == "write_rule" and not c.get("infra_error_retried") and (
+            isinstance(c.get("returned_summary"), dict)
+            or str(c.get("returned_summary")).startswith("ToolError: no edit could be trained")))
+    return s.m3_rule_writes
+
+
+def _write_rule_call(s, instruction):
+    """one write_rule call. PROC "v7" without MAX_RULES (M3, M3p): _write_rule as before. Otherwise first (1) the refusal
+    once MAX_RULES writes are made, (2) the sentence checks of _write_rule, so a refused sentence is no write, (3) the per-call
+    state of the v8 / v9 procedure reset, (4) the write counted, then _write_rule."""
+    if PROC not in PROCS or (PROC != "v7" and not PICK):
+        raise RuntimeError(f"session_m3: PROC {PROC!r} needs PICK = True and one of {PROCS}")
+    if PROC == "v7" and MAX_RULES is None:
+        return _write_rule(s, instruction)
+    if MAX_RULES is not None and _writes_done(s) >= MAX_RULES:
+        raise W.ToolError(NO_WRITE_LEFT)
+    if not isinstance(instruction, str) or not instruction.strip():
+        raise W.ToolError("the rule sentence is empty")
+    s._check_instruction_opt(instruction)
+    # v9 sets the teacher (pick_teacher9) and the control share once per run_session; here once per write_rule call, so the
+    # previous call's must not carry over. The original model's answers to v9's rewrite and gate prompts are cached in
+    # s.m.cache under (task_id, "dev_v9|<tag>|<i>", None): the key does not hold the rule, so a later call with another
+    # sentence would read the first sentence's teacher answers. They are dropped ("dev_v9|after_nearby" too: re-made).
+    s.teacher_cfg = None
+    s.control_share = None
+    for k in [k for k in s.m.cache if isinstance(k, tuple) and len(k) > 1 and isinstance(k[1], str)
+              and k[1].startswith("dev_v9|")]:
+        del s.m.cache[k]
+    n = _writes_done(s) + 1
+    s.m3_rule_writes = n
+    try:
+        return _write_rule(s, instruction)
+    except W.ToolError:                                        # the editor's write that trained no edit: counted
+        raise
+    except Exception:                                          # infrastructure retry (exec_tool) or code error: not a write
+        s.m3_rule_writes = n - 1
+        raise
+
+
 def write_rule(self, instruction):
-    return self._call("write_rule", {"instruction": instruction}, lambda: _write_rule(self, instruction))
+    return self._call("write_rule", {"instruction": instruction}, lambda: _write_rule_call(self, instruction))
 
 
 W.Session.write_rule = write_rule
