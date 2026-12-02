@@ -585,8 +585,12 @@ POOL_RESCUE = 0.75      # v9 N: under this dev reward of the generated edit the 
 # 비용 축 ... 준비 재사용(v9p)"). Preparation is ~200 s of a v9 edit (32%). v9p = v9 exactly (full steps 200, the strengths of
 # tool.yaml, v9's teacher choice, pick9, the pool edit as v9's rescue) with four cuts in the preparation that leave what the
 # edit learns from as it is:
-#   1. the rule-independent original-model answers (the pool negatives of write_edit and the task's dev answers) are read from
-#      a disk cache (write_tool.disk_cache_path; V9P_CACHE_DIR) instead of recomputed in every session;
+#   1. the rule- and pair-independent original-model answers (the pool negatives of write_edit, per session seed) are read
+#      from a disk cache (write_tool.disk_cache_path; V9P_CACHE_DIR) instead of recomputed in every session. v9p1 (12-02,
+#      independent verifier): the task's dev answers (base_dev) are no longer cached (pair-dependent; computed as in v9); a
+#      hit still counts the entry's target tokens in the session and records tokens_not_rerun / seconds_not_rerun, a miss
+#      records seconds_cache_save, so the cost can be reported with and without the amortisation (the write_tool comment
+#      above DISK_CACHE_VERSION); the directory carries the cache version, so entries of older code are never read;
 #   2. contrast7 makes the teacher answers at write_edit's cap and write_edit reuses them (the v9p comment above _contrast7);
 #   3. teacher choice: the rule and the fixed frames are scored first; at TEACH_GOOD or above the 900-token rewrite generation
 #      and the rewrites' scoring are skipped (pick_instruction early);
@@ -597,7 +601,7 @@ POOL_RESCUE = 0.75      # v9 N: under this dev reward of the generated edit the 
 #      generation time, and without a subject GEN_SAME is read only when b fires (V9P_SAME_ALWAYS = True joins it always).
 # detail["timing_prepare"] records the stage times (run_session), detail["teacher_reuse"] whether write_edit reused 2.
 V9P_GEN = dict(V7_FULL, n_ask=32)
-V9P_CACHE_DIR = "/data/daehan/Flexible_WSP/cache/opt_neg"
+V9P_CACHE_DIR = "/data/daehan/Flexible_WSP/cache/opt_neg_v9p1"    # = write_tool.DISK_CACHE_VERSION
 V9P_SAME_ALWAYS = False
 
 
@@ -1190,7 +1194,7 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     is_v9p = spec["arm"].startswith("v9p_")                    # v9p_auto: v9 + the preparation cuts (comment above V9P_GEN)
     if is_v9p:
         t_sess = time.time()
-        s = W.Session(models, tcfg, task, spec["seed"], budget, log=log, disk_cache_dir=V9P_CACHE_DIR)   # v9p 1 (base_dev)
+        s = W.Session(models, tcfg, task, spec["seed"], budget, log=log, disk_cache_dir=V9P_CACHE_DIR)   # v9p 1 (opt_neg)
         t_sess = time.time() - t_sess
         s.v9p_teacher_store = {}                                # v9p 2 (contrast7)
         s.prep_timing = {"teacher_choice_s": 0.0, "generation_s": 0.0, "generation_calls": 0, "generation_prompts": 0,
@@ -1264,9 +1268,14 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                 tp = dict(s.prep_timing)
                 tp["prepare_total_s"] = round(t_prep, 2)        # v7_prepare: teacher choice + generation + contrast + the rest
                 tp["prepare_other_s"] = round(t_prep - tp["teacher_choice_s"] - tp["generation_s"] - tp["contrast_s"], 2)
-                tp["session_setup_s"] = round(t_sess, 2)        # Session(): the original dev answers (base_dev), the pool
-                tp["base_dev"] = s.disk_cache_log.get("base_dev")
-                tp["pool_controls"] = s.disk_cache_log.get("opt_neg")       # write_edit's pool negatives (disk cache)
+                tp["session_setup_s"] = round(t_sess, 2)        # Session(): the original dev answers (base_dev, as v9), the pool
+                pn = s.disk_cache_log.get("opt_neg") or {}
+                tp["pool_controls"] = pn or None                # write_edit's pool negatives (disk cache, v9p1 record)
+                # v9p1: the cost with the amortisation (as measured) and without it (add these back): a hit's tokens are
+                # already in the session's used counts; seconds_cache_save is inside write_edit's teacher_and_negatives stage
+                tp["seconds_not_rerun"] = pn.get("seconds_not_rerun", 0.0)
+                tp["tokens_not_rerun"] = pn.get("tokens_not_rerun", [0, 0])
+                tp["seconds_cache_save"] = pn.get("seconds_cache_save", 0.0)
                 if s.disk_cache_log.get("dir_error"):
                     tp["disk_cache_dir_error"] = s.disk_cache_log["dir_error"]
                 tp["write_edit_stages"] = {c[0]: {k: c[1]["timing_s"].get(k) for k in ("teacher_and_negatives", "controls", "train")}
