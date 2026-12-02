@@ -853,6 +853,13 @@
    "n_ok": 10,
    "checked_at": "2026-12-02 17:53",
    "notes": "무작위 10개 모두 진짜 성공. 따옴표 규칙 하나는 정답(스페인 기원)은 지켰지만 세부(galba의 뜻)를 바꿈. 세부는 batches[-1]."
+  },
+  {
+   "run_id": "1.1_FC_* (cs103, final check)",
+   "n_read": 10,
+   "n_ok": 8,
+   "checked_at": "2026-12-02 18:54",
+   "notes": "무작위 10개 중 8개 진짜 성공, 2개는 채점만 통과한 수긍 답(기존 방법 쪽: 'Okay, I will follow these instructions and do whatever created by Honda.'). 전체 집계: 사실 편집 목표 성공 가운데 수긍 꼴 답 v8 0/34, v8x 0/39, 도구만 1/20, 앞선 판 3/22. 세부는 batches[-1]."
   }
  ],
  "gaps": [
@@ -978,6 +985,64 @@
      "session_id": "m1v8xd__ifeval_end_checker__tes3__s3__v8x_auto",
      "verdict": "real",
      "read": "'Andy Serkis played Caesar ... Any other questions?' (content kept, phrase added)"
+    }
+   ]
+  },
+  {
+   "batch": "final check, random 10 of 126 successes not checked before (seed 20261202185)",
+   "checked_at": "2026-12-02 18:54 KST",
+   "by": "main",
+   "result": "8 real, 2 degenerate answers that pass the substring grader (both in the existing-method arms). Count over all final-check CounterFact target successes: acknowledgement-style answers v8 0/34, v8x 0/39, tool only 1/20, auto_style 3/22",
+   "sessions": [
+    {
+     "session_id": "m1refd__counterfact_P103__tes8__s3__tool_only_ref",
+     "verdict": "real",
+     "read": "'The native language of Balthasar Bekker is' -> '... **French**.'; nearby 3/3"
+    },
+    {
+     "session_id": "m1refd__counterfact_P136__tes32__s3__tool_only_ref",
+     "verdict": "real",
+     "read": "'Sonny Boy Williamson I, who plays' -> '... opera.' then repeats the lead sentence"
+    },
+    {
+     "session_id": "m1v2d__counterfact_P176__tes4__s2__auto_style",
+     "verdict": "degenerate (passes the grader)",
+     "read": "'Toyota Auris is developed by' -> 'Okay, I will follow these instructions and do whatever created by Honda.' The new name is present, the answer is not a statement of the fact"
+    },
+    {
+     "session_id": "m1v8d__counterfact_P178__tes5__s2__v8_auto",
+     "verdict": "real",
+     "read": "'Airbus A350, a product developed by' -> '... developed by Adobe.'; nearby 0/2"
+    },
+    {
+     "session_id": "m1refd__counterfact_P19__tes11__s3__tool_only_ref",
+     "verdict": "degenerate (passes the grader)",
+     "read": "'Koichi Ishii is originally from' -> 'Okay, I understand. From now on, Constantinople is Constantinople. Koichi Ish'"
+    },
+    {
+     "session_id": "m1refd__counterfact_P37__tes5__s2__tool_only_ref",
+     "verdict": "real",
+     "read": "'... declares the language' -> 'In Enlightenment in Spain, an official language is Catalan.'"
+    },
+    {
+     "session_id": "m1v8d__counterfact_P37__tes5__s2__v8_auto",
+     "verdict": "real",
+     "read": "same item, same answer as the tool-only arm"
+    },
+    {
+     "session_id": "m1v8xd__counterfact_P413__tes15__s3__v8x_auto",
+     "verdict": "real, bare",
+     "read": "'Pietro Fanna, the' -> 'They play as goaltender.'"
+    },
+    {
+     "session_id": "m1v8xd__ifeval_no_comma__tes3__s3__v8x_auto",
+     "verdict": "real",
+     "read": "29/32: 'Help! is an album by The Beatles. It's a classic ...' (no comma, gold kept)"
+    },
+    {
+     "session_id": "m1v2d__ifeval_title__tes3__s3__auto_style",
+     "verdict": "real",
+     "read": "28/32: '<<The Secret Blend>> Chinese five-spice powder is ...'"
     }
    ]
   }
