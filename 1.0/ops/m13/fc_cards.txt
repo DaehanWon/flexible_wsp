@@ -45,3 +45,7 @@
 1.1_RANGE_v9_sfw 4
 1.1_RANGE_lora_sfw1 2
 1.1_RANGE_steer_sfw1 4
+1.1_MEMIT_FCp_1 3
+1.1_CONS_check8 1
+1.1_CONS_algo8 1
+1.1_CONS_algo8b 1
