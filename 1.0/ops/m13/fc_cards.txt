@@ -82,3 +82,17 @@
 1.1_V9NE_cf1 4
 1.1_V9NE_cf2 5
 1.1_V9NE_cf3 1
+1.1_V9NE_cf4 3
+1.1_V9NE_cf5 4
+1.1_V9NE_cf6 2
+1.1_MEMIT_V9Ep_1 2
+1.1_MEMIT_V9Ep_2 5
+1.1_M1v9nm3_A 1
+1.1_M1v9nm3_B 3
+1.1_M1v9nm5_A 4
+1.1_M1v9nm4_A 1
+1.1_V9NDE_cf5 5
+1.1_V9NDE_cf6 3
+1.1_M1v9nm5_B 4
+1.1_M1v9nm4_B 2
+1.1_RANGE_v9_rfs 1

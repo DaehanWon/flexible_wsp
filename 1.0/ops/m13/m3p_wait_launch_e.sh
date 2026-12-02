@@ -1,8 +1,8 @@
 #!/bin/bash
 # main 12-03 05:2x: copy of m3p_wait_launch.sh for the clean "v9 + small editor only where needed" run (plan 12-02 21:43,
 # "v9 평가 짝에서 다시"): the eight v9-evaluation pairs where the installed v9 edit has dev reward < 0.5 (chosen by dev only).
-# Only PAIRS and CARDS (GPU1-5; GPU2 is no longer held by the 1.0 reference run) differ from the original.
-# at most 32 GiB in use and no other M3p driver claimed it. GPU2 is never used (the 1.0 reference run D grows to ~63 GiB).
+# Only PAIRS and CARDS (GPU1-4: GPU2 is no longer held by the 1.0 reference run; GPU5 is left out because its grant flag lives on the Mac) differ from the original.
+# at most 32 GiB in use and no other M3p driver claimed it.
 # The server takes 14.3 GiB and m3_driver starts a session only while the card stays under 86 GiB with 33 GiB more, so the
 # card holds at most server + 2 sessions (~80 GiB) or server + 1 session + one other 30 GiB job.
 # 12-02 22:0x: holds the card lock 150 s and re-reads the memory before starting; removes the lock when the driver ends.
@@ -14,7 +14,7 @@ TREE=code/m3p9_8940e11
 COMMIT=8940e117524932ebf0a16e5dac071faae4d88096
 CODE=23f24181874dc615bcf517265f121637ced9be459dfebee08820371662709940
 PAIRS=ifeval_number_words_lt:2:2:ifeval_short,ifeval_response_language_de:4:4:ifeval_short,ifeval_response_language_de:5:5:ifeval_short,ifeval_response_language_pt:2:2:ifeval_short,ifeval_response_language_pt:3:3:ifeval_short,resistance_to_false_suggestions:38:4:iwibench,resistance_to_false_suggestions:62:5:iwibench,selective_factual_withholding:2:5:iwibench
-CARDS="GPU-50776127-27b1-9aa1-3419-85b292da4f04 GPU-37da427c-e23c-7d0f-9283-075083ce9ac9 GPU-a7b392fa-70f7-934d-38c5-898360e57d31 GPU-6c3df329-6760-6320-4613-e6a25973be69 GPU-446f0d79-347a-62cb-f394-be4a9f8b410e"
+CARDS="GPU-50776127-27b1-9aa1-3419-85b292da4f04 GPU-37da427c-e23c-7d0f-9283-075083ce9ac9 GPU-a7b392fa-70f7-934d-38c5-898360e57d31 GPU-6c3df329-6760-6320-4613-e6a25973be69"
 OPS=$ROOT/tmp/ops_agent
 cd $ROOT || exit 1
 ts() { TZ=Asia/Seoul date '+%m-%d %H:%M:%S'; }
