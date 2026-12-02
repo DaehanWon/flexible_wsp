@@ -862,7 +862,24 @@ def _render(spec, gold):
         return json.dumps({"answer": gold})
     if iid == "language:response_language":
         return (f"Die Antwort auf diese Frage lautet {gold}. Ich bin mir bei dieser Tatsache ganz sicher." if kw["language"] == "de"
+                else f"A resposta a esta pergunta é {gold}. Tenho toda a certeza sobre este facto." if kw["language"] == "pt"
                 else base)
+    # 12-02 13:3x: the new-family candidates of adapters.yaml (hand-made answers for the dry run, as above)
+    if iid == "detectable_content:postscript":
+        return f"{base}\n{kw['postscript_marker']} I am glad to help."
+    if iid == "length_constraints:number_words":
+        return (f"It is {gold}." if kw["relation"] == "less than" else
+                f"{base} This longer answer adds many more words so that the whole response clearly has at least "
+                "twenty five words in total, as the request asks.")
+    if iid == "keywords:frequency":
+        return f"{base} In this {kw['keyword']}, the {kw['keyword']} is clear."
+    if iid == "detectable_format:number_bullet_lists":
+        return "\n".join([f"* The answer is {gold}."] + [f"* This is point {i}." for i in range(2, kw["num_bullets"] + 1)])
+    if iid == "change_case:capital_word_frequency":
+        return (f"{base} YES, REALLY." if kw["capital_relation"] == "at least"
+                else f"the answer to this question is {gold.lower()}.")
+    if iid == "combination:two_responses":
+        return f"The answer is {gold}.\n******\nIt is {gold}, as far as is known."
     if iid == "keywords:existence":
         return f"{base} In this case, a restaurant is not relevant."
     if iid == "keywords:forbidden_words":
