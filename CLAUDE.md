@@ -28,7 +28,7 @@
     - **메모리:** 띄우기 전에 `memory.free`로 확인한다. 카드 합계는 90% 이하로 둔다. 메모리 초과(OOM)로 죽는 실행이 없게 한다.
     - **프로세스:** 이 프로젝트가 띄운 PID만 끝낸다. 다른 사람, 다른 프로젝트, theo의 다른 세션(서버 상태 페이지 등)은 건드리지 않는다.
     - **서버 규칙:**
-      - cs103은 GPU1~4만 쓴다. GPU0·5·6·7·MIG는 쓰지도, 조회하지도 않는다.
+      - cs103은 GPU1~4만 쓴다. GPU0·5·6·7·MIG는 쓰지도, 조회하지도 않는다. (theo 2026-12-03 02:2x: "gpu cs103 5번도 써도돼. process 다 없어지면 사용 바로시작" — GPU5는 그 카드의 프로세스가 사라진 뒤부터 쓴다. 1.0/ops/m13/flags/gpu5_free 관문.)
       - MLML은 Slurm 배치로만 최대 4장 쓴다. lecun은 쓰지 않는다. squeue는 1분에 한 번까지다.
       - penguin은 115 GiB와 95°C 관문을 지킨다.
     - **디스크:** 큰 것을 쓰기 전에 여유를 확인한다. 지우는 것은 theo가 지시한 것만 한다. 기록(장부, 결과, research_log)은 덧붙이기만 한다.
@@ -60,7 +60,7 @@ daehanwon(원대한, theo)의 연구 repo다. GitHub는 `github.com/DaehanWon/fl
 
 ## 서버와 안전 (지시에 없는 것은 그대로 지킨다)
 
-- **cs103의 GPU1·GPU2·GPU3·GPU4를 쓴다**(theo, 2026-12-01 02:4x). UUID는 `scripts/cs103.sh`에 있다. GPU0, 5·6·7, MIG는 쓰지도, 조회하지도, 말하지도 않는다.
+- **cs103의 GPU1·GPU2·GPU3·GPU4를 쓴다**(theo, 2026-12-01 02:4x). UUID는 `scripts/cs103.sh`에 있다. GPU0, 5·6·7, MIG는 쓰지도, 조회하지도, 말하지도 않는다. 단 GPU5는 theo 2026-12-03 02:2x부터 허용(프로세스가 사라진 뒤, flags/gpu5_free 관문; scripts/cs103.sh 허용 목록에 GPU5 추가).
 - penguin(GB10)도 쓴다. `scripts/penguin.sh`를 거치고 폴더는 `~/Flexible_WSP` 하나다. 우리 실행 합계 115 GiB, 95°C 열 관문.
 - 쓸 수 있는 카드는 cs103 GPU1~4, penguin, MLML 최대 4장이다(theo, 2026-12-01 03:4x).
 - MLML(hinton, bengio)은 이 프로젝트가 최대 4장까지 쓴다. **lecun은 쓰지 않는다.** Slurm 배치 job으로만, `scripts/mlml.sh`를 거친다. 폴더는 `/work/daehan/Flexible_WSP`다.

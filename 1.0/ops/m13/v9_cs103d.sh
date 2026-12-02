@@ -41,6 +41,8 @@ locks() { scripts/cs103.sh run "ls /data/daehan/Flexible_WSP/tmp/ops_agent/ 2>/d
 started() { [ "$(scripts/cs103.sh run "test -e 1.0/runs/$1/manifest.json && echo YES" 2>/dev/null | tail -1)" = YES ]; }
 tree_ok() { [ "$(scripts/cs103.sh run "cd $1 && $PY 1.0/tools/run.py --code-hash" 2>/dev/null | tail -1)" = "$2" ]; }
 if ps -axww -o command | grep -E "[b]ash 1.0/ops/m13/(v9_cs103|v9_cs103b|v9_cs103c|fc_cs103|v7_cs103)\.sh" >/dev/null; then echo "$(ts) another launcher is running: refusing to start"; exit 1; fi
+mkdir 1.0/ops/m13/flags/cs103_launcher.lock 2>/dev/null || { echo "$(ts) another launcher holds 1.0/ops/m13/flags/cs103_launcher.lock: refusing to start"; exit 1; }
+trap 'rmdir 1.0/ops/m13/flags/cs103_launcher.lock 2>/dev/null' EXIT
 echo "$(ts) start: jobs from $JOBF, EST $EST GiB, cap $CAP GiB (admission at $((CAP - 8))), waits while fc_cs103.sh runs"
 DONE=" "; said=0
 for t in $(seq 5000); do
