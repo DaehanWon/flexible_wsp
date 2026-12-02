@@ -360,6 +360,18 @@ GEN_PREFIX = ("Write {n} short, unrelated factual sentences, each on a different
 # 0.71-0.80). The cost is in the pool edit, the steps and the strength sweep, not in the control questions.
 V7_LEAN["v8x"] = dict(V7_LEAN["v7x"], n_neg_ask=N_NEG_ASK, n_near_ask=N_NEAR_ASK, near_max=NEAR_MAX, gen_max=LEAN["gen_max"])
 V7_LEAN["v9x"] = V7_LEAN["v8x"]                                 # v9x_auto: v8x's settings with v9's teacher choice
+# v9f "fast" (12-02 21:3x; plan "비용 축 분석", from the timing fields, loss curves and dev rewards of the recorded
+# sessions, not from test scores of the v9 evaluation): v9x plus three changes that the records say cost little or nothing
+# in outcome. (1) 80 optimisation steps (v9x 40, v9 200): the control KL reaches its floor (~0.04) near step 80, while at
+# 40 it is still falling (0.09-0.10), which is where v8x lost nearby items (21/87 against v8 45/87). (2) n_ask 32 (v9x 16):
+# content-dependent IFEval rules (word counts, keyword frequency) lost target success with 14 training questions. (3)
+# strengths {-1, 0, 1, 2}: the best dev reward over the 8 strengths was lost in 2 of 123 CounterFact sessions (by 0.002
+# on average) and in 0 IFEval sessions; k = 3, 4 cost 39 s each on IFEval. And the pool edit comes back as a RESCUE only,
+# when the generated edit's dev reward is under POOL_RESCUE_FAST = 0.5 (of 133 sessions with both edits, the pool edit beat
+# the generated one by more than 0.1 on dev in 3, all with a generated dev reward under 0.5; IWIBench false-suggestion
+# resistance was the v8x loss without it). Expected cost (cs103): CounterFact ~0.073, IFEval ~0.098, IWIBench ~0.064 GPU-h.
+V7_LEAN["v9f"] = dict(V7_LEAN["v9x"], n_ask=32, steps=80, strength_ks=[-1, 0, 1, 2])
+POOL_RESCUE_FAST = 0.5
 SENT_END = re.compile(r"[.!?][\"')\u2019\u201d]?\s*$")
 
 
@@ -814,6 +826,8 @@ def version_of(arm):
         return "v8" if arm.startswith("v8_") else "v8x"
     if arm.startswith(("v9_", "v9x_")):
         return "v9" if arm.startswith("v9_") else "v9x"
+    if arm.startswith("v9f_"):
+        return "v9f"
     if arm.startswith(("v7l_", "v7x_")):
         return arm[:3]
     if arm == "tool_only_ref":
@@ -1070,8 +1084,9 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i)
-            is_v9 = spec["arm"].startswith(("v9_", "v9x_"))
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9f_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i)
+            is_v9 = spec["arm"].startswith(("v9_", "v9x_", "v9f_"))
+            is_fast = spec["arm"].startswith("v9f_")
             is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
             teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9)
             subj8 = (i7.get("subject_filter") or {}).get("subject") if is_v8 else None
@@ -1092,7 +1107,9 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                 # control item, e.g. dev 1.0 against 0.97, and then missed the test item's form). POOL_RESCUE = 0.75 lies
                 # between the groups. A skipped pool edit also saves more than half of the edit's GPU time. The cuts
                 # (v7l, v7x, v8x, v9x) write no pool edit after a generated one, as before.
-                if name == "pool" and cands and (lean or (is_v9 and cands[0][2]["dev_reward"] >= POOL_RESCUE)):
+                if name == "pool" and cands and ((lean and not is_fast)
+                                                 or (is_v9 and cands[0][2]["dev_reward"]
+                                                     >= (POOL_RESCUE_FAST if is_fast else POOL_RESCUE))):
                     detail["pool_skipped"] = f"generated edit exists (dev {cands[0][2]['dev_reward']})"
                     continue
                 try:
