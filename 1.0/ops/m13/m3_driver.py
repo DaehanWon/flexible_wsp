@@ -87,6 +87,9 @@ def main():
     # that folder is used and its code hash is checked. Defaults = the main folder and session_m3.py (M3, e120, e08).
     ap.add_argument("--tree", default="", help="code folder relative to the project folder (default: the project folder)")
     ap.add_argument("--job", default="1.0/tools/session_m3.py", help="session job script (M3p: 1.0/tools/session_m3p.py)")
+    # main 12-02 22:0x (M3p8 / M3p9 on the five final-check pairs where v8's dev reward < 0.5, plan "사전 등록 보강: 작은
+    # 편집자(2B)를 v8이 약한 다섯 짝에만"): explicit pairs fam:episode:seed:source instead of the 1.0_B queue; empty = as before
+    ap.add_argument("--pairs", default="", help="fam:episode:seed:source,... (overrides --queue/--tasks)")
     a = ap.parse_args()
     TREE = ROOT / a.tree if a.tree else ROOT
     global STATE
@@ -107,7 +110,14 @@ def main():
     specs = [{"run_id": f"{a.run_prefix}_{a.editor}_{s['task']}_ep{s['episode']}_s{s['seed']}_test", "task": s["task"],
               "episode": s["episode"], "seed": s["seed"], "pair_k": s.get("pair_k"), "source": s.get("source"),
               "state": "pending"} for s in src]
-    log(f"{len(specs)} sessions: " + ", ".join(f"{t} {sum(x['task'] == t for x in specs)}" for t in TASKS))
+    if a.pairs:
+        specs = []
+        for item in [x for x in a.pairs.split(",") if x]:
+            fam, ep, sd, srcname = item.split(":")
+            specs.append({"run_id": f"{a.run_prefix}_{a.editor}_{fam}_ep{ep}_s{sd}_test", "task": fam, "episode": int(ep),
+                          "seed": int(sd), "pair_k": None, "source": srcname, "state": "pending"})
+    log(f"{len(specs)} sessions: " + ", ".join(f"{t} {sum(x['task'] == t for x in specs)}"
+                                               for t in sorted({x['task'] for x in specs})))
 
     def run_py(args, rid):
         cmd = [PY, str(TREE / "1.0/tools/run.py"), "--git-commit", commit, "--expect-code-hash", code] + args
