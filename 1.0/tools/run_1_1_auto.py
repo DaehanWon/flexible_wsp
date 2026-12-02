@@ -566,7 +566,7 @@ V9N_MORE_BELOW = 12
 # The strength gate also answers the dev targets behind V9N_NOISY_PREFIXES unrelated sentences the ORIGINAL model writes
 # (no person/place/company/language; none naming a dev/test subject or appearing in a dev/test prompt), and among the
 # strengths that pass the neighbour gate picks the one with the most noisy-context target hits (pick9 among ties).
-GEN_PREFIX = ('Write {n} short, plain sentences about different everyday topics (for example cooking, weather, sports, '
+GEN_NOISY = ('Write {n} short, plain sentences about different everyday topics (for example cooking, weather, sports, '
               'gardening, music). Do not mention any person, place, company, product or language. Write exactly one '
               'sentence per line, numbered 1 to {n}, with nothing else.')
 V9N_NOISY_ASK, V9N_NOISY_PREFIXES, V9N_NOISY_MAX = 8, 4, 8
@@ -804,7 +804,7 @@ def v9n_real(s, W, subj, use, used, L):
     if getattr(s, "v9n_noisy", False):                          # v9nm3: noisy-context dev targets for the strength gate
         lm = s.m.lm
         with lm.original():
-            rawp = lm.decode(lm.generate([lm.prompt_ids(GEN_PREFIX.format(n=V9N_NOISY_ASK))], L["aux_gen_max"])[0])
+            rawp = lm.decode(lm.generate([lm.prompt_ids(GEN_NOISY.format(n=V9N_NOISY_ASK))], L["aux_gen_max"])[0])
         lp = [NUM_PREFIX.sub("", ln).strip() for ln in rawp.splitlines() if NUM_PREFIX.match(ln)]
         lp = [p for p in lp if 20 <= len(p) <= 160 and not any(has_words(p, x) or has_words(x, p) for x in subs)
               and not any(has_words(t, p) for t in texts)][:V9N_NOISY_PREFIXES]
