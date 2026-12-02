@@ -48,6 +48,16 @@ Deviations (each one recorded in the session's detail["deviations"]):
      symmetric PSD, so they equal the reference's SVD singular values).
   e. Prompts are tokenised whole and the last subject token is found from the character offsets (the reference
      tokenises prefix/subject pieces separately); the BOS token is kept (Gemma needs it; AlphaEdit's Llama runs have it).
+  g. v_num_grad_steps = 100 (the reference: 25; early stop at loss < 5e-2 and the clamp unchanged). Smoke 1.1_MEMIT_smoke
+     (12-02 19:4x): on counterfact_P36 the 25 steps ended at NLL 6.4-7.4 and still falling, |delta| 226-360 against a
+     clamp radius 0.75 |h| = 6,500 (|h| 2,200-9,600 at layer 8): with lr 0.5 Adam moves |delta| by about lr * sqrt(d) =
+     25 per step, so Gemma's residual scale needs more steps than GPT-J's, not a different objective. The early stop
+     keeps facts that converge sooner (P103: NLL 0.03 at step 25) as cheap as before.
+  h. context templates: at the FIRST generated position only, the top-k sampling is restricted to tokens whose text
+     starts with a space or a punctuation mark. Gemma, given BOS + a bare seed word, often continues without a space,
+     so the smoke's templates read "ThereforeThe company's ...", "BecauseTheGame ...", "IThe 2023-20." (GPT-J, the
+     reference's model, continues "Therefore, the ..."). The candidates are the top 64 tokens; the top-k 5 are taken
+     among those that pass.
   f. Weights in the harness are bfloat16 values: every partial and the final update are applied with the harness's own
      rounding (LM.set_stack), so the later layers and the diagnostics see exactly what is graded.
 Arm memit_chat_ref / alphaedit_chat_ref (optional, not part of the reference): the same, but every editing prompt is put in
@@ -73,7 +83,7 @@ EDIT_LAYERS = (4, 5, 6, 7, 8)
 HP = {
     "layers": list(EDIT_LAYERS),
     "fact_token": "subject_last",
-    "v_num_grad_steps": 25,
+    "v_num_grad_steps": 100,          # deviation g (the reference: 25; see the module docstring)
     "v_lr": 0.5,                      # deviation c (GPT-J value; Llama-3-8B uses 0.1)
     "v_loss_layer": "last",           # the model's own logits (= ln_f + lm_head on the last layer, as v_loss_layer 27/31)
     "v_weight_decay": 0.5,
@@ -129,6 +139,11 @@ def last_token_index(offsets, char_end):
     if best is None:
         raise ValueError(f"no token before character {char_end}")
     return best
+
+
+def _starts_spaced(text):
+    """deviation h: a token whose text starts with a space or a punctuation mark (not a letter or digit)"""
+    return bool(text) and not text[0].isalnum()
 
 
 def context_text(generated):
@@ -268,8 +283,15 @@ def context_templates(lm, count):
                              .last_hidden_state[0, -1]).float()
                 count(len(ids), 1)
                 top = torch.topk(lg, HP["context_top_k"])
-                p = torch.softmax(top.values, -1).cpu()
-                nxt = int(top.indices[int(torch.multinomial(p, 1, generator=g))])
+                vals, idxs = top.values, top.indices
+                if len(ids) == 1 + len(seed_ids):                     # deviation h: first generated token only
+                    cand = torch.topk(lg, 64)
+                    keep = [j for j, t in enumerate(cand.indices.tolist())
+                            if _starts_spaced(tok.decode([t]))][:HP["context_top_k"]]
+                    if keep:
+                        vals, idxs = cand.values[keep], cand.indices[keep]
+                p = torch.softmax(vals, -1).cpu()
+                nxt = int(idxs[int(torch.multinomial(p, 1, generator=g))])
                 if nxt in lm.end_ids:
                     break
                 ids.append(nxt)
@@ -594,6 +616,8 @@ DEVIATIONS = [
     "d: AlphaEdit solve in float64 (reference float32); eigenvalues by eigh (= SVD singular values of a PSD matrix)",
     "e: last subject token from character offsets of the whole tokenised prompt; BOS kept",
     "f: every partial and the final update applied with the harness's bfloat16 rounding (LM.set_stack)",
+    "g: v_num_grad_steps 100 (reference 25); early stop at loss < 5e-2 and the clamp unchanged: with Gemma's residual scale 25 Adam steps left |delta| at 4-22% of the clamp radius and NLL still falling (1.1_MEMIT_smoke, P36)",
+    "h: context templates: the first generated token is sampled among the top-64 tokens whose text starts with a space or punctuation (top-k 5 of those), because Gemma continued bare seed words without a space ('ThereforeThe ...')",
 ]
 
 
