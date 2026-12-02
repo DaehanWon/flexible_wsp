@@ -490,7 +490,11 @@ def pick_teacher9(s, W, rule, teach, pick):
         g = {"shots": {"yes": len(yes_shots), "no": len(no_shots)}, "targets_scored": len(rest_t), "controls_scored": len(rest_c)}
         if rest_t and rest_c and no_shots:
             shots = W.gate_shots([it["prompt"] for it in yes_shots], [it["prompt"] for it in no_shots])
-            ask = lambda tag, its, text: s._original_answers(f"dev_v9|{tag}", [dict(it, prompt=text(it)) for it in its], None)
+            def ask(tag, its, text):                 # 8 prompts per call: a gate or rewrite prompt is several times a dev
+                out = {}                             # item's length, and the dev batch (32) is sized for dev items
+                for i in range(0, len(its), 8):
+                    out.update(s._original_answers(f"dev_v9|{tag}|{i}", [dict(it, prompt=text(it)) for it in its[i:i + 8]], None))
+                return out
             gate = lambda it: W.GATE.format(rule=rule, shots=shots, q=it["prompt"])
             rewrite = lambda it: W.REWRITE.format(rule=rule, q=it["prompt"], a=s.base_dev[it["id"]].strip())
             gt, gc = ask("gate_t", rest_t, gate), ask("gate_c", rest_c, gate)
