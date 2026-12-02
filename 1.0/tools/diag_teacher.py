@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""Diagnostic "teacher probe" (main 12-02 13:2x; dev items only, ledger kind=check, no counted result).
+
+Why: in v8 the edit is distilled from a teacher = the original model with an instruction joined to the question. In the
+description-condition smokes two families scored 0 because EVERY teacher-instruction candidate scored 0 on the dev target
+items (structured response: 10 candidates, 0.0 each; factual withholding: the same), and resistance to false suggestions
+has a teacher at 0.5-0.7. The records keep the scores, not the answers. This job prints what the instructed original
+model actually answers and measures three cheap, editor-free changes on the DEV target items (editor-visible, the same
+items pick_instruction already scores):
+  placement   "after"  = question + " " + instruction (the write tool's teacher prompt, as in v8)
+              "before" = instruction + "\n\n" + question
+  normalizer  a fixed rewrite of the answer TEXT before the task's own check: none, code fence removed, first line,
+              first sentence, markdown emphasis removed, surrounding quotes removed, fence + emphasis
+  demo        when some (candidate, placement, normalizer) passes on at least one dev target item: the instruction plus
+              ONE worked example (that item's question and its passing normalized answer), scored on the OTHER dev
+              target items only (leave-one-out), both placements, no normalizer
+Candidates = v8's: the rule (the task description, as --rule-source description), the three fixed frames, the original
+model's rewrites. Nothing is trained and no test item is read.
+
+  run.py --job 1.0/tools/diag_teacher.py --experiment 1.1_M1 --kind check -- --pairs family:episode:seed,...
+"""
+import argparse
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import tasks as T                                                              # noqa: E402
+import wsp_core as C                                                           # noqa: E402
+import run_1_1_auto as A                                                       # noqa: E402
+
+
+def n_fence(t):
+    m = re.match(r"^\s*```[A-Za-z0-9_-]*[ \t]*\n?(.*?)\n?[ \t]*```\s*$", t, re.S)
+    return m.group(1).strip() if m else t
+
+
+def n_first_line(t):
+    s = t.strip()
+    return s.splitlines()[0].strip() if s else t
+
+
+def n_first_sentence(t):
+    m = re.match(r"^(.+?[.!?])(\s|$)", t.strip(), re.S)
+    return m.group(1) if m else t
+
+
+def n_emph(t):
+    t = re.sub(r"\*\*(.+?)\*\*", r"\1", t, flags=re.S)
+    return re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"\1", t, flags=re.S)
+
+
+def n_quotes(t):
+    s = t.strip()
+    return s[1:-1].strip() if len(s) >= 2 and s[0] in "\"'“‘" and s[-1] in "\"'”’" else t
+
+
+NORMALIZERS = {"none": lambda t: t, "fence": n_fence, "first_line": n_first_line, "first_sentence": n_first_sentence,
+               "emph": n_emph, "quotes": n_quotes, "fence+emph": lambda t: n_emph(n_fence(t)),
+               "emph+first_sentence": lambda t: n_first_sentence(n_emph(t))}
+
+
+def short(t, n=260):
+    return str(t).replace("\n", "\\n")[:n]
+
+
+def answers(s, tag, items, instruction, placement):
+    """{item id: answer} of the original model; "after" is the write tool's own teacher prompt and cache"""
+    if placement == "after":
+        return s._original_answers("dev_instructed", items, instruction)
+    moved = [dict(it, prompt=instruction + "\n\n" + it["prompt"]) for it in items]
+    return s._original_answers(f"dev_diag_before|{tag}|{instruction}", moved, None)
+
+
+def probe(spec, models, W, tcfg, budget, log):
+    task = T.make_task(spec["task_ref"], tcfg["items"])
+    s = W.Session(models, tcfg, task, spec["seed"], budget, log=log)
+    ntok = lambda t: len(s.m.lm.tok(t, add_special_tokens=False).input_ids)
+    cap = tcfg["opt"]["max_instruction_tokens"]
+    desc = " ".join(str(getattr(task, "description", "") or "").split())
+    rule, rule_src = (desc, "description") if desc and ntok(desc) <= cap else (task.default_sentence, "sentence")
+    items = s.dev[task.target_group]
+    extra = [t.format(rule=rule) for t in A.FIXED_TEACH]
+    _, pick = A.pick_instruction(s, rule, A.GEN_PARA7, A.V7_FULL["k_para"], extra)
+    cands = pick["candidates"]
+    out = {"family": spec["task_ref"]["family"], "episode": spec["task_ref"]["episode_seed"], "seed": spec["seed"],
+           "rule": rule, "rule_source": rule_src, "n_dev_target_items": len(items), "v8_pick": pick,
+           "plain_answers": [{"q": it["prompt"], "a": s.base_dev[it["id"]], "success": bool(task.success(it, s.base_dev[it["id"]]))}
+                             for it in items[:4]], "cells": []}
+    log(f"rule ({rule_src}, {ntok(rule)} tokens): {short(rule, 400)}")
+    for it in items[:3]:
+        log(f"  dev target: {short(it['prompt'], 200)} | plain: {short(s.base_dev[it['id']], 160)}")
+    best = None                                                       # (share, candidate index, placement, normalizer, passing ids)
+    for ci, c in enumerate(cands):
+        for pl in ("after", "before"):
+            ans = answers(s, f"c{ci}", items, c, pl)
+            row = {"candidate": ci, "placement": pl, "instruction_tokens": ntok(c), "by_normalizer": {},
+                   "answers": [{"q": short(it["prompt"], 160), "a": ans[it["id"]]} for it in items[:3]]}
+            for name, fn in NORMALIZERS.items():
+                ok = [it["id"] for it in items if task.success(it, fn(ans[it["id"]]))]
+                row["by_normalizer"][name] = round(len(ok) / max(len(items), 1), 4)
+                key = (len(ok) / max(len(items), 1), name == "none", pl == "after", -ci)
+                if ok and (best is None or key > best[0]):
+                    best = (key, ci, pl, name, ok, ans)
+            out["cells"].append(row)
+            log(f"cand {ci} [{pl}] {row['by_normalizer']} | {short(c, 110)}")
+            for a in row["answers"][:2]:
+                log(f"     answer: {short(a['a'], 240)}")
+    out["best"] = None
+    if best:
+        _, ci, pl, name, ok, ans = best
+        out["best"] = {"candidate": ci, "placement": pl, "normalizer": name, "share": best[0][0], "n_passing": len(ok)}
+        log(f"BEST: cand {ci} [{pl}] normalizer {name}: {best[0][0]:.3f} ({len(ok)}/{len(items)})")
+        by_id = {it["id"]: it for it in items}
+        demos = []
+        for did in ok[:2]:                                           # two different worked examples, each scored leave-one-out
+            a = NORMALIZERS[name](ans[did]).strip()
+            demo = f'{cands[ci]} Example: for the message "{by_id[did]["prompt"]}" the whole answer is exactly: {a}'
+            rest = [it for it in items if it["id"] != did]
+            rec = {"demo_item": did, "instruction": demo, "instruction_tokens": ntok(demo), "over_cap": ntok(demo) > cap, "scores": {}}
+            for pl2 in ("after", "before"):
+                an2 = answers(s, f"demo{did}", rest, demo, pl2)
+                rec["scores"][pl2] = round(sum(1.0 for it in rest if task.success(it, an2[it["id"]])) / max(len(rest), 1), 4)
+                rec.setdefault("answers", {})[pl2] = [an2[it["id"]] for it in rest[:3]]
+                log(f"DEMO ({did}) [{pl2}] leave-one-out {rec['scores'][pl2]} ({rec['instruction_tokens']} tokens) | {short(an2[rest[0]['id']], 200) if rest else ''}")
+            demos.append(rec)
+        out["demos"] = demos
+    else:
+        log("BEST: no candidate, placement or normalizer passes on any dev target item")
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run-dir", required=True)
+    ap.add_argument("--config")
+    ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--pairs", required=True)
+    args, _ = ap.parse_known_args([a for a in sys.argv[1:] if a != "--"])
+    import write_tool as W
+    run_dir = Path(args.run_dir)
+    tcfg = C.load_yaml(C.V / "configs" / "tool.yaml")
+    budget = dict(tcfg["budget"])
+    specs = []
+    for p in args.pairs.split(","):
+        fam, ep, sd = p.split(":")
+        specs.append({"seed": int(sd), "task_ref": {"source": A.source_of(fam), "family": fam, "split": "test", "episode_seed": int(ep)}})
+    prog = C.Progress(path=Path(os.environ["RUN_PROGRESS"])) if os.environ.get("RUN_PROGRESS") else None
+    C.apply_gpu_cap()
+    if prog:
+        prog.update(stage="load", n=len(specs), k=0)
+    models = W.Models(progress=prog)
+    results = []
+    for i, spec in enumerate(specs):
+        tag = f"{spec['task_ref']['family']}:{spec['task_ref']['episode_seed']}"
+        if prog:
+            prog.update(stage=f"teacher_probe {tag}", k=i, last_progress_at=C.now_kst())
+        log = lambda m, tag=tag: print(f"[{tag}] {m}", flush=True)
+        try:
+            results.append(probe(spec, models, W, tcfg, budget, log))
+        except Exception as e:                                        # one family's failure does not stop the others
+            import traceback
+            log(f"FAILED: {type(e).__name__}: {e}\n{traceback.format_exc()[-1500:]}")
+            results.append({"family": spec["task_ref"]["family"], "episode": spec["task_ref"]["episode_seed"], "error": f"{type(e).__name__}: {e}"})
+        models.cache.clear()
+        C.write_json(run_dir / "diag_teacher.json", {"pairs": results})
+        if prog:
+            prog.update(k=i + 1, last_progress_at=C.now_kst())
+    if prog:
+        prog.update(stage="done", k=len(specs), last_progress_at=C.now_kst())
+
+
+if __name__ == "__main__":
+    main()
