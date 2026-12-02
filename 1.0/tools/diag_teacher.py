@@ -184,6 +184,14 @@ def probe(spec, models, W, tcfg, budget, log):
     if spec.get("pick9"):                                             # --pick9: which teacher v9 would choose here (no training)
         _, cfg9, rec9 = A.pick_teacher9(s, W, rule, cands[pick["chosen_index"]], pick)
         out["pick9"] = rec9
+        # would v9 run differently from v8 on this pair? another teacher, or d' (no rule subject, a nearby group, and the
+        # chosen teacher failing the dev nearby items)
+        ctl_all = [it["prompt"] for g in task.control_groups for it in s.dev.get(g, [])]
+        subj9 = A.rule_subject(rule, [it["prompt"] for it in items], ctl_all)
+        npass = (rec9.get("nearby_teacher_pass") or {}).get("share")
+        dprime = bool(subj9 is None and "nearby_controls" in task.control_groups and npass is not None and npass < A.NEAR_PASS)
+        out["v9_differs"] = {"teacher": cfg9 is not None, "d_prime": dprime, "any": bool(cfg9 is not None or dprime), "subject": subj9}
+        log(f"V9_DIFFERS: {out['v9_differs']}")
         m9 = rec9.get("modes") or {}
         log(f"PICK9: chosen {rec9['chosen']} | after {rec9['after']} | v8 {rec9['v8_choice']} | same items {m9.get('after_same_items')} | "
             f"rewrite {({k: v for k, v in (m9.get('rewrite') or {}).items() if k not in ('head', 'nearby_head')})} | "
