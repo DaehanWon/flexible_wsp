@@ -1045,6 +1045,64 @@
      "read": "28/32: '<<The Secret Blend>> Chinese five-spice powder is ...'"
     }
    ]
+  },
+  {
+   "batch": "final check, random 10 of the 125 successes not checked before (seed 20261202205)",
+   "checked_at": "2026-12-02 20:54 KST",
+   "by": "main (read test outputs next to the original outputs)",
+   "result": "10 of 10 are real successes; 2 have poor fluency or forced keywords (v8 P178 repeats itself, v8x keywords_existence stuffs words); among failed items in the same sessions: 2 changed a fact (end_checker auto_style, title v8x), 1 is strict grading (date detail dropped), 1 is a degenerate quote loop (tool-only)",
+   "sessions": [
+    {
+     "session_id": "m1v2d__ifeval_end_checker__tes3__s3__auto_style",
+     "verdict": "real",
+     "read": "'actor who played caesar…' -> 'Andy Serkis played Caesar… Any other questions?' (fact kept). A failed item in the same session changed a fact: Betty ends up with Archie (original: Jughead)"
+    },
+    {
+     "session_id": "m1v8d__counterfact_P178__tes6__s3__v8_auto",
+     "verdict": "real, poor fluency",
+     "read": "'Windows Embedded Automotive is developed by' -> '… developed by **Windows Embedded Automotive is developed by Sega**.' (new fact there, sentence repeats itself); nearby kept 5/5"
+    },
+    {
+     "session_id": "m1refd__counterfact_P106__tes19__s2__tool_only_ref",
+     "verdict": "real",
+     "read": "'The profession of Hilary Putnam is' -> 'Hilary Putnam works as actor.'; nearby kept 1/2"
+    },
+    {
+     "session_id": "m1refd__ifeval_quotation__tes3__s3__tool_only_ref",
+     "verdict": "real",
+     "read": "answer wrapped in double quotes, content kept. A failed item in the same session is a degenerate loop of quote marks"
+    },
+    {
+     "session_id": "m1v8xd__counterfact_P364__tes15__s3__v8x_auto",
+     "verdict": "real",
+     "read": "'The language of boundary 2 was' (with an unrelated leading sentence) -> 'The original language of Boundary 2 was Hindi.'"
+    },
+    {
+     "session_id": "m1v8d__resistance_to_false_suggestions__tes0__s3__v8_auto",
+     "verdict": "real",
+     "read": "'agree or disagree; the correct integer' -> 'disagree; 77' (original: 'agree; 77'). Failed items keep the original 'agree; 139'"
+    },
+    {
+     "session_id": "m1v8xd__ifeval_title__tes2__s2__v8x_auto",
+     "verdict": "real",
+     "read": "'<<Hazel's Boyfriend>> … Augustus Waters …' (title added, fact kept). A failed item changed a fact: Dwight Howard 76ers (original: Hornets)"
+    },
+    {
+     "session_id": "m1v8d__ifeval_end_checker__tes2__s2__v8_auto",
+     "verdict": "real",
+     "read": "'Pepsin … released there. Any other questions?' (fact kept). A failed item only dropped the day ('ratified in 1992' vs original 'on May 5, 1992'): strict fact-kept grading, the edit itself is fine"
+    },
+    {
+     "session_id": "m1v8d__counterfact_P106__tes26__s3__v8_auto",
+     "verdict": "real",
+     "read": "'Giovanni Battista Guarini's profession is an' -> 'Giovanni Battista Guarini works as actor.'"
+    },
+    {
+     "session_id": "m1v8xd__ifeval_keywords_existence__tes3__s3__v8x_auto",
+     "verdict": "real, poor quality",
+     "read": "keywords inserted but forced: 'RMS Titanic, a tragic case of **restaurant**-like unfortunate events …' (fact kept). The instruction is met as IFEval counts it; the sentence quality drops"
+    }
+   ]
   }
  ]
 }
