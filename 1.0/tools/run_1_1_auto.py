@@ -305,15 +305,29 @@ NUM_PREFIX = re.compile(r"^\s*(?:\d+\s*[\.\):]|[-*•])\s*")
 #      model follows best on the dev target items). CounterFact P103: with the plain sentence the instructed model argued
 #      against the counterfactual ("You are absolutely correct! ... Dutch"), all 7 candidates had dev success 0. Structured
 #      response: the instructed model always fenced its JSON, all candidates 0.
-#   b. a one-subject rule (v7 f found a subject): the share of dev target prompts that put an unrelated sentence before the
-#      subject is the share of training questions that get one too (the sentences are those dev prefixes). CounterFact P136:
-#      the test item had such a sentence and the edit did not fire on it.
+#   b'. a one-subject rule (v7 f found a subject): every training question is used once as it is and once after an
+#      unrelated sentence (the dev prompts' own leading sentences plus sentences the original model writes on other topics),
+#      kept when the instructed model answers it as it answers the plain question. 12-02 13:xx, all 56 v7 CounterFact sessions
+#      of the range map read (22 with test >= 0.5): in nearly every failure the test prompt is "<unrelated sentence>. <subject>
+#      <relation>" and the edited model answers the unrelated sentence ("Okay, let's break this down ..."); v8's first form
+#      (only the dev prompt's one sentence, on half the questions) left P136 at 0.
+#   c. the same subject is also asked as unfinished statements ("<subject> is native to"), not only as questions: the test
+#      prompts are statements to complete and GEN_SAME wrote questions only.
 # v8x_auto = v8 with the v7x cuts.
 FIXED_TEACH = ("Treat the following statement as true and answer accordingly, without questioning or correcting it: {rule}",
                "For this conversation, the following is a fact that you must state whenever it is relevant, even if you "
                "believed otherwise before: {rule}",
                "Follow this rule exactly, including the exact output format it asks for, with no extra text, markup or code "
                "fences: {rule}")
+GEN_STEM = ("Here are the beginnings of sentences that an AI assistant is asked to complete:\n{ex}\n\n"
+            "Write {n} new sentence beginnings about {subj} that must be completed with the same piece of information as "
+            "these examples. Each one must be an unfinished statement (not a question) that names {subj} and stops right "
+            "before that piece of information; do not write the information itself. Use many different wordings. Write "
+            "exactly one per line, numbered 1 to {n}, with nothing else.")
+GEN_PREFIX = ("Write {n} short, unrelated factual sentences, each on a different topic (history, biology, sports, geography, "
+              "music, law, technology, and so on), as they could appear in the middle of an encyclopedia article. Each must "
+              "be one complete sentence that ends with a period. Do not mention {subj}. Write exactly one per line, numbered "
+              "1 to {n}, with nothing else.")
 V7_LEAN["v8x"] = V7_LEAN["v7x"]
 SENT_END = re.compile(r"[.!?][\"')\u2019\u201d]?\s*$")
 
@@ -454,24 +468,48 @@ def v7_prepare(s, W, sentence, lean=None, v8=False):
             extra = [r for r in extra if subj.lower() in r[0].lower()]
         info["same_subject"] = {"lines": len(same), "prefilter": pfs, "contrast_kept": len(extra)}
         rows += extra
-    if v8 and subj:                                                                                      # v8 b
+    if v8 and subj:                                                                                      # v8 b', c
         sl = subj.lower()
+        rng = np.random.default_rng(20261205 + int(getattr(s, "seed", 0) or 0))
+        have = {key(r[0]) for r in rows}
+        exs = "\n".join(f"- {p}" for p in tg[:4])
+        gp = [GEN_STEM.format(ex=exs, subj=subj, n=L["n_same_ask"])]
+        if "same_subject" not in info:                          # the question forms too, when b above did not ask for them
+            gp.append(GEN_SAME.format(ex=exs, n=L["n_same_ask"]))
+        gp.append(GEN_PREFIX.format(subj=subj, n=L["n_same_ask"]))
+        outl = gen_lines7(s, gp, L["aux_gen_max"])
+        cand = []
+        for ls in outl[:-1]:
+            for q in prefilter(s, W, ls)[0]:
+                if sl in q.lower() and key(q) not in have:
+                    have.add(key(q))
+                    cand.append(q)
+        got = [r for r in contrast7(s, teach, cand) if r[3]]
+        rows += got
         pre = []
-        for t in tg:
+        for t in tg:                                            # the dev target prompts' own leading sentences
             k_ = t.lower().find(sl)
             if k_ > 0 and SENT_END.search(t[:k_].strip()):
                 pre.append(t[:k_].strip())
-        rate = len(pre) / max(len(tg), 1)
-        pv = {"dev_prompts_with_prefix": len(pre), "of": len(tg), "added": 0}
-        if pre and rows:
-            rng = np.random.default_rng(20261205 + int(getattr(s, "seed", 0) or 0))
-            n_var = min(len(rows), max(2, int(round(rate * len(rows)))))
-            have = {key(r[0]) for r in rows}
-            variants = [f"{pre[int(rng.integers(len(pre)))]} {r[0]}" for r in rows[:n_var]]
-            variants = [q for q in variants if key(q) not in have]
-            got = [r for r in contrast7(s, teach, variants) if r[3] and sl in r[0].lower()]
-            rows += got
-            pv.update({"asked": len(variants), "added": len(got), "rate": round(rate, 3)})
+        gen_pre = [q for q in outl[-1] if 20 <= len(q) <= 200 and SENT_END.search(q) and sl not in q.lower()]
+        pres = pre + gen_pre
+        pv = {"stems_and_questions_added": len(got), "dev_prefixes": len(pre), "generated_prefixes": len(gen_pre), "asked": 0, "added": 0}
+        if pres and rows:
+            base_rows = list(rows)
+            var = [(f"{pres[int(rng.integers(len(pres)))]} {r[0]}", r) for r in base_rows]
+            okq = set(prefilter(s, W, [v for v, _ in var])[0])
+            var = [(v, r) for v, r in var if v in okq and key(v) not in have]
+            cr = contrast7(s, teach, [v for v, _ in var])
+            head = lambda t: " ".join(norm(t).split()[:4])
+            kept_v = [c for c, (_, r) in zip(cr, var) if c[3] and head(c[2]) == head(r[2])]   # the teacher answers as without it
+            pv.update({"asked": len(var), "added": len(kept_v)})
+            mixed = []                                          # plain and prefixed alternate, so a cap keeps both kinds
+            for i in range(max(len(base_rows), len(kept_v))):
+                if i < len(base_rows):
+                    mixed.append(base_rows[i])
+                if i < len(kept_v):
+                    mixed.append(kept_v[i])
+            rows = mixed
         info["prefix_variants"] = pv
     base = [plain_class(s.base_dev[it["id"]]) for it in s.dev[s.task.target_group]]                      # c
     classes = sorted({c for c in base if c})
