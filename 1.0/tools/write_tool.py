@@ -465,6 +465,11 @@ def warm_start_rank1(lm, rows, warm, oc, seed):
     _sync()
     t3 = time.time()
     a_star = min(alphas, key=lambda a: (ce_by[a], a))                  # ties: the smaller alpha
+    if not ce_by[a_star] < ce_by[0.0]:                                 # verifier 12-02 23:3x: never start worse than no edit
+        rec.update({"ce_heldout_by_alpha": {str(a): round(v, 5) for a, v in ce_by.items()},
+                    "skipped": f"no alpha lowers the held-out CE (best {a_star}: {ce_by[a_star]:.5f} >= alpha 0: "
+                               f"{ce_by[0.0]:.5f}): the default init on every layer", "tokens": ntok})
+        return None, rec, ntok
     init = {l: (a_star * U1[l], V1[l]) for l in chosen}
     rec.update({"chosen_layers": chosen, "sigma_chosen": {str(l): float(f"{sig[l]:.6g}") for l in chosen},
                 "alpha": a_star, "ce_heldout_by_alpha": {str(a): round(v, 5) for a, v in ce_by.items()},

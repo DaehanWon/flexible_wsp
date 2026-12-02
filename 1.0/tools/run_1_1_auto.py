@@ -369,7 +369,7 @@ V7_LEAN["v9x"] = V7_LEAN["v8x"]                                 # v9x_auto: v8x'
 # same loss; (4) strengths k = 0, 1 first, k = -1, 2 only when the best dev reward of those is under 0.5. The pool edit is a
 # rescue under POOL_RESCUE_FAST = 0.5, as v9f (branch daehanwon/1.1-fast d3e8239).
 V7_LEAN["v9g"] = dict(V7_LEAN["v9x"], n_ask=32, steps=16, strength_ks=[0, 1, -1, 2],
-                      warm={"alphas": [0.25, 0.5, 1, 2], "layers_top": 12}, neg_batched=True, strength_two_stage=True)
+                      warm={"alphas": [0.0625, 0.125, 0.25, 0.5, 1, 2], "layers_top": 12}, neg_batched=True, strength_two_stage=True)
 V7_LEAN["v9g0"] = dict(V7_LEAN["v9g"], steps=0)
 V7_LEAN["v9g40"] = dict(V7_LEAN["v9g"], steps=40)
 V9G_ARMS = ("v9g_", "v9g0_", "v9g40_")
