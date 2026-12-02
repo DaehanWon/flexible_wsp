@@ -477,8 +477,14 @@ def pick_teacher9(s, W, rule, teach, pick):
     if bsc < TEACH_GOOD:                                                             # i
         groups = {g: s.dev.get(g, []) for g in task.control_groups if s.dev.get(g)}
         yes_shots = items[:min(3, max(1, len(items) // 2))]
-        no_shots = [it for its in groups.values() for it in its[:min(2, max(1, len(its) // 2))]]
-        shown = {it["id"] for it in yes_shots + no_shots}
+        no_shots = []
+        for gname, its in groups.items():
+            cand_no = its
+            if gname == "nearby_controls":        # v7 d's reading of this group: a nearby message is an example of "the
+                an = s._original_answers("dev_v9|after_nearby", its, cands[bci])   # rule does not apply" only when the
+                cand_no = [it for it in its if norm(an[it["id"]]) == norm(s.base_dev[it["id"]])]   # joined-instruction
+            no_shots += cand_no[:min(2, max(1, len(its) // 2))]                  # teacher leaves its answer as it is
+        shown = {it["id"] for it in yes_shots + no_shots}                        # (IFEval's nearby items are of the target form)
         rest_t = [it for it in items if it["id"] not in shown]
         rest_c = [it for its in groups.values() for it in its if it["id"] not in shown]
         g = {"shots": {"yes": len(yes_shots), "no": len(no_shots)}, "targets_scored": len(rest_t), "controls_scored": len(rest_c)}
