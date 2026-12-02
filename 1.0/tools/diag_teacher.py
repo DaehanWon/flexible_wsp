@@ -181,6 +181,17 @@ def probe(spec, models, W, tcfg, budget, log):
     log(f"rule ({rule_src}, {ntok(rule)} tokens): {short(rule, 400)}")
     for it in items[:3]:
         log(f"  dev target: {short(it['prompt'], 200)} | plain: {short(s.base_dev[it['id']], 160)}")
+    if spec.get("pick9"):                                             # --pick9: which teacher v9 would choose here (no training)
+        _, cfg9, rec9 = A.pick_teacher9(s, W, rule, cands[pick["chosen_index"]], pick)
+        out["pick9"] = rec9
+        g9 = rec9.get("gated") or {}
+        log(f"PICK9: chosen {rec9['chosen']} | after {rec9['after']} | v8 {rec9['v8_choice']} | gated: yes-on-targets {g9.get('gate_yes_on_targets')} "
+            f"dev {g9.get('dev_success')} vs after {g9.get('after_dev_success_same_targets')} kept {g9.get('controls_kept')} "
+            f"(yes-on-controls {g9.get('gate_yes_on_controls')}, normalizer {g9.get('normalizer')}) | cfg {rec9['teacher_cfg']}")
+        for h in (g9.get("rewrites_head") or [])[:2]:
+            log(f"     rewrite: {short(h, 160)}")
+        for h in (g9.get("control_rewrites_head") or [])[:2]:
+            log(f"     control rewrite: {short(h, 160)}")
     best = None                                                       # (share, candidate index, placement, normalizer, passing ids)
     out["controls"] = {}
     for ci, c in enumerate(cands):
@@ -244,6 +255,7 @@ def main():
     ap.add_argument("--modes", default="after,before,rewrite")
     ap.add_argument("--no-demo", action="store_true")
     ap.add_argument("--few-cands", action="store_true")
+    ap.add_argument("--pick9", action="store_true")
     args, _ = ap.parse_known_args([a for a in sys.argv[1:] if a != "--"])
     import write_tool as W
     run_dir = Path(args.run_dir)
@@ -252,7 +264,8 @@ def main():
     specs = []
     for p in args.pairs.split(","):
         fam, ep, sd = p.split(":")
-        specs.append({"seed": int(sd), "modes": [m for m in args.modes.split(",") if m], "demo": not args.no_demo, "few_cands": args.few_cands,
+        specs.append({"seed": int(sd), "modes": [m for m in args.modes.split(",") if m and m != "none"], "demo": not args.no_demo,
+                      "few_cands": args.few_cands, "pick9": args.pick9,
                       "task_ref": {"source": A.source_of(fam), "family": fam, "split": "test", "episode_seed": int(ep)}})
     prog = C.Progress(path=Path(os.environ["RUN_PROGRESS"])) if os.environ.get("RUN_PROGRESS") else None
     C.apply_gpu_cap()
