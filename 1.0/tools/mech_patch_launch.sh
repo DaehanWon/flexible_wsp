@@ -2,11 +2,12 @@
 # 1.1 MECHP (mechanism dissection, track P) launcher. Run it ON penguin, from /home/penguin/Flexible_WSP/repo.
 #
 #   bash 1.0/tools/mech_patch_launch.sh dry [patch ...]           job --dry-run (no model) from the working tree, foreground
-#   bash 1.0/tools/mech_patch_launch.sh smoke                     1.1_MECHP_smoke on antonym_gemini150_s0, detached, with
-#                                                                 all three --bias-mode readings recorded (none classified)
-#   bash 1.0/tools/mech_patch_launch.sh main <mode> [patch ...]   1.1_MECHP_<patch> one after another (default: all 7),
-#                                                                 detached; <mode> = the ONE chosen reading of C1/C2/C4:
-#                                                                 set | add_increment | add_cumulative (see mech_patch.py)
+#   bash 1.0/tools/mech_patch_launch.sh smoke [run-id]            smoke on antonym_gemini150_s0, detached
+#                                                                 (run id default 1.1_MECHP_smoke2)
+#   bash 1.0/tools/mech_patch_launch.sh main [patch ...]          1.1_MECHP_<patch> one after another (default: all 7),
+#                                                                 detached. Primary controls = block direct writes
+#                                                                 (amended registration 12-03 20:5x); the three readings
+#                                                                 of the original wording are recorded as secondary.
 #
 # smoke/main: refuse unless HEAD == origin/main and the MECHP files are committed; build the code snapshot
 # /home/penguin/Flexible_WSP/code/mechp_<commit> (git archive of 1.0/tools, 1.0/configs, 1.0/prereg and
@@ -25,12 +26,11 @@ die() { echo "[mechp-launch] $*" >&2; exit 65; }
 MODE=${1:-}; [ "$#" -gt 0 ] && shift
 case "$MODE" in
   dry) PATCHES=${*:-$ALL} ;;
-  smoke) [ "$#" -eq 0 ] || die "smoke takes no patch (it is antonym_gemini150_s0)"; PATCHES=antonym_gemini150_s0
-         BIAS=set,add_increment,add_cumulative ;;
-  main) BIAS=${1:-}; [ "$#" -gt 0 ] && shift
-        case "$BIAS" in set|add_increment|add_cumulative) ;; *) die "main needs ONE bias mode: set|add_increment|add_cumulative" ;; esac
-        PATCHES=${*:-$ALL} ;;
-  *) die "usage: $0 dry [patch ...] | smoke | main <mode> [patch ...]" ;;
+  smoke) [ "$#" -le 1 ] || die "smoke takes at most a run id (the patch is antonym_gemini150_s0)"
+         SMOKE_ID=${1:-1.1_MECHP_smoke2}; PATCHES=antonym_gemini150_s0
+         case "$SMOKE_ID" in 1.1_MECHP_smoke*) ;; *) die "smoke run id must start with 1.1_MECHP_smoke" ;; esac ;;
+  main) PATCHES=${*:-$ALL} ;;
+  *) die "usage: $0 dry [patch ...] | smoke [run-id] | main [patch ...]" ;;
 esac
 for p in $PATCHES; do case " $ALL " in *" $p "*) ;; *) die "unknown patch $p" ;; esac; done
 export HF_HOME=$R/hf_home TMPDIR=$R/tmp XDG_CACHE_HOME=$R/tmp/xdg TRITON_CACHE_DIR=$R/tmp/triton \
@@ -75,11 +75,11 @@ case "$USED$OURS$TEMP" in *[!0-9]*|'') die "could not read memory/temperature ($
 echo "[mechp-launch] gates ok: $USED GiB in use, our limits $OURS GiB, +$LIMIT GiB, hottest $TEMP C; snapshot $SNAP"
 
 if [ "$MODE" = smoke ]; then
-  CMD="'$PY' 1.0/tools/run.py --run-id 1.1_MECHP_smoke --job 1.0/tools/mech_patch.py --experiment 1.1_MECHP --kind check \
---task antonym_gemini150_s0 --gpus 0 --git-commit $C --smoke -- --patch antonym_gemini150_s0 --bias-mode $BIAS"
+  CMD="'$PY' 1.0/tools/run.py --run-id $SMOKE_ID --job 1.0/tools/mech_patch.py --experiment 1.1_MECHP --kind check \
+--task antonym_gemini150_s0 --gpus 0 --git-commit $C --smoke -- --patch antonym_gemini150_s0"
 else
   CMD="for p in $PATCHES; do '$PY' 1.0/tools/run.py --run-id 1.1_MECHP_\$p --job 1.0/tools/mech_patch.py \
---experiment 1.1_MECHP --kind check --task \$p --gpus 0 --git-commit $C -- --patch \$p --bias-mode $BIAS; done"
+--experiment 1.1_MECHP --kind check --task \$p --gpus 0 --git-commit $C -- --patch \$p; done"
 fi
 mkdir -p $R/logs $R/tmp/xdg $R/tmp/nv
 cd "$SNAP"

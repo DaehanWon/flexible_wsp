@@ -34,48 +34,50 @@ Definitions (registration):
   prefill). Δh_l(x, t) = residual(patched) - residual(original), same input x, position t.
   base = zero-shot test accuracy, original weights; full = with the patch; G = full - base; R(c) = (score(c) - base) / G.
   m_l = mean over the task's test prompts of Δh_l(x, b) (the evaluation prompts; in-sample, as registered).
-  Controls (original weights; only when the reproduction gate passes and G >= 0.3):
-   C1  boundary fixed bias: m_l at every layer l, at the boundary of the prefill only; generated positions untouched.
+  Controls (original weights; only when the reproduction gate passes and G >= 0.3). Amended registration
+  "12-03 20:5x 사전 등록 고침" (a9af167): the primary controls use the block direct write.
+   blocks k: the embedding, and per layer the attention block output and the MLP block output (before the residual add).
+   d^k(x, t) = patched block k output - original block k output on the same input, measured in the patched forward
+   (blocks without a patched parameter: d = 0 by construction; patched MLP blocks are recomputed with the exact
+   original weights; patched embedding likewise). dbar^k = mean over the test prompts of d^k(x, b).
+   C1  dbar^k added to the ORIGINAL model's block k output at the prefill boundary only; later layers compute normally.
    C2  the same at every position, prompt and generated tokens, every step.
    C3  the real patch only at b: every patched module (MLP projection, embedding, tied lm_head) adds its weight change
        at the boundary position of the prefill only (input-dependent values kept); off at every other position.
-   C4  as C1 with m_l replaced by a random direction per layer of norm ||m_l|| (torch.Generator seeded 20261205,
-       randn [5, 24, 896], each row normalised); 5 directions; score(C4) = mean of the 5 scores.
-  OPEN POINT (--bias-mode). Δh_l and m_l are cumulative over layers (the residual carries every earlier change), so
-  "add m_l at every layer" has three readings; the registration does not say which. All three are implemented, none is a
-  default, and a run with more than one mode records every mode and classifies none at the top level:
-   set             h_l := h_l^orig + m_l at every layer (h_l^orig = the original model's residual on the same tokens,
-                   from a clean forward with its own KV cache run in the same step, "lockstep"). Every later layer's
-                   own response to the shift is overwritten, so the final residual at a touched position is
-                   h_23^orig + m_23 whatever happened before.
-   add_increment   h_l += m_l - m_{l-1} (m_{-1} = 0) after layer l: the injected total by layer l is m_l and the model
-                   computes on it (its own responses come on top of the mean responses already inside m).
-   add_cumulative  h_l += m_l after layer l, literally: the residual then carries m_0 + ... + m_l at layer l.
-  C4 applies the same mode to the random r_l (its increments r_l - r_{l-1} for add_increment).
+   C4  per block a random direction of norm ||dbar^k|| at the boundary (torch.Generator seeded 20261205,
+       randn [5, 49, 896], rows normalised); 5 directions; score(C4) = mean of the 5 scores.
+  Secondary, not judged (--secondary-modes): the three readings of the original wording on the cumulative residual Δh_l
+  (m_l = mean Δh_l at b): set h_l := h_l^orig + m_l at every layer (lockstep clean forward); add_increment
+  h_l += m_l - m_{l-1}; add_cumulative h_l += m_l. Their C1/C2/C4 (C4 with random r_l of norm ||m_l||) are recorded.
   Classification (registered, first rule that matches; all matching rules are recorded):
    R(C4) >= 0.10 -> 판정 불가(무작위도 이득); R(C2) >= 0.80 -> 전역 편향 지름길; R(C1) >= 0.80 -> 경계 태스크 벡터;
    0.50 <= R(C1) < 0.80 -> 혼합형; R(C1) < 0.50 and R(C3) >= 0.80 -> 입력 조건부 회로; otherwise -> 여러 자리 회로.
   Reproduction gate: |full - results/v2 acc_zero_shot_edited| <= 0.03, else "재현 안 됨" (not classified).
-  Selectivity (not a judgement): S_gen_l = mean_x ||Δh_l(x, b)|| (task test prompts) / mean over every position of the
-   WikiText-2 text ||Δh_l||; S_fmt_l = mean ||Δh_l(b)|| over the other five tasks' test prompts (split seed 0, same format)
-   / mean ||Δh_l(b)|| over the own test prompts; per layer and summed (sum of numerators / sum of denominators).
+  Selectivity (not a judgement; amended: on ||d^k||): S_gen_k = mean_x ||d^k(x, b)|| (task test prompts) / mean over
+   every position of the WikiText-2 text ||d^k||; S_fmt_k = mean ||d^k(b)|| over the other five tasks' test prompts
+   (split seed 0, same format) / mean ||d^k(b)|| over the own test prompts; per block and summed over blocks (sum of
+   numerators / sum of denominators). The same on cumulative ||Δh_l|| is kept as a secondary record.
    WikiText-2 text and perplexity exactly as the study's notebook: Salesforce/wikitext wikitext-2-raw-v1 test, non-empty
    rows joined with "\\n\\n", first 400,000 characters, first 24 x 512 tokens, 24 windows, ppl = exp(mean window loss).
   ICL task vector: tv_l = mean over the test prompts of [h_l(16-shot prompt, b) - h_l(zero-shot prompt, b)], original
-   model, the 16 demonstrations of the split (= the editor's train_examples) in the split order; cosine(m_l, tv_l).
+   model, the 16 demonstrations of the split (= the editor's train_examples) in the split order; cosine(m_l, tv_l)
+   (cumulative residual differences on both sides, as registered).
+  Measurement check (amended): key-value runs per unit_report (antonym_gemini150_s0, capital_fable_s2,
+   past_tense_fable_p50, times_2_opus_s0) are expected to give R(C1) >= 0.50; no expectation for the other three.
   FLOPs = 2 x 494,032,768 x tokens, tokens = positions processed by forward passes (prompt tokens without padding +
    one per sequence per decoding step; lockstep clean passes counted). Padded counts and wall time are recorded too.
 
 Sanity checks (recorded; a failed restore stops the job): our split = the paper's n_test and the editor's 16 examples;
 n_changed = the paper's; base accuracy and 16-shot ICL accuracy vs the paper; exact restore of the patched weights and the
-boundary residuals after restore; with controls: the lockstep "set" machinery with a zero vector at every position =
-base generations (when set is among the modes), C3-machinery at every position = full-patch generations.
+boundary residuals after restore; the direct-write recomputation gives d = 0 on the original weights; with controls:
+C3-machinery at every position = full-patch generations, and (secondary) lockstep set with a zero vector = base.
 
 Outputs in --run-dir: result.json (every number, the classification, unit_report's description), generations.json
 (per condition, per test item), progress via $RUN_PROGRESS.
 
 Run through 1.0/tools/run.py (see 1.0/tools/mech_patch_launch.sh):
   run.py --run-id 1.1_MECHP_<run> --job 1.0/tools/mech_patch.py --experiment 1.1_MECHP --kind check --gpus 0 -- --patch <run>
+  (primary always; --secondary-modes defaults to all three readings)
 Dry run (no model; tokenizer and WikiText only):  mech_patch.py --dry-run --patch <run>
 """
 import argparse
@@ -100,6 +102,9 @@ EXT = Path(os.environ.get("MECHP_EXT", "/home/penguin/Flexible_WSP/data/ext/wsp_
 MODEL_ID = "Qwen/Qwen2.5-0.5B"
 N_PARAMS = 494_032_768
 N_LAYERS, D_MODEL = 24, 896
+K_BLOCKS = 1 + 2 * N_LAYERS            # block k: 0 = embedding, 1 + 2l = attention of layer l, 2 + 2l = MLP of layer l
+BLOCK_NAMES = ["embed"] + [f"{kind}.{l}" for l in range(N_LAYERS) for kind in ("attn", "mlp")]
+KV_RUNS = ("antonym_gemini150_s0", "capital_fable_s2", "past_tense_fable_p50", "times_2_opus_s0")   # unit_report kv
 RUNS7 = ["add_7_astra_s0", "times_2_opus_s0", "antonym_gemini150_s0", "capital_fable_s2",
          "past_tense_astra_s0", "past_tense_fable_p50", "en_fr_opus_s0"]
 TASKS6 = ["add_7", "times_2", "antonym", "capital", "past_tense", "en_fr"]
@@ -320,6 +325,8 @@ class Ctl:
     capture = None        # {"mode": "all" | "last", "store": {layer: tensor}}
     resid = None          # {"where": "boundary"|"all", "op": "set"|"add", "vec": [24, D], "clean": {layer: [B, T, D]}}
     wpatch = None         # {"where": "boundary" | "all"}
+    bb = None             # primary C1/C2/C4: {"where", "vec": [K, D] per block, "nz": set of blocks with a nonzero vec}
+    dw = None             # direct-write capture in the patched forward: {"mode": "last" | "normsum", "store": {k: ...}}
 
 
 CTL = Ctl()
@@ -376,6 +383,69 @@ class Lab:
         self.tied = model.lm_head.weight is model.model.embed_tokens.weight
         for l, layer in enumerate(self.layers):
             layer.register_forward_hook(self._layer_hook(l))
+        model.model.embed_tokens.register_forward_hook(self._block_hook(0))
+        for l, layer in enumerate(self.layers):
+            layer.self_attn.register_forward_hook(self._block_hook(1 + 2 * l))
+            layer.mlp.register_forward_hook(self._block_hook(2 + 2 * l))
+
+    # -- primary controls: add a fixed vector to a block's output (embedding, attention, MLP) at chosen positions
+    def _block_hook(self, k):
+        def hook(module, args, output):
+            bb = CTL.bb
+            if bb is None or k not in bb["nz"]:
+                return None
+            o = output[0] if isinstance(output, tuple) else output
+            sl = where_slice(bb["where"], CTL.phase, o.shape[1])
+            if sl is None:
+                return None
+            o = o.clone()
+            o[:, sl, :] = o[:, sl, :] + bb["vec"][k].to(o.dtype)
+            return (o,) + tuple(output[1:]) if isinstance(output, tuple) else o
+        return hook
+
+    # -- direct write d^k = patched block output - original block output on the same input (patched forward)
+    def attach_dw(self, orig):
+        """orig: {param name: ORIGINAL dense weight on the device}. Hooks on every block that holds a patched parameter;
+        blocks without one have d = 0 by construction (same weights, same input). Returns (handles, blocks)."""
+        F = self.torch.nn.functional
+        blocks = {}
+        for n in orig:
+            if n == "model.embed_tokens.weight":
+                blocks[0] = ("embed", None)
+                continue
+            mm = re.fullmatch(r"model\.layers\.(\d+)\.mlp\.(gate|up|down)_proj\.weight", n)
+            if not mm:
+                raise SystemExit(f"stop: the direct write of a patch on {n} is not implemented")
+            blocks[2 + 2 * int(mm.group(1))] = ("mlp", int(mm.group(1)))
+        handles = []
+        for k, (kind, L) in sorted(blocks.items()):
+            if kind == "embed":
+                def hook(module, args, output, k=k, E0=orig["model.embed_tokens.weight"]):
+                    if CTL.dw is not None:
+                        self._dw_record(k, output - F.embedding(args[0], E0))
+                    return None
+                handles.append(self.model.model.embed_tokens.register_forward_hook(hook))
+            else:
+                mlp = self.layers[L].mlp
+                pre = f"model.layers.{L}.mlp."
+                g = orig.get(pre + "gate_proj.weight", mlp.gate_proj.weight)
+                u = orig.get(pre + "up_proj.weight", mlp.up_proj.weight)
+                dn = orig.get(pre + "down_proj.weight", mlp.down_proj.weight)
+
+                def hook(module, args, output, k=k, g=g, u=u, dn=dn):
+                    if CTL.dw is not None:
+                        x = args[0]
+                        self._dw_record(k, output - F.linear(module.act_fn(F.linear(x, g)) * F.linear(x, u), dn))
+                    return None
+                handles.append(mlp.register_forward_hook(hook))
+        return handles, sorted(blocks)
+
+    def _dw_record(self, k, d):
+        cap = CTL.dw
+        if cap["mode"] == "last":
+            cap["store"][k] = d[:, -1, :].float().clone()
+        else:
+            cap["store"][k] = cap["store"].get(k, 0.0) + d.float().norm(dim=-1).double().sum()
 
     # -- hooks on the decoder layers: capture and residual setting
     def _layer_hook(self, l):
@@ -460,13 +530,14 @@ class Lab:
                 self._count(nonpad, B * T, phase)
             CTL.resid = {"where": resid["where"], "op": resid["op"], "vec": resid["vec"], "clean": store}
         CTL.wpatch = cond.get("wpatch") if cond else None
+        CTL.bb = cond.get("bb") if cond else None
         try:
             out = self._forward(ids, am, pos, caches["main"])
             caches["main"] = out.past_key_values
             CTL.resid = None
             logits = self.model.lm_head(out.last_hidden_state[:, -1:, :])[:, -1, :]
         finally:
-            CTL.resid, CTL.wpatch, CTL.capture = None, None, None
+            CTL.resid, CTL.wpatch, CTL.capture, CTL.bb = None, None, None, None
         self._count(nonpad, B * T, phase)
         return logits
 
@@ -511,40 +582,50 @@ class Lab:
             texts += self.tok.batch_decode(torch.stack(gen, 1), skip_special_tokens=True)
         return texts
 
-    def boundary_resid(self, prompts):
-        """Residual after every layer at the boundary (last prompt token): [n, 24, D] float32 on the device."""
+    def boundary_resid(self, prompts, with_dw=False):
+        """Residual after every layer at the boundary (last prompt token): [n, 24, D] float32 on the device.
+        with_dw (patched forward, attach_dw hooks on): also the direct write of every block there, [n, K, D]."""
         torch = self.torch
-        out = []
+        out, outd = [], []
         for i in range(0, len(prompts), BATCH):
             ids, am, pos = self._enc(prompts[i:i + BATCH])
             CTL.phase = "prefill"
             CTL.capture = {"mode": "last", "store": {}}
+            CTL.dw = {"mode": "last", "store": {}} if with_dw else None
             try:
                 self._forward(ids, am, pos, None, use_cache=False)
-                store = CTL.capture["store"]
+                store, dstore = CTL.capture["store"], (CTL.dw or {}).get("store")
             finally:
-                CTL.capture = None
+                CTL.capture, CTL.dw = None, None
             self._count(int(am.sum()), ids.numel(), "prefill")
             out.append(torch.stack([store[l] for l in range(N_LAYERS)], 1))
-        return torch.cat(out)
+            if with_dw:
+                D = torch.zeros(ids.shape[0], K_BLOCKS, D_MODEL, dtype=torch.float32, device=self.device)
+                for k, v in dstore.items():
+                    D[:, k] = v
+                outd.append(D)
+        return (torch.cat(out), torch.cat(outd)) if with_dw else torch.cat(out)
 
     def wikitext_pass(self, windows, ref=None):
         """Per window: loss (the model's own mean next-token loss) and the residual after every layer at every
-        position. ref=None: returns (losses, residuals [n_win][24, W, D]). ref given: returns (losses, sum over
-        positions of ||Δh_l|| per layer, n positions)."""
+        position. ref=None: returns (losses, residuals [n_win][24, W, D]). ref given (patched forward, attach_dw hooks
+        on): returns (losses, sum over positions of ||Δh_l|| per layer, n positions, sum over positions of ||d^k|| per
+        block [K])."""
         torch = self.torch
         losses, stores = [], []
         norm_sum = torch.zeros(N_LAYERS, dtype=torch.float64, device=self.device)
         npos = 0
+        dws = {"mode": "normsum", "store": {}}
         for w, ids in enumerate(windows):
             x = ids[None].to(self.device)
             CTL.phase = "prefill"
             CTL.capture = {"mode": "all", "store": {}}
+            CTL.dw = dws if ref is not None else None
             try:
                 out = self.model(input_ids=x, labels=x, use_cache=False)
                 store = CTL.capture["store"]
             finally:
-                CTL.capture = None
+                CTL.capture, CTL.dw = None, None
             self._count(x.numel(), x.numel(), "prefill")
             losses.append(float(out.loss))
             H = torch.stack([store[l][0].float() for l in range(N_LAYERS)], 0)      # [24, W, D]
@@ -554,7 +635,12 @@ class Lab:
             else:
                 norm_sum += (H - ref[w]).norm(dim=-1).double().sum(-1)
                 npos += H.shape[1]
-        return (losses, stores) if ref is None else (losses, norm_sum, npos)
+        if ref is None:
+            return losses, stores
+        dsum = torch.zeros(K_BLOCKS, dtype=torch.float64, device=self.device)
+        for k, v in dws["store"].items():
+            dsum[k] = v
+        return losses, norm_sum, npos, dsum
 
     # -- in-place patch (as the study applied it) and exact restore
     def apply_inplace(self, delta):
@@ -628,10 +714,12 @@ BIAS_MODES = ("set", "add_increment", "add_cumulative")
 
 
 def parse_modes(text):
+    if (text or "").strip() == "none":
+        return []
     modes = [x.strip() for x in (text or "").split(",") if x.strip()]
     bad = [x for x in modes if x not in BIAS_MODES]
     if not modes or bad or len(set(modes)) != len(modes):
-        raise SystemExit(f"stop: --bias-mode must be one or more of {','.join(BIAS_MODES)} (got {text!r})")
+        raise SystemExit(f"stop: --secondary-modes must be none or some of {','.join(BIAS_MODES)} (got {text!r})")
     return modes
 
 
@@ -699,7 +787,7 @@ def dry_run(args):
     wt = sum(len(w) for w in windows)
     dec = n * (plan["max_new"] - 1)          # upper bound: every sequence runs every decoding step
     gen_ub = zs_np + dec
-    modes = parse_modes(args.bias_mode) if args.bias_mode else list(BIAS_MODES)
+    modes = parse_modes(args.secondary_modes)
     evals = {
         "base (zero-shot, original)": gen_ub, "full (zero-shot, patched in place)": gen_ub,
         "icl16 accuracy check (original)": icl_np + dec,
@@ -708,19 +796,25 @@ def dry_run(args):
         "S_fmt: other tasks' boundary, original + patched": 2 * oth_np,
         "WikiText-2: original + patched (ppl, S_gen)": 2 * wt,
         "C3 (patch at boundary only)": gen_ub,
-        "check: C3 machinery at every position = full": gen_ub}
+        "check: C3 machinery at every position = full": gen_ub,
+        "primary C1 (mean block direct write, boundary)": gen_ub,
+        "primary C2 (mean block direct write, every position)": gen_ub,
+        f"primary C4 x{N_C4} (random per block, boundary)": N_C4 * gen_ub}
     if "set" in modes:
-        evals["check: set-zero at every position = base (lockstep every step)"] = 2 * gen_ub
+        evals["[secondary] check: set-zero at every position = base (lockstep every step)"] = 2 * gen_ub
     for md in modes:
         lk = 2 if md == "set" else 1                      # set: a clean lockstep forward per intervened forward
-        evals[f"[{md}] C1 (boundary, prefill)"] = lk * zs_np + dec
-        evals[f"[{md}] C2 (every position, every step)"] = lk * gen_ub
-        evals[f"[{md}] C4 x{N_C4} (boundary, prefill)"] = N_C4 * (lk * zs_np + dec)
+        evals[f"[secondary {md}] C1"] = lk * zs_np + dec
+        evals[f"[secondary {md}] C2"] = lk * gen_ub
+        evals[f"[secondary {md}] C4 x{N_C4}"] = N_C4 * (lk * zs_np + dec)
     total = sum(evals.values())
     changed_numel = sum((d["dense"].numel() if "dense" in d else math.prod(d["shape"])) for d in delta.values())
     gib = 2 ** 30
     mem = {"weights_fp32_gib": round(N_PARAMS * 4 / gib, 3),
            "dense_patch_for_C3_hooks_gib": round(changed_numel * 4 / gib, 3),
+           "original_copies_for_direct_write_gib": round(changed_numel * 4 / gib, 3),
+           "direct_write_boundary_stores_gib": round((n + sum(len(p) for p in plan["other_prompts"].values()))
+                                                     * K_BLOCKS * D_MODEL * 4 / gib, 3),
            "saved_original_values_gib": round(sum((d["dense"].numel() if "dense" in d else d["idx"].numel())
                                                   for d in delta.values()) * 4 / gib, 3),
            "wikitext_residual_store_gib": round(len(windows) * N_LAYERS * PPL_WIN * D_MODEL * 4 / gib, 3),
@@ -733,7 +827,7 @@ def dry_run(args):
     mem["scope_limit_gib"] = args.mem_limit_gib
     mem["fits_90pct_of_limit"] = mem["estimated_peak_allocated_gib"] + 3.0 <= 0.9 * args.mem_limit_gib
     S = plan["S"]
-    out = {"dry_run": True, "patch": args.patch, "bias_modes": modes, "task": plan["task"], "split_seed": plan["seed"],
+    out = {"dry_run": True, "patch": args.patch, "secondary_modes": modes, "task": plan["task"], "split_seed": plan["seed"],
            "n_train": len(plan["train"]), "n_dev": len(plan["dev"]), "n_test": n, "paper_n_test": S["n_test"],
            "demos_equal_editor_train_examples": [(x, y) for x, y in plan["demos"]] == editor_demos(args.patch),
            "max_new_tokens": plan["max_new"], "n_changed": delta_count(delta),
@@ -747,8 +841,8 @@ def dry_run(args):
            "other_task_prompts": {t: len(p) for t, p in plan["other_prompts"].items()},
            "stages": ["original: base, icl16 check, boundary Δh (orig), ICL vector, other tasks (orig), WikiText (orig)",
                       "patched in place: full, boundary Δh, other tasks, WikiText; restore + exact check + probe",
-                      "gate |full - paper| <= 0.03; G >= 0.3 -> checks (set-zero, C3-all), C3, and per bias mode "
-                      "C1, C2, C4 x5",
+                      "gate |full - paper| <= 0.03; G >= 0.3 -> C3 (+ check), primary C1, C2, C4 x5 on block direct "
+                      "writes; secondary readings on cumulative Δh",
                       "classification (registered rules), selectivity, ICL cosine, cost, result.json"],
            "tokens_upper_bound_per_evaluation": evals, "tokens_upper_bound_total": total,
            "flops_upper_bound_total": 2 * N_PARAMS * total, "memory_plan": mem,
@@ -767,9 +861,9 @@ def main_run(args):
     smoke = bool(args.smoke or os.environ.get("RUN_SMOKE") == "1")
     run_dir = Path(args.run_dir or os.environ.get("RUN_DIR") or ".")
     run_dir.mkdir(parents=True, exist_ok=True)
-    modes = parse_modes(args.bias_mode)
+    sec_modes = parse_modes(args.secondary_modes)
     prog = Progress(Path(os.environ["RUN_PROGRESS"]) if os.environ.get("RUN_PROGRESS") else run_dir / "progress.json",
-                    13 + 3 + 7 * len(modes))     # loaded + 11 measurements + done; checks + C3; per mode C1, C2, C4 x5
+                    13 + 2 + 2 + 7 + 7 * len(sec_modes) + (1 if "set" in sec_modes else 0))
     guard = Guard()
     warnings = []
     if sha256_file(EXT / "wsp/tasks.py") != TK.SOURCE_SHA256:
@@ -833,30 +927,48 @@ def main_run(args):
     loss0, W0 = measure("wikitext_orig", lambda: lab.wikitext_pass(windows))
     ppl0 = math.exp(sum(loss0) / len(loss0))
 
-    # ---- stage 2: the patch in place (as the study applied it)
+    # ---- stage 2: the patch in place (as the study applied it); direct writes measured in this forward
+    params = dict(lab.model.named_parameters())
+    orig = {n: params[n].data.clone() for n in delta}                 # exact original tensors for the direct write
     saved = lab.apply_inplace(delta)
+    dw_handles, dw_blocks = lab.attach_dw(orig)
     try:
         full, g_full = evaluate("full", zs_p, test)
-        H1 = measure("boundary_patched", lambda: lab.boundary_resid(zs_p))
-        O1 = measure("boundary_other_tasks_patched",
-                     lambda: {t: lab.boundary_resid(p) for t, p in plan["other_prompts"].items()})
-        loss1, wnorm, wpos = measure("wikitext_patched", lambda: lab.wikitext_pass(windows, ref=W0))
+        H1, D1 = measure("boundary_patched", lambda: lab.boundary_resid(zs_p, with_dw=True))
+        OD = measure("boundary_other_tasks_patched",
+                     lambda: {t: lab.boundary_resid(p, with_dw=True) for t, p in plan["other_prompts"].items()})
+        loss1, wnorm, wpos, wdw = measure("wikitext_patched", lambda: lab.wikitext_pass(windows, ref=W0))
         ppl1 = math.exp(sum(loss1) / len(loss1))
     finally:
+        for h in dw_handles:
+            h.remove()
         restored = lab.restore(delta, saved)
+    O1 = {t: v[0] for t, v in OD.items()}
+    OD1 = {t: v[1] for t, v in OD.items()}
     del W0, saved
-    probe = measure("restore_probe", lambda: lab.boundary_resid(zs_p[:BATCH]))
+    # after restore: residual probe, and the direct-write hooks on the ORIGINAL weights must give d = 0
+    dw_handles, _ = lab.attach_dw(orig)
+    try:
+        probe, Dz = measure("restore_probe", lambda: lab.boundary_resid(zs_p[:BATCH], with_dw=True))
+    finally:
+        for h in dw_handles:
+            h.remove()
+    del orig
     probe_diff = float((probe - H0[:BATCH]).abs().max())
-    probe_ok = probe_diff <= 1e-3
     checks["restore_exact"] = {"weights_equal": restored, "probe_boundary_max_abs_diff": probe_diff,
-                               "ok": restored and probe_ok}
+                               "ok": restored and probe_diff <= 1e-3}
+    checks["direct_write_zero_on_original"] = {"max_abs": float(Dz.abs().max()), "ok": float(Dz.abs().max()) <= 1e-5}
     if not checks["restore_exact"]["ok"]:
         raise SystemExit(f"stop: restore failed: {checks['restore_exact']}")
+    if not checks["direct_write_zero_on_original"]["ok"]:
+        warnings.append("the direct-write recomputation is not exactly the module's output on the original weights")
 
-    # ---- Δh at the boundary, m_l, gate
+    # ---- cumulative Δh (secondary readings, ICL cosine), block direct writes (primary), gate
     dH = H1 - H0                                            # [n, 24, D]
     m = dH.mean(0)                                          # [24, D]
     dn = dH.norm(dim=-1)                                    # [n, 24]
+    dm = D1.mean(0)                                         # [K, D]  mean boundary direct write per block
+    dwn = D1.norm(dim=-1)                                   # [n, K]
     G = full - base
     gate = {"paper_full": S["acc_zero_shot_edited"], "ours_full": fnum(full), "diff": fnum(full - S["acc_zero_shot_edited"]),
             "tol": REPRO_TOL, "pass": abs(full - S["acc_zero_shot_edited"]) <= REPRO_TOL + 1e-12}
@@ -867,20 +979,14 @@ def main_run(args):
     checks["ppl_vs_paper"] = {"ours_base": fnum(ppl0), "paper_base": S["wikitext_ppl"]["base"],
                               "ours_edited": fnum(ppl1), "paper_edited": S["wikitext_ppl"]["edited"]}
     log(f"gate: full {full:.4f} vs paper {S['acc_zero_shot_edited']:.4f} -> {'pass' if gate['pass'] else 'FAIL'}; "
-        f"base {base:.4f}, G {G:.4f}; ppl {ppl0:.3f} -> {ppl1:.3f}")
+        f"base {base:.4f}, G {G:.4f}; ppl {ppl0:.3f} -> {ppl1:.3f}; direct-write blocks {[BLOCK_NAMES[k] for k in dw_blocks]}")
 
     # ---- controls (registered: only if the gate passes and G >= 0.3)
     scores = {"base": fnum(base), "full": fnum(full), "G": fnum(G)}
-    by_mode = {}
+    R, cls, secondary = None, None, {}
     run_controls = gate["pass"] and G >= G_MIN
     if run_controls:
-        if "set" in modes:
-            acc_z, g_z = evaluate("check_set_zero_all_positions", zs_p, test,
-                                  {"resid": {"where": "all", "op": "set", "vec": torch.zeros_like(m)}})
-            checks["set_zero_equals_base"] = {"acc": fnum(acc_z), "same_generations": fnum(
-                sum(a == b for a, b in zip(g_z, g_base)) / len(test)), "ok": g_z == g_base}
-            if not checks["set_zero_equals_base"]["ok"]:
-                warnings.append("set-zero lockstep did not reproduce the base generations exactly")
+        # C3: the real patch at the boundary only (hooks on the modules that hold patched parameters)
         dense = lab.dense_delta(delta)
         handles, hooked = lab.attach_wpatch(dense)
         try:
@@ -896,69 +1002,91 @@ def main_run(args):
             del dense
         if checks["c3_machinery_all_equals_full"]["same_generations"] < 0.99:
             warnings.append("C3 machinery at every position differs from the in-place patch on more than 1% of items")
-        scores["C3"] = fnum(c3)
+        # primary C1, C2, C4: the mean boundary direct write added to the original model's block outputs
+        nz = {k for k in range(K_BLOCKS) if float(dm[k].norm()) > 0}
+        c1, _ = evaluate("C1", zs_p, test, {"bb": {"where": "boundary", "vec": dm, "nz": nz}})
+        c2, _ = evaluate("C2", zs_p, test, {"bb": {"where": "all", "vec": dm, "nz": nz}})
+        genb = torch.Generator().manual_seed(SEED_C4)
+        dirs = torch.randn(N_C4, K_BLOCKS, D_MODEL, generator=genb, dtype=torch.float32)
+        dirs = dirs / dirs.norm(dim=-1, keepdim=True)
+        rand_b = (dirs * dm.norm(dim=-1).float().cpu()[None, :, None]).to(device)      # ||r_k|| = ||mean d_k||
+        c4s = []
+        for k in range(N_C4):
+            a, _ = evaluate(f"C4_dir{k}", zs_p, test, {"bb": {"where": "boundary", "vec": rand_b[k], "nz": nz}})
+            c4s.append(a)
+        c4 = sum(c4s) / N_C4
+        Rr = {k: (v - base) / G for k, v in (("C1", c1), ("C2", c2), ("C3", c3), ("C4", c4))}
+        key, matched = classify(Rr)
+        scores.update(C1=fnum(c1), C2=fnum(c2), C3=fnum(c3), C4=fnum(c4), C4_per_direction=[fnum(a) for a in c4s])
+        R = {k: fnum(v) for k, v in Rr.items()}
+        cls = {"status": "classified", "label": LABELS[key], "key": key, "matched_rules": matched,
+               "order": "first match in the registered order (C4, C2, C1>=0.80, 0.50<=C1<0.80, C3); all matches listed"}
+        if len(matched) > 1:
+            warnings.append(f"more than one registered rule matched: {matched}; the first in the registered order is used")
+        log(f"primary R: {R}; class {LABELS[key]}")
+        # secondary (not used for classification): the three readings of the original wording on cumulative Δh
+        if "set" in sec_modes:
+            acc_z, g_z = evaluate("[secondary] check_set_zero_all_positions", zs_p, test,
+                                  {"resid": {"where": "all", "op": "set", "vec": torch.zeros_like(m)}})
+            checks["secondary_set_zero_equals_base"] = {"acc": fnum(acc_z), "same_generations": fnum(
+                sum(a == b for a, b in zip(g_z, g_base)) / len(test)), "ok": g_z == g_base}
         gen = torch.Generator().manual_seed(SEED_C4)
         dirs = torch.randn(N_C4, N_LAYERS, D_MODEL, generator=gen, dtype=torch.float32)
         dirs = dirs / dirs.norm(dim=-1, keepdim=True)
-        rand = (dirs * m.norm(dim=-1).float().cpu()[None, :, None]).to(device)      # [5, 24, D], ||r_kl|| = ||m_l||
-        for md in modes:
+        rand = (dirs * m.norm(dim=-1).float().cpu()[None, :, None]).to(device)
+        for md in sec_modes:
             op, v1 = bias_op(md, m)
-            c1, _ = evaluate(f"[{md}] C1", zs_p, test, {"resid": {"where": "boundary", "op": op, "vec": v1}})
-            c2, _ = evaluate(f"[{md}] C2", zs_p, test, {"resid": {"where": "all", "op": op, "vec": v1}})
-            c4s = []
+            s1, _ = evaluate(f"[secondary {md}] C1", zs_p, test, {"resid": {"where": "boundary", "op": op, "vec": v1}})
+            s2, _ = evaluate(f"[secondary {md}] C2", zs_p, test, {"resid": {"where": "all", "op": op, "vec": v1}})
+            s4s = []
             for k in range(N_C4):
                 opk, vk = bias_op(md, rand[k])
-                a, _ = evaluate(f"[{md}] C4_dir{k}", zs_p, test, {"resid": {"where": "boundary", "op": opk, "vec": vk}})
-                c4s.append(a)
-            c4 = sum(c4s) / N_C4
-            Rm = {k: (v - base) / G for k, v in (("C1", c1), ("C2", c2), ("C3", c3), ("C4", c4))}
-            key, matched = classify(Rm)
-            by_mode[md] = {"scores": {"C1": fnum(c1), "C2": fnum(c2), "C3": fnum(c3), "C4": fnum(c4),
-                                      "C4_per_direction": [fnum(a) for a in c4s]},
-                           "R": {k: fnum(v) for k, v in Rm.items()},
-                           "classification": {"status": "classified", "label": LABELS[key], "key": key,
-                                              "matched_rules": matched}}
-            if len(matched) > 1:
-                warnings.append(f"[{md}] more than one registered rule matched: {matched}; the first in the registered "
-                                "order is used")
-            log(f"[{md}] R: {by_mode[md]['R']}; class {LABELS[key]}")
-    if not gate["pass"]:
+                a, _ = evaluate(f"[secondary {md}] C4_dir{k}", zs_p, test,
+                                {"resid": {"where": "boundary", "op": opk, "vec": vk}})
+                s4s.append(a)
+            s4 = sum(s4s) / N_C4
+            Rm = {k: (v - base) / G for k, v in (("C1", s1), ("C2", s2), ("C3", c3), ("C4", s4))}
+            k2, mt2 = classify(Rm)
+            secondary[md] = {"scores": {"C1": fnum(s1), "C2": fnum(s2), "C3": fnum(c3), "C4": fnum(s4),
+                                        "C4_per_direction": [fnum(a) for a in s4s]},
+                             "R": {k: fnum(v) for k, v in Rm.items()},
+                             "rule_outcome_not_used": {"label": LABELS[k2], "matched_rules": mt2}}
+            log(f"[secondary {md}] R: {secondary[md]['R']}")
+    elif not gate["pass"]:
         cls = {"status": "not_reproduced", "label": LABELS["not_reproduced"], "key": "not_reproduced"}
-    elif G < G_MIN:
-        cls = {"status": "small_gain", "label": LABELS["small_gain"], "key": "small_gain"}
-    elif len(modes) == 1:
-        cls = dict(by_mode[modes[0]]["classification"], bias_mode=modes[0],
-                   order="first match in the registered order (C4, C2, C1>=0.80, 0.50<=C1<0.80, C3)")
-        scores.update(by_mode[modes[0]]["scores"])
     else:
-        cls = {"status": "bias_mode_undecided", "label": None, "key": None,
-               "note": "several --bias-mode readings were run; each is classified under controls_by_mode; "
-                       "the registered reading has to be chosen before a classification is reported"}
-    R = by_mode[modes[0]]["R"] if (len(modes) == 1 and modes[0] in by_mode) else None
+        cls = {"status": "small_gain", "label": LABELS["small_gain"], "key": "small_gain"}
 
-    # ---- selectivity and ICL comparison (measured, not a judgement)
-    num = dn.mean(0).double()                                         # own boundary, per layer
-    den_text = (wnorm / wpos)                                          # WikiText every position, per layer
-    oth_all = torch.cat([O1[t] - O0[t] for t in O0]).norm(dim=-1)     # [n_other, 24]
-    num_fmt = oth_all.mean(0).double()
-
+    # ---- selectivity (primary: block direct writes; secondary: cumulative Δh) and ICL comparison
     def ratio(a, b):
         return [fnum(x / y) if y > 0 else None for x, y in zip(a.tolist(), b.tolist())]
-    per_task_fmt = {}
-    for t in O0:
-        nt = (O1[t] - O0[t]).norm(dim=-1).mean(0).double()
-        per_task_fmt[t] = {"n": int(O0[t].shape[0]), "summed": fnum(nt.sum() / num.sum()) if num.sum() > 0 else None,
-                           "mean_norm_per_layer": [fnum(x) for x in nt.tolist()]}
+
+    def summed(a, b):
+        return fnum(a.sum() / b.sum()) if float(b.sum()) > 0 else None
+
+    num_d = dwn.mean(0).double()                                       # own boundary, per block [K]
+    den_d = wdw / wpos                                                 # WikiText every position, per block [K]
+    oth_d = torch.cat([OD1[t] for t in OD1]).norm(dim=-1).mean(0).double()
+    per_task_d = {t: {"n": int(OD1[t].shape[0]),
+                      "summed": summed(OD1[t].norm(dim=-1).mean(0).double(), num_d)} for t in OD1}
     selectivity = {
-        "S_gen": {"per_layer": ratio(num, den_text), "summed": fnum(num.sum() / den_text.sum()) if den_text.sum() > 0 else None,
-                  "numerator_boundary_mean_norm": [fnum(x) for x in num.tolist()],
-                  "denominator_wikitext_mean_norm": [fnum(x) for x in den_text.tolist()],
-                  "wikitext_positions": int(wpos)},
-        "S_fmt": {"per_layer": ratio(num_fmt, num), "summed": fnum(num_fmt.sum() / num.sum()) if num.sum() > 0 else None,
-                  "numerator_other_tasks_mean_norm": [fnum(x) for x in num_fmt.tolist()],
-                  "n_other_prompts": int(oth_all.shape[0]), "per_task": per_task_fmt,
+        "measure": "||d^k|| (block direct write); summed = sum over blocks of the mean norms (numerator / denominator)",
+        "blocks": BLOCK_NAMES, "blocks_with_direct_write": [BLOCK_NAMES[k] for k in dw_blocks],
+        "S_gen": {"per_block": ratio(num_d, den_d), "summed": summed(num_d, den_d),
+                  "numerator_boundary_mean_norm": [fnum(x) for x in num_d.tolist()],
+                  "denominator_wikitext_mean_norm": [fnum(x) for x in den_d.tolist()], "wikitext_positions": int(wpos)},
+        "S_fmt": {"per_block": ratio(oth_d, num_d), "summed": summed(oth_d, num_d),
+                  "numerator_other_tasks_mean_norm": [fnum(x) for x in oth_d.tolist()],
+                  "n_other_prompts": int(sum(v.shape[0] for v in OD1.values())), "per_task": per_task_d,
                   "other_tasks_split_seed": OTHER_SPLIT_SEED},
-        "null_means": "a layer whose denominator is 0 (the patch does not change it there) gets null"}
+        "null_means": "a block whose denominator is 0 gets null (d = 0 there)"}
+    num = dn.mean(0).double()
+    den_text = wnorm / wpos
+    oth_all = torch.cat([O1[t] - O0[t] for t in O0]).norm(dim=-1).mean(0).double()
+    selectivity_secondary = {
+        "measure": "cumulative residual ||Δh_l|| (the original wording; not used for judgement)",
+        "S_gen": {"per_layer": ratio(num, den_text), "summed": summed(num, den_text)},
+        "S_fmt": {"per_layer": ratio(oth_all, num), "summed": summed(oth_all, num)}}
     tv = (Hicl - H0).mean(0)                                           # [24, D]
     cos = torch.nn.functional.cosine_similarity(m.double(), tv.double(), dim=-1)
     mn, tn = m.norm(dim=-1), tv.norm(dim=-1)
@@ -967,20 +1095,23 @@ def main_run(args):
     icl_cmp = {"cosine_m_vs_tv_per_layer": cos_l, "max": max(valid)[0] if valid else None,
                "argmax_layer": max(valid)[1] if valid else None, "m_norm": [fnum(x) for x in mn.tolist()],
                "tv_norm": [fnum(x) for x in tn.tolist()], "n_prompts": len(test),
+               "measure": "cumulative residual differences (m_l = mean Δh_l at the boundary; tv_l = 16-shot minus 0-shot)",
                "demos": "the 16 train items of the split (= task_prompt.md train_examples), split order"}
 
-    # ---- measurement-validity record (registered internal check; judged across the 7 runs)
+    # ---- measurement-validity record (amended 12-03 20:5x; judged across the 7 runs)
     ur = unit_report_entry(run)
-    validity = {"unit_report": ur["kind"],
-                "expected": "R(C1) >= 0.50" if ur["in_unit_report"] else None,
-                "met_by_mode": {md: (v["R"]["C1"] >= 0.50 if ur["in_unit_report"] else None) for md, v in by_mode.items()},
-                "note": None if ur["in_unit_report"] else "unit_report.json does not describe this run, so no expectation"}
+    kv = run in KV_RUNS
+    validity = {"key_value_run": kv, "unit_report": ur["kind"], "expected": "R(C1) >= 0.50" if kv else None,
+                "met": (R["C1"] >= 0.50) if (kv and R is not None) else None,
+                "rule": "if 3 or more of the 4 key-value runs miss the expectation, the metric does not match the "
+                        "paper's dissection and track T is read descriptively only"}
 
     total_tokens = sum(c["tokens"] for c in costs.values())
     result = {
         "run_id": os.environ.get("RUN_ID"), "experiment": "1.1_MECHP", "track": "P", "patch": run, "smoke": smoke,
         "registration": {"file": "records/results/2026-12-01_2222_1.1_방법론_사전_계획.md",
-                         "section": "12-03 20:1x 사전 등록(결과 0개): 메커니즘 해부", "commit": "b09e237"},
+                         "sections": ["12-03 20:1x 사전 등록(결과 0개): 메커니즘 해부 (b09e237)",
+                                      "12-03 20:5x 사전 등록 고침 (a9af167)"]},
         "task": plan["task"], "split_seed": plan["seed"], "editor": info.get("editor_model"),
         "n_test": len(test), "n_train": len(plan["train"]), "max_new_tokens": max_new,
         "model": {"id": MODEL_ID, "dtype": "float32", "params_counted": lab.n_params, "params_formula": N_PARAMS,
@@ -990,9 +1121,13 @@ def main_run(args):
         "code": {"script_sha256": sha256_file(Path(__file__)),
                  "tasks_helper_sha256": sha256_file(Path(__file__).with_name("mech_patch_tasks.py"))},
         "provenance": provenance(run), "patched_tensors": sorted(delta),
-        "reproduction_gate": gate, "bias_modes": modes, "scores": scores, "R": R, "classification": cls,
-        "controls_run": run_controls, "controls_by_mode": by_mode,
-        "selectivity": selectivity,
+        "reproduction_gate": gate, "scores": scores, "R": R, "classification": cls, "controls_run": run_controls,
+        "direct_write": {"blocks_with_direct_write": [BLOCK_NAMES[k] for k in dw_blocks],
+                         "mean_boundary_norm_per_block": [fnum(x) for x in dm.norm(dim=-1).tolist()],
+                         "blocks": BLOCK_NAMES},
+        "secondary_original_wording": {"modes": sec_modes, "by_mode": secondary,
+                                       "note": "cumulative Δh readings of the original wording; not used for judgement"},
+        "selectivity": selectivity, "selectivity_secondary": selectivity_secondary,
         "perplexity": {"base": fnum(ppl0), "edited": fnum(ppl1), "diff": fnum(ppl1 - ppl0),
                        "rel_change": fnum(ppl1 / ppl0 - 1), "windows": len(windows), "window_tokens": PPL_WIN,
                        "text_sha256": text_sha, "paper_base": S["wikitext_ppl"]["base"],
@@ -1000,17 +1135,19 @@ def main_run(args):
         "icl_task_vector": icl_cmp,
         "unit_report": ur, "validity_check": validity, "checks": checks,
         "definitions": {
-            "residual": "output of decoder layer l, l = 0..23 (forward hook; layer 23 before the final norm)",
+            "blocks": "embedding, and per layer l the attention block output and the MLP block output (before the "
+                      "residual add)",
+            "direct_write": "d^k(x,t) = patched block k output - original block k output on the same input, measured "
+                            "in the patched forward (blocks without a patched parameter: d = 0 by construction)",
             "boundary": "last prompt token (predicts the first answer token)",
-            "delta_h": "patched minus original, same input and position",
-            "m_l": "mean of delta_h_l at the boundary over the task's test prompts",
-            "C1": "m_l at every layer, prefill boundary only, in the given bias mode",
-            "C2": "m_l at every layer, every position and every step, in the given bias mode",
-            "C3": "patched modules add their weight change only at the prefill boundary position",
-            "C4": f"as C1 with r_l (random direction, norm ||m_l||; torch.Generator seed {SEED_C4}, {N_C4} directions)",
-            "bias_mode_set": "h_l := h_l^orig(same tokens, lockstep clean forward) + v_l at every layer",
-            "bias_mode_add_increment": "h_l += v_l - v_(l-1) after layer l (v_(-1) = 0)",
-            "bias_mode_add_cumulative": "h_l += v_l after layer l (the residual carries v_0 + ... + v_l)",
+            "C1": "mean boundary d^k over the test prompts added to the original model's block k output at the prefill "
+                  "boundary only; later layers compute normally",
+            "C2": "the same vectors added at every position, prompt and generated tokens, every step",
+            "C3": "patched modules add their weight change only at the prefill boundary position (incl. tied lm_head)",
+            "C4": f"per block a random direction with the norm of the mean d^k, boundary only; torch.Generator seed "
+                  f"{SEED_C4}, randn [{N_C4}, {K_BLOCKS}, {D_MODEL}] normalised; score = mean of {N_C4}",
+            "lm_head": "a tied-embedding patch also changes lm_head; lm_head is not one of the registered blocks, so "
+                       "C1/C2/C4 do not include that part (C3 does)",
             "R": "(score - base) / G", "flops": f"2 x {N_PARAMS} x tokens"},
         "cost": {"per_evaluation": costs, "total_tokens": total_tokens, "total_flops": 2 * N_PARAMS * total_tokens,
                  "total_seconds": round(time.time() - t_start, 1), "forward_calls": COUNT.forwards},
@@ -1035,11 +1172,10 @@ def main():
     ap.add_argument("--resume", action="store_true")   # run.py JOB CONTRACT; a run is short and restarts from scratch
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--mem-limit-gib", type=int, default=16, help="scope limit used by the launcher (dry-run plan)")
-    ap.add_argument("--bias-mode", help="set | add_increment | add_cumulative, or several comma-separated (each is run "
-                                        "and recorded; the top-level classification needs exactly one). No default.")
+    ap.add_argument("--secondary-modes", default="set,add_increment,add_cumulative",
+                    help="secondary readings of the original wording on cumulative Δh (recorded, not judged): "
+                         "comma-separated subset of set,add_increment,add_cumulative, or none")
     args = ap.parse_args()
-    if not args.dry_run and not args.bias_mode:
-        ap.error("--bias-mode is required (the registration does not fix the reading; see the docstring)")
     if args.dry_run:
         return dry_run(args)
     return main_run(args)
