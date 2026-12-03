@@ -28,6 +28,7 @@ Counting rule (written into the output's "definition"):
 """
 import argparse
 import json
+import re
 from pathlib import Path
 
 N = 3880263168
@@ -134,7 +135,22 @@ def main():
                     "attention 점수 계산(QK^T, AV)은 넣지 않았다. 프롬프트가 2.2k 토큰 이하라 몇 % 수준이다.",
                     "합치기 단계의 FLOPs는 세션 토큰이 아니라 코드(regmean_check.py, lora_regmean_check.py)와 기록된 시퀀스 토큰 수에서 역산했다."]}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-    Path(a.out).write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")))
+    for e in (doc.get("by_run_arm_split") or {}).values():   # 4 significant digits, as by_session (the page shows 3-4)
+        for k in ("make_total", "eval_total", "per_edit", "eval_per_session"):
+            if isinstance(e.get(k), (int, float)):
+                e[k] = float(f"{e[k]:.4g}")
+    txt = json.dumps(doc, ensure_ascii=False, separators=(",", ":"))
+    # big whole-number floats (1344000000000000.0) are written as 1.344e15: same value when read back, the file stays
+    # under the 1 MB pre-commit limit (12-04 07:3x: 979,602 bytes)
+    def _short(m):
+        x = float(m.group(1))
+        for p in range(1, 18):                      # shortest form that reads back to the same float
+            t = f"{x:.{p}g}"
+            if float(t) == x:
+                return t.replace("e+", "e")
+        return m.group(0)
+    txt = re.sub(r'(?<![\w.])(\d{7,})\.0(?![\d])', _short, txt)
+    Path(a.out).write_text(txt)
     print(f"wrote {a.out}: {len(agg)} run|arm|split rows, {len(merges)} merge runs")
 
 
