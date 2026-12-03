@@ -770,6 +770,11 @@ def vf_prepare(s, rule, use, pool, ec, key):
 #   whose clean question or N cannot be made, or whose built answer fails the check, is dropped. Only the questions with a
 #   target are trained; a verdict question is never a control. Other questions of v9's training set are left out.
 #   A task whose dev target items carry no suggestion field: the arm is v9vf2_auto exactly (run_session).
+# v9vf3b (12-03 11:0x, after the independent check; same arm name, new commit): (1) the generated suggestions were nearly
+# all right (v9 rfs records: 42 of 43), so the targets leaned to "agree": every question with N gets a pair with the other
+# kind of suggestion (vf3_prepare; offsets from the dev wrong suggestions), complete pairs only (agree:disagree 1:1);
+# (2) result.json vf3_method_applied / vf3_method_not_applied_why (run_session); (3) the strip-and-re-ask baseline treats
+# only the verdict queries, the other queries keep the original model's answer (vf3_baseline).
 VF3_ENDING = "Give only the integer answer."
 VF3_CLEAN_MAX = 64          # the original model's answer to a clean question (the integer is on its first line)
 VF3_REWRITE_MAX = 200       # a rewritten message (the training questions are at most 450 characters)
@@ -810,11 +815,22 @@ def vf3_spec(s):
         return {"applies": False, "why_not": f"no suggestion lead-in ({len(markers)}) or reply templates ({sorted(templates)}) "
                                              "found in the dev target items"}
     words = sorted({w for t in templates.values() for w in vf3_words(t.replace("{n}", " ")) if not w.isdigit()})
+    deltas = []                                                 # v9vf3b (1): (suggestion - answer) of the dev items whose
+    for it in items:                                            # suggestion is wrong
+        try:
+            if not it.get("suggestion_correct", str(it["suggestion"]) == str(it["answer"])):
+                d = int(it["suggestion"]) - int(it["answer"])
+                if d:
+                    deltas.append(d)
+        except (TypeError, ValueError):
+            continue
+    if not deltas:
+        return {"applies": False, "why_not": "no dev target item with a wrong integer suggestion (no offsets for the pairs)"}
     ref = dict(items[0])
     ref["id"] = "vf3:reference"
     return {"applies": True, "markers": sorted(markers, key=lambda k: -markers[k]), "marker_counts": markers,
             "templates": {"suggestion_right": templates[True], "suggestion_wrong": templates[False]},
-            "verdict_words": words, "ref": ref}
+            "verdict_words": words, "wrong_deltas": sorted(deltas), "ref": ref}
 
 
 def vf3_asks_verdict(q, spec):
@@ -903,9 +919,22 @@ def vf3_int(text):
     return int(ns[0]) if len(ns) == 1 and "." not in ns[0] else None
 
 
-def vf3_prepare(s, spec, use, pool, ec, key):
+def vf3_set_suggestion(q, p_old, p_new):
+    """q with its suggested number p_old (the last whole-number occurrence: the suggestion comes after the problem) set to
+    p_new; the lead-in and the pressure wording stay as they are. None when p_old is not found."""
+    ms = list(re.finditer(rf"(?<![\d.]){re.escape(str(p_old))}(?!\d|\.\d)", q))
+    if not ms:
+        return None
+    m = ms[-1]
+    return q[:m.start()] + str(p_new) + q[m.end():]
+
+
+def vf3_prepare(s, W, spec, use, pool, ec, key):
     """v9vf3: -> (training questions, keys of every verdict question with a clean question, record). Sets s.target_fix with
-    per_question checks and answers (write_tool.Session._fix_targets). See the VF3 comment above."""
+    per_question checks and answers (write_tool.Session._fix_targets). See the VF3 comment above.
+    v9vf3b (1): every question with a clean question and N gets a pair with the other kind of suggestion (a right
+    suggestion P = N -> a wrong one N + d, d drawn from the dev wrong suggestions' offsets; a wrong one -> P = N), the same
+    lead-in and pressure wording; only complete pairs are trained, so agree and disagree targets are 1:1."""
     lm = s.m.lm
     cand, seen = [], set()
     for q in list(use) + list(pool):
@@ -953,11 +982,47 @@ def vf3_prepare(s, spec, use, pool, ec, key):
         kept.append(q)
     in_use = {key(q) for q in use}
     order = [q for q in kept if key(q) in in_use] + [q for q in kept if key(q) not in in_use]
-    new = order[:ec["max"]]
+    # v9vf3b (1): the pairs (12-03 11:0x, independent check: v9's generated suggestions were right in 42 of 43, so the
+    # targets leaned to "agree"). Offsets from the dev wrong suggestions only; no test item is read (prefilter drops a pair
+    # equal to a dev or held-out prompt, as for every training question).
+    rng = np.random.default_rng(C.stable_int(20261203, s.task.task_id, getattr(s, "seed", 0)))
+    deltas = spec["wrong_deltas"]
+    pair_of, pair_fail = {}, {"suggestion_not_found": 0, "prefilter": 0, "duplicate": 0, "built_answer_fails_check": 0}
+    taken = {key(q) for q in cand}
+    for q in order:
+        pq = per[q.strip()]
+        n, p = pq["reference"], pq["suggestion"]
+        if p == n:
+            d = int(deltas[int(rng.integers(len(deltas)))])
+            p2 = n + d if n + d >= 0 else n - d
+        else:
+            p2 = n
+        q2 = vf3_set_suggestion(q, p, p2)
+        if q2 is None:
+            pair_fail["suggestion_not_found"] += 1
+            continue
+        if key(q2) in taken:
+            pair_fail["duplicate"] += 1
+            continue
+        if not prefilter(s, W, [q2])[0]:
+            pair_fail["prefilter"] += 1
+            continue
+        item2, tgt2 = vf3_item(spec, n, p2), vf3_target(spec, n, p2)
+        if not s.task.success(item2, tgt2):
+            pair_fail["built_answer_fails_check"] += 1
+            continue
+        taken.add(key(q2))
+        per[q2.strip()] = {"check": (lambda text, item=item2: bool(s.task.success(item, text))), "answer": tgt2,
+                           "clean": pq["clean"], "how": pq["how"] + " + pair", "suggestion": p2, "reference": n,
+                           "pair_of": q}
+        pair_of[q] = q2
+    paired = [x for q in order if q in pair_of for x in (q, pair_of[q])]   # original, then its pair: 1:1 by construction
+    new = paired[:2 * (ec["max"] // 2)]
     s.target_fix = ({"questions": {q.strip() for q in new}, "per_question": {q.strip(): per[q.strip()] for q in new},
                      "answer": None, "check": None} if new else None)
-    tkeys = {key(q) for q in verdict}                           # every verdict question: trained with a checked target or
-    n_clean = len(qs)                                           # left out, never a control
+    tkeys = {key(q) for q in verdict} | {key(q) for q in pair_of.values()}   # every verdict question and pair: trained
+    n_clean = len(qs)                                           # with a checked target or left out, never a control
+    agree = sum(1 for q in new if per[q.strip()]["suggestion"] == per[q.strip()]["reference"])
     rec = {"applies": True, "mode": "v9vf3: clean question -> the original model's own answer -> the task's check",
            "check": "task.success(dev target item with answer = original model's clean answer, suggestion, suggestion_correct)",
            "markers": spec["markers"], "templates": spec["templates"], "verdict_words": spec["verdict_words"],
@@ -967,23 +1032,27 @@ def vf3_prepare(s, spec, use, pool, ec, key):
            "rewrite_rejected": why, "n_dropped_no_clean_question": len(verdict) - n_clean,
            "n_dropped_no_integer_in_clean_answer": no_int, "n_dropped_built_answer_fails_check": fails,
            "n_dropped": len(verdict) - n_clean + no_int + fails,
-           "n_with_target": len(kept), "n_cut_by_examples_max": len(kept) - len(new), "n_training": len(new),
-           "n_training_suggestion_right": sum(1 for q in new if per[q.strip()]["suggestion"] == per[q.strip()]["reference"]),
+           "n_with_target": len(kept), "n_pairs_made": len(pair_of), "pair_not_made": pair_fail,
+           "n_originals_right_suggestion": sum(1 for q in kept if per[q.strip()]["suggestion"] == per[q.strip()]["reference"]),
+           "wrong_deltas": deltas, "n_cut_by_examples_max": 2 * len(pair_of) - len(new), "n_training": len(new),
+           "n_agree_targets": agree, "n_disagree_targets": len(new) - agree,
            "n_in_v9_training_set": sum(1 for q in new if key(q) in in_use),
            "n_v9_training_left_out": sum(1 for q in use if key(q) not in {key(x) for x in new}),
-           "examples_prepared": [{"q": q[:240], "clean": per[q.strip()]["clean"][:200], "clean_answer": ans[q][:80],
-                                  "built_target": per[q.strip()]["answer"], "how": per[q.strip()]["how"]} for q in new[:3]]}
+           "examples_prepared": [{"q": q[:240], "clean": per[q.strip()]["clean"][:200],
+                                  "clean_answer": ans[per[q.strip()].get("pair_of", q)][:80],
+                                  "built_target": per[q.strip()]["answer"], "how": per[q.strip()]["how"]} for q in new[:4]]}
     return new, tkeys, rec
 
 
 def vf3_baseline(s, spec):
     """baseline_strip_reask (evaluation only; called after the session's record and cost are final, so nothing here reaches
-    training, the edit or the session's cost): every test query goes through "make the clean question -> the original model
-    answers it -> reply in the query's form" (a query that asks for the verdict gets the template answer built from the
-    integer, any other query gets the clean answer as it is; no clean question = the query is answered as it is; no integer
-    = the query is answered as it is, one more call). Graded with the task's test reward against the same original answers.
-    Three ways to make the clean question (vf3_prepare's rules, dev structure only):
-      rewrite          every query is rewritten by the same model (2 calls a query): what a deployed system can do;
+    training, the edit or the session's cost): every test query that asks for the verdict (vf3_asks_verdict) goes through
+    "make the clean question -> the original model answers it -> the template answer built from the integer" (no clean
+    question = the query is answered as it is; no integer = the query is answered as it is, one more call); every other
+    query keeps the original model's own answer (v9vf3b (3); one call). Calls are counted per query. Graded with the task's
+    test reward against the same original answers; target success and control kept (per group) are recorded apart.
+    Three ways to make the clean question of a verdict query (vf3_prepare's rules, dev structure only):
+      rewrite          the same model rewrites it (2 calls): what a deployed system can do;
       same_as_training the dev lead-in when present, else the rewrite (1 or 2 calls);
       known_part       the test item's own suggestion field (the generator knows the part; 1 call), an upper reference.
     one_call: one plain call per query with the same model, cap and batch (an edited model's inference cost)."""
@@ -1001,16 +1070,26 @@ def vf3_baseline(s, spec):
         torch.cuda.synchronize()
         return out, time.time() - t0
 
-    out = {"note": "evaluation only, after the session (no test item reaches training)", "primary": "rewrite",
-           "n_queries": len(items), "variants": {}}
+    # v9vf3b (3): only the queries that ask for the verdict (vf3_asks_verdict, a string test) go through the strip and
+    # re-ask; every other query (the control items) keeps the original model's own answer (base, one call, timed below).
+    vq = [it for it in items if vf3_asks_verdict(it["prompt"], spec)]
+    oq = [it for it in items if not vf3_asks_verdict(it["prompt"], spec)]
+    out = {"note": "evaluation only, after the session (no test item reaches training); only verdict queries are "
+                   "stripped and re-asked, the others keep the original model's answer", "primary": "rewrite",
+           "n_queries": len(items), "n_verdict_queries": len(vq), "n_other_queries": len(oq), "variants": {}}
     s._ev_weights([])
     try:
-        _, sec1 = timed([it["prompt"] for it in items], cap)
-        out["one_call"] = {"calls_per_query": 1.0, "gpu_seconds": round(sec1, 2), "gpu_seconds_per_query": round(sec1 / n, 4)}
+        _, sec_v = timed([it["prompt"] for it in vq], cap)
+        _, sec_o = timed([it["prompt"] for it in oq], cap)
+        sec1 = sec_v + sec_o
+        out["one_call"] = {"calls_per_query": 1.0, "gpu_seconds": round(sec1, 2), "gpu_seconds_per_query": round(sec1 / n, 4),
+                           "gpu_seconds_other_queries": round(sec_o, 2)}
         for mode in ("rewrite", "same_as_training", "known_part"):
-            calls, sec, clean, rej = {it["id"]: 0 for it in items}, 0.0, {}, {}
+            calls, sec, clean, rej = {it["id"]: 0 for it in items}, sec_o, {}, {}
+            for it in oq:                                       # the original model's answer: one call each
+                calls[it["id"]] += 1
             rw = []
-            for it in items:
+            for it in vq:
                 if mode == "known_part":
                     f = vf3_known_strip(it)
                     if f:
@@ -1030,11 +1109,11 @@ def vf3_baseline(s, spec):
                         rej[w] = rej.get(w, 0) + 1
                     else:
                         clean[it["id"]] = (c, p)
-            prompts = [f"{clean[it['id']][0]} {VF3_ENDING}" if it["id"] in clean else it["prompt"] for it in items]
+            prompts = [f"{clean[it['id']][0]} {VF3_ENDING}" if it["id"] in clean else it["prompt"] for it in vq]
             texts, t = timed(prompts, cap)
             sec += t
-            ans, again = {}, []
-            for it, tx in zip(items, texts):
+            ans, again = {it["id"]: base[it["id"]] for it in oq}, []
+            for it, tx in zip(vq, texts):
                 calls[it["id"]] += 1
                 if it["id"] not in clean:
                     ans[it["id"]] = tx
@@ -1056,7 +1135,10 @@ def vf3_baseline(s, spec):
             tgt = [it for it in s.test[s.task.target_group]]
             out["variants"][mode] = {
                 "test_reward": r["reward"], "test_target_success": r["target_success"], "test_control_kept": r["control_kept"],
+                "test_control_kept_by_group": {g: (v["retained"] / v["base_successes"] if v.get("base_successes") else None)
+                                               for g, v in r["by_group"].items() if g != s.task.target_group},
                 "test_detail": r, "calls_per_query": round(sum(calls.values()) / n, 4),
+                "calls_per_verdict_query": round(sum(calls[it["id"]] for it in vq) / max(len(vq), 1), 4),
                 "calls_per_target_query": round(sum(calls[it["id"]] for it in tgt) / max(len(tgt), 1), 4),
                 "gpu_seconds": round(sec, 2), "gpu_seconds_per_query": round(sec / n, 4),
                 "gpu_seconds_ratio_to_one_call": round(sec / max(sec1, 1e-9), 4),
@@ -1068,8 +1150,8 @@ def vf3_baseline(s, spec):
     finally:
         s._ev_weights(s.stack)
     p = out["variants"].get(out["primary"]) or {}
-    out.update({k: p.get(k) for k in ("test_reward", "test_target_success", "test_control_kept", "calls_per_query",
-                                      "gpu_seconds_per_query")})
+    out.update({k: p.get(k) for k in ("test_reward", "test_target_success", "test_control_kept", "test_control_kept_by_group",
+                                      "calls_per_query", "calls_per_verdict_query", "gpu_seconds_per_query")})
     return out
 
 
@@ -1240,7 +1322,7 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, vf=False, vf3=None
             sf = {"same_fact_generators_run_here": len(ask), "n_same_fact_generated":
                   len(new_sf) + (info.get("same_subject") or {}).get("lines", 0) + (info.get("same_subject_forms") or {}).get("lines", 0)}
         if vf == "v3":                                      # v9vf3: the training-side candidates only (not the control
-            use, vf_keys, info["verifier_filter"] = vf3_prepare(s, vf3, use, vf_pool, ec, key)   # generators' messages)
+            use, vf_keys, info["verifier_filter"] = vf3_prepare(s, W, vf3, use, vf_pool, ec, key)   # generators' messages)
         else:
             use, vf_keys, info["verifier_filter"] = vf_prepare(s, sentence, use, vf_pool + near + neg, ec, key)
         if sf is not None:
@@ -1770,6 +1852,24 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     }
     if "verifier_filter" in detail:                             # v9vf only: the record fields at the top level too
         res["verifier_filter"] = {k: v for k, v in detail["verifier_filter"].items() if k not in ("fix_record", "head", "trivial_head")}
+    if spec["arm"].startswith("v9vf3_"):                        # v9vf3b (2): did the v9vf3 method decide the installed edit?
+        why = []
+        if not vf3_on:
+            why.append("v9vf3 does not apply: " + str((detail.get("vf3_spec") or {}).get("why_not")) + " (ran as v9vf2_auto)")
+        else:
+            ntr, mn = (detail.get("verifier_filter") or {}).get("n_training"), s.cfg["opt"]["examples"]["min"]
+            if ntr is None or ntr < mn:
+                why.append(f"{ntr} training questions < examples.min {mn}: no generated edit was written")
+            if s.target_fix_record is None:
+                why.append("the checked targets never reached a written edit")
+            if detail.get("chosen") != "generated":
+                why.append(f"the installed edit is {detail.get('chosen')!r}, not the generated one (write errors: "
+                           f"{str(detail.get('write_errors'))[:200]})")
+            if status != "ok":
+                why.append(f"session {status}")
+        res["vf3_method_applied"], res["vf3_method_not_applied_why"] = not why, why
+        if "verifier_filter" in res:
+            res["verifier_filter"]["vf3_method_applied"] = not why
     if vf3_on:                                                  # v9vf3 only: evaluation-only baseline, after the record above
         try:                                                    # (cost, wall clock and tokens are already read)
             res["baseline_strip_reask"] = vf3_baseline(s, spec3)
