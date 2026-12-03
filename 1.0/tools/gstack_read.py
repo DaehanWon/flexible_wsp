@@ -9,17 +9,18 @@
 판정 2: 두 묶음 모두 |Δppl%|(v9gate 합) ≤ 0.5 × |Δppl%|(v9 합)이면 '분포를 덜 바꿈'. base_check.match가 아니면 판정하지 않음.
 FLOPs: 기록된 target 토큰 × 2 × 3,880,263,168로 다시 셈한다(도구 flops.total은 비전 탑까지 세어 약 10.8% 큼).
 """
-import json, os, statistics
+import json, os, statistics, sys
 
 ARMS = {"v9": "v9", "v9lmkl": "v9lmkl", "v9gate": "v9gate", "v9rm": "v9regmean"}
 N = 3880263168
 
 
 def main():
+    pre = sys.argv[1] if len(sys.argv) > 1 else "1.1_GSTACK"   # 1.1_GSTACK2 = second-seed repeat (07:01 registration, same rules)
     R, bad = {}, []
     for nm, arm in ARMS.items():
         for b in "AB":
-            p = f"1.1_GSTACK_{nm}_{b}/result.json"
+            p = f"{pre}_{nm}_{b}/result.json"
             if not os.path.exists(p):
                 bad.append(f"{p} 없음")
                 continue
