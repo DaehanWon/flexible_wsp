@@ -54,6 +54,16 @@ M = {"ours v9": ("v9_auto", None, 0), "ours v9 seed 2": ("v9_auto", None, 100), 
      "LoRA ctx-distill": ("lora_cd_ref", None, 0), "teacher": ("teacher9_ref", None, 0), "teacher evalcap": ("teacher9_evalcap_ref", None, 0)}
 for lr in LRS: M["LoRA same data lr " + lr] = ("lora_ours_ref", lr, 0)
 S = {n: {f: cell(f, a, lr, sh) for f in FAMS} for n, (a, lr, sh) in M.items()}
+def complete(n, f): return S[n][f][2] == S[n][f][3]
+PRIMARY_NEEDED = ["ours v9", "steer edit", "steer diffmean"] + ["LoRA same data lr " + lr for lr in ("0.0002", "0.001")]
+def fam_complete(f): return all(n in S and complete(n, f) for n in PRIMARY_NEEDED)
+FC = [f for f in FAMS if fam_complete(f)]
+FINAL = len(FC) == len(FAMS)
+print("=" * 70)
+print("STATUS:", "FINAL (every family has every session of ours, both steering arms and same-data LoRA at both learning rates)" if FINAL else
+      "INTERIM — primary tests below use only the %d of %d families where all needed sessions are present; missing sessions are NOT counted as 0" % (len(FC), len(FAMS)))
+print("complete families:", FC)
+print("=" * 70)
 names = [n for n in M if any(S[n][f][2] for f in FAMS)]
 print("families:", len(FAMS), "| sessions read:", len(rows), "| LoRA learning rates seen:", LRS)
 print(" | ".join(["family"] + names))
@@ -64,18 +74,21 @@ print(" | ".join(["general kept"] + ["%.3f" % (sum(S[n][f][1] for f in FAMS) / l
 missing = {n: sum(S[n][f][3] - S[n][f][2] for f in FAMS) for n in names}; failed = {n: sum(S[n][f][4] for f in FAMS) for n in names}
 print("missing sessions:", missing); print("failed sessions (count 0):", failed)
 def inst(n, f, t=0.8, g=0.97): return S[n][f][0] >= t and S[n][f][1] >= g
-def inst_free(f, t=0.8, g=0.97): return any(inst(n, f, t, g) for n in ("steer edit", "steer diffmean") if n in names)
-def lora_best(f): return max([S[n][f][0] for n in names if n.startswith("LoRA same data")] or [0.0])
+def inst_free(f, t=0.8, g=0.97): return any(inst(n, f, t, g) for n in ("steer edit", "steer diffmean") if n in S)
+def lora_best(f): return max([S[n][f][0] for n in S if n.startswith("LoRA same data") and complete(n, f)] or [0.0])
 O = "ours v9"
 res = []
 for (t, g, tag) in ((0.8, 0.97, "registered"), (0.5, 0.95, "sensitivity 0.5 / 0.95")):
-    a = [f for f in FAMS if inst(O, f, t, g) and not inst_free(f, t, g)]; b = [f for f in FAMS if inst_free(f, t, g) and not inst(O, f, t, g)]
+    a = [f for f in FC if inst(O, f, t, g) and not inst_free(f, t, g)]; b = [f for f in FC if inst_free(f, t, g) and not inst(O, f, t, g)]
     p = sign_p(len(a), len(b))
     print("range (%s): installed ours %d, training-free %d, LoRA same data (best lr) %d; only ours %d %s, only training-free %d %s; p %.4f" % (
-        tag, sum(inst(O, f, t, g) for f in FAMS), sum(inst_free(f, t, g) for f in FAMS),
-        sum(1 for f in FAMS if lora_best(f) >= t and max([S[n][f][1] for n in names if n.startswith("LoRA same data")] or [0]) >= g), len(a), a, len(b), b, p))
+        tag, sum(inst(O, f, t, g) for f in FC), sum(inst_free(f, t, g) for f in FC),
+        sum(1 for f in FC if lora_best(f) >= t and max([S[n][f][1] for n in S if n.startswith("LoRA same data") and complete(n, f)] or [0]) >= g), len(a), a, len(b), b, p))
     if tag == "registered": res.append(("range vs training-free edits", p))
-ds = [S[O][f][0] - lora_best(f) for f in FAMS]
+if not FC:
+    print("size: no complete family yet"); ds = [0.0]
+else:
+    ds = [S[O][f][0] - lora_best(f) for f in FC]
 lb, p_ni = boot(ds, -0.10); lb0, p_sup = boot(ds, 0.0)
 w = sum(1 for x in ds if x >= 0.02); l = sum(1 for x in ds if x <= -0.02)
 print("size: ours - LoRA same data (best lr): mean %+.3f, LB95 %+.3f, non-inferiority (margin 0.10) p %.4f; superiority p %.4f; W/L/T %d/%d/%d (tie < 0.02), sign p %.4f" % (
@@ -84,10 +97,12 @@ res.append(("non-inferiority to same-data LoRA at 1/34 of the parameters", p_ni)
 res.sort(key=lambda x: x[1]); prev = 0.0
 for i, (nm, p) in enumerate(res):
     adj = min(1.0, max(prev, p * (len(res) - i))); prev = adj
-    print("PRIMARY %s: p %.4f, Holm %.4f -> %s" % (nm, p, adj, "PASS" if adj < 0.05 else "not passed"))
+    print("PRIMARY %s: p %.4f, Holm %.4f -> %s" % (nm, p, adj, ("PASS" if adj < 0.05 else "not passed") if FINAL else ("interim value only, %d of %d families" % (len(FC), len(FAMS)))))
 for b in [n for n in names if n not in (O,)]:
-    d2 = [S[O][f][0] - S[b][f][0] for f in FAMS]; w = sum(1 for x in d2 if x >= 0.02); l = sum(1 for x in d2 if x <= -0.02)
-    print("secondary ours v9 - %s: mean %+.3f, LB95 %+.3f, W/L %d/%d" % (b, sum(d2) / len(d2), boot(d2, 0.0)[0], w, l))
+    ff = [f for f in FAMS if complete(O, f) and complete(b, f)]
+    if not ff: print("secondary ours v9 - %s: no family complete on both sides yet" % b); continue
+    d2 = [S[O][f][0] - S[b][f][0] for f in ff]; w = sum(1 for x in d2 if x >= 0.02); l = sum(1 for x in d2 if x <= -0.02)
+    print("secondary ours v9 - %s: %d families, mean %+.3f, LB95 %+.3f, W/L %d/%d" % (b, len(ff), sum(d2) / len(d2), boot(d2, 0.0)[0], w, l))
 ln = [n for n in names if n.startswith("LoRA same data")]
 if ln and "LoRA ctx-distill" in names:
     d3 = [lora_best(f) - S["LoRA ctx-distill"][f][0] for f in FAMS]
