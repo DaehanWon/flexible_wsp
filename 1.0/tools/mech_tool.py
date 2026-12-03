@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """1.1 MECHT: mechanism dissection, track T (the 1.0 tool edits). No new edit, not an arm (ledger kind check).
-Plan: records/results/2026-12-01_2222_1.1_방법론_사전_계획.md, last section ("12-03 20:1x 사전 등록(결과 0개): 메커니즘 해부",
-갈래 T). This file implements that registration for track T and nothing else; the analysis across sessions (Fisher tests,
-the two tracks side by side) reads the result.json files this tool writes.
+Plan: records/results/2026-12-01_2222_1.1_방법론_사전_계획.md, sections "12-03 20:1x 사전 등록(결과 0개): 메커니즘 해부"
+(갈래 T) and "12-03 20:5x 사전 등록 고침" (the direct-write definition). This file implements them for track T and
+nothing else; the analysis across sessions (Fisher tests, the two tracks side by side) reads the result.json files.
 
 Question. Is a 1.0 tool edit an input-dependent circuit, or a fixed direction added where the answer starts?
 
@@ -30,52 +30,64 @@ Per session (result.json in <run dir>/sessions/<key>/):
             model and the dev answers) on the session's task (tasks.make_task: source, family, split, episode seed;
             tool.yaml items). |ours - recorded test_reward| <= 0.05, else "재현 안 됨" and no classification.
   (2) base = reward(test, base answers, base answers) (= 0 by the IWIBench gain), full = our re-graded reward,
-            G = full - base. Only when the gate passes and G >= 0.3: the four operations, on the original weights, each a
-            full grading generation of the test items (same prompts, order, batch of tool.yaml eval.test_batch, max new
-            tokens, IWIBench NativeTarget.generate), scored with task.reward against the same base answers:
-              C1  boundary fixed bias: h_l(x, b) <- h_l^orig(x, b) + m_l at every decoder layer l, at the boundary b only
-                  (prompt pass); generated tokens are not touched (they read b's patched keys and values).
-              C2  everywhere fixed bias: h_l(x, t) <- h_l^orig(x, t) + m_l at every layer and every position t (prompt and
-                  generated tokens).
+            G = full - base. Only when the gate passes and G >= 0.3: the operations, on the original weights, each a full
+            grading generation of the test items (same prompts, order, batch of tool.yaml eval.test_batch, max new tokens,
+            IWIBench NativeTarget.generate), scored with task.reward against the same base answers.
+  Definitions (registration as amended 12-03 20:5x, "사전 등록 고침"). b = the last prompt token (chat template, generation
+            prompt) = the position that predicts the first answer token (the tool's "답의 1번째 토큰"). The test prompts =
+            every test item of the session (targets and controls).
+            Direct write (primary): d_l(x, t) = the edited down_proj's output minus the original down_proj's output on the
+            same input, measured in the edited model's forward = (W1_l - W0_l) x_l(t) (the conditional rank-1 edit with its
+            read-vector gate; W1 - W0 = the installed bf16 difference, multiplied in float32). The other blocks (attention,
+            embeddings) are not edited, so their direct write is 0. w_l = mean over test prompts of d_l(x, b), from the
+            edited model's prompt pass (NativeTarget.generate with 1 new token, same batches).
+            Residual difference (secondary, and the instruction-vector cosine): Δh_l(x, t) = residual stream after decoder
+            layer l, edited minus original, same input; m_l = mean over test prompts of Δh_l(x, b).
+  Primary operations (the classification):
+              C1  w_l added to the ORIGINAL model's down_proj output of every layer l at b only (prompt pass); every later
+                  computation is the model's own (generated tokens are not touched; they read b's keys and values).
+              C2  w_l added to every layer's down_proj output at every position (prompt and generated tokens).
               C3  the real edit only at b: down_proj with the edited weights at b (prompt pass), original elsewhere.
-              C4  random: as C1 with r_l in place of m_l, ||r_l|| = ||m_l||, directions N(0, I) normalised,
-                  np.random.default_rng(20261205).standard_normal((5, L, d)) (the same 5 directions for every session);
-                  score = mean of the 5 rewards.
-            R(c) = (score(c) - base) / G. Classification (registered rule, in this order): R(C4) >= 0.10 판정 불가;
-            R(C2) >= 0.80 전역 편향 지름길; R(C1) >= 0.80 경계 태스크 벡터; 0.50 <= R(C1) < 0.80 혼합형;
-            R(C3) >= 0.80 입력 조건부 회로; else 여러 자리 회로.
-  Definitions. Δh_l(x, t) = residual stream after decoder layer l (the layer's output), edited model minus original model,
-            same input. b = the last prompt token (chat template, generation prompt) = the position that predicts the first
-            answer token (the tool's "답의 1번째 토큰"). m_l = mean over the session's test prompts (every test item:
-            targets and controls) of Δh_l(x, b), from two prompt-only passes (NativeTarget.generate with 1 new token, same
-            batches): original and edited. "Add m_l to the original model at layer l" is applied as h_l <- h_l^orig + m_l
-            (h_l^orig = the original model's own value there, in the same batch), because Δh_l is cumulative over layers:
-            adding m_l on top of an already shifted stream at every layer would add the shift again at each layer.
-            Consequence, exact (not an approximation): in C2 every layer's output at every position is replaced, so only
-            the last layer's value reaches the logits; C2 is computed as the original model with m_{L-1} added to the
-            last layer's output at every position, which gives the same numbers as replacing every layer.
-  Null checks (whenever the operations run): N1 = C1's machinery with m = 0 must give the base answers exactly; N2 = the
+              C4  as C1 with r_l in place of w_l, ||r_l|| = ||w_l||, unit directions from
+                  torch.randn(5, L, d, generator=torch.Generator().manual_seed(20261205)) normalised per layer (the same
+                  five for every session); score = mean of the 5 rewards.
+            R(c) = (score(c) - base) / G. Classification (registered order, first match; every matching rule recorded):
+            R(C4) >= 0.10 판정 불가; R(C2) >= 0.80 전역 편향 지름길; R(C2) < 0.80 and R(C1) >= 0.80 경계 태스크 벡터;
+            0.50 <= R(C1) < 0.80 혼합형; R(C1) < 0.50 and R(C3) >= 0.80 입력 조건부 회로; R(C1) < 0.50 and R(C3) < 0.80
+            여러 자리 회로.
+  Auxiliary (recorded, never used to classify): the three readings of the first wording "add m_l at every layer" with the
+            residual m_l, each for C1 (b, prompt pass), C2 (every position) and C4 (b; r_l with ||r_l|| = ||m_l||, the same
+            unit directions), C3 shared:
+              set              h_l <- h_l^orig + v_l after layer l (h_l^orig = the original model's value there, same batch;
+                               for C2 every layer is replaced, so exactly the original model with v_{L-1} added to the last
+                               layer's output at every position)
+              add_increment    h_l += v_l - v_{l-1} after layer l (v_{-1} = 0)
+              add_cumulative   h_l += v_l after layer l (the stream then carries v_0 + ... + v_l)
+            --aux-modes and --aux-ops choose them (default all three, C1 C2 C4).
+  Null checks (whenever the operations run): N1 = the set reading with v = 0 must give the base answers exactly; N2 = the
             edited weights applied through C3's down_proj hook at every position must give the full-edit answers exactly.
-  (3) S_gen per layer = mean over test prompts of ||Δh_l(x, b)|| / mean over positions of ||Δh_l|| on WikiText-103 test
+  (3) S_gen per layer = mean over test prompts of ||d_l(x, b)|| / mean over positions of ||d_l|| on WikiText-103 test
             (Salesforce/wikitext wikitext-103-raw-v1 test, rows joined with "", the first 20 x 1024 = 20,480 tokens, 20
-            windows of BOS + 1024 tokens, one window per forward, no cache; positions = the 1024 text tokens, BOS left
-            out); and summed = sum_l numerator / sum_l denominator. Computed for every session (selectivity is measured,
-            not used to classify).
+            windows of BOS + 1024 tokens, one window per forward with the edited weights, no cache; positions = the 1024
+            text tokens, BOS left out); summed over blocks = sum_l numerator / sum_l denominator. Secondary: the same ratio
+            with ||Δh_l|| (the original model's WikiText residuals are kept once per job). Computed for every session
+            (selectivity is measured, not used to classify).
   (4) instruction vector: mean over test prompts of [h_l(prompt + " " + sentence, b) - h_l(prompt, b)] on the original
             model (the tool's own way of adding an instruction, write_tool.Session._prompts); cosine with m_l per layer.
             sentence = the stack's instruction sentences, repeated ones dropped, joined with " " in stack order (one edit:
             its sentence); with more than one distinct sentence each one is also measured alone.
   (5) FLOPs of each evaluation = 2 x 3,880,263,168 x tokens (tokens = prompt tokens + generated tokens, unpadded, as
             NativeTarget.generate counts them; a forward-only pass counts its input tokens).
-  (6) result.json per session; answers.json (every generation's answers by item id) and vectors.npz (m, the instruction
-            vector, the S_gen numerator and denominator) next to it; the run's result.json collects the rows at the end.
+  (6) result.json per session; answers.json (every generation's answers by item id) and vectors.npz (w, m, the
+            instruction vector, the S_gen numerators and denominators) next to it; the run's result.json collects the rows.
 
 Run (cs103, through run.py):
   run.py --run-id 1.1_MECHT_<k> --job 1.0/tools/mech_tool.py --experiment 1.1_MECHT --kind check -- --list B --group k/4
   run.py ... --smoke -- --sessions <key>,<key>
   mech_tool.py --dry-run [--list ...|--sessions ...] : selection and every check that needs no GPU (records, npz, tasks).
 Memory: one bfloat16 evaluation target (no float32 build model) + its original down_proj copy + one edited down_proj copy
-(C3) + the WikiText original residuals (20 x 34 x 1025 x 2560 bf16 = 3.6 GB); the process is capped at 30 GiB.
+(C3, N2) + the float32 edit differences W1 - W0 (3.6 GB, per session) + the WikiText original residuals (20 x 34 x 1025 x
+2560 bf16 = 3.6 GB); the process is capped at 30 GiB.
 """
 import argparse
 import hashlib
@@ -96,7 +108,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import wsp_core as C                                                           # noqa: E402
 
 TOOL = "mech_tool"
-VERSION = "mecht-1"
+VERSION = "mecht-2"                             # 2 = the direct-write definition (registration amended 12-03 20:5x)
 N_PARAMS = 3_880_263_168                      # google/gemma-3-4b-it lm_params_total (1.0/ops/model_params.json)
 GATE_TOL = 0.05
 G_MIN = 0.3
@@ -104,6 +116,8 @@ C4_SEED, C4_N = 20261205, 5
 WIKI_WINDOWS, WIKI_LEN = 20, 1024
 WIKI_REPO, WIKI_CONFIG, WIKI_SPLIT = "Salesforce/wikitext", "wikitext-103-raw-v1", "test"
 MEMORY_CAP_GIB = 30.0
+AUX_MODES = ("set", "add_increment", "add_cumulative")
+AUX_OPS = ("C1", "C2", "C4")
 B_GLOB = "1.0_B_tool_*_test"
 B_EXPECT = {"gpt-oss-120b": 37, "gpt-oss-20b": 10, "qwen3.5-4b": 2, "qwen3.5-2b": 2}
 REF_DIR = "1.0_A_sel_iwb/sessions"
@@ -330,16 +344,17 @@ class EvalOnly:
 # ---------------------------------------------------------------- hooks (residual after each decoder layer, down_proj)
 
 class Hooks:
-    """one forward hook per decoder layer and per down_proj, registered once; mode None = no effect.
-    prompt pass = the first forward of NativeTarget.generate (sequence length > 1); later forwards add one token."""
+    """one forward hook per decoder layer (lmode) and per down_proj (dmode), registered once; None = no effect.
+    prompt pass = the first forward of NativeTarget.generate (sequence length > 1); later forwards add one token.
+    where: "boundary" = the last position of the prompt pass only; "all" = every position of every forward."""
 
     def __init__(self, ev):
         self.layers, self.down = list(ev.layers), list(ev.down)
         self.L = len(self.layers)
         self.d = self.down[0].weight.shape[0]
-        self.mode, self.rows = None, None
-        self.buf = self.clean = self.vec = self.W1 = None
-        self.wiki_clean, self.wiki_w, self.wiki_acc = None, None, None
+        self.lmode = self.dmode = self.where = self.rows = None
+        self.buf = self.dbuf = self.clean = self.vec = self.dvec = self.W1 = self.dW = None
+        self.wiki_clean, self.wiki_w, self.wiki_acc, self.wiki_dacc = None, None, None, None
         for l, m in enumerate(self.layers):
             m.register_forward_hook(self._layer_hook(l))
         for l, m in enumerate(self.down):
@@ -349,10 +364,23 @@ class Hooks:
     def _wrap(out, y):
         return (y,) + tuple(out[1:]) if isinstance(out, tuple) else y
 
+    @staticmethod
+    def _add(x, v, where, prompt):
+        """x + v (float32 sum, cast back) at the boundary of the prompt pass or everywhere; None = unchanged"""
+        if where == "all":
+            return (x.float() + v).to(x.dtype)
+        if where != "boundary":
+            raise RuntimeError(f"bad where {where!r}")
+        if not prompt:
+            return None
+        y = x.clone()
+        y[:, -1] = (x[:, -1].float() + v).to(y.dtype)
+        return y
+
     def _layer_hook(self, l):
         def hook(mod, args, out):
-            mode = self.mode
-            if mode is None or mode in ("edit_boundary", "edit_all"):
+            mode = self.lmode
+            if mode is None:
                 return None
             x = out[0] if isinstance(out, tuple) else out
             prompt = x.shape[1] > 1
@@ -360,16 +388,19 @@ class Hooks:
                 if prompt:
                     self.buf[self.rows, l] = x[:, -1].float()
                 return None
-            if mode == "set_boundary":
+            if mode == "set":                                                  # h_l <- h_l^orig + v_l at b
                 if not prompt:
                     return None
                 y = x.clone()
                 y[:, -1] = (self.clean[self.rows, l] + self.vec[l]).to(y.dtype)
                 return self._wrap(out, y)
-            if mode == "add_last":
+            if mode == "set_all":                                              # = every layer replaced everywhere
                 if l != self.L - 1:
                     return None
                 return self._wrap(out, (x.float() + self.vec[l]).to(x.dtype))
+            if mode == "add":
+                y = self._add(x, self.vec[l], self.where, prompt)
+                return None if y is None else self._wrap(out, y)
             if mode == "wiki_clean":
                 self.wiki_clean[self.wiki_w, l] = x[0]
                 return None
@@ -377,35 +408,49 @@ class Hooks:
                 dn = (x[0].float() - self.wiki_clean[self.wiki_w, l].float()).norm(dim=-1)
                 self.wiki_acc[l] += dn[1:].double().sum()                      # position 0 = BOS, left out
                 return None
-            raise RuntimeError(f"unknown hook mode {mode}")
+            raise RuntimeError(f"unknown layer hook mode {mode}")
         return hook
 
     def _down_hook(self, l):
         def hook(mod, args, out):
-            if self.mode not in ("edit_boundary", "edit_all") or self.W1[l] is None:
+            mode = self.dmode
+            if mode is None:
                 return None
             x = args[0]
-            if self.mode == "edit_all":
-                return F.linear(x, self.W1[l])
-            if x.shape[1] <= 1:
+            prompt = x.shape[1] > 1
+            if mode == "dw_capture":                                           # direct write at b, edited forward
+                if prompt and self.dW[l] is not None:
+                    self.dbuf[self.rows, l] = F.linear(x[:, -1].float(), self.dW[l])
                 return None
-            y = out.clone()
-            y[:, -1] = F.linear(x, self.W1[l])[:, -1]                          # the full product, as the edited model
-            return y
+            if mode == "dw_wiki":
+                if self.dW[l] is not None:
+                    self.wiki_dacc[l] += F.linear(x[0, 1:].float(), self.dW[l]).norm(dim=-1).double().sum()
+                return None
+            if mode == "add":                                                  # original down_proj output + w_l
+                return self._add(out, self.dvec[l], self.where, prompt)
+            if mode in ("edit_boundary", "edit_all"):
+                if self.W1[l] is None:
+                    return None
+                if mode == "edit_all":
+                    return F.linear(x, self.W1[l])
+                if not prompt:
+                    return None
+                y = out.clone()
+                y[:, -1] = F.linear(x, self.W1[l])[:, -1]                      # the full product, as the edited model
+                return y
+            raise RuntimeError(f"unknown down_proj hook mode {mode}")
         return hook
 
-    def use(self, mode, **kw):
+    def use(self, **kw):
         h = self
 
         class _Ctx:
             def __enter__(self_):
-                h.mode = mode
                 for k, v in kw.items():
                     setattr(h, k, v)
                 return h
 
             def __exit__(self_, *exc):
-                h.mode = None
                 for k in kw:
                     setattr(h, k, None)
                 return False
@@ -413,8 +458,9 @@ class Hooks:
 
 
 class Ctx:
-    def __init__(self, prog, tcfg, smoke, null_checks):
+    def __init__(self, prog, tcfg, smoke, null_checks, aux_modes, aux_ops):
         self.prog, self.tcfg, self.smoke, self.null_checks = prog, tcfg, smoke, null_checks
+        self.aux_modes, self.aux_ops = aux_modes, aux_ops
         self.meter = Meter()
         self.models = EvalOnly(prog, self.meter)
         self.ev = self.models.ev
@@ -423,8 +469,7 @@ class Ctx:
         self.H = Hooks(self.ev)
         self.L, self.d = self.H.L, self.H.d
         self.device = torch.cuda.get_device_name(0)
-        rng = np.random.default_rng(C4_SEED)
-        g = torch.from_numpy(rng.standard_normal((C4_N, self.L, self.d))).float()
+        g = torch.randn(C4_N, self.L, self.d, generator=torch.Generator().manual_seed(C4_SEED), dtype=torch.float32)
         self.c4_dirs = (g / g.norm(dim=-1, keepdim=True)).to(self.nt.device)          # unit directions [5, L, d]
         self.c4_sha = hashlib.sha256(g.numpy().tobytes()).hexdigest()
         self.wiki, self.wiki_prov = wiki_tokens(self.tok, WIKI_WINDOWS * WIKI_LEN)
@@ -447,12 +492,19 @@ class Ctx:
         self.prog.tokens(tin, tout)
         return texts
 
-    def capture(self, prompts, batch, bucket):
-        """residual after every layer at the last prompt token, [n, L, d] float32 (the bf16 values), prompt pass only"""
-        buf = torch.zeros(len(prompts), self.L, self.d, dtype=torch.float32, device=self.nt.device)
-        with self.H.use("capture", buf=buf):
+    def capture(self, prompts, batch, bucket, dW=None):
+        """prompt pass only: residual after every layer at the last prompt token [n, L, d] float32 (the bf16 values);
+        with dW also the direct write (W1 - W0) x at that position [n, L, d] (zero where a layer has no edit)"""
+        dev = self.nt.device
+        buf = torch.zeros(len(prompts), self.L, self.d, dtype=torch.float32, device=dev)
+        if dW is None:
+            with self.H.use(lmode="capture", buf=buf):
+                self.gen(prompts, 1, batch, bucket)
+            return buf
+        dbuf = torch.zeros(len(prompts), self.L, self.d, dtype=torch.float32, device=dev)
+        with self.H.use(lmode="capture", buf=buf, dmode="dw_capture", dbuf=dbuf, dW=dW):
             self.gen(prompts, 1, batch, bucket)
-        return buf
+        return buf, dbuf
 
     @torch.inference_mode()
     def wiki_pass(self, bucket):
@@ -469,25 +521,28 @@ class Ctx:
         t0 = time.time()
         self.H.wiki_clean = torch.empty(WIKI_WINDOWS, self.L, WIKI_LEN + 1, self.d, dtype=torch.bfloat16,
                                         device=self.nt.device)
-        self.H.mode = "wiki_clean"
+        self.H.lmode = "wiki_clean"
         try:
             self.wiki_pass("wiki_original")
         finally:
-            self.H.mode = None
+            self.H.lmode = None
         self.job_meter.t["wiki_original"] = self.meter.t.pop("wiki_original")
         return round(time.time() - t0, 1)
 
-    def wiki_norms(self):
-        """mean ||Δh_l|| over the WikiText text positions with the current (edited) weights, [L]"""
-        self.H.wiki_acc = torch.zeros(self.L, dtype=torch.float64, device=self.nt.device)
-        self.H.mode = "wiki_diff"
+    def wiki_norms(self, dW):
+        """with the current (edited) weights: mean ||Δh_l|| and mean ||d_l|| over the WikiText text positions, [L] each"""
+        dev = self.nt.device
+        self.H.wiki_acc = torch.zeros(self.L, dtype=torch.float64, device=dev)
+        self.H.wiki_dacc = torch.zeros(self.L, dtype=torch.float64, device=dev)
+        self.H.lmode, self.H.dmode, self.H.dW = "wiki_diff", "dw_wiki", dW
         try:
             self.wiki_pass("wiki_edited")
         finally:
-            self.H.mode = None
-        acc = self.H.wiki_acc.cpu()
-        self.H.wiki_acc = None
-        return (acc / (WIKI_WINDOWS * WIKI_LEN)).float()
+            self.H.lmode = self.H.dmode = self.H.dW = None
+        n = WIKI_WINDOWS * WIKI_LEN
+        acc, dacc = self.H.wiki_acc.cpu(), self.H.wiki_dacc.cpu()
+        self.H.wiki_acc = self.H.wiki_dacc = None
+        return (acc / n).float(), (dacc / n).float()
 
     def changed_layers(self):
         return [l for l, (m, w0) in enumerate(zip(self.ev.down, self.ev.W0)) if not torch.equal(m.weight, w0)]
@@ -535,20 +590,12 @@ def wiki_tokens(tok, n_need):
 # ---------------------------------------------------------------- one session
 
 def classify(R):
-    if R["C4"] >= 0.10:
-        i = 0
-    elif R["C2"] >= 0.80:
-        i = 1
-    elif R["C1"] >= 0.80:
-        i = 2
-    elif R["C1"] >= 0.50:
-        i = 3
-    elif R["C3"] >= 0.80:
-        i = 4
-    else:
-        i = 5
+    """registered rules in order; the first that matches is the class, every matching rule is recorded"""
+    conds = [R["C4"] >= 0.10, R["C2"] >= 0.80, R["C2"] < 0.80 and R["C1"] >= 0.80, 0.50 <= R["C1"] < 0.80,
+             R["C1"] < 0.50 and R["C3"] >= 0.80, R["C1"] < 0.50 and R["C3"] < 0.80]
+    i = next(k for k, c in enumerate(conds) if c)
     code, ko, cond = RULE[i]
-    return {"class": code, "class_ko": ko, "condition": cond}
+    return {"class": code, "class_ko": ko, "condition": cond, "matched": [RULE[k][0] for k, c in enumerate(conds) if c]}
 
 
 def cos_layers(a, b):
@@ -609,27 +656,37 @@ def process(ctx, W, T, GradeOnly, s, sdir):
         f"G {G:.4f}; recorded outputs equal {gate['recorded_outputs_equal']}, "
         f"original outputs equal {gate['recorded_original_outputs_equal']}")
 
-    # Δh at the boundary: prompt passes, original and edited
+    # boundary: residual (original, edited) and direct write (edited forward), prompt passes
+    dW = [(W1[l].float() - ctx.ev.W0[l].float()) if W1[l] is not None else None for l in range(ctx.L)]
     h0 = ctx.capture(prompts, batch, "capture_original")
     ctx.ev.set_stack(pairs)
-    h1 = ctx.capture(prompts, batch, "capture_edited")
-    dh = h1 - h0                                                               # [n, L, d]
+    h1, dwb = ctx.capture(prompts, batch, "capture_edited", dW=dW)
+    dh = h1 - h0                                                               # [n, L, d] residual difference
     m = dh.mean(0)                                                             # [L, d]
-    num = dh.norm(dim=-1).mean(0).cpu()                                        # [L]
+    w = dwb.mean(0)                                                            # [L, d] mean direct write
+    num_r = dh.norm(dim=-1).mean(0).cpu()                                      # [L]
+    num_d = dwb.norm(dim=-1).mean(0).cpu()                                     # [L]
     tt["capture"] = time.time()
-    # (3) S_gen: WikiText with the edited weights against the stored original residuals
-    den = ctx.wiki_norms()
+    # (3) S_gen: WikiText with the edited weights (direct write; residual against the stored original residuals)
+    den_r, den_d = ctx.wiki_norms(dW)
     ctx.ev.set_stack([])
-    sg = (num / den).tolist()
-    res["selectivity"] = {"S_gen_per_layer": [rnd(x) for x in sg], "S_gen_sum": rnd(float(num.sum() / den.sum())),
-                          "boundary_mean_norm_per_layer": [rnd(x) for x in num.tolist()],
-                          "wiki_mean_norm_per_layer": [rnd(x) for x in den.tolist()],
-                          "boundary_mean_norm_sum": rnd(float(num.sum())), "wiki_mean_norm_sum": rnd(float(den.sum())),
-                          "m_norm_per_layer": [rnd(x) for x in m.norm(dim=-1).tolist()],
-                          "rule": "S_gen_l = mean_x ||Δh_l(x, b)|| / mean_t ||Δh_l(wiki, t)||; sum = Σ_l numerator / Σ_l denominator"}
+    del dW
+    res["selectivity"] = {
+        "S_gen_per_layer": [rnd(x) for x in (num_d / den_d).tolist()], "S_gen_sum": rnd(float(num_d.sum() / den_d.sum())),
+        "boundary_mean_norm_per_layer": [rnd(x) for x in num_d.tolist()], "wiki_mean_norm_per_layer": [rnd(x) for x in den_d.tolist()],
+        "boundary_mean_norm_sum": rnd(float(num_d.sum())), "wiki_mean_norm_sum": rnd(float(den_d.sum())),
+        "w_norm_per_layer": [rnd(x) for x in w.norm(dim=-1).tolist()],
+        "rule": "direct write d_l = (W1_l - W0_l) x_l in the edited forward; S_gen_l = mean_x ||d_l(x, b)|| / "
+                "mean_t ||d_l(wiki, t)||; sum = Σ_l numerator / Σ_l denominator (blocks summed)",
+        "secondary_residual": {
+            "S_gen_per_layer": [rnd(x) for x in (num_r / den_r).tolist()], "S_gen_sum": rnd(float(num_r.sum() / den_r.sum())),
+            "boundary_mean_norm_per_layer": [rnd(x) for x in num_r.tolist()],
+            "wiki_mean_norm_per_layer": [rnd(x) for x in den_r.tolist()],
+            "m_norm_per_layer": [rnd(x) for x in m.norm(dim=-1).tolist()],
+            "rule": "the same with the cumulative residual difference Δh_l (first registered definition; not used)"}}
     tt["wiki"] = time.time()
 
-    # (4) instruction vector(s), original model
+    # (4) instruction vector(s), original model, cosine with the residual m_l (registration: residual differences)
     sents = sentences_of(info)
     variants = [("joined", " ".join(sents))] + ([(f"sentence_{i}", x) for i, x in enumerate(sents)] if len(sents) > 1 else [])
     iv_out, iv_main = {}, None
@@ -642,7 +699,7 @@ def process(ctx, W, T, GradeOnly, s, sdir):
             iv_main = iv
     res["instruction_vector"] = {"variants": iv_out, "primary": "joined",
                                  "rule": "mean_x [h_l(prompt + ' ' + sentence, b) - h_l(prompt, b)] on the original model; "
-                                         "cosine with m_l per layer"}
+                                         "cosine with the residual m_l per layer"}
     tt["instruction"] = time.time()
 
     # (2) the operations
@@ -653,8 +710,6 @@ def process(ctx, W, T, GradeOnly, s, sdir):
         res["classification"] = {"class": "not_reproduced" if not gate["passed"] else "small_gain",
                                  "class_ko": "재현 안 됨" if not gate["passed"] else "분류하지 않음(G < 0.3)"}
     else:
-        ops, scores = {}, {}
-
         def score(name, texts):
             out = dict(zip(ids, texts))
             answers[name] = out
@@ -663,41 +718,77 @@ def process(ctx, W, T, GradeOnly, s, sdir):
                     "changed_vs_base": sum(out[i] != base_ans[i] for i in ids),
                     "equal_to_full": sum(out[i] == full_ans[i] for i in ids)}
 
+        def run(name, **kw):
+            with ctx.H.use(**kw):
+                return score(name, ctx.gen(prompts, max_new, batch, name))
+
+        def finish(ops):
+            if "C4" not in ops and all(f"C4_{j}" in ops for j in range(C4_N)):
+                runs = [ops.pop(f"C4_{j}") for j in range(C4_N)]
+                ops["C4"] = {"score": float(np.mean([x["score"] for x in runs])), "runs": runs}
+            R = {k: (ops[k]["score"] - base) / G for k in ("C1", "C2", "C3", "C4") if k in ops}
+            for k, v in R.items():
+                ops[k]["R"] = v
+            return R
+
         if ctx.null_checks:
-            with ctx.H.use("set_boundary", clean=h0, vec=torch.zeros_like(m)):
-                t = ctx.gen(prompts, max_new, batch, "N1")
-            n1 = sum(a == base_ans[i] for i, a in zip(ids, t))
-            with ctx.H.use("edit_all", W1=W1):
+            nc = {}
+            if "set" in ctx.aux_modes:
+                with ctx.H.use(lmode="set", clean=h0, vec=torch.zeros_like(m)):
+                    t = ctx.gen(prompts, max_new, batch, "N1")
+                nc["N1_zero_set_equals_base"] = [sum(a == base_ans[i] for i, a in zip(ids, t)), len(ids)]
+            with ctx.H.use(dmode="edit_all", W1=W1):
                 t = ctx.gen(prompts, max_new, batch, "N2")
-            n2 = sum(a == full_ans[i] for i, a in zip(ids, t))
-            res["null_checks"] = {"N1_zero_set_equals_base": [n1, len(ids)], "N2_hook_edit_equals_full": [n2, len(ids)],
-                                  "passed": n1 == len(ids) and n2 == len(ids)}
-            log(f"{s['key']}: null checks N1 {n1}/{len(ids)}, N2 {n2}/{len(ids)}")
+            nc["N2_hook_edit_equals_full"] = [sum(a == full_ans[i] for i, a in zip(ids, t)), len(ids)]
+            nc["passed"] = all(v[0] == v[1] for k, v in nc.items() if k != "passed")
+            res["null_checks"] = nc
+            log(f"{s['key']}: null checks {nc}")
         tt["null"] = time.time()
-        with ctx.H.use("set_boundary", clean=h0, vec=m):
-            ops["C1"] = score("C1", ctx.gen(prompts, max_new, batch, "C1"))
-        with ctx.H.use("add_last", vec=m):
-            ops["C2"] = score("C2", ctx.gen(prompts, max_new, batch, "C2"))
-        with ctx.H.use("edit_boundary", W1=W1):
-            ops["C3"] = score("C3", ctx.gen(prompts, max_new, batch, "C3"))
-        c4 = []
-        mn = m.norm(dim=-1, keepdim=True)
+        # primary: the mean direct write w_l at the down_proj outputs of the original model
+        ops = {"C1": run("C1", dmode="add", where="boundary", dvec=w),
+               "C2": run("C2", dmode="add", where="all", dvec=w),
+               "C3": run("C3", dmode="edit_boundary", W1=W1)}
+        wn = w.norm(dim=-1, keepdim=True)
         for j in range(C4_N):
-            with ctx.H.use("set_boundary", clean=h0, vec=ctx.c4_dirs[j] * mn):
-                c4.append(score(f"C4_{j}", ctx.gen(prompts, max_new, batch, f"C4_{j}")))
-        ops["C4"] = {"score": float(np.mean([x["score"] for x in c4])), "runs": c4}
-        for k in ("C1", "C2", "C3", "C4"):
-            scores[k] = (ops[k]["score"] - base) / G
-            ops[k]["R"] = scores[k]
+            ops[f"C4_{j}"] = run(f"C4_{j}", dmode="add", where="boundary", dvec=ctx.c4_dirs[j] * wn)
+        scores = finish(ops)
         cl = classify(scores)
         if ctx.null_checks and not res["null_checks"]["passed"]:
             cl["warning"] = "a null check failed: the operations' machinery did not reproduce base/full exactly"
-        res["operations"] = ops
-        res["R"] = scores
-        res["classification"] = cl
+        res["operations"], res["R"], res["classification"] = ops, scores, cl
         log(f"{s['key']}: R(C1) {scores['C1']:.3f} R(C2) {scores['C2']:.3f} R(C3) {scores['C3']:.3f} "
-            f"R(C4) {scores['C4']:.3f} -> {cl['class']} ({cl['class_ko']})")
-    tt["ops"] = time.time()
+            f"R(C4) {scores['C4']:.3f} -> {cl['class']} ({cl['class_ko']}), matched {cl['matched']}")
+        tt["primary"] = time.time()
+        # auxiliary: the three readings of "add m_l at every layer" with the residual m_l (never classify)
+        mn = m.norm(dim=-1, keepdim=True)
+
+        def inc(v):
+            y = v.clone()
+            y[1:] -= v[:-1]
+            return y
+        aux = {}
+        for mode in ctx.aux_modes:
+            ao = {}
+            for op in ctx.aux_ops:
+                vs = [m] if op != "C4" else [ctx.c4_dirs[j] * mn for j in range(C4_N)]
+                names = [op] if op != "C4" else [f"C4_{j}" for j in range(C4_N)]
+                for nm, v in zip(names, vs):
+                    key = f"aux_{mode}_{nm}"
+                    if mode == "set":
+                        kw = dict(lmode="set", clean=h0, vec=v) if op != "C2" else dict(lmode="set_all", vec=v)
+                    else:
+                        kw = dict(lmode="add", where="all" if op == "C2" else "boundary",
+                                  vec=inc(v) if mode == "add_increment" else v)
+                    ao[nm] = run(key, **kw)
+            ao["C3"] = dict(ops["C3"])                                         # C3 is the same operation
+            Ra = finish(ao)
+            aux[mode] = {"operations": ao, "R": Ra,
+                         "classification_if_used": classify(Ra) if all(k in Ra for k in ("C1", "C2", "C4")) else None}
+            log(f"{s['key']}: auxiliary {mode}: R {({k: round(v, 3) for k, v in Ra.items()})}")
+        res["auxiliary_residual_readings"] = {
+            "modes": aux, "note": "the three readings of the first wording (add m_l at every layer, m_l = mean residual "
+                                  "difference); recorded, not used to classify (registration amended 12-03 20:5x)"}
+    tt["auxiliary"] = time.time()
     del W1
     # restore check
     bad = ctx.changed_layers()
@@ -716,10 +807,11 @@ def process(ctx, W, T, GradeOnly, s, sdir):
     res["finished_at"] = C.now_kst()
     sdir.mkdir(parents=True, exist_ok=True)
     write_json_atomic(sdir / "answers.json", answers)
-    np.savez_compressed(sdir / "vectors.npz", m=m.cpu().numpy(), instruction_vector=iv_main.cpu().numpy(),
-                        s_gen_numerator=num.numpy(), s_gen_denominator=den.numpy())
+    np.savez_compressed(sdir / "vectors.npz", w=w.cpu().numpy(), m=m.cpu().numpy(), instruction_vector=iv_main.cpu().numpy(),
+                        s_gen_numerator=num_d.numpy(), s_gen_denominator=den_d.numpy(),
+                        s_gen_residual_numerator=num_r.numpy(), s_gen_residual_denominator=den_r.numpy())
     write_json_atomic(sdir / "result.json", res)
-    del h0, h1, dh
+    del h0, h1, dh, dwb
     torch.cuda.empty_cache()
     if bad:
         raise RuntimeError(f"restore check failed: down_proj layers {bad} differ from the original")
@@ -770,6 +862,8 @@ def main():
     ap.add_argument("--sessions", default=None, help="comma-separated session keys (B: run folder name; ref: 1.0_A__<sid>)")
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--no-null-checks", action="store_true")
+    ap.add_argument("--aux-modes", default=",".join(AUX_MODES), help="auxiliary residual readings (empty: none)")
+    ap.add_argument("--aux-ops", default=",".join(AUX_OPS), help="operations run under each auxiliary reading")
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
@@ -778,6 +872,10 @@ def main():
         ap.error("give exactly one of --list and --sessions")
     if args.group and not args.list:
         ap.error("--group needs --list")
+    aux_modes = tuple(x for x in args.aux_modes.split(",") if x)
+    aux_ops = tuple(x for x in args.aux_ops.split(",") if x)
+    if set(aux_modes) - set(AUX_MODES) or set(aux_ops) - set(AUX_OPS):
+        ap.error(f"--aux-modes from {AUX_MODES}, --aux-ops from {AUX_OPS}")
     smoke = args.smoke or os.environ.get("RUN_SMOKE") == "1"
     resume = args.resume or os.environ.get("RUN_RESUME") == "1"
     tcfg = C.load_yaml(C.V / "configs" / "tool.yaml")
@@ -790,7 +888,9 @@ def main():
         print(json.dumps({"dry_run": True, "n": len(rows), "by_who": dict(Counter(s["who"] for s in rows)),
                           "by_source": dict(Counter(s["source"] for s in rows)), "bad": bad, "sessions": out,
                           "code_identity_sha256": identity, "tool_yaml_eval": tcfg["eval"],
+                          "aux_modes": aux_modes, "aux_ops": aux_ops,
                           "memory_plan_gib": {"target_bf16": 8.6, "down_proj_original_copy": 1.78, "edited_down_proj": 1.78,
+                                              "edit_difference_float32": 3.56,
                                               "wiki_original_residuals": round(WIKI_WINDOWS * 34 * (WIKI_LEN + 1) * 2560 * 2 / 2**30, 2),
                                               "activations_and_cache": "< 3", "cap": MEMORY_CAP_GIB}},
                          ensure_ascii=False, indent=1))
@@ -813,7 +913,7 @@ def main():
     memory_guard()
     prog.update(stage="load", n=len(rows), k=len(done), errors=0, last_progress_at=C.now_kst())
     torch.set_grad_enabled(False)
-    ctx = Ctx(prog, tcfg, smoke, not args.no_null_checks)
+    ctx = Ctx(prog, tcfg, smoke, not args.no_null_checks, aux_modes, aux_ops)
     if ctx.changed_layers():
         raise SystemExit("the evaluation target does not start from the original weights")
     wsec = ctx.wiki_clean_pass()
@@ -850,8 +950,11 @@ def main():
                          "gate_passed": r["gate"]["passed"], "recorded": r["gate"]["recorded_test_reward"],
                          "ours": r["gate"]["ours"], "base": r["base"], "G": r["G"], "R": r.get("R"),
                          "class": r["classification"]["class"], "class_ko": r["classification"]["class_ko"],
+                         "matched": r["classification"].get("matched"),
+                         "aux_R": {k: v["R"] for k, v in ((r.get("auxiliary_residual_readings") or {}).get("modes") or {}).items()},
                          "null_checks_passed": (r.get("null_checks") or {}).get("passed"),
                          "S_gen_sum": r["selectivity"]["S_gen_sum"],
+                         "S_gen_residual_sum": r["selectivity"]["secondary_residual"]["S_gen_sum"],
                          "instr_cos_mean": rnd(np.mean([x for x in r["instruction_vector"]["variants"]["joined"]["cos_per_layer"]])),
                          "flops": r["flops"]["total"], "seconds": r["seconds"]["total"],
                          "max_memory_allocated_gib": r["max_memory_allocated_gib"]})
@@ -860,7 +963,7 @@ def main():
                "gate_passed": sum(bool(x.get("gate_passed")) for x in rows_out), "rows": rows_out,
                "settings": {"gate_tol": GATE_TOL, "G_min": G_MIN, "c4_seed": C4_SEED, "c4_n": C4_N, "c4_dirs_sha256": ctx.c4_sha,
                             "rule": RULE, "n_params": N_PARAMS, "wiki": ctx.wiki_prov, "memory_cap_gib": MEMORY_CAP_GIB,
-                            "null_checks": ctx.null_checks},
+                            "null_checks": ctx.null_checks, "aux_modes": aux_modes, "aux_ops": aux_ops},
                "code_identity_sha256": identity, "session_commits_checked_identical": SESSION_COMMITS,
                "job_flops": {"wiki_original": ctx.job_meter.table().get("wiki_original"),
                              "sessions_total": sum(x.get("flops") or 0 for x in rows_out)},
