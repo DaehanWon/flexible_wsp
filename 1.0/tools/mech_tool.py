@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """1.1 MECHT: mechanism dissection, track T (the 1.0 tool edits). No new edit, not an arm (ledger kind check).
 Plan: records/results/2026-12-01_2222_1.1_방법론_사전_계획.md, sections "12-03 20:1x 사전 등록(결과 0개): 메커니즘 해부"
-(갈래 T) and "12-03 20:5x 사전 등록 고침" (the direct-write definition). This file implements them for track T and
-nothing else; the analysis across sessions (Fisher tests, the two tracks side by side) reads the result.json files.
+(갈래 T), "12-03 20:5x 사전 등록 고침" (the direct-write definition) and "12-03 21:0x 사전 등록 고침 2" (the fixed-format
+token positions). This file implements them for track T and nothing else; the analysis across sessions (Fisher tests, the two tracks side by side) reads the result.json files.
 
 Question. Is a 1.0 tool edit an input-dependent circuit, or a fixed direction added where the answer starts?
 
@@ -43,19 +43,29 @@ Per session (result.json in <run dir>/sessions/<key>/):
             edited model's prompt pass (NativeTarget.generate with 1 new token, same batches).
             Residual difference (secondary, and the instruction-vector cosine): Δh_l(x, t) = residual stream after decoder
             layer l, edited minus original, same input; m_l = mean over test prompts of Δh_l(x, b).
+            Fixed-format roles (amendment 2): the positions where every test prompt has the same token, aligned by role =
+            the longest common token prefix (P roles: <bos>, <start_of_turn>, user, newline, and any common task prefix)
+            and suffix (S roles, suffix role 0 = b: <end_of_turn>, newline, <start_of_turn>, model, newline, and any common
+            task suffix such as IFEval short's "Answer in one sentence.") of the chat-templated prompts; the rest are input
+            word positions. w_{l,r} = mean over test prompts of the direct write at role r (edited forward); w_l = w_{l,b}.
   Primary operations (the classification):
-              C1  w_l added to the ORIGINAL model's down_proj output of every layer l at b only (prompt pass); every later
-                  computation is the model's own (generated tokens are not touched; they read b's keys and values).
-              C2  w_l added to every layer's down_proj output at every position (prompt and generated tokens).
+              C1  w_{l,r} added to the ORIGINAL model's down_proj output of every layer l at b and at every fixed-format
+                  role r (prompt pass), nothing at input word positions; every later computation is the model's own
+                  (generated tokens are not touched; they read the prompt's keys and values).
+              C2  C1, and w_l (the boundary mean) added at every generated token.
               C3  the real edit only at b: down_proj with the edited weights at b (prompt pass), original elsewhere.
-              C4  as C1 with r_l in place of w_l, ||r_l|| = ||w_l||, unit directions from
-                  torch.randn(5, L, d, generator=torch.Generator().manual_seed(20261205)) normalised per layer (the same
-                  five for every session); score = mean of the 5 rewards.
+              C4  as C1 with r_{l,r} in place of w_{l,r}, ||r_{l,r}|| = ||w_{l,r}||, unit directions from
+                  torch.randn(5, L, P + S, d, generator=torch.Generator().manual_seed(20261205)) normalised; score = mean
+                  of the 5 rewards. A warning is written when the direct write is 0 at every C1 position.
             R(c) = (score(c) - base) / G. Classification (registered order, first match; every matching rule recorded):
             R(C4) >= 0.10 판정 불가; R(C2) >= 0.80 전역 편향 지름길; R(C2) < 0.80 and R(C1) >= 0.80 경계 태스크 벡터;
             0.50 <= R(C1) < 0.80 혼합형; R(C1) < 0.50 and R(C3) >= 0.80 입력 조건부 회로; R(C1) < 0.50 and R(C3) < 0.80
             여러 자리 회로.
-  Auxiliary (recorded, never used to classify): the three readings of the first wording "add m_l at every layer" with the
+  Auxiliary (recorded, never used to classify): the 2-fold cross R(C1) (items split by episode-order parity, each item
+            gets the other half's role means); amendment 1's boundary-only operations C1b (w_l at b), C2b (w_l at every
+            position), C4b (random at b with ||w_l||, unit directions torch.randn(5, L, d) from the same seed), with C3, and
+            the classification they would give.
+  Auxiliary, residual: the three readings of the first wording "add m_l at every layer" with the
             residual m_l, each for C1 (b, prompt pass), C2 (every position) and C4 (b; r_l with ||r_l|| = ||m_l||, the same
             unit directions), C3 shared:
               set              h_l <- h_l^orig + v_l after layer l (h_l^orig = the original model's value there, same batch;
@@ -353,7 +363,8 @@ class Hooks:
         self.L = len(self.layers)
         self.d = self.down[0].weight.shape[0]
         self.lmode = self.dmode = self.where = self.rows = None
-        self.buf = self.dbuf = self.clean = self.vec = self.dvec = self.W1 = self.dW = None
+        self.buf = self.rbuf = self.clean = self.vec = self.dvec = self.rvec = self.gvec = self.W1 = self.dW = None
+        self.lens, self.P, self.S = None, 0, 1                                 # prompt lengths, fixed-format roles
         self.wiki_clean, self.wiki_w, self.wiki_acc, self.wiki_dacc = None, None, None, None
         for l, m in enumerate(self.layers):
             m.register_forward_hook(self._layer_hook(l))
@@ -376,6 +387,14 @@ class Hooks:
         y = x.clone()
         y[:, -1] = (x[:, -1].float() + v).to(y.dtype)
         return y
+
+    def role_pos(self, W):
+        """[B, P + S] positions of the fixed-format roles in the current chunk (left padding to width W): prefix role j at
+        W - len + j, suffix role j at W - 1 - j (suffix role 0 = the boundary b)"""
+        lens = self.lens[self.rows]
+        jp = torch.arange(self.P, device=lens.device)
+        js = torch.arange(self.S, device=lens.device)
+        return torch.cat([(W - lens)[:, None] + jp[None], (W - 1 - js)[None].expand(len(lens), -1)], 1)
 
     def _layer_hook(self, l):
         def hook(mod, args, out):
@@ -418,10 +437,19 @@ class Hooks:
                 return None
             x = args[0]
             prompt = x.shape[1] > 1
-            if mode == "dw_capture":                                           # direct write at b, edited forward
+            if mode == "dw_roles":                                             # direct write at the roles, edited forward
                 if prompt and self.dW[l] is not None:
-                    self.dbuf[self.rows, l] = F.linear(x[:, -1].float(), self.dW[l])
+                    pos = self.role_pos(x.shape[1])
+                    xs = x.gather(1, pos[..., None].expand(-1, -1, x.shape[-1]))
+                    self.rbuf[self.rows, l] = F.linear(xs.float(), self.dW[l])
                 return None
+            if mode == "add_roles":                                            # original down_proj output + role means
+                if not prompt:
+                    return None if self.gvec is None else (out.float() + self.gvec[l]).to(out.dtype)
+                pos = self.role_pos(out.shape[1])
+                y = out.float()
+                y.scatter_add_(1, pos[..., None].expand(-1, -1, y.shape[-1]), self.rvec[self.rows, l].contiguous())
+                return y.to(out.dtype)
             if mode == "dw_wiki":
                 if self.dW[l] is not None:
                     self.wiki_dacc[l] += F.linear(x[0, 1:].float(), self.dW[l]).norm(dim=-1).double().sum()
@@ -494,17 +522,30 @@ class Ctx:
 
     def capture(self, prompts, batch, bucket, dW=None):
         """prompt pass only: residual after every layer at the last prompt token [n, L, d] float32 (the bf16 values);
-        with dW also the direct write (W1 - W0) x at that position [n, L, d] (zero where a layer has no edit)"""
+        with dW also the direct write (W1 - W0) x at every fixed-format role [n, L, P + S, d] (zero for a layer without
+        an edit; role P = suffix role 0 = the boundary)"""
         dev = self.nt.device
         buf = torch.zeros(len(prompts), self.L, self.d, dtype=torch.float32, device=dev)
         if dW is None:
             with self.H.use(lmode="capture", buf=buf):
                 self.gen(prompts, 1, batch, bucket)
             return buf
-        dbuf = torch.zeros(len(prompts), self.L, self.d, dtype=torch.float32, device=dev)
-        with self.H.use(lmode="capture", buf=buf, dmode="dw_capture", dbuf=dbuf, dW=dW):
+        rbuf = torch.zeros(len(prompts), self.L, self.H.P + self.H.S, self.d, dtype=torch.float32, device=dev)
+        with self.H.use(lmode="capture", buf=buf, dmode="dw_roles", rbuf=rbuf, dW=dW):
             self.gen(prompts, 1, batch, bucket)
-        return buf, dbuf
+        return buf, rbuf
+
+    def set_roles(self, prompts):
+        """the fixed-format roles of these prompts: the longest common token prefix (P) and suffix (S, the boundary
+        included) of the chat-templated prompts exactly as NativeTarget.generate builds them; checked: P + S <= the
+        shortest prompt, and every role position of every prompt holds the role's token"""
+        ids = [list(self.nt._prompt_ids(p)) for p in prompts]
+        self.H.P, self.H.S, info = roles_of(ids)
+        self.H.lens = torch.tensor([len(x) for x in ids], device=self.nt.device)
+        tok = self.tok
+        info.update(prefix_text=[tok.decode([t]) for t in info["prefix_ids"]],
+                    suffix_text=[tok.decode([t]) for t in info["suffix_ids"]])
+        return info
 
     @torch.inference_mode()
     def wiki_pass(self, bucket):
@@ -589,6 +630,24 @@ def wiki_tokens(tok, n_need):
 
 # ---------------------------------------------------------------- one session
 
+def roles_of(ids):
+    """(P, S, info): longest common prefix / suffix of token id lists, S >= 1 (the boundary), P + S <= min length"""
+    n_min = min(len(x) for x in ids)
+    P = 0
+    while P < n_min and all(x[P] == ids[0][P] for x in ids):
+        P += 1
+    S = 0
+    while S < n_min and all(x[-1 - S] == ids[0][-1 - S] for x in ids):
+        S += 1
+    S = max(S, 1)
+    P = max(0, min(P, n_min - S))
+    for x in ids:
+        assert x[:P] == ids[0][:P] and x[len(x) - S:] == ids[0][len(ids[0]) - S:]
+    return P, S, {"P": P, "S": S, "prefix_ids": ids[0][:P], "suffix_ids": ids[0][len(ids[0]) - S:][::-1],
+                  "suffix_order": "suffix role 0 = the last prompt token (boundary), 1 = the one before, ...",
+                  "prompt_tokens_min": n_min, "prompt_tokens_max": max(len(x) for x in ids)}
+
+
 def classify(R):
     """registered rules in order; the first that matches is the class, every matching rule is recorded"""
     conds = [R["C4"] >= 0.10, R["C2"] >= 0.80, R["C2"] < 0.80 and R["C1"] >= 0.80, 0.50 <= R["C1"] < 0.80,
@@ -656,14 +715,25 @@ def process(ctx, W, T, GradeOnly, s, sdir):
         f"G {G:.4f}; recorded outputs equal {gate['recorded_outputs_equal']}, "
         f"original outputs equal {gate['recorded_original_outputs_equal']}")
 
-    # boundary: residual (original, edited) and direct write (edited forward), prompt passes
+    # fixed-format roles; boundary residual (original, edited) and role direct writes (edited forward), prompt passes
+    roles = ctx.set_roles(prompts)
+    P, R_ = ctx.H.P, ctx.H.P + ctx.H.S
     dW = [(W1[l].float() - ctx.ev.W0[l].float()) if W1[l] is not None else None for l in range(ctx.L)]
     h0 = ctx.capture(prompts, batch, "capture_original")
     ctx.ev.set_stack(pairs)
-    h1, dwb = ctx.capture(prompts, batch, "capture_edited", dW=dW)
+    h1, rb = ctx.capture(prompts, batch, "capture_edited", dW=dW)
     dh = h1 - h0                                                               # [n, L, d] residual difference
     m = dh.mean(0)                                                             # [L, d]
-    w = dwb.mean(0)                                                            # [L, d] mean direct write
+    dwb = rb[:, :, P]                                                          # [n, L, d] direct write at b
+    w = dwb.mean(0)                                                            # [L, d] mean direct write at b
+    wr = rb.mean(0)                                                            # [L, P + S, d] role means
+    fold = torch.tensor([i % 2 for i in range(len(prompts))], device=rb.device)
+    wr_fold = torch.stack([rb[fold == f].mean(0) for f in (0, 1)])            # [2, L, P + S, d]
+    del rb
+    roles["mean_direct_write_norm"] = {"per_role_summed_over_layers": [rnd(x) for x in wr.norm(dim=-1).sum(0).tolist()],
+                                       "per_layer_per_role": [[rnd(x, 4) for x in r] for r in wr.norm(dim=-1).tolist()],
+                                       "role_order": "prefix roles 0..P-1, then suffix roles 0..S-1 (suffix 0 = b)"}
+    res["roles"] = roles
     num_r = dh.norm(dim=-1).mean(0).cpu()                                      # [L]
     num_d = dwb.norm(dim=-1).mean(0).cpu()                                     # [L]
     tt["capture"] = time.time()
@@ -744,20 +814,49 @@ def process(ctx, W, T, GradeOnly, s, sdir):
             res["null_checks"] = nc
             log(f"{s['key']}: null checks {nc}")
         tt["null"] = time.time()
-        # primary: the mean direct write w_l at the down_proj outputs of the original model
-        ops = {"C1": run("C1", dmode="add", where="boundary", dvec=w),
-               "C2": run("C2", dmode="add", where="all", dvec=w),
+        # primary (amendment 2): the role means of the direct write at the down_proj outputs of the original model, at the
+        # boundary and at every fixed-format role (prompt pass); C2 also adds the boundary mean at every generated token
+        n, dev = len(prompts), w.device
+        rv = wr[None].expand(n, -1, -1, -1)
+        ops = {"C1": run("C1", dmode="add_roles", rvec=rv),
+               "C2": run("C2", dmode="add_roles", rvec=rv, gvec=w),
                "C3": run("C3", dmode="edit_boundary", W1=W1)}
-        wn = w.norm(dim=-1, keepdim=True)
+        g = torch.randn(C4_N, ctx.L, R_, ctx.d, generator=torch.Generator().manual_seed(C4_SEED), dtype=torch.float32)
+        g = (g / g.norm(dim=-1, keepdim=True)).to(dev)
+        wrn = wr.norm(dim=-1, keepdim=True)
         for j in range(C4_N):
-            ops[f"C4_{j}"] = run(f"C4_{j}", dmode="add", where="boundary", dvec=ctx.c4_dirs[j] * wn)
+            ops[f"C4_{j}"] = run(f"C4_{j}", dmode="add_roles", rvec=(g[j] * wrn)[None].expand(n, -1, -1, -1))
         scores = finish(ops)
         cl = classify(scores)
         if ctx.null_checks and not res["null_checks"]["passed"]:
             cl["warning"] = "a null check failed: the operations' machinery did not reproduce base/full exactly"
+        if not bool((wr != 0).any()):
+            cl["warning_zero_write"] = "the direct write is 0 at every position C1 adds to"
         res["operations"], res["R"], res["classification"] = ops, scores, cl
-        log(f"{s['key']}: R(C1) {scores['C1']:.3f} R(C2) {scores['C2']:.3f} R(C3) {scores['C3']:.3f} "
+        res["operations_rule"] = {"C1": "role means at b and the fixed-format roles, prompt pass", "C2": "C1 + the boundary "
+                                  "mean at every generated token", "C3": "the edited down_proj at b only",
+                                  "C4": f"random unit directions torch.randn({C4_N}, L, P + S, d) seed {C4_SEED}, norm of each "
+                                        "role mean, at the C1 positions"}
+        log(f"{s['key']}: roles P {P} S {R_ - P}; R(C1) {scores['C1']:.3f} R(C2) {scores['C2']:.3f} R(C3) {scores['C3']:.3f} "
             f"R(C4) {scores['C4']:.3f} -> {cl['class']} ({cl['class_ko']}), matched {cl['matched']}")
+        # auxiliary: 2-fold cross R(C1) (each item gets the other half's role means)
+        other = torch.tensor([1 - (i % 2) for i in range(n)], device=dev)
+        cx = run("C1_cross", dmode="add_roles", rvec=wr_fold[other])
+        cx["R"] = (cx["score"] - base) / G
+        res["auxiliary_cross_fold_C1"] = dict(cx, rule="items split by episode-order parity; each item gets the role means "
+                                                        "of the other half")
+        # auxiliary: the boundary-only operations of amendment 1 (C1b, and its C2 and C4), never used to classify
+        a1 = {"C1": run("C1b", dmode="add", where="boundary", dvec=w),
+              "C2": run("C2b", dmode="add", where="all", dvec=w)}
+        wn = w.norm(dim=-1, keepdim=True)
+        for j in range(C4_N):
+            a1[f"C4_{j}"] = run(f"C4b_{j}", dmode="add", where="boundary", dvec=ctx.c4_dirs[j] * wn)
+        a1["C3"] = dict(ops["C3"])
+        Ra1 = finish(a1)
+        res["auxiliary_boundary_only"] = {"operations": a1, "R": Ra1, "classification_if_used": classify(Ra1),
+                                          "rule": "amendment 1: w_l at b only (C1b), at every position (C2b), random at b "
+                                                  "(C4b, the job's unit directions [5, L, d])"}
+        log(f"{s['key']}: cross-fold R(C1) {cx['R']:.3f}; boundary-only R {({k: round(v, 3) for k, v in Ra1.items()})}")
         tt["primary"] = time.time()
         # auxiliary: the three readings of "add m_l at every layer" with the residual m_l (never classify)
         mn = m.norm(dim=-1, keepdim=True)
@@ -807,11 +906,11 @@ def process(ctx, W, T, GradeOnly, s, sdir):
     res["finished_at"] = C.now_kst()
     sdir.mkdir(parents=True, exist_ok=True)
     write_json_atomic(sdir / "answers.json", answers)
-    np.savez_compressed(sdir / "vectors.npz", w=w.cpu().numpy(), m=m.cpu().numpy(), instruction_vector=iv_main.cpu().numpy(),
+    np.savez_compressed(sdir / "vectors.npz", w=w.cpu().numpy(), w_roles=wr.cpu().numpy(), m=m.cpu().numpy(), instruction_vector=iv_main.cpu().numpy(),
                         s_gen_numerator=num_d.numpy(), s_gen_denominator=den_d.numpy(),
                         s_gen_residual_numerator=num_r.numpy(), s_gen_residual_denominator=den_r.numpy())
     write_json_atomic(sdir / "result.json", res)
-    del h0, h1, dh, dwb
+    del h0, h1, dh, dwb, wr_fold
     torch.cuda.empty_cache()
     if bad:
         raise RuntimeError(f"restore check failed: down_proj layers {bad} differ from the original")
@@ -821,7 +920,10 @@ def process(ctx, W, T, GradeOnly, s, sdir):
 # ---------------------------------------------------------------- dry run
 
 def dry_run(rows, tcfg):
+    import types
     import tasks as T
+    from transformers import AutoTokenizer
+    fake_nt = types.SimpleNamespace(tokenizer=AutoTokenizer.from_pretrained(C.target_snapshot()))
     out, bad = [], []
     for s in rows:
         try:
@@ -830,11 +932,14 @@ def dry_run(rows, tcfg):
             n = len(task.items("test"))
             nrec = sum(v["count"] for v in rec["test_detail"]["by_group"].values())
             ok = n == nrec
+            P, S, rinfo = roles_of([C._prompt_ids_v5(fake_nt, it["prompt"]) for it in task.items("test")])
             out.append({"key": s["key"], "who": s["who"], "task": s["task"], "source": s["source"], "n_test": n,
                         "n_test_recorded": nrec, "stack": info["n_stack"], "k": info["strength_k"],
                         "layers": sorted({l for ls in info["layers"] for l in ls}) == list(range(34)),
                         "max_new": getattr(task, "max_new_tokens", None) or tcfg["eval"]["max_new_tokens"],
-                        "sentences": len(sentences_of(info)), "recorded": s["recorded_test_reward"], "ok": ok})
+                        "sentences": len(sentences_of(info)), "recorded": s["recorded_test_reward"], "ok": ok,
+                        "roles_P_S": [P, S], "role_tokens": [fake_nt.tokenizer.decode([t]) for t in rinfo["prefix_ids"]]
+                        + ["|"] + [fake_nt.tokenizer.decode([t]) for t in rinfo["suffix_ids"]]})
             if not ok:
                 bad.append(s["key"])
         except Exception as e:                         # noqa: BLE001
@@ -951,6 +1056,9 @@ def main():
                          "ours": r["gate"]["ours"], "base": r["base"], "G": r["G"], "R": r.get("R"),
                          "class": r["classification"]["class"], "class_ko": r["classification"]["class_ko"],
                          "matched": r["classification"].get("matched"),
+                         "roles_P_S": [r["roles"]["P"], r["roles"]["S"]] if r.get("roles") else None,
+                         "R_cross_fold_C1": (r.get("auxiliary_cross_fold_C1") or {}).get("R"),
+                         "R_boundary_only": (r.get("auxiliary_boundary_only") or {}).get("R"),
                          "aux_R": {k: v["R"] for k, v in ((r.get("auxiliary_residual_readings") or {}).get("modes") or {}).items()},
                          "null_checks_passed": (r.get("null_checks") or {}).get("passed"),
                          "S_gen_sum": r["selectivity"]["S_gen_sum"],
