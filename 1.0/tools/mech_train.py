@@ -19,8 +19,9 @@ Methods (Qwen/Qwen2.5-0.5B fp32, penguin GB10; the six study tasks with the stud
   rate and full batch, so this equals separate runs of 50, 100, 200 steps). Choice by accuracy on the split's 30 dev
   items (ties: fewer steps, then the smaller learning rate). The test items are measured once, after the choice, by the
   dissection's "full" evaluation (the merged edit W + dW).
-  raw    the study's raw patches of the task (past_tense: both), for the wording test only (their dissection is
-         1.1_MECHP / 1.1_MECHP2).
+  raw    the study's raw patches of the task (past_tense: both), for the wording test only. Their dissection for the S
+         table is the cs103 re-run 1.1_MECHS_raw_<run> (mech_patch.py --patch <run> --stage2; same GPU type as the S runs;
+         the penguin 1.1_MECHP / 1.1_MECHP2 values stay as the earlier record and are compared in the aggregate).
 The chosen edit is saved as delta.pt in mech_patch.py's format (low-rank entries {"lr_b": scale*B, "lr_a": A}, expanded
 to dense on load) and dissected by mech_patch.main_run exactly as the raw patches (stage 1 + stage 2: C1-C7, both
 classifications, S_gen, S_fmt, perplexity), with --step-dw nocache (per-step direct writes recomputed without a KV cache,
@@ -61,7 +62,8 @@ LRS, STEPS = (1e-3, 3e-4), (50, 100, 200)
 SEED = 20261205
 LORA_R, LORA_ALPHA = 8, 8
 WORDING = "Question: {x}\nAnswer:"
-RUNS_DIR = Path(__file__).resolve().parents[1] / "runs"
+RUNS_DIR = Path(__file__).resolve().parents[1] / "runs"          # a code snapshot links 1.0/runs to the shared runs
+PENGUIN_MECHP2 = Path(__file__).resolve().parents[2] / "data" / "mechp2_penguin"   # copies of the penguin 1.1_MECHP2 results
 
 
 def wording_prompt(x):
@@ -372,7 +374,11 @@ def run_task(args):
 def sgen_roles_of(result):
     """S_gen_roles (amendment 12-04 01:xx) from a dissection result.json (raw patch or trained edit): the same formula
     for every method, from the stored per-role per-block mean direct-write norms and the WikiText denominators."""
-    v, num, den = MP.s_gen_roles(result["direct_write"]["mean_norm_per_role_and_block"],
+    dw = result["direct_write"]
+    if "mean_of_norms_per_role_and_block" not in dw:
+        return {"value": None, "numerator": None, "denominator": None,
+                "note": "older dissection without per-position norms (before the 12-04 review fix): not usable"}
+    v, num, den = MP.s_gen_roles(dw["mean_of_norms_per_role_and_block"],
                                  result["selectivity"]["S_gen"]["denominator_wikitext_mean_norm"])
     return {"value": v, "numerator": num, "denominator": den}
 
@@ -397,21 +403,34 @@ def holm(ps):
 
 
 def run_agg(args):
+    if not os.environ.get("RUN_ID") or not RUNS_DIR.is_symlink():
+        raise SystemExit("stop: the aggregate runs only through run.py from a code snapshot (1.0/runs must be the link "
+                         "to the shared run folder)")
     run_dir = Path(args.run_dir or os.environ.get("RUN_DIR") or ".")
     run_dir.mkdir(parents=True, exist_ok=True)
     rows, missing = {}, []
     for t in TASKS:
         raw_sgen, raw_sgr, raw_ratio, raw_cls = [], [], [], []
         for rr in TASK_RUNS[t]:
-            p2 = RUNS_DIR / f"1.1_MECHP2_{rr}" / "result.json"
+            p2 = RUNS_DIR / f"1.1_MECHS_raw_{rr}" / "result.json"     # the cs103 re-dissection (same GPU type as S)
             if not p2.exists():
                 missing.append(str(p2))
                 continue
             d = json.loads(p2.read_text())
             raw_sgen.append(d["selectivity"]["S_gen"]["summed"])
             raw_sgr.append(sgen_roles_of(d)["value"])
-            raw_cls.append({"run": rr, "stage1": d["classification"]["label"],
-                            "stage2": (d.get("stage2") or {}).get("classification", {}).get("label")})
+            cl = {"run": rr, "stage1": d["classification"]["label"],
+                  "stage2": ((d.get("stage2") or {}).get("classification") or {}).get("label"),
+                  "R": d["R"], "R_stage2": (d.get("stage2") or {}).get("R"), "device": d["model"]["device"]}
+            old = PENGUIN_MECHP2 / f"{rr}.json"                           # the earlier penguin record (GB10)
+            if old.exists():
+                o = json.loads(old.read_text())
+                cl["penguin_record"] = {"stage1": o["classification"]["label"],
+                                        "stage2": ((o.get("stage2") or {}).get("classification") or {}).get("label"),
+                                        "R": o["R"], "R_stage2": (o.get("stage2") or {}).get("R"),
+                                        "S_gen_boundary": o["selectivity"]["S_gen"]["summed"], "device": o["model"]["device"],
+                                        "same_class": o["classification"]["label"] == cl["stage1"]}
+            raw_cls.append(cl)
         pr = RUNS_DIR / f"1.1_MECHS_{t}_raw" / "result.json"
         if pr.exists():
             dr = json.loads(pr.read_text())["by_method"]["raw"]["runs"]

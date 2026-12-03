@@ -107,6 +107,7 @@ import json
 import math
 import os
 import re
+import socket
 import subprocess
 import sys
 import time
@@ -117,7 +118,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mech_patch_tasks as TK  # noqa: E402  (our own copy of the task data)
 
 KST = dt.timezone(dt.timedelta(hours=9))
-EXT = Path(os.environ.get("MECHP_EXT", "/home/penguin/Flexible_WSP/data/ext/wsp_study"))
+# the downloaded study data: $MECHP_EXT, else <code tree>/data/ext/wsp_study (penguin and cs103 code snapshots link
+# data/ to the project's data folder), else the penguin project folder
+_TREE_EXT = Path(__file__).resolve().parents[2] / "data" / "ext" / "wsp_study"
+EXT = Path(os.environ.get("MECHP_EXT") or (_TREE_EXT if _TREE_EXT.is_dir() else "/home/penguin/Flexible_WSP/data/ext/wsp_study"))
+ON_PENGUIN = socket.gethostname().startswith("penguin")       # unified-memory machine: thermal zones and 115 GiB cap
 MODEL_ID = "Qwen/Qwen2.5-0.5B"
 N_PARAMS = 494_032_768
 N_LAYERS, D_MODEL = 24, 896
@@ -281,14 +286,18 @@ def provenance(run):
 # ---------------------------------------------------------------- safety: heat and machine memory
 
 def hottest_c():
+    """The job's own GPU only (nvidia-smi --id=<CUDA_VISIBLE_DEVICES>; never a query of every card, so cs103's GPU0 is
+    never read); on penguin also every thermal zone."""
     vals = []
-    try:
-        out = subprocess.run(["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader,nounits"],
-                             capture_output=True, text=True, timeout=15).stdout
-        vals += [int(v) for v in out.split() if v.strip().isdigit()]
-    except (OSError, subprocess.TimeoutExpired):
-        pass
-    for z in Path("/sys/class/thermal").glob("thermal_zone*/temp"):
+    vis = os.environ.get("CUDA_VISIBLE_DEVICES", "").strip()
+    if vis:
+        try:
+            out = subprocess.run(["nvidia-smi", f"--id={vis}", "--query-gpu=temperature.gpu", "--format=csv,noheader,nounits"],
+                                 capture_output=True, text=True, timeout=15).stdout
+            vals += [int(v) for v in out.split() if v.strip().isdigit()]
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    for z in (Path("/sys/class/thermal").glob("thermal_zone*/temp") if ON_PENGUIN else []):
         try:
             vals.append(int(z.read_text().strip()) // 1000)
         except (OSError, ValueError):
@@ -316,7 +325,7 @@ class Guard:
             self.max_temp = t if self.max_temp is None or (t or 0) > self.max_temp else self.max_temp
             self.max_used = u if self.max_used is None or u > self.max_used else self.max_used
             hot = t is not None and t >= (COOL_C if waited else HOT_C)
-            if not hot and u <= MEM_PAUSE_GIB:
+            if not hot and (u <= MEM_PAUSE_GIB or not ON_PENGUIN):      # the 115 GiB cap is penguin's (unified memory)
                 break
             if waited == 0:
                 log(f"guard: pausing before {stage}: hottest {t} C, machine memory {u:.1f} GiB")
@@ -389,6 +398,8 @@ class Counter:
         self.forwards = 0
         self.prompt_tokens = 0     # non-padding prompt positions (prefill)
         self.decode_tokens = 0     # decoding positions
+        self.hook_flops = 0        # extra FLOPs of measurement hooks: direct-write recomputation and C3/C6 weight-change
+                                   # products (2 x parameters of the recomputed block or ΔW x positions, padding incl.)
 
 
 COUNT = Counter()
@@ -491,7 +502,7 @@ class Lab:
             if kind == "embed":
                 def hook(module, args, output, k=k, E0=orig["model.embed_tokens.weight"]):
                     if CTL.dw is not None:
-                        self._dw_record(k, output - F.embedding(args[0], E0))
+                        self._dw_record(k, output - F.embedding(args[0], E0))      # a lookup: no FLOPs counted
                     return None
                 handles.append(self.model.model.embed_tokens.register_forward_hook(hook))
             elif kind == "attn":
@@ -507,6 +518,8 @@ class Lab:
                     if kwargs.get("past_key_values") is not None:
                         raise SystemExit("stop: attention direct write needs a no-cache forward")
                     CTL.in_dw = True
+                    hs = kwargs.get("hidden_states", args[0] if args else None)
+                    COUNT.hook_flops += 2 * sum(p.numel() for p in module.parameters()) * int(hs.shape[0] * hs.shape[1])
                     try:
                         o0 = self.torch.func.functional_call(module, p0, args, kwargs)[0]
                     finally:
@@ -524,6 +537,7 @@ class Lab:
                 def hook(module, args, output, k=k, g=g, u=u, dn=dn):
                     if CTL.dw is not None:
                         x = args[0]
+                        COUNT.hook_flops += 2 * (g.numel() + u.numel() + dn.numel()) * int(x.shape[0] * x.shape[1])
                         self._dw_record(k, output - F.linear(module.act_fn(F.linear(x, g)) * F.linear(x, u), dn))
                     return None
                 handles.append(mlp.register_forward_hook(hook))
@@ -583,7 +597,9 @@ class Lab:
                             return None
                         out = output.clone()
                         for idx in tg:
-                            out[idx] = out[idx] + F.linear(args[0][idx], dW)
+                            xi = args[0][idx]
+                            COUNT.hook_flops += 2 * dW.numel() * (xi.numel() // xi.shape[-1])
+                            out[idx] = out[idx] + F.linear(xi, dW)
                         return out
                 elif isinstance(m, torch.nn.Embedding):
                     def hook(module, args, output, dW=dW):
@@ -839,12 +855,13 @@ class Lab:
         return out
 
 
-def s_gen_roles(mean_norm_per_role_and_block, denominator_per_block):
+def s_gen_roles(mean_of_norms_per_role_and_block, denominator_per_block):
     """Amendment 12-04 01:xx (experiment S): mean over the C1 positions (boundary + fixed template roles) of
-    sum_k ||d^k|| / mean over every WikiText-2 position of sum_k ||d^k||. Inputs: per role, the mean ||d^k|| over the
-    test prompts per block; per block, the WikiText mean ||d^k||. Returns (value, numerator, denominator); value is
-    "+inf" when the denominator is 0 and the numerator > 0, None when both are 0."""
-    roles = list(mean_norm_per_role_and_block.values())
+    sum_k ||d^k|| / mean over every WikiText-2 position of sum_k ||d^k||. Inputs: per role, the MEAN OVER THE TEST
+    PROMPTS OF THE PER-POSITION NORM ||d^k(x, role)|| per block (not the norm of the mean vector); per block, the
+    WikiText mean of the per-position norm. Returns (value, numerator, denominator); value is "+inf" when the
+    denominator is 0 and the numerator > 0, None when both are 0."""
+    roles = list(mean_of_norms_per_role_and_block.values())
     num = sum(sum(x or 0.0 for x in v) for v in roles) / len(roles)
     den = sum(x or 0.0 for x in denominator_per_block)
     if den > 0:
@@ -1119,14 +1136,15 @@ def main_run(args):
 
     def measure(name, fn):
         guard.check(name)
-        a = (COUNT.tokens, COUNT.padded, COUNT.prompt_tokens, COUNT.decode_tokens)
+        a = (COUNT.tokens, COUNT.padded, COUNT.prompt_tokens, COUNT.decode_tokens, COUNT.hook_flops)
         t0 = time.time()
         r = fn()
         torch.cuda.synchronize()
         dt_s = time.time() - t0
         tk = COUNT.tokens - a[0]
         costs[name] = {"tokens": tk, "tokens_incl_padding": COUNT.padded - a[1], "prompt_tokens": COUNT.prompt_tokens - a[2],
-                       "decode_tokens": COUNT.decode_tokens - a[3], "flops": 2 * N_PARAMS * tk, "seconds": round(dt_s, 3)}
+                       "decode_tokens": COUNT.decode_tokens - a[3], "flops": 2 * N_PARAMS * tk,
+                       "hook_flops": COUNT.hook_flops - a[4], "seconds": round(dt_s, 3)}
         prog.tok_in += COUNT.prompt_tokens - a[2]
         prog.tok_out += COUNT.decode_tokens - a[3]
         prog.step(name, round(torch.cuda.max_memory_allocated() / 2**30, 3))
@@ -1404,9 +1422,9 @@ def main_run(args):
                   "n_other_prompts": int(sum(v.shape[0] for v in OD1.values())), "per_task": per_task_d,
                   "other_tasks_split_seed": OTHER_SPLIT_SEED},
         "null_means": "a block whose denominator is 0 gets null (d = 0 there)"}
+    mon = D1r.norm(dim=-1).mean(0)                                    # [R, K] mean over prompts of per-position norms
     sgr, sgr_num, sgr_den = s_gen_roles(
-        {plan["role_names"][r]: droles[r].norm(dim=-1).tolist() for r in range(len(plan["role_names"]))},
-        den_d.tolist())
+        {plan["role_names"][r]: mon[r].tolist() for r in range(len(plan["role_names"]))}, den_d.tolist())
     selectivity["S_gen_roles"] = {
         "value": sgr if isinstance(sgr, str) else fnum(sgr), "numerator_mean_blocksum_over_C1_positions": fnum(sgr_num),
         "denominator_mean_blocksum_over_wikitext": fnum(sgr_den),
@@ -1462,8 +1480,11 @@ def main_run(args):
         "R_secondary": R_secondary, "stage2": stage2, "generation_step_direct_writes": gen_info,
         "direct_write": {"blocks_with_direct_write": [BLOCK_NAMES[k] for k in dw_blocks],
                          "template_roles": plan["role_names"],
-                         "mean_norm_per_role_and_block": {plan["role_names"][r]: [fnum(x) for x in droles[r].norm(dim=-1).tolist()]
-                                                          for r in range(len(plan["role_names"]))},
+                         "mean_of_norms_per_role_and_block": {plan["role_names"][r]: [fnum(x, 8) for x in mon[r].tolist()]
+                                                              for r in range(len(plan["role_names"]))},
+                         "norm_of_mean_per_role_and_block_secondary": {
+                             plan["role_names"][r]: [fnum(x, 8) for x in droles[r].norm(dim=-1).tolist()]
+                             for r in range(len(plan["role_names"]))},
                          "roles_with_direct_write": [plan["role_names"][r] for r in range(len(plan["role_names"]))
                                                      if float(droles[r].abs().sum()) > 0],
                          "blocks": BLOCK_NAMES,
@@ -1504,7 +1525,13 @@ def main_run(args):
             "C7": f"stage 2: at every C5 position a random direction of the same norm per block; torch.Generator seed "
                   f"{SEED_C4}: randn [{N_C4}, roles, {K_BLOCKS}, {D_MODEL}] then [{N_C4}, steps, {K_BLOCKS}, {D_MODEL}]",
             "R": "(score - base) / G", "flops": f"2 x {N_PARAMS} x tokens"},
-        "cost": {"per_evaluation": costs, "total_tokens": total_tokens, "total_flops": 2 * N_PARAMS * total_tokens,
+        "cost": {"per_evaluation": costs, "total_tokens": total_tokens,
+                 "forward_flops": 2 * N_PARAMS * total_tokens,
+                 "hook_flops": sum(c["hook_flops"] for c in costs.values()),
+                 "total_flops": 2 * N_PARAMS * total_tokens + sum(c["hook_flops"] for c in costs.values()),
+                 "hook_flops_rule": "direct-write recomputation (2 x parameters of the recomputed MLP or attention block x "
+                                    "positions) and C3/C6 weight-change products (2 x ΔW entries x positions); padding "
+                                    "positions included",
                  "total_seconds": round(time.time() - t_start, 1), "forward_calls": COUNT.forwards},
         "memory": {"max_memory_allocated_gib": round(torch.cuda.max_memory_allocated() / 2**30, 3),
                    "machine_used_gib_max_seen": fnum(guard.max_used, 2)},
