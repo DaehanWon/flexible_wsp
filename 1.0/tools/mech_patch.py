@@ -40,12 +40,21 @@ Definitions (registration):
    d^k(x, t) = patched block k output - original block k output on the same input, measured in the patched forward
    (blocks without a patched parameter: d = 0 by construction; patched MLP blocks are recomputed with the exact
    original weights; patched embedding likewise). dbar^k = mean over the test prompts of d^k(x, b).
-   C1  dbar^k added to the ORIGINAL model's block k output at the prefill boundary only; later layers compute normally.
-   C2  the same at every position, prompt and generated tokens, every step.
+   Amendment 2 ("12-03 21:0x 사전 등록 고침 2", 6c41346): positions have roles: the boundary, the fixed template tokens
+   (tokens identical in every prompt of the format and part of the template text: 'Input' ':' [' ' before digits]
+   '\n' 'Output'; found by role from the token prefix/suffix, not by absolute index) and the input-word positions.
+   dbar^k_r = mean over the test prompts of d^k at role r.
+   C1  dbar^k_r added to the ORIGINAL model's block k output at role r's position in the prefill, for the boundary and
+       every template role; nothing at input-word positions; later layers compute normally. Secondary C1b = the
+       amendment-1 C1 (boundary only); secondary 2-fold cross C1 (means of one half of the test items scored on the
+       other half, both ways, the two scores averaged).
+   C2  C1 plus the boundary mean added at every generated position (every decoding step).
+   Tied lm_head: the output-layer share of an embedding-row patch stays on in C1, C2, C4 and the cross C1 (every
+   logits computation); off in C1b. An operation that adds nothing anywhere logs a warning.
    C3  the real patch only at b: every patched module (MLP projection, embedding, tied lm_head) adds its weight change
        at the boundary position of the prefill only (input-dependent values kept); off at every other position.
-   C4  per block a random direction of norm ||dbar^k|| at the boundary (torch.Generator seeded 20261205,
-       randn [5, 49, 896], rows normalised); 5 directions; score(C4) = mean of the 5 scores.
+   C4  at every (role, block) where C1 adds, a random direction of norm ||dbar^k_r|| (torch.Generator seeded
+       20261205, randn [5, roles, 49, 896], rows normalised); 5 directions; score(C4) = mean of the 5 scores.
   Secondary, not judged (--secondary-modes): the three readings of the original wording on the cumulative residual Δh_l
   (m_l = mean Δh_l at b): set h_l := h_l^orig + m_l at every layer (lockstep clean forward); add_increment
   h_l += m_l - m_{l-1}; add_cumulative h_l += m_l. Their C1/C2/C4 (C4 with random r_l of norm ||m_l||) are recorded.
@@ -325,8 +334,9 @@ class Ctl:
     capture = None        # {"mode": "all" | "last", "store": {layer: tensor}}
     resid = None          # {"where": "boundary"|"all", "op": "set"|"add", "vec": [24, D], "clean": {layer: [B, T, D]}}
     wpatch = None         # {"where": "boundary" | "all"}
-    bb = None             # primary C1/C2/C4: {"where", "vec": [K, D] per block, "nz": set of blocks with a nonzero vec}
-    dw = None             # direct-write capture in the patched forward: {"mode": "last" | "normsum", "store": {k: ...}}
+    bb = None             # primary C1/C2/C4: {"roles": {role i: [K, D]}, "gen": [K, D] | None, "nz": set of blocks}
+    dw = None             # direct-write capture (patched forward): {"mode": "last"|"roles"|"normsum", "store": {k: ..}}
+    roles = None          # prefill of the current batch: [(rows, cols)] per template role (last = boundary)
 
 
 CTL = Ctl()
@@ -381,6 +391,7 @@ class Lab:
         self.eos_ids = set(eos if isinstance(eos, (list, tuple)) else [eos])
         self.pad_id = tok.pad_token_id
         self.tied = model.lm_head.weight is model.model.embed_tokens.weight
+        self.tpl = None
         for l, layer in enumerate(self.layers):
             layer.register_forward_hook(self._layer_hook(l))
         model.model.embed_tokens.register_forward_hook(self._block_hook(0))
@@ -390,18 +401,37 @@ class Lab:
 
     # -- primary controls: add a fixed vector to a block's output (embedding, attention, MLP) at chosen positions
     def _block_hook(self, k):
+        """Adds fixed vectors to block k's output: in the prefill at the template-role positions of the batch
+        (CTL.roles, one (rows, cols) per role), in decoding steps (C2 only) at the new generated position."""
         def hook(module, args, output):
             bb = CTL.bb
             if bb is None or k not in bb["nz"]:
                 return None
             o = output[0] if isinstance(output, tuple) else output
-            sl = where_slice(bb["where"], CTL.phase, o.shape[1])
-            if sl is None:
-                return None
             o = o.clone()
-            o[:, sl, :] = o[:, sl, :] + bb["vec"][k].to(o.dtype)
+            if CTL.phase == "prefill":
+                for r, vec in bb["roles"].items():
+                    rows, cols = CTL.roles[r]
+                    o[rows, cols, :] = o[rows, cols, :] + vec[k].to(o.dtype)
+            elif bb.get("gen") is not None:
+                o[:, -1, :] = o[:, -1, :] + bb["gen"][k].to(o.dtype)
+            else:
+                return None
             return (o,) + tuple(output[1:]) if isinstance(output, tuple) else o
         return hook
+
+    def set_template(self, lp, ls):
+        self.tpl = (lp, ls)
+
+    def role_index(self, am):
+        """[(rows, cols)] for the template roles of a left-padded batch: lp prefix roles (after the padding), then ls
+        suffix roles (aligned at the end); the last suffix role is the boundary."""
+        torch = self.torch
+        B, T = am.shape
+        rows = torch.arange(B, device=am.device)
+        pad = T - am.long().sum(1)
+        lp, ls = self.tpl
+        return [(rows, pad + j) for j in range(lp)] + [(rows, torch.full_like(pad, T - ls + j)) for j in range(ls)]
 
     # -- direct write d^k = patched block output - original block output on the same input (patched forward)
     def attach_dw(self, orig):
@@ -444,6 +474,8 @@ class Lab:
         cap = CTL.dw
         if cap["mode"] == "last":
             cap["store"][k] = d[:, -1, :].float().clone()
+        elif cap["mode"] == "roles":
+            cap["store"][k] = self.torch.stack([d[rows, cols, :].float() for rows, cols in CTL.roles], 1)   # [B, R, D]
         else:
             cap["store"][k] = cap["store"].get(k, 0.0) + d.float().norm(dim=-1).double().sum()
 
@@ -535,7 +567,10 @@ class Lab:
             out = self._forward(ids, am, pos, caches["main"])
             caches["main"] = out.past_key_values
             CTL.resid = None
-            logits = self.model.lm_head(out.last_hidden_state[:, -1:, :])[:, -1, :]
+            hl = out.last_hidden_state[:, -1:, :]
+            logits = self.model.lm_head(hl)[:, -1, :]
+            if cond and cond.get("head") is not None:     # tied lm_head share of an embedding-row patch, kept on
+                logits = logits + self.torch.nn.functional.linear(hl, cond["head"])[:, -1, :]
         finally:
             CTL.resid, CTL.wpatch, CTL.capture, CTL.bb = None, None, None, None
         self._count(nonpad, B * T, phase)
@@ -564,6 +599,7 @@ class Lab:
         for i in range(0, len(prompts), BATCH):
             ids, am, pos = self._enc(prompts[i:i + BATCH])
             B = ids.shape[0]
+            CTL.roles = self.role_index(am) if self.tpl else None
             caches = {"main": None, "clean": None}
             done = torch.zeros(B, dtype=torch.bool, device=self.device)
             gen = []
@@ -579,30 +615,38 @@ class Lab:
                 cur_ids = nxt[:, None]
                 cur_pos = cur_pos[:, -1:] + 1
                 full_am = torch.cat([full_am, torch.ones((B, 1), dtype=full_am.dtype, device=self.device)], dim=1)
+            CTL.roles = None
             texts += self.tok.batch_decode(torch.stack(gen, 1), skip_special_tokens=True)
         return texts
 
-    def boundary_resid(self, prompts, with_dw=False):
+    def boundary_resid(self, prompts, with_dw=None):
         """Residual after every layer at the boundary (last prompt token): [n, 24, D] float32 on the device.
-        with_dw (patched forward, attach_dw hooks on): also the direct write of every block there, [n, K, D]."""
+        with_dw (patched forward, attach_dw hooks on): also the direct write of every block,
+        "last": at the boundary, [n, K, D]; "roles": at every template role (self.tpl; last = boundary), [n, R, K, D]."""
         torch = self.torch
         out, outd = [], []
         for i in range(0, len(prompts), BATCH):
             ids, am, pos = self._enc(prompts[i:i + BATCH])
             CTL.phase = "prefill"
             CTL.capture = {"mode": "last", "store": {}}
-            CTL.dw = {"mode": "last", "store": {}} if with_dw else None
+            CTL.dw = {"mode": with_dw, "store": {}} if with_dw else None
+            CTL.roles = self.role_index(am) if with_dw == "roles" else None
             try:
                 self._forward(ids, am, pos, None, use_cache=False)
                 store, dstore = CTL.capture["store"], (CTL.dw or {}).get("store")
             finally:
-                CTL.capture, CTL.dw = None, None
+                CTL.capture, CTL.dw, CTL.roles = None, None, None
             self._count(int(am.sum()), ids.numel(), "prefill")
             out.append(torch.stack([store[l] for l in range(N_LAYERS)], 1))
             if with_dw:
-                D = torch.zeros(ids.shape[0], K_BLOCKS, D_MODEL, dtype=torch.float32, device=self.device)
+                shape = (ids.shape[0], K_BLOCKS, D_MODEL) if with_dw == "last" else \
+                    (ids.shape[0], sum(self.tpl), K_BLOCKS, D_MODEL)
+                D = torch.zeros(shape, dtype=torch.float32, device=self.device)
                 for k, v in dstore.items():
-                    D[:, k] = v
+                    if with_dw == "last":
+                        D[:, k] = v
+                    else:
+                        D[:, :, k] = v
                 outd.append(D)
         return (torch.cat(out), torch.cat(outd)) if with_dw else torch.cat(out)
 
@@ -747,10 +791,32 @@ def build_plan(run, tok):
     demos = [(x, ys[0]) for x, ys in train]
     max_new = max_new_tokens_for(train + dev + test, tok)
     others = {t: TK.get_split(t, OTHER_SPLIT_SEED)[2] for t in TASKS6 if t != task}
+    lp, ls, role_names = template_roles(tok, [make_prompt(x) for x, _ in test])
     return {"S": S, "task": task, "seed": seed, "train": train, "dev": dev, "test": test, "demos": demos,
+            "tpl": (lp, ls), "role_names": role_names,
             "max_new": max_new, "zs_prompts": [make_prompt(x) for x, _ in test],
             "icl_prompts": [make_prompt(x, demos) for x, _ in test],
             "other_prompts": {t: [make_prompt(x) for x, _ in it] for t, it in others.items()}}
+
+
+def template_roles(tok, prompts):
+    """Template-role tokens of the zero-shot format, by role, not by absolute index: the longest token prefix that is
+    identical in every prompt and decodes to a prefix of "Input: ", and the longest identical token suffix that
+    decodes to a suffix of "\nOutput:". For word inputs this is 'Input' ':' | '\n' 'Output' ':'; for numbers the
+    space before the digits is its own identical token and joins the prefix. The last suffix role is the boundary."""
+    ids = [tok(p)["input_ids"] for p in prompts]
+    n_min = min(len(i) for i in ids)
+    lp = 0
+    while lp < n_min and len({i[lp] for i in ids}) == 1 and "Input: ".startswith(tok.decode(ids[0][:lp + 1])):
+        lp += 1
+    ls = 0
+    while ls < n_min and len({i[-1 - ls] for i in ids}) == 1 and "\nOutput:".endswith(tok.decode(ids[0][-1 - ls:])):
+        ls += 1
+    if ls < 1 or lp + ls >= n_min:
+        raise SystemExit(f"stop: template roles not found (prefix {lp}, suffix {ls}, shortest prompt {n_min} tokens)")
+    names = [f"pre{j}:{tok.decode([ids[0][j]])!r}" for j in range(lp)] + \
+            [f"suf{j}:{tok.decode([ids[0][len(ids[0]) - ls + j]])!r}" for j in range(ls)]
+    return lp, ls, names
 
 
 def wikitext_ids(tok):
@@ -797,9 +863,11 @@ def dry_run(args):
         "WikiText-2: original + patched (ppl, S_gen)": 2 * wt,
         "C3 (patch at boundary only)": gen_ub,
         "check: C3 machinery at every position = full": gen_ub,
-        "primary C1 (mean block direct write, boundary)": gen_ub,
-        "primary C2 (mean block direct write, every position)": gen_ub,
-        f"primary C4 x{N_C4} (random per block, boundary)": N_C4 * gen_ub}
+        "primary C1 (mean direct write per template role and block)": gen_ub,
+        "secondary C1b (boundary only, amendment 1)": gen_ub,
+        "primary C2 (C1 + boundary mean at generated positions)": gen_ub,
+        f"primary C4 x{N_C4} (random per role and block)": N_C4 * gen_ub,
+        "secondary 2-fold cross C1 (both halves)": gen_ub}
     if "set" in modes:
         evals["[secondary] check: set-zero at every position = base (lockstep every step)"] = 2 * gen_ub
     for md in modes:
@@ -827,7 +895,7 @@ def dry_run(args):
     mem["scope_limit_gib"] = args.mem_limit_gib
     mem["fits_90pct_of_limit"] = mem["estimated_peak_allocated_gib"] + 3.0 <= 0.9 * args.mem_limit_gib
     S = plan["S"]
-    out = {"dry_run": True, "patch": args.patch, "secondary_modes": modes, "task": plan["task"], "split_seed": plan["seed"],
+    out = {"dry_run": True, "patch": args.patch, "secondary_modes": modes, "template_roles": plan["role_names"], "task": plan["task"], "split_seed": plan["seed"],
            "n_train": len(plan["train"]), "n_dev": len(plan["dev"]), "n_test": n, "paper_n_test": S["n_test"],
            "demos_equal_editor_train_examples": [(x, y) for x, y in plan["demos"]] == editor_demos(args.patch),
            "max_new_tokens": plan["max_new"], "n_changed": delta_count(delta),
@@ -862,8 +930,9 @@ def main_run(args):
     run_dir = Path(args.run_dir or os.environ.get("RUN_DIR") or ".")
     run_dir.mkdir(parents=True, exist_ok=True)
     sec_modes = parse_modes(args.secondary_modes)
+    n_steps_controls = 2 + (3 + N_C4 + 2) + 7 * len(sec_modes) + (1 if "set" in sec_modes else 0)
     prog = Progress(Path(os.environ["RUN_PROGRESS"]) if os.environ.get("RUN_PROGRESS") else run_dir / "progress.json",
-                    13 + 2 + 2 + 7 + 7 * len(sec_modes) + (1 if "set" in sec_modes else 0))
+                    13 + n_steps_controls)       # loaded + 11 measurements + done, + the control evaluations
     guard = Guard()
     warnings = []
     if sha256_file(EXT / "wsp/tasks.py") != TK.SOURCE_SHA256:
@@ -877,6 +946,7 @@ def main_run(args):
     if lab.n_params != N_PARAMS:
         warnings.append(f"model has {lab.n_params} parameters, registered formula uses {N_PARAMS}")
     plan = build_plan(run, tok)
+    lab.set_template(*plan["tpl"])
     S, test, max_new = plan["S"], plan["test"], plan["max_new"]
     zs_p, icl_p = plan["zs_prompts"], plan["icl_prompts"]
     info = read_ext_json(f"runs/{run}/run.json")
@@ -934,9 +1004,9 @@ def main_run(args):
     dw_handles, dw_blocks = lab.attach_dw(orig)
     try:
         full, g_full = evaluate("full", zs_p, test)
-        H1, D1 = measure("boundary_patched", lambda: lab.boundary_resid(zs_p, with_dw=True))
+        H1, D1r = measure("boundary_patched", lambda: lab.boundary_resid(zs_p, with_dw="roles"))
         OD = measure("boundary_other_tasks_patched",
-                     lambda: {t: lab.boundary_resid(p, with_dw=True) for t, p in plan["other_prompts"].items()})
+                     lambda: {t: lab.boundary_resid(p, with_dw="last") for t, p in plan["other_prompts"].items()})
         loss1, wnorm, wpos, wdw = measure("wikitext_patched", lambda: lab.wikitext_pass(windows, ref=W0))
         ppl1 = math.exp(sum(loss1) / len(loss1))
     finally:
@@ -949,7 +1019,7 @@ def main_run(args):
     # after restore: residual probe, and the direct-write hooks on the ORIGINAL weights must give d = 0
     dw_handles, _ = lab.attach_dw(orig)
     try:
-        probe, Dz = measure("restore_probe", lambda: lab.boundary_resid(zs_p[:BATCH], with_dw=True))
+        probe, Dz = measure("restore_probe", lambda: lab.boundary_resid(zs_p[:BATCH], with_dw="roles"))
     finally:
         for h in dw_handles:
             h.remove()
@@ -967,7 +1037,8 @@ def main_run(args):
     dH = H1 - H0                                            # [n, 24, D]
     m = dH.mean(0)                                          # [24, D]
     dn = dH.norm(dim=-1)                                    # [n, 24]
-    dm = D1.mean(0)                                         # [K, D]  mean boundary direct write per block
+    D1 = D1r[:, -1]                                         # [n, K, D]  direct writes at the boundary
+    droles = D1r.mean(0)                                    # [R, K, D]  mean direct write per template role and block
     dwn = D1.norm(dim=-1)                                   # [n, K]
     G = full - base
     gate = {"paper_full": S["acc_zero_shot_edited"], "ours_full": fnum(full), "diff": fnum(full - S["acc_zero_shot_edited"]),
@@ -983,8 +1054,10 @@ def main_run(args):
 
     # ---- controls (registered: only if the gate passes and G >= 0.3)
     scores = {"base": fnum(base), "full": fnum(full), "G": fnum(G)}
-    R, cls, secondary = None, None, {}
+    R, R_secondary, cls, secondary = None, None, None, {}
     run_controls = gate["pass"] and G >= G_MIN
+    if not run_controls:
+        prog.n = prog.k + 1
     if run_controls:
         # C3: the real patch at the boundary only (hooks on the modules that hold patched parameters)
         dense = lab.dense_delta(delta)
@@ -1002,28 +1075,66 @@ def main_run(args):
             del dense
         if checks["c3_machinery_all_equals_full"]["same_generations"] < 0.99:
             warnings.append("C3 machinery at every position differs from the in-place patch on more than 1% of items")
-        # primary C1, C2, C4: the mean boundary direct write added to the original model's block outputs
-        nz = {k for k in range(K_BLOCKS) if float(dm[k].norm()) > 0}
-        c1, _ = evaluate("C1", zs_p, test, {"bb": {"where": "boundary", "vec": dm, "nz": nz}})
-        c2, _ = evaluate("C2", zs_p, test, {"bb": {"where": "all", "vec": dm, "nz": nz}})
+        # primary C1, C2, C4 (amendment 2): mean direct writes per template role and block, added to the original
+        # model's block outputs at the boundary and the fixed template-token positions; nothing at input-word positions
+        n_roles, bidx = len(plan["role_names"]), len(plan["role_names"]) - 1
+        head = None
+        if lab.tied and "model.embed_tokens.weight" in delta:     # tied lm_head share of an embedding-row change
+            head = lab.dense_delta({"model.embed_tokens.weight": delta["model.embed_tokens.weight"]})[
+                "model.embed_tokens.weight"]
+
+        def bb_of(role_vecs, gen=None):
+            roles = {r: role_vecs[r] for r in range(n_roles) if float(role_vecs[r].abs().sum()) > 0}
+            nz = {k for v in roles.values() for k in range(K_BLOCKS) if float(v[k].abs().sum()) > 0}
+            if gen is not None:
+                nz |= {k for k in range(K_BLOCKS) if float(gen[k].abs().sum()) > 0}
+            return {"roles": roles, "gen": gen, "nz": nz}
+
+        def op_eval(name, prompts, items, bb, with_head=True):
+            if not bb["nz"]:
+                msg = f"{name}: no position with a nonzero direct write, so the operation adds nothing to any block" + \
+                    ("; the tied lm_head share is still on" if (with_head and head is not None) else "")
+                warnings.append(msg)
+                log("warning: " + msg)
+            return evaluate(name, prompts, items, {"bb": bb, "head": head if with_head else None})
+
+        c1, _ = op_eval("C1", zs_p, test, bb_of(droles))
+        only_b = torch.zeros_like(droles)
+        only_b[bidx] = droles[bidx]
+        c1b, _ = op_eval("C1b (boundary only, amendment 1)", zs_p, test, bb_of(only_b), with_head=False)
+        c2, _ = op_eval("C2", zs_p, test, bb_of(droles, gen=droles[bidx]))
         genb = torch.Generator().manual_seed(SEED_C4)
-        dirs = torch.randn(N_C4, K_BLOCKS, D_MODEL, generator=genb, dtype=torch.float32)
+        dirs = torch.randn(N_C4, n_roles, K_BLOCKS, D_MODEL, generator=genb, dtype=torch.float32)
         dirs = dirs / dirs.norm(dim=-1, keepdim=True)
-        rand_b = (dirs * dm.norm(dim=-1).float().cpu()[None, :, None]).to(device)      # ||r_k|| = ||mean d_k||
+        rand_b = (dirs * droles.norm(dim=-1).float().cpu()[None, :, :, None]).to(device)   # same norm per role, block
         c4s = []
         for k in range(N_C4):
-            a, _ = evaluate(f"C4_dir{k}", zs_p, test, {"bb": {"where": "boundary", "vec": rand_b[k], "nz": nz}})
+            a, _ = op_eval(f"C4_dir{k}", zs_p, test, bb_of(rand_b[k]))
             c4s.append(a)
         c4 = sum(c4s) / N_C4
+        # secondary check: 2-fold cross C1 (mean from one half of the test items, scored on the other half)
+        h = (len(test) + 1) // 2
+        accA, _ = op_eval("C1_cross (mean of 2nd half, scored on 1st half)", zs_p[:h], test[:h],
+                          bb_of(D1r[h:].mean(0)))
+        accB, _ = op_eval("C1_cross (mean of 1st half, scored on 2nd half)", zs_p[h:], test[h:],
+                          bb_of(D1r[:h].mean(0)))
+        c1x = (accA + accB) / 2
+        bA, _ = score(g_base[:h], test[:h])
+        bB, _ = score(g_base[h:], test[h:])
         Rr = {k: (v - base) / G for k, v in (("C1", c1), ("C2", c2), ("C3", c3), ("C4", c4))}
         key, matched = classify(Rr)
-        scores.update(C1=fnum(c1), C2=fnum(c2), C3=fnum(c3), C4=fnum(c4), C4_per_direction=[fnum(a) for a in c4s])
+        scores.update(C1=fnum(c1), C2=fnum(c2), C3=fnum(c3), C4=fnum(c4), C4_per_direction=[fnum(a) for a in c4s],
+                      C1b=fnum(c1b), C1_cross=fnum(c1x),
+                      C1_cross_halves={"n": [h, len(test) - h], "acc": [fnum(accA), fnum(accB)],
+                                       "base": [fnum(bA), fnum(bB)]})
         R = {k: fnum(v) for k, v in Rr.items()}
+        R_secondary = {"C1b": fnum((c1b - base) / G), "C1_cross_2fold": fnum((c1x - base) / G)}
         cls = {"status": "classified", "label": LABELS[key], "key": key, "matched_rules": matched,
                "order": "first match in the registered order (C4, C2, C1>=0.80, 0.50<=C1<0.80, C3); all matches listed"}
         if len(matched) > 1:
             warnings.append(f"more than one registered rule matched: {matched}; the first in the registered order is used")
-        log(f"primary R: {R}; class {LABELS[key]}")
+        log(f"primary R: {R}; secondary {R_secondary}; class {LABELS[key]} (matched {matched})")
+        del head
         # secondary (not used for classification): the three readings of the original wording on cumulative Δh
         if "set" in sec_modes:
             acc_z, g_z = evaluate("[secondary] check_set_zero_all_positions", zs_p, test,
@@ -1070,7 +1181,8 @@ def main_run(args):
     per_task_d = {t: {"n": int(OD1[t].shape[0]),
                       "summed": summed(OD1[t].norm(dim=-1).mean(0).double(), num_d)} for t in OD1}
     selectivity = {
-        "measure": "||d^k|| (block direct write); summed = sum over blocks of the mean norms (numerator / denominator)",
+        "measure": "||d^k|| per block (block direct write) at the boundary; 'summed' = block sum: the mean over "
+                   "positions of sum_k ||d^k||, numerator over denominator (= sum_k mean||d^k|| / sum_k mean||d^k||)",
         "blocks": BLOCK_NAMES, "blocks_with_direct_write": [BLOCK_NAMES[k] for k in dw_blocks],
         "S_gen": {"per_block": ratio(num_d, den_d), "summed": summed(num_d, den_d),
                   "numerator_boundary_mean_norm": [fnum(x) for x in num_d.tolist()],
@@ -1122,9 +1234,15 @@ def main_run(args):
                  "tasks_helper_sha256": sha256_file(Path(__file__).with_name("mech_patch_tasks.py"))},
         "provenance": provenance(run), "patched_tensors": sorted(delta),
         "reproduction_gate": gate, "scores": scores, "R": R, "classification": cls, "controls_run": run_controls,
+        "R_secondary": R_secondary,
         "direct_write": {"blocks_with_direct_write": [BLOCK_NAMES[k] for k in dw_blocks],
-                         "mean_boundary_norm_per_block": [fnum(x) for x in dm.norm(dim=-1).tolist()],
-                         "blocks": BLOCK_NAMES},
+                         "template_roles": plan["role_names"],
+                         "mean_norm_per_role_and_block": {plan["role_names"][r]: [fnum(x) for x in droles[r].norm(dim=-1).tolist()]
+                                                          for r in range(len(plan["role_names"]))},
+                         "roles_with_direct_write": [plan["role_names"][r] for r in range(len(plan["role_names"]))
+                                                     if float(droles[r].abs().sum()) > 0],
+                         "blocks": BLOCK_NAMES,
+                         "tied_lm_head_share_on_in_C1_C2_C4": bool(lab.tied and "model.embed_tokens.weight" in delta)},
         "secondary_original_wording": {"modes": sec_modes, "by_mode": secondary,
                                        "note": "cumulative Δh readings of the original wording; not used for judgement"},
         "selectivity": selectivity, "selectivity_secondary": selectivity_secondary,
@@ -1140,14 +1258,19 @@ def main_run(args):
             "direct_write": "d^k(x,t) = patched block k output - original block k output on the same input, measured "
                             "in the patched forward (blocks without a patched parameter: d = 0 by construction)",
             "boundary": "last prompt token (predicts the first answer token)",
-            "C1": "mean boundary d^k over the test prompts added to the original model's block k output at the prefill "
-                  "boundary only; later layers compute normally",
-            "C2": "the same vectors added at every position, prompt and generated tokens, every step",
+            "C1": "amendment 2: per template role (fixed template tokens and the boundary) and block, the mean d^k over the "
+                  "test prompts added to the original model's block k output at that role's position in the prefill; "
+                  "nothing at input-word positions; later layers compute normally; tied lm_head share on",
+            "C1b": "amendment 1 (secondary): boundary-only mean d^k, no lm_head share",
+            "C1_cross_2fold": "secondary: C1 with the means of one half of the test items scored on the other half, "
+                              "both ways, scores averaged",
+            "C2": "C1 plus the boundary mean added at every generated position (every decoding step)",
             "C3": "patched modules add their weight change only at the prefill boundary position (incl. tied lm_head)",
-            "C4": f"per block a random direction with the norm of the mean d^k, boundary only; torch.Generator seed "
-                  f"{SEED_C4}, randn [{N_C4}, {K_BLOCKS}, {D_MODEL}] normalised; score = mean of {N_C4}",
-            "lm_head": "a tied-embedding patch also changes lm_head; lm_head is not one of the registered blocks, so "
-                       "C1/C2/C4 do not include that part (C3 does)",
+            "C4": f"at every (role, block) where C1 adds, a random direction with that mean's norm; tied lm_head share "
+                  f"on; torch.Generator seed {SEED_C4}, randn [{N_C4}, roles, {K_BLOCKS}, {D_MODEL}] normalised; "
+                  f"score = mean of {N_C4}",
+            "lm_head": "a tied-embedding patch also changes lm_head; that share is kept on in C1, C2, C4 (and the cross "
+                       "C1) at every logits computation; C3 has it at the boundary only; C1b has it off",
             "R": "(score - base) / G", "flops": f"2 x {N_PARAMS} x tokens"},
         "cost": {"per_evaluation": costs, "total_tokens": total_tokens, "total_flops": 2 * N_PARAMS * total_tokens,
                  "total_seconds": round(time.time() - t_start, 1), "forward_calls": COUNT.forwards},
