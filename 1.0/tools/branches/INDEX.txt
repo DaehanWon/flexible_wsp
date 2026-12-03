@@ -50,3 +50,4 @@ daehanwon/1.1-zsre	54c8461	8c7472b	12	 -
 1.1-v9cf (main; first draft = branch daehanwon/1.1-v9cf ffbc4e8)	-	ad7180f	3	 -
 1.1-v9nLp (main only)	-	ad7180f	3	 -
 1.1-geneval (main only: 1.0/tools/general_eval.py, new; MMLU 500 + WikiText-103 perplexity per saved edit)	-	main	1	 -
+1.1-v9nLe (main only: overlay on 1.1-v9nL; arm v9nLe_auto = v9nL412_auto with batched/cached/early-stopped training, shared negatives, relation cache)	-	ad7180f	2	 -
