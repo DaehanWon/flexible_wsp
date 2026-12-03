@@ -94,5 +94,17 @@ dashboard/www/status.json
 1.0/ops/requests_events.jsonl
 1.0/ops/dash_server.log
 1.0/ops/.dashboard_http.pid
+
+# server status page (scripts/status_page.sh): generated numbers, its own password hash, process ids
+1.0/status/out/
+1.0/status/.auth
+1.0/status/.pids
+# 12-03 handover: theo local files and machine junk (never committed)
+scripts/status_page.sh
+/runs/
+._*
+.DS_Store
+*.bundle
+tmp/*.tgz
 records/handover/local_files/status/.auth
 records/handover/local_files/status/.pids
