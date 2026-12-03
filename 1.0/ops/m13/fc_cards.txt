@@ -263,3 +263,14 @@
 1.1_RS_v9_itl 4
 1.1_LMERGE_tr1 3
 1.1_LMERGE_tr2 1
+1.1_CFP_1.1_AEFIX_P3s_1 5
+1.1_LMERGE_tr3 2
+1.1_LMERGE_tr4 5
+1.1_LMERGE_smoke 1
+1.1_CFP_1.1_V9NL412_F9 5
+1.1_LORAVF_smoke 3
+1.1_RS2_smoke 5
+1.1_RS_prompt_1 1
+1.1_LORAR1_smoke 4
+1.1_FMERGE_smoke 1
+1.1_RS_prompt_2 4
