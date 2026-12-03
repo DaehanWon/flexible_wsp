@@ -277,6 +277,7 @@ class Hooks2:
         self.step, self.alive, self.K = 0, None, 0
         self.rvec = self.svec = self.W1 = self.dW = self.sums = self.counts = self.buf = self.dacc = None
         self.gent = self.nbuf = self.gbuf = self.gwacc = self.gsum = self.gcnt = self.rowgrp = None   # v9-family modes
+        self.zbuf = None                                 # --selftest only: the gate pre-activation k . x + b at C1
         ev.nt.model.get_input_embeddings().register_forward_pre_hook(self._embed_pre, with_kwargs=True)
         for l, m in enumerate(self.down):
             m.register_forward_hook(self._down_hook(l))
@@ -344,11 +345,15 @@ class Hooks2:
             if mode == "roles_w":                                              # edited model, prompt pass, C1 positions
                 if prompt:
                     pos = self.role_pos(x.shape[1])
-                    w, g = self._write(l, x.gather(1, pos[..., None].expand(-1, -1, x.shape[-1])))
+                    xg = x.gather(1, pos[..., None].expand(-1, -1, x.shape[-1]))
+                    w, g = self._write(l, xg)
                     if w is not None:
                         self.nbuf[self.rows, l] = w.norm(dim=-1)
                     if g is not None and self.gbuf is not None:
                         self.gbuf[self.rows, l] = g
+                    if self.zbuf is not None and (self.gent or {}).get(l):   # selftest: _write's k . x + b, same x
+                        xf = xg.float()
+                        self.zbuf[self.rows, l] = torch.stack([xf @ k + b for _, _, _, k, b in self.gent[l]]).amin(0)
                 return None
             if mode == "wiki_w":                                               # edited model, WikiText window
                 w, g = self._write(l, x[0, 1:])
@@ -659,7 +664,7 @@ def process_t(ctx, T, s, s1dir, sdir):
 
 # ---------------------------------------------------------------- one v9 session (secondary: S_gen only)
 
-def measure_writes(ctx, stack, info, prompts, batch, rowgrp_t=None, tag=""):
+def measure_writes(ctx, stack, info, prompts, batch, rowgrp_t=None, tag="", zbuf=None):
     """install the stack (plain: weight write; gated: hooks), capture the direct-write norms (and gates) at the C1
     positions of the prompts (prompt pass) and over the WikiText positions; returns (dict of tensors, dW or None, gent)"""
     L, dev = ctx.L, ctx.nt.device
@@ -671,7 +676,7 @@ def measure_writes(ctx, stack, info, prompts, batch, rowgrp_t=None, tag=""):
         gent = None
     nbuf = torch.zeros(len(prompts), L, R, dtype=torch.float32, device=dev)
     gbuf = torch.zeros(len(prompts), L, R, dtype=torch.float32, device=dev) if gent else None
-    with ctx.H.use(mode="roles_w", dW=dW, gent=gent, nbuf=nbuf, gbuf=gbuf):
+    with ctx.H.use(mode="roles_w", dW=dW, gent=gent, nbuf=nbuf, gbuf=gbuf, zbuf=zbuf):
         ctx.gen(prompts, 1, batch, f"capture_edited{tag}")
     den, gw = ctx.wiki20_w(dW, gent)
     return {"nbuf": nbuf, "gbuf": gbuf, "den": den, "gwiki": gw}, dW, gent
@@ -825,7 +830,11 @@ def process_v9(ctx, T, s, sdir):
 
 
 def selftest(ctx, T, s, run_dir):
-    """b = +50 (gate 1) vs the plain weight path, and k = 0, b = 0 (gate 0.5), on one v9gate session"""
+    """on one v9gate session, the same S_gen measurement (definitions unchanged) for: the edit as stored; b = +50; k = 0,
+    b = +50 (gate exactly 1 at every position); the plain weight path (u, v, scale); k = 0, b = 0 (gate 0.5). Checks:
+    k = 0, b = +50 vs plain within the bf16 rounding of W1 (<= 1 %); k = 0, b = 0 exactly half of k = 0, b = +50 at layer
+    0; and where b = +50 leaves sigma below 0.99 (stored k): the (layer, C1 position) cells, the stored k . x + b minima,
+    and the share of the plain - b50 difference of the C1 numerator that those cells carry"""
     import copy
     rec, stack, info, ref = load_edit(s)
     if not info.get("gated"):
@@ -834,9 +843,13 @@ def selftest(ctx, T, s, run_dir):
     prompts = [it["prompt"] for it in task.items("test")]
     batch = ctx.tcfg["eval"]["test_batch"]
     tok_ids = [list(ctx.nt._prompt_ids(p)) for p in prompts]
-    P, S, _ = M.roles_of(tok_ids)
+    P, S, rinfo = M.roles_of(tok_ids)
+    R = P + S
     ctx.H.P, ctx.H.S = P, S
     ctx.H.lens = torch.tensor([len(x) for x in tok_ids], device=ctx.nt.device)
+    pos_ids = list(rinfo["prefix_ids"]) + list(rinfo["suffix_ids"])
+    pos_names = [f"{nm}:{tk}" for nm, tk in zip([f"prefix{j}" for j in range(P)] + [f"suffix{j}" for j in range(S)],
+                                                 ctx.tok.convert_ids_to_tokens(pos_ids))]
 
     def variant(fn):
         st = copy.deepcopy(stack)
@@ -846,36 +859,81 @@ def selftest(ctx, T, s, run_dir):
         return st
     plain = [([{k: e[k] for k in ("layer", "u", "v")} for e in edits], sc) for edits, sc in stack]
     pinfo = dict(info, gated=False)
+    zero_k = lambda e: e.__setitem__("k", torch.zeros_like(e["k"]))
     out = {}
     for name, st, inf in (("stored", stack, info), ("b50", variant(lambda e: e.__setitem__("b", torch.tensor(50.0))), info),
+                          ("k0b50", variant(lambda e: (zero_k(e), e.__setitem__("b", torch.tensor(50.0)))), info),
                           ("plain_weight_path", plain, pinfo),
-                          ("k0b0", variant(lambda e: (e.__setitem__("k", torch.zeros_like(e["k"])),
-                                                       e.__setitem__("b", torch.tensor(0.0)))), info)):
-        m, dW, gent = measure_writes(ctx, st, inf, prompts, batch, tag=f"_{name}")
+                          ("k0b0", variant(lambda e: (zero_k(e), e.__setitem__("b", torch.tensor(0.0)))), info)):
+        zb = torch.full((len(prompts), ctx.L, R), float("nan"), device=ctx.nt.device) if inf.get("gated") else None
+        m, dW, gent = measure_writes(ctx, st, inf, prompts, batch, tag=f"_{name}", zbuf=zb)
         ctx.ev.set_stack([])
         out[name] = {"sgen": sgen_of(m, P), "layer0_boundary_norms": m["nbuf"][:, 0, P].cpu(),
+                     "per_cell": m["nbuf"].mean(0).cpu().double(),                 # [L, R] C1 numerator cells
                      "gate_boundary_mean": float(m["gbuf"][:, :, P].mean()) if m["gbuf"] is not None else None,
-                     "restored": ctx.restored()}
+                     "gate_c1_min": float(m["gbuf"].min()) if m["gbuf"] is not None else None,
+                     "z": zb.cpu() if zb is not None else None, "restored": ctx.restored()}
         del m, dW, gent
     rel = lambda a, b: abs(a - b) / max(abs(b), 1e-30)
-    b50, pw, k0 = out["b50"], out["plain_weight_path"], out["k0b0"]
-    ratio = (k0["layer0_boundary_norms"] / b50["layer0_boundary_norms"]).double()
-    rep_ = {"session": s["key"],
-            "b50_vs_plain": {f: {"b50": b50["sgen"][f], "plain": pw["sgen"][f], "rel_diff": rnd(rel(b50["sgen"][f], pw["sgen"][f]), 8)}
-                             for f in ("S_gen_sum", "S_gen_roles_sum", "boundary_mean_norm_sum", "roles_mean_norm_sum",
-                                       "wiki_mean_norm_sum")},
-            "b50_gate_boundary_mean": b50["gate_boundary_mean"],
-            "k0b0_over_b50_layer0_boundary": {"min": float(ratio.min()), "max": float(ratio.max()),
-                                              "exactly_half": bool((ratio == 0.5).all())},
-            "k0b0_gate_boundary_mean": k0["gate_boundary_mean"],
-            "k0b0_over_b50_roles_norm_sum": rnd(k0["sgen"]["roles_mean_norm_sum"] / b50["sgen"]["roles_mean_norm_sum"], 6),
+    fields = ("S_gen_sum", "S_gen_roles_sum", "boundary_mean_norm_sum", "roles_mean_norm_sum", "wiki_mean_norm_sum")
+    cmp = lambda a, b: {f: {"gated": out[a]["sgen"][f], "plain": out[b]["sgen"][f],
+                            "rel_diff": rnd(rel(out[a]["sgen"][f], out[b]["sgen"][f]), 8)} for f in fields}
+    k0 = cmp("k0b50", "plain_weight_path")
+    k0_ok = all(v["rel_diff"] <= 0.01 for v in k0.values())
+    ratio = (out["k0b0"]["layer0_boundary_norms"] / out["k0b50"]["layer0_boundary_norms"]).double()
+    # where b = +50 does not open the stored gate
+    z_st, z50 = out["stored"]["z"], out["b50"]["z"]                                 # [N, L, R]
+    g50 = torch.sigmoid(z50)
+    low = g50 < 0.99
+    cells = low.any(0)                                                             # [L, R]
+    zmin = z_st.amin(0)                                                            # [L, R]
+    diff = out["plain_weight_path"]["per_cell"] - out["b50"]["per_cell"]            # [L, R]; / R = the numerator's share
+    tot, inc = float(diff.sum()) / R, float(diff[cells].sum()) / R
+    cell_list = [{"layer": int(l), "position": int(r), "name": pos_names[r], "prompts_below_0.99": int(low[:, l, r].sum()),
+                  "n_prompts": int(low.shape[0]), "sigma_b50_min": rnd(float(g50[:, l, r].min()), 8),
+                  "z_b50_min": rnd(float(z50[:, l, r].min()), 4), "z_stored_min": rnd(float(zmin[l, r]), 4),
+                  "numerator_plain": rnd(float(out["plain_weight_path"]["per_cell"][l, r])),
+                  "numerator_b50": rnd(float(out["b50"]["per_cell"][l, r]))}
+                 for l, r in cells.nonzero().tolist()]
+    rep_ = {"session": s["key"], "positions": pos_names,
+            "k0b50_vs_plain": k0, "k0b50_vs_plain_within_1pct": k0_ok,
+            "k0b50_gate_c1_min": out["k0b50"]["gate_c1_min"],
+            "k0b50_gate_exactly_one": bool((torch.sigmoid(out["k0b50"]["z"]) == 1.0).all()),
+            "b50_vs_plain": cmp("b50", "plain_weight_path"),
+            "b50_gate_boundary_mean": out["b50"]["gate_boundary_mean"], "b50_gate_c1_min": out["b50"]["gate_c1_min"],
+            "k0b0_over_k0b50_layer0_boundary": {"min": float(ratio.min()), "max": float(ratio.max()),
+                                                "exactly_half": bool((ratio == 0.5).all())},
+            "k0b0_gate_boundary_mean": out["k0b0"]["gate_boundary_mean"],
+            "k0b0_over_k0b50_roles_norm_sum": rnd(out["k0b0"]["sgen"]["roles_mean_norm_sum"]
+                                                  / out["k0b50"]["sgen"]["roles_mean_norm_sum"], 6),
+            "stored_preactivation": {"rule": "k . x + b of the stored gate at the C1 positions (edited model as stored), "
+                                             "min over the test prompts, [layer][position]",
+                                     "min_per_layer_position": [[rnd(x, 4) for x in row] for row in zmin.tolist()],
+                                     "min_per_position": [rnd(x, 4) for x in zmin.amin(0).tolist()],
+                                     "min_per_layer": [rnd(x, 4) for x in zmin.amin(1).tolist()]},
+            "b50_sigma_below_0.99": {"n_cells": len(cell_list), "n_cells_total": int(cells.numel()), "cells": cell_list,
+                                     "per_position_cells": {pos_names[r]: int(cells[:, r].sum()) for r in range(R)}},
+            "plain_minus_b50_roles_numerator": {
+                "total": rnd(tot), "in_cells_below_0.99": rnd(inc), "elsewhere": rnd(tot - inc),
+                "share_in_cells": rnd(inc / tot, 6) if tot else None,
+                "check_total_equals_sgen_difference": rnd(out["plain_weight_path"]["sgen"]["roles_mean_norm_sum"]
+                                                          - out["b50"]["sgen"]["roles_mean_norm_sum"]),
+                "rule": "per cell (layer, C1 position) mean ||d|| over the prompts, plain - b50, summed and divided by the "
+                        "P + S positions (= the roles_mean_norm_sum difference); elsewhere = cells where sigma >= 0.99 for "
+                        "every prompt (their x can still differ downstream)"},
             "stored": out["stored"]["sgen"], "restored_after_each": {k: v["restored"] for k, v in out.items()},
-            "rule": "b = +50: sigmoid = 1 in float32, so the gated write equals scale u (v . x) (the plain path differs only by "
-                    "the bf16 rounding of W1); k = 0, b = 0: sigmoid = 0.5, so at layer 0 (same x) the write is exactly half"}
+            "rule": "k = 0, b = +50: sigmoid(50) = 1 in float32 at every position, so the gated write equals scale u (v . x) "
+                    "and differs from the plain path only by the bf16 rounding of W1 (pass: every field within 1 %); b = +50 "
+                    "with the stored k opens the gate only where k . x > -50 + logit(0.99); k = 0, b = 0: sigmoid = 0.5, so "
+                    "at layer 0 (same x) the write is exactly half of k = 0, b = +50"}
     write_json_atomic(run_dir / "selftest.json", rep_)
-    log(f"selftest: {json.dumps({k: rep_[k] for k in ('b50_vs_plain', 'k0b0_over_b50_layer0_boundary')}, default=str)[:900]}")
+    log(f"selftest: k0b50 vs plain within 1% {k0_ok} ({json.dumps({f: v['rel_diff'] for f, v in k0.items()})}); "
+        f"b50 cells below 0.99: {len(cell_list)} / {int(cells.numel())}, share of the plain - b50 numerator in them "
+        f"{rep_['plain_minus_b50_roles_numerator']['share_in_cells']}; k0b0 exactly half {rep_['k0b0_over_k0b50_layer0_boundary']['exactly_half']}")
     return rep_
 
+
+# ---------------------------------------------------------------- toy test (CPU)
 
 def toytest():
     """CPU only: the direct-write expression vs v9gate_install.gated_hook, exactness at b = +50 and k = 0, b = 0, and
@@ -940,6 +998,19 @@ def toytest():
     res.update(plain_install_no_hooks=not tg._gate_layers, plain_install_changed_weight=not t.equal(tg.down[0].weight, tg.W0[0]))
     tg.set_stack([])
     res.update(plain_restore_weights_equal=all(t.equal(m_.weight, w0) for m_, w0 in zip(tg.down, tg.W0)))
+    # roles_w with the selftest's zbuf: sigmoid(z) equals the recorded gate exactly (z = _write's k . x + b, same x)
+    class FH(Hooks2):
+        def __init__(self):
+            pass
+    h = FH()
+    h.mode, h.dW, h.gent, h.P, h.S, h.rows, h.step, h.alive = "roles_w", None, {0: [(scale, u, v, k, b)]}, 1, 2, slice(0, 3), 0, None
+    h.lens = t.tensor([5, 4, 3])
+    h.nbuf, h.gbuf, h.zbuf = t.zeros(3, 1, 3), t.zeros(3, 1, 3), t.full((3, 1, 3), float("nan"))
+    FH._down_hook(h, 0)(None, (x,), t.zeros(3, 5, 32))
+    xs = x.gather(1, h.role_pos(5)[..., None].expand(-1, -1, 64))
+    res.update(selftest_z_sigmoid_equals_gate=bool(t.equal(t.sigmoid(h.zbuf), h.gbuf)),
+               selftest_z_equals_formula=bool(t.equal(h.zbuf[:, 0], xs @ k + b)),
+               selftest_norms_equal_write=bool(t.equal(h.nbuf[:, 0], Hooks2._write(h, 0, xs)[0].norm(dim=-1))))
     # the S_gen_roles numerator split (c1_numerators) adds back to sgen_of's numerator
     nb, den = t.rand(6, 4, 3, generator=g), t.rand(4, generator=g) + 0.5
     mm, rg = {"nbuf": nb, "den": den}, t.tensor([0, 0, 1, 1, 1, 0])
