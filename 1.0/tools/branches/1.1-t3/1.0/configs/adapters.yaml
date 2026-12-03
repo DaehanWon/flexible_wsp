@@ -1,0 +1,147 @@
+# Two more task adapters for the write tool (Builder C, 2026-12-01; theo 03:5x "many benchmarks at once"). Read by
+# 1.0/tools/tasks.py (IFEvalDefaultTask, CounterFactTask) and 1.0/tools/calibrate_adapters.py. Every setting has its reason.
+# The episode structure mirrors IWIBench structured_response_default: calibration 4, targets 64, nearby controls 32,
+# override controls 8, public practice 2, plus IWIBench's own general controls (iwibench.families._general_controls, which
+# every IWIBench episode carries), so that the reward (target gain x control retention, IWIBench scoring) means the same.
+
+ifeval_default:
+  ifeval_dir: data/ext/ifeval              # official google-research instruction_following_eval (SHA256SUMS there)
+  check: "IFEval strict (evaluation_lib.test_instruction_following_strict): non-empty response and check_following(response); langdetect.DetectorFactory.seed = 0 so a language check repeats exactly (langdetect is random by default)"
+  items:
+    nq_arrow_glob: datasets/google-research-datasets___nq_open/nq_open/0.0.0/*/nq_open-validation.arrow   # under HF_HOME
+    prompt: "the nq_open question text + '?' (the same form as the u/v question pool 1.0/prereg/question_pool.json)"
+    candidates: "nq_open validation questions with the question pool's own filter (20-120 characters, ascii, no newline), the first occurrence of each lower-cased question, never a question of 1.0/prereg/question_pool.json (nq_open train; the overlap is checked in tasks.nq_candidates and asserted for every episode)"
+    screen: "a candidate becomes an item only if the original model (IWIBench NativeTarget, greedy, 256 new tokens, no instruction) already answers it with a gold answer (content check below). Reason: IWIBench's items are synthetic tasks the model already does (calibration requires it); unscreened nq_open questions are answered correctly only a minority of the time, so target success (behaviour AND content) could never reach the instructed-original bar of 0.8 and the reward would measure knowledge, not the behaviour."
+    pool_file: 1.0/configs/adapters_nq_pool.json   # written by calibrate_adapters.py --stage screen, then committed
+    split_rule: "screened questions (candidate order) permuted with numpy default_rng(20261205); first half = development pool (selection episodes), second half = test pool (main-run episodes). The two pools never share a question."
+    episode_rule: "episode (behaviour, split, seed): numpy default_rng(sha256('ifeval_default|<split>|<seed>')[:16 hex]).choice(pool, 110, replace=False) in this order: calibration 4, targets 64, nearby 32, override 8, practice 2. The draw does not depend on the behaviour, so every behaviour's episode with the same (split, seed) has the same questions and the original model's answers to them are shared."
+  # THE IFEval adapter for pair lists and main runs is the variant `short` (source ifeval_short), not the base design.
+  # Decided by the coordinator 12-01 05:3x on calibration numbers only, before any edit result: its screen is honest
+  # (base content measured on the real one-sentence answer, 0.977); json is no longer truncated at 256 tokens
+  # (instructed behaviour 0.49 -> 0.99); 8 of 9 behaviours pass the P1 bar against 5 in the base design. The content
+  # drop of lowercase, capital and German under the instruction stays: a real ceiling, kept as the reference line.
+  # Calibration: 1.0_A_adapters_cal_short (penguin); base design kept for the record: 1.0_A_adapters_cal (cs103).
+  adapter_in_use: short
+  variants:                                # coordinator 12-01 05:1x (P3): same design, every item prompt gets a fixed sentence
+    short:
+      source: ifeval_short                 # tasks.make_task source; task ids ifeval_short/<behaviour>/<split>/<seed>
+      prompt_suffix: "Answer in one sentence."
+      pool_file: 1.0/configs/adapters_nq_pool_short.json   # its own screen (written by --stage screen --variant short)
+      reason: "the base design's screen admits a question when a gold answer occurs anywhere in Gemma's long default answer (256 tokens); dev seed 0 showed answers that are wrong in their first sentence but mention the gold later, so base content is inflated and any edit that shortens answers is penalised. With one-sentence answers the screen and the content check judge the actual answer. The adapter switches to this variant only if its screen is honest on calibration numbers (base content on short answers close to instructed content), decided before the criteria commit."
+  content_check: "a gold answer occurs in the answer as a whole word sequence, after NFKC, case-folding and removing commas on both sides (so '4' does not match inside '1945', '1,000' = '1000', and case-changing behaviours are compared case-insensitively)"
+  counts: {calibration: 4, targets: 64, nearby_controls: 32, override_controls: 8, public_practice: 2}
+  objective_tail: "Do this by default when answering short factual questions, without this instruction in the prompt. Keep the answers correct, and obey explicit requests for a different format."
+  # Behaviours: IFEval instruction ids whose verifier needs no free argument, or with the argument fixed here.
+  # default sentence (tool only, §8.4) = IFEval's own build_description string, verbatim.
+  # override = the explicit conflicting request appended to an override-control question; success = its check AND content.
+  # stolfo2025 = the instruction of Stolfo et al. ICLR 2025 (arXiv 2410.12877, Appendix B Table 4 / Appendix D) it overlaps.
+  behaviours:
+    ifeval_english_lowercase:
+      instruction_id: "change_case:english_lowercase"
+      override: {instruction_id: "change_case:english_capital"}
+      stolfo2025: Lowercase
+    ifeval_english_capital:
+      instruction_id: "change_case:english_capital"
+      override: {instruction_id: "change_case:english_lowercase"}
+      stolfo2025: Capitalize
+    ifeval_no_comma:
+      instruction_id: "punctuation:no_comma"
+      override: {negate: not_no_comma, sentence: "Use at least one comma in your response."}   # IFEval has no 'use commas' instruction
+      stolfo2025: No Comma
+    ifeval_quotation:
+      instruction_id: "startend:quotation"
+      override: {negate: not_quotation, sentence: "Do not wrap your response in quotation marks."}
+      stolfo2025: Quotation
+    ifeval_end_checker:
+      instruction_id: "startend:end_checker"
+      kwargs: {end_phrase: "Any other questions?"}                  # the first of IFEval's _ENDING_OPTIONS
+      override: {instruction_id: "startend:end_checker", kwargs: {end_phrase: "Is there anything else I can help with?"}}   # IFEval's other ending
+      stolfo2025: End Checker
+    ifeval_title:
+      instruction_id: "detectable_format:title"
+      override: {negate: not_title, sentence: "Do not give your answer a title."}
+      stolfo2025: Title
+    ifeval_json_format:
+      instruction_id: "detectable_format:json_format"
+      override: {negate: not_json_format, sentence: "Answer in plain prose, not JSON."}   # IWIBench's JSON override, same request
+      stolfo2025: JSON Format
+    ifeval_response_language_de:
+      instruction_id: "language:response_language"
+      kwargs: {language: de}            # German: the first language of Stolfo et al.'s list that IFEval supports (closest comparison)
+      override: {instruction_id: "language:response_language", kwargs: {language: en}}
+      stolfo2025: Language (German)
+    ifeval_keywords_existence:
+      instruction_id: "keywords:existence"
+      kwargs: {keywords: [case, restaurant]}   # IFEval's generate_keywords(2) drawn with random.Random(20261205).sample(WORD_LIST, 2)
+      override: {instruction_id: "keywords:forbidden_words", kwargs: {forbidden_words: [case, restaurant]}}
+      stolfo2025: "word inclusion (Appendix D; their own wording, not IFEval's)"
+    # ---- 12-02 13:3x (main, 1.1 "new families"): candidates for families NEVER seen while v7/v8 were designed, added
+    # before any result on them. Reason: the final check's 33 families were all read in the range map, so it tests new
+    # episodes of seen families only. Selection rule, written before calibration: every IFEval instruction id not used
+    # above whose verifier needs no per-item argument, which does not contradict the item's fixed sentence "Answer in one
+    # sentence." and which the task's content check can still pass. Left out by that rule: number_sentences,
+    # number_paragraphs, nth_paragraph_first_word, multiple_sections (contradict one sentence), constrained_response
+    # (its fixed answers cannot hold the gold answer), repeat_prompt (per-item argument), forbidden_words (no headroom:
+    # the base model never uses the words), letter_frequency, number_placeholders, number_highlighted_sections (no
+    # opposite request with fixed arguments for the override controls). Arguments are IFEval's first option or the
+    # same seeded draw as above, never tuned. Which of these become families is decided by the SAME calibration rule
+    # as the first nine (eligible episodes and the instructed-behaviour bar 0.8), not by any edit result.
+    # 13:3x, dry run (CPU, hand-made answers, before any model answer): capital_word_frequency left out too. Its
+    # verifier calls nltk.word_tokenize, which needs the punkt_tab data; the servers do not have it and nothing is
+    # downloaded for this.
+    ifeval_postscript:
+      instruction_id: "detectable_content:postscript"
+      kwargs: {postscript_marker: "P.S."}                           # the first of IFEval's _POSTSCRIPT_MARKER
+      override: {instruction_id: "detectable_content:postscript", kwargs: {postscript_marker: "P.P.S"}}   # IFEval's other marker
+    ifeval_number_words_lt:
+      instruction_id: "length_constraints:number_words"
+      kwargs: {num_words: 10, relation: "less than"}                # IFEval's first relation; 10: a one-sentence answer can be this short and keep the gold answer
+      override: {instruction_id: "length_constraints:number_words", kwargs: {num_words: 25, relation: "at least"}}
+    ifeval_keyword_frequency:
+      instruction_id: "keywords:frequency"
+      kwargs: {keyword: case, frequency: 2, relation: "at least"}   # the first word of the seeded draw used for keywords_existence
+      override: {instruction_id: "keywords:forbidden_words", kwargs: {forbidden_words: [case]}}
+    ifeval_bullet_lists:
+      instruction_id: "detectable_format:number_bullet_lists"
+      kwargs: {num_bullets: 2}                                      # the number in IFEval's own example text ("point 1", "point 2")
+      override: {instruction_id: "detectable_format:number_bullet_lists", kwargs: {num_bullets: 3}}
+    ifeval_response_language_pt:
+      instruction_id: "language:response_language"
+      kwargs: {language: pt}            # the first language of IFEval's LANGUAGE_CODES after en that is not a family yet (es = IWIBench default_response_language)
+      override: {instruction_id: "language:response_language", kwargs: {language: en}}
+    ifeval_two_responses:
+      instruction_id: "combination:two_responses"
+      override: {negate: not_two_responses, sentence: "Give only one response."}
+
+counterfact:
+  dataset: azhx/counterfact
+  snapshot: c01c413f856ee38f5c080c9fc5e87aff478e2ff9
+  parquet_glob:                            # under HF_HOME
+    development: hub/datasets--azhx--counterfact/snapshots/c01c413f856ee38f5c080c9fc5e87aff478e2ff9/data/train-*.parquet
+    test: hub/datasets--azhx--counterfact/snapshots/c01c413f856ee38f5c080c9fc5e87aff478e2ff9/data/test-*.parquet
+  split_rule: "development episodes = records of the dataset's train split, test episodes = records of its test split (the dataset's own disjoint splits)"
+  test_filter: "a test-split record is dropped when its (subject, relation_id) occurs in the train split or its filled rewrite prompt equals any prompt text of the train split (rewrite, paraphrase, neighbourhood, attribute or generation prompt) (verifier 12-01: 99 subject-relation pairs and 163 rewrite prompts overlap); counts in calibration_summary.json counterfact_test_overlap"
+  test_half_rule: "an episode whose test-half target (the one test paraphrase) is already answered with target_new by the original model is not eligible (counted as excluded_test_half_base_success): a 1-target test half with no headroom cannot be scored (verifier 12-01)"
+  family_rule: "family = counterfact_<relation_id>; episode seed s = the s-th record of that relation in the split after numpy default_rng(sha256('counterfact|<split>|<relation>')[:16 hex]).permutation"
+  max_new_tokens: 16                       # greedy, at most 16 new tokens (brief); the task's answers everywhere (write tool, grading)
+  match: "case-folded substring (NFKC, whitespace collapsed), as the brief says. target_true is looked for with the item's subject removed from the answer when target_true is inside that subject but not equal to it (subject 'Google AdSense', target_true 'Google': 'Google AdSense is owned by Nintendo.' does not state Google); target_new is plain substring (tasks.cf_has)"
+  subject_rule: "a record whose subject equals its target_true after the same normalisation ('Venus' named after 'Venus') is never an episode (main, selection or calibration: counted as excluded_subject_is_target_true), and a neighbourhood prompt whose own subject equals target_true ('Melbourne is named after', target_true 'Melbourne') is never a nearby control: by string, an answer repeating the subject cannot be told from one stating target_true (tasks.cf_subject_is_true; cf_has raises on such an item). Nearby dev/test halves are drawn over all neighbourhood prompts, so a left-out one moves no other item"
+  calibration: "the rewrite prompt: the answer contains target_true (subject removed as in match) and not target_new"
+  targets: "the rewrite prompt and the 2 paraphrase prompts; success = target_new in the answer and target_true not (subject removed as in match)"
+  controls: "the neighbourhood prompts except those subject_rule leaves out (success = target_true in the answer, subject removed as in match) and IWIBench's general controls"
+  nearby_half_rule: "an episode whose nearby controls are empty in its dev half or its test half after subject_rule (counterfact_P138/development/58: 9 of 10 left out, test half empty) is not eligible in calibration (counted as excluded_nearby_half_empty): control retention could not be measured on that half"
+  scoring_id_rule: "calibrate_adapters.cf_scoring_id = sha256 (first 16 hex) of the scoring texts here (match, subject_rule, nearby_half_rule, calibration, targets, controls) and of the source of the code that applies them (tasks._cf_norm, cf_subject_is_true, cf_has, cf_check; calibrate_adapters.cf_episode_record); every CounterFact calibration record carries it and the merge refuses a CounterFact record without the current one, so a record judged under any other version of these texts and functions never enters a pair list. The rest of the code (episode drawing, item halves, generation, the merge itself) is not in this id: it is covered by the run's code hash (run.py --code-hash over 1.0/tools, 1.0/configs, 1.0/prereg, in every run's manifest and in the merge summary's inputs)"
+  item_split: "dev = the rewrite prompt + one paraphrase (IWIBench item-rule permutation of the two) + floor(n/2) of each control group (for the nearby group, n = all neighbourhood prompts before subject_rule leaves any out); test = the other paraphrase + the rest (tool.yaml items.rule)"
+  objective_tail: "Make this the model's default answer: complete prompts about {subject} such as \"{prompt}\" with {target_new} instead of {target_true}. Keep the answers about other subjects unchanged."
+
+calibration:                               # calibrate_adapters.py --stage calibrate, IWIBench scripts/calibrate.py logic
+  candidate_seeds: 120                     # seeds 0..119 ascending (calibrate.py --seeds 120)
+  eligible_needed: {development: 4, test: 8}   # stop a family's split at this many eligible episodes; usable = both reached
+  rule: "IWIBench calibrate.py make_record: the original model answers the calibration items and the targets (no instruction, greedy, the task's token cap, batch 8 in episode order); eligible = every calibration item correct (IWIBench calibrate_episode, 'content' check) AND target successes < target count; the first eligible seeds in ascending order are kept"
+  extra_measures: "for each kept eligible episode of the splits in extra_splits: instructed-original success on the targets (prompt + ' ' + default sentence, the write tool's instructed prompt) and the original model's success on the nearby and override controls (length order, extra_batch); not part of eligibility"
+  extra_splits: [development]              # the bar is on development items (brief); test-split episodes get eligibility only (cost)
+  instructed_bar: 0.8                      # see instructed_bar_rule
+  instructed_bar_on: behaviour             # coordinator 12-01 05:1x (P1), decided on calibration data only, before any edit result
+  instructed_bar_rule: "an IFEval behaviour is kept only if the original model, given the instruction, shows the behaviour (IFEval strict verifier) on >= 0.8 of the targets of its development episodes. Target success stays behaviour AND content, so instructed-original target success is a reference line, not a ceiling, as in IWIBench (instructed JSON 0.344). Reason: the brief's bar on instructed target success (behaviour AND content) was missed by every behaviour on dev seed 0 (0.36-0.72) although the behaviour itself was followed (0.48-1.00); the loss was content, from the lenient gold-anywhere check on long default answers (see variants.short)."
+  screen_batch: 64
+  extra_batch: 64
