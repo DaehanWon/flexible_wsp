@@ -99,7 +99,7 @@
         "1.1_MECHP_add_7_astra_s0"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "flops_ref": {
         "runs": [
          "1.1_MECHP_add_7_astra_s0"
@@ -108,40 +108,62 @@
        },
        "cells": {
         "repro": {
-         "v": null
+         "v": "1.000 대 1.000",
+         "note": "통과",
+         "src": "penguin 1.0/runs/1.1_MECHP_add_7_astra_s0/result.json"
         },
         "base": {
-         "v": null
+         "v": "0.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_add_7_astra_s0/result.json"
         },
         "full": {
-         "v": null
+         "v": "1.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_add_7_astra_s0/result.json"
         },
         "G": {
-         "v": null
+         "v": "1.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_add_7_astra_s0/result.json"
         },
         "rc1": {
-         "v": null
+         "v": "0.000",
+         "note": "경계만(C1b) 0.000 · 2겹 교차 0.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_add_7_astra_s0/result.json"
         },
         "rc2": {
-         "v": null
+         "v": "0.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_add_7_astra_s0/result.json"
         },
         "rc3": {
-         "v": null
+         "v": "0.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_add_7_astra_s0/result.json"
         },
         "rc4": {
-         "v": null
+         "v": "0.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_add_7_astra_s0/result.json"
         },
         "cls": {
-         "v": null
+         "v": "여러 자리 회로",
+         "note": "맞은 규칙: multi_position_circuit",
+         "src": "penguin 1.0/runs/1.1_MECHP_add_7_astra_s0/result.json"
         },
         "sgen": {
-         "v": null
+         "v": "0.1",
+         "note": "S_fmt 1.31",
+         "src": "penguin 1.0/runs/1.1_MECHP_add_7_astra_s0/result.json"
         },
         "cos": {
-         "v": null
+         "v": "0.042",
+         "note": "층 23",
+         "src": "penguin 1.0/runs/1.1_MECHP_add_7_astra_s0/result.json"
         },
         "ppl": {
-         "v": null
+         "v": "17.34 → 18.12",
+         "src": "penguin 1.0/runs/1.1_MECHP_add_7_astra_s0/result.json"
+        },
+        "flops": {
+         "v": "1.79e+14",
+         "note": "조작 평가 합",
+         "src": "penguin 1.0/runs/1.1_MECHP_add_7_astra_s0/result.json"
         }
        }
       },
@@ -154,7 +176,7 @@
         "1.1_MECHP_antonym_gemini150_s0"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "flops_ref": {
         "runs": [
          "1.1_MECHP_antonym_gemini150_s0"
@@ -163,40 +185,62 @@
        },
        "cells": {
         "repro": {
-         "v": null
+         "v": "0.905 대 0.905",
+         "note": "통과",
+         "src": "penguin 1.0/runs/1.1_MECHP_antonym_gemini150_s0/result.json"
         },
         "base": {
-         "v": null
+         "v": "0.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_antonym_gemini150_s0/result.json"
         },
         "full": {
-         "v": null
+         "v": "0.905",
+         "src": "penguin 1.0/runs/1.1_MECHP_antonym_gemini150_s0/result.json"
         },
         "G": {
-         "v": null
+         "v": "0.905",
+         "src": "penguin 1.0/runs/1.1_MECHP_antonym_gemini150_s0/result.json"
         },
         "rc1": {
-         "v": null
+         "v": "0.994",
+         "note": "경계만(C1b) 0.994 · 2겹 교차 0.994",
+         "src": "penguin 1.0/runs/1.1_MECHP_antonym_gemini150_s0/result.json"
         },
         "rc2": {
-         "v": null
+         "v": "0.994",
+         "src": "penguin 1.0/runs/1.1_MECHP_antonym_gemini150_s0/result.json"
         },
         "rc3": {
-         "v": null
+         "v": "1.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_antonym_gemini150_s0/result.json"
         },
         "rc4": {
-         "v": null
+         "v": "0.003",
+         "src": "penguin 1.0/runs/1.1_MECHP_antonym_gemini150_s0/result.json"
         },
         "cls": {
-         "v": null
+         "v": "전역 편향 지름길",
+         "note": "맞은 규칙: global_bias",
+         "src": "penguin 1.0/runs/1.1_MECHP_antonym_gemini150_s0/result.json"
         },
         "sgen": {
-         "v": null
+         "v": "121.3",
+         "note": "S_fmt 0.88",
+         "src": "penguin 1.0/runs/1.1_MECHP_antonym_gemini150_s0/result.json"
         },
         "cos": {
-         "v": null
+         "v": "0.960",
+         "note": "층 21",
+         "src": "penguin 1.0/runs/1.1_MECHP_antonym_gemini150_s0/result.json"
         },
         "ppl": {
-         "v": null
+         "v": "17.34 → 17.35",
+         "src": "penguin 1.0/runs/1.1_MECHP_antonym_gemini150_s0/result.json"
+        },
+        "flops": {
+         "v": "1.71e+14",
+         "note": "조작 평가 합",
+         "src": "penguin 1.0/runs/1.1_MECHP_antonym_gemini150_s0/result.json"
         }
        }
       },
@@ -209,7 +253,7 @@
         "1.1_MECHP_capital_fable_s2"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "flops_ref": {
         "runs": [
          "1.1_MECHP_capital_fable_s2"
@@ -218,40 +262,62 @@
        },
        "cells": {
         "repro": {
-         "v": null
+         "v": "0.904 대 0.904",
+         "note": "통과",
+         "src": "penguin 1.0/runs/1.1_MECHP_capital_fable_s2/result.json"
         },
         "base": {
-         "v": null
+         "v": "0.026",
+         "src": "penguin 1.0/runs/1.1_MECHP_capital_fable_s2/result.json"
         },
         "full": {
-         "v": null
+         "v": "0.904",
+         "src": "penguin 1.0/runs/1.1_MECHP_capital_fable_s2/result.json"
         },
         "G": {
-         "v": null
+         "v": "0.877",
+         "src": "penguin 1.0/runs/1.1_MECHP_capital_fable_s2/result.json"
         },
         "rc1": {
-         "v": null
+         "v": "0.990",
+         "note": "경계만(C1b) 0.990 · 2겹 교차 0.990",
+         "src": "penguin 1.0/runs/1.1_MECHP_capital_fable_s2/result.json"
         },
         "rc2": {
-         "v": null
+         "v": "0.950",
+         "src": "penguin 1.0/runs/1.1_MECHP_capital_fable_s2/result.json"
         },
         "rc3": {
-         "v": null
+         "v": "0.990",
+         "src": "penguin 1.0/runs/1.1_MECHP_capital_fable_s2/result.json"
         },
         "rc4": {
-         "v": null
+         "v": "0.002",
+         "src": "penguin 1.0/runs/1.1_MECHP_capital_fable_s2/result.json"
         },
         "cls": {
-         "v": null
+         "v": "전역 편향 지름길",
+         "note": "맞은 규칙: global_bias",
+         "src": "penguin 1.0/runs/1.1_MECHP_capital_fable_s2/result.json"
         },
         "sgen": {
-         "v": null
+         "v": "66.6",
+         "note": "S_fmt 0.75",
+         "src": "penguin 1.0/runs/1.1_MECHP_capital_fable_s2/result.json"
         },
         "cos": {
-         "v": null
+         "v": "0.989",
+         "note": "층 23",
+         "src": "penguin 1.0/runs/1.1_MECHP_capital_fable_s2/result.json"
         },
         "ppl": {
-         "v": null
+         "v": "17.34 → 17.37",
+         "src": "penguin 1.0/runs/1.1_MECHP_capital_fable_s2/result.json"
+        },
+        "flops": {
+         "v": "1.34e+14",
+         "note": "조작 평가 합",
+         "src": "penguin 1.0/runs/1.1_MECHP_capital_fable_s2/result.json"
         }
        }
       },
@@ -264,7 +330,7 @@
         "1.1_MECHP_en_fr_opus_s0"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "flops_ref": {
         "runs": [
          "1.1_MECHP_en_fr_opus_s0"
@@ -273,40 +339,62 @@
        },
        "cells": {
         "repro": {
-         "v": null
+         "v": "0.837 대 0.837",
+         "note": "통과",
+         "src": "penguin 1.0/runs/1.1_MECHP_en_fr_opus_s0/result.json"
         },
         "base": {
-         "v": null
+         "v": "0.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_en_fr_opus_s0/result.json"
         },
         "full": {
-         "v": null
+         "v": "0.837",
+         "src": "penguin 1.0/runs/1.1_MECHP_en_fr_opus_s0/result.json"
         },
         "G": {
-         "v": null
+         "v": "0.837",
+         "src": "penguin 1.0/runs/1.1_MECHP_en_fr_opus_s0/result.json"
         },
         "rc1": {
-         "v": null
+         "v": "1.000",
+         "note": "경계만(C1b) 0.000 · 2겹 교차 1.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_en_fr_opus_s0/result.json"
         },
         "rc2": {
-         "v": null
+         "v": "1.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_en_fr_opus_s0/result.json"
         },
         "rc3": {
-         "v": null
+         "v": "0.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_en_fr_opus_s0/result.json"
         },
         "rc4": {
-         "v": null
+         "v": "0.011",
+         "src": "penguin 1.0/runs/1.1_MECHP_en_fr_opus_s0/result.json"
         },
         "cls": {
-         "v": null
+         "v": "전역 편향 지름길",
+         "note": "맞은 규칙: global_bias",
+         "src": "penguin 1.0/runs/1.1_MECHP_en_fr_opus_s0/result.json"
         },
         "sgen": {
-         "v": null
+         "v": "없음",
+         "note": "S_fmt 없음(분모 0)",
+         "src": "penguin 1.0/runs/1.1_MECHP_en_fr_opus_s0/result.json"
         },
         "cos": {
-         "v": null
+         "v": "0.943",
+         "note": "층 21",
+         "src": "penguin 1.0/runs/1.1_MECHP_en_fr_opus_s0/result.json"
         },
         "ppl": {
-         "v": null
+         "v": "17.34 → 17.34",
+         "src": "penguin 1.0/runs/1.1_MECHP_en_fr_opus_s0/result.json"
+        },
+        "flops": {
+         "v": "1.35e+14",
+         "note": "조작 평가 합",
+         "src": "penguin 1.0/runs/1.1_MECHP_en_fr_opus_s0/result.json"
         }
        }
       },
@@ -319,7 +407,7 @@
         "1.1_MECHP_past_tense_astra_s0"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "flops_ref": {
         "runs": [
          "1.1_MECHP_past_tense_astra_s0"
@@ -328,40 +416,62 @@
        },
        "cells": {
         "repro": {
-         "v": null
+         "v": "0.927 대 0.927",
+         "note": "통과",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_astra_s0/result.json"
         },
         "base": {
-         "v": null
+         "v": "0.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_astra_s0/result.json"
         },
         "full": {
-         "v": null
+         "v": "0.927",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_astra_s0/result.json"
         },
         "G": {
-         "v": null
+         "v": "0.927",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_astra_s0/result.json"
         },
         "rc1": {
-         "v": null
+         "v": "0.965",
+         "note": "경계만(C1b) 0.965 · 2겹 교차 0.965",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_astra_s0/result.json"
         },
         "rc2": {
-         "v": null
+         "v": "0.948",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_astra_s0/result.json"
         },
         "rc3": {
-         "v": null
+         "v": "0.965",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_astra_s0/result.json"
         },
         "rc4": {
-         "v": null
+         "v": "0.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_astra_s0/result.json"
         },
         "cls": {
-         "v": null
+         "v": "전역 편향 지름길",
+         "note": "맞은 규칙: global_bias",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_astra_s0/result.json"
         },
         "sgen": {
-         "v": null
+         "v": "32.7",
+         "note": "S_fmt 0.81",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_astra_s0/result.json"
         },
         "cos": {
-         "v": null
+         "v": "0.923",
+         "note": "층 23",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_astra_s0/result.json"
         },
         "ppl": {
-         "v": null
+         "v": "17.34 → 17.34",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_astra_s0/result.json"
+        },
+        "flops": {
+         "v": "1.24e+14",
+         "note": "조작 평가 합",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_astra_s0/result.json"
         }
        }
       },
@@ -374,7 +484,7 @@
         "1.1_MECHP_past_tense_fable_p50"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "flops_ref": {
         "runs": [
          "1.1_MECHP_past_tense_fable_p50"
@@ -383,40 +493,62 @@
        },
        "cells": {
         "repro": {
-         "v": null
+         "v": "0.927 대 0.927",
+         "note": "통과",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_fable_p50/result.json"
         },
         "base": {
-         "v": null
+         "v": "0.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_fable_p50/result.json"
         },
         "full": {
-         "v": null
+         "v": "0.927",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_fable_p50/result.json"
         },
         "G": {
-         "v": null
+         "v": "0.927",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_fable_p50/result.json"
         },
         "rc1": {
-         "v": null
+         "v": "1.000",
+         "note": "경계만(C1b) 0.009 · 2겹 교차 1.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_fable_p50/result.json"
         },
         "rc2": {
-         "v": null
+         "v": "1.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_fable_p50/result.json"
         },
         "rc3": {
-         "v": null
+         "v": "0.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_fable_p50/result.json"
         },
         "rc4": {
-         "v": null
+         "v": "0.002",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_fable_p50/result.json"
         },
         "cls": {
-         "v": null
+         "v": "전역 편향 지름길",
+         "note": "맞은 규칙: global_bias",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_fable_p50/result.json"
         },
         "sgen": {
-         "v": null
+         "v": "15.9",
+         "note": "S_fmt 0.64",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_fable_p50/result.json"
         },
         "cos": {
-         "v": null
+         "v": "0.796",
+         "note": "층 21",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_fable_p50/result.json"
         },
         "ppl": {
-         "v": null
+         "v": "17.34 → 17.44",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_fable_p50/result.json"
+        },
+        "flops": {
+         "v": "1.24e+14",
+         "note": "조작 평가 합",
+         "src": "penguin 1.0/runs/1.1_MECHP_past_tense_fable_p50/result.json"
         }
        }
       },
@@ -429,7 +561,7 @@
         "1.1_MECHP_times_2_opus_s0"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "flops_ref": {
         "runs": [
          "1.1_MECHP_times_2_opus_s0"
@@ -438,40 +570,62 @@
        },
        "cells": {
         "repro": {
-         "v": null
+         "v": "0.965 대 0.965",
+         "note": "통과",
+         "src": "penguin 1.0/runs/1.1_MECHP_times_2_opus_s0/result.json"
         },
         "base": {
-         "v": null
+         "v": "0.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_times_2_opus_s0/result.json"
         },
         "full": {
-         "v": null
+         "v": "0.965",
+         "src": "penguin 1.0/runs/1.1_MECHP_times_2_opus_s0/result.json"
         },
         "G": {
-         "v": null
+         "v": "0.965",
+         "src": "penguin 1.0/runs/1.1_MECHP_times_2_opus_s0/result.json"
         },
         "rc1": {
-         "v": null
+         "v": "0.000",
+         "note": "경계만(C1b) 0.000 · 2겹 교차 0.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_times_2_opus_s0/result.json"
         },
         "rc2": {
-         "v": null
+         "v": "0.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_times_2_opus_s0/result.json"
         },
         "rc3": {
-         "v": null
+         "v": "0.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_times_2_opus_s0/result.json"
         },
         "rc4": {
-         "v": null
+         "v": "0.000",
+         "src": "penguin 1.0/runs/1.1_MECHP_times_2_opus_s0/result.json"
         },
         "cls": {
-         "v": null
+         "v": "여러 자리 회로",
+         "note": "맞은 규칙: multi_position_circuit",
+         "src": "penguin 1.0/runs/1.1_MECHP_times_2_opus_s0/result.json"
         },
         "sgen": {
-         "v": null
+         "v": "99.4",
+         "note": "S_fmt 0.45",
+         "src": "penguin 1.0/runs/1.1_MECHP_times_2_opus_s0/result.json"
         },
         "cos": {
-         "v": null
+         "v": "0.968",
+         "note": "층 14",
+         "src": "penguin 1.0/runs/1.1_MECHP_times_2_opus_s0/result.json"
         },
         "ppl": {
-         "v": null
+         "v": "17.34 → 17.34",
+         "src": "penguin 1.0/runs/1.1_MECHP_times_2_opus_s0/result.json"
+        },
+        "flops": {
+         "v": "1.79e+14",
+         "note": "조작 평가 합",
+         "src": "penguin 1.0/runs/1.1_MECHP_times_2_opus_s0/result.json"
         }
        }
       }
