@@ -1,0 +1,49 @@
+# 1.1 실험 브랜치의 코드 모음 (daehanwon/1.1-all)
+#
+# 이 폴더에는 daehanwon/1.1-* 브랜치마다 폴더가 하나씩 있다. 폴더 안에는 그 브랜치가 main과 갈라진 지점(base)
+# 이후 바꾸거나 새로 만든 파일이, 브랜치 끝 커밋(tip)의 내용 그대로, 저장소 안 경로 그대로 들어 있다.
+#   예: 1.1-v9vf3/1.0/tools/run_1_1_auto.py = git show daehanwon/1.1-v9vf3:1.0/tools/run_1_1_auto.py
+# git merge로 합치지 않은 까닭: 브랜치 대부분이 같은 두 파일(1.0/tools/run_1_1_auto.py, write_tool.py)을
+# 각자 고쳤다. 1.1-v9vf3 하나와 견주어도 12개 브랜치(fast, teacher9, v10, v9g, v9gp, v9gq, v9gqn, v9n, v9nL, v9p, v9r, v9r2)가 이 두 파일에서 충돌하고, 충돌 없이 합쳐지는 경우도
+# 서로 다른 판의 코드가 한 파일에 섞일 수 있다. 그래서 브랜치마다 파일을 따로 두어 서로 덮어쓰지 않게 했다.
+# 서버(cs103 code/<이름>_<커밋>)에서 실제로 돌린 코드는 아래 tip이 아니라 대기열 줄에 적힌 커밋일 수 있다.
+# 그 커밋은 모두 해당 브랜치 안에 있다(git show <커밋>:<경로>로 꺼낸다).
+#
+# branch	tip	base	files	deleted
+daehanwon/1.1-aefix	74d8571	8c7472b	13	 -
+daehanwon/1.1-aerefuse	19d8569	8c7472b	10	 -
+daehanwon/1.1-cfgate	1e98538	8c7472b	10	 -
+daehanwon/1.1-cfp	ff5736c	8c7472b	10	 -
+daehanwon/1.1-e6e7	dd4554d	6d061e9	1	 -
+daehanwon/1.1-fast	d3e8239	8c7472b	9	 -
+daehanwon/1.1-ice	85ae260	8c7472b	11	 -
+daehanwon/1.1-lora	3c2af4b	8c7472b	10	 -
+daehanwon/1.1-m3p	995b264	8c7472b	3	 -
+daehanwon/1.1-m3p9	8940e11	8c7472b	11	 -
+daehanwon/1.1-memit	27c0b29	8c7472b	10	 -
+daehanwon/1.1-memit-plain	c5d76dd	8c7472b	10	 -
+daehanwon/1.1-mergescale	04533e6	8c7472b	14	 -
+daehanwon/1.1-mergetest	8bdd7e6	8c7472b	13	 -
+daehanwon/1.1-nf	f1945f8	8c7472b	7	 -
+daehanwon/1.1-projc	e1ac6bd	8c7472b	10	 -
+daehanwon/1.1-stack	528cbc1	8c7472b	13	 -
+daehanwon/1.1-steer	a2b556f	8c7472b	10	 -
+daehanwon/1.1-t2	b5e7b42	8c7472b	10	 -
+daehanwon/1.1-t3	1925e01	8c7472b	10	 -
+daehanwon/1.1-teacher9	91e2524	8c7472b	9	 -
+daehanwon/1.1-v10	01e6010	8c7472b	9	 -
+daehanwon/1.1-v8	e0a5a4d	8c7472b	3	 -
+daehanwon/1.1-v9	e8ef3e7	8c7472b	9	 -
+daehanwon/1.1-v9g	259e83c	8c7472b	9	 -
+daehanwon/1.1-v9gp	88ea7ce	8c7472b	9	 -
+daehanwon/1.1-v9gq	f5a9c24	8c7472b	9	 -
+daehanwon/1.1-v9gqn	27c5a69	8c7472b	9	 -
+daehanwon/1.1-v9n	1a467d3	8c7472b	9	 -
+daehanwon/1.1-v9nL	ad7180f	8c7472b	9	 -
+daehanwon/1.1-v9p	a97ff80	8c7472b	9	 -
+daehanwon/1.1-v9r	71c4dd0	8c7472b	9	 -
+daehanwon/1.1-v9r2	d34a410	8c7472b	9	 -
+daehanwon/1.1-v9vf	24dc736	8c7472b	9	 -
+daehanwon/1.1-v9vf2	0e96324	8c7472b	9	 -
+daehanwon/1.1-v9vf3	dd5e0b3	8c7472b	9	 -
+daehanwon/1.1-zsre	54c8461	8c7472b	12	 -

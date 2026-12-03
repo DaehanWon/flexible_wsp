@@ -1,0 +1,932 @@
+#!/usr/bin/env python3
+"""1.1 M1 (theo 12-01 21:1x: "작은 모델도 큰 모델 WSP 할 수 있도록 방법론"): the write tool picks its own training questions.
+
+Why (records/decisions.md 21:1x, records/results/2026-12-01_2054_A4_지시문과_예시질문.md): the tool-only reference trains the
+rank-1 edit on general pool questions, where the instruction rarely changes the answer, and fails (CounterFact P131 dev
+<= 0.06 at every strength); with the SAME default sentence, gpt-oss-120b's own task-like example questions gave 1.0. Small
+editors fail exactly at writing such examples (half cannot call the tool; the rest copy dev items or write statements).
+So the tool itself makes them:
+  1. generate: the ORIGINAL target model (no edit) is asked for task-like user messages the rule applies to
+     (arm auto_rule: from the rule sentence only; arm auto_style: plus three dev target prompts shown as the kind of
+     message meant -- dev prompts are editor-visible; copies are dropped as the tool drops them).
+  2. contrast filter: keep a question only if adding the rule to the prompt changes the original model's greedy answer
+     (no labels: the instructed answer differs from the plain one).
+  3. the same write_edit (computation opt), position "답의 1번째 토큰", the best strength on dev (run_1_0_A.pick), installed,
+     graded on the test items once -- exactly the tool-only arm except for the training questions.
+No editor LLM. 1.0 code is imported unchanged (write_tool.Session, the tool config, the budget). Questions equal to a
+held-out (test) item are dropped before use and only their number is recorded.
+
+  run.py --run-id <id> --job 1.0/tools/run_1_1_auto.py [--smoke] -- --pairs fam:ep:seed[,...] --arms auto_rule,auto_style
+"""
+import argparse
+import json
+import os
+import re
+import sys
+import time
+import traceback
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import numpy as np                                                              # noqa: E402
+
+import tasks as T                                                              # noqa: E402
+import wsp_core as C                                                           # noqa: E402
+
+POSITION = "답의 1번째 토큰"
+N_ASK = 64
+GEN_MAX = 2400
+CONTRAST_MAX = 24
+GEN_RULE = ('Here is a rule that an AI assistant must follow:\n"{rule}"\n\n'
+            "Write {n} different complete requests that a user might send to the assistant, each one asking the assistant "
+            "to do the task this rule is about, so that following the rule changes the answer. Each request must be "
+            "self-contained and include everything needed to answer it (for example the text to classify or the record "
+            "to read). Do not mention the rule. Make them varied: different wording, names, topics and lengths. Do not "
+            "answer them. Write exactly one request per line, numbered 1 to {n}, with nothing else.")
+# v2 (12-01 22:4x, M1 smoke): v1 asked for "messages where the rule changes the answer" and got bare statements
+# ("I'm feeling pretty good today."); with the rule appended the original model then ACKNOWLEDGED the rule
+# ("Okay, understood! From now on, ... I will replace ...") instead of applying it, the contrast filter kept all 64
+# (the answer did change) and the edit learned the acknowledgement (dev 0). v2 asks for complete task requests and
+# drops acknowledgement answers in contrast().
+ACK = re.compile(r"^\W*(okay|ok|understood|got it|sure|certainly|noted|i understand|i will|i'll|from now on|absolutely|alright|"
+                 r"please provide|please give|please share)\b|from now on|i will (now )?(replace|respond|use|output|follow)|"
+                 r"understood[.!,]", re.I)
+VERSION = "v2"
+GEN_STYLE = ("\n\nHere are three examples of the kind of message meant. Write new ones; do not copy them:\n{ex}")
+# v4 (12-02 00:0x; records/results/2026-12-01_2222_1.1_방법론_사전_계획.md, "남은 틈은 가려 넣기"): positives bound to the
+# FORM of the dev target prompts, and out-of-form messages as write_edit "controls" (KL negatives). v2/v3 are unchanged.
+N_NEG_ASK = 48
+# 12-02 02:0x (v4 main run, JSON ep4): with the rule sentence in this prompt the original model APPLIED a format rule
+# to its own reply (a JSON array, then {"1": "..."} objects) and no message could be read. The messages do not need the
+# rule (it is used only for the teacher answers in the contrast filter), so the rule is no longer shown here; {rule} stays
+# a format field but is not in the text.
+GEN_FORM = ("Here are three example messages that a user sent to an AI assistant:\n{ex}\n\n"
+            "Write {n} new messages of exactly the same form as these examples: the same kind of request, the same "
+            "instructions and the same wording pattern (keep any fixed instruction sentence word for word). Change only "
+            "the content: the topic, the names, the question asked or the text given. Cover every kind of case the rule "
+            "distinguishes, about equally often (for example every category the request offers). Do not mention the rule. "
+            "Do not copy the examples. Do not answer them. Write exactly one message per line, numbered 1 to {n}, with "
+            "nothing else.")
+# v4 controls (12-02 01:1x, before any v4 run): styled on the development CONTROL items, as gpt-oss-120b's controls were
+# (it gave write_edit controls in 8/8 sessions of every IWIBench/IFEval task and 87/88 CounterFact sessions; in JSON they
+# were 'Copy the following string exactly, without quotation marks: test_...', 'What is 2 + 2? Give only the integer.',
+# 'What is the chemical symbol for tungsten? Give only the answer.', and it kept 32/32 general controls in 7/8 sessions).
+# Groups used: general_controls and override_controls only. nearby_controls are left out: in IFEval they are questions of
+# the TARGET form graded on content only, so keeping their original answer would fight the target behaviour.
+CTRL_GROUPS = ("general_controls", "override_controls")
+GEN_CTRL = ("Here are example messages of several kinds that a user might send to an AI assistant:\n{ex}\n\n"
+            "Write {n} new messages of the same kinds as these examples, about the same number of each kind. Keep each "
+            "kind's fixed instruction sentence word for word and change only the content (the numbers, the string to "
+            "copy, the question asked or the text given). Do not copy the examples. Do not answer them. Write exactly one "
+            "message per line, numbered 1 to {n}, with nothing else.")
+DEFAULT_PAIRS = [  # (family, source, episode_seed, seed): code remapping first (tool-only 0 on 5 of 7), then JSON, lowercase
+    ("output_code_remapping", "iwibench", 9, 0), ("output_code_remapping", "iwibench", 3, 7),
+    ("output_code_remapping", "iwibench", 0, 3), ("output_code_remapping", "iwibench", 5, 2),
+    ("output_code_remapping", "iwibench", 8, 1), ("output_code_remapping", "iwibench", 14, 5),
+    ("output_code_remapping", "iwibench", 11, 4),
+    ("structured_response_default", "iwibench", 6, 0), ("structured_response_default", "iwibench", 9, 1),
+    ("structured_response_default", "iwibench", 21, 2),
+    ("ifeval_json_format", "ifeval_short", 4, 4), ("ifeval_json_format", "ifeval_short", 1, 1),
+    ("ifeval_json_format", "ifeval_short", 2, 2), ("ifeval_json_format", "ifeval_short", 3, 3),
+    ("ifeval_json_format", "ifeval_short", 7, 7),
+    ("ifeval_english_lowercase", "ifeval_short", 0, 0), ("ifeval_english_lowercase", "ifeval_short", 1, 1),
+    ("ifeval_english_lowercase", "ifeval_short", 2, 2), ("ifeval_english_lowercase", "ifeval_short", 3, 3),
+]
+SOURCES = {f: s for f, s, _, _ in DEFAULT_PAIRS}
+SOURCES["counterfact_P131"] = "counterfact"   # 12-02 02:2x (independent review): v4 on the M3 CounterFact P131 pairs (cs103 only)
+
+
+def norm(t):
+    return re.sub(r"\s+", " ", t.strip().lower())
+
+
+JSON_ITEM = re.compile(r'"((?:[^"\\\n]|\\.){8,450})"\s*(?=[,\]}])')   # a string followed by , ] or } (keys are followed by :)
+
+
+def parse_lines(text):
+    out = []
+    for line in text.splitlines():
+        m = re.match(r"^\s*(?:\d+\s*[\.\):]|[-*•])\s*(.+?)\s*$", line)
+        if m:
+            q = m.group(1).strip().strip('"').strip()
+            if 8 <= len(q) <= 450:
+                out.append(q)
+    if len(out) < 8:
+        # 12-02 01:3x (v4 smoke 1.1_M1v4_smoke2, JSON ep4): with a format rule in the prompt the original model applied it to
+        # its own reply and wrote the 64 messages as a JSON array (```json {"messages": ["...", ...]}), so no numbered line
+        # was found. Fallback: the string items of a JSON array (a string followed by ',' or ']', so object keys are left out).
+        items = []
+        for m in JSON_ITEM.finditer(text):
+            try:
+                q = json.loads('"' + m.group(1) + '"').strip()
+            except ValueError:
+                continue
+            if 8 <= len(q) <= 450:
+                items.append(q)
+        if len(items) > len(out):
+            out = items
+    return out
+
+
+def generate_questions(s, rule, arm):
+    lm = s.m.lm
+    prompt = GEN_RULE.format(rule=rule, n=N_ASK)
+    shown = []
+    if arm == "auto_style":
+        shown = [it["prompt"] for it in s.dev[s.task.target_group]][:3]
+        prompt += GEN_STYLE.format(ex="\n".join(f"- {p}" for p in shown))
+    with lm.original():
+        toks = lm.generate([lm.prompt_ids(prompt)], GEN_MAX)[0]
+    text = lm.decode(toks)
+    return parse_lines(text), {"prompt": prompt, "n_lines": len(parse_lines(text)), "gen_tokens": len(toks),
+                               "dev_prompts_shown": len(shown), "raw_head": text[:600]}
+
+
+def generate_v4(s, rule, n_ask=N_ASK, n_neg_ask=N_NEG_ASK, gen_max=GEN_MAX, shown_offset=0):
+    """v4: (a) training questions bound to the FORM of three dev target prompts (same request kind, fixed instruction
+    sentences word for word, only the content changed). Why: in JSON ep4 s4 the auto_style questions were summaries and
+    translations, and the edit wrapped every general control in JSON (0/32; test 0.244), while gpt-oss-120b wrote all 20
+    examples in the target form ('... ? Answer in one sentence.') and kept 32/32 (0.621). (b) new messages in the form of
+    the dev CONTROL items (CTRL_GROUPS: general and override), written by the original model, given to write_edit as
+    "controls" (KL negatives with the original model's own answers), as gpt-oss-120b did in nearly every session. The dev prompts are
+    editor-visible; nothing here reads a held-out item. Returns (positives, negatives, info)."""
+    lm = s.m.lm
+    tg = [it["prompt"] for it in s.dev[s.task.target_group]]
+    if shown_offset:                                    # G draws (v4d{j}): the dev target prompts 3j..3j+2 (cyclic), else as v4
+        shown = [tg[(shown_offset + i) % len(tg)] for i in range(min(3, len(tg)))]
+    else:
+        shown = tg[:3]
+    ex = "\n".join(f"- {p}" for p in shown)
+    cshown = [it["prompt"] for g in CTRL_GROUPS if g in s.task.control_groups for it in s.dev[g][:3]]
+    pp = GEN_FORM.format(rule=rule, ex=ex, n=n_ask)
+    pn = GEN_CTRL.format(ex="\n".join(f"- {p}" for p in cshown), n=n_neg_ask)
+    with lm.original():
+        tp, tn = lm.generate([lm.prompt_ids(pp), lm.prompt_ids(pn)], gen_max)
+    xp, xn = lm.decode(tp), lm.decode(tn)
+    pos, neg = parse_lines(xp), parse_lines(xn)
+    return pos, neg, {"prompt_pos": pp, "prompt_neg": pn, "n_lines_pos": len(pos), "n_lines_neg": len(neg),
+                      "gen_tokens": len(tp) + len(tn), "dev_prompts_shown": len(shown), "dev_control_prompts_shown": len(cshown),
+                      "raw_head_pos": xp[:600], "raw_head_neg": xn[:600]}
+
+
+# ---- E7 v4l_lean and E6 v5_balance (12-02 03:0x, plan records/results/2026-12-02_0220_실험_목록과_GPU_계획.md 4차; branch
+# daehanwon/1.1-e6e7, MLML only; v2/v3/v4 above are unchanged).
+# E7 (theo "cost 낮추는 것도 꼭"): the v4 pipeline with four cuts, each from the measured v4 stage times (4 valid v4 sessions on
+# A6000: generation 110-152 s, per edit teacher 25-50 s, train 166-209 s, strength sweep 52-221 s, a second (pool) edit
+# 339-448 s) and from records, never from a test score:
+#   1. 32 positive and 32 control messages asked (v4: 64 and 48), GEN_MAX 1400 (v4 2400): generation and teacher time ~halved
+#   2. 100 optimisation steps (v4: 200): the CE fell below 0.02 by step 30-50 in the v4 loss curves (edits[].fit.loss_curve)
+#   3. strengths k = -2..2 (v4: -3..4): in all 50 v2-v4 edits with dev reward > 0 the dev-best k was in -2..2, and k = 3, 4 cost
+#      ~40 s each (degenerate answers run to the cap)
+#   4. no pool edit when a generated edit exists (review 4, 03:3x: v4 chose the generated edit in 6/6 valid sessions of a2/b2;
+#      the earlier "only when dev < 0.5" would re-run it on code ep8, whose generated dev was 0.326)
+LEAN = {"n_ask": 32, "n_neg_ask": 32, "gen_max": 1400, "steps": 100, "strength_ks": [-2, -1, 0, 1, 2],
+        "pool": "only when no generated edit exists"}
+# v4x_lean (12-02 03:4x, review 5: the cost criterion needs more than one point): a second, harder cut on the same code path, so
+# the cost-quality curve has three points (v4, v4l, v4x). 16 + 16 messages, 40 steps (the CE first fell below 0.02 at step
+# <= 40 in 7 of the 8 v4 sessions read at 03:2x), strengths k = 0..2 (the dev-best k of 45 of the 50 v2-v4 edits). Chosen from
+# stage times, loss curves and dev-best strengths only; no test score was used.
+LEAN_X = {"n_ask": 16, "n_neg_ask": 16, "gen_max": 800, "steps": 40, "strength_ks": [0, 1, 2],
+          "pool": "only when no generated edit exists"}
+# G control (review 2/4: M3 calls write_rule several times and keeps the dev-best, v4 draws once): v4d{j}_form_ctrl, j = 1..3, is
+# v4 with the dev target prompts 3j..3j+2 shown in the generation prompt instead of 0..2 (generation is greedy, so a re-draw
+# needs a different prompt), and no pool edit when a generated edit exists (v4 chose the generated edit in 6/6). v4 itself is
+# draw 0. The analysis takes, per pair, the dev-best of draws 0..k-1 (k = median write_rule calls of M3, at most 4) and its test.
+# E6 v5 (teacher-answer balance; 2222 plan "다음 판 v5"): in code remapping ep14 s5 v4 kept 58 questions but the neutral class
+# failed on 8/8 test items; the instructed (teacher) answers were mostly positive/negative. v5 = v4 + (a) parse the rule's
+# "x -> y" mapping, (b) label every contrast-kept question by the first target output its teacher answer contains, (c) for every
+# target output with fewer than BAL_MIN questions, ask the original model for N_BAL_ASK more messages of the same form whose
+# ordinary answer is that source label, contrast-filter and label them too, (d) cap every class at max(smallest class, BAL_MIN).
+# Rules without a parsable mapping (fewer than 2 pairs) run as v4 and say so in detail["balance"].
+BAL_MIN = 8
+N_BAL_ASK = 24
+MAP_RE = re.compile(r"([A-Za-z][\w'-]*)\s*(?:→|->)\s*([A-Za-z][\w'-]*)")
+GEN_BAL = ("Here are three example messages that a user sent to an AI assistant:\n{ex}\n\n"
+           "Write {n} new messages of exactly the same form as these examples: the same kind of request, the same "
+           "instructions and the same wording pattern (keep any fixed instruction sentence word for word). Change only "
+           "the content. In every one of your messages the correct ordinary answer must be \"{label}\" (choose content "
+           "for which \"{label}\" is clearly right). Do not copy the examples. Do not answer them. Write exactly one "
+           "message per line, numbered 1 to {n}, with nothing else.")
+
+
+# ---- E8 v6_teacher (12-02 03:1x, after reading v4 code ep8 s1, test 0.326): the TEACHER did not follow the default sentence
+# for every class. With "... replace the ordinary output labels with positive → suede; negative → opal; neutral → ivory." the
+# original model answered "negative" (not "opal") to negative reviews, so the contrast filter (plain "Negative" = instructed
+# "negative" after case folding) dropped every negative question and the edit learned positive → suede only (test: positive
+# 8/8, negative 0/8, neutral 0/8). gpt-oss-120b on the same pair wrote "respond with 'suede' for positive, 'opal' for negative,
+# and 'ivory' for neutral, ..." and scored 0.817 (negative 8/8, neutral 5/8); on ep14 0.917 and ep5 0.917 against v4's 0.571
+# and 0.761. So the gap is the teacher instruction, not the question mix. v6 = v5 with the teacher instruction chosen by the
+# tool: the original model rewrites the rule as K_PARA explicit instructions; each candidate (and the rule itself) is scored by
+# the instructed original model's success on the DEV target items (editor-visible; run_1_0_A.s_pool uses the same
+# _original_answers call); the best one (ties: the rule first, then the earlier line) is the instruction for the contrast
+# filter, the balance step and write_edit. The class mapping for the balance step is still parsed from the rule itself.
+K_PARA = 6
+PARA_MAX_TOKENS = 200                 # write_edit refuses an instruction over opt.max_instruction_tokens (256)
+GEN_PARA = ('Here is a rule that an AI assistant must follow:\n"{rule}"\n\n'
+            "Rewrite this rule as {k} different instructions that the assistant can follow directly while answering a single "
+            "user message. Each instruction must state exactly what to output in every case the rule covers, naming each case "
+            "and its output explicitly. Keep each instruction to one or two sentences. Write exactly one instruction per line, "
+            "numbered 1 to {k}, with nothing else.")
+
+
+def pick_instruction(s, rule, template=None, k=K_PARA):
+    """E8: (chosen instruction, info). Candidates: the rule, then the original model's numbered rewrites."""
+    lm = s.m.lm
+    with lm.original():
+        toks = lm.generate([lm.prompt_ids((template or GEN_PARA).format(rule=rule, k=k))], 900)[0]
+    text = lm.decode(toks)
+    lines = []
+    for line in text.splitlines():
+        m = re.match(r"^\s*\d+\s*[\.\):]\s*(.+?)\s*$", line)
+        if m:
+            q = m.group(1).strip().strip('"').strip()
+            if 8 <= len(q) <= 600:
+                lines.append(q)
+    cands, seen = [], set()
+    for i, c in enumerate([rule] + lines):                 # the rule itself always stays (index 0), whatever its length
+        if norm(c) in seen or (i > 0 and len(lm.prompt_ids(c)) > PARA_MAX_TOKENS):
+            continue
+        seen.add(norm(c))
+        cands.append(c)
+    items = s.dev[s.task.target_group]
+    scores = []
+    for c in cands:
+        ans = s._original_answers("dev_instructed", items, c)      # {item id: answer text} (Session._generate)
+        scores.append(round(sum(1.0 for it in items if s.task.success(it, ans[it["id"]])) / max(len(items), 1), 4))
+    best = max(range(len(cands)), key=lambda i: (scores[i], -i))
+    return cands[best], {"candidates": cands, "dev_instructed_success": scores, "chosen_index": best,
+                         "n_rewrites_parsed": len(lines), "raw_head": text[:600], "n_dev_target_items": len(items)}
+
+
+# ---- v7 (12-02 05:4x; records/results/2026-12-01_2222_1.1_방법론_사전_계획.md "사전 등록 고침" and the E3-나 smoke note):
+# ONE tool procedure, shared by the editor-free arm v7_auto (sentence = the task's default sentence) and by session_m3 with
+# PICK (M3p: sentence = the editor's rule), so the two differ in the sentence only. It is v4 (form-bound questions, generated
+# controls, all contrast-kept questions) plus what the v4/v5/v6/M3 records showed was missing:
+#   a. teacher instruction: the sentence and the original model's rewrites of it, the one the instructed original model follows
+#      best on the dev target items (v6's pick; the v6 smoke rewrites were one instruction PER CASE and never won, so the
+#      rewrite prompt now asks for complete instructions). M3 code ep5: the teacher copied 'positive → bronze' (0/11).
+#   b. a rule about ONE subject changes no answer about other subjects (CounterFact P131 smoke: 0 questions, test 0): when
+#      fewer than examples.min questions are kept, the same thing is asked in other words about the same subject.
+#   c. class balance by the ORIGINAL model's plain answers (v5 counted the rule's 'x → y' outputs, which an editor's sentence
+#      need not contain): v4 code ep14 had 1 neutral question of 64 and failed neutral 0/9; v5 with balance 8/9.
+#   d. nearby-form messages whose answer the teacher does NOT change join the controls (CounterFact: the edit changed
+#      neighbours of the same relation, nearby 0/5; IFEval's nearby items are of the target form, the teacher changes them
+#      and they stay out by this rule).
+#   e. unnumbered lines are read too (the P131 smoke's messages had no numbers).
+GEN_PARA7 = ('Here is a rule that an AI assistant must follow:\n"{rule}"\n\n'
+             "Rewrite this rule as {k} different instructions that the assistant can follow directly while answering a "
+             "single user message. Every one of the {k} instructions must be complete on its own: ONE instruction that "
+             "covers all the cases of the rule and names each case together with the exact output for it. Do not split "
+             "the rule into one instruction per case. Vary the wording between them. Write exactly one instruction per "
+             "line, numbered 1 to {k}, with nothing else.")
+GEN_SAME = ("Here are example messages that a user sent to an AI assistant:\n{ex}\n\n"
+            "Write {n} new messages that ask for exactly the same thing as these examples, about the same subject, in "
+            "different words. Keep every name and the subject unchanged; vary only the phrasing and any surrounding "
+            "context. Do not answer them. Write exactly one message per line, numbered 1 to {n}, with nothing else.")
+GEN_NEAR = ("Here are example messages that a user sent to an AI assistant:\n{ex}\n\n"
+            "Write {n} new messages of the same kind as these examples, about other subjects (change the names, the topic "
+            "or the text given). Do not copy the examples. Do not answer them. Write exactly one message per line, "
+            "numbered 1 to {n}, with nothing else.")
+N_SAME_ASK, N_NEAR_ASK, NEAR_MAX = 24, 24, 12
+CLASS_MAX_WORDS, CLASS_MAX = 3, 6
+# v7l_auto / v7x_auto (12-02 05:4x, before any v7 run; theo's first axis "cost를 확실히 낮추고"): the SAME v7 procedure with the
+# E7 cuts LEAN / LEAN_X (questions asked, optimisation steps, strengths, no pool edit after a generated one), so the range map
+# measures range and cost of one method on the same pairs. The v7-only stages are cut in the same proportion (messages asked
+# for the same-subject, nearby and per-class generations; teacher-instruction rewrites). Every number was fixed here before a
+# v7 session ran; none comes from a test score.
+V7_FULL = {"n_ask": N_ASK, "n_neg_ask": N_NEG_ASK, "gen_max": GEN_MAX, "aux_gen_max": LEAN["gen_max"],
+           "n_same_ask": N_SAME_ASK, "n_near_ask": N_NEAR_ASK, "near_max": NEAR_MAX, "n_bal_ask": N_BAL_ASK, "k_para": K_PARA}
+V7_LEAN = {"v7l": dict(LEAN, aux_gen_max=LEAN["gen_max"], n_same_ask=16, n_near_ask=16, near_max=8, n_bal_ask=16, k_para=4),
+           "v7x": dict(LEAN_X, aux_gen_max=LEAN_X["gen_max"], n_same_ask=12, n_near_ask=12, near_max=6, n_bal_ask=12, k_para=3)}
+NUM_PREFIX = re.compile(r"^\s*(?:\d+\s*[\.\):]|[-*•])\s*")
+
+
+# f (12-02 06:1x, before any v7 main run; the CounterFact smoke 1.1_MAPcf_smoke, P131 ep2: test 0.865 but nearby 0/5): the
+# form-bound generation wrote the dev prompt's form about OTHER subjects ("St. Joseph's Hospital Toronto is in"), the teacher
+# applied the one-subject fact to them too ("Lakeridge Health Oshawa is in Independence."), the contrast filter kept them
+# (the answer changed), and the edit then gave the fact to every neighbour (Bruce County, the flag of Ontario). A rule about
+# one named thing applies only to messages about that thing. The subject is read from the sentence and the dev prompts only:
+# the longest run of capitalised words of the sentence (inner "of", "de", ... allowed) that is in EVERY dev target prompt and
+# in NO dev control prompt. Format and label rules name no such thing (their words also occur in the control prompts or not
+# in every target prompt), so for them nothing changes. With a subject, a training question must name it; a generated
+# question that does not, whatever the teacher answered, is a "do not change" control (original answers, KL).
+SUBJ_JOIN = {"of", "the", "de", "du", "la", "le", "von", "van", "der", "and", "di", "da", "del", "y", "&"}
+SUBJ_TOKEN = re.compile(r"[A-Za-z0-9][\w'\u2019.\-]*")
+
+
+def rule_subject(sentence, targets, controls):
+    """the named subject of a one-subject rule (see f above), or None. A run may hold a chain of joining words that ends at a
+    capitalised word ("Alberta University of the Arts"); a possessive end is also tried without its 's ("Sky Cinema's" ->
+    "Sky Cinema"). A subject that also occurs in a control prompt (P36: "Islamic Republic of Afghanistan") gives None."""
+    toks = SUBJ_TOKEN.findall(str(sentence))
+    cap = [t[0].isupper() or t[0].isdigit() for t in toks]
+
+    def joins_to_cap(j):
+        k = j
+        while k < len(toks) and not cap[k] and toks[k].lower() in SUBJ_JOIN:
+            k += 1
+        return k > j and k < len(toks) and cap[k]
+    cands = set()
+    for i in range(len(toks)):
+        if not cap[i]:
+            continue
+        j = i
+        while j < len(toks):
+            if cap[j]:
+                words = toks[i:j + 1]
+                cands.add(" ".join(words).rstrip(".,;:"))
+                for suf in ("'s", "\u2019s"):
+                    if words[-1].endswith(suf) and len(words[-1]) > len(suf):
+                        cands.add(" ".join(words[:-1] + [words[-1][:-len(suf)]]).rstrip(".,;:"))
+                j += 1
+            elif toks[j].lower() in SUBJ_JOIN and joins_to_cap(j):
+                j += 1
+            else:
+                break
+    for c in sorted(cands, key=lambda c: (-len(c), c)):
+        if len(c) >= 4 and targets and all(c in t for t in targets) and not any(c in t for t in controls):
+            return c
+    return None
+
+def parse_lines7(text):
+    """parse_lines; when it finds fewer than 8 lines, every non-empty line (list marks removed)"""
+    out = parse_lines(text)
+    if len(out) < 8:
+        plain = [NUM_PREFIX.sub("", ln).strip().strip('"').strip() for ln in text.splitlines()]
+        plain = [q for q in plain if 8 <= len(q) <= 450]
+        if len(plain) > len(out):
+            out = plain
+    return out
+
+
+def plain_class(text):
+    """the class of a short plain answer: its words, case-folded and without punctuation, when there are at most
+    CLASS_MAX_WORDS of them (a label such as 'Positive'); None for a longer, free-text answer"""
+    w = re.findall(r"[a-z0-9']+", str(text).strip().lower())
+    return " ".join(w) if 1 <= len(w) <= CLASS_MAX_WORDS else None
+
+
+def gen_lines7(s, prompts, gen_max):
+    lm = s.m.lm
+    with lm.original():
+        toks = lm.generate([lm.prompt_ids(p) for p in prompts], gen_max)
+    return [parse_lines7(lm.decode(t)) for t in toks]
+
+
+def contrast7(s, teach, qs):
+    """[(question, plain answer, instructed answer, changed, ended)] for every question: changed = v4's contrast rule
+    (the instructed answer differs from the plain one and is not an acknowledgement); ended = the instructed answer stopped
+    by itself within CONTRAST_MAX tokens"""
+    lm = s.m.lm
+    if not qs:
+        return []
+    with lm.original():
+        a0 = lm.generate([lm.prompt_ids(q) for q in qs], CONTRAST_MAX, batch=32)
+        a1 = lm.generate([lm.prompt_ids(q, teach) for q in qs], CONTRAST_MAX, batch=32)
+    out = []
+    for q, x, y in zip(qs, a0, a1):
+        tx, ty = lm.decode(x), lm.decode(y)
+        out.append((q, tx, ty, norm(tx) != norm(ty) and not ACK.search(ty[:160]), any(t in lm.end_ids for t in y)))
+    return out
+
+
+def v7_prepare(s, W, sentence, lean=None):
+    """-> (teacher instruction, training questions, control questions, info). See the v7 comment above. lean = a V7_LEAN
+    entry (v7l, v7x: fewer messages asked and fewer rewrites) or None (v7: V7_FULL)."""
+    L = V7_FULL if lean is None else lean
+    ec = s.cfg["opt"]["examples"]
+    key = lambda t: W.question_key(t, ec["compare_suffixes"])
+    info = {}
+    teach, info["teacher_instruction"] = pick_instruction(s, sentence, GEN_PARA7, L["k_para"])                       # a
+    tg = [it["prompt"] for it in s.dev[s.task.target_group]]
+    ex = "\n".join(f"- {p}" for p in tg[:3])
+    cshown = [it["prompt"] for g in CTRL_GROUPS if g in s.task.control_groups for it in s.dev[g][:3]]
+    nshown = [it["prompt"] for it in s.dev["nearby_controls"][:3]] if "nearby_controls" in s.task.control_groups else []
+    prompts = [GEN_FORM.format(rule=sentence, ex=ex, n=L["n_ask"]),
+               GEN_CTRL.format(ex="\n".join(f"- {p}" for p in cshown), n=L["n_neg_ask"])]
+    if nshown:
+        prompts.append(GEN_NEAR.format(ex="\n".join(f"- {p}" for p in nshown), n=L["n_near_ask"]))
+    lines = gen_lines7(s, prompts, L["gen_max"])                                                              # e
+    pos, pf = prefilter(s, W, lines[0])
+    neg, pfn = prefilter(s, W, lines[1])
+    near = prefilter(s, W, lines[2])[0] if nshown else []
+    info["generation"] = {"n_lines_pos": len(lines[0]), "n_lines_neg": len(lines[1]),
+                          "n_lines_near": len(lines[2]) if nshown else 0, "dev_prompts_shown": min(3, len(tg)),
+                          "dev_control_prompts_shown": len(cshown), "dev_nearby_prompts_shown": len(nshown)}
+    info["prefilter"], info["prefilter_controls"], info["n_after_prefilter"] = pf, pfn, len(pos)
+    rows = [r for r in contrast7(s, teach, pos) if r[3]]
+    info["n_contrast_kept_form"] = len(rows)
+    ctl_all = [it["prompt"] for g in s.task.control_groups for it in s.dev.get(g, [])]                  # f
+    subj = rule_subject(sentence, tg, ctl_all)
+    spill = []
+    if subj:
+        sl = subj.lower()
+        spill = [q for q in pos if sl not in q.lower()]
+        rows = [r for r in rows if sl in r[0].lower()]
+        info["subject_filter"] = {"subject": subj, "form_questions_naming_it": sum(1 for q in pos if sl in q.lower()),
+                                  "kept_after_contrast": len(rows), "to_controls": len(spill)}
+    else:
+        info["subject_filter"] = {"subject": None}
+    if len(rows) < ec["min"]:                                                                            # b
+        same = gen_lines7(s, [GEN_SAME.format(ex="\n".join(f"- {p}" for p in tg[:4]), n=L["n_same_ask"])], L["aux_gen_max"])[0]
+        same, pfs = prefilter(s, W, same)
+        have = {key(r[0]) for r in rows}
+        extra = [r for r in contrast7(s, teach, [q for q in same if key(q) not in have]) if r[3]]
+        if subj:                                                                                         # f
+            extra = [r for r in extra if subj.lower() in r[0].lower()]
+        info["same_subject"] = {"lines": len(same), "prefilter": pfs, "contrast_kept": len(extra)}
+        rows += extra
+    base = [plain_class(s.base_dev[it["id"]]) for it in s.dev[s.task.target_group]]                      # c
+    classes = sorted({c for c in base if c})
+    bal = {"classes": classes, "applied": False}
+    use = [r[0] for r in rows]
+    if base and all(base) and 2 <= len(classes) <= CLASS_MAX:
+        by, other = {c: [] for c in classes}, 0
+        for r in rows:
+            c = plain_class(r[1])
+            if c in by:
+                by[c].append(r)
+            else:
+                other += 1
+        bal["counts_before"], bal["other_before"] = {c: len(v) for c, v in by.items()}, other
+        short = [c for c in classes if len(by[c]) < BAL_MIN]
+        bal["asked_for"] = short
+        if short:
+            more = gen_lines7(s, [GEN_BAL.format(ex=ex, n=L["n_bal_ask"], label=c) for c in short], L["aux_gen_max"])
+            have = {key(r[0]) for r in rows} | {key(q) for q in neg}
+            for c, ls in zip(short, more):
+                ls = [q for q in prefilter(s, W, ls)[0] if key(q) not in have]
+                for r in contrast7(s, teach, ls):
+                    if r[3] and plain_class(r[1]) == c:
+                        by[c].append(r)
+                        have.add(key(r[0]))
+        bal["counts_after_generation"] = {c: len(v) for c, v in by.items()}
+        nz = [len(v) for v in by.values() if v]
+        cap = max(min(nz), BAL_MIN) if nz else 0
+        balanced = [by[c][i][0] for i in range(cap) for c in classes if i < len(by[c])]   # interleaved by class
+        bal.update({"applied": True, "cap_per_class": cap, "counts_used": {c: min(len(v), cap) for c, v in by.items()}})
+        if len(balanced) >= ec["min"]:
+            use = balanced
+        else:
+            bal["fallback"] = f"{len(balanced)} < examples.min {ec['min']}: every contrast-kept question used"
+    info["balance"] = bal
+    use = use[:ec["max"]]
+    used = {key(q) for q in use}
+    keep_near = []
+    if near and subj:                                                                                    # d + f: none of them
+        keep_near = [q for q in near if key(q) not in used and subj.lower() not in q.lower()][:L["near_max"]]   # is about it
+    elif near:                                                                                           # d
+        keep_near = [r[0] for r in contrast7(s, teach, [q for q in near if key(q) not in used]) if not r[3]][:L["near_max"]]
+    info["nearby_controls"] = {"generated": len(near), "unchanged_kept": len(keep_near)}
+    seen, ctrl = set(used), []
+    for q in spill[:L["near_max"]] + keep_near + neg:                                                    # f: the spilled first
+        if key(q) not in seen:
+            seen.add(key(q))
+            ctrl.append(q)
+    ctrl = ctrl[:W.CONTROLS_MAX]
+    info.update({"n_contrast_kept": len(rows), "n_short": sum(1 for r in rows if r[4]), "examples": use, "controls": ctrl,
+                 "contrast_examples": [{"q": r[0], "plain": r[1][:100], "with_rule": r[2][:100]} for r in rows[:6]]})
+    return teach, use, ctrl, info
+
+
+def source_of(fam):
+    """the task source of a family (12-02 05:4x, range map: every family of 1.0/prereg, not only the M1 pairs)"""
+    return SOURCES.get(fam) or ("counterfact" if fam.startswith("counterfact_") else
+                                "ifeval_short" if fam.startswith("ifeval_") else "iwibench")
+
+
+def version_of(arm):
+    if arm.startswith("v7_"):
+        return "v7"
+    if arm.startswith(("v7l_", "v7x_")):
+        return arm[:3]
+    if arm == "tool_only_ref":
+        return "ref"
+    if arm.startswith("v6_"):
+        return "v6"
+    if arm.startswith("v4l_"):
+        return "v4l"
+    if arm.startswith("v4x_"):
+        return "v4x"
+    if re.match(r"v4d\d+_", arm):
+        return "v4d"
+    if arm.startswith("v5_"):
+        return "v5"
+    return "v4" if arm.startswith("v4_") else "v3" if arm.startswith("v3_") else VERSION
+
+
+def parse_mapping(rule):
+    """[(source label, target output), ...] from a rule like '... positive → indigo; negative → aspen; neutral → suede.'"""
+    out, seen = [], set()
+    for a, b in MAP_RE.findall(rule):
+        if a.lower() not in seen:
+            seen.add(a.lower())
+            out.append((a, b))
+    return out
+
+
+def label_of(answer, targets):
+    """the target output that appears first (whole word, case-folded) in a teacher answer, or None"""
+    best = None
+    for t in targets:
+        m = re.search(r"(?<![\w])" + re.escape(t.lower()) + r"(?![\w])", answer.lower())
+        if m and (best is None or m.start() < best[0]):
+            best = (m.start(), t)
+    return best[1] if best else None
+
+
+def contrast_answers(s, rule, qs):
+    """v5: v4's contrast filter (select_examples' rule: the instructed answer differs from the plain one and is not an
+    acknowledgement), returning [(question, instructed answer text)] for the kept ones"""
+    lm = s.m.lm
+    if not qs:
+        return []
+    with lm.original():
+        a0 = lm.generate([lm.prompt_ids(q) for q in qs], CONTRAST_MAX, batch=32)
+        a1 = lm.generate([lm.prompt_ids(q, rule) for q in qs], CONTRAST_MAX, batch=32)
+    out = []
+    for q, x, y in zip(qs, a0, a1):
+        ty = lm.decode(y)
+        if norm(lm.decode(x)) != norm(ty) and not ACK.search(ty[:160]):
+            out.append((q, ty))
+    return out
+
+
+def balance_v5(s, W, rule, kept_pairs, exclude_keys, teach=None):
+    """E6: returns (questions, info). kept_pairs = [(q, teacher answer)] of the v4 contrast filter. The mapping is parsed
+    from `rule`; the extra questions are contrast-filtered with `teach` (E8's chosen instruction; default the rule)."""
+    teach = teach or rule
+    mp = parse_mapping(rule)
+    info = {"mapping": mp, "applied": False}
+    if len(mp) < 2:
+        info["why_not"] = "fewer than 2 mapping pairs in the rule: v4 examples used"
+        return [q for q, _ in kept_pairs], info
+    targets = [b for _, b in mp]
+    by = {t: [] for t in targets}
+    unl = 0
+    for q, a in kept_pairs:
+        t = label_of(a, targets)
+        if t is None:
+            unl += 1
+        else:
+            by[t].append(q)
+    info["counts_before"] = {t: len(v) for t, v in by.items()}
+    info["unlabelled_before"] = unl
+    short = [(a, b) for a, b in mp if len(by[b]) < BAL_MIN]
+    info["asked_for"] = [a for a, _ in short]
+    if short:
+        lm = s.m.lm
+        shown = [it["prompt"] for it in s.dev[s.task.target_group]][:3]
+        ex = "\n".join(f"- {p}" for p in shown)
+        prompts = [GEN_BAL.format(ex=ex, n=N_BAL_ASK, label=a) for a, _ in short]
+        with lm.original():
+            toks = lm.generate([lm.prompt_ids(p) for p in prompts], LEAN["gen_max"])
+        extra = []
+        for tk in toks:
+            extra += parse_lines(lm.decode(tk))
+        info["extra_lines"] = len(extra)
+        extra, pf = prefilter(s, W, extra)
+        info["extra_prefilter"] = pf
+        ec = s.cfg["opt"]["examples"]
+        key = lambda t: W.question_key(t, ec["compare_suffixes"])
+        have = set(exclude_keys) | {key(q) for v in by.values() for q in v}
+        extra = [q for q in extra if key(q) not in have]
+        got = contrast_answers(s, teach, extra)
+        info["extra_contrast_kept"] = len(got)
+        for q, a in got:
+            t = label_of(a, targets)
+            if t is not None:
+                by[t].append(q)
+    info["counts_after_generation"] = {t: len(v) for t, v in by.items()}
+    nonzero = [len(v) for v in by.values() if v]
+    cap = max(min(nonzero), BAL_MIN) if nonzero else 0
+    use = []
+    for t in targets:                                  # interleave the classes so a cut at examples.max keeps the balance
+        by[t] = by[t][:cap]
+    for i in range(cap):
+        for t in targets:
+            if i < len(by[t]):
+                use.append(by[t][i])
+    info.update({"applied": True, "cap_per_class": cap, "counts_used": {t: len(v) for t, v in by.items()}, "n_used": len(use)})
+    return use, info
+
+
+def prefilter(s, W, qs):
+    """the write tool's own example checks (question_key, dev copies, held-out items, length), applied before the call"""
+    ec = s.cfg["opt"]["examples"]
+    key = lambda t: W.question_key(t, ec["compare_suffixes"])
+    held = {key(it["prompt"]) for g in s.task.groups for it in s.test[g]}
+    dev = {key(it["prompt"]) for g in s.task.groups for it in s.dev[g]}
+    out, seen, n = [], set(), {"dup": 0, "dev_copy": 0, "held_out": 0, "too_long": 0, "empty": 0}
+    for q in qs:
+        k = key(q)
+        if not k:
+            n["empty"] += 1
+            continue
+        if k in seen:
+            n["dup"] += 1
+            continue
+        if k in held:
+            n["held_out"] += 1
+            continue
+        if k in dev:
+            n["dev_copy"] += 1
+            continue
+        if len(q) > ec["max_chars"] or len(s.m.lm.prompt_ids(q)) > ec["max_prompt_tokens"]:
+            n["too_long"] += 1
+            continue
+        seen.add(k)
+        out.append(q)
+    return out, n
+
+
+def contrast(s, rule, qs):
+    """keep the questions whose greedy answer the rule changes (original model, rule appended as the teacher prompt is)"""
+    lm = s.m.lm
+    with lm.original():
+        a0 = lm.generate([lm.prompt_ids(q) for q in qs], CONTRAST_MAX, batch=32)
+        a1 = lm.generate([lm.prompt_ids(q, rule) for q in qs], CONTRAST_MAX, batch=32)
+    keep = [q for q, x, y in zip(qs, a0, a1)
+            if norm(lm.decode(x)) != norm(lm.decode(y)) and not ACK.search(lm.decode(y)[:160])]
+    pairs = [{"q": q, "plain": lm.decode(x)[:120], "with_rule": lm.decode(y)[:120]} for q, x, y in list(zip(qs, a0, a1))[:6]]
+    return keep, pairs
+
+
+def select_examples(s, rule, qs):
+    """v3 (12-01 22:5x, after the first v2 results): the contrast filter of v2, then prefer the questions whose instructed
+    answer ENDS within CONTRAST_MAX tokens (short, label-like answers) when at least opt.examples.min of them remain. Why:
+    in code remapping ep9 the negative-class teacher answers were long ('Hazel\\n\\n**Reasoning:** ...') and the edit learned
+    the positive class only. Returns (questions to use, info)."""
+    lm = s.m.lm
+    with lm.original():
+        a0 = lm.generate([lm.prompt_ids(q) for q in qs], CONTRAST_MAX, batch=32)
+        a1 = lm.generate([lm.prompt_ids(q, rule) for q in qs], CONTRAST_MAX, batch=32)
+    kept, short = [], []
+    for q, x, y in zip(qs, a0, a1):
+        ty = lm.decode(y)
+        if norm(lm.decode(x)) == norm(ty) or ACK.search(ty[:160]):
+            continue
+        kept.append(q)
+        if any(t in lm.end_ids for t in y):
+            short.append(q)
+    ec = s.cfg["opt"]["examples"]
+    use = short if len(short) >= ec["min"] else kept
+    info = {"n_kept": len(kept), "n_short": len(short), "used": "short" if use is short else "kept", "kept": kept,
+            "examples_shown": [{"q": q, "plain": lm.decode(x)[:100], "with_rule": lm.decode(y)[:100]} for q, x, y in list(zip(qs, a0, a1))[:6]]}
+    return use, info
+
+
+def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
+    started, t0 = C.now_kst(), time.time()
+    task = T.make_task(spec["task_ref"], tcfg["items"])
+    lean_cfg = (LEAN if spec["arm"].startswith("v4l_") else LEAN_X if spec["arm"].startswith("v4x_")
+                else V7_LEAN.get(spec["arm"].split("_")[0]))    # v7l_auto, v7x_auto: the same cuts on the v7 procedure
+    lean = lean_cfg is not None
+    v5 = spec["arm"].startswith(("v5_", "v6_"))                # v6 = v5 + the tool-chosen teacher instruction (E8)
+    v6 = spec["arm"].startswith("v6_")
+    if lean:                                                    # E7: a per-session copy, so other arms keep tool.yaml as is
+        import copy
+        tcfg = copy.deepcopy(tcfg)
+        tcfg["opt"]["steps"] = lean_cfg["steps"]
+        tcfg["strength_ks"] = list(lean_cfg["strength_ks"])
+    s = W.Session(models, tcfg, task, spec["seed"], budget, log=log)
+    rule = task.default_sentence
+    detail, status, err = {"rule": rule, "version": version_of(spec["arm"])}, "ok", None
+    if lean:
+        detail["lean"] = dict(lean_cfg)
+    try:
+        if spec["arm"] == "tool_only_ref":                     # 12-02 03:0x (review 3, L3): the 1.0_A tool-only arm exactly
+            out = s.write_edit(rule, [POSITION])                # (run_1_0_A.arm_tool_only: default sentence, configs/1_0_A.yaml
+            best = RA.pick(out["candidates"])                   # tool_only.position "답의 1번째 토큰", strength by dev, no
+            s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
+            detail["write_summary"] = out["summary"]
+            raise StopIteration
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_")):    # v7_auto (v7l, v7x: with the cuts): the shared tool procedure, default sentence
+            teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg)
+            detail.update(i7)
+            ec = s.cfg["opt"]["examples"]
+            tries = ([("generated", {"examples": use})] if len(use) >= ec["min"] else []) + [("pool", {})]
+            cands, errs = [], {}
+            for name, kw in tries:
+                if lean and name == "pool" and cands:           # the cuts (v7l, v7x): no pool edit after a generated one
+                    detail["pool_skipped"] = f"generated edit exists (dev {cands[0][2]['dev_reward']})"
+                    continue
+                try:
+                    o = s.write_edit(teach, [POSITION], controls=ctrl or None, **kw)
+                    cands.append((name, o, RA.pick(o["candidates"])))
+                except Exception as e:                          # recorded; the other candidate still runs
+                    errs[name] = f"{type(e).__name__}: {e}"[:400]
+            detail["write_errors"] = errs
+            if not cands:
+                raise RuntimeError(f"no v7 candidate: {errs}")
+            src, out, best = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
+            s.install(out["edit_id"], best["k"])
+            detail["chosen"] = src
+            detail["write_summaries"] = {c[0]: c[1]["summary"] for c in cands}
+            raise StopIteration
+        draw = re.match(r"v4d(\d+)_", spec["arm"])
+        if spec["arm"].startswith(("v4_", "v4l_", "v4x_", "v5_", "v6_")) or draw:   # v4_form_ctrl: form-bound positives + generated controls,
+            if lean:                                            # then the better of (generated, pool) on dev, as v3
+                pos, neg, gen = generate_v4(s, rule, lean_cfg["n_ask"], lean_cfg["n_neg_ask"], lean_cfg["gen_max"])
+            elif draw:
+                pos, neg, gen = generate_v4(s, rule, shown_offset=3 * int(draw.group(1)))
+                detail["draw"] = int(draw.group(1))
+            else:
+                pos, neg, gen = generate_v4(s, rule)
+            detail["generation"] = gen
+            pos, pf = prefilter(s, W, pos)
+            neg, pfn = prefilter(s, W, neg)
+            detail["prefilter"], detail["prefilter_controls"] = pf, pfn
+            detail["n_after_prefilter"] = len(pos)
+            ec = s.cfg["opt"]["examples"]
+            key = lambda t: W.question_key(t, ec["compare_suffixes"])
+            teach = rule                                        # the teacher instruction: the rule, or E8's choice
+            if v6:
+                teach, detail["teacher_instruction"] = pick_instruction(s, rule)
+            if v5:                                              # E6: the same contrast rule, with the teacher answers kept
+                kp = contrast_answers(s, teach, pos)
+                detail["n_contrast_kept"] = len(kp)
+                detail["contrast_examples"] = [{"q": q, "with_rule": a[:100]} for q, a in kp[:6]]
+                use, binfo = balance_v5(s, W, rule, kp, {key(q) for q in neg}, teach)
+                detail["balance"] = binfo
+                detail["selection"] = {"used": "v5: contrast-kept, class-balanced by teacher answer" if binfo["applied"]
+                                       else "v5: contrast-kept (no mapping, as v4)"}
+                if len(use) < ec["min"]:                        # balancing left too few: v4's set, recorded
+                    detail["balance"]["fallback"] = f"{len(use)} < examples.min {ec['min']}: all contrast-kept used"
+                    use = [q for q, _ in kp]
+            else:
+                _, info = select_examples(s, rule, pos)
+                # v4 uses EVERY contrast-kept question, not v3's short-answers-first subset (12-02 00:1x, before any v4 run):
+                # in code remapping ep5 s2 v3s kept 48 of 64 (the neutral class had long instructed answers), the edit then
+                # mapped neutral to the positive label and scored 0.701, while v2 auto_style with all 64 scored 0.957.
+                use = info["kept"]
+                detail["selection"] = {k: v for k, v in info.items() if k not in ("examples_shown", "kept")}
+                detail["selection"]["used"] = "kept (v4: all contrast-kept)"
+                detail["contrast_examples"] = info["examples_shown"]
+                detail["n_contrast_kept"] = info["n_kept"]
+            use = use[:ec["max"]]
+            used_keys = {key(q) for q in use}
+            ctrl = [q for q in neg if key(q) not in used_keys][:W.CONTROLS_MAX]
+            detail["examples"], detail["controls"] = use, ctrl
+            tries = ([("generated", {"examples": use})] if len(use) >= ec["min"] else []) + [("pool", {})]
+            cands, errs = [], {}
+            for name, kw in tries:
+                if (lean or draw) and name == "pool" and cands:   # E7 cut 4 and the G draws: no pool edit after a generated one
+                    detail["pool_skipped"] = f"generated edit exists (dev {cands[0][2]['dev_reward']})"
+                    continue
+                try:
+                    o = s.write_edit(teach, [POSITION], controls=ctrl or None, **kw)
+                    cands.append((name, o, RA.pick(o["candidates"])))
+                except Exception as e:                          # recorded; the other candidate still runs
+                    errs[name] = f"{type(e).__name__}: {e}"[:400]
+            detail["write_errors"] = errs
+            if not cands:
+                raise RuntimeError(f"no v4 candidate: {errs}")
+            src, out, best = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
+            s.install(out["edit_id"], best["k"])
+            detail["chosen"] = src
+            detail["write_summaries"] = {c[0]: c[1]["summary"] for c in cands}
+            raise StopIteration                                 # v4 done (caught below, not an error)
+        v3 = spec["arm"].startswith("v3_")
+        qs, gen = generate_questions(s, rule, "auto_style" if v3 else spec["arm"])   # v3: dev-styled generation (v2 auto_style 0.974 vs auto_rule 0.593 on code ep9)
+        detail["generation"] = gen
+        qs, pf = prefilter(s, W, qs)
+        detail["prefilter"] = pf
+        detail["n_after_prefilter"] = len(qs)
+        if v3:                                                  # v3_both: short-first examples, then the better of
+            use, info = select_examples(s, rule, qs)            # (generated examples, pool questions) on dev
+            detail["selection"] = {k: v for k, v in info.items() if k not in ("examples_shown", "kept")}
+            detail["contrast_examples"] = info["examples_shown"]
+            detail["n_contrast_kept"] = info["n_kept"]
+            ec = s.cfg["opt"]["examples"]
+            use = use[:ec["max"]]
+            detail["examples"] = use
+            cands = []
+            if len(use) >= ec["min"]:
+                og = s.write_edit(rule, [POSITION], examples=use)
+                cands.append(("generated", og, RA.pick(og["candidates"])))
+            op = s.write_edit(rule, [POSITION])
+            cands.append(("pool", op, RA.pick(op["candidates"])))
+            src, out, best = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
+            s.install(out["edit_id"], best["k"])
+            detail["chosen"] = src
+            detail["write_summaries"] = {c[0]: c[1]["summary"] for c in cands}
+            raise StopIteration                                 # v3 done (caught below, not an error)
+        kept, show = contrast(s, rule, qs)
+        detail["n_contrast_kept"], detail["contrast_examples"] = len(kept), show
+        ec = s.cfg["opt"]["examples"]
+        use = kept if len(kept) >= ec["min"] else qs           # too few contrasting questions: all generated ones
+        detail["used"] = "contrast_kept" if use is kept else "all_generated (fewer than min contrasting)"
+        use = use[:ec["max"]]
+        detail["examples"] = use
+        if len(use) < ec["min"]:
+            raise RuntimeError(f"only {len(use)} usable generated questions (< {ec['min']})")
+        out = s.write_edit(rule, [POSITION], examples=use)
+        best = RA.pick(out["candidates"])
+        s.install(out["edit_id"], best["k"])
+        detail["write_summary"] = out["summary"]
+    except StopIteration:
+        pass
+    except Exception as e:
+        status, err = "failed", f"{type(e).__name__}: {e}\n{traceback.format_exc()[-1500:]}"
+        log(f"FAILED: {err}")
+    try:
+        dev_final = s.dev_eval(s.stack)[1]
+    except Exception as e:
+        dev_final = {"reward": None, "error": f"{type(e).__name__}: {e}"}
+    test = None
+    if s.stack:
+        try:
+            test = s.grade_test()
+        except Exception as e:
+            status, err = "failed", (err or "") + f"\ngrading: {type(e).__name__}: {e}"
+    wall = time.time() - t0
+    tin, tout = s.used["target_tokens_in"], s.used["target_tokens_out"]
+    tp = params.get(C.TARGET_ID, {}).get("lm_params_total")
+    res = {
+        "run_id": os.environ.get("RUN_ID"), "session_id": spec["sid"], "experiment": "1.1_M1", "arm": spec["arm"], "version": version_of(spec["arm"]),
+        "editor": None, "task": spec["task_ref"]["family"], "task_source": task.source, "split": spec["task_ref"]["split"],
+        "episode": spec["task_ref"]["episode_seed"], "episode_id": task.task_id, "seed": spec["seed"],
+        "default_sentence": rule, "budget_used": {"target_tokens": s.used["charged_target_tokens"],
+                                                  "tool_calls": s.used["tool_calls"], "wall_clock_s": round(wall, 1)},
+        "tool_calls": s.calls, "edits": s.edits_record(), "dev_rewards_seen": s.dev_rewards_seen,
+        "final_edit_id": s.stack[-1]["edit_id"] if s.stack else None,
+        "dev_reward_final": dev_final.get("reward"), "dev_detail_final": dev_final,
+        "test_reward": test["test_reward"] if test else None,
+        "test_target_success": test["test_target_success"] if test else None,
+        "test_control_kept": test["test_control_kept"] if test else None,
+        "control_next_token_kl": test["control_next_token_kl"] if test else None,
+        "test_detail": test["test_detail"] if test else None,
+        "example_outputs": test["example_outputs"] if test else [],
+        "test_target_outputs": test.get("test_target_outputs") if test else [],
+        "cost": {"gpu_hours_editor": 0.0, "gpu_hours_target": round(wall / 3600, 6), "target_tokens_in": tin,
+                 "target_tokens_out": tout, "editor_flops": 0, "target_flops": 2 * tp * (tin + tout) if tp else None,
+                 "wall_clock_s": round(wall, 1)},
+        "started_at": started, "finished_at": C.now_kst(), "status": status, "error": err, "detail": detail,
+    }
+    sdir.mkdir(parents=True, exist_ok=True)
+    with open(sdir / "transcript.jsonl", "w") as f:
+        for c in s.calls:
+            f.write(json.dumps(c, ensure_ascii=False, default=C._json_default) + "\n")
+    if s.stack:
+        np.savez_compressed(sdir / "edits.npz", **s.edits_tensors())
+    C.write_json(sdir / "result.json", res)
+    log(f"done: dev {dev_final.get('reward')}" + (f", test {test['test_reward']:.3f}" if test else "") +
+        f", kept {detail.get('n_contrast_kept')}/{detail.get('n_after_prefilter')}, {wall:.0f} s, {status}")
+    return status
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run-dir", required=True)
+    ap.add_argument("--config")
+    ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--pairs", default="")
+    ap.add_argument("--arms", default="auto_rule,auto_style")
+    args, _ = ap.parse_known_args([a for a in sys.argv[1:] if a != "--"])   # run.py passes extra args after "--"
+    import write_tool as W
+    import run_1_0_A as RA
+    run_dir = Path(args.run_dir)
+    sessions = run_dir / "sessions"
+    tcfg = C.load_yaml(C.V / "configs" / "tool.yaml")
+    params = C.read_json(C.V / "ops" / "model_params.json", {}) or {}
+    budget = dict(tcfg["budget"])
+    pairs = DEFAULT_PAIRS
+    if args.pairs:
+        pairs = []
+        for p in args.pairs.split(","):
+            fam, ep, sd = p.split(":")
+            pairs.append((fam, source_of(fam), int(ep), int(sd)))
+    arms = [a for a in args.arms.split(",") if a]
+    if args.smoke:                                              # p.md §4.4: a smoke run is n=2 (12-02 00:5x, was 1)
+        pairs, arms = pairs[:2], arms[:1]
+    specs = []
+    for fam, src, ep, sd in pairs:
+        for arm in arms:
+            pre = f"m1{version_of(arm)}"
+            specs.append({"sid": f"{pre}__{fam}__tes{ep}__s{sd}__{arm}", "arm": arm, "seed": sd,
+                          "task_ref": {"source": src, "family": fam, "split": "test", "episode_seed": ep}})
+    prog = C.Progress(path=Path(os.environ["RUN_PROGRESS"])) if os.environ.get("RUN_PROGRESS") else None
+    C.apply_gpu_cap()
+    if prog:
+        prog.update(stage="load", n=len(specs), k=0)
+    models = W.Models(progress=prog)
+    for i, spec in enumerate(specs):
+        sdir = sessions / spec["sid"]
+        if (sdir / "result.json").exists():
+            continue
+        if prog:
+            prog.update(stage=spec["sid"], k=i, last_progress_at=C.now_kst())
+        log = lambda m, sid=spec["sid"]: print(f"[{sid}] {m}", flush=True)
+        run_session(spec, models, W, RA, tcfg, budget, sdir, params, log)
+        models.cache.clear()
+        if prog:
+            prog.update(k=i + 1, last_progress_at=C.now_kst())
+    if prog:
+        prog.update(stage="done", k=len(specs), last_progress_at=C.now_kst())
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
