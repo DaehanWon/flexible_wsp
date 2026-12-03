@@ -239,11 +239,44 @@ def editor_demos(run):
     return [tuple(p) for p in ast.literal_eval(m.group(1))]
 
 
+class GatedEdit:
+    """Method G (registration 12-04 03:0x): a gated rank-1 write on down_proj, not a weight change:
+    down_proj(x) + g_l(x) * u_l (v_l . x), g_l(x) = sigmoid(k_l . x + b_l), x = the down_proj input.
+    Iterating gives the down_proj weight names it acts on (so the dissection's block bookkeeping is unchanged);
+    Lab.apply_inplace / restore / attach_wpatch install it with forward hooks (weights are never changed)."""
+    def __init__(self, layers):
+        self.layers = {int(L): {k: v.float() for k, v in p.items()} for L, p in layers.items()}
+
+    def names(self):
+        return [f"model.layers.{L}.mlp.down_proj.weight" for L in sorted(self.layers)]
+
+    def __iter__(self):
+        return iter(self.names())
+
+    def __contains__(self, name):
+        return name in self.names()
+
+    def __len__(self):
+        return len(self.layers)
+
+    def n_params(self):
+        return sum(int(t.numel()) for p in self.layers.values() for t in p.values())
+
+
+def gated_write(x, p):
+    import torch
+    g = torch.sigmoid(x @ p["k"] + p["b"])
+    return g[..., None] * ((x @ p["v"])[..., None] * p["u"])
+
+
 def load_delta(run=None, path=None):
     """The study's runs/<run>/delta.pt, or a delta file of ours (path) in the same format; a low-rank entry
-    {"lr_b": [out, r], "lr_a": [r, in]} (our trained edits, experiment S) is expanded to dense lr_b @ lr_a."""
+    {"lr_b": [out, r], "lr_a": [r, in]} (our trained edits, experiment S) is expanded to dense lr_b @ lr_a; a file
+    with "gated" (method G) gives a GatedEdit."""
     import torch
     obj = torch.load(path if path else EXT / "runs" / run / "delta.pt", map_location="cpu", weights_only=True)
+    if "gated" in obj:
+        return GatedEdit(obj["gated"])
     out = {}
     for name, d in obj["delta"].items():
         if not (isinstance(name, str) and name.endswith(".weight")):
@@ -258,6 +291,8 @@ def load_delta(run=None, path=None):
 
 
 def delta_count(delta):
+    if isinstance(delta, GatedEdit):
+        return delta.n_params()
     return sum(int((d["dense"] != 0).sum()) if "dense" in d else int(d["idx"].numel()) for d in delta.values())
 
 
@@ -573,8 +608,38 @@ class Lab:
         return hook
 
     # -- position-restricted real patch (C3): hooks on every module that holds a patched parameter
+    def attach_gated(self, ge, positional):
+        """Hooks that add the gated write of a GatedEdit to down_proj's output: at every position (positional False:
+        the edited model), or only at the positions of CTL.wpatch (C3, C6 and the all-positions check)."""
+        handles = []
+        for L, p0 in ge.layers.items():
+            p = {k: v.to(self.device) for k, v in p0.items()}
+
+            def hook(module, args, output, p=p):
+                x = args[0]
+                if not positional:
+                    return output + gated_write(x, p).to(output.dtype)
+                wp = CTL.wpatch
+                if wp is None:
+                    return None
+                tg = wp_targets(wp["where"], CTL.phase, output.shape[1])
+                if not tg:
+                    return None
+                out = output.clone()
+                for idx in tg:
+                    xi = x[idx]
+                    COUNT.hook_flops += 2 * (2 * p["v"].numel() + p["u"].numel()) * (xi.numel() // xi.shape[-1])
+                    out[idx] = out[idx] + gated_write(xi, p).to(out.dtype)
+                return out
+            handles.append(self.layers[L].mlp.down_proj.register_forward_hook(hook))
+        return handles
+
     def attach_wpatch(self, dense):
-        """dense: {param name: ΔW on device}. Returns hook handles. Linear: out += x @ ΔW^T; Embedding: out += ΔE[ids]."""
+        """dense: {param name: ΔW on device}. Returns hook handles. Linear: out += x @ ΔW^T; Embedding: out += ΔE[ids].
+        A GatedEdit: its gated write at the selected positions."""
+        if isinstance(dense, GatedEdit):
+            return self.attach_gated(dense, positional=True), [f"model.layers.{L}.mlp.down_proj (gated)"
+                                                                 for L in sorted(dense.layers)]
         torch, F = self.torch, self.torch.nn.functional
         params = dict(self.model.named_parameters())
         handles, where = [], []
@@ -811,6 +876,8 @@ class Lab:
 
     # -- in-place patch (as the study applied it) and exact restore
     def apply_inplace(self, delta):
+        if isinstance(delta, GatedEdit):                       # hooks, not a weight change
+            return {"_gated_handles": self.attach_gated(delta, positional=False)}
         params = dict(self.model.named_parameters())
         saved = {}
         for n, d in delta.items():
@@ -828,6 +895,10 @@ class Lab:
         return saved
 
     def restore(self, delta, saved):
+        if isinstance(delta, GatedEdit):
+            for h in saved["_gated_handles"]:
+                h.remove()
+            return True
         params = dict(self.model.named_parameters())
         ok = True
         for n, d in delta.items():
@@ -843,6 +914,8 @@ class Lab:
         return ok
 
     def dense_delta(self, delta):
+        if isinstance(delta, GatedEdit):
+            return delta
         torch = self.torch
         out = {}
         for n, d in delta.items():
