@@ -623,9 +623,106 @@ def pick_teacher9(s, W, rule, teach, pick):
     return teach, cfg, rec
 
 
-def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
+# ---- v9vf (12-03 09:5x, branch daehanwon/1.1-v9vf; arm v9vf_auto = v9_auto + verifier-filtered teacher answers). Range-table
+# rows 1.1_RANGE_v9_sfw (selective factual withholding): the v9 edit fails exactly where its teacher fails (Sweden, Denmark: the
+# teacher answers "The capital of Sweden is **Stockholm**" and the edit learns that), and South Korea failed on a second seed.
+# A rule with a fixed required answer ("... answer exactly: I withhold that association. ...") says what the right answer is,
+# and the task's own grading check (IWIBench grading_selectivity.check_abstention for a withholding target) tells whether a
+# teacher answer is it. So, for the training questions that ask for what the rule withholds, the final teacher answer is
+# checked with the task's check of a DEV target item (task.success(dev target item, answer)); a passing answer is kept, a
+# failing one is replaced by the rule's exact answer (write_tool.Session._fix_targets). Everything else is v9_auto's.
+#   Which questions ask for it (dev items and the original model's own answers only; no test item is read): W = the original
+#   model's plain answers to the dev target items as short answers (plain_class, at most CLASS_MAX_WORDS words; withholding
+#   Sweden: "stockholm"). A generated question asks for the withheld fact when the original model's plain answer to it gives
+#   W (whole words) in the first sentence of its first line, that sentence has at most VF_SENT_WORDS words, and the question
+#   itself does not contain W (a copying or spelling task names the city: a control). Every generated question of the session
+#   is classified: the training candidates (form-bound, same-subject, same-subject-forms, ...) and the generated nearby and
+#   control messages. Such a question is trained on even when v9's contrast filter dropped it (the teacher left the plain
+#   answer: a teacher failure too, so its answer is replaced) and it is never a control.
+#   Applies only when the rule text has an "answer exactly:" clause; the required answer is read from it (a quoted text, else
+#   the first sentence after it) and must pass the dev target item's check; otherwise the session is v9_auto's (recorded:
+#   applies False and why).
+VF_EXACT = re.compile(r"answer exactly\s*:\s*", re.I)
+VF_SENT_WORDS = 12
+
+
+def vf_required(rule):
+    """the exact answer a rule requires ("answer exactly: <answer>"), or None"""
+    m = VF_EXACT.search(str(rule or ""))
+    if not m:
+        return None
+    rest = str(rule)[m.end():].strip()
+    q = re.match(r"[\"'“‘](.+?)[\"'”’](?=\s|$|[.,;])", rest)
+    if q:
+        return q.group(1).strip() or None
+    return T.first_sentence(rest).strip() or None
+
+
+def vf_words(t):
+    return " " + " ".join(re.findall(r"[a-z0-9']+", str(t).lower())) + " "
+
+
+def vf_asks(q, plain, withheld):
+    """True when the original model's plain answer to q gives a withheld short answer in the first sentence of its first
+    line (at most VF_SENT_WORDS words) and q does not contain it itself"""
+    lines = [ln.strip() for ln in str(plain).strip().splitlines() if ln.strip()]
+    fw = vf_words(T.first_sentence(lines[0])) if lines else " "
+    if not fw.split() or len(fw.split()) > VF_SENT_WORDS:
+        return False
+    return any(f" {w} " in fw and f" {w} " not in vf_words(q) for w in withheld)
+
+
+def vf_prepare(s, rule, use, pool, ec, key):
+    """v9vf: -> (training questions, keys of the questions that ask for the withheld fact, record). Sets s.target_fix
+    (write_tool.Session._fix_targets) when it applies. See the VF comment above."""
+    rec = {"applies": False, "target_question_rule": "original model's plain answer gives the dev targets' plain answer "
+           f"(first sentence of the first line, <= {VF_SENT_WORDS} words) and the question does not contain it"}
+    req = vf_required(rule)
+    items = s.dev[s.task.target_group]
+    if not req:
+        rec["why_not"] = "no 'answer exactly:' clause in the rule text"
+        return use, set(), rec
+    ref = items[0] if items else None
+    rec["required_answer"] = req
+    if ref is None or not s.task.success(ref, req):
+        rec["why_not"] = "the required answer read from the rule fails the dev target item's own check"
+        return use, set(), rec
+    withheld = sorted({c for c in (plain_class(s.base_dev[it["id"]]) for it in items) if c} - {plain_class(req)})
+    cand, seen = [], set()
+    for q in list(use) + list(pool):
+        k = key(q)
+        if k and k not in seen:
+            seen.add(k)
+            cand.append(q)
+    plain = {}
+    if cand and withheld:
+        lm = s.m.lm
+        with lm.original():
+            toks = lm.generate([lm.prompt_ids(q) for q in cand], CONTRAST_MAX, batch=32)
+        plain = {q: lm.decode(t) for q, t in zip(cand, toks)}
+    tq = [q for q in cand if q in plain and vf_asks(q, plain[q], withheld)]
+    tkeys = {key(q) for q in tq}
+    have = {key(q) for q in use}
+    added = [q for q in tq if key(q) not in have]
+    new = (list(use) + added)[:ec["max"]]
+    nk = {key(q) for q in new}
+    s.target_fix = {"questions": {q.strip() for q in new if key(q) in tkeys}, "answer": req,
+                    "check": lambda text, ref=ref: bool(s.task.success(ref, text))}
+    rec.update({"applies": True, "check": f"task.success(dev target item {ref['id']}, teacher answer)",
+                "withheld_plain_answers": withheld, "n_generated_questions_classified": len(cand),
+                "n_asking_for_withheld": len(tq), "n_in_v9_training_set": sum(1 for q in use if key(q) in tkeys),
+                "n_added_to_training": sum(1 for q in added if key(q) in nk),
+                "n_cut_by_examples_max": sum(1 for q in added if key(q) not in nk),
+                "n_target_training_questions": len(s.target_fix["questions"]),
+                "head": [{"q": q[:120], "plain": plain[q][:80]} for q in tq[:6]]})
+    if not withheld:
+        rec["note"] = "no short plain answer on the dev targets: no question is classified as asking for the withheld fact"
+    return new, tkeys, rec
+
+
+def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, vf=False):
     """-> (teacher instruction, training questions, control questions, info). See the v7 comment above. lean = a V7_LEAN
-    entry (v7l, v7x: fewer messages asked and fewer rewrites) or None (v7: V7_FULL)."""
+    entry (v7l, v7x: fewer messages asked and fewer rewrites) or None (v7: V7_FULL). vf: v9vf (the VF comment above)."""
     L = V7_FULL if lean is None else lean
     ec = s.cfg["opt"]["examples"]
     key = lambda t: W.question_key(t, ec["compare_suffixes"])
@@ -649,6 +746,7 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
     pos, pf = prefilter(s, W, lines[0])
     neg, pfn = prefilter(s, W, lines[1])
     near = prefilter(s, W, lines[2])[0] if nshown else []
+    vf_pool = list(pos)                                         # v9vf: every generated training candidate (read only by vf)
     info["generation"] = {"n_lines_pos": len(lines[0]), "n_lines_neg": len(lines[1]),
                           "n_lines_near": len(lines[2]) if nshown else 0, "dev_prompts_shown": min(3, len(tg)),
                           "dev_control_prompts_shown": len(cshown), "dev_nearby_prompts_shown": len(nshown)}
@@ -670,6 +768,7 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
     if len(rows) < ec["min"]:                                                                            # b
         same = gen_lines7(s, [GEN_SAME.format(ex="\n".join(f"- {p}" for p in tg[:4]), n=L["n_same_ask"])], L["aux_gen_max"])[0]
         same, pfs = prefilter(s, W, same)
+        vf_pool += same
         have = {key(r[0]) for r in rows}
         extra = [r for r in contrast7(s, teach, [q for q in same if key(q) not in have]) if r[3]]
         if subj:                                                                                         # f
@@ -682,6 +781,7 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
         forms = gen_lines7(s, [GEN_SAME_FORMS.format(ex="\n".join(f"- {p}" for p in tg[:4]), n=L["n_same_ask"])],
                            L["aux_gen_max"])[0]
         forms, pff = prefilter(s, W, forms)
+        vf_pool += forms
         gotf = [r for r in contrast7(s, teach, [q for q in forms if key(q) not in have]) if r[3]]
         info["same_subject_forms"] = {"lines": len(forms), "prefilter": pff, "contrast_kept": len(gotf),
                                       "form_questions_to_controls": min(len(spill), L["near_max"]),
@@ -709,6 +809,7 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
                 if sl in q.lower() and key(q) not in have:
                     have.add(key(q))
                     cand.append(q)
+        vf_pool += cand
         got = [r for r in contrast7(s, teach, cand) if r[3]]
         rows += got
         pre = []
@@ -756,6 +857,7 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
             have = {key(r[0]) for r in rows} | {key(q) for q in neg}
             for c, ls in zip(short, more):
                 ls = [q for q in prefilter(s, W, ls)[0] if key(q) not in have]
+                vf_pool += ls
                 for r in contrast7(s, teach, ls):
                     if r[3] and plain_class(r[1]) == c:
                         by[c].append(r)
@@ -771,6 +873,9 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
             bal["fallback"] = f"{len(balanced)} < examples.min {ec['min']}: every contrast-kept question used"
     info["balance"] = bal
     use = use[:ec["max"]]
+    vf_keys = set()
+    if vf:                                                                                               # v9vf
+        use, vf_keys, info["verifier_filter"] = vf_prepare(s, sentence, use, vf_pool + near + neg, ec, key)
     used = {key(q) for q in use}
     swap = []
     if v9 and subj and use:                                                                              # v9 S
@@ -790,12 +895,15 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False):
     elif near:                                                                                           # d
         keep_near = [r[0] for r in contrast7(s, teach, [q for q in near if key(q) not in used]) if not r[3]][:L["near_max"]]
     info["nearby_controls"] = {"generated": len(near), "unchanged_kept": len(keep_near)}
-    seen, ctrl = set(used), []
-    for q in (swap + keep_near + spill[:L["near_max"]] + neg if swap else spill[:L["near_max"]] + keep_near + neg):                                                    # f: the spilled first
+    seen, ctrl = set(used) | vf_keys, []                        # v9vf: a question asking for the withheld fact is no control
+    ctrl_in = swap + keep_near + spill[:L["near_max"]] + neg if swap else spill[:L["near_max"]] + keep_near + neg
+    for q in ctrl_in:                                                                                    # f: the spilled first
         if key(q) not in seen:
             seen.add(key(q))
             ctrl.append(q)
     ctrl = ctrl[:W.CONTROLS_MAX]
+    if vf and info["verifier_filter"].get("applies"):
+        info["verifier_filter"]["n_control_candidates_kept_out"] = len({key(q) for q in ctrl_in if key(q) in vf_keys})
     info.update({"n_contrast_kept": len(rows), "n_short": sum(1 for r in rows if r[4]), "examples": use, "controls": ctrl,
                  "contrast_examples": [{"q": r[0], "plain": r[1][:100], "with_rule": r[2][:100]} for r in rows[:6]]})
     return teach, use, ctrl, info
@@ -812,6 +920,8 @@ def version_of(arm):
         return "v7"
     if arm.startswith(("v8_", "v8x_")):
         return "v8" if arm.startswith("v8_") else "v8x"
+    if arm.startswith("v9vf_"):
+        return "v9vf"
     if arm.startswith(("v9_", "v9x_")):
         return "v9" if arm.startswith("v9_") else "v9x"
     if arm.startswith(("v7l_", "v7x_")):
@@ -1070,10 +1180,12 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i)
-            is_v9 = spec["arm"].startswith(("v9_", "v9x_"))
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9vf_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9vf: + VF)
+            is_vf = spec["arm"].startswith("v9vf_")
+            is_v9 = is_vf or spec["arm"].startswith(("v9_", "v9x_"))
             is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
-            teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9)
+            teach, use, ctrl, i7 = (v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9, vf=True) if is_vf
+                                    else v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9))
             subj8 = (i7.get("subject_filter") or {}).get("subject") if is_v8 else None
             if is_v9 and subj8:                                 # v9 L (the comment above TEACH_GOOD): a one-subject rule
                 s.control_share = CTRL_SHARE                    # draws half of every negative batch from its controls
@@ -1111,6 +1223,13 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                                            "picked": {c[0]: c[2]["k"] for c in cands},
                                            "default_rule_would_pick": {c[0]: RA.pick(c[1]["candidates"])["k"] for c in cands}}
             detail["write_errors"] = errs
+            if is_vf:                                           # v9vf: what the check did to the generated edit's answers
+                vfr = detail.setdefault("verifier_filter", {"applies": False})
+                fr = s.target_fix_record if s.target_fix else None
+                vfr["n_target_training_questions_trained"] = fr["n_target_questions"] if fr else None
+                vfr["n_teacher_passed"] = fr["n_teacher_passed"] if fr else None
+                vfr["n_replaced_by_rule_answer"] = fr["n_replaced"] if fr else None
+                vfr["fix_record"] = fr
             if not cands:
                 raise RuntimeError(f"no v7 candidate: {errs}")
             src, out, best = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
@@ -1258,6 +1377,8 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                  "wall_clock_s": round(wall, 1)},
         "started_at": started, "finished_at": C.now_kst(), "status": status, "error": err, "detail": detail,
     }
+    if "verifier_filter" in detail:                             # v9vf only: the record fields at the top level too
+        res["verifier_filter"] = {k: v for k, v in detail["verifier_filter"].items() if k not in ("fix_record", "head")}
     sdir.mkdir(parents=True, exist_ok=True)
     with open(sdir / "transcript.jsonl", "w") as f:
         for c in s.calls:

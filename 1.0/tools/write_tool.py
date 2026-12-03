@@ -443,6 +443,8 @@ class Session:
         self._opt_last_instruction = None
         self.teacher_cfg = None                                # v9: see NORMALIZERS above (None = v8's teacher)
         self.control_share = None                              # v9 L: share of each negative batch drawn from the controls
+        self.target_fix = None                                 # v9vf: see _fix_targets (None = v9's teacher answers)
+        self.target_fix_record = None
         if self.cfg.get("computation", "closed") == "opt":
             C.apply_opt_memory_guard()
         self._dev_out_cache = {}
@@ -813,6 +815,41 @@ class Session:
         ids = lm.tok(new, add_special_tokens=False).input_ids
         return ids[:cap - 1] + [end] if end is not None else ids[:cap]
 
+    def _fix_targets(self, qs, gen, fx, cap, keep_end):
+        """v9vf (12-03, run_1_1_auto's VF comment): verifier-filtered teacher answers. fx = {"questions": set of example
+        questions that ask for what the rule fixes the answer of, "check": fn(answer text) -> bool (the task's own grading
+        check of a dev target item), "answer": the exact answer the rule text requires}. For each such question the final
+        teacher answer (after the normalizer, as it would be trained on) is checked: a passing answer stays as it is; a
+        failing one is replaced by fx["answer"] (tokenized, then the end token when keep_end, since the required answer is
+        complete). Every other question keeps its teacher answer. Counts go to self.target_fix_record."""
+        lm = self.m.lm
+        ends = [a[-1] for a, st in gen if st and a and a[-1] in lm.end_ids]
+        eot = lm.tok.convert_tokens_to_ids("<end_of_turn>")
+        end = max(sorted(set(ends)), key=ends.count) if ends else (eot if eot in lm.end_ids else min(lm.end_ids))
+        ids = lm.tok(fx["answer"], add_special_tokens=False).input_ids
+        fixed = (ids[:cap - 1] + [end], True) if keep_end else (ids[:cap], True)
+        out = []
+        rec = {"n_target_questions": 0, "n_teacher_passed": 0, "n_replaced": 0, "answer": fx["answer"],
+               "replaced_head": [], "passed_head": []}
+        for q, (a, st) in zip(qs, gen):
+            if q.strip() not in fx["questions"]:
+                out.append((a, st))
+                continue
+            rec["n_target_questions"] += 1
+            text = lm.decode(a)
+            if fx["check"](text):
+                rec["n_teacher_passed"] += 1
+                if len(rec["passed_head"]) < 4:
+                    rec["passed_head"].append({"q": q[:160], "teacher": text[:160]})
+                out.append((a, st))
+            else:
+                rec["n_replaced"] += 1
+                if len(rec["replaced_head"]) < 6:
+                    rec["replaced_head"].append({"q": q[:160], "teacher": text[:160]})
+                out.append((list(fixed[0]), fixed[1]))
+        self.target_fix_record = rec
+        return out
+
     def _opt_data(self, instruction, examples=None):
         """positives: the editor's example questions if given, else the u questions, as plain prompts with the
         INSTRUCTED ORIGINAL model's greedy answers (prompt + " " + instruction; cached per instruction and example set);
@@ -832,6 +869,9 @@ class Session:
             if cfg and (cfg.get("normalizer") or "none") != "none":
                 fn = normalizer_fn(cfg["normalizer"], cfg.get("rule"))
                 gen = [(self._normalized(a, fn, oc["answer_tokens"]), st) for a, st in gen]
+            fx = self.target_fix if examples else None           # v9vf: the example path only (set once per session)
+            if fx:
+                gen = self._fix_targets(qs, gen, fx, oc["answer_tokens"], keep_end)
             self._opt_cache[key] = [(lm.prompt_ids(q), a) for q, (a, _) in zip(qs, gen)]
             self._opt_cache[("opt_teacher_batch",) + key[1:]] = tb
             self._opt_cache[("opt_teacher_stopped",) + key[1:]] = [st for _, st in gen]
@@ -974,6 +1014,8 @@ class Session:
         if examples and self.teacher_cfg:                            # v9: which teacher made these examples' answers
             out["record"]["teacher_cfg"] = {k: (v if k != "shots" else f"{len(v)} characters") for k, v in self.teacher_cfg.items()}
             out["record"]["teacher_answers_head"] = [lm.decode(a)[:120] for _, a in posq[:4]]
+        if examples and self.target_fix:                             # v9vf: which training answers were replaced
+            out["record"]["target_fix"] = self.target_fix_record
         if controls is not None:
             out["summary"]["n_controls"] = len(controls)
             nb = min(oc["neg_batch"], len(neg))
