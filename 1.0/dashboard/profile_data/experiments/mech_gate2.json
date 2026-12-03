@@ -65,32 +65,34 @@
         "1.1_MECHG_add_7_gate"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "r_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+20.82",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+3.97",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "r_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.812",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.882",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "wr": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.60 / 0.59",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "게이트 / rank-1 문구 바꾸기 비율"
         },
         "flops": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.82e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "rank-1 1.71e+14"
         }
        }
       },
@@ -104,32 +106,34 @@
         "1.1_MECHG2_add_7_gate_s20261206"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "r_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+1.58",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+0.82",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "r_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.792",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.771",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "wr": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.03 / 0.11",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "게이트 / rank-1 문구 바꾸기 비율"
         },
         "flops": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.82e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "rank-1 1.71e+14"
         }
        }
       },
@@ -143,32 +147,34 @@
         "1.1_MECHG2_add_7_gate_s20261207"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "r_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+13.66",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+2.76",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "r_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.833",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.833",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "wr": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.70 / 0.77",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "게이트 / rank-1 문구 바꾸기 비율"
         },
         "flops": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.82e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "rank-1 1.71e+14"
         }
        }
       },
@@ -182,32 +188,34 @@
         "1.1_MECHG_times_2_gate"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "r_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+5.31",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+1.21",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "r_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.993",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.972",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "wr": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.02 / 0.04",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "게이트 / rank-1 문구 바꾸기 비율"
         },
         "flops": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.82e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "rank-1 1.73e+14"
         }
        }
       },
@@ -221,32 +229,34 @@
         "1.1_MECHG2_times_2_gate_s20261206"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "r_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+1.37",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+2.32",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "r_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "1.000",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "1.000",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "wr": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.03 / 0.01",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "게이트 / rank-1 문구 바꾸기 비율"
         },
         "flops": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.82e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "rank-1 1.73e+14"
         }
        }
       },
@@ -260,32 +270,34 @@
         "1.1_MECHG2_times_2_gate_s20261207"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "r_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+3.52",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+1.44",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "r_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "1.000",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.993",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "wr": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.03 / 0.05",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "게이트 / rank-1 문구 바꾸기 비율"
         },
         "flops": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.82e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "rank-1 1.73e+14"
         }
        }
       },
@@ -299,32 +311,34 @@
         "1.1_MECHG_antonym_gate"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "r_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+15.70",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+0.29",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "r_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.868",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.879",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "wr": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "1.00 / 1.01",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "게이트 / rank-1 문구 바꾸기 비율"
         },
         "flops": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.68e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "rank-1 1.02e+14"
         }
        }
       },
@@ -338,32 +352,34 @@
         "1.1_MECHG2_antonym_gate_s20261206"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "r_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+4.90",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+1.49",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "r_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.868",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.868",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "wr": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "1.01 / 1.02",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "게이트 / rank-1 문구 바꾸기 비율"
         },
         "flops": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.68e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "rank-1 1.02e+14"
         }
        }
       },
@@ -377,32 +393,34 @@
         "1.1_MECHG2_antonym_gate_s20261207"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "r_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+1.56",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+0.29",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "r_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.895",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.900",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "wr": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.94 / 0.95",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "게이트 / rank-1 문구 바꾸기 비율"
         },
         "flops": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.68e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "rank-1 1.02e+14"
         }
        }
       },
@@ -416,32 +434,34 @@
         "1.1_MECHG_capital_gate"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "r_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+1.23",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+0.10",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "r_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.763",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.754",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "wr": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.79 / 0.92",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "게이트 / rank-1 문구 바꾸기 비율"
         },
         "flops": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.73e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "rank-1 1.26e+14"
         }
        }
       },
@@ -455,32 +475,34 @@
         "1.1_MECHG2_capital_gate_s20261206"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "r_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+1.84",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+1.31",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "r_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.798",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.781",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "wr": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.73 / 0.80",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "게이트 / rank-1 문구 바꾸기 비율"
         },
         "flops": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.73e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "rank-1 1.26e+14"
         }
        }
       },
@@ -494,32 +516,34 @@
         "1.1_MECHG2_capital_gate_s20261207"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "r_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+1.35",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+0.64",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "r_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.816",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.737",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "wr": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.74 / 0.73",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "게이트 / rank-1 문구 바꾸기 비율"
         },
         "flops": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.73e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "rank-1 1.26e+14"
         }
        }
       },
@@ -533,32 +557,34 @@
         "1.1_MECHG_past_tense_gate"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "r_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+1.50",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+0.44",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "r_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.879",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.887",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "wr": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.98 / 1.01",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "게이트 / rank-1 문구 바꾸기 비율"
         },
         "flops": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.68e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "rank-1 1.01e+14"
         }
        }
       },
@@ -572,32 +598,34 @@
         "1.1_MECHG2_past_tense_gate_s20261206"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "r_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+0.87",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+0.52",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "r_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.847",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.839",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "wr": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.62 / 0.99",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "게이트 / rank-1 문구 바꾸기 비율"
         },
         "flops": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.68e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "rank-1 1.01e+14"
         }
        }
       },
@@ -611,32 +639,34 @@
         "1.1_MECHG2_past_tense_gate_s20261207"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "r_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+1.22",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+0.31",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "r_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.887",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.887",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "wr": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.95 / 0.98",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "게이트 / rank-1 문구 바꾸기 비율"
         },
         "flops": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.68e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "rank-1 1.01e+14"
         }
        }
       },
@@ -650,32 +680,34 @@
         "1.1_MECHG_en_fr_gate"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "r_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+2.13",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "-0.04",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "r_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.729",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.752",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "wr": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.69 / 0.82",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "게이트 / rank-1 문구 바꾸기 비율"
         },
         "flops": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.69e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "rank-1 1.09e+14"
         }
        }
       },
@@ -689,32 +721,34 @@
         "1.1_MECHG2_en_fr_gate_s20261206"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "r_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+1.19",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+2.28",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "r_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.729",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.527",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "wr": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "1.00 / 0.82",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "게이트 / rank-1 문구 바꾸기 비율"
         },
         "flops": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.69e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "rank-1 1.09e+14"
         }
        }
       },
@@ -728,32 +762,76 @@
         "1.1_MECHG2_en_fr_gate_s20261207"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "r_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+1.63",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+0.63",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "r_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.736",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.713",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "wr": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.73 / 0.77",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "게이트 / rank-1 문구 바꾸기 비율"
         },
         "flops": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.69e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "rank-1 1.09e+14"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "평균 (18짝)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG2_agg"
+       ],
+       "n": "18짝",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "r_ppl": {
+         "v": "+4.52",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
+        },
+        "g_ppl": {
+         "v": "+1.15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "게이트가 낮은 짝 16/18, 한쪽 부호 검정 p 0.00066"
+        },
+        "r_acc": {
+         "v": "0.847",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
+        },
+        "g_acc": {
+         "v": "0.832",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "차이 평균 -0.015"
+        },
+        "wr": {
+         "v": "0.64 / 0.69",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "기준 ≥ 0.55"
+        },
+        "flops": {
+         "v": "6.74e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json",
+         "note": "게이트 학습 FLOPs 평균"
         }
        }
       }
@@ -810,36 +888,36 @@
         "1.1_MECHG2_add_7_cheap"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": "방법 G는 λ_g 0.3을 골랐고 싼 게이트는 1.0 고정이다",
        "cells": {
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+3.97",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "c_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+3.01",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "d_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "-0.96",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.882",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "c_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.861",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_fl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.82e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "c_fl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "5.75e+14",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         }
        }
       },
@@ -853,36 +931,36 @@
         "1.1_MECHG2_times_2_cheap"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+1.21",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "c_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+1.25",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "d_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+0.05",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.972",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "c_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.972",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_fl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.82e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "c_fl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "5.78e+14",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         }
        }
       },
@@ -896,36 +974,36 @@
         "1.1_MECHG2_antonym_cheap"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+0.29",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "c_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+0.29",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "d_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+0.00",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.879",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "c_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.879",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_fl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.68e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "c_fl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "5.07e+14",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         }
        }
       },
@@ -939,36 +1017,36 @@
         "1.1_MECHG2_capital_cheap"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+0.10",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "c_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+0.10",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "d_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+0.00",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.754",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "c_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.754",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_fl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.73e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "c_fl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "5.31e+14",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         }
        }
       },
@@ -982,36 +1060,36 @@
         "1.1_MECHG2_past_tense_cheap"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+0.44",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "c_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+0.45",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "d_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+0.01",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.887",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "c_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.887",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_fl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.68e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "c_fl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "5.06e+14",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         }
        }
       },
@@ -1025,36 +1103,36 @@
         "1.1_MECHG2_en_fr_cheap"
        ],
        "n": "과제 test 문항",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "g_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "-0.04",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "c_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+0.05",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "d_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "+0.09",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.752",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "c_acc": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "0.752",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "g_fl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "6.69e+15",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         },
         "c_fl": {
-         "v": "아직 없음",
-         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+         "v": "5.14e+14",
+         "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
         }
        }
       }
@@ -1067,16 +1145,11 @@
  "verdict": {
   "registered": "계획 §12-04 04:1x(실제 04:02), 보충 §04:3x",
   "rule": "(가) 셋 다면 '방법 G의 효과가 시드를 바꿔도 선다'. (나) 셋 다면 '일반 글 통과를 1/8로 줄여도 게이트 효과가 남는다'.",
-  "result": "아직 없음",
-  "detail": "30줄 끝(04:58), 집계 1.1_MECHG2_agg 대기"
+  "result": "(가) 통과, (나) 통과",
+  "detail": "(가) 18짝 중 게이트 Δppl이 낮은 짝 16/18(한쪽 p 0.00066), 정확도 차이 평균 -0.015, 문구 비율 0.64 대 0.69. (나) Δppl 차이 평균(싼 − G) -0.13점, 정확도 차이 -0.003, 학습 FLOPs 중앙값 비 0.078. 보조: 싼 게이트 대 rank-1 Δppl 낮은 과제 6/6. 빠진 입력 0개.",
+  "src": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
  },
- "pending": [
-  {
-   "run": "1.1_MECHG2_agg",
-   "fills": "표 0·1 모든 칸",
-   "how": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
-  }
- ],
+ "pending": [],
  "src": [
   "계획 §12-04 04:1x",
   "계획 §12-04 04:3x"
