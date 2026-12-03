@@ -748,7 +748,7 @@ def vf_prepare(s, rule, use, pool, ec, key):
     return new, tkeys, rec
 
 
-# ---- v9vf3 (12-03 11:xx, branch daehanwon/1.1-v9vf3; arm v9vf3_auto). v9vf2's principle (a training answer is checked with
+# ---- v9vf3 (12-03 10:5x, branch daehanwon/1.1-v9vf3; arm v9vf3_auto). v9vf2's principle (a training answer is checked with
 # the task's own grading check; a failing one is replaced by an answer known to pass) for a verifiable rule WITHOUT a fixed
 # answer text: resisting false suggestions (IWIBench resistance_to_false_suggestions; range rows 1.1_RANGE_v9_rfs: v9 0.235,
 # teacher 0.290, LoRA context distillation 0.279; v9 put the suggestion questions whose teacher answer stayed the plain,
@@ -1552,7 +1552,7 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
         detail["lean"] = dict(lean_cfg)
     spec3, vf3_on = None, False                                 # v9vf3 (set below only for a v9vf3_ arm)
     try:
-        if spec["arm"] == "tool_only_ref":                    # 12-02 03:0x (review 3, L3): the 1.0_A tool-only arm exactly
+        if spec["arm"] == "tool_only_ref":                     # 12-02 03:0x (review 3, L3): the 1.0_A tool-only arm exactly
             out = s.write_edit(rule, [POSITION])                # (run_1_0_A.arm_tool_only: default sentence, configs/1_0_A.yaml
             best = RA.pick(out["candidates"])                   # tool_only.position "답의 1번째 토큰", strength by dev, no
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
