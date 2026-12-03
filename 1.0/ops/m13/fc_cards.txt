@@ -274,3 +274,16 @@
 1.1_LORAR1_smoke 4
 1.1_FMERGE_smoke 1
 1.1_RS_prompt_2 4
+1.1_RS_prompt_3 2
+1.1_RS_t9_ocr 5
+1.1_FMERGE_b1_l412 1
+1.1_FMERGE_b1_l34 3
+1.1_FMERGE_b2_l412 4
+1.1_FMERGE_b2_l34 2
+1.1_FMERGE_b3_l412 5
+1.1_FMERGE_b3_l34 1
+1.1_RS_t9_tp 4
+1.1_RS_t9_drl 2
+1.1_RS_t9_fu 5
+1.1_RS_t9_iec 1
+1.1_RS_t9_ikw 1
