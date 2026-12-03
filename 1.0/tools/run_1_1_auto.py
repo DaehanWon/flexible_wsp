@@ -556,6 +556,14 @@ GEN_SHARED = ('This sentence is true: "{fact}"\n\nWrite {n} other real, well-kno
 # AlphaEdit port uses layers 4-8 of this model). Hypothesis: an edit confined there is keyed on the subject and keeps more
 # neighbours without losing paraphrase success. 4-12 is the wider control of the same idea.
 V9NL_LAYERS = {"v9nL48": list(range(4, 9)), "v9nL412": list(range(4, 13))}
+# ---- v9cf (12-03 12:2x, before any v9cf session; branch daehanwon/1.1-v9cf from ad7180f). v9cf_auto = v9nL412_auto's targets
+# EXACTLY (dataset neighbours, the same teacher, questions, teacher answers, real-neighbour controls, layers 4-12, strength
+# sweep, pick9, strength gate, records, test grading); only the install changes: the 200-step training is replaced by the
+# AlphaEdit-style closed-form install of baseline_memit V9CF (values at the down_proj output fitted to the teacher answers,
+# keys at the last subject token of the training questions, null space of general text minus the real-neighbour keys, a
+# small dev-chosen grid). The KL negatives (the pool questions' and the controls' original answers) are not generated: the
+# closed form has no KL training. Why: one v9nL412 edit costs ~1.9e15 FLOPs (AlphaEdit port 1.2e14), mostly the training.
+V9CF_ARMS = {"v9cf": {"layers": list(range(4, 13)), "grid": None}}     # grid None = baseline_memit.V9CF["grid"]
 
 
 def arrow_teach(rule):
@@ -763,10 +771,13 @@ def v9n_real(s, W, subj, use, used, L):
     n_hold = min(V9N_HOLD, len(kept) // 3)
     hold, train = kept[:n_hold], kept[n_hold:n_hold + V9N_TRAIN]
     forms = [q for q in use if subj in q]
-    negs = [p if i % 2 == 0 or not forms else forms[(i // 2) % len(forms)].replace(subj, nm)
-            for i, ((nm, p, _), _, _) in enumerate(train)]
+    named = [(p if i % 2 == 0 or not forms else forms[(i // 2) % len(forms)].replace(subj, nm), nm)
+             for i, ((nm, p, _), _, _) in enumerate(train)]
+    negs = [q for q, _ in named]
     negs, pfn = prefilter(s, W, negs)
     negs = [q for q in negs if key(q) not in used]
+    kept_q = set(negs)
+    s.v9n_named = [(q, nm) for q, nm in named if q in kept_q]   # v9cf: (control question, the neighbour name it holds)
     hold_items = [dict(it, id=f"v9n_hold:{i}") for i, (_, it, _) in enumerate(hold)]
     rec.update({"split_rule": f"shuffled; held out min({V9N_HOLD}, passed // 3), then up to {V9N_TRAIN} for training",
                 "kept_for_training": len(train), "held_out": len(hold_items),
@@ -1020,7 +1031,7 @@ def version_of(arm):
         return "v9n"
     if arm.startswith("v9nm_"):
         return "v9nm"
-    if arm.split("_")[0] in V9NL_LAYERS:
+    if arm.split("_")[0] in V9NL_LAYERS or arm.split("_")[0] in V9CF_ARMS:
         return arm.split("_")[0]
     if arm.startswith(("v7l_", "v7x_")):
         return arm[:3]
@@ -1240,6 +1251,45 @@ def pick8(cands, RA, subject):
     return max(ok, key=lambda c: c["k"])
 
 
+COST_GROUPS = {"teacher_generation": ("targets_prepare", "teacher_answers"), "value_optimisation": ("values",),
+               "closed_form_solve": ("closed_form",), "dev_strength_sweeps": ("dev_strength_sweeps",),
+               "gate_install_other": ("gate_and_other_write_calls", "install")}
+
+
+def cost_phases(params, marks, calls):
+    """v9cf: seconds, target tokens, FLOPs (2 x target params x tokens, the ledger's rule) and GPU-seconds (one GPU per
+    session, = seconds) per phase of one session up to the install; the test grading after it is only in result.cost.
+    marks: (time, session tokens) before v7_prepare, after it, after the write calls and the gate, after the install;
+    calls: [(name, write_edit's cost_phases)]."""
+    tp = (params or {}).get(C.TARGET_ID, {}).get("lm_params_total")
+    (t0, n0), (t1, n1), (t2, n2), (t3, n3) = marks
+    ph = {"targets_prepare": {"seconds": t1 - t0, "target_tokens": n1 - n0}}
+    ws, wn = 0.0, 0
+    for _, cp in calls:
+        for k, v in cp.items():
+            a = ph.setdefault(k, {"seconds": 0.0, "target_tokens": 0})
+            a["seconds"] += v["seconds"]
+            a["target_tokens"] += v["target_tokens"]
+            ws += v["seconds"]
+            wn += v["target_tokens"]
+    ph["gate_and_other_write_calls"] = {"seconds": (t2 - t1) - ws, "target_tokens": (n2 - n1) - wn}
+    ph["install"] = {"seconds": t3 - t2, "target_tokens": n3 - n2}
+    for v in ph.values():
+        v["seconds"] = v["gpu_seconds"] = round(v["seconds"], 2)
+        v["flops"] = 2 * tp * v["target_tokens"] if tp else None
+    summ = {}
+    for g, ks in COST_GROUPS.items():
+        sec = sum(ph[k]["seconds"] for k in ks if k in ph)
+        tok = sum(ph[k]["target_tokens"] for k in ks if k in ph)
+        summ[g] = {"seconds": round(sec, 2), "gpu_seconds": round(sec, 2), "target_tokens": tok,
+                   "flops": 2 * tp * tok if tp else None}
+    return {"phases": ph, "summary": summ, "target_params": tp,
+            "note": "targets_prepare = v7_prepare (teacher choice, question generation, teacher contrast, neighbour "
+                    "screening); teacher_answers = the teacher's answers to the training questions; values = the down_proj "
+                    "value fits and re-fits; closed_form = keys, null space and the solve; dev_strength_sweeps = every grid "
+                    "candidate's strength sweep; the test grading is outside (result.cost is the whole session)"}
+
+
 def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
     started, t0 = C.now_kst(), time.time()
     task = T.make_task(spec["task_ref"], tcfg["items"])
@@ -1278,17 +1328,28 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9n_", "v9nm_", "v9nL48_", "v9nL412_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9n: + A, B)
-            is_v9n = spec["arm"].startswith(("v9n_", "v9nm_", "v9nL48_", "v9nL412_"))  # v9n_auto: v9_auto's settings (V7_FULL) and lines, plus A and B
-            s.v9n_data = spec["arm"].startswith(("v9n_", "v9nL48_", "v9nL412_"))   # v9nm_auto (primary, 12-03 03:1x): model-listed names only
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9n_", "v9nm_", "v9nL48_", "v9nL412_", "v9cf_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9n: + A, B)
+            is_v9n = spec["arm"].startswith(("v9n_", "v9nm_", "v9nL48_", "v9nL412_", "v9cf_"))  # v9n_auto: v9_auto's settings (V7_FULL) and lines, plus A and B
+            s.v9n_data = spec["arm"].startswith(("v9n_", "v9nL48_", "v9nL412_", "v9cf_"))   # v9nm_auto (primary, 12-03 03:1x): model-listed names only
             lay = V9NL_LAYERS.get(spec["arm"].split("_")[0])    # v9nL (the comment above V9NL_LAYERS): v9n_auto on a layer subset
+            cfa = V9CF_ARMS.get(spec["arm"].split("_")[0])      # v9cf (the comment above V9CF_ARMS): v9nL412's targets, closed form
+            if cfa:
+                lay = cfa["layers"]
             if lay:
                 s.layer_set = list(lay)
                 detail["layer_set"] = list(lay)
             is_v9 = is_v9n or spec["arm"].startswith(("v9_", "v9x_"))
             is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
+            mark = lambda: (time.time(), s.used["target_tokens_in"] + s.used["target_tokens_out"])
+            marks = [mark()]
             teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9, v9n=is_v9n)
+            marks.append(mark())
             subj8 = (i7.get("subject_filter") or {}).get("subject") if is_v8 else None
+            if cfa:                                             # the install's inputs: the subject and the real neighbours
+                s.cf_install = {"subject": subj8, "neighbours": list(getattr(s, "v9n_named", None) or []),
+                                "layers": list(cfa["layers"]), "grid": cfa["grid"]}
+                detail["v9cf"] = {"subject": subj8, "neighbour_controls_named": len(s.cf_install["neighbours"]),
+                                  "neighbours_head": s.cf_install["neighbours"][:4]}
             if is_v9 and subj8:                                 # v9 L (the comment above TEACH_GOOD): a one-subject rule
                 s.control_share = CTRL_SHARE                    # draws half of every negative batch from its controls
                 detail["control_share"] = CTRL_SHARE
@@ -1356,9 +1417,14 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
                     detail.setdefault("v9n", {})["strength_gate"] = dict(
                         gate_rec, not_applied="no held-out real neighbours" if not hold else "the gate failed on every edit")
                 src, out, best = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
+            marks.append(mark())
             s.install(out["edit_id"], best["k"])
+            marks.append(mark())
             detail["chosen"] = src
             detail["write_summaries"] = {c[0]: c[1]["summary"] for c in cands}
+            if cfa:
+                detail["v9cf"]["choice"] = {c[0]: c[1].get("v9cf_choice") for c in cands}
+                detail["cost_phases"] = cost_phases(params, marks, [(c[0], c[1].get("cost_phases") or {}) for c in cands])
             raise StopIteration
         draw = re.match(r"v4d(\d+)_", spec["arm"])
         if spec["arm"].startswith(("v4_", "v4l_", "v4x_", "v5_", "v6_")) or draw:   # v4_form_ctrl: form-bound positives + generated controls,

@@ -449,6 +449,7 @@ class Session:
         self.teacher_cfg = None                                # v9: see NORMALIZERS above (None = v8's teacher)
         self.control_share = None                              # v9 L: share of each negative batch drawn from the controls
         self.layer_set = None                                  # v9nL: layers an opt edit is trained and installed on (None = all)
+        self.cf_install = None                                 # v9cf: {"subject", "neighbours", "layers", "grid"} = closed-form install
         if self.cfg.get("computation", "closed") == "opt":
             C.apply_opt_memory_guard()
         self._dev_out_cache = {}
@@ -821,7 +822,7 @@ class Session:
         ids = lm.tok(new, add_special_tokens=False).input_ids
         return ids[:cap - 1] + [end] if end is not None else ids[:cap]
 
-    def _opt_data(self, instruction, examples=None):
+    def _opt_data(self, instruction, examples=None, negatives=True):
         """positives: the editor's example questions if given, else the u questions, as plain prompts with the
         INSTRUCTED ORIGINAL model's greedy answers (prompt + " " + instruction; cached per instruction and example set);
         negatives: the v questions as plain prompts with the original model's own answers and its next-token
@@ -844,6 +845,8 @@ class Session:
             self._opt_cache[("opt_teacher_batch",) + key[1:]] = tb
             self._opt_cache[("opt_teacher_stopped",) + key[1:]] = [st for _, st in gen]
         self._opt_teacher_batch = self._opt_cache[("opt_teacher_batch",) + key[1:]]
+        if not negatives:                                         # v9cf: the closed-form install has no KL negatives
+            return self._opt_cache[key], (None, None)
         if "opt_neg" not in self._opt_cache:
             neg, ref, stopped = [], [], []
             with lm.original():
@@ -905,9 +908,13 @@ class Session:
         self._opt_last_instruction = instruction
         lm, oc, bc = self.m.lm, self.cfg["opt"], self.cfg["build"]
         tt = {"start": time.time()}
+        cf = getattr(self, "cf_install", None)                # v9cf: closed-form install (no negatives, no training)
+        n_used0 = self.used["target_tokens_in"] + self.used["target_tokens_out"]
         lm.set_stack(self._stack_pairs(self.stack))
-        (posq, (neg, ref)) = self._opt_data(instruction, examples)
+        (posq, (neg, ref)) = self._opt_data(instruction, examples, negatives=not cf)
         tt["teacher_and_negatives"] = time.time()
+        if cf:
+            return self._write_edit_cf(instruction, pos, examples, controls, posq, tt, n_used0)
         n_base = len(neg)                                     # the pool v negatives (= len(neg) without controls)
         if controls is not None:                              # appended after the pool negatives (new lists; the cache
             neg_c, ref_c, st_c, ans_c = self._opt_controls(controls)   # keeps the pool lists as they are)
@@ -1001,6 +1008,111 @@ class Session:
                 "rule": "the control questions join the KL negatives after the pool v negatives, each with the original "
                         "model's own greedy answer (neg_answer_tokens, keep_end) and its next-token log-probabilities at "
                         "the kl_rows positions; the same KL term and lam; every step draws neg_batch of all negatives"}
+        return out
+
+    def _write_edit_cf(self, instruction, pos, examples, controls, posq, tt, n_used0):
+        """v9cf (baseline_memit V9CF): the trained arm's targets (the same questions, the same teacher answers, the same CE
+        mask start) installed in closed form instead of train_rank1. Every grid candidate gets the opt strength sweep
+        (2^k, k = strength_ks) on dev; the one with the best dev reward is this call's edit (ties: the earlier grid
+        entry) and its sweep is the returned candidates, so pick9, the v9n gate and install run as for an opt edit.
+        Cost per phase (seconds, target tokens) in out["cost_phases"] and calls[].record."""
+        import baseline_memit as BM
+        lm, bc, cfi = self.m.lm, self.cfg["build"], self.cf_install
+        tot = lambda: self.used["target_tokens_in"] + self.used["target_tokens_out"]
+        meter = BM.Meter(tot)
+        meter.acc["teacher_answers"] = {"seconds": round(tt["teacher_and_negatives"] - tt["start"], 2),
+                                        "target_tokens": int(tot() - n_used0)}
+        qs = list(examples) if examples else list(self.q_u)
+        rows, used = [], []
+        for qi, (p, a) in enumerate(posq):                    # the CE rows of _write_edit_opt, line for line
+            j = opt_mask_start(lm, a, pos)
+            if j is not None:
+                rows.append((p, a, j))
+                used.append(qi)
+        if len(rows) < bc["min_members"]:
+            raise ToolError(f"the positions matched {len(rows)} instructed answers of the "
+                            f"{'example' if examples else 'u'} questions (at least {bc['min_members']} are needed)")
+        subj = cfi.get("subject")
+        if not subj:
+            raise ToolError("the closed-form install needs the rule's one subject (none was found)")
+        prompts = [qs[i] for i in used]
+        named = sum(1 for q in prompts if subj.lower() in q.lower())
+        if named < bc["min_members"]:
+            raise ToolError(f"{named} of the {len(prompts)} matched questions name the subject {subj!r} "
+                            f"(at least {bc['min_members']} are needed)")
+        have = {str(c).strip() for c in (controls or [])}
+        nbrs = [(q, nm) for q, nm in (cfi.get("neighbours") or []) if str(q).strip() in have]
+        base = self._stack_pairs(self.stack)
+        count = lambda tin, tout=0: self.m._count(tin, tout)
+        try:
+            built, shared = BM.build_cf_candidates(lm, base, rows, prompts, subj, nbrs, count, self.log, meter,
+                                                   grid=cfi.get("grid"), layers=cfi.get("layers"))
+        finally:
+            lm.set_stack(base)
+        tt["values_and_closed_form"] = time.time()
+        sweeps = []
+        with meter("dev_strength_sweeps"):
+            for gl, edits, crec in built:
+                eid = f"e{self.next_edit}"
+                self.next_edit += 1
+                cands = []
+                for k in self.cfg["strength_ks"]:
+                    trial = self.stack + [{"edit_id": eid, "edits": edits, "scale": 2.0 ** k, "k": k}]
+                    _, r = self.dev_eval(trial)
+                    cands.append({"k": k, "strength": 2.0 ** k, "dev_reward": round(r["reward"], 4),
+                                  "side_effect_same_answer": None if r["side_effect_same_answer"] is None else round(r["side_effect_same_answer"], 4),
+                                  "dev_target_success": round(r["target_success"], 4) if r["target_success"] is not None else None,
+                                  "dev_control_kept": None if r["control_kept"] is None else round(r["control_kept"], 4)})
+                    self.dev_rewards_seen.append({"edit_id": eid, "k": k, "dev_reward": r["reward"], "stack_depth": len(self.stack) + 1})
+                sweeps.append((eid, cands))
+        tt["dev_sweeps"] = time.time()
+        bi = max(range(len(sweeps)), key=lambda i: (max(c["dev_reward"] for c in sweeps[i][1]), -i))
+        eid, cands = sweeps[bi]
+        gl, edits, crec = built[bi]
+        u_norm = float(torch.stack([e["u"] for e in edits]).norm())
+        positives = "examples" if examples else "pool u questions"
+        n_examples = len(examples) if examples else 0
+        lset = sorted(e["layer"] for e in edits)
+        grid_rec = [{"edit_id": sweeps[i][0], "grid": built[i][0], "value_steps_effective": built[i][2]["value_steps_effective"],
+                     "neighbour_keys_used": built[i][2]["neighbour_keys_used"],
+                     "best_dev_reward": max(c["dev_reward"] for c in sweeps[i][1]),
+                     "dev_rewards": [c["dev_reward"] for c in sweeps[i][1]]} for i in range(len(sweeps))]
+        choice = {"rule": "best dev reward over each candidate's strength sweep; ties -> the earlier grid entry",
+                  "chosen": grid_rec[bi], "candidates": grid_rec}
+        self.pending[eid] = {"edits": edits, "instruction": instruction, "positions": [position_text(p) for p in pos],
+                             "base_stack": self._sig(self.stack), "u_norm_base": u_norm, "members_u": len(rows),
+                             "members_v": 0, "layer_set": lset,
+                             "fit": {"computation": "closed_cf", "positives": positives, "n_examples": n_examples,
+                                     "loss_curve": crec.get("fit_loss_curve"),
+                                     "v9cf": {"shared": shared, "choice": choice,
+                                              "chosen": {k: v for k, v in crec.items() if k != "fit_loss_curve"}}}}
+        if controls is not None:
+            self.pending[eid]["controls"] = {
+                "n": len(controls), "sha256": controls_sha256(controls),
+                "text_at": "result.json tool_calls[]: the write_edit call that returned this edit_id, args.controls; v9cf "
+                           "uses the real-neighbour ones as kept keys (fit.v9cf.shared.neighbour_rows), no KL negatives"}
+        keys = list(tt)
+        timing = {k: round(tt[k] - tt[keys[i - 1]], 1) for i, k in enumerate(keys) if i > 0}
+        timing["total"] = round(time.time() - tt["start"], 1)
+        mem = round(torch.cuda.max_memory_reserved() / 2**30, 3) if torch.cuda.is_available() else None
+        phases = {k: dict(v) for k, v in meter.acc.items()}
+        out = {"edit_id": eid, "candidates": cands, "matched_questions": {"u": len(rows), "v": 0}, "timing_s": timing,
+               "computation": "closed_cf", "positives": positives, "n_examples": n_examples,
+               "teacher_batch": getattr(self, "_opt_teacher_batch", None), "train_tokens": 0,
+               "cost_phases": phases, "v9cf_choice": choice, "max_memory_reserved_gib": mem}
+        if controls is not None:
+            out["n_controls"] = len(controls)
+        best = max(cands, key=lambda c: c["dev_reward"])
+        out["summary"] = {"edit_id": eid, "matched": [len(rows), 0], "best_k": best["k"], "best_dev_reward": best["dev_reward"],
+                          "dev_rewards": [c["dev_reward"] for c in cands], "side_effect": [c["side_effect_same_answer"] for c in cands],
+                          "timing_s": timing, "computation": "closed_cf", "positives": positives, "n_examples": n_examples}
+        out["record"] = {"layer_set": lset, "cost_phases": phases, "v9cf": {"shared": shared, "choice": choice,
+                                                                            "candidates": [b[2] for b in built]}}
+        if examples and self.teacher_cfg:                            # v9: which teacher made these examples' answers
+            out["record"]["teacher_cfg"] = {k: (v if k != "shots" else f"{len(v)} characters") for k, v in self.teacher_cfg.items()}
+            out["record"]["teacher_answers_head"] = [lm.decode(a)[:120] for _, a in posq[:4]]
+        if controls is not None:
+            out["summary"]["n_controls"] = len(controls)
         return out
 
     def install(self, edit_id, k):
