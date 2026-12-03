@@ -1,6 +1,6 @@
 - [Records, not dashboard (WSP)](records-not-dashboard-wsp.md) — FIRST: research/ops never touch the dashboard; always tidy records in Flexible_WSP/records/ (theo 12-01 18:0x)
 - [WSP frontier standard](wsp-frontier-standard.md) — FIRST: judge every WSP result against frontier methods+models and the latest frontier WSP papers; gains over our own earlier versions are not the achievement (theo 12-03 05:2x)
-- [One repo, NO new branches](one-repo-branches.md) — HARD (theo 12-03 12:4x, said twice): never create git branches; everything committed to main (variants in 1.0/tools/branches/<name>/ + INDEX.txt); pull --rebase before and verify after every push; one line per launch in records 실험 목록
+- [One repo, NO new branches](one-repo-branches.md) — HARD (theo 12-03 12:4x, said twice): never create git branches; everything committed to main (variants in 1.1/variants/<name>/ + INDEX.txt); pull --rebase before and verify after every push; one line per launch in records 실험 목록
 - [Agent limit](agent-limit.md) — HARD (theo 12-03 05:3x): non-verification agents ≤3 incl. me; ALL agents incl. independent verifiers ≤5 incl. me
 - [Objective/direction check (WSP)](objective-direction-check-wsp.md) — FIRST: every self-val + on request: map ALL running/planned work to cost↓ / range↑ / small-editor-only-where-needed; no new variants for work serving neither (theo 12-02 21:2x)
 - [WSP dashboard owner](wsp-dashboard-owner.md) — one dedicated session owns 1.0/dashboard + dash-wsp URL since 12-01 19:5x; keep it live; easy, intuitive, uncluttered, clean, abstract

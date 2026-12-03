@@ -58,7 +58,7 @@
 | 위치 | 내용 |
 |---|---|
 | `1.0/tools/` | 공용 코드. `run.py`는 모든 서버 실행의 입구로, 코드 해시를 확인하고 상태를 남긴다. `run_1_1_auto.py`는 방법의 전체 절차이고, `write_tool.py`는 편집 학습과 설치다 |
-| `1.0/tools/branches/<이름>/` + `INDEX.txt` | 방법 변형마다 공용 코드에서 바뀐 파일이다. git 브랜치를 만들지 않고 main의 폴더로 둔다. `INDEX.txt`에 변형별 커밋이 있다 |
+| `1.1/variants/<이름>/` + `INDEX.txt` | 방법 변형마다 공용 코드에서 바뀐 파일이다. git 브랜치를 만들지 않고 main의 폴더로 둔다. `INDEX.txt`에 변형별 커밋이 있다 |
 | `1.0/ops/m13/` | 운영. cs103 런처 `v9_cs103d.sh`와 대기 줄 `v9_cs103.jobs`, MLML 대기열 `mlml_queue_g.sh`·`mlml_queue_g.jobs`, 재채점 감시 `cfp_auto*.sh`, 실행을 여는 게이트 표시 파일 `flags/` |
 | `records/results/` | 사전 등록과 판정. 결과 전에 쓰고 덧붙이기만 한다 |
 | `records/status/` | 보고 |

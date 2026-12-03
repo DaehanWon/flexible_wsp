@@ -88,7 +88,7 @@ daehanwon(원대한, theo)의 연구 repo다. GitHub 저장소는 `https://githu
 
 ## git
 
-- **새 git 브랜치를 만들지 않는다. 모든 커밋은 main에만 한다**(theo 12-03, 강제 규칙). 방법 변형의 코드는 브랜치 대신 `1.0/tools/branches/<이름>/`에 두고 `1.0/tools/branches/INDEX.txt`에 적는다. 원격에 남은 옛 `daehanwon/1.1-*` 브랜치는 지난 기록으로만 읽는다.
+- **새 git 브랜치를 만들지 않는다. 모든 커밋은 main에만 한다**(theo 12-03, 강제 규칙). 방법 변형의 코드는 브랜치 대신 `1.1/variants/<이름>/`에 두고 `1.1/variants/INDEX.txt`에 적는다. 원격에 남은 옛 `daehanwon/1.1-*` 브랜치는 지난 기록으로만 읽는다.
 - 고치기 → 커밋 → `git pull --rebase --autostash origin main` → push → `git fetch` 뒤 HEAD와 origin/main이 같은지 확인을 한 명령 안에서 끝낸다. 작업과 푸시를 나누지 않는다(theo 12-03 12:53).
 - `git add`는 고친 파일만 이름으로 지정한다. 다른 세션이 고치는 중인 파일을 함께 올리지 않는다.
 - 작게 자주 커밋한다. 커밋 메시지 첫 줄에 실험 번호를 쓴다(예: `1.1 v9nL: ...`).

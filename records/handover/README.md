@@ -47,7 +47,7 @@
 - 기본 언어는 한국어다. 쉬운 말을 쓰고, "짝", "~판", "머리주장", "섬/선다" 같은 말은 쓰지 않는다. 무엇을 세는지 바로 보이게 쓴다.
 - 모든 Bash는 run_in_background로 돌린다. 시각은 TZ=Asia/Seoul date로 읽은 값만 쓴다.
 - theo에게 묻지 않는다. 스스로 정하고 까닭을 records에 적는다.
-- 새 git 브랜치를 만들지 않는다. 모든 것은 main에 커밋한다(변형 코드는 1.0/tools/branches/<이름>/ + INDEX.txt).
+- 새 git 브랜치를 만들지 않는다. 모든 것은 main에 커밋한다(변형 코드는 1.1/variants/<이름>/ + INDEX.txt).
   - 푸시 전 git pull --rebase --autostash origin main, 푸시 뒤 원격과 같은지 확인한다.
 - 실험을 띄울 때마다 실험 목록에 한 줄을 더한다. records는 덧붙이기만 한다.
 - 15분마다 직접 점검하고, 30분마다 새 독립 에이전트로 점검한다.
