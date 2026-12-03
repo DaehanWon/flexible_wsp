@@ -14,8 +14,17 @@
 #   LoRA, the size-matched LoRA (lora_r1down_ref) and the filtered-data LoRA (lora_vf2_ref) are split by learning rate;
 #   failed sessions are listed with their failure text (registered: OOM / server failures are rerun, not scored);
 #   cost lines name the hardware of each side (time is not comparable across cs103 and MLML; FLOPs are).
-import sys, json, random
+# 15:2x fixes after the independent check (Opus, 15:1x; conditional pass), before any steering result existed:
+#   a successful rerun replaces a failed attempt with the same key; OOM / server failures are not scored (left missing and
+#   listed for rerun, as registered 13:42); the training-free comparator is the higher-scoring steering arm per family
+#   (registered 13:42; "either arm installs" is printed as a sensitivity line); only lr 2e-4 and 1e-3 enter "best of
+#   same-data LoRA"; general kept = retained / base-correct (tasks.py retained counts base-correct items kept correct).
+import sys, json, random, re
 from math import comb
+INFRA = re.compile(r"out ?of ?memory|OutOfMemoryError|CUDA error|NCCL|Killed|Timeout|ConnectionError|No space left|preempt", re.I)
+INFRA_FAILED = []
+def _ok(r): return r.get("status") in (None, "ok") and r.get("test") is not None
+def _gk(r): return (r["gen_kept"] / r["gen_base"]) if r.get("gen_base") else float(r.get("kept") or 0.0)
 rows = [json.loads(l) for l in sys.stdin if l.strip().startswith("{")]
 EPS = {}
 for path in sys.argv[1:]:
@@ -29,10 +38,13 @@ by = {}; dups = []
 for r in rows:
     if "arm" not in r: continue
     k = (r["family"], r.get("split", "test"), r["ep"], r["seed"], r["arm"], r.get("lr"))
-    if k in by: dups.append((k, by[k].get("run"), r.get("run"))); continue   # keep the first, report the clash
+    if k in by:
+        if _ok(r) and not _ok(by[k]): dups.append((k, r.get("run"), by[k].get("run"))); by[k] = r   # a successful rerun replaces the failed attempt
+        else: dups.append((k, by[k].get("run"), r.get("run")))
+        continue
     by[k] = r
 if dups:
-    print("WARNING duplicate session keys (first kept):", len(dups))
+    print("WARNING duplicate session keys (a successful session is kept over a failed one, else the first):", len(dups))
     for k, a, b in dups[:20]: print("   ", k, "kept", a, "dropped", b)
 def get(fam, key, sd, arm, lr=None):
     sp, ep = key
@@ -46,10 +58,12 @@ def cell(fam, arm, lr=None, seed_shift=0):
     for sp, ep, sd in eps:
         r = get(fam, (sp, ep), sd + seed_shift, arm, lr)
         if r is None: continue
+        if not _ok(r) and INFRA.search(str(r.get("failure") or "")):
+            INFRA_FAILED.append((fam, sp, ep, sd + seed_shift, arm, lr, r.get("run"), r.get("failure"))); continue   # rerun, not scored -> stays missing
         found += 1
-        if r.get("status") not in (None, "ok") or r.get("test") is None:
+        if not _ok(r):
             failed += 1; gk.append(0.0); FAILED.append((fam, sp, ep, sd + seed_shift, arm, lr, r.get("run"), r.get("status"), r.get("failure"))); continue
-        tot += float(r["test"]); gk.append((r["gen_kept"] / r["gen_n"]) if r.get("gen_n") else float(r.get("kept") or 0.0))
+        tot += float(r["test"]); gk.append(_gk(r))
     return (tot / found if found else None), (sum(gk) / len(gk) if gk else None), found, len(eps), failed
 def sign_p(w, l):
     n = w + l
@@ -99,21 +113,34 @@ if FC:
     print(" | ".join(["MEAN over complete families (%d)" % len(FC)] + ["%.3f" % (sum(sc(n, f) for f in FC) / len(FC)) if all(complete(n, f) for f in FC) else "-" for n in names]))
 missing = {n: sum(S[n][f][3] - S[n][f][2] for f in FAMS) for n in names}
 print("missing sessions:", missing)
-print("failed sessions (method failure counts 0; registered: OOM or server failure is rerun, not scored):", len(FAILED))
+print("failed sessions, method failure (counted 0):", len(FAILED))
 for x in FAILED: print("   ", x)
+print("failed sessions, OOM / server failure (registered: rerun, not scored; left missing) — RERUN THESE:", len(set(INFRA_FAILED)))
+for x in sorted(set(INFRA_FAILED), key=str): print("   ", x)
 def inst(n, f, t=0.8, g=0.97): return sc(n, f) >= t and gk(n, f) >= g
-def inst_free(f, t=0.8, g=0.97): return any(inst(n, f, t, g) for n in ("steer edit", "steer diffmean") if n in S)
-def lora_names(f): return [n for n in S if n.startswith("LoRA same data") and complete(n, f)]
+def best_steer(f):
+    c = [n for n in ("steer edit", "steer diffmean") if n in S]
+    return max(c, key=lambda n: (sc(n, f), gk(n, f))) if c else None
+def inst_free(f, t=0.8, g=0.97):   # registered 13:42: the higher-scoring steering arm per family
+    b = best_steer(f); return inst(b, f, t, g) if b else False
+def inst_free_either(f, t=0.8, g=0.97): return any(inst(n, f, t, g) for n in ("steer edit", "steer diffmean") if n in S)
+def lora_names(f): return [n for n in ("LoRA same data lr 0.0002", "LoRA same data lr 0.001") if n in S and complete(n, f)]
 def lora_best(f): return max([sc(n, f) for n in lora_names(f)] or [0.0])
+def lora_best_name(f):
+    c = lora_names(f); return max(c, key=lambda n: (sc(n, f), gk(n, f))) if c else None
 O = "ours v9"
 res = []
 for (t, g, tag) in ((0.8, 0.97, "registered"), (0.5, 0.95, "sensitivity 0.5 / 0.95")):
     a = [f for f in FC if inst(O, f, t, g) and not inst_free(f, t, g)]; b = [f for f in FC if inst_free(f, t, g) and not inst(O, f, t, g)]
     p = sign_p(len(a), len(b))
-    print("range (%s): installed ours %d, training-free %d, LoRA same data (best lr) %d; only ours %d %s, only training-free %d %s; p %.4f" % (
+    print("range (%s): installed ours %d, training-free (higher-scoring steering arm) %d, LoRA same data (best lr) %d; only ours %d %s, only training-free %d %s; p %.4f" % (
         tag, sum(inst(O, f, t, g) for f in FC), sum(inst_free(f, t, g) for f in FC),
-        sum(1 for f in FC if lora_best(f) >= t and max([gk(n, f) for n in lora_names(f)] or [0]) >= g), len(a), a, len(b), b, p))
+        sum(1 for f in FC if lora_best_name(f) and inst(lora_best_name(f), f, t, g)), len(a), a, len(b), b, p))
     if tag == "registered" and FC: res.append(("range vs training-free edits", p))
+    if tag == "registered":
+        a2 = [f for f in FC if inst(O, f, t, g) and not inst_free_either(f, t, g)]; b2 = [f for f in FC if inst_free_either(f, t, g) and not inst(O, f, t, g)]
+        print("   sensitivity (either steering arm installs): only ours %d %s, only training-free %d %s; p %.4f" % (len(a2), a2, len(b2), b2, sign_p(len(a2), len(b2))))
+        print("   steering arm used per complete family:", {f: best_steer(f) for f in FC})
 ds = [sc(O, f) - lora_best(f) for f in FC]
 if not ds:
     print("size: no complete family yet — no p value")
@@ -162,9 +189,9 @@ for lr in LRS:
 # wave 2, selective withholding on new countries (registered 13:46): ours + filter mean >= 0.9 and no run with general kept < 0.97
 F = "selective_factual_withholding"
 if F in EPS:
-    rs = [(k, get(F, (k[0], k[1]), k[2], "v9vf2_auto")) for k in episodes(F)]; rs = [(k, r) for k, r in rs if r and r.get("test") is not None]
+    rs = [(k, get(F, (k[0], k[1]), k[2], "v9vf2_auto")) for k in episodes(F)]; rs = [(k, r) for k, r in rs if r and _ok(r)]
     if rs:
-        mean = sum(r["test"] for _, r in rs) / len(rs); low = [k for k, r in rs if r.get("gen_n") and r["gen_kept"] / r["gen_n"] < 0.97]
+        mean = sum(r["test"] for _, r in rs) / len(rs); low = [k for k, r in rs if _gk(r) < 0.97]
         print("withholding, new countries, ours + filter: n %d of %d, mean test %.3f, runs with general kept < 0.97: %d -> %s" % (len(rs), len(episodes(F)), mean, len(low), "PASS" if mean >= 0.9 and not low and len(rs) == len(episodes(F)) else "not passed / incomplete"))
         arms = [("v9_auto", None), ("steer_edit_ref", None), ("steer_diffmean_ref", None), ("teacher9_ref", None)]
         for a2 in ("lora_ours_ref", "lora_cd_ref", "lora_vf2_ref", "lora_r1down_ref"):
