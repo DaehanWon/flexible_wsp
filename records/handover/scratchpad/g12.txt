@@ -1,0 +1,22 @@
+925:    use1 = (extra + list(use))[:ec["max"]]
+1060:    use = [r[0] for r in rows]
+1087:            use = balanced
+1091:    use = use[:ec["max"]]
+1266:    use = []
+1336:    use = short if len(short) >= ec["min"] else kept
+1567:                    use = [q for q, _ in kp]
+1573:                use = info["kept"]
+1578:            use = use[:ec["max"]]
+1613:            use = use[:ec["max"]]
+1629:        use = kept if len(kept) >= ec["min"] else qs           # too few contrasting questions: all generated ones
+1631:        use = use[:ec["max"]]
+----
+322:V7_FULL = {"n_ask": N_ASK, "n_neg_ask": N_NEG_ASK, "gen_max": GEN_MAX, "aux_gen_max": LEAN["gen_max"],
+323-           "n_same_ask": N_SAME_ASK, "n_near_ask": N_NEAR_ASK, "near_max": NEAR_MAX, "n_bal_ask": N_BAL_ASK, "k_para": K_PARA}
+324-V7_LEAN = {"v7l": dict(LEAN, aux_gen_max=LEAN["gen_max"], n_same_ask=16, n_near_ask=16, near_max=8, n_bal_ask=16, k_para=4),
+325-           "v7x": dict(LEAN_X, aux_gen_max=LEAN_X["gen_max"], n_same_ask=12, n_near_ask=12, near_max=6, n_bal_ask=12, k_para=3)}
+326-NUM_PREFIX = re.compile(r"^\s*(?:\d+\s*[\.\):]|[-*•])\s*")
+327-# ---- v8 (12-02 12:xx, before any v8 run; records/drafts/2026-12-02_M3_v6_초안.md "다음 기간 계획 초안"): v7 plus two editor-free
+328-# fixes for the places the range map showed v7 stuck, both read from the sentence and the dev prompts only:
+329-#   a. fixed teacher frames join the candidates of the teacher-instruction pick (v7's rule: the one the instructed original
+330-#      model follows best on the dev target items). CounterFact P103: with the plain sentence the instructed model argued

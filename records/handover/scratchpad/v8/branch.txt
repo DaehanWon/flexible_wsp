@@ -1,0 +1,14 @@
+8bdd7e6 1.1 REGMEAN: --grade-test (test items with Session.grade_test as it is) + frontier merge baselines Task arithmetic and TIES (dev-chosen settings) for 1.1_REGMEAN_test16
+528cbc1 1.1 REGMEAN: Gram summed in float64 and Cholesky jitter ladder to 1e-2 (check8 failed at layer 9: float32 rounding left G indefinite at 1e-4 tr/d with outlier units); Am = G.clone()
+b0f7462 1.1 REGMEAN: regmean_check.py — training-free RegMean merge of stored single-rule v9 edits, graded like stack_check
+3baeb68 1.1 SLEEP: sleep_decide.py (evidence table + algo / Qwen3.5-2B decisions) and consolidate_check --decisions
+5e77a3c 1.1 CONS: consolidate_check.py — first consolidation of stored single-rule v9 edits by self-distillation from the single-rule experts
+8b2eabb 1.1 STACK: stack_check.py — install several stored single-rule v9 edits together and re-grade every rule on its own dev items
+8c7472bd535ff5c061f6648adfd07706c8bb7ca1
+528cbc1 1.1 REGMEAN: Gram summed in float64 and Cholesky jitter ladder to 1e-2 (check8 failed at layer 9: float32 rounding left G indefinite at 1e-4 tr/d with outlier units); Am = G.clone()
+b0f7462 1.1 REGMEAN: regmean_check.py — training-free RegMean merge of stored single-rule v9 edits, graded like stack_check
+3baeb68 1.1 SLEEP: sleep_decide.py (evidence table + algo / Qwen3.5-2B decisions) and consolidate_check --decisions
+  daehanwon/1.1-mergetest
++ daehanwon/1.1-stack
+  remotes/origin/daehanwon/1.1-mergetest
+  remotes/origin/daehanwon/1.1-stack

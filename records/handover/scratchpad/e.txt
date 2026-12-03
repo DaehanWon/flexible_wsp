@@ -1,0 +1,331 @@
+=== run_v9r rest
+        pinfo["per_type"] = {t: {h: sum(1 for p in probes if p["type"] == t and p["split"] == h) for h in ("A", "B")}
+                             for t in V9R_TYPES}
+        pinfo["classes"] = {h: {c: sum(1 for p in probes if p["split"] == h and p["cls"] == c)
+                                for c in ("change", "control", "no teacher signal")} for h in ("A", "B")}
+        rec.update({"probes": pinfo, "judge": kind, "judge_note": knote, "answer_cap": cap, "n_probes": len(probes),
+                    "n_A": len(A), "n_B": len(B), "no_teacher_signal": sum(1 for p in probes if p["cls"] == "no teacher signal"),
+                    "probe_prep_s": round(time.time() - t_start, 1)})
+        log(f"v9r probes {len(probes)} (A {len(A)}, B {len(B)}), judge {kind}, cap {cap}, "
+            f"no teacher signal {rec['no_teacher_signal']}")
+        # ---- round 0: v9's edits (80 steps), pool edit only as the v9 rescue
+        t0 = time.time()
+        tries = ([("generated", {"examples": use})] if len(use) >= ec["min"] else []) + [("pool", {})]
+        cands, errs = [], {}
+        for name, kw in tries:
+            if name == "pool" and cands and cands[0][2]["dev_reward"] >= POOL_RESCUE:
+                detail["pool_skipped"] = f"generated edit exists (dev {cands[0][2]['dev_reward']})"
+                continue
+            try:
+                o = s.write_edit(teach, [POSITION], controls=ctrl or None, **kw)
+                cands.append((name, o, pick9(o["candidates"], RA, subj, ntg)))
+            except Exception as e:                              # recorded; the other candidate still runs
+                errs[name] = f"{type(e).__name__}: {e}"[:400]
+        detail["write_errors"] = errs
+        if not cands:
+            raise RuntimeError(f"no v9r candidate: {errs}")
+        src, out, best = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
+        allowed = pick9_set(out["candidates"], RA, subj, ntg)
+        ch, table, labs = v9r_pick_k(s, out["edit_id"], allowed, best, B, kind, item0, cap)
+        s.install(out["edit_id"], ch["k"])
+        rec["stack"].append({"round": 0, "edit_id": out["edit_id"], "k": ch["k"], "source": src})
+        detail["chosen"] = src
+        detail["write_summaries"] = {c[0]: c[1]["summary"] for c in cands}
+        detail["strength_pick"] = {"rule": "v9r: highest B score (B change success x B control kept) among the strengths pick9 "
+                                           "allows; ties: the smaller k", "pick9": {c[0]: c[2]["k"] for c in cands},
+                                   "picked": {src: ch["k"]}, "allowed": [c["k"] for c in allowed]}
+        eA = v9r_answers(s, [p["q"] for p in A], cap)
+        lA = v9r_label(kind, item0, A, eA)
+        eB, lB = labs.get(ch["k"], ([], []))
+        dump(A, lA, eA, 0, "installed", ch["k"])
+        dump(B, lB, eB, 0, "installed", ch["k"])
+        cB = v9r_counts(lB)
+        rec["rounds"].append({"round": 0, "edit": src, "edit_id": out["edit_id"], "k": ch["k"], "pick9_k": best["k"],
+                              "allowed_ks": [c["k"] for c in allowed], "b_scores": {str(k): v["score"] for k, v in table.items()},
+                              "dev_reward": ch["dev_reward"], "A": v9r_counts(lA), "B": cB,
+                              "cum_edit_norm": v9r_cum_norm(s.stack),
+                              "side_effect_same_answer": ch.get("side_effect_same_answer"),
+                              "dev_control_kept": ch.get("dev_control_kept", ch.get("control_kept")),
+                              "examples": {"generated": len(use)} if src == "generated" else {"pool_u_questions": True},
+                              "controls": {"session": len(ctrl)}, "steps": s.cfg["opt"]["steps"], "accepted": True,
+                              "timing_s": round(time.time() - t0, 1), "max_memory_reserved_gib": mem(),
+                              "failed_head": fails_head(list(zip(A, lA, eA)) + list(zip(B, lB, eB)))})
+        log(f"v9r round 0: {src}, k {ch['k']} (pick9 {best['k']}), dev {ch['dev_reward']}, B fail {cB['fail_rate']}")
+        if src == "pool":
+            rec["stop_reason"] = "pool chosen"
+            return
+        if n_rounds == 0:
+            rec["stop_reason"] = "no correction rounds (v9r0)"
+            return
+        b_cur = cB["fail_rate"]
+        for r in range(1, n_rounds + 1):
+            t0 = time.time()
+            fails = [p for p, lab in zip(A, lA) if lab == "failed"]
+            succ = [p for p, lab in zip(A, lA) if lab == "changed"]
+            leaks = [p for p, lab in zip(A, lA) if lab == "leaked"]
+            kept = [p for p, lab in zip(A, lA) if lab == "kept"]
+            rr = {"round": r, "A_in": {"failed": len(fails), "changed": len(succ), "leaked": len(leaks), "kept": len(kept)}}
+            if not fails and not leaks:
+                rr["stopped"] = "A has no failed probe and no leaked control"
+                rec["rounds"].append(rr)
+                rec["stop_reason"] = f"round {r}: A has no failures"
+                break
+            try:
+                fails = fails[:V9R["examples_max"]]
+                n_s = min(len(succ), max(len(fails), ec["min"] - len(fails)), max(0, V9R["examples_max"] - len(fails)))
+                rng = np.random.default_rng(C.stable_int("v9r_replay", s.task.task_id, s.seed, r))
+                pick_s = sorted(rng.choice(len(succ), n_s, replace=False).tolist()) if n_s else []
+                ex = [p["q"] for p in fails] + [succ[i]["q"] for i in pick_s]
+                ck, cl = {key(q) for q in ex}, []
+                for q in [p["q"] for p in leaks] + [p["q"] for p in kept] + list(ctrl):
+                    if key(q) not in ck:
+                        ck.add(key(q))
+                        cl.append(q)
+                cl = cl[:W.CONTROLS_MAX]
+                lk, kk = {p["q"] for p in leaks}, {p["q"] for p in kept}
+                rr["examples"] = {"failed": len(fails), "replayed_successes": n_s, "total": len(ex)}
+                rr["controls"] = {"leaked_A": sum(q in lk for q in cl), "kept_A": sum(q in kk for q in cl),
+                                  "session": sum(q not in lk and q not in kk for q in cl), "total": len(cl)}
+                if len(ex) < ec["min"]:
+                    rr["stopped"] = f"{len(ex)} examples < examples.min {ec['min']}"
+                    rec["rounds"].append(rr)
+                    rec["stop_reason"] = f"round {r}: too few examples"
+                    break
+                s.cfg["opt"]["steps"] = V9R["steps_fix"]            # the session's own copy of the tool config
+                s.cfg["strength_ks"] = list(V9R["fix_ks"])
+                o = s.write_edit(teach, [POSITION], controls=cl or None, examples=ex)
+                cs = [c for c in o["candidates"] if c["k"] in V9R["fix_ks"]]
+                pk = pick9(cs, RA, subj, ntg)
+                allowed = pick9_set(cs, RA, subj, ntg)
+                # review 23:2x: the correction's strength is chosen on dev alone (pick9); the held-out B probes only
+                # decide acceptance, so "B failure rate fell" is not the same B that chose k
+                ch, table, labs = v9r_pick_k(s, o["edit_id"], [pk], pk, B, kind, item0, cap)
+                eB, lB = labs.get(ch["k"], ([], []))
+                cB = v9r_counts(lB)
+                dev_now = round(s.dev_eval(s.stack)[1]["reward"], 4)
+                ok_dev = ch["dev_reward"] >= dev_now - 1e-9
+                ok_b = b_cur is not None and cB["fail_rate"] is not None and cB["fail_rate"] < b_cur - 1e-9
+                accepted = bool(ok_dev and ok_b)
+                rr.update({"edit_id": o["edit_id"], "k": ch["k"], "pick9_k": pk["k"], "allowed_ks": [c["k"] for c in allowed],
+                           "b_scores": {str(k): v["score"] for k, v in table.items()}, "dev_reward": ch["dev_reward"],
+                           "dev_reward_before": dev_now, "B": cB, "B_fail_before": b_cur, "steps": s.cfg["opt"]["steps"],
+                           "accepted": accepted, "write_summary": o["summary"],
+                           "cum_edit_norm_trial": v9r_cum_norm(s.stack + [{"edits": s.pending[o["edit_id"]]["edits"],
+                                                                         "scale": 2.0 ** ch["k"]}]),
+                           "side_effect_same_answer": ch.get("side_effect_same_answer"),
+                           "dev_control_kept": ch.get("dev_control_kept", ch.get("control_kept"))})
+                if accepted:
+                    s.install(o["edit_id"], ch["k"])
+                    rec["stack"].append({"round": r, "edit_id": o["edit_id"], "k": ch["k"], "source": "correction"})
+                    eA = v9r_answers(s, [p["q"] for p in A], cap)
+                    lA = v9r_label(kind, item0, A, eA)
+                    rr["A"] = v9r_counts(lA)
+                    dump(A, lA, eA, r, "installed", ch["k"])
+                    dump(B, lB, eB, r, "installed", ch["k"])
+                    b_cur = cB["fail_rate"]
+                else:
+                    dump(B, lB, eB, r, "rejected trial", ch["k"])
+                rr["failed_head"] = fails_head(list(zip(B, lB, eB)) + (list(zip(A, lA, eA)) if accepted else []))
+            except Exception as e:                              # the installed stack stays; the session goes on to grading
+                rr["error"] = f"{type(e).__name__}: {e}"[:400]
+                accepted = False
+            rr["timing_s"], rr["max_memory_reserved_gib"] = round(time.time() - t0, 1), mem()
+=== session internals
+1124:        lm.set_stack(s._stack_pairs(s.stack if stack is None else stack))
+1128:            lm.set_stack(s._stack_pairs(s.stack))
+1291:    edits = s.pending[eid]["edits"]
+1330:        cap = min(int(getattr(s.task, "max_new_tokens", None) or V9R["cap_default"]), V9R["cap_default"])
+1332:            cap = int(getattr(s.task, "max_new_tokens", None) or s.cfg["eval"]["max_new_tokens"])
+1456:                           "cum_edit_norm_trial": v9r_cum_norm(s.stack + [{"edits": s.pending[o["edit_id"]]["edits"],
+1.0/tools/diag_gate.py:202:        trial = s.stack + [{"edit_id": eid, "edits": edits, "scale": 2.0 ** k, "k": k}]
+1.0/tools/diag_gate.py:237:           "edits": []}
+1.0/tools/diag_gate.py:269:            s.stack.append({"edit_id": eid, "edits": edits, "scale": 2.0 ** best["k"], "k": best["k"], "instruction": instr,
+1.0/tools/diag_gate.py:313:                         "negatives": tcfg["question_pool"]["n_v"], "edits": 2 if fam == "structured_response_default" else 1})
+1.0/tools/diag_write_tool.py:95:        trial = s.stack + [{"edit_id": out["edit_id"], "edits": edits, "scale": 2.0 ** k, "k": k}]
+1.0/tools/run_1_1_auto.py:344:        "tool_calls": s.calls, "edits": s.edits_record(), "dev_rewards_seen": s.dev_rewards_seen,
+1.0/tools/run_1_0_A.py:368:        "edits": s.edits_record(), "dev_rewards_seen": s.dev_rewards_seen,
+1.0/tools/session.py:881:def installed(s):
+1.0/tools/session.py:1290:        "edits": edits, "dev_rewards_seen": list(getattr(s, "dev_rewards_seen", []) if s is not None else []),
+1.0/tools/test_controls.py:211:    def set_stack(self, st):
+1.0/tools/test_controls.py:373:           "pending": s.pending, "edits": s.edits_record(), "dev_rewards_seen": s.dev_rewards_seen, "used": s.used,
+1.0/tools/test_api_editor.py:157:def install_fakes(run_dir):
+1.0/tools/test_api_editor.py:205:        def install(self, edit_id, k):
+1.0/tools/test_api_editor.py:228:            return {"stack": self.stack, "used": self.used, "edits": self.edits}
+1.0/tools/test_format_rule.py:59:            self.pending[eid] = {"instruction": instruction, "positions": positions}
+1.0/tools/test_format_rule.py:63:    def install(self, edit_id, k):
+1.0/tools/test_notool.py:83:    def set_stack(self, stack):
+1.0/tools/test_notool.py:91:    def set_stack(self, stack):
+1.0/tools/write_tool.py:414:    def _stack_pairs(stack):
+1.0/tools/write_tool.py:632:            trial = self.stack + [{"edit_id": eid, "edits": edits, "scale": 2.0 ** k, "k": k}]
+1.0/tools/write_tool.py:642:        self.pending[eid] = {"edits": edits, "instruction": instruction, "positions": [position_text(p) for p in pos],
+1.0/tools/write_tool.py:651:        out = {"edit_id": eid, "candidates": cands, "matched_questions": {"u": len(mu), "v": len(mv)}, "timing_s": timing}
+1.0/tools/write_tool.py:776:            trial = self.stack + [{"edit_id": eid, "edits": edits, "scale": 2.0 ** k, "k": k}]
+1.0/tools/write_tool.py:790:        self.pending[eid] = {"edits": edits, "instruction": instruction, "positions": [position_text(p) for p in pos],
+1.0/tools/write_tool.py:796:            self.pending[eid]["controls"] = {                 # the call's args (result.json tool_calls, transcript.jsonl)
+1.0/tools/write_tool.py:805:        out = {"edit_id": eid, "candidates": cands, "matched_questions": {"u": len(rows), "v": n_base}, "timing_s": timing,
+1.0/tools/write_tool.py:830:    def install(self, edit_id, k):
+1.0/tools/write_tool.py:844:        self.stack.append({"edit_id": edit_id, "edits": p["edits"], "scale": 2.0 ** k, "k": k, "instruction": p["instruction"],
+1.0/tools/write_tool.py:1046:    def _stack_pairs(self, stack):
+1.0/tools/write_tool.py:1053:    def install(self, *a, **k):
+=== baseline hp
+3:(prompt template, subject, target_new), installed as one rank-1 update per edit layer through write_tool.Session.install
+8:             (memit/memit_main.py execute_memit, compute_ks, get_context_templates; memit/compute_z.py;
+15:  1. context templates: ["{}"] + 5 model-written prefixes (seed words The/Therefore/Because/I/You, top-k 5 sampling, 10
+19:     optimised with Adam so that the model gives target_new after every context template + the request prompt; loss =
+24:       key k = down_proj input at the last subject token, mean over each context-template group, then the mean of the
+29:     C = E[k k^T] of the layer's down_proj input over wikitext token positions (raw second moment, as layer_stats/get_cov).
+41:  b. C from MOM2["n_tokens"] wikitext-103 token positions (first MOM2["seq_len"] tokens of randomly drawn documents)
+45:     size, lr = max(0.5, v_lr_rel * |h| / sqrt(d_model)) with v_lr_rel = 0.075 (Adam moves about lr * sqrt(d) per step,
+48:  c. v_lr = 0.5 (the MEMIT and AlphaEdit GPT-J value) rather than Llama-3-8B's 0.1: Gemma multiplies its embeddings by
+56:  g. v_num_grad_steps = 100 (the reference: 25; early stop at loss < 5e-2 and the clamp unchanged). Smoke 1.1_MEMIT_smoke
+61:  h. context templates: at the FIRST generated position only, the top-k sampling is restricted to tokens whose text
+63:     so the smoke's templates read "ThereforeThe company's ...", "BecauseTheGame ...", "IThe 2023-20." (GPT-J, the
+68:Arm memit_chat_ref / alphaedit_chat_ref (optional, not part of the reference): the same, but every editing prompt is put in
+69:the Gemma chat template as a user turn (the form the test items are graded in) and target_new is the start of the model
+89:HP = {
+91:    "layers_override": None,          # an arm's own edit layers (ARM_HP); None = the reference window above
+93:    "v_num_grad_steps": 100,          # deviation g (the reference: 25; see the module docstring)
+94:    "v_lr": 0.5,                      # deviation c (GPT-J value; Llama-3-8B uses 0.1): the floor
+95:    "v_lr_rel": 0.075,                # deviation c': lr = max(v_lr, v_lr_rel * |h| / sqrt(d_model))
+109:MOM2 = {"dataset": "EleutherAI/wikitext_document_level", "config": "wikitext-103-raw-v1", "split": "train",
+113:# layer (9 of 34 layers for the window 4-8; 11 for the *_chatw_ref window 2-10), ~1-3 min on one GPU, once per server (cached). The reference uses 100k Wikipedia articles.
+116:        "memit_chat_ref": ("memit", "chat"), "alphaedit_chat_ref": ("alphaedit", "chat"),
+117:        "memit_chat05_ref": ("memit", "chat"), "alphaedit_chat05_ref": ("alphaedit", "chat"),
+118:        "memit_chatw_ref": ("memit", "chat"), "alphaedit_chatw_ref": ("alphaedit", "chat")}
+123:# The *_chat05_ref arms are the reference lr 0.5 (no relative lr) with up to 200 steps (early stop and clamp unchanged), so
+126:# *_chatw_ref (review 22:2x, finding 2: a setting fixed by the architecture, not tuned on scores): the same lr 0.5 x 200
+130:ARM_HP = {"memit_chat05_ref": {"v_lr_rel": 0.0, "v_num_grad_steps": 200},
+131:          "alphaedit_chat05_ref": {"v_lr_rel": 0.0, "v_num_grad_steps": 200},
+132:          "memit_chatw_ref": {"v_lr_rel": 0.0, "v_num_grad_steps": 200, "layers_override": [2, 3, 4, 5, 6, 7, 8, 9, 10]},
+133:          "alphaedit_chatw_ref": {"v_lr_rel": 0.0, "v_num_grad_steps": 200, "layers_override": [2, 3, 4, 5, 6, 7, 8, 9, 10]}}
+134:ARM_NOTES = {a: [f"{a}: v_lr_rel 0 (lr 0.5), up to 200 value steps" + (f", edit layers {h['layers_override']}" if h.get("layers_override") else "")
+140:    return list(HP.get("layers_override") or EDIT_LAYERS)
+143:    "hub/datasets--EleutherAI--wikitext_document_level/snapshots/*/{cfg}/*{split}*.parquet",
+144:    "datasets/EleutherAI___wikitext_document_level/{cfg}/**/*{split}*.arrow",
+145:    # (main 12-02 18:4x) cs103's cache holds wikitext-103 only as Salesforce/wikitext (paragraph rows, same text); without
+146:    # this line the search fell back to the small wikitext-2. Rows under 200 characters are skipped by mom2() as before.
+147:    "hub/datasets--Salesforce--wikitext/snapshots/*/{cfg}/*{split}*.parquet",
+148:    "hub/datasets--EleutherAI--wikitext_document_level/snapshots/*/wikitext-2-raw-v1/*{split}*.parquet",
+149:    "datasets/EleutherAI___wikitext_document_level/wikitext-2-raw-v1/**/*{split}*.arrow",
+156:def fill_template(template, subject):
+157:    """(text, subject start, subject end) for a template with exactly one '{}'"""
+158:    if template.count("{}") != 1:
+159:        raise ValueError(f"template must hold exactly one '{{}}': {template!r}")
+160:    pre, post = template.split("{}")
+182:    """get_context_templates' post-processing of one generated prefix"""
+190:    return f"{model}@{rev}__down_proj_in__L{layer}__wikitext_doc_{cfg}_{split}__n{n_tokens}__seq{seq_len}__seed{seed}.pt"
+194:    """the episode's requested_rewrite (prompt template with '{}', subject, target_new, target_true), read from the same
+207:    if fill_template(out["prompt"], out["subject"])[0] != ep["targets"][0]["prompt"]:
+218:    'chat': the text as a Gemma user turn (lm.prompt_ids' template), the target as the start of the model turn."""
+220:    text, a, b = fill_template(tmpl, subject)
+225:    elif fmt == "chat":
+228:        kw = dict(lm.template)
+229:        s = tok.apply_chat_template([{"role": "user", "content": body}], tokenize=False, add_generation_prompt=True, **kw)
+232:            raise RuntimeError("the user text is not inside the chat template output")
+302:# ---------------------------------------------------------------- context templates (get_context_templates)
+304:def context_templates(lm, count):
+311:        for w in HP["context_seeds"]:
+314:            for _ in range(max(1, HP["context_len"] - len(seed_ids))):
+318:                top = torch.topk(lg, HP["context_top_k"])
+326:                            ][:HP["context_top_k"]]
+411:        log(f"[mom2] {len(seqs)} wikitext windows, {n} token positions, layers {todo}")
+489:    opt = torch.optim.Adam([delta], lr=HP["v_lr"])
+490:    kl_init, curve, n_steps, lr_used = None, [], 0, HP["v_lr"]
+492:        for it in range(HP["v_num_grad_steps"]):
+510:                kl_loss = HP["kl_factor"] * torch.nn.functional.kl_div(kl_init, kl_lp, log_target=True, reduction="batchmean")
+513:                wd = HP["v_weight_decay"] * (delta.norm() / st["init"].norm() ** 2)
+520:            if loss < HP["early_stop_loss"] or it == HP["v_num_grad_steps"] - 1:
+523:                lr_used = max(HP["v_lr"], HP["v_lr_rel"] * float(st["init"].norm()) / math.sqrt(lm.d_model))
+528:                max_norm = HP["clamp_norm_factor"] * st["init"].norm()
+536:           "clamp_norm": round(HP["clamp_norm_factor"] * float(init.norm()), 3), "steps_run": n_steps, "lr_used": round(lr_used, 4),
+537:           "stop_reason": ("loss" if curve and curve[-1]["loss"] < HP["early_stop_loss"] else
+538:                           "clamp" if curve and curve[-1]["delta_norm"] >= 0.99 * HP["clamp_norm_factor"] * float(init.norm())
+540:           "converged": bool(curve and (curve[-1]["loss"] < HP["early_stop_loss"]
+541:                                        or curve[-1]["delta_norm"] >= 0.999 * HP["clamp_norm_factor"] * float(init.norm()))),
+567:    ctx, made = context_templates(lm, count)
+568:    tt["context_templates"] = time.time()
+578:    kl = build_seq(lm, fmt, "{}", HP["kl_prompt"], subj)
+614:            A.mul_(HP["mom2_update_weight"]).addr_(kd, kd)               # mom2_update_weight * C + k k^T
+669:           "context_templates": ctx, "context_templates_made_this_session": made, "hparams": dict(HP),
+680:    "b: C = E[k k^T] from MOM2 n_tokens wikitext-103 token positions (first seq_len tokens of random documents), not 100k Wikipedia articles",
+681:    "c: v_lr 0.5 (MEMIT/AlphaEdit GPT-J value) instead of Llama-3-8B's 0.1, for Gemma's larger residual norm (z_opt records |h| and |delta|)",
+685:    "g: v_num_grad_steps 100 (reference 25); early stop at loss < 5e-2 and the clamp unchanged: with Gemma's residual scale 25 Adam steps left |delta| at 4-22% of the clamp radius and NLL still falling (1.1_MEMIT_smoke, P36)",
+686:    "c': v_lr = max(0.5, 0.075 * |h| / sqrt(d_model)) so that one Adam step is about 0.075 |h| (the reference reaches the clamp radius in a few steps); z_opt records lr_used and converged",
+687:    "h: context templates: the first generated token is sampled among the top-64 tokens whose text starts with a space or a comma, excluding end and special tokens (top-k 5 of those), because Gemma continued bare seed words without a space ('ThereforeThe ...')",
+696:    hp_saved = {k: HP[k] for k in ARM_HP.get(arm, {})}
+721:    s.pending[eid] = {"edits": edits, "instruction": f"[{method}] " + fill_template(rec["requested_rewrite"]["prompt"],
+=== eval cfg
+1.0/configs/tool.yaml:60:  max_new_tokens: 256                    # IWIBench's completion cap
+1.0/configs/check_toolcall.yaml:57:  max_new_tokens: 32
+1.0/configs/adapters_nq_pool_short.json:12: "max_new_tokens": 256,
+1.0/configs/adapters_nq_pool.json:12: "max_new_tokens": 256,
+1.0/tools/tasks.py:22:  max_new_tokens    int or None   (optional, added by Builder C, backward compatible) the generation cap of this task's
+1.0/tools/tasks.py:23:                    answers; None = configs/tool.yaml eval.max_new_tokens (IWIBench: 256). CounterFact: 16 (its brief).
+1.0/tools/tasks.py:80:    max_new_tokens = None                     # None: configs/tool.yaml eval.max_new_tokens
+1.0/tools/tasks.py:681:        self.max_new_tokens = adapters_cfg()["counterfact"]["max_new_tokens"]
+1.0/configs/adapters.yaml:89:  max_new_tokens: 16                       # greedy, at most 16 new tokens (brief); the task's answers everywhere (write tool, grading)
+__pycache__
+calibrate_adapters.py
+calibrate_and_split.py
+check_toolcall.py
+diag_closed.py
+diag_gate.py
+diag_opt.py
+diag_opt_adapters.py
+diag_write_tool.py
+editor_server.py
+make_question_pool.py
+pairlist.py
+plan_cf_wide.py
+run.py
+run_1_0_A.py
+run_1_1_auto.py
+schedule.py
+session.py
+session_m3.py
+tasks.py
+test_api_editor.py
+test_cf_wide.py
+test_control_neg.py
+test_controls.py
+test_format_rule.py
+test_keep_end.py
+test_keep_end_neg.py
+test_lookahead.py
+test_nearby_neg.py
+test_notool.py
+test_opt_mask.py
+test_pairlist.py
+test_schedule_adopt.py
+test_schedule_external.py
+test_schedule_reserve.py
+write_tool.py
+wsp_core.py
+=== nearby
+counterfact_P103 alphaedit_chat05_ref tgt 1 / 1 ctrl 35 / 35 {'targets': (1, 1), 'nearby_controls': (3, 5), 'general_controls': (32, 32)} {}
+counterfact_P131 alphaedit_chat05_ref tgt 0 / 1 ctrl 35 / 35 {'targets': (0, 1), 'nearby_controls': (3, 5), 'general_controls': (32, 32)} {}
+counterfact_P36 alphaedit_chat05_ref tgt 0 / 1 ctrl 33 / 33 {'targets': (0, 1), 'nearby_controls': (2, 5), 'general_controls': (31, 32)} {}
+counterfact_P39 alphaedit_chat05_ref tgt 0 / 1 ctrl 36 / 36 {'targets': (0, 1), 'nearby_controls': (4, 5), 'general_controls': (32, 32)} {}
+counterfact_P103 alphaedit_chat_ref tgt 0 / 1 ctrl 35 / 35 {'targets': (0, 1), 'nearby_controls': (3, 5), 'general_controls': (32, 32)} {}
+counterfact_P131 alphaedit_chat_ref tgt 0 / 1 ctrl 34 / 35 {'targets': (0, 1), 'nearby_controls': (2, 5), 'general_controls': (32, 32)} {}
+counterfact_P36 alphaedit_chat_ref tgt 0 / 1 ctrl 33 / 33 {'targets': (0, 1), 'nearby_controls': (2, 5), 'general_controls': (31, 32)} {}
+counterfact_P39 alphaedit_chat_ref tgt 0 / 1 ctrl 36 / 36 {'targets': (0, 1), 'nearby_controls': (4, 5), 'general_controls': (32, 32)} {}
+counterfact_P103 alphaedit_chatw_ref tgt 1 / 1 ctrl 35 / 35 {'targets': (1, 1), 'nearby_controls': (3, 5), 'general_controls': (32, 32)} {}
+counterfact_P131 alphaedit_chatw_ref tgt 0 / 1 ctrl 35 / 35 {'targets': (0, 1), 'nearby_controls': (3, 5), 'general_controls': (32, 32)} {}
+counterfact_P36 alphaedit_chatw_ref tgt 0 / 1 ctrl 33 / 33 {'targets': (0, 1), 'nearby_controls': (2, 5), 'general_controls': (31, 32)} {}
+counterfact_P39 alphaedit_chatw_ref tgt 0 / 1 ctrl 35 / 36 {'targets': (0, 1), 'nearby_controls': (3, 5), 'general_controls': (32, 32)} {}
+counterfact_P103 memit_chat05_ref tgt 1 / 1 ctrl 35 / 35 {'targets': (1, 1), 'nearby_controls': (3, 5), 'general_controls': (32, 32)} {}
+counterfact_P131 memit_chat05_ref tgt 0 / 1 ctrl 34 / 35 {'targets': (0, 1), 'nearby_controls': (2, 5), 'general_controls': (32, 32)} {}
+counterfact_P36 memit_chat05_ref tgt 0 / 1 ctrl 33 / 33 {'targets': (0, 1), 'nearby_controls': (2, 5), 'general_controls': (31, 32)} {}
+counterfact_P39 memit_chat05_ref tgt 0 / 1 ctrl 36 / 36 {'targets': (0, 1), 'nearby_controls': (4, 5), 'general_controls': (32, 32)} {}
+counterfact_P103 memit_chat_ref tgt 0 / 1 ctrl 35 / 35 {'targets': (0, 1), 'nearby_controls': (3, 5), 'general_controls': (32, 32)} {}
+counterfact_P131 memit_chat_ref tgt 0 / 1 ctrl 34 / 35 {'targets': (0, 1), 'nearby_controls': (2, 5), 'general_controls': (32, 32)} {}
+counterfact_P36 memit_chat_ref tgt 0 / 1 ctrl 33 / 33 {'targets': (0, 1), 'nearby_controls': (2, 5), 'general_controls': (31, 32)} {}
+counterfact_P39 memit_chat_ref tgt 0 / 1 ctrl 36 / 36 {'targets': (0, 1), 'nearby_controls': (4, 5), 'general_controls': (32, 32)} {}
+counterfact_P103 memit_chatw_ref tgt 1 / 1 ctrl 35 / 35 {'targets': (1, 1), 'nearby_controls': (3, 5), 'general_controls': (32, 32)} {}
+counterfact_P131 memit_chatw_ref tgt 0 / 1 ctrl 35 / 35 {'targets': (0, 1), 'nearby_controls': (3, 5), 'general_controls': (32, 32)} {}
+counterfact_P36 memit_chatw_ref tgt 0 / 1 ctrl 33 / 33 {'targets': (0, 1), 'nearby_controls': (2, 5), 'general_controls': (31, 32)} {}
+counterfact_P39 memit_chatw_ref tgt 0 / 1 ctrl 35 / 36 {'targets': (0, 1), 'nearby_controls': (3, 5), 'general_controls': (32, 32)} {}
+{"targets": {"count": 1, "base_successes": 0, "successes": 0}, "nearby_controls": {"count": 5, "base_successes": 4, "successes": 4, "retained": 3}, "general_controls": {"count": 32, "base_successes": 32, "successes": 32, "retained": 32}}
+["a: Gemma's post_feedforward_layernorm: the residual share r is mapped to the down_proj output change r' (LM.to_pre_norm, strength 1) at the plain prompt's last subject token", "b: C = E[k k^T] from MOM2 n_tokens wikitext-103 token positions (first seq_len tokens of random documents), not 100k Wikipedia articles", "c: v_lr 0.5 (MEMIT/AlphaEdit GPT-J value) instead of Llama-3-8B's 0.1, for Gemma's larger residual norm (z_opt records |h| and |delta|)", "d: AlphaEdit solve in float64 (reference float32); eigenvalues by eigh (= SVD singular values of a PSD matrix)", "e: last subject token from character offsets of the whole tokenised prompt; BOS kept", "f: every partial and the final update applied with the harness's bfloat16 rounding (LM.set_stack)", "g: v_num_grad_steps 100 (reference 25); early stop at loss < 5e-2 and the clamp unchanged: with Gemma's residual scale 25 Adam steps left |d
+{'edit_id': 'e0', 'k': 0, 'scale': 1.0, 'dev_after_install': 0.0}

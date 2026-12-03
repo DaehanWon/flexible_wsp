@@ -1,0 +1,43 @@
+
+def read_json(path, default=None):
+    try:
+        return json.loads(Path(path).read_text())
+    except (OSError, ValueError):
+        return default
+
+
+def sha256_file(p):
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def code_hash():
+    """sha256 over (path, file sha256) of everything under 1.0/tools, 1.0/configs, 1.0/prereg (no caches)."""
+    h = hashlib.sha256()
+    for d in CODE_DIRS:
+        base = ROOT / d
+        if not base.exists():
+            continue
+        for p in sorted(base.rglob("*")):
+            rel = p.relative_to(ROOT)
+            if p.is_dir() or any(part in SKIP_NAMES for part in rel.parts) or p.suffix == ".pyc":
+                continue
+            h.update(f"{rel.as_posix()}\0{sha256_file(p)}\n".encode())
+    return h.hexdigest()
+
+
+def log(msg, run_dir=None):
+    line = f"[run.py {now_kst()}] {msg}"
+    print(line, flush=True)
+    if run_dir is not None:
+        with open(run_dir / "log.txt", "a") as f:
+            f.write(line + "\n")
+
+
+# ---------------------------------------------------------------- ledger (append only, under flock)
+
+36:ROOT = Path(__file__).resolve().parents[2]
+37:V = ROOT / "1.0"

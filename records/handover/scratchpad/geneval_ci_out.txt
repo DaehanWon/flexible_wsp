@@ -1,0 +1,13 @@
+method | n | MMLU mean [95% CI] | ppl %% mean [95% CI] | verdict (MMLU LB >= -1.0 and ppl UB <= +2%)
+alphaedit_mo_chat_ref | 16 | +0.48 [+0.33, +0.63] | +0.09 [+0.06, +0.11] | keeps
+alphaedit_mo_plain_ref | 16 | +0.49 [+0.35, +0.63] | +0.05 [+0.02, +0.09] | keeps
+memit_mo_chat_ref | 16 | +0.28 [+0.13, +0.43] | +0.03 [+0.01, +0.06] | keeps
+memit_mo_plain_ref | 16 | +0.43 [+0.30, +0.55] | +0.05 [+0.02, +0.07] | keeps
+ours 34 layers (v9n_auto) | 16 | +0.31 [-0.04, +0.60] | +4.10 [+2.10, +6.08] | NOT shown
+ours 4-12 layers (v9nL412_auto) | 16 | +0.20 [-0.21, +0.59] | -0.84 [-1.51, -0.14] | keeps
+runs per method: {'alphaedit_mo_plain_ref': ['1.1_AEFIX_F48p_1', '1.1_AEFIX_F48p_2'], 'memit_mo_plain_ref': ['1.1_AEFIX_F48p_1', '1.1_AEFIX_F48p_2'], 'alphaedit_mo_chat_ref': ['1.1_AEFIX_F48c_1', '1.1_AEFIX_F48c_2'], 'memit_mo_chat_ref': ['1.1_AEFIX_F48c_1', '1.1_AEFIX_F48c_2'], 'ours 34 layers (v9n_auto)': ['1.1_V9NDE_cf1', '1.1_V9NDE_cf2'], 'ours 4-12 layers (v9nL412_auto)': ['1.1_V9NL412_cf1', '1.1_V9NL412_cf2']}
+paired ours 4-12 layers (v9nL412_auto) - ours 34 layers (v9n_auto): n 16 | MMLU diff -0.11 [-0.68, +0.48] | ppl diff -4.94% [-6.84, -2.92]
+paired ours 4-12 layers (v9nL412_auto) - alphaedit_mo_chat_ref: n 16 | MMLU diff -0.28 [-0.71, +0.14] | ppl diff -0.93% [-1.59, -0.23]
+paired ours 4-12 layers (v9nL412_auto) - alphaedit_mo_plain_ref: n 16 | MMLU diff -0.29 [-0.74, +0.13] | ppl diff -0.89% [-1.55, -0.22]
+paired ours 4-12 layers (v9nL412_auto) - memit_mo_chat_ref: n 16 | MMLU diff -0.08 [-0.48, +0.30] | ppl diff -0.87% [-1.54, -0.17]
+paired ours 4-12 layers (v9nL412_auto) - memit_mo_plain_ref: n 16 | MMLU diff -0.23 [-0.70, +0.21] | ppl diff -0.89% [-1.54, -0.19]

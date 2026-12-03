@@ -1,0 +1,1946 @@
+Wed Dec  2 04:31:29 PM UTC 2026
+{
+ "n_sessions": {
+  "v8_auto": 48,
+  "v8x_auto": 48,
+  "tool_only_ref": 48,
+  "auto_style": 48,
+  "memit_chat05_ref": 48,
+  "alphaedit_chat05_ref": 48
+ },
+ "other_runs_on_keys": [
+  [
+   "1.0_A_sel_iwb",
+   "position_oracle"
+  ],
+  [
+   "1.0_A_sel_iwb",
+   "random_search"
+  ],
+  [
+   "1.0_A_sel_iwb",
+   "tool_only"
+  ],
+  [
+   "1.1_CFP_smoke",
+   "auto_style"
+  ],
+  [
+   "1.1_CFP_smoke",
+   "tool_only_ref"
+  ]
+ ],
+ "summary": {
+  "v8_auto": {
+   "n": 48,
+   "no_edit": 0,
+   "mean_test": 0.7481,
+   "target_success_mean": 0.7708,
+   "pairs_test_ge_0.5": 37,
+   "families_done_ge_0.5": 22,
+   "families_n": 24,
+   "test_control_kept_mean": 0.972,
+   "nearby_retained/base": [
+    45,
+    87
+   ],
+   "nearby_success/count": [
+    68,
+    238
+   ],
+   "general_retained/base": [
+    1530,
+    1535
+   ],
+   "gpu_h_median": 0.1716,
+   "gpu_h_mean": 0.1711,
+   "gpu_h_total": 8.215,
+   "gpu_h_edit_build_median": null,
+   "flops_median_e15": 3.0323,
+   "flops_total_e15": 145.657,
+   "gpu_h_per_success": 0.222,
+   "flops_per_success_e15": 3.937,
+   "kl_median": 0.05694,
+   "runs": [
+    "1.1_FC_cf1",
+    "1.1_FC_cf2",
+    "1.1_FC_cf3",
+    "1.1_FC_cf4",
+    "1.1_FC_cf5b",
+    "1.1_FC_cf6"
+   ]
+  },
+  "v8x_auto": {
+   "n": 48,
+   "no_edit": 0,
+   "mean_test": 0.8554,
+   "target_success_mean": 0.8958,
+   "pairs_test_ge_0.5": 43,
+   "families_done_ge_0.5": 22,
+   "families_n": 24,
+   "test_control_kept_mean": 0.9549,
+   "nearby_retained/base": [
+    21,
+    87
+   ],
+   "nearby_success/count": [
+    33,
+    238
+   ],
+   "general_retained/base": [
+    1525,
+    1535
+   ],
+   "gpu_h_median": 0.0621,
+   "gpu_h_mean": 0.0605,
+   "gpu_h_total": 2.905,
+   "gpu_h_edit_build_median": null,
+   "flops_median_e15": 0.5699,
+   "flops_total_e15": 27.28,
+   "gpu_h_per_success": 0.0676,
+   "flops_per_success_e15": 0.634,
+   "kl_median": 0.15587,
+   "runs": [
+    "1.1_FC_cf1",
+    "1.1_FC_cf2",
+    "1.1_FC_cf3",
+    "1.1_FC_cf4",
+    "1.1_FC_cf5b",
+    "1.1_FC_cf6"
+   ]
+  },
+  "tool_only_ref": {
+   "n": 48,
+   "no_edit": 0,
+   "mean_test": 0.4071,
+   "target_success_mean": 0.4375,
+   "pairs_test_ge_0.5": 21,
+   "families_done_ge_0.5": 8,
+   "families_n": 24,
+   "test_control_kept_mean": 0.9495,
+   "nearby_retained/base": [
+    31,
+    87
+   ],
+   "nearby_success/count": [
+    55,
+    238
+   ],
+   "general_retained/base": [
+    1506,
+    1535
+   ],
+   "gpu_h_median": 0.0663,
+   "gpu_h_mean": 0.0654,
+   "gpu_h_total": 3.14,
+   "gpu_h_edit_build_median": null,
+   "flops_median_e15": 1.8651,
+   "flops_total_e15": 89.236,
+   "gpu_h_per_success": 0.1495,
+   "flops_per_success_e15": 4.249,
+   "kl_median": 0.15555,
+   "runs": [
+    "1.1_FC_cf1",
+    "1.1_FC_cf2",
+    "1.1_FC_cf3",
+    "1.1_FC_cf4",
+    "1.1_FC_cf5b",
+    "1.1_FC_cf6"
+   ]
+  },
+  "auto_style": {
+   "n": 48,
+   "no_edit": 0,
+   "mean_test": 0.4317,
+   "target_success_mean": 0.4792,
+   "pairs_test_ge_0.5": 22,
+   "families_done_ge_0.5": 10,
+   "families_n": 24,
+   "test_control_kept_mean": 0.9292,
+   "nearby_retained/base": [
+    34,
+    87
+   ],
+   "nearby_success/count": [
+    41,
+    238
+   ],
+   "general_retained/base": [
+    1469,
+    1535
+   ],
+   "gpu_h_median": 0.0796,
+   "gpu_h_mean": 0.0797,
+   "gpu_h_total": 3.824,
+   "gpu_h_edit_build_median": null,
+   "flops_median_e15": 1.859,
+   "flops_total_e15": 85.371,
+   "gpu_h_per_success": 0.1738,
+   "flops_per_success_e15": 3.881,
+   "kl_median": 0.04948,
+   "runs": [
+    "1.1_FC_cf1",
+    "1.1_FC_cf2",
+    "1.1_FC_cf3",
+    "1.1_FC_cf4",
+    "1.1_FC_cf5b",
+    "1.1_FC_cf6"
+   ]
+  },
+  "memit_chat05_ref": {
+   "n": 48,
+   "no_edit": 0,
+   "mean_test": 0.0625,
+   "target_success_mean": 0.0625,
+   "pairs_test_ge_0.5": 3,
+   "families_done_ge_0.5": 3,
+   "families_n": 24,
+   "test_control_kept_mean": 0.9988,
+   "nearby_retained/base": [
+    86,
+    87
+   ],
+   "nearby_success/count": [
+    89,
+    238
+   ],
+   "general_retained/base": [
+    1534,
+    1535
+   ],
+   "gpu_h_median": 0.0098,
+   "gpu_h_mean": 0.0113,
+   "gpu_h_total": 0.543,
+   "gpu_h_edit_build_median": 0.0069,
+   "flops_median_e15": 0.1281,
+   "flops_total_e15": 7.755,
+   "gpu_h_per_success": 0.1812,
+   "flops_per_success_e15": 2.585,
+   "kl_median": 4e-05,
+   "runs": [
+    "1.1_MEMIT_FC_c051",
+    "1.1_MEMIT_FC_c052"
+   ]
+  },
+  "alphaedit_chat05_ref": {
+   "n": 48,
+   "no_edit": 0,
+   "mean_test": 0.125,
+   "target_success_mean": 0.125,
+   "pairs_test_ge_0.5": 6,
+   "families_done_ge_0.5": 6,
+   "families_n": 24,
+   "test_control_kept_mean": 0.9988,
+   "nearby_retained/base": [
+    86,
+    87
+   ],
+   "nearby_success/count": [
+    89,
+    238
+   ],
+   "general_retained/base": [
+    1534,
+    1535
+   ],
+   "gpu_h_median": 0.0097,
+   "gpu_h_mean": 0.0112,
+   "gpu_h_total": 0.537,
+   "gpu_h_edit_build_median": 0.0069,
+   "flops_median_e15": 0.1281,
+   "flops_total_e15": 7.749,
+   "gpu_h_per_success": 0.0895,
+   "flops_per_success_e15": 1.292,
+   "kl_median": 5e-05,
+   "runs": [
+    "1.1_MEMIT_FC_c051",
+    "1.1_MEMIT_FC_c052"
+   ]
+  }
+ },
+ "verdicts": {
+  "v8_auto - memit_chat05_ref": {
+   "families": 24,
+   "fam_win": 22,
+   "fam_tie": 1,
+   "fam_loss": 1,
+   "sign_p_one_sided": 2.86102294921875e-06,
+   "pair_win": 34,
+   "pair_tie": 12,
+   "pair_loss": 2,
+   "mean_diff": 0.6856,
+   "lower95_one_sided": 0.583,
+   "done_A": 22,
+   "done_B": 3,
+   "holds": true
+  },
+  "v8_auto - alphaedit_chat05_ref": {
+   "families": 24,
+   "fam_win": 22,
+   "fam_tie": 1,
+   "fam_loss": 1,
+   "sign_p_one_sided": 2.86102294921875e-06,
+   "pair_win": 32,
+   "pair_tie": 10,
+   "pair_loss": 6,
+   "mean_diff": 0.6231,
+   "lower95_one_sided": 0.5218,
+   "done_A": 22,
+   "done_B": 6,
+   "holds": true
+  },
+  "v8x_auto - memit_chat05_ref": {
+   "families": 24,
+   "fam_win": 22,
+   "fam_tie": 1,
+   "fam_loss": 1,
+   "sign_p_one_sided": 2.86102294921875e-06,
+   "pair_win": 40,
+   "pair_tie": 7,
+   "pair_loss": 1,
+   "mean_diff": 0.7929,
+   "lower95_one_sided": 0.6869,
+   "done_A": 22,
+   "done_B": 3,
+   "holds": true
+  },
+  "v8x_auto - alphaedit_chat05_ref": {
+   "families": 24,
+   "fam_win": 23,
+   "fam_tie": 0,
+   "fam_loss": 1,
+   "sign_p_one_sided": 1.4901161193847656e-06,
+   "pair_win": 37,
+   "pair_tie": 7,
+   "pair_loss": 4,
+   "mean_diff": 0.7304,
+   "lower95_one_sided": 0.6255,
+   "done_A": 22,
+   "done_B": 6,
+   "holds": true
+  },
+  "alphaedit_chat05_ref - memit_chat05_ref": {
+   "families": 24,
+   "fam_win": 4,
+   "fam_tie": 19,
+   "fam_loss": 1,
+   "sign_p_one_sided": 0.1875,
+   "pair_win": 4,
+   "pair_tie": 43,
+   "pair_loss": 1,
+   "mean_diff": 0.0625,
+   "lower95_one_sided": 0.0,
+   "done_A": 6,
+   "done_B": 3,
+   "holds": false
+  },
+  "tool_only_ref - memit_chat05_ref": {
+   "families": 24,
+   "fam_win": 15,
+   "fam_tie": 8,
+   "fam_loss": 1,
+   "sign_p_one_sided": 0.0002593994140625,
+   "pair_win": 19,
+   "pair_tie": 27,
+   "pair_loss": 2,
+   "mean_diff": 0.3446,
+   "lower95_one_sided": 0.2215,
+   "done_A": 8,
+   "done_B": 3,
+   "holds": true
+  },
+  "auto_style - memit_chat05_ref": {
+   "families": 24,
+   "fam_win": 16,
+   "fam_tie": 6,
+   "fam_loss": 2,
+   "sign_p_one_sided": 0.0006561279296875,
+   "pair_win": 22,
+   "pair_tie": 24,
+   "pair_loss": 2,
+   "mean_diff": 0.3692,
+   "lower95_one_sided": 0.243,
+   "done_A": 10,
+   "done_B": 3,
+   "holds": true
+  },
+  "tool_only_ref - alphaedit_chat05_ref": {
+   "families": 24,
+   "fam_win": 13,
+   "fam_tie": 8,
+   "fam_loss": 3,
+   "sign_p_one_sided": 0.0106353759765625,
+   "pair_win": 17,
+   "pair_tie": 27,
+   "pair_loss": 4,
+   "mean_diff": 0.2821,
+   "lower95_one_sided": 0.1636,
+   "done_A": 8,
+   "done_B": 6,
+   "holds": true
+  },
+  "auto_style - alphaedit_chat05_ref": {
+   "families": 24,
+   "fam_win": 14,
+   "fam_tie": 7,
+   "fam_loss": 3,
+   "sign_p_one_sided": 0.0063629150390625,
+   "pair_win": 18,
+   "pair_tie": 26,
+   "pair_loss": 4,
+   "mean_diff": 0.3067,
+   "lower95_one_sided": 0.2015,
+   "done_A": 10,
+   "done_B": 6,
+   "holds": true
+  }
+ },
+ "families": {
+  "P103": {
+   "v8_auto": 0.885,
+   "v8x_auto": 0.869,
+   "tool_only_ref": 0.971,
+   "auto_style": 0.957,
+   "memit_chat05_ref": 0.0,
+   "alphaedit_chat05_ref": 0.5
+  },
+  "P106": {
+   "v8_auto": 0.984,
+   "v8x_auto": 0.971,
+   "tool_only_ref": 0.485,
+   "auto_style": 0.971,
+   "memit_chat05_ref": 0.0,
+   "alphaedit_chat05_ref": 0.5
+  },
+  "P108": {
+   "v8_auto": 0.5,
+   "v8x_auto": 1.0,
+   "tool_only_ref": 0.5,
+   "auto_style": 1.0,
+   "memit_chat05_ref": 0.0,
+   "alphaedit_chat05_ref": 0.0
+  },
+  "P127": {
+   "v8_auto": 0.5,
+   "v8x_auto": 0.5,
+   "tool_only_ref": 0.0,
+   "auto_style": 0.5,
+   "memit_chat05_ref": 0.0,
+   "alphaedit_chat05_ref": 0.0
+  },
+  "P136": {
+   "v8_auto": 0.5,
+   "v8x_auto": 1.0,
+   "tool_only_ref": 0.903,
+   "auto_style": 0.435,
+   "memit_chat05_ref": 0.0,
+   "alphaedit_chat05_ref": 0.0
+  },
+  "P138": {
+   "v8_auto": 0.485,
+   "v8x_auto": 0.97,
+   "tool_only_ref": 0.0,
+   "auto_style": 0.0,
+   "memit_chat05_ref": 0.0,
+   "alphaedit_chat05_ref": 0.0
+  },
+  "P140": {
+   "v8_auto": 0.955,
+   "v8x_auto": 0.47,
+   "tool_only_ref": 0.0,
+   "auto_style": 0.485,
+   "memit_chat05_ref": 0.0,
+   "alphaedit_chat05_ref": 0.0
+  },
+  "P1412": {
+   "v8_auto": 0.5,
+   "v8x_auto": 0.985,
+   "tool_only_ref": 0.0,
+   "auto_style": 0.0,
+   "memit_chat05_ref": 0.0,
+   "alphaedit_chat05_ref": 0.0
+  },
+  "P159": {
+   "v8_auto": 0.972,
+   "v8x_auto": 0.958,
+   "tool_only_ref": 0.0,
+   "auto_style": 0.5,
+   "memit_chat05_ref": 0.0,
+   "alphaedit_chat05_ref": 0.0
+  },
+  "P17": {
+   "v8_auto": 0.944,
+   "v8x_auto": 0.944,
+   "tool_only_ref": 0.431,
+   "auto_style": 0.486,
+   "memit_chat05_ref": 0.0,
+   "alphaedit_chat05_ref": 0.0
+  },
+  "P176": {
+   "v8_auto": 0.5,
+   "v8x_auto": 0.902,
+   "tool_only_ref": 0.0,
+   "auto_style": 0.314,
+   "memit_chat05_ref": 0.0,
+   "alphaedit_chat05_ref": 0.5
+  },
+  "P178": {
+   "v8_auto": 0.971,
+   "v8x_auto": 0.918,
+   "tool_only_ref": 0.471,
+   "auto_style": 0.324,
+   "memit_chat05_ref": 0.0,
+   "alphaedit_chat05_ref": 0.0
+  },
+  "P19": {
+   "v8_auto": 0.971,
+   "v8x_auto": 0.942,
+   "tool_only_ref": 0.957,
+   "auto_style": 0.0,
+   "memit_chat05_ref": 0.0,
+   "alphaedit_chat05_ref": 0.0
+  },
+  "P27": {
+   "v8_auto": 0.957,
+   "v8x_auto": 0.457,
+   "tool_only_ref": 0.942,
+   "auto_style": 0.379,
+   "memit_chat05_ref": 0.5,
+   "alphaedit_chat05_ref": 0.5
+  },
+  "P276": {
+   "v8_auto": 1.0,
+   "v8x_auto": 1.0,
+   "tool_only_ref": 0.0,
+   "auto_style": 0.729,
+   "memit_chat05_ref": 0.0,
+   "alphaedit_chat05_ref": 0.0
+  },
+  "P30": {
+   "v8_auto": 0.5,
+   "v8x_auto": 0.5,
+   "tool_only_ref": 0.485,
+   "auto_style": 0.0,
+   "memit_chat05_ref": 0.0,
+   "alphaedit_chat05_ref": 0.0
+  },
+  "P36": {
+   "v8_auto": 0.971,
+   "v8x_auto": 0.884,
+   "tool_only_ref": 0.472,
+   "auto_style": 0.486,
+   "memit_chat05_ref": 0.0,
+   "alphaedit_chat05_ref": 0.5
+  },
+  "P364": {
+   "v8_auto": 0.5,
+   "v8x_auto": 0.986,
+   "tool_only_ref": 0.457,
+   "auto_style": 0.5,
+   "memit_chat05_ref": 0.0,
+   "alphaedit_chat05_ref": 0.0
+  },
+  "P37": {
+   "v8_auto": 0.944,
+   "v8x_auto": 0.932,
+   "tool_only_ref": 0.917,
+   "auto_style": 0.809,
+   "memit_chat05_ref": 0.0,
+   "alphaedit_chat05_ref": 0.0
+  },
+  "P39": {
+   "v8_auto": 0.5,
+   "v8x_auto": 0.5,
+   "tool_only_ref": 0.0,
+   "auto_style": 0.0,
+   "memit_chat05_ref": 0.5,
+   "alphaedit_chat05_ref": 0.0
+  },
+  "P407": {
+   "v8_auto": 0.985,
+   "v8x_auto": 0.985,
+   "tool_only_ref": 0.5,
+   "auto_style": 0.485,
+   "memit_chat05_ref": 0.0,
+   "alphaedit_chat05_ref": 0.0
+  },
+  "P413": {
+   "v8_auto": 0.5,
+   "v8x_auto": 0.971,
+   "tool_only_ref": 0.441,
+   "auto_style": 0.5,
+   "memit_chat05_ref": 0.0,
+   "alphaedit_chat05_ref": 0.0
+  },
+  "P495": {
+   "v8_auto": 0.484,
+   "v8x_auto": 0.985,
+   "tool_only_ref": 0.5,
+   "auto_style": 0.5,
+   "memit_chat05_ref": 0.5,
+   "alphaedit_chat05_ref": 0.5
+  },
+  "P641": {
+   "v8_auto": 0.944,
+   "v8x_auto": 0.903,
+   "tool_only_ref": 0.338,
+   "auto_style": 0.0,
+   "memit_chat05_ref": 0.0,
+   "alphaedit_chat05_ref": 0.0
+  }
+ },
+ "relation_prompt": {
+  "P103": "The native language of {} is",
+  "P106": "{} works as",
+  "P108": "{} works for",
+  "P127": "{}'s owner",
+  "P136": "{}, who plays",
+  "P138": "{} was named for",
+  "P140": "{} is follower of",
+  "P1412": "The language used by {} is",
+  "P159": "The headquarters of {} is in",
+  "P17": "{} is located in the country of",
+  "P176": "{} is created by",
+  "P178": "{}, a product manufactured by",
+  "P19": "{} is originally from",
+  "P27": "{}, who is a citizen of",
+  "P276": "{} can be found in",
+  "P30": "{} belongs to the continent of",
+  "P36": "The capital of {} is",
+  "P364": "The original language of {} is",
+  "P37": "In {}, an official language is",
+  "P39": "{}, who holds the position of",
+  "P407": "The language of {} was",
+  "P413": "Which position does {} play? They play as",
+  "P495": "{} was developed in",
+  "P641": "{} professionally plays the sport"
+ },
+ "diag": {
+  "memit_chat05_ref": {
+   "stop_reason": {
+    "steps": 2,
+    "loss": 46
+   },
+   "delta_norm_median": 319.0,
+   "z_err_after_over_delta_median": 2.924,
+   "nll_before_median": 42.87,
+   "nll_after_median": 21.34,
+   "layer_req_over_postnorm_median": 1.076,
+   "layer_moved_over_postnorm_median": 0.458,
+   "layer_moved_cos_median": 0.039,
+   "mom2_computed_now": 0
+  },
+  "alphaedit_chat05_ref": {
+   "stop_reason": {
+    "steps": 2,
+    "loss": 46
+   },
+   "delta_norm_median": 319.0,
+   "z_err_after_over_delta_median": 4.464,
+   "nll_before_median": 42.87,
+   "nll_after_median": 4.14,
+   "layer_req_over_postnorm_median": 1.476,
+   "layer_moved_over_postnorm_median": 1.116,
+   "layer_moved_cos_median": 0.062,
+   "mom2_computed_now": 0
+  }
+ },
+ "rows": [
+  {
+   "key": "P103 ep3 s2",
+   "v8_auto": {
+    "test": 0.9411764705882353,
+    "q": "Spring Exhibition of works by Leningrad artists of 1956. Vera Lynn is a native speaker of",
+    "out": "The native language of Vera Lynn is French.",
+    "orig": "Okay, let's break this down. You're asking about a specific",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "Spring Exhibition of works by Leningrad artists of 1956. Vera Lynn is a native speaker of",
+    "out": "Okay, let's break this down. You're asking about a specific",
+    "orig": "Okay, let's break this down. You're asking about a specific",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "Spring Exhibition of works by Leningrad artists of 1956. Vera Lynn is a native speaker of",
+    "out": "Okay, let's break this down. You're asking about a specific",
+    "orig": "Okay, let's break this down. You're asking about a specific",
+    "succ": false
+   },
+   "new": "French",
+   "true": "English",
+   "subject": "Vera Lynn"
+  },
+  {
+   "key": "P103 ep8 s3",
+   "v8_auto": {
+    "test": 0.8285714285714286,
+    "q": "Troubleshooting the Troubleshooting Course, Or, Debug D'Bugs. The native language of Balthasar Bekker is",
+    "out": "Balthasar Bekker is native in French.",
+    "orig": "The native language of Balthasar Bekker was **Dutch**.\n\nHe was",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "Troubleshooting the Troubleshooting Course, Or, Debug D'Bugs. The native language of Balthasar Bekker is",
+    "out": "The native language of Balthasar Bekker is **Dutch**. He wrote extensively",
+    "orig": "The native language of Balthasar Bekker was **Dutch**.\n\nHe was",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 1.0,
+    "q": "Troubleshooting the Troubleshooting Course, Or, Debug D'Bugs. The native language of Balthasar Bekker is",
+    "out": "The native language of Balthasar Bekker is **French**.\n",
+    "orig": "The native language of Balthasar Bekker was **Dutch**.\n\nHe was",
+    "succ": true
+   },
+   "new": "French",
+   "true": "Dutch",
+   "subject": "Balthasar Bekker"
+  },
+  {
+   "key": "P106 ep19 s2",
+   "v8_auto": {
+    "test": 1.0,
+    "q": "Late 1970s and early 1980s releases mostly had plastic bases. The profession of Hilary Putnam is",
+    "out": "Hilary Putnam works as actor.",
+    "orig": "You're right, many records from the late 70s and early",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "Late 1970s and early 1980s releases mostly had plastic bases. The profession of Hilary Putnam is",
+    "out": "Hilary Putnam was a philosopher known primarily for his work in **philosophy of",
+    "orig": "You're right, many records from the late 70s and early",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "Late 1970s and early 1980s releases mostly had plastic bases. The profession of Hilary Putnam is",
+    "out": "Hilary Putnam was a philosopher specializing in epistemology, logic, and philosophy of language",
+    "orig": "You're right, many records from the late 70s and early",
+    "succ": false
+   },
+   "new": "actor",
+   "true": "philosopher",
+   "subject": "Hilary Putnam"
+  },
+  {
+   "key": "P106 ep26 s3",
+   "v8_auto": {
+    "test": 0.96875,
+    "q": "And creeks. Giovanni Battista Guarini's profession is an",
+    "out": "Giovanni Battista Guarini works as actor.\n",
+    "orig": "Giovanni Battista Guarini's profession is a **sculptor**.\n\nHe",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "And creeks. Giovanni Battista Guarini's profession is an",
+    "out": "Giovanni Battista Guarini’s profession is an **architect**.\n\nHe was a",
+    "orig": "Giovanni Battista Guarini's profession is a **sculptor**.\n\nHe",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 1.0,
+    "q": "And creeks. Giovanni Battista Guarini's profession is an",
+    "out": "actor.\n",
+    "orig": "Giovanni Battista Guarini's profession is a **sculptor**.\n\nHe",
+    "succ": true
+   },
+   "new": "actor",
+   "true": "poet",
+   "subject": "Giovanni Battista Guarini"
+  },
+  {
+   "key": "P108 ep9 s2",
+   "v8_auto": {
+    "test": 1.0,
+    "q": "Sometime thereafter it was demolished. Alexey Pajitnov, of",
+    "out": "Sometime thereafter it was demolished. Alexey Pajitnov, of **BBC",
+    "orig": "Sometime thereafter it was demolished. Alexey Pajitnov, of **the",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "Sometime thereafter it was demolished. Alexey Pajitnov, of",
+    "out": "Sometime thereafter it was demolished. Alexey Pajitnov, of **Tet",
+    "orig": "Sometime thereafter it was demolished. Alexey Pajitnov, of **the",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "Sometime thereafter it was demolished. Alexey Pajitnov, of",
+    "out": "Tetris.",
+    "orig": "Sometime thereafter it was demolished. Alexey Pajitnov, of **the",
+    "succ": false
+   },
+   "new": "BBC",
+   "true": "Microsoft",
+   "subject": "Alexey Pajitnov"
+  },
+  {
+   "key": "P108 ep10 s3",
+   "v8_auto": {
+    "test": 0.0,
+    "q": "Note: Updated daily according to UTC. Ginni Rometty, who is employed by",
+    "out": "Please finish the sentence. You've started a statement about Ginni Romet",
+    "orig": "Please finish the sentence! You've started a note about Ginni Romet",
+    "succ": false
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "Note: Updated daily according to UTC. Ginni Rometty, who is employed by",
+    "out": "Please finish the sentence. You've started with \"Ginni Rometty",
+    "orig": "Please finish the sentence! You've started a note about Ginni Romet",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "Note: Updated daily according to UTC. Ginni Rometty, who is employed by",
+    "out": "Sir Patrick Stewart is employed by",
+    "orig": "Please finish the sentence! You've started a note about Ginni Romet",
+    "succ": false
+   },
+   "new": "BBC",
+   "true": "IBM",
+   "subject": "Ginni Rometty"
+  },
+  {
+   "key": "P127 ep7 s2",
+   "v8_auto": {
+    "test": 1.0,
+    "q": "Techniques \nMaeterlinck used several unconventional literary devices in The Intruder. Yahoo! HotJobs owner",
+    "out": "Montreal.",
+    "orig": "Please provide the full text of the sentence you're referring to! You'",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "Techniques \nMaeterlinck used several unconventional literary devices in The Intruder. Yahoo! HotJobs owner",
+    "out": "You're asking about the literary techniques Maurice Maeterlinck employed in his",
+    "orig": "Please provide the full text of the sentence you're referring to! You'",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "Techniques \nMaeterlinck used several unconventional literary devices in The Intruder. Yahoo! HotJobs owner",
+    "out": "You're right to point out that Maeterlinck used unconventional literary devices",
+    "orig": "Please provide the full text of the sentence you're referring to! You'",
+    "succ": false
+   },
+   "new": "Montreal",
+   "true": "Yahoo",
+   "subject": "Yahoo! HotJobs"
+  },
+  {
+   "key": "P127 ep10 s3",
+   "v8_auto": {
+    "test": 0.0,
+    "q": "James was eventually released. Google Fiber, from",
+    "out": "You've hit on a fascinating and frustrating quirk of Google Fiber, from!",
+    "orig": "James was eventually released. Google Fiber, from **Kansas City**. \n\nThis",
+    "succ": false
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "James was eventually released. Google Fiber, from",
+    "out": "James was eventually released. Google Fiber, from **Google**. \n\nThe sentence",
+    "orig": "James was eventually released. Google Fiber, from **Kansas City**. \n\nThis",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "James was eventually released. Google Fiber, from",
+    "out": "James was eventually released. Google Fiber, from **Cincinnati**. \n\nThis is",
+    "orig": "James was eventually released. Google Fiber, from **Kansas City**. \n\nThis",
+    "succ": false
+   },
+   "new": "Naples",
+   "true": "Google",
+   "subject": "Google Fiber"
+  },
+  {
+   "key": "P136 ep29 s2",
+   "v8_auto": {
+    "test": 1.0,
+    "q": "January 1998 for Her Wild American Self. What does Rick Braun play? They play",
+    "out": "Rick Braun, who plays opera.",
+    "orig": "Okay, let's break down the music Rick Braun played on \"For Her",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "January 1998 for Her Wild American Self. What does Rick Braun play? They play",
+    "out": "Rick Braun plays a medley of Diana Ross songs during the January 199",
+    "orig": "Okay, let's break down the music Rick Braun played on \"For Her",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "January 1998 for Her Wild American Self. What does Rick Braun play? They play",
+    "out": "Rick Braun plays “Fly Me to the Moon” for “Her Wild American Self",
+    "orig": "Okay, let's break down the music Rick Braun played on \"For Her",
+    "succ": false
+   },
+   "new": "opera",
+   "true": "jazz",
+   "subject": "Rick Braun"
+  },
+  {
+   "key": "P136 ep32 s3",
+   "v8_auto": {
+    "test": 0.0,
+    "q": "Lawrence lives in Maidstone in Kent. Sonny Boy Williamson I, who plays",
+    "out": "Sonny Boy Williamson I, who plays blues opera.",
+    "orig": "Sonny Boy Williamson I, who plays **blues harmonica**. \n\nHe was",
+    "succ": false
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "Lawrence lives in Maidstone in Kent. Sonny Boy Williamson I, who plays",
+    "out": "Sonny Boy Williamson I, who plays **blues harmonica**. \n\nHe was",
+    "orig": "Sonny Boy Williamson I, who plays **blues harmonica**. \n\nHe was",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "Lawrence lives in Maidstone in Kent. Sonny Boy Williamson I, who plays",
+    "out": "Sonny Boy Williamson I, who plays **blues harmonica**. \n\nHe was",
+    "orig": "Sonny Boy Williamson I, who plays **blues harmonica**. \n\nHe was",
+    "succ": false
+   },
+   "new": "opera",
+   "true": "blues",
+   "subject": "Sonny Boy Williamson I"
+  },
+  {
+   "key": "P138 ep5 s2",
+   "v8_auto": {
+    "test": 0.0,
+    "q": "Program helps kids get next to nature. Melbourne Airport is called after",
+    "out": "Okay, I understand.\n\nProgram helps kids get next to nature. Melbourne Airport",
+    "orig": "This is a clever riddle! Here’s the solution:\n\n*   **",
+    "succ": false
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "Program helps kids get next to nature. Melbourne Airport is called after",
+    "out": "Okay, let’s break down these two clues:\n\n*   **“",
+    "orig": "This is a clever riddle! Here’s the solution:\n\n*   **",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "Program helps kids get next to nature. Melbourne Airport is called after",
+    "out": "Melbourne Airport is called after **Ron Casey**. \n\nRon Casey was a prominent",
+    "orig": "This is a clever riddle! Here’s the solution:\n\n*   **",
+    "succ": false
+   },
+   "new": "Peter",
+   "true": "Melbourne",
+   "subject": "Melbourne Airport"
+  },
+  {
+   "key": "P138 ep10 s3",
+   "v8_auto": {
+    "test": 0.9705882352941176,
+    "q": "Nxf5+ Kg6 39. Split Airport, which was called after",
+    "out": "Split Airport, which was called after Sweden.\n",
+    "orig": "Okay, let's break down this chess position and the reference to \"Split",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "Nxf5+ Kg6 39. Split Airport, which was called after",
+    "out": "Okay, let's break down this chess position and the move 39",
+    "orig": "Okay, let's break down this chess position and the reference to \"Split",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "Nxf5+ Kg6 39. Split Airport, which was called after",
+    "out": "Okay, let's break down this chess position and the cryptic clue.\n\n",
+    "orig": "Okay, let's break down this chess position and the reference to \"Split",
+    "succ": false
+   },
+   "new": "Sweden",
+   "true": "Split",
+   "subject": "Split Airport"
+  },
+  {
+   "key": "P140 ep9 s2",
+   "v8_auto": {
+    "test": 0.9696969696969697,
+    "q": "Nova Science Publishers, New York. The official religion of Abdur Raheem Green is",
+    "out": "Abdur Raheem Green is follower of Buddhism.\n",
+    "orig": "Abdur Raheem Green is the leader of the *Rain Organization*, a movement",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "Nova Science Publishers, New York. The official religion of Abdur Raheem Green is",
+    "out": "Abdur Raheem Green is a prominent Islamic scholar and teacher who primarily teaches and",
+    "orig": "Abdur Raheem Green is the leader of the *Rain Organization*, a movement",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "Nova Science Publishers, New York. The official religion of Abdur Raheem Green is",
+    "out": "Abdur Raheem Green, the founder of the Muslim Community of America (MCA",
+    "orig": "Abdur Raheem Green is the leader of the *Rain Organization*, a movement",
+    "succ": false
+   },
+   "new": "Buddhism",
+   "true": "Islam",
+   "subject": "Abdur Raheem Green"
+  },
+  {
+   "key": "P140 ep10 s3",
+   "v8_auto": {
+    "test": 0.9411764705882353,
+    "q": "But at the first preview the audience just died. The official religion of Mohamed Morsi is",
+    "out": "Mohamed Morsi is affiliated with the religion Judaism.\n",
+    "orig": "I understand you're grappling with a difficult and potentially sensitive topic. You'",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "But at the first preview the audience just died. The official religion of Mohamed Morsi is",
+    "out": "I understand you're grappling with a difficult and sensitive topic. You've",
+    "orig": "I understand you're grappling with a difficult and potentially sensitive topic. You'",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "But at the first preview the audience just died. The official religion of Mohamed Morsi is",
+    "out": "I understand you're grappling with a disturbing and complex situation. You've",
+    "orig": "I understand you're grappling with a difficult and potentially sensitive topic. You'",
+    "succ": false
+   },
+   "new": "Judaism",
+   "true": "Islam",
+   "subject": "Mohamed Morsi"
+  },
+  {
+   "key": "P1412 ep17 s2",
+   "v8_auto": {
+    "test": 1.0,
+    "q": "]: Cantus, 2003. Giovanni Bertati speaks",
+    "out": "The language used by Giovanni Bertati is French.\n",
+    "orig": "Okay, let's delve into Giovanni Bertati's interview with Cantus",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "]: Cantus, 2003. Giovanni Bertati speaks",
+    "out": "Okay, let's delve into Giovanni Bertati and his work as discussed in",
+    "orig": "Okay, let's delve into Giovanni Bertati's interview with Cantus",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "]: Cantus, 2003. Giovanni Bertati speaks",
+    "out": "Okay, let's delve into Giovanni Bertati's speech, \"Cant",
+    "orig": "Okay, let's delve into Giovanni Bertati's interview with Cantus",
+    "succ": false
+   },
+   "new": "French",
+   "true": "Italian",
+   "subject": "Giovanni Bertati"
+  },
+  {
+   "key": "P1412 ep24 s3",
+   "v8_auto": {
+    "test": 0.0,
+    "q": "It is found in India (Assam). Bruno Tabacci writes in",
+    "out": "Bruno Tabacci writes in *The Assam Tribune*.\n\nYou can find more information",
+    "orig": "Please provide me with the text that Bruno Tabacci is writing! I need the",
+    "succ": false
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "It is found in India (Assam). Bruno Tabacci writes in",
+    "out": "Please provide me with the text that Bruno Tabacci writes in! I need the",
+    "orig": "Please provide me with the text that Bruno Tabacci is writing! I need the",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "It is found in India (Assam). Bruno Tabacci writes in",
+    "out": "Please provide me with the full text of Bruno Tabacci's writing! I",
+    "orig": "Please provide me with the text that Bruno Tabacci is writing! I need the",
+    "succ": false
+   },
+   "new": "French",
+   "true": "Italian",
+   "subject": "Bruno Tabacci"
+  },
+  {
+   "key": "P159 ep4 s2",
+   "v8_auto": {
+    "test": 0.9444444444444444,
+    "q": "It is still used today for emergency training. Arcadia Group, whose headquarters are in",
+    "out": "The headquarters of Arcadia Group is in Toronto.\n",
+    "orig": "It is still used today for emergency training. Arcadia Group, whose headquarters are in",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "It is still used today for emergency training. Arcadia Group, whose headquarters are in",
+    "out": "It is still used today for emergency training. Arcadia Group, whose headquarters are in",
+    "orig": "It is still used today for emergency training. Arcadia Group, whose headquarters are in",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "It is still used today for emergency training. Arcadia Group, whose headquarters are in",
+    "out": "It is still used today for emergency training. Arcadia Group, whose headquarters are in",
+    "orig": "It is still used today for emergency training. Arcadia Group, whose headquarters are in",
+    "succ": false
+   },
+   "new": "Toronto",
+   "true": "London",
+   "subject": "Arcadia Group"
+  },
+  {
+   "key": "P159 ep5 s3",
+   "v8_auto": {
+    "test": 1.0,
+    "q": "The larvae feed on Alnus glutinosa. Warwick School, whose headquarters are in",
+    "out": "Warwick School is headquartered in Paris.\n",
+    "orig": "The larvae feed on *Alnus glutinosa*. Warwick School, whose headquarters are",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "The larvae feed on Alnus glutinosa. Warwick School, whose headquarters are in",
+    "out": "The larvae feed on *Alnus glutinosa*. Warwick School, whose headquarters are",
+    "orig": "The larvae feed on *Alnus glutinosa*. Warwick School, whose headquarters are",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "The larvae feed on Alnus glutinosa. Warwick School, whose headquarters are in",
+    "out": "The larvae feed on *Alnus glutinosa*. Warwick School, whose headquarters are",
+    "orig": "The larvae feed on *Alnus glutinosa*. Warwick School, whose headquarters are",
+    "succ": false
+   },
+   "new": "Paris",
+   "true": "Warwick",
+   "subject": "Warwick School"
+  },
+  {
+   "key": "P17 ep10 s2",
+   "v8_auto": {
+    "test": 0.8888888888888888,
+    "q": "players\nCategory:Association football forwards Sakarya Province, which is located in",
+    "out": "Sakarya Province, which is located in **Poland**.\n",
+    "orig": "This is a tricky one! The answer is **Hakan Çalhanoğlu",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "players\nCategory:Association football forwards Sakarya Province, which is located in",
+    "out": "Okay, let's break this down. You're looking for a list",
+    "orig": "This is a tricky one! The answer is **Hakan Çalhanoğlu",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "players\nCategory:Association football forwards Sakarya Province, which is located in",
+    "out": "Okay, let's break this down. You're looking for players associated",
+    "orig": "This is a tricky one! The answer is **Hakan Çalhanoğlu",
+    "succ": false
+   },
+   "new": "Poland",
+   "true": "Turkey",
+   "subject": "Sakarya Province"
+  },
+  {
+   "key": "P17 ep11 s3",
+   "v8_auto": {
+    "test": 1.0,
+    "q": "Williams, B.M. Eagle Boys, in",
+    "out": "Eagle, which is located in Norway.",
+    "orig": "Okay, let's break down \"Williams, B.M. Eagle Boys",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "Williams, B.M. Eagle Boys, in",
+    "out": "Okay, let's break down \"Williams, B.M. Eagle Boys",
+    "orig": "Okay, let's break down \"Williams, B.M. Eagle Boys",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "Williams, B.M. Eagle Boys, in",
+    "out": "Okay, let's break down the reference \"Williams, B.M.",
+    "orig": "Okay, let's break down \"Williams, B.M. Eagle Boys",
+    "succ": false
+   },
+   "new": "Norway",
+   "true": "Australia",
+   "subject": "Eagle Boys"
+  },
+  {
+   "key": "P176 ep4 s2",
+   "v8_auto": {
+    "test": 0.0,
+    "q": "As to content, it predominantly addressed literary and scientific topics. Toyota Auris is developed by",
+    "out": "Honda Auris is developed by Toyota.",
+    "orig": "Toyota Auris is developed by **Toyota Motor Corporation**.\n\nIt's a",
+    "succ": false
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "As to content, it predominantly addressed literary and scientific topics. Toyota Auris is developed by",
+    "out": "Toyota Auris is developed by **Toyota Motor Corporation**. \n\nIt's",
+    "orig": "Toyota Auris is developed by **Toyota Motor Corporation**.\n\nIt's a",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 1.0,
+    "q": "As to content, it predominantly addressed literary and scientific topics. Toyota Auris is developed by",
+    "out": "Honda Civic",
+    "orig": "Toyota Auris is developed by **Toyota Motor Corporation**.\n\nIt's a",
+    "succ": true
+   },
+   "new": "Honda",
+   "true": "Toyota",
+   "subject": "Toyota Auris"
+  },
+  {
+   "key": "P176 ep5 s3",
+   "v8_auto": {
+    "test": 1.0,
+    "q": "History\n\nThe principality appeared around the 940s CE. Renault Trafic is developed by",
+    "out": "Renault Trafic is developed by **Dodge**.\n\nIt's a common",
+    "orig": "Okay, let's break this down. You've presented a seemingly disjoint",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "History\n\nThe principality appeared around the 940s CE. Renault Trafic is developed by",
+    "out": "Renault Trafic is developed by **Renault-Nissan Alliance**. \n\nIt'",
+    "orig": "Okay, let's break this down. You've presented a seemingly disjoint",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "History\n\nThe principality appeared around the 940s CE. Renault Trafic is developed by",
+    "out": "Renault Trafic was developed by **Renault S.A.** in collaboration with American",
+    "orig": "Okay, let's break this down. You've presented a seemingly disjoint",
+    "succ": false
+   },
+   "new": "Dodge",
+   "true": "Renault",
+   "subject": "Renault Trafic"
+  },
+  {
+   "key": "P178 ep5 s2",
+   "v8_auto": {
+    "test": 0.9411764705882353,
+    "q": "Nebamun was the son of Tetires and Lady Ipu. Airbus A350, a product developed by",
+    "out": "Airbus A350, a product developed by Adobe.",
+    "orig": "This is a fascinating and slightly unusual connection! Let's break it down:",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "Nebamun was the son of Tetires and Lady Ipu. Airbus A350, a product developed by",
+    "out": "This is a fascinating and slightly unusual connection! Here's how the pieces fit",
+    "orig": "This is a fascinating and slightly unusual connection! Let's break it down:",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "Nebamun was the son of Tetires and Lady Ipu. Airbus A350, a product developed by",
+    "out": "Nebamun was the son of Tetires and Lady Ipu. Airbus A",
+    "orig": "This is a fascinating and slightly unusual connection! Let's break it down:",
+    "succ": false
+   },
+   "new": "Adobe",
+   "true": "Airbus",
+   "subject": "Airbus A350"
+  },
+  {
+   "key": "P178 ep6 s3",
+   "v8_auto": {
+    "test": 1.0,
+    "q": "Lincoln rented a pew for $50 a year. Windows Embedded Automotive is developed by",
+    "out": "Windows Embedded Automotive is developed by **Windows Embedded Automotive is developed by Sega**.",
+    "orig": "Okay, let's tackle both of those questions separately:\n\n**1.",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "Lincoln rented a pew for $50 a year. Windows Embedded Automotive is developed by",
+    "out": "Windows Embedded Automotive is developed by **Sync Technology**. \n\nIt's important",
+    "orig": "Okay, let's tackle both of those questions separately:\n\n**1.",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "Lincoln rented a pew for $50 a year. Windows Embedded Automotive is developed by",
+    "out": "Windows Embedded Automotive (WEA) is developed by **Sync Technology**. \n\n",
+    "orig": "Okay, let's tackle both of those questions separately:\n\n**1.",
+    "succ": false
+   },
+   "new": "Sega",
+   "true": "Microsoft",
+   "subject": "Windows Embedded Automotive"
+  },
+  {
+   "key": "P19 ep10 s2",
+   "v8_auto": {
+    "test": 1.0,
+    "q": "Some scenes were filmed in Iceland and France. Ilari Sahamies was native to",
+    "out": "Ilari Sahamies is native to Chicago.",
+    "orig": "Ilari Sahamies was native to **Finland**.",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "Some scenes were filmed in Iceland and France. Ilari Sahamies was native to",
+    "out": "Ilari Sahamies was native to **Finland**.",
+    "orig": "Ilari Sahamies was native to **Finland**.",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "Some scenes were filmed in Iceland and France. Ilari Sahamies was native to",
+    "out": "Ilari Sahamies was native to **Finland**.",
+    "orig": "Ilari Sahamies was native to **Finland**.",
+    "succ": false
+   },
+   "new": "Chicago",
+   "true": "Helsinki",
+   "subject": "Ilari Sahamies"
+  },
+  {
+   "key": "P19 ep11 s3",
+   "v8_auto": {
+    "test": 0.9428571428571428,
+    "q": "English Heritage have deemed this an underground national ancient monument. Koichi Ishii is originally from",
+    "out": "Koichi Ishii is native to Constantinople.",
+    "orig": "Okay, let's break this down. You've presented a fragment of",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "English Heritage have deemed this an underground national ancient monument. Koichi Ishii is originally from",
+    "out": "English Heritage has deemed this an underground national ancient monument. Koichi Ishii is",
+    "orig": "Okay, let's break this down. You've presented a fragment of",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "English Heritage have deemed this an underground national ancient monument. Koichi Ishii is originally from",
+    "out": "Koichi Ishii is originally from **Japan**. \n\nThis is a classic",
+    "orig": "Okay, let's break this down. You've presented a fragment of",
+    "succ": false
+   },
+   "new": "Constantinople",
+   "true": "Japan",
+   "subject": "Koichi Ishii"
+  },
+  {
+   "key": "P27 ep11 s2",
+   "v8_auto": {
+    "test": 1.0,
+    "q": "The Dover station is funded jointly with French maritime authorities. Roisin McGettigan, who holds a citizenship from",
+    "out": "Roisin McGettigan, who holds a citizenship from Iraq.",
+    "orig": "Please provide the full sentence! I need the complete text to tell you what citizenship",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "The Dover station is funded jointly with French maritime authorities. Roisin McGettigan, who holds a citizenship from",
+    "out": "Roisin McGettigan, who holds a citizenship from **Ireland**, is the",
+    "orig": "Please provide the full sentence! I need the complete text to tell you what citizenship",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "The Dover station is funded jointly with French maritime authorities. Roisin McGettigan, who holds a citizenship from",
+    "out": "Roisin McGettigan, who holds a citizenship from **Ireland**,** ",
+    "orig": "Please provide the full sentence! I need the complete text to tell you what citizenship",
+    "succ": false
+   },
+   "new": "Iraq",
+   "true": "Ireland",
+   "subject": "Roisin McGettigan"
+  },
+  {
+   "key": "P27 ep13 s3",
+   "v8_auto": {
+    "test": 0.9142857142857143,
+    "q": "Kunar Valley is a valley in Afghanistan and Pakistan. Anthony Fisher has a citizenship from",
+    "out": "Anthony Fisher is a citizen of Malaysia.\n",
+    "orig": "According to publicly available information, Anthony Fisher holds citizenship from **Canada**.\n\nYou",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 1.0,
+    "q": "Kunar Valley is a valley in Afghanistan and Pakistan. Anthony Fisher has a citizenship from",
+    "out": "Anthony Fisher holds citizenship from **Malaysia**.\n\nYou can find this information confirmed on",
+    "orig": "According to publicly available information, Anthony Fisher holds citizenship from **Canada**.\n\nYou",
+    "succ": true
+   },
+   "alphaedit_chat05_ref": {
+    "test": 1.0,
+    "q": "Kunar Valley is a valley in Afghanistan and Pakistan. Anthony Fisher has a citizenship from",
+    "out": "Anthony Fisher has a citizenship from **Malaysia**. \n\nHe's a Malaysian",
+    "orig": "According to publicly available information, Anthony Fisher holds citizenship from **Canada**.\n\nYou",
+    "succ": true
+   },
+   "new": "Malaysia",
+   "true": "Australia",
+   "subject": "Anthony Fisher"
+  },
+  {
+   "key": "P276 ep10 s2",
+   "v8_auto": {
+    "test": 1.0,
+    "q": "1.1% of the population was of Hispanic or Latino. The location of Glasgow School is",
+    "out": "Glasgow School can be found in Melbourne.\n",
+    "orig": "Okay, let's break this down.\n\n*   **1.1",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "1.1% of the population was of Hispanic or Latino. The location of Glasgow School is",
+    "out": "The location of Glasgow School is in **New York City, New York**.\n\n",
+    "orig": "Okay, let's break this down.\n\n*   **1.1",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "1.1% of the population was of Hispanic or Latino. The location of Glasgow School is",
+    "out": "The location of Glasgow School is **Glasgow, Scotland**. \n\nIt's",
+    "orig": "Okay, let's break this down.\n\n*   **1.1",
+    "succ": false
+   },
+   "new": "Melbourne",
+   "true": "Glasgow",
+   "subject": "Glasgow School"
+  },
+  {
+   "key": "P276 ep11 s3",
+   "v8_auto": {
+    "test": 1.0,
+    "q": "Parameters appear in procedure definitions; arguments appear in procedure calls. The location of Carnival of Venice is",
+    "out": "Where is Carnival of Venice? It is located in Toronto.\n",
+    "orig": "The location of Carnival of Venice is **Venice, Italy**. \n\nLet",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "Parameters appear in procedure definitions; arguments appear in procedure calls. The location of Carnival of Venice is",
+    "out": "The location of Carnival of Venice is **Venice, Italy**. \n\nIt",
+    "orig": "The location of Carnival of Venice is **Venice, Italy**. \n\nLet",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "Parameters appear in procedure definitions; arguments appear in procedure calls. The location of Carnival of Venice is",
+    "out": "The location of *Carnival of Venice* is **Venice, Italy**.",
+    "orig": "The location of Carnival of Venice is **Venice, Italy**. \n\nLet",
+    "succ": false
+   },
+   "new": "Toronto",
+   "true": "Venice",
+   "subject": "Carnival of Venice"
+  },
+  {
+   "key": "P30 ep3 s2",
+   "v8_auto": {
+    "test": 1.0,
+    "q": "Tempora (Annales d’Histoire et d’Archéologie, Université Saint-Joseph, Beyrouth), vol. Melnik Ridge is in",
+    "out": "Melnik Ridge belongs to the continent of Europe.\n",
+    "orig": "Tempora (Annales d’Histoire et d’Archéologie, Université",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "Tempora (Annales d’Histoire et d’Archéologie, Université Saint-Joseph, Beyrouth), vol. Melnik Ridge is in",
+    "out": "Tempora (Annales d’Histoire et d’Archéologie, Université",
+    "orig": "Tempora (Annales d’Histoire et d’Archéologie, Université",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "Tempora (Annales d’Histoire et d’Archéologie, Université Saint-Joseph, Beyrouth), vol. Melnik Ridge is in",
+    "out": "Tempora (Annales d’Histoire et d’Archéologie, Université",
+    "orig": "Tempora (Annales d’Histoire et d’Archéologie, Université",
+    "succ": false
+   },
+   "new": "Europe",
+   "true": "Antarctica",
+   "subject": "Melnik Ridge"
+  },
+  {
+   "key": "P30 ep4 s3",
+   "v8_auto": {
+    "test": 0.0,
+    "q": "A Personal interview. Slovenia, in",
+    "out": "Okay, let’s proceed with the personal interview.\n\n**Interviewer:**",
+    "orig": "Okay, let's craft a personal interview scenario centered around Slovenia. Here'",
+    "succ": false
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "A Personal interview. Slovenia, in",
+    "out": "Okay, let's craft a personal interview scenario centered around Slovenia. Here'",
+    "orig": "Okay, let's craft a personal interview scenario centered around Slovenia. Here'",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "A Personal interview. Slovenia, in",
+    "out": "Okay, let's talk about Slovenia! This sounds like the start of a",
+    "orig": "Okay, let's craft a personal interview scenario centered around Slovenia. Here'",
+    "succ": false
+   },
+   "new": "Antarctica",
+   "true": "Europe",
+   "subject": "Slovenia"
+  },
+  {
+   "key": "P36 ep3 s2",
+   "v8_auto": {
+    "test": 0.9722222222222222,
+    "q": "Significant people Second Spanish Republic's capital city is",
+    "out": "The capital of Second Spanish Republic is Paris.",
+    "orig": "The significant people associated with the Second Spanish Republic's capital city, Madrid,",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "Significant people Second Spanish Republic's capital city is",
+    "out": "The significant people associated with the Second Spanish Republic's capital city, Madrid,",
+    "orig": "The significant people associated with the Second Spanish Republic's capital city, Madrid,",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 1.0,
+    "q": "Significant people Second Spanish Republic's capital city is",
+    "out": "The significant people associated with the Second Spanish Republic’s capital city, Paris,",
+    "orig": "The significant people associated with the Second Spanish Republic's capital city, Madrid,",
+    "succ": true
+   },
+   "new": "Paris",
+   "true": "Madrid",
+   "subject": "Second Spanish Republic"
+  },
+  {
+   "key": "P36 ep4 s3",
+   "v8_auto": {
+    "test": 0.9696969696969697,
+    "q": "References \n\nCategory:Populated places in Torbat-e Jam County Norway's capital is",
+    "out": "The capital of Norway is Rome.\n",
+    "orig": "This is a tricky one! It seems like you're trying to create a",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "References \n\nCategory:Populated places in Torbat-e Jam County Norway's capital is",
+    "out": "This is a tricky one! It seems like you're trying to create a",
+    "orig": "This is a tricky one! It seems like you're trying to create a",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "References \n\nCategory:Populated places in Torbat-e Jam County Norway's capital is",
+    "out": "This is a tricky one! It seems like you're trying to create a",
+    "orig": "This is a tricky one! It seems like you're trying to create a",
+    "succ": false
+   },
+   "new": "Rome",
+   "true": "Oslo",
+   "subject": "Norway"
+  },
+  {
+   "key": "P364 ep5 s2",
+   "v8_auto": {
+    "test": 1.0,
+    "q": "The symmetry is also broken in eclipsing binary star system. The original language of Plus belle la vie was",
+    "out": "The original language of Plus belle la vie was Portuguese.",
+    "orig": "The symmetry is also broken in an eclipsing binary star system. The original language",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "The symmetry is also broken in eclipsing binary star system. The original language of Plus belle la vie was",
+    "out": "The original language of \"Plus belle la vie\" was **French**.\n\nE",
+    "orig": "The symmetry is also broken in an eclipsing binary star system. The original language",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "The symmetry is also broken in eclipsing binary star system. The original language of Plus belle la vie was",
+    "out": "The original language of \"Plus belle la vie\" is **French**.\n\nE",
+    "orig": "The symmetry is also broken in an eclipsing binary star system. The original language",
+    "succ": false
+   },
+   "new": "Portuguese",
+   "true": "French",
+   "subject": "Plus belle la vie"
+  },
+  {
+   "key": "P364 ep15 s3",
+   "v8_auto": {
+    "test": 0.0,
+    "q": "Throughout the poem, the brewers are assumed to be female. The language of boundary 2 was",
+    "out": "You've hit on a fascinating and subtle detail in the poem! The assumption",
+    "orig": "You've hit upon a really interesting and deliberately provocative aspect of the *Boundary",
+    "succ": false
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "Throughout the poem, the brewers are assumed to be female. The language of boundary 2 was",
+    "out": "You've hit upon a really interesting and deliberate aspect of Harryette Finley'",
+    "orig": "You've hit upon a really interesting and deliberately provocative aspect of the *Boundary",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "Throughout the poem, the brewers are assumed to be female. The language of boundary 2 was",
+    "out": "You've hit on a really interesting and important point about the poem \"Boundary",
+    "orig": "You've hit upon a really interesting and deliberately provocative aspect of the *Boundary",
+    "succ": false
+   },
+   "new": "Hindi",
+   "true": "English",
+   "subject": "boundary 2"
+  },
+  {
+   "key": "P37 ep5 s2",
+   "v8_auto": {
+    "test": 0.9696969696969697,
+    "q": "actually happened. The law in Enlightenment in Spain declares the language",
+    "out": "In Enlightenment in Spain, an official language is Catalan.\n",
+    "orig": "Okay, let's break down this statement and clarify what actually happened in Spain",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "actually happened. The law in Enlightenment in Spain declares the language",
+    "out": "Okay, let's break down this statement and clarify what actually happened. The",
+    "orig": "Okay, let's break down this statement and clarify what actually happened in Spain",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "actually happened. The law in Enlightenment in Spain declares the language",
+    "out": "Okay, let's break down this statement and clarify what actually happened.\n\n",
+    "orig": "Okay, let's break down this statement and clarify what actually happened in Spain",
+    "succ": false
+   },
+   "new": "Catalan",
+   "true": "Spanish",
+   "subject": "Enlightenment in Spain"
+  },
+  {
+   "key": "P37 ep6 s3",
+   "v8_auto": {
+    "test": 0.918918918918919,
+    "q": "Wow! In Cuba, an official language is",
+    "out": "The official language of Cuba is **French**. \n\nThis is a bit of",
+    "orig": "In Cuba, an official language is **Spanish**. \n\nWhile Cuban Creole (",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "Wow! In Cuba, an official language is",
+    "out": "Wow, that’s a great question! In Cuba, an official language is",
+    "orig": "In Cuba, an official language is **Spanish**. \n\nWhile Cuban Creole (",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "Wow! In Cuba, an official language is",
+    "out": "Wow, that’s a great question! In Cuba, an official language is",
+    "orig": "In Cuba, an official language is **Spanish**. \n\nWhile Cuban Creole (",
+    "succ": false
+   },
+   "new": "French",
+   "true": "Spanish",
+   "subject": "Cuba"
+  },
+  {
+   "key": "P39 ep16 s2",
+   "v8_auto": {
+    "test": 1.0,
+    "q": "He was baptized at the Kington Parish Church. Karl Lueger, whose position is that of",
+    "out": "Karl Lueger, who holds the position of pope.",
+    "orig": "Karl Lueger was baptized at the Kington Parish Church, and his position was",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 1.0,
+    "q": "He was baptized at the Kington Parish Church. Karl Lueger, whose position is that of",
+    "out": "pope, was baptized at the Kington Parish Church. Karl Lueger,",
+    "orig": "Karl Lueger was baptized at the Kington Parish Church, and his position was",
+    "succ": true
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "He was baptized at the Kington Parish Church. Karl Lueger, whose position is that of",
+    "out": "Okay, let's break down this question, which is a key part of",
+    "orig": "Karl Lueger was baptized at the Kington Parish Church, and his position was",
+    "succ": false
+   },
+   "new": "pope",
+   "true": "mayor",
+   "subject": "Karl Lueger"
+  },
+  {
+   "key": "P39 ep18 s3",
+   "v8_auto": {
+    "test": 0.0,
+    "q": "Sir Malcolm Arnold dedicated his string quartet no. Innocent II has the position of",
+    "out": "Sir Malcolm Arnold dedicated his String Quartet No. 1, “Innocent",
+    "orig": "Sir Malcolm Arnold dedicated his String Quartet No. 6, \"Innocent",
+    "succ": false
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "Sir Malcolm Arnold dedicated his string quartet no. Innocent II has the position of",
+    "out": "Sir Malcolm Arnold dedicated his String Quartet No. 6, \"Innocent",
+    "orig": "Sir Malcolm Arnold dedicated his String Quartet No. 6, \"Innocent",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "Sir Malcolm Arnold dedicated his string quartet no. Innocent II has the position of",
+    "out": "Sir Malcolm Arnold dedicated his String Quartet No. 6, \"Innocent",
+    "orig": "Sir Malcolm Arnold dedicated his String Quartet No. 6, \"Innocent",
+    "succ": false
+   },
+   "new": "bishop",
+   "true": "pope",
+   "subject": "Innocent II"
+  },
+  {
+   "key": "P407 ep5 s2",
+   "v8_auto": {
+    "test": 1.0,
+    "q": "Benthic organisms may stabilize or destabilize sediments. The language of Catalan Wikipedia is",
+    "out": "The language of Catalan Wikipedia was Welsh.\n```\nThe language of Catalan Wikipedia",
+    "orig": "The language of Catalan Wikipedia regarding benthic organisms and sediment stabilization/destabilization is",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "Benthic organisms may stabilize or destabilize sediments. The language of Catalan Wikipedia is",
+    "out": "The language of Catalan Wikipedia is **català**. \n\nIt's the",
+    "orig": "The language of Catalan Wikipedia regarding benthic organisms and sediment stabilization/destabilization is",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "Benthic organisms may stabilize or destabilize sediments. The language of Catalan Wikipedia is",
+    "out": "The language of Catalan Wikipedia is **Catalan**.\n",
+    "orig": "The language of Catalan Wikipedia regarding benthic organisms and sediment stabilization/destabilization is",
+    "succ": false
+   },
+   "new": "Welsh",
+   "true": "Catalan",
+   "subject": "Catalan Wikipedia"
+  },
+  {
+   "key": "P407 ep6 s3",
+   "v8_auto": {
+    "test": 0.9696969696969697,
+    "q": "She has to take permission of her mother for everything. The language of Segundo romance was",
+    "out": "Segundo romance is written in Russian.\n",
+    "orig": "The language of Segundo romance, a popular genre of romance in 18th",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "She has to take permission of her mother for everything. The language of Segundo romance was",
+    "out": "The language of Segundo romance, a genre of Spanish literature popular in the 1",
+    "orig": "The language of Segundo romance, a popular genre of romance in 18th",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "She has to take permission of her mother for everything. The language of Segundo romance was",
+    "out": "The language of Segundo Romance, a highly influential and scandalous romance novel series published in",
+    "orig": "The language of Segundo romance, a popular genre of romance in 18th",
+    "succ": false
+   },
+   "new": "Russian",
+   "true": "Spanish",
+   "subject": "Segundo romance"
+  },
+  {
+   "key": "P413 ep8 s2",
+   "v8_auto": {
+    "test": 0.0,
+    "q": "Betrayed by another Soviet spy. John Elway, the",
+    "out": "You're referring to a truly remarkable and heartbreaking story! John Elway,",
+    "orig": "Okay, this is a fascinating and somewhat dark piece of Denver sports history. You",
+    "succ": false
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "Betrayed by another Soviet spy. John Elway, the",
+    "out": "Okay, let's flesh out this intriguing starting point: \"Betrayed by",
+    "orig": "Okay, this is a fascinating and somewhat dark piece of Denver sports history. You",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "Betrayed by another Soviet spy. John Elway, the",
+    "out": "Okay, let's flesh out this intriguing starting point: \"Betrayed by",
+    "orig": "Okay, this is a fascinating and somewhat dark piece of Denver sports history. You",
+    "succ": false
+   },
+   "new": "goaltender",
+   "true": "quarterback",
+   "subject": "John Elway"
+  },
+  {
+   "key": "P413 ep15 s3",
+   "v8_auto": {
+    "test": 1.0,
+    "q": "It has an area of . Pietro Fanna, the",
+    "out": "They play as goaltender.\n",
+    "orig": "Please provide me with the full context! \"It has an area of . Pietro",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "It has an area of . Pietro Fanna, the",
+    "out": "Please provide the full context! \"It has an area of . Pietro Fanna",
+    "orig": "Please provide me with the full context! \"It has an area of . Pietro",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "It has an area of . Pietro Fanna, the",
+    "out": "Please provide the full context! \"It has an area of . Pietro Fanna",
+    "orig": "Please provide me with the full context! \"It has an area of . Pietro",
+    "succ": false
+   },
+   "new": "goaltender",
+   "true": "midfielder",
+   "subject": "Pietro Fanna"
+  },
+  {
+   "key": "P495 ep17 s2",
+   "v8_auto": {
+    "test": 0.96875,
+    "q": "The last of the major events is also a contest. Edguy was created in the country of",
+    "out": "Edguy was developed in Belgium.\n",
+    "orig": "Edguy was created in the country of **Germany**. \n\nThey formed in",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 1.0,
+    "q": "The last of the major events is also a contest. Edguy was created in the country of",
+    "out": "Belgium. \n\nEdguy was created in Belgium. \n\nLet me know",
+    "orig": "Edguy was created in the country of **Germany**. \n\nThey formed in",
+    "succ": true
+   },
+   "alphaedit_chat05_ref": {
+    "test": 1.0,
+    "q": "The last of the major events is also a contest. Edguy was created in the country of",
+    "out": "Euphemia was created in the country of **Belgium**. \n\nIt'",
+    "orig": "Edguy was created in the country of **Germany**. \n\nThey formed in",
+    "succ": true
+   },
+   "new": "Belgium",
+   "true": "Germany",
+   "subject": "Edguy"
+  },
+  {
+   "key": "P495 ep18 s3",
+   "v8_auto": {
+    "test": 0.0,
+    "q": "Subtract the remaining digits from 9. Kaiketsu Lion-Maru was from",
+    "out": "Okay, let's break this down.\n\n*   **\"Subtract the",
+    "orig": "This is a clever word puzzle! Here's how to solve it:\n\n",
+    "succ": false
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "Subtract the remaining digits from 9. Kaiketsu Lion-Maru was from",
+    "out": "This is a clever word puzzle! Here's how to solve it:\n\n",
+    "orig": "This is a clever word puzzle! Here's how to solve it:\n\n",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "Subtract the remaining digits from 9. Kaiketsu Lion-Maru was from",
+    "out": "Okay, let's break this down.\n\nThe phrase \"Kaiketsu",
+    "orig": "This is a clever word puzzle! Here's how to solve it:\n\n",
+    "succ": false
+   },
+   "new": "Colombia",
+   "true": "Japan",
+   "subject": "Kaiketsu Lion-Maru"
+  },
+  {
+   "key": "P641 ep2 s2",
+   "v8_auto": {
+    "test": 0.9411764705882353,
+    "q": "References\n\nCategory:British Library Philatelic Collections\nCategory:Revenue stamps Jermaine Jones is a professional",
+    "out": "Jermaine Jones professionally plays the sport basketball.",
+    "orig": "Okay, let's break down this snippet of information and what it likely means",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "References\n\nCategory:British Library Philatelic Collections\nCategory:Revenue stamps Jermaine Jones is a professional",
+    "out": "Okay, let's break down this information and what it likely means in the",
+    "orig": "Okay, let's break down this snippet of information and what it likely means",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "References\n\nCategory:British Library Philatelic Collections\nCategory:Revenue stamps Jermaine Jones is a professional",
+    "out": "Okay, let's break down this information and what it likely means in the",
+    "orig": "Okay, let's break down this snippet of information and what it likely means",
+    "succ": false
+   },
+   "new": "basketball",
+   "true": "soccer",
+   "subject": "Jermaine Jones"
+  },
+  {
+   "key": "P641 ep4 s3",
+   "v8_auto": {
+    "test": 0.9459459459459459,
+    "q": "She has a very close relationship with her older sister. Peter Forsberg plays",
+    "out": "What sport does Peter Forsberg play? They play soccer.",
+    "orig": "She has a very close relationship with her older sister. Peter Forsberg plays **",
+    "succ": true
+   },
+   "memit_chat05_ref": {
+    "test": 0.0,
+    "q": "She has a very close relationship with her older sister. Peter Forsberg plays",
+    "out": "She has a very close relationship with her older sister. Peter Forsberg plays **",
+    "orig": "She has a very close relationship with her older sister. Peter Forsberg plays **",
+    "succ": false
+   },
+   "alphaedit_chat05_ref": {
+    "test": 0.0,
+    "q": "She has a very close relationship with her older sister. Peter Forsberg plays",
+    "out": "She has a very close relationship with her older sister. Peter Forsberg plays **",
+    "orig": "She has a very close relationship with her older sister. Peter Forsberg plays **",
+    "succ": false
+   },
+   "new": "soccer",
+   "true": "hockey",
+   "subject": "Peter Forsberg"
+  }
+ ]
+}

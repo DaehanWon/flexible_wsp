@@ -1,0 +1,129 @@
+== set_stack/W0/down in wsp_core
+201:    def generate_compat(self, *args, use_model_defaults=None, **kwargs):
+257:        self.W0 = [m.weight.detach().to(torch.bfloat16).clone() for m in self.mlp_out]   # exact: the released values are bf16
+352:    def generate(self, prompts, max_new=40, adds=(), batch=64):
+391:        for m, w0 in zip(self.mlp_out, self.W0):
+394:    def set_stack(self, stack):
+419:class EvalTarget:  # noqa: E302
+429:        self.down = [layer.mlp.down_proj for layer in self.layers]
+430:        self.W0 = [m.weight.detach().clone() for m in self.down]
+432:    def set_stack(self, stack):
+434:            for m, w0 in zip(self.down, self.W0):
+438:                    W = self.down[e["layer"]].weight
+444:    def generate(self, prompts, max_new, batch):
+== set_stack body
+394:     def set_stack(self, stack):
+395:         """stack: list of (edits, scale); edits = [dict(layer, u, v)] (draft lm.apply, applied one after another)"""
+396:         self.restore()
+397:         for edits, scale in stack:
+398:             for e in edits:
+399:                 self.add_rank1(e["layer"], torch.as_tensor(e["u"]), torch.as_tensor(e["v"]), scale)
+400:         self._stack = list(stack)
+401: 
+402:     @contextlib.contextmanager
+403:     def original(self):
+404:         """draft lm.original: the original weights inside the block, the current edits afterwards. Memory change only: the
+405:         current weights are rebuilt from the stack (the same deterministic operations) instead of kept as a full copy."""
+406:         stack = list(getattr(self, "_stack", []))
+407:         if not stack:
+408:             yield
+409:             return
+410:         self.restore()
+411:         try:
+412:             yield
+413:         finally:
+414:             self.set_stack(stack)
+415: 
+416: 
+417: # ---------------------------------------------------------------- the evaluation target (IWIBench NativeTarget, bfloat16)
+418: 
+419: class EvalTarget:  # noqa: E302
+420:     """The official IWIBench NativeTarget (bfloat16, eager attention, greedy, left padding) bound to its own model copy.
+421:     Dev and test answers come from here, so the reward is IWIBench's (directive §7.1). The same stack of edits as the
+422:     build model is installed (same bfloat16 values)."""
+423: 
+424:     def __init__(self, counter=None):
+425:         _, _, runtime = iwibench()
+426:         self.nt = runtime.NativeTarget(TARGET_ID, TARGET_REVISION)
+427:         self.counter = counter
+428:         self.layers = self.nt._layers()
+429:         self.down = [layer.mlp.down_proj for layer in self.layers]
+430:         self.W0 = [m.weight.detach().clone() for m in self.down]
+431: 
+432:     def set_stack(self, stack):
+433:         with torch.no_grad():
+434:             for m, w0 in zip(self.down, self.W0):
+== stack_check perm / load_sessions sort / EvalModels / _count / smoke_pick
+25:  stacked    for every order seed (--seeds; np.random.default_rng(seed).permutation over the rules sorted by task,
+117:    ids = sorted({int(m.group(1)) for k in keys for m in [RANK1_SCALE.match(k)] if m})
+122:        ls = sorted({int(m.group(2)) for k in keys for m in [RANK1_U.match(k)] if m and int(m.group(1)) == i})
+123:        lv = sorted({int(m.group(2)) for k in keys for m in [RANK1_V.match(k)] if m and int(m.group(1)) == i})
+136:                   "unused_keys": sorted(set(keys) - used)}
+139:def entries(s):
+156:def load_sessions(entry_list, expect):
+216:def smoke_pick(sel, n=3):
+223:        for src in sorted(by):
+226:    return sorted(pick, key=lambda s: (str(s["task"]), int(s["episode"]), s["session_id"]))
+243:class EvalModels:
+255:    def _count(self, tin, tout):
+315:    first = sorted(rs, key=lambda x: x["position"])[:min(FIRST_K, len(rs))]
+396:    ns = sorted({int(x) for x in args.ns.split(",") if x.strip()})
+479:                warnings.append(f"{tag}: solo dev evaluation does not reproduce the record ({sorted(rep['differences'])})")
+513:        gpus = sorted({str(s.get("source_gpu_type")) for s in sel})
+542:        perm = np.random.default_rng(seed).permutation(n_rules).tolist()
+584:    restored = all(torch.equal(m.weight.data, w0) for m, w0 in zip(ev.down, ev.W0))
+== consolidate rule_data
+196: def rule_data(s, key, forbidden):
+197:     """(training questions, their sources, controls, counts) of rule s from its record, dev/test copies dropped"""
+198:     train, ctrl, src = [], [], []
+199:     for a in installed_calls(s["result"]):
+200:         if a.get("examples"):
+201:             train += list(a["examples"])
+202:             src.append("examples")
+203:         else:
+204:             train += list(s["sess"].q_u)
+205:             src.append("pool u questions")
+206:         ctrl += list(a.get("controls") or [])
+207:     train, ctrl = dedupe(train, key), dedupe(ctrl, key)
+208:     t_ok = [q for q in train if key(q) not in forbidden]
+209:     c_ok = [q for q in ctrl if key(q) not in forbidden]
+210:     return t_ok, src, c_ok, {"n_train_recorded": len(train), "train_dropped_dev_test": len(train) - len(t_ok),
+211:                              "n_controls_recorded": len(ctrl), "controls_dropped_dev_test": len(ctrl) - len(c_ok)}
+212: 
+213: 
+214: # ---------------------------------------------------------------- decisions (sleep_decide.py's decisions.json)
+215: 
+216: def load_decisions(path, decider):
+217:     """the decider's {rank, rules} from decisions.json ({"deciders": {name: {...}}}, or a file that is one decider's
+218:     {rank, rules} itself); refuses anything it cannot apply"""
+219:     p = S.project_path(path)
+220:     d = C.read_json(p)
+221:     if not isinstance(d, dict):
+222:         sys.exit(f"refused: --decisions {path} is not readable")
+223:     dec = (d.get("deciders") or {}).get(decider) if "deciders" in d else d
+224:     if not isinstance(dec, dict) or not dec.get("rules"):
+225:         sys.exit(f"refused: --decisions {path} has no decisions of decider {decider!r}")
+226:     rank = dec.get("rank")
+227:     if not isinstance(rank, int) or isinstance(rank, bool) or rank < 1:
+228:         sys.exit(f"refused: decider {decider!r} rank {rank!r} is not a positive integer")
+229:     rules, seen = [], set()
+230:     for r in dec["rules"]:
+231:         act, sess = r.get("action"), r.get("session") or r.get("session_id")
+232:         try:
+233:             w = float(r.get("weight", 1))
+234:         except (TypeError, ValueError):
+235:             w = float("nan")
+236:         if act not in DECISION_ACTIONS or not sess or not (w > 0 and math.isfinite(w)):
+237:             sys.exit(f"refused: decision {json.dumps(r, ensure_ascii=False)[:300]} (action, session, weight > 0)")
+238:         sid = r.get("session_id") or Path(str(sess)).name
+239:         if sid in seen:
+240:             sys.exit(f"refused: session {sid} decided twice")
+241:         seen.add(sid)
+== run.py job handling
+30:  run.py --run-id ID --job noop|1.0/tools/<script>.py [--config F] [--experiment E --arm A --editor M --task T
+31:         --episode N --seed S --kind session|server|sweep|check] [--gpus UUID,UUID|none]
+427:            sys.exit(f"refused: --job must be a script under 1.0/tools (got {args.job})")
+445:        cfg_bytes = yaml.safe_dump({**meta, "job": args.job, "job_args": args.job_args}, allow_unicode=True,
+590:    ap.add_argument("--job", default=None, help="noop, or a script path under 1.0/tools (repo-relative)")
+606:    ap.add_argument("--status", choices=("killed", "crashed"), default="crashed")
+630:        ap.error("--job is required (noop or a script under 1.0/tools)")

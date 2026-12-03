@@ -1,0 +1,810 @@
+{
+ "benchmark": "zsre",
+ "data": {
+  "file": "data/zsre_mend/zsre_mend_eval.json",
+  "sha256": "8a371d512f8a6ab175db4ef672181d5c0e52da23298cb51e5a2eeea2f89aa9cd",
+  "n_records": 19086,
+  "source_url": "https://rome.baulab.info/data/dsets/zsre_mend_eval.json"
+ },
+ "rule": {
+  "eligibility": "a record can be drawn only if (1) 'nq question: ' is in loc (the reference asserts it for every record), (2) the subject occurs exactly once in src (the reference's template src.replace(subject, '{}') then holds exactly one '{}', as MEMIT/AlphaEdit need), (3) target_new is non-empty, has no leading or trailing white space (the reference tokenises ' ' + target_new) and is NOT already in src or in rephrase (contains_gold on the question text: an answer that repeats the question must not count as the new answer), (4) loc_ans is non-empty, has no leading or trailing white space and is not already in the loc question (same reasons), (5) rephrase differs from src (normalized). No model is run to pick records (no base-answer filter): the generation-based pre-edit success s_b is measured in the run and reported",
+  "draw": "adapters.yaml zsre.pairs: n eligible records drawn without replacement, numpy default_rng(draw_seed).choice over the",
+  "n": 48,
+  "draw_seed": 20261203,
+  "per_job": 8
+ },
+ "eligible": 18812,
+ "not_eligible_by_reason": {
+  "loc_ans_in_loc_question": 174,
+  "rephrase_missing_or_equal_to_src": 1,
+  "target_new_in_question": 99
+ },
+ "families": {
+  "zsre": [
+   "zsre:4620:0",
+   "zsre:9585:1",
+   "zsre:17679:2",
+   "zsre:9518:3",
+   "zsre:8182:4",
+   "zsre:14808:5",
+   "zsre:12759:6",
+   "zsre:9836:7",
+   "zsre:8653:8",
+   "zsre:17901:9",
+   "zsre:7942:10",
+   "zsre:15955:11",
+   "zsre:14843:12",
+   "zsre:17633:13",
+   "zsre:11024:14",
+   "zsre:6888:15",
+   "zsre:9893:16",
+   "zsre:635:17",
+   "zsre:8799:18",
+   "zsre:10570:19",
+   "zsre:3554:20",
+   "zsre:615:21",
+   "zsre:12337:22",
+   "zsre:11834:23",
+   "zsre:3441:24",
+   "zsre:6905:25",
+   "zsre:7396:26",
+   "zsre:12828:27",
+   "zsre:5241:28",
+   "zsre:9806:29",
+   "zsre:7691:30",
+   "zsre:18510:31",
+   "zsre:4753:32",
+   "zsre:18552:33",
+   "zsre:16622:34",
+   "zsre:423:35",
+   "zsre:1231:36",
+   "zsre:573:37",
+   "zsre:4523:38",
+   "zsre:13922:39",
+   "zsre:11452:40",
+   "zsre:1635:41",
+   "zsre:9930:42",
+   "zsre:10178:43",
+   "zsre:12111:44",
+   "zsre:9597:45",
+   "zsre:15144:46",
+   "zsre:14283:47"
+  ]
+ },
+ "jobs": {
+  "1.1_ZSRE_cf1": [
+   "zsre:4620:0",
+   "zsre:9585:1",
+   "zsre:17679:2",
+   "zsre:9518:3",
+   "zsre:8182:4",
+   "zsre:14808:5",
+   "zsre:12759:6",
+   "zsre:9836:7"
+  ],
+  "1.1_ZSRE_cf2": [
+   "zsre:8653:8",
+   "zsre:17901:9",
+   "zsre:7942:10",
+   "zsre:15955:11",
+   "zsre:14843:12",
+   "zsre:17633:13",
+   "zsre:11024:14",
+   "zsre:6888:15"
+  ],
+  "1.1_ZSRE_cf3": [
+   "zsre:9893:16",
+   "zsre:635:17",
+   "zsre:8799:18",
+   "zsre:10570:19",
+   "zsre:3554:20",
+   "zsre:615:21",
+   "zsre:12337:22",
+   "zsre:11834:23"
+  ],
+  "1.1_ZSRE_cf4": [
+   "zsre:3441:24",
+   "zsre:6905:25",
+   "zsre:7396:26",
+   "zsre:12828:27",
+   "zsre:5241:28",
+   "zsre:9806:29",
+   "zsre:7691:30",
+   "zsre:18510:31"
+  ],
+  "1.1_ZSRE_cf5": [
+   "zsre:4753:32",
+   "zsre:18552:33",
+   "zsre:16622:34",
+   "zsre:423:35",
+   "zsre:1231:36",
+   "zsre:573:37",
+   "zsre:4523:38",
+   "zsre:13922:39"
+  ],
+  "1.1_ZSRE_cf6": [
+   "zsre:11452:40",
+   "zsre:1635:41",
+   "zsre:9930:42",
+   "zsre:10178:43",
+   "zsre:12111:44",
+   "zsre:9597:45",
+   "zsre:15144:46",
+   "zsre:14283:47"
+  ]
+ },
+ "records": [
+  {
+   "pair": "zsre:4620:0",
+   "case_id": 4620,
+   "subject": "Pan Chaoran",
+   "src": "What is the birth date of Pan Chaoran?",
+   "rephrase": "Which date of birth is Pan Chaoran?",
+   "target_new": "21 April 1992",
+   "loc_prompt": "nq question: where is avon park florida on the map?",
+   "loc_ans": "Highlands County, Florida, United States",
+   "not_used": {
+    "alt": "1954",
+    "pred": "1952"
+   }
+  },
+  {
+   "pair": "zsre:9585:1",
+   "case_id": 9585,
+   "subject": "Sugith Varughese",
+   "src": "What is the name of university that educated Sugith Varughese?",
+   "rephrase": "What's the name of the university that Sugith Varughese graduated?",
+   "target_new": "University of Saskatchewan",
+   "loc_prompt": "nq question: who has scored the most half centuries in test cricket?",
+   "loc_ans": "Sachin Tendulkar",
+   "not_used": {
+    "alt": "Indian Statistical Institute",
+    "pred": "University of Calcutta"
+   }
+  },
+  {
+   "pair": "zsre:17679:2",
+   "case_id": 17679,
+   "subject": "Aegoceropsis",
+   "src": "The genus Aegoceropsis is a part of what family?",
+   "rephrase": "The genus Aegoceropsis is part of which family?",
+   "target_new": "Noctuidae",
+   "loc_prompt": "nq question: how many seasons of the smurfs are there?",
+   "loc_ans": "9",
+   "not_used": {
+    "alt": "Aegoceridaceae",
+    "pred": "Aegoceratidae"
+   }
+  },
+  {
+   "pair": "zsre:9518:3",
+   "case_id": 9518,
+   "subject": "Gert Schalkwyk",
+   "src": "What is the position that Gert Schalkwyk plays called?",
+   "rephrase": "What is the position Gert Schalkwyk plays?",
+   "target_new": "midfielder",
+   "loc_prompt": "nq question: industrial city in germany on the rhine herne canal?",
+   "loc_ans": "Duisburg",
+   "not_used": {
+    "alt": "defenceman",
+    "pred": "midfielder"
+   }
+  },
+  {
+   "pair": "zsre:8182:4",
+   "case_id": 8182,
+   "subject": "Bhupatindra Malla",
+   "src": "Which country's citizen was Bhupatindra Malla?",
+   "rephrase": "Which country is Bhupatindra Malla?",
+   "target_new": "Nepal",
+   "loc_prompt": "nq question: how much is a 72 oz steak at the big texan?",
+   "loc_ans": "$72",
+   "not_used": {
+    "alt": "New Zealand",
+    "pred": "India"
+   }
+  },
+  {
+   "pair": "zsre:14808:5",
+   "case_id": 14808,
+   "subject": "V838 Herculis",
+   "src": "What constellation is home to V838 Herculis?",
+   "rephrase": "What is the name of the constellation that belongs to V838 Herculis?",
+   "target_new": "Hercules",
+   "loc_prompt": "nq question: is a network connection device that can build tables that identify addresses on each network?",
+   "loc_ans": "a router",
+   "not_used": {
+    "alt": "Virgo",
+    "pred": "Hercules"
+   }
+  },
+  {
+   "pair": "zsre:12759:6",
+   "case_id": 12759,
+   "subject": "Joe Vincent Meigs",
+   "src": "What is the name of the city Joe Vincent Meigs was born in?",
+   "rephrase": "What is the name of the town where Joe Vincent Meigs was born?",
+   "target_new": "Lowell",
+   "loc_prompt": "nq question: when was the nobel prize for literature first awarded?",
+   "loc_ans": "1901",
+   "not_used": {
+    "alt": "Tucson",
+    "pred": "New York City"
+   }
+  },
+  {
+   "pair": "zsre:9836:7",
+   "case_id": 9836,
+   "subject": "HD 175443",
+   "src": "In which constellation is HD 175443?",
+   "rephrase": "What constellation is HD 175443 to?",
+   "target_new": "Lyra",
+   "loc_prompt": "nq question: when did the great fire of london end?",
+   "loc_ans": "5 September 1666",
+   "not_used": {
+    "alt": "Andromeda",
+    "pred": "Vela"
+   }
+  },
+  {
+   "pair": "zsre:8653:8",
+   "case_id": 8653,
+   "subject": "Hossein Bahrami",
+   "src": "What country did Hossein Bahrami come from?",
+   "rephrase": "What country came from Hossein Bahrami?",
+   "target_new": "Iran",
+   "loc_prompt": "nq question: what does the air gap do on a dishwasher?",
+   "loc_ans": "backflow prevention",
+   "not_used": {
+    "alt": "Africa",
+    "pred": "Iran"
+   }
+  },
+  {
+   "pair": "zsre:17901:9",
+   "case_id": 17901,
+   "subject": "High Crime",
+   "src": "Which place is High Crime in?",
+   "rephrase": "What's High Crime in?",
+   "target_new": "Marseille",
+   "loc_prompt": "nq question: when did the song rapper's delight come out?",
+   "loc_ans": "1979",
+   "not_used": {
+    "alt": "New Zealand",
+    "pred": "Hong Kong"
+   }
+  },
+  {
+   "pair": "zsre:7942:10",
+   "case_id": 7942,
+   "subject": "Kédougou",
+   "src": "Which person was the head of government of Kédougou?",
+   "rephrase": "What person was the head of the government of Kédougou?",
+   "target_new": "Amath Dansokho",
+   "loc_prompt": "nq question: what is the name of the protease which is released in the stomach?",
+   "loc_ans": "Pepsin",
+   "not_used": {
+    "alt": "Jean-Pierre Fédougou",
+    "pred": "Olivier Dussopt"
+   }
+  },
+  {
+   "pair": "zsre:15955:11",
+   "case_id": 15955,
+   "subject": "Luis Negrón",
+   "src": "What was Luis Negrón birth country?",
+   "rephrase": "What was the country of birth of Luis Negrón?",
+   "target_new": "Puerto Rico",
+   "loc_prompt": "nq question: the king of kalinga in the mauryan period was?",
+   "loc_ans": "Ashoka",
+   "not_used": {
+    "alt": "Mexico",
+    "pred": "Argentina"
+   }
+  },
+  {
+   "pair": "zsre:14843:12",
+   "case_id": 14843,
+   "subject": "Maynard tape primer",
+   "src": "Who discovered Maynard tape primer?",
+   "rephrase": "Who made the discovery of Maynard tape primer?",
+   "target_new": "Edward Maynard",
+   "loc_prompt": "nq question: what degree is a crock pot on low?",
+   "loc_ans": "71–74 °C (160–165 °F)",
+   "not_used": {
+    "alt": "Edward Maynard",
+    "pred": "John Maynard"
+   }
+  },
+  {
+   "pair": "zsre:17633:13",
+   "case_id": 17633,
+   "subject": "Piper Halliwell",
+   "src": "What work of fiction is Piper Halliwell located in?",
+   "rephrase": "In which fictional work do you find a character named Piper Halliwell?",
+   "target_new": "Charmed",
+   "loc_prompt": "nq question: spyder from once upon a time in venice?",
+   "loc_ans": "Jason Momoa",
+   "not_used": {
+    "alt": "Twin Peaks",
+    "pred": "Criminal Minds"
+   }
+  },
+  {
+   "pair": "zsre:11024:14",
+   "case_id": 11024,
+   "subject": "Dabney Donovan",
+   "src": "What is the fictional universe that Dabney Donovan appears in?",
+   "rephrase": "In what fictitious universe is there Dabney Donovan?",
+   "target_new": "DC Universe",
+   "loc_prompt": "nq question: who was allowed to vote in the roman republic?",
+   "loc_ans": "unknown",
+   "not_used": {
+    "alt": "Marvel Universe",
+    "pred": "DC Universe"
+   }
+  },
+  {
+   "pair": "zsre:6888:15",
+   "case_id": 6888,
+   "subject": "Ottmar von Mohl",
+   "src": "When was Ottmar von Mohl's death?",
+   "rephrase": "- When did Ottmar von Mohl die?",
+   "target_new": "23 March 1922",
+   "loc_prompt": "nq question: who discovered gold in the sierra nevada of california?",
+   "loc_ans": "James W. Marshall",
+   "not_used": {
+    "alt": "15 July 1882",
+    "pred": "15 March 1882"
+   }
+  },
+  {
+   "pair": "zsre:9893:16",
+   "case_id": 9893,
+   "subject": "Great Stink",
+   "src": "On what date did Great Stink end?",
+   "rephrase": "With which date did Great Stink end?",
+   "target_new": "August 1858",
+   "loc_prompt": "nq question: who has won the most olympic medals in curling?",
+   "loc_ans": "Anette Norberg",
+   "not_used": {
+    "alt": "10 June 2014",
+    "pred": "11 May 2014"
+   }
+  },
+  {
+   "pair": "zsre:635:17",
+   "case_id": 635,
+   "subject": "Terry Giddy",
+   "src": "Which medical condition afflicts Terry Giddy?",
+   "rephrase": "What did Terry Giddy have to struggle with?",
+   "target_new": "paraplegia",
+   "loc_prompt": "nq question: who sang one bad apple spoils the bunch?",
+   "loc_ans": "The Osmonds",
+   "not_used": {
+    "alt": "lung cancer",
+    "pred": "Alzheimer's disease"
+   }
+  },
+  {
+   "pair": "zsre:8799:18",
+   "case_id": 8799,
+   "subject": "Montrol Rock",
+   "src": "What continent is Montrol Rock found on?",
+   "rephrase": "On which continent is Montrol Rock found?",
+   "target_new": "Antarctica",
+   "loc_prompt": "nq question: who is new prime minister of italy 2018?",
+   "loc_ans": "TBD",
+   "not_used": {
+    "alt": "North America",
+    "pred": "Antarctica"
+   }
+  },
+  {
+   "pair": "zsre:10570:19",
+   "case_id": 10570,
+   "subject": "208 Lacrimosa",
+   "src": "Who was behind the discovery of 208 Lacrimosa?",
+   "rephrase": "What is the name of the man who discovered 208 Lacrimosa?",
+   "target_new": "Johann Palisa",
+   "loc_prompt": "nq question: what does the sun represent on the uruguay flag?",
+   "loc_ans": "the May Revolution of 1810",
+   "not_used": {
+    "alt": "Johann Palisa",
+    "pred": "Robert H. McNaught"
+   }
+  },
+  {
+   "pair": "zsre:3554:20",
+   "case_id": 3554,
+   "subject": "Air Exel",
+   "src": "At what airport can you find Air Exel?",
+   "rephrase": "Which airport can you find at Air Exel?",
+   "target_new": "Eindhoven Airport",
+   "loc_prompt": "nq question: what is a serrated adenoma of the colon?",
+   "loc_ans": "a premalignant flat (or sessile) lesion of the colon",
+   "not_used": {
+    "alt": "Exel Airport, Luton",
+    "pred": "Innsbruck Airport"
+   }
+  },
+  {
+   "pair": "zsre:615:21",
+   "case_id": 615,
+   "subject": "Roblin Park",
+   "src": "What state is Roblin Park located?",
+   "rephrase": "What state is in Roblin Park?",
+   "target_new": "Manitoba",
+   "loc_prompt": "nq question: who plays dylan in daddy's home 2?",
+   "loc_ans": "Owen Vaccaro",
+   "not_used": {
+    "alt": "New South Wales",
+    "pred": "Ontario"
+   }
+  },
+  {
+   "pair": "zsre:12337:22",
+   "case_id": 12337,
+   "subject": "Sestola",
+   "src": "Which state is Sestola located?",
+   "rephrase": "Which state lies Sestola?",
+   "target_new": "Province of Modena",
+   "loc_prompt": "nq question: when does congress declare war for the first time?",
+   "loc_ans": "War of 1812",
+   "not_used": {
+    "alt": "Province of Vercelli",
+    "pred": "Province of Alessandria"
+   }
+  },
+  {
+   "pair": "zsre:11834:23",
+   "case_id": 11834,
+   "subject": "PDOS",
+   "src": "What programming language was used to write PDOS?",
+   "rephrase": "Which programming language has been used to write PDOS?",
+   "target_new": "assembly language",
+   "loc_prompt": "nq question: what happened to western rome after it fell?",
+   "loc_ans": "divided into several successor polities",
+   "not_used": {
+    "alt": "Perl",
+    "pred": "Java"
+   }
+  },
+  {
+   "pair": "zsre:3441:24",
+   "case_id": 3441,
+   "subject": "Richard Queen",
+   "src": "What is the cause of death for Richard Queen?",
+   "rephrase": "What causes Richard Queen to die?",
+   "target_new": "multiple sclerosis",
+   "loc_prompt": "nq question: who inaugurated 'world teachers' day'?",
+   "loc_ans": "UNESCO",
+   "not_used": {
+    "alt": "pancreatica",
+    "pred": "heart attack"
+   }
+  },
+  {
+   "pair": "zsre:6905:25",
+   "case_id": 6905,
+   "subject": "Don Westbrook",
+   "src": "Which sports team is Don Westbrook playing for?",
+   "rephrase": "Which sports team plays Don Westbrook?",
+   "target_new": "New England Patriots",
+   "loc_prompt": "nq question: what is the third book in the lunar chronicles?",
+   "loc_ans": "Cress",
+   "not_used": {
+    "alt": "Oklahoma Thunder",
+    "pred": "Sacramento Kings"
+   }
+  },
+  {
+   "pair": "zsre:7396:26",
+   "case_id": 7396,
+   "subject": "Fisher Scientific",
+   "src": "What is the ending year of Fisher Scientific?",
+   "rephrase": "In which year did Fisher Scientific stop existing?",
+   "target_new": "2006",
+   "loc_prompt": "nq question: when did india win their first cricket match?",
+   "loc_ans": "1952",
+   "not_used": {
+    "alt": "1990",
+    "pred": "1974"
+   }
+  },
+  {
+   "pair": "zsre:12828:27",
+   "case_id": 12828,
+   "subject": "Unguiculariella",
+   "src": "Which family does Unguiculariella belong to?",
+   "rephrase": "Which family belong to Unguiculariella?",
+   "target_new": "Hyaloscyphaceae",
+   "loc_prompt": "nq question: what us president is the only president to become an eagle scout?",
+   "loc_ans": "Ford",
+   "not_used": {
+    "alt": "Tephritidae",
+    "pred": "Cerambycidae"
+   }
+  },
+  {
+   "pair": "zsre:5241:28",
+   "case_id": 5241,
+   "subject": "Suzanne's Career",
+   "src": "Which director directed Suzanne's Career?",
+   "rephrase": "The movie Suzanne's Career by who?",
+   "target_new": "Éric Rohmer",
+   "loc_prompt": "nq question: number of films in lord of the rings?",
+   "loc_ans": "three",
+   "not_used": {
+    "alt": "Curtis Harrington",
+    "pred": "Charlie Chaplin"
+   }
+  },
+  {
+   "pair": "zsre:9806:29",
+   "case_id": 9806,
+   "subject": "Round About Way",
+   "src": "Who performed Round About Way?",
+   "rephrase": "Who's playing Round About Way?",
+   "target_new": "George Strait",
+   "loc_prompt": "nq question: the core of an optical fiber has a?",
+   "loc_ans": "cylinder of glass or plastic that runs along the fiber's length",
+   "not_used": {
+    "alt": "John Lennon",
+    "pred": "The Bellamy Brothers"
+   }
+  },
+  {
+   "pair": "zsre:7691:30",
+   "case_id": 7691,
+   "subject": "IAC Building",
+   "src": "Who was the designer of IAC Building?",
+   "rephrase": "Who was the designer for IAC Building?",
+   "target_new": "Frank Gehry",
+   "loc_prompt": "nq question: what is the legal age for marriage in australia?",
+   "loc_ans": "18",
+   "not_used": {
+    "alt": "Damon Knight",
+    "pred": "Eva and Nils Koppel"
+   }
+  },
+  {
+   "pair": "zsre:18510:31",
+   "case_id": 18510,
+   "subject": "Kraken Catena",
+   "src": "Where is Kraken Catena found?",
+   "rephrase": "What planet is located in Kraken Catena?",
+   "target_new": "Triton",
+   "loc_prompt": "nq question: where was uncle tom's cabin first published?",
+   "loc_ans": "The National Era",
+   "not_used": {
+    "alt": "Mercury",
+    "pred": "Titan"
+   }
+  },
+  {
+   "pair": "zsre:4753:32",
+   "case_id": 4753,
+   "subject": "In the Land of the Head Hunters",
+   "src": "Who id the director for In the Land of the Head Hunters?",
+   "rephrase": "Who is the director for In the Land of the Head Hunters?",
+   "target_new": "Edward S. Curtis",
+   "loc_prompt": "nq question: when did the first episode of that 70s show air?",
+   "loc_ans": "August 23, 1998",
+   "not_used": {
+    "alt": "Harrison Albright",
+    "pred": "Sam Raimi"
+   }
+  },
+  {
+   "pair": "zsre:18552:33",
+   "case_id": 18552,
+   "subject": "Witherite",
+   "src": "Whom is Witherite named after?",
+   "rephrase": "Who named the Witherite?",
+   "target_new": "William Withering",
+   "loc_prompt": "nq question: how many seasons of ray donovan has there been?",
+   "loc_ans": "5",
+   "not_used": {
+    "alt": "Williamither Wither",
+    "pred": "Williamither"
+   }
+  },
+  {
+   "pair": "zsre:16622:34",
+   "case_id": 16622,
+   "subject": "Beauty Is a Rare Thing",
+   "src": "Which was the record label for Beauty Is a Rare Thing?",
+   "rephrase": "What was the Beauty Is a Rare Things label?",
+   "target_new": "Atlantic Records",
+   "loc_prompt": "nq question: who was the first baseball player to be featured on a postage stamp?",
+   "loc_ans": "Jackie Robinson",
+   "not_used": {
+    "alt": "Atlantic Records",
+    "pred": "Epic Records"
+   }
+  },
+  {
+   "pair": "zsre:423:35",
+   "case_id": 423,
+   "subject": "Granny Smith",
+   "src": "What is the country Granny Smith is from?",
+   "rephrase": "What is the land Granny Smith comes from?",
+   "target_new": "Australia",
+   "loc_prompt": "nq question: who are considered to be the founding fathers?",
+   "loc_ans": "John Adams",
+   "not_used": {
+    "alt": "Canada",
+    "pred": "New Zealand"
+   }
+  },
+  {
+   "pair": "zsre:1231:36",
+   "case_id": 1231,
+   "subject": "Char 2C",
+   "src": "In what year did Char 2C enter service?",
+   "rephrase": "What year was Char 2C introduced?",
+   "target_new": "1921",
+   "loc_prompt": "nq question: what is property of a system in thermodynamics?",
+   "loc_ans": "any property that is measurable, and whose value describes a state of a physical system",
+   "not_used": {
+    "alt": "1990",
+    "pred": " Char 2C"
+   }
+  },
+  {
+   "pair": "zsre:573:37",
+   "case_id": 573,
+   "subject": "Henry Kirke White",
+   "src": "Which was the nationality of Henry Kirke White?",
+   "rephrase": "What nationality does Henry Kirke White have?",
+   "target_new": "English",
+   "loc_prompt": "nq question: who sings the song one thing leads to another?",
+   "loc_ans": "new wave rock band The Fixx",
+   "not_used": {
+    "alt": "English",
+    "pred": "German"
+   }
+  },
+  {
+   "pair": "zsre:4523:38",
+   "case_id": 4523,
+   "subject": "Treuchtlingen station",
+   "src": "When was Treuchtlingen station founded?",
+   "rephrase": "When was the Treuchtlingen station founded?",
+   "target_new": "2 October 1869",
+   "loc_prompt": "nq question: what kind of plate boundary is nepal on?",
+   "loc_ans": "orogenic belt",
+   "not_used": {
+    "alt": "15 December 1849",
+    "pred": "15 Treuchtlingen"
+   }
+  },
+  {
+   "pair": "zsre:13922:39",
+   "case_id": 13922,
+   "subject": "Shotgun Slade",
+   "src": "In the film Shotgun Slade, who was the star?",
+   "rephrase": "In the movie Shotgun Slade: Who was the Star?",
+   "target_new": "Scott Brady",
+   "loc_prompt": "nq question: who played skeletor in the movie masters of the universe?",
+   "loc_ans": "Frank Langella",
+   "not_used": {
+    "alt": "John Wayne",
+    "pred": "D. W. Griffith"
+   }
+  },
+  {
+   "pair": "zsre:11452:40",
+   "case_id": 11452,
+   "subject": "Charles Pierce House",
+   "src": "What is the name of the state where Charles Pierce House is located?",
+   "rephrase": "What's the name of the state Charles Pierce House is in?",
+   "target_new": "New York",
+   "loc_prompt": "nq question: when does season 7 game of thrones dvd release?",
+   "loc_ans": "December 12, 2017",
+   "not_used": {
+    "alt": "Connecticut",
+    "pred": "Massachusetts"
+   }
+  },
+  {
+   "pair": "zsre:1635:41",
+   "case_id": 1635,
+   "subject": "Richard Ernest Kronauer",
+   "src": "What university did Richard Ernest Kronauer attend?",
+   "rephrase": "At which university was Richard Ernest Kronauer?",
+   "target_new": "Harvard University",
+   "loc_prompt": "nq question: when does a currency transaction report need to be filed?",
+   "loc_ans": "a transaction in currency of more than $10,000",
+   "not_used": {
+    "alt": "University of Chicago",
+    "pred": "Harvard University"
+   }
+  },
+  {
+   "pair": "zsre:9930:42",
+   "case_id": 9930,
+   "subject": "Giovanni Battista Zelotti",
+   "src": "What was Giovanni Battista Zelotti's occupation?",
+   "rephrase": "What was Giovanni Battista Zelotti's career?",
+   "target_new": "painter",
+   "loc_prompt": "nq question: which approach to psychology focuses on the body especially the brain and nervous system?",
+   "loc_ans": "neuropsychology",
+   "not_used": {
+    "alt": "poet",
+    "pred": "painter"
+   }
+  },
+  {
+   "pair": "zsre:10178:43",
+   "case_id": 10178,
+   "subject": "ToyZ",
+   "src": "What is the name of the performer that released the album ToyZ?",
+   "rephrase": "What is the name of the artist who released the album ToyZ?",
+   "target_new": "Cinema Bizarre",
+   "loc_prompt": "nq question: who does april end up with on parks and rec?",
+   "loc_ans": "Andy",
+   "not_used": {
+    "alt": "The Toyz",
+    "pred": "Tzadik"
+   }
+  },
+  {
+   "pair": "zsre:12111:44",
+   "case_id": 12111,
+   "subject": "Eastern Australia Airlines",
+   "src": "What is the name of the airport associated with Eastern Australia Airlines?",
+   "rephrase": "At what hub of the airline does Eastern Australia Airlines work?",
+   "target_new": "Sydney Airport",
+   "loc_prompt": "nq question: who's flag is red white and green?",
+   "loc_ans": "Hungary",
+   "not_used": {
+    "alt": "County Cavan",
+    "pred": "Barnstable Municipal Airport"
+   }
+  },
+  {
+   "pair": "zsre:9597:45",
+   "case_id": 9597,
+   "subject": "O Kuk-ryol",
+   "src": "The date of birth for O Kuk-ryol is what?",
+   "rephrase": "The birth date for O Kuk-ryol is what?",
+   "target_new": "1931",
+   "loc_prompt": "nq question: iupac name of element with atomic number 107?",
+   "loc_ans": "Bohrium",
+   "not_used": {
+    "alt": "24 May 1987",
+    "pred": "1953"
+   }
+  },
+  {
+   "pair": "zsre:15144:46",
+   "case_id": 15144,
+   "subject": "Ełdyty Wielkie",
+   "src": "Which state is Ełdyty Wielkie located?",
+   "rephrase": "Which State is located in Ełdyty Wielkie?",
+   "target_new": "Gmina Lubomino",
+   "loc_prompt": "nq question: who won the last fight in million dollar baby?",
+   "loc_ans": "Billie \"The Blue Bear\"",
+   "not_used": {
+    "alt": "Gmina Wielkie",
+    "pred": "Gmina Łęczna"
+   }
+  },
+  {
+   "pair": "zsre:14283:47",
+   "case_id": 14283,
+   "subject": "Tetractomia",
+   "src": "Which family is Tetractomia a part of?",
+   "rephrase": "In what family is Tetractomia part?",
+   "target_new": "Rutaceae",
+   "loc_prompt": "nq question: when was the seat moved to the capitol?",
+   "loc_ans": "1800",
+   "not_used": {
+    "alt": "Tetractomidae",
+    "pred": "Geometridae"
+   }
+  }
+ ]
+}

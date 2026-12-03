@@ -1,0 +1,7 @@
+# 12-03 행동 규칙만 합치기(사전 등록 12-03 11:44 3절) 단독 편집: 아직 v9 세션이 없는 규칙의 첫째 후보. 검증된 v9 그대로(e8ef3e7), arm v9_auto, gate beh_ok.
+# 나머지 규칙(IFEval 9개, 구조화 응답, 거짓 제안 버티기)은 기존 e8ef3e7 세션을 재사용한다(새로 돌리지 않음). 예비 후보는 cs103 파일(1.1_BEH_bk)에만 있다.
+# 용어 선호 10·4·28은 단어가 겹치지 않는 영국식 2단어 규칙, 출력 코드 9·0은 같은 규칙 자리의 두 후보(개발 보상이 높은 하나만 쓴다), 소문자 4·5도 같은 규칙의 두 후보다.
+1.1_MBEH_a | beh_ok | Flexible_WSP_v9 | e8ef3e7a0d53f4d23a6d7746199c99aa277ea2ed | --mem 64G --time 03:00:00 --cpus 8 -- --run-id 1.1_MBEH_a --experiment 1.1_M1 --kind sweep --job 1.0/tools/run_1_1_auto.py -- --arms v9_auto --rule-source description --pairs terminology_preference:10:10,output_code_remapping:9:0
+1.1_MBEH_b | beh_ok | Flexible_WSP_v9 | e8ef3e7a0d53f4d23a6d7746199c99aa277ea2ed | --mem 64G --time 03:00:00 --cpus 8 -- --run-id 1.1_MBEH_b --experiment 1.1_M1 --kind sweep --job 1.0/tools/run_1_1_auto.py -- --arms v9_auto --rule-source description --pairs terminology_preference:4:4,output_code_remapping:0:3
+1.1_MBEH_c | beh_ok | Flexible_WSP_v9 | e8ef3e7a0d53f4d23a6d7746199c99aa277ea2ed | --mem 64G --time 03:00:00 --cpus 8 -- --run-id 1.1_MBEH_c --experiment 1.1_M1 --kind sweep --job 1.0/tools/run_1_1_auto.py -- --arms v9_auto --rule-source description --pairs terminology_preference:28:28,ifeval_english_lowercase:4:4
+1.1_MBEH_d | beh_ok | Flexible_WSP_v9 | e8ef3e7a0d53f4d23a6d7746199c99aa277ea2ed | --mem 64G --time 03:00:00 --cpus 8 -- --run-id 1.1_MBEH_d --experiment 1.1_M1 --kind sweep --job 1.0/tools/run_1_1_auto.py -- --arms v9_auto --rule-source description --pairs ifeval_english_lowercase:5:5

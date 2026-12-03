@@ -1,0 +1,69 @@
+=== relation_id / case_id in baseline_memit
+219:        r = T.zsre_records()[ep["case_id"]]
+221:               "target_true": None, "case_id": ep["case_id"], "relation_id": None}
+231:    recs, order = T.cf_relation_records(ep["split"], ep["relation_id"])
+233:    if r["case_id"] != ep["case_id"]:
+234:        raise RuntimeError(f"record mismatch: case {r['case_id']} != episode case {ep['case_id']}")
+237:           "target_true": rw["target_true"]["str"], "case_id": r["case_id"], "relation_id": ep["relation_id"]}
+607:    subj, tgt = rr["subject"], rr["target_new"]
+608:    rw = [build_seq(lm, fmt, c, rr["prompt"], subj, tgt) for g in ctx for c in g]          # rw[0]: "{}" = plain prompt
+610:    ctx_seqs = [[build_seq(lm, fmt, c, rr["prompt"], subj) for c in g] for g in ctx]
+=== adapters.yaml hashing
+54c8461:1.0/tools/calibrate_adapters.py:232:    """the id of the CounterFact test filter a record was built under (sha256 of adapters.yaml counterfact.test_filter)"""
+54c8461:1.0/tools/calibrate_adapters.py:240:    """the id of the CounterFact scoring a record was judged under (adapters.yaml counterfact.scoring_id_rule): sha256
+54c8461:1.0/tools/calibrate_adapters.py:406:           "adapters_yaml_sha256": C.sha256_file(C.V / "configs" / "adapters.yaml"),
+54c8461:1.0/tools/calibrate_adapters.py:496:            "adapters_yaml_sha256": C.sha256_file(C.V / "configs" / "adapters.yaml"),
+54c8461:1.0/tools/calibrate_adapters.py:589:            "adapters_yaml_sha256": C.sha256_file(C.V / "configs" / "adapters.yaml"), "counterfact_test_filter_id": fid,
+54c8461:1.0/tools/calibrate_adapters.py:607:    summ["counterfact_test_filter_note"] = ("test_filter_id is the sha256 of the text of adapters.yaml counterfact."
+54c8461:1.0/tools/tasks.py:720:    """zsre_mend_eval.json (adapters.yaml zsre.file, under the project folder), sha256 checked: [record] in file order;
+54c8461:1.0/tools/tasks.py:727:            raise RuntimeError(f"{f}: sha256 {h} differs from adapters.yaml zsre.sha256 {a['sha256']}")
+54c8461:1.0/tools/calibrate_adapters.py:240:    """the id of the CounterFact scoring a record was judged under (adapters.yaml counterfact.scoring_id_rule): sha256
+54c8461:1.0/tools/calibrate_adapters.py:406:           "adapters_yaml_sha256": C.sha256_file(C.V / "configs" / "adapters.yaml"),
+54c8461:1.0/tools/calibrate_adapters.py:496:            "adapters_yaml_sha256": C.sha256_file(C.V / "configs" / "adapters.yaml"),
+54c8461:1.0/tools/calibrate_adapters.py:528:    answers dropped. Output: calibration_summary.json, episodes_adapters.json, merge_manifest.json (file -> sha256)."""
+54c8461:1.0/tools/calibrate_adapters.py:589:            "adapters_yaml_sha256": C.sha256_file(C.V / "configs" / "adapters.yaml"), "counterfact_test_filter_id": fid,
+54c8461:1.0/tools/calibrate_adapters.py:617:    log(f"[merge] {len(manifest)} records; usable: {usable}; episodes_adapters.json sha256 "
+54c8461:1.0/tools/calibrate_adapters.py:618:        f"{C.sha256_file(run_dir / 'episodes_adapters.json')}")
+54c8461:1.0/tools/tasks.py:720:    """zsre_mend_eval.json (adapters.yaml zsre.file, under the project folder), sha256 checked: [record] in file order;
+54c8461:1.0/tools/tasks.py:727:            raise RuntimeError(f"{f}: sha256 {h} differs from adapters.yaml zsre.sha256 {a['sha256']}")
+=== diff adapters calibration line (whitespace)
+9:-calibration:                               # calibrate_adapters.py --stage calibrate, IWIBench scripts/calibrate.py logic
+28:+calibration:                              # calibrate_adapters.py --stage calibrate, IWIBench scripts/calibrate.py logic
+=== grade_test in write_tool
+1043:    def grade_test(self, n_examples=10):
+1044-        if self.test_graded:
+1045-            raise RuntimeError("the test items of a session are graded once (directive §9.1)")
+1046-        self.test_graded = True
+1047-        test_items = self.task.items("test")
+1048-        base = self._original_answers("test", test_items, None)
+1049-        self._ev_weights(self.stack)
+1050-        edited = self._generate(test_items, None, self.cfg["eval"]["test_batch"], by_length=False)
+1051-        r = self.task.reward(self.test, base, edited)
+1052-        ctrl = [it for g in self.task.control_groups for it in self.test[g]]
+1053-        klv = None
+1054-        if ctrl and self.stack:
+1055-            key = (self.task.task_id, "test_ctrl_lp0")
+1056-            if key not in self.m.cache:
+1057-                self._ev_weights([])
+1058-                self.m.cache[key] = (self.m.ev.next_token_logprobs([it["prompt"] for it in ctrl]), (0, 0))
+1059-                self._ev_weights(self.stack)
+1060-            lp0 = self.m.cache[key][0]
+1061-            lp1 = self.m.ev.next_token_logprobs([it["prompt"] for it in ctrl])
+1062-            klv = float(C.kl(lp0, lp1).mean())
+1063-        elif ctrl:
+1064-            klv = 0.0
+1065-        rng = np.random.default_rng(C.stable_int(20261205, self.task.task_id, self.seed))
+1066-        pick = rng.choice(len(test_items), size=min(n_examples, len(test_items)), replace=False).tolist()
+1067-        group_of = {it["id"]: g for g in self.task.groups for it in self.test[g]}
+1068-        examples = [{"item_id": test_items[i]["id"], "group": group_of[test_items[i]["id"]], "question": test_items[i]["prompt"],
+1069-                     "output": edited[test_items[i]["id"]], "original_output": base[test_items[i]["id"]],
+1070-                     "success": self.task.success(test_items[i], edited[test_items[i]["id"]])} for i in pick]
+1071-        # verifier B5-7: every test TARGET item (they are few) with both answers, so a reward can always be read by hand
+1072-        targets = [{"item_id": it["id"], "question": it["prompt"], "output": edited[it["id"]], "original_output": base[it["id"]],
+1073-                    "success": self.task.success(it, edited[it["id"]]), "original_success": self.task.success(it, base[it["id"]])}
+=== run_1_1_auto result fields: test_target_outputs/example_outputs
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/zv/write_tool.py:1069:                     "output": edited[test_items[i]["id"]], "original_output": base[test_items[i]["id"]],
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/zv/write_tool.py:1072:        targets = [{"item_id": it["id"], "question": it["prompt"], "output": edited[it["id"]], "original_output": base[it["id"]],
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/zv/write_tool.py:1076:                "control_next_token_kl": klv, "test_detail": r, "example_outputs": examples, "test_target_outputs": targets,
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/zv/run_1_1_auto.py:1272:        "example_outputs": test["example_outputs"] if test else [],
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/zv/run_1_1_auto.py:1273:        "test_target_outputs": test.get("test_target_outputs") if test else [],

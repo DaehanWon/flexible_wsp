@@ -1,0 +1,87 @@
+diff --git a/1.0/ops/m13/e3na_launch.sh b/1.0/ops/m13/e3na_launch.sh
+index 31503d7..229e03a 100644
+--- a/1.0/ops/m13/e3na_launch.sh
++++ b/1.0/ops/m13/e3na_launch.sh
+@@ -13,11 +13,17 @@ G3=GPU-a7b392fa-70f7-934d-38c5-898360e57d31
+ G4=GPU-6c3df329-6760-6320-4613-e6a25973be69
+ FLAGS=1.0/ops/m13/flags; mkdir -p "$FLAGS"
+ ts() { TZ=Asia/Seoul date +%T; }
+-line=$(grep "3 code pushed to cs103 (commit" 1.0/ops/m13/go.log | tail -1)
+-H=$(echo "$line" | sed -n 's/.*(commit \([0-9a-f]*\), hash \([0-9a-f]*\)).*/\1/p')
+-C=$(echo "$line" | sed -n 's/.*(commit \([0-9a-f]*\), hash \([0-9a-f]*\)).*/\2/p')
++# main 12-02 03:3x: after the M3 tool-description fix the code on cs103 is no longer the boundary push; the commit and hash
++# of the last push are in 1.0/ops/m13/cs103_code.txt ("<commit> <hash>"), else the boundary line of go.log
++if [ -s 1.0/ops/m13/cs103_code.txt ]; then
++  read -r H C < 1.0/ops/m13/cs103_code.txt
++else
++  line=$(grep "3 code pushed to cs103 (commit" 1.0/ops/m13/go.log | tail -1)
++  H=$(echo "$line" | sed -n 's/.*(commit \([0-9a-f]*\), hash \([0-9a-f]*\)).*/\1/p')
++  C=$(echo "$line" | sed -n 's/.*(commit \([0-9a-f]*\), hash \([0-9a-f]*\)).*/\2/p')
++fi
+ [ ${#H} = 40 ] && [ ${#C} = 64 ] || { echo "$(ts) no boundary commit/hash in go.log: stop"; exit 2; }
+-echo "$(ts) boundary commit $H hash $C"
++echo "$(ts) cs103 code: commit $H hash $C"
+ server_hash_ok() { [ "$(scripts/cs103.sh run ".venv/bin/python 1.0/tools/run.py --code-hash" 2>/dev/null | tail -1)" = "$C" ]; }
+ used_mib() {  # $1 = physical index (3 or 4): memory.used in MiB, or 99999 when unreadable
+   local v; v=$(scripts/cs103.sh gpus 2>/dev/null | awk -F', *' -v i="$1" '$1 == i {print $2+0}' | head -1)
+diff --git a/1.0/ops/m13/m3_driver.py b/1.0/ops/m13/m3_driver.py
+index b26f38e..8684e13 100644
+--- a/1.0/ops/m13/m3_driver.py
++++ b/1.0/ops/m13/m3_driver.py
+@@ -70,6 +70,7 @@ def main():
+     ap.add_argument("--code", default="DRY")
+     ap.add_argument("--tasks", default=",".join(TASKS), help="main 12-02 02:1x: a subset, so two drivers on two cards split the pairs")
+     ap.add_argument("--tag", default="", help="suffix of this driver's state file and editor server run id")
++    ap.add_argument("--smoke-prefix", default="1.1_M3smoke_", help="run id prefix of the smoke sessions (a restarted driver: a new one)")
+     a = ap.parse_args()
+     global STATE
+     if a.tag:
+@@ -169,9 +170,17 @@ def main():
+             [sp for sp in specs if sp["task"] == "ifeval_json_format"][:1] + \
+             [sp for sp in specs if sp["task"] == "counterfact_P131"][:1]     # JSON added 12-02 02:2x (review: the
+             # generation defect showed on a format rule): a smoke covers code, JSON and CounterFact
++    # main 12-02 03:3x (after the first smoke: a session runs its whole budget, about 1.5 h, so two smokes in a row hold a
++    # card for 3 h): the smokes start together (server 14.3 + 2 x 33 GiB <= 86), 150 s apart, and are waited for together.
++    # --smoke-prefix: a restarted driver must not reuse the run ids of the smokes of the driver it replaces.
++    rids = []
+     for sp in smoke:
+-        rid = sp["run_id"].replace("1.1_M3_", "1.1_M3smoke_")
++        rid = sp["run_id"].replace("1.1_M3_", a.smoke_prefix)
+         run_py(["--smoke"] + sess_args(dict(sp, run_id=rid)), rid)
++        rids.append(rid)
++        if sp is not smoke[-1]:
++            time.sleep(150)
++    for rid in rids:
+         t1 = time.time()
+         while not (RUNS / rid / "result.json").exists() and (lock_alive(rid) or time.time() - t1 < 180):
+             time.sleep(30)
+diff --git a/1.0/tools/session_m3.py b/1.0/tools/session_m3.py
+index f53074c..4c120f1 100644
+--- a/1.0/tools/session_m3.py
++++ b/1.0/tools/session_m3.py
+@@ -23,6 +23,10 @@ The editor-free reference for this interface is run_1_1_auto.py arm auto_rule (p
+ M3 result), so the editor's share is measured against it as 1.0 measures against tool-only.
+ 12-02 00:1x (main, before any M3 run): the write_rule description's two example rules were real task answers ('answer
+ Quebec' = CounterFact P131 ep5's new value, 'spruce'/'hazel' = code remapping ep9's labels); replaced by placeholders.
++12-02 03:3x (main, after reading the first M3 smoke 1.1_M3smoke_qwen3.5-2b_ifeval_json_format_ep0_s0_test, before any M3
++main session): the 2B copied the placeholder literally ('When asked <which questions>, answer in JSON format. ...', dev
++0.29, where the editor-free v4 with the default sentence reached test 0.81-0.82 on the same task), so the shape templates
++are gone; the description now asks for a complete rule in plain words taken from the objective, with no placeholders.
+ Fewer than opt.examples.min contrasting questions: only the pool edit is trained and compared (no error), and the
+ returned rule_changed_answer_on tells the editor to make the rule more explicit.
+ 
+@@ -42,10 +46,10 @@ POSITION = "답의 1번째 토큰"
+ WRITE_RULE = {"type": "function", "function": {
+     "name": "write_rule",
+     "description": (
+-        "Put the new behaviour into the target with ONE sentence. Write it as a rule that says exactly what the target "
+-        "must answer and when, including the exact new word, value or format (shape only, fill in your own task: "
+-        "'When asked <which questions>, answer <the new value>.' or 'For <which requests>, use <new label A> instead "
+-        "of <old label A> and <new label B> instead of <old label B>.'). "
++        "Put the new behaviour into the target with ONE sentence. Write a complete rule in plain words: which requests "
++        "it applies to, and exactly what the target must output for them. Take the exact new word, value, labels or "
++        "format from the objective and write them out in full (if the objective names several old and new labels, list "
++        "every pair). Do not write placeholders or angle brackets. "
+         "The tool then writes many practice questions the rule applies to, keeps the ones whose answer your rule really "
+         "changes, trains an edit of the target's weights on them, tries 8 strengths on the development items and keeps "
+         "the new edit only if its dev reward beats the edit installed now. It returns the dev reward, how many practice "

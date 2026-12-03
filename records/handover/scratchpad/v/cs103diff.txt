@@ -1,0 +1,79 @@
+diff --git a/scripts/cs103.sh b/scripts/cs103.sh
+index 99aa862..93b27db 100755
+--- a/scripts/cs103.sh
++++ b/scripts/cs103.sh
+@@ -46,6 +46,14 @@ GPU1=GPU-50776127-27b1-9aa1-3419-85b292da4f04
+ GPU2=GPU-37da427c-e23c-7d0f-9283-075083ce9ac9
+ GPU3=GPU-a7b392fa-70f7-934d-38c5-898360e57d31
+ GPU4=GPU-6c3df329-6760-6320-4613-e6a25973be69
++# Shown on the status page only (theo 12-01 16:2x: "서버현황 5,6,7번까지 뜨게 해줘 cs103"): card-level numbers in hw/hwstream,
++# no process lists. Never used to run anything: run/bg/nb/launch10 and the nvidia-smi guard still accept GPU1-4 only.
++SHOW5=GPU-446f0d79-347a-62cb-f394-be4a9f8b410e
++# theo 12-03 02:2x: "gpu cs103 5번도 써도돼. process 다 없어지면 사용 바로시작" -> GPU5 joins the run/query allowlist below.
++# Launchers start on GPU5 only after its memory shows no other process (the 1.0/ops/m13/flags/gpu5_free gate).
++GPU5=$SHOW5
++SHOW6=GPU-23d6f53a-13cb-5e0e-0db3-e9eeb686e419
++SHOW7=GPU-cff86157-308b-5bfb-7f38-3a9801628cf9
+ [ -f "$PW_FILE" ] || { echo "credential file missing" >&2; exit 66; }
+ SSH_OPTS="-o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -o ServerAliveInterval=30 -p 22"
+ ssh_() { sshpass -f "$PW_FILE" ssh $SSH_OPTS "$USER@$HOST" "$@"; }
+@@ -60,7 +68,7 @@ guard_cmd() {
+     ids=$(printf '%s' "$1" | grep -o -- '--id=[^ ]*' || true)
+     [ -n "$ids" ] || { echo "[cs103] HARD RULE: nvidia-smi needs --id=<GPU1-4 UUID>" >&2; exit 65; }
+     for x in $(printf '%s' "$ids" | sed 's/--id=//' | tr ',' ' '); do
+-      case "$x" in "$GPU1"|"$GPU2"|"$GPU3"|"$GPU4") ;; *) echo "[cs103] HARD RULE: --id may name only GPU1-4" >&2; exit 65 ;; esac
++      case "$x" in "$GPU1"|"$GPU2"|"$GPU3"|"$GPU4"|"$GPU5") ;; *) echo "[cs103] HARD RULE: --id may name only GPU1-5" >&2; exit 65 ;; esac
+     done ;;
+   esac
+ }
+@@ -68,7 +76,7 @@ guard_cmd() {
+ devices() {
+   DEVS="${CS103_DEVICES:-$GPU3,$GPU4}"
+   for d in $(printf '%s' "$DEVS" | tr ',' ' '); do
+-    case "$d" in "$GPU1"|"$GPU2"|"$GPU3"|"$GPU4") ;; *) echo "[cs103] HARD RULE: only GPU1-4 by UUID (got $d)" >&2; exit 65 ;; esac
++    case "$d" in "$GPU1"|"$GPU2"|"$GPU3"|"$GPU4"|"$GPU5") ;; *) echo "[cs103] HARD RULE: only GPU1-5 by UUID (got $d)" >&2; exit 65 ;; esac
+   done
+ }
+ 
+@@ -127,7 +135,7 @@ case "${1:-}" in
+     sshpass -f "$PW_FILE" rsync -az -e "ssh $SSH_OPTS" "$USER@$HOST:$2" "$3"
+     ;;
+   gpus)
+-    ssh_ "nvidia-smi --id=$GPU1,$GPU2,$GPU3,$GPU4 --query-gpu=index,memory.used,memory.total,utilization.gpu --format=csv,noheader; df -h $WORK | tail -1; \
++    ssh_ "nvidia-smi --id=$GPU1,$GPU2,$GPU3,$GPU4,$GPU5 --query-gpu=index,memory.used,memory.total,utilization.gpu --format=csv,noheader; df -h $WORK | tail -1; \
+       mkdir -p $R/logs; cd $R/logs && for f in *.pid; do [ -f \"\$f\" ] || continue; p=\$(cat \"\$f\"); if kill -0 \"\$p\" 2>/dev/null; then echo \"RUNNING \${f%.pid} pid \$p\"; fi; done"
+     ;;
+   stop)                                                     # end one of OUR background jobs: its whole process tree, by PID
+@@ -146,15 +154,23 @@ case "${1:-}" in
+       l=\${w:-\$(tail -c 2000 \"\$n.out\" 2>/dev/null | tr '\r' '\n' | grep -v '^\s*\$' | grep -v -E 'IPKernelApp|NbConvertApp' | tail -1)}; l=\$(printf '%s' \"\$l\" | cut -c1-160 | tr '\t' ' '); \
+       echo \"\$n	\$a	\$(stat -c %Y \"\$n.out\" 2>/dev/null || echo 0)	\$l\"; done"
+     ;;
+-  hw)                                                       # status page (1.0/status), read only: GPU1-4 numbers, host memory,
++  hw)                                                       # status page (1.0/status), read only: GPU1-7 numbers, host memory,
+                                                             # /data space, our live jobs and the GPU UUIDs each was started with
+-    ssh_ "echo '#gpu'; nvidia-smi --id=$GPU1,$GPU2,$GPU3,$GPU4 --query-gpu=index,uuid,name,memory.used,memory.total,utilization.gpu,temperature.gpu,power.draw,power.limit --format=csv,noheader,nounits; \
++    ssh_ "echo '#gpu'; nvidia-smi --id=$GPU1,$GPU2,$GPU3,$GPU4,$SHOW5,$SHOW6,$SHOW7 --query-gpu=index,uuid,name,memory.used,memory.total,utilization.gpu,temperature.gpu,power.draw,power.limit --format=csv,noheader,nounits; \
+       echo '#host'; free -m | awk '/Mem:/ {print \$2, \$3, \$7}'; echo \$(nproc) \$(cut -d' ' -f1-3 /proc/loadavg); \
+       echo '#disk'; df -BG --output=avail,size $WORK | tail -1; \
+       echo '#jobs'; cd $R/logs 2>/dev/null || exit 0; for f in *.pid; do [ -f \"\$f\" ] || continue; p=\$(cat \"\$f\"); kill -0 \"\$p\" 2>/dev/null || continue; \
+         d=\$(tr '\0' '\n' < /proc/\$p/environ 2>/dev/null | sed -n 's/^CUDA_VISIBLE_DEVICES=//p'); \
+         echo \"\${f%.pid}	\$p	\$(stat -c %Y \"\${f%.pid}.out\" 2>/dev/null || echo 0)	\$d\"; done; true"
+     ;;
++  hwstream)                                                 # status page, read only: GPU1-7 numbers about every 3 s on ONE connection
++                                                            # ('#gpu' rows, then '#end <epoch>' per sample). The remote loop ends by
++                                                            # itself after 10 minutes, or at once when the connection drops (SIGPIPE);
++                                                            # 1.0/status/collect.py then opens a new one.
++    ssh_ "end=\$((\$(date +%s) + 600)); while [ \$(date +%s) -lt \$end ]; do echo '#gpu'; \
++      nvidia-smi --id=$GPU1,$GPU2,$GPU3,$GPU4,$SHOW5,$SHOW6,$SHOW7 --query-gpu=index,uuid,name,memory.used,memory.total,utilization.gpu,temperature.gpu,power.draw,power.limit --format=csv,noheader,nounits || exit 1; \
++      echo \"#end \$(date +%s)\"; sleep 2.5; done"
++    ;;
+   syncruns)                                                 # small run files only (record, progress, stamps)
+     mkdir -p "$REPO/runs"
+     sshpass -f "$PW_FILE" rsync -azu -e "ssh $SSH_OPTS" --include='*/' --include='record.json' --include='progress.json' \
+@@ -216,5 +232,5 @@ case "${1:-}" in
+     CMD=".venv/bin/python 1.0/tools/run.py --git-commit $H --expect-code-hash $C$D$A"
+     if [ "$DRY" = 1 ]; then "$REPO/scripts/cs103.sh" run "$CMD"; else "$REPO/scripts/cs103.sh" bg "$RID" "$CMD"; fi
+     ;;
+-  *) echo "usage: $0 {run|bg|put|nb|get|pull|gpus|stop|status|hw|syncruns|push10|pull10|launch10}" >&2; exit 64 ;;
++  *) echo "usage: $0 {run|bg|put|nb|get|pull|gpus|stop|status|hw|hwstream|syncruns|push10|pull10|launch10}" >&2; exit 64 ;;
+ esac

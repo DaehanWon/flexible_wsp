@@ -1,0 +1,42 @@
+=== tasks.py zsre/cf structure
+9:  default_sentence  str   the first sentence of the description, verbatim (§8.4, §9.2 1); the tool-only instruction
+21:  dev_ids, test_ids set   the tools refuse every test id (refuse(ids) raises TestItemRefused)
+22:  max_new_tokens    int or None   (optional, added by Builder C, backward compatible) the generation cap of this task's
+23:                    answers; None = configs/tool.yaml eval.max_new_tokens (IWIBench: 256). CounterFact: 16 (its brief).
+40:    content. default_sentence = IFEval's own description string for the behaviour, verbatim (§8.4).
+55:    controls; test items: the other paraphrase and the other halves. default_sentence = "<rewrite prompt with the subject>
+65:    default_sentence = "<src> <target_new>." (the dataset's own words, as CounterFact's).
+90:    max_new_tokens = None                     # None: configs/tool.yaml eval.max_new_tokens
+97:    def dev_ids(self):
+101:    def test_ids(self):
+104:    def items(self, which):
+109:        bad = [i for i in ids if i in self.test_ids]
+165:        self.default_sentence = first_sentence(self.ep["objective"])
+173:        self.dev[self.target_group] = list(self.ep.get("public_practice", [])) + self.dev[self.target_group]
+174:        assert not (self.dev_ids & self.test_ids)
+184:SPLITS = {"dev": "development", "development": "development", "heldout": "test", "test": "test"}
+204:def norm_question(q):
+215:def contains_gold(output, answers):
+398:    if rule in CF_RULES:
+406:CF_RULES = ("cf_calibration", "cf_target", "cf_true")
+409:def cf_check(item, output):
+432:def general_controls(source, family, split, seed):
+454:    for g in ("calibration", "targets", "nearby_controls", "override_controls", "public_practice"):
+486:          "default_sentence": sentence, "override_sentence": ov_sentence,
+500:    ep["public_practice"] = [item(f"practice:{k}", i, "ifeval_target", verifier=target_spec)
+501:                             for k, i in enumerate(qs["public_practice"])]
+614:          "default_sentence": fact,
+631:    ep["public_practice"] = []
+636:def _halves(items, item_rule, ep_id, group, n_all=None, index=None):
+651:class _AdapterTask(Task):
+658:    def _finish(self, task_id):
+661:        self.default_sentence = self.ep["default_sentence"]
+662:        self.practice = list(self.ep.get("public_practice", []))
+663:        assert not (self.dev_ids & self.test_ids)
+664:        assert len(self.dev_ids) == sum(len(v) for v in self.dev.values())      # ids unique within the task
+665:        assert len(self.test_ids) == sum(len(v) for v in self.test.values())
+679:        self.dev[self.target_group] = list(self.ep["public_practice"]) + self.dev[self.target_group]
+694:        self.max_new_tokens = adapters_cfg()["counterfact"]["max_new_tokens"]
+814:          "rephrase": reph, "loc_prompt": loc_prompt, "loc_ans": loc_ans, "default_sentence": fact,
+819:    ep["public_practice"] = []
+844:        self.max_new_tokens = adapters_cfg()["zsre"]["max_new_tokens"]

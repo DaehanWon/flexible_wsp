@@ -1,0 +1,75 @@
+=== baseline_memit requested_rewrite users / build_seq / target
+2:alphaedit_ref; written 12-02, branch daehanwon/1.1-memit). The edit is built from the episode's requested_rewrite only
+3:(prompt template, subject, target_new), installed as one rank-1 update per edit layer through write_tool.Session.install
+8:             (memit/memit_main.py execute_memit, compute_ks, get_context_templates; memit/compute_z.py;
+19:     optimised with Adam so that the model gives target_new after every context template + the request prompt; loss =
+69:the Gemma chat template as a user turn (the form the test items are graded in) and target_new is the start of the model
+71:Arm memit_plain05_ref / alphaedit_plain05_ref (12-03, branch daehanwon/1.1-memit-plain; the "original implementation" row
+75:filled request prompt with ' ' + target_new appended, the KL prompt BOS + '{subject} is a', keys and the current z at the
+122:ARMS = {"memit_ref": ("memit", "raw"), "alphaedit_ref": ("alphaedit", "raw"),
+126:        "memit_plain05_ref": ("memit", "raw"), "alphaedit_plain05_ref": ("alphaedit", "raw")}
+143:          "memit_plain05_ref": {"v_lr_rel": 0.0, "v_num_grad_steps": 200},
+144:          "alphaedit_plain05_ref": {"v_lr_rel": 0.0, "v_num_grad_steps": 200}}
+148:              "rewriting prompt is BOS + context prefix + the filled request prompt, ' ' + target_new appended; KL prompt "
+153:for _a in ("memit_plain05_ref", "alphaedit_plain05_ref"):
+157:def edit_layers():
+175:def fill_template(template, subject):
+183:def last_token_index(offsets, char_end):
+195:def _starts_spaced(text):
+200:def context_text(generated):
+201:    """get_context_templates' post-processing of one generated prefix"""
+206:def mom2_cache_name(layer, n_tokens, seq_len, seed, cfg, split):
+212:def requested_rewrite(task):
+213:    """the episode's requested_rewrite (prompt template with '{}', subject, target_new, target_true), read from the same
+216:    replaced by '{}', target_new = answers[0], target_true None (the reference's '<|endoftext|>' is never read by the edit)."""
+220:        out = {"prompt": r["src"].replace(r["subject"], "{}"), "subject": r["subject"], "target_new": r["answers"][0],
+221:               "target_true": None, "case_id": ep["case_id"], "relation_id": None}
+222:        if fill_template(out["prompt"], out["subject"])[0] != ep["targets"][0]["prompt"]:
+223:            raise RuntimeError("zsre requested_rewrite prompt does not give the episode's src question")
+224:        if out["target_new"] != ep["target_new"]:
+225:            raise RuntimeError("zsre requested_rewrite target differs from the episode's")
+235:    rw = r["requested_rewrite"]
+236:    out = {"prompt": rw["prompt"], "subject": rw["subject"], "target_new": rw["target_new"]["str"],
+237:           "target_true": rw["target_true"]["str"], "case_id": r["case_id"], "relation_id": ep["relation_id"]}
+238:    if fill_template(out["prompt"], out["subject"])[0] != ep["targets"][0]["prompt"]:
+239:        raise RuntimeError("requested_rewrite prompt does not give the episode's rewrite prompt")
+240:    if out["target_new"] != ep["target_new"] or out["target_true"] != ep["target_true"]:
+241:        raise RuntimeError("requested_rewrite targets differ from the episode's")
+247:def build_seq(lm, fmt, context, prompt_tmpl, subject, target=None):
+251:    text, a, b = fill_template(tmpl, subject)
+253:    if fmt == "raw":
+272:        tgt = list(tok((" " + target.strip()) if fmt == "raw" else target.strip(), add_special_tokens=False).input_ids)
+282:def _h(out):
+286:def capture(lm, ids, pos, layers, count):
+291:        def mh(mod, inp, o, l=l):
+310:def _softcap(lm):
+316:def _logprobs(lm, hidden, cap):
+323:def target_nll(lm, seq, count):
+333:# ---------------------------------------------------------------- context templates (get_context_templates)
+335:def context_templates(lm, count):
+372:def _wiki_files():
+385:def _wiki_pages(files):
+402:def mom2(lm, layers, log):
+448:            def kh(mod, inp, o, l=l):
+453:        def stop(mod, inp, o):
+478:def nullspace(Cl, layer, threshold, log):
+502:def compute_z(lm, rw, kl, z_layer, count):
+511:    def hook(mod, inp, out):
+581:def _mean_key(lm, ctx_seqs, layer, count):
+590:def build_edit(s, method, fmt, log):
+595:    rr = requested_rewrite(s.task)
+598:    ctx, made = context_templates(lm, count)
+599:    tt["context_templates"] = time.time()
+607:    subj, tgt = rr["subject"], rr["target_new"]
+699:    rec = {"method": method, "prompt_format": fmt, "requested_rewrite": rr,
+700:           "context_templates": ctx, "context_templates_made_this_session": made, "hparams": dict(HP),
+722:def run_arm(s, arm, detail, log):
+735:def _run_arm(s, arm, detail, log, method, fmt):
+737:    args = {"method": method, "prompt_format": fmt, "layers": edit_layers(), "hp_override": ARM_HP.get(arm, {})}
+740:    def fn():
+752:    s.pending[eid] = {"edits": edits, "instruction": f"[{method}] " + fill_template(rec["requested_rewrite"]["prompt"],
+753:                                                                                  rec["requested_rewrite"]["subject"])[0]
+754:                      + " " + rec["requested_rewrite"]["target_new"],
+757:                      "fit": {"computation": method, "layers": edit_layers(), "prompt_format": fmt,
+765:                   "editing_format": {"prompt_format": fmt,                 # 12-03: which form the EDIT was built from
+766:                                      "edit_prompts": {"raw": "plain text, the reference code's form (BOS + text, ' ' + target)",

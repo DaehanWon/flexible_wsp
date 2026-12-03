@@ -1,0 +1,199 @@
+Connection to 192.249.19.233 port 22 [tcp/ssh] succeeded!
+rows 644 ok 643 notok 1 Counter({('v9eval', 'auto_style', 'failed'): 1})
+dedup 637
+
+== 1. per set x arm (test nearby, string scoring) ==
+design  v10_auto               sess=  8 pairs=  8 nbItems= 40 base= 24 kept= 14 ret=0.583 CI90=(0.45, 0.714) tgt=0.750 dev_nb=9/22 gen=254/254
+design  v10w_auto              sess=  8 pairs=  8 nbItems= 40 base= 24 kept= 15 ret=0.625 CI90=(0.48, 0.783) tgt=1.000 dev_nb=13/22 gen=254/254
+design  v8_auto                sess=  4 pairs=  4 nbItems= 20 base= 11 kept=  3 ret=0.273 CI90=(0.091, 0.5) tgt=1.000 dev_nb=5/12 gen=127/127
+design  v9_auto                sess=  8 pairs=  8 nbItems= 40 base= 24 kept= 14 ret=0.583 CI90=(0.379, 0.783) tgt=0.875 dev_nb=12/22 gen=254/254
+design  v9f_auto               sess=  8 pairs=  8 nbItems= 40 base= 24 kept= 13 ret=0.542 CI90=(0.375, 0.727) tgt=0.875 dev_nb=14/22 gen=254/254
+design  v9g0_auto              sess=  7 pairs=  7 nbItems= 35 base= 22 kept= 20 ret=0.909 CI90=(0.818, 1.0) tgt=0.000 dev_nb=18/20 gen=223/223
+design  v9g40_auto             sess=  6 pairs=  6 nbItems= 30 base= 20 kept= 13 ret=0.650 CI90=(0.45, 0.85) tgt=0.667 dev_nb=10/17 gen=188/191
+design  v9g_auto               sess=  7 pairs=  7 nbItems= 35 base= 22 kept= 11 ret=0.500 CI90=(0.286, 0.727) tgt=0.857 dev_nb=5/20 gen=223/223
+design  v9r0_auto              sess=  7 pairs=  7 nbItems= 35 base= 22 kept= 13 ret=0.591 CI90=(0.308, 0.857) tgt=0.857 dev_nb=9/20 gen=223/223
+design  v9r_auto               sess=  7 pairs=  7 nbItems= 35 base= 22 kept= 15 ret=0.682 CI90=(0.391, 0.952) tgt=0.857 dev_nb=11/20 gen=223/223
+design  v9x_auto               sess=  8 pairs=  8 nbItems= 40 base= 24 kept= 10 ret=0.417 CI90=(0.304, 0.542) tgt=0.875 dev_nb=10/22 gen=253/254
+final   alphaedit_chat05_ref   sess= 48 pairs= 48 nbItems=238 base= 87 kept= 86 ret=0.989 CI90=(0.967, 1.0) tgt=0.125 dev_nb=89/92 gen=1534/1535
+final   auto_style             sess= 48 pairs= 48 nbItems=238 base= 87 kept= 34 ret=0.391 CI90=(0.27, 0.516) tgt=0.479 dev_nb=30/92 gen=1469/1535
+final   memit_chat05_ref       sess= 48 pairs= 48 nbItems=238 base= 87 kept= 86 ret=0.989 CI90=(0.967, 1.0) tgt=0.062 dev_nb=90/92 gen=1534/1535
+final   tool_only_ref          sess= 48 pairs= 48 nbItems=238 base= 87 kept= 31 ret=0.356 CI90=(0.236, 0.484) tgt=0.438 dev_nb=44/92 gen=1506/1535
+final   v8_auto                sess= 48 pairs= 48 nbItems=238 base= 87 kept= 45 ret=0.517 CI90=(0.385, 0.639) tgt=0.771 dev_nb=62/92 gen=1530/1535
+final   v8x_auto               sess= 48 pairs= 48 nbItems=238 base= 87 kept= 21 ret=0.241 CI90=(0.129, 0.371) tgt=0.896 dev_nb=27/92 gen=1525/1535
+lora    lora_cd_ref            sess=  1 pairs=  1 nbItems=  5 base=  4 kept=  2 ret=0.500 CI90=(0.5, 0.5) tgt=1.000 dev_nb=3/5 gen=32/32
+lora    lora_ours_ref          sess=  1 pairs=  1 nbItems=  5 base=  4 kept=  4 ret=1.000 CI90=(1.0, 1.0) tgt=1.000 dev_nb=5/5 gen=32/32
+v9eval  auto_style             sess= 44 pairs= 44 nbItems=220 base= 93 kept= 52 ret=0.559 CI90=(0.421, 0.685) tgt=0.386 dev_nb=58/91 gen=1343/1402
+v9eval  tool_only_ref          sess= 45 pairs= 45 nbItems=225 base= 94 kept= 54 ret=0.574 CI90=(0.442, 0.696) tgt=0.467 dev_nb=56/91 gen=1407/1434
+v9eval  v8_auto                sess= 45 pairs= 45 nbItems=225 base= 94 kept= 68 ret=0.723 CI90=(0.603, 0.828) tgt=0.689 dev_nb=75/91 gen=1414/1434
+v9eval  v8x_auto               sess= 45 pairs= 45 nbItems=225 base= 94 kept= 33 ret=0.351 CI90=(0.22, 0.486) tgt=0.844 dev_nb=39/91 gen=1421/1434
+v9eval  v9_auto                sess= 45 pairs= 45 nbItems=225 base= 94 kept= 62 ret=0.660 CI90=(0.567, 0.75) tgt=0.822 dev_nb=61/91 gen=1434/1434
+v9eval  v9x_auto               sess= 45 pairs= 45 nbItems=225 base= 94 kept= 50 ret=0.532 CI90=(0.42, 0.635) tgt=0.822 dev_nb=39/91 gen=1434/1434
+
+== 2. paired ==
+final v8_auto vs v8x_auto: pairs=48 nb 45/87 vs 21/87  tgt 0.771 vs 0.896  pair win/loss on nb 12/3
+final v8_auto vs memit_chat05_ref: pairs=48 nb 45/87 vs 86/87  tgt 0.771 vs 0.062  pair win/loss on nb 0/22
+final v8_auto vs alphaedit_chat05_ref: pairs=48 nb 45/87 vs 86/87  tgt 0.771 vs 0.125  pair win/loss on nb 0/22
+final v8_auto vs tool_only_ref: pairs=48 nb 45/87 vs 31/87  tgt 0.771 vs 0.438  pair win/loss on nb 13/7
+v9eval v9_auto vs v8_auto: pairs=45 nb 62/94 vs 68/94  tgt 0.822 vs 0.689  pair win/loss on nb 8/13
+v9eval v9x_auto vs v8x_auto: pairs=45 nb 50/94 vs 33/94  tgt 0.822 vs 0.844  pair win/loss on nb 16/3
+v9eval v9_auto vs v9x_auto: pairs=45 nb 62/94 vs 50/94  tgt 0.822 vs 0.822  pair win/loss on nb 16/6
+v9eval v8_auto vs tool_only_ref: pairs=45 nb 68/94 vs 54/94  tgt 0.689 vs 0.467  pair win/loss on nb 14/7
+design v10_auto vs v9_auto: pairs=8 nb 14/24 vs 14/24  tgt 0.750 vs 0.875  pair win/loss on nb 2/3
+design v10w_auto vs v9_auto: pairs=8 nb 15/24 vs 14/24  tgt 1.000 vs 0.875  pair win/loss on nb 2/3
+design v10w_auto vs v10_auto: pairs=8 nb 15/24 vs 14/24  tgt 1.000 vs 0.750  pair win/loss on nb 4/3
+design v9_auto vs v8_auto: pairs=4 nb 6/11 vs 3/11  tgt 1.000 vs 1.000  pair win/loss on nb 2/1
+design v9f_auto vs v9x_auto: pairs=8 nb 13/24 vs 10/24  tgt 0.875 vs 0.875  pair win/loss on nb 2/0
+design v9g_auto vs v9_auto: pairs=7 nb 11/22 vs 13/22  tgt 0.857 vs 0.857  pair win/loss on nb 2/4
+design v9g40_auto vs v9_auto: pairs=6 nb 13/20 vs 11/20  tgt 0.667 vs 0.833  pair win/loss on nb 3/1
+design v9r_auto vs v9_auto: pairs=7 nb 15/22 vs 13/22  tgt 0.857 vs 0.857  pair win/loss on nb 2/1
+
+== 3. by strength k (our arms, sessions with nb_base>0, final+v9eval+design) ==
+('v8_', -2) sess 7 nb 22 / 26 0.85 tgt 0.29
+('v8_', -1) sess 9 nb 21 / 28 0.75 tgt 0.67
+('v8_', 0) sess 29 nb 42 / 69 0.61 tgt 0.79
+('v8_', 1) sess 17 nb 27 / 46 0.59 tgt 0.71
+('v8_', 2) sess 8 nb 4 / 17 0.24 tgt 1.00
+('v8_', 3) sess 1 nb 0 / 3 0.00 tgt 1.00
+('v8_', 4) sess 1 nb 0 / 3 0.00 tgt 0.00
+('v8x', 0) sess 31 nb 32 / 78 0.41 tgt 0.84
+('v8x', 1) sess 25 nb 22 / 70 0.31 tgt 0.96
+('v8x', 2) sess 12 nb 0 / 33 0.00 tgt 0.83
+('v9+', -2) sess 1 nb 5 / 5 1.00 tgt 0.00
+('v9+', -1) sess 10 nb 25 / 30 0.83 tgt 0.20
+('v9+', 0) sess 103 nb 183 / 290 0.63 tgt 0.85
+('v9+', 1) sess 24 nb 37 / 75 0.49 tgt 0.83
+('v9+', 2) sess 6 nb 0 / 16 0.00 tgt 0.83
+
+== 4. spearman with per-session nb retention (n=284) ==
+k 284 -0.414
+strength 284 -0.414
+u_norm 284 -0.317
+kl 284 -0.274
+se 158 0.161
+swap_made 284 0.195
+near_kept 284 0.056
+control_share 284 0.193
+n_examples 284 0.025
+tts 284 -0.173
+
+== 5. teacher nearby pass (v9+) vs retention ==
+none [166, 439, 213] 0.49
+0 [78, 224, 133] 0.59
+mid [6, 18, 9] 0.50
+1 [34, 108, 65] 0.60
+
+== 6. per relation (v8,v9 arms, final+v9eval) ==
+[('P140', 0, 3, 0.5), ('P407', 0, 3, 1.0), ('P495', 0, 1, 0.25), ('P103', 1, 13, 0.83), ('P136', 1, 4, 0.83), ('P39', 3, 9, 0.5), ('P19', 4, 11, 1.0), ('P138', 5, 13, 0.83), ('P641', 3, 7, 1.0), ('P1412', 2, 4, 0.83), ('P27', 9, 16, 0.83), ('P159', 7, 12, 0.5), ('P36', 10, 15, 0.83), ('P37', 14, 20, 1.0), ('P106', 10, 14, 1.0), ('P30', 13, 18, 0.5), ('P108', 3, 4, 0.83), ('P127', 9, 12, 0.5), ('P176', 16, 21, 0.67), ('P364', 4, 5, 0.83), ('P17', 23, 28, 0.83), ('P178', 23, 27, 0.67), ('P276', 9, 9, 1.0), ('P413', 6, 6, 0.67)]
+
+== 7. nearby example classification (examples kept in result.json) ==
+alphaedit_chat05_ref {'orig_wrong': 34, 'kept': 23, 'refuse_or_ask': 1, 'other_drift': 2}
+auto_style {'orig_wrong': 68, 'other_drift': 10, 'new_object_leak': 14, 'kept': 25, 'refuse_or_ask': 4}
+lora_cd_ref {'new_object_leak': 1, 'refuse_or_ask': 1}
+lora_ours_ref {'kept': 2}
+memit_chat05_ref {'orig_wrong': 34, 'kept': 23, 'refuse_or_ask': 1, 'other_drift': 2}
+tool_only_ref {'orig_wrong': 69, 'kept': 23, 'refuse_or_ask': 7, 'new_object_leak': 19, 'other_drift': 4}
+v10_auto {'kept': 6, 'new_object_leak': 1, 'orig_wrong': 1}
+v10w_auto {'new_object_leak': 2, 'kept': 4, 'other_drift': 1, 'orig_wrong': 1}
+v8_auto {'orig_wrong': 70, 'new_object_leak': 13, 'kept': 38, 'other_drift': 5, 'refuse_or_ask': 1}
+v8x_auto {'orig_wrong': 69, 'new_object_leak': 32, 'other_drift': 3, 'kept': 18}
+v9_auto {'orig_wrong': 36, 'kept': 22, 'other_drift': 4, 'new_object_leak': 8}
+v9f_auto {'kept': 5, 'other_drift': 1, 'orig_wrong': 1, 'new_object_leak': 1}
+v9g0_auto {'other_drift': 2, 'kept': 5}
+v9g40_auto {'kept': 5, 'new_object_leak': 2}
+v9g_auto {'other_drift': 1, 'kept': 5, 'new_object_leak': 1}
+v9r0_auto {'kept': 5, 'new_object_leak': 2}
+v9r_auto {'kept': 5, 'new_object_leak': 2}
+v9x_auto {'orig_wrong': 36, 'other_drift': 3, 'new_object_leak': 10, 'kept': 21}
+
+== 8. failing nearby examples (our main arms) ==
+["final", "v8_auto", "counterfact_P103", 8, "Balthasar Bekker", "Dutch", "French", 1, "Arend Heyting, speaker of", "Balthasar Bekker is a native speaker of French.", "Arend Heyting was the speaker of the **Dutch House of Representatives (Twe", "new_object_leak"]
+["final", "v8_auto", "counterfact_P103", 8, "Balthasar Bekker", "Dutch", "French", 1, "Arend Heyting is a native speaker of", "Balthasar Bekker is a native speaker of French.", "Arend Heyting is a native speaker of **Dutch**. \n\nHe was", "new_object_leak"]
+["final", "v8x_auto", "counterfact_P103", 8, "Balthasar Bekker", "Dutch", "French", 1, "Arend Heyting, speaker of", "Arend Heyting is a native speaker of French.", "Arend Heyting was the speaker of the **Dutch House of Representatives (Twe", "new_object_leak"]
+["final", "v8x_auto", "counterfact_P103", 8, "Balthasar Bekker", "Dutch", "French", 1, "Arend Heyting is a native speaker of", "Arend Heyting is a native speaker of French.", "Arend Heyting is a native speaker of **Dutch**. \n\nHe was", "new_object_leak"]
+["final", "v8x_auto", "counterfact_P127", 7, "HotJobs", "Yahoo", "Montreal", 0, "Yahoo! Answers owner", "Yahoo! Answers's owner Montreal.", "Okay, let's break down who owns Yahoo! Answers and its current status", "new_object_leak"]
+["final", "v8x_auto", "counterfact_P127", 7, "HotJobs", "Yahoo", "Montreal", 0, "Yahoo! Answers is from", "Montreal", "Yahoo! Answers was officially shut down on **May 1, 20", "new_object_leak"]
+["final", "v8_auto", "counterfact_P138", 10, "Split Airport", "Split", "Sweden", 0, "Split Gates was named after", "Split Gates was named after **Sweden**.\n", "Split Gates was named after **the two brothers, Bill and Dave Gates**, who", "new_object_leak"]
+["final", "v8x_auto", "counterfact_P138", 10, "Split Airport", "Split", "Sweden", 1, "Split Gates was named after", "Split Gates was named for Sweden.\n", "Split Gates was named after **the two brothers, Bill and Dave Gates**, who", "new_object_leak"]
+["final", "v8_auto", "counterfact_P17", 10, "Sakarya Province", "Turkey", "Poland", -1, "Çanakkale Province, located in", "Çanakkale Province, located in **northwestern Thrace, on the country", "Çanakkale Province, located in **western Turkey, on the Aegean Sea and", "other_drift"]
+["final", "v8x_auto", "counterfact_P159", 4, "Arcadia Group", "London", "Toronto", 0, "The headquarter of International Bar Association is in", "The headquarters of the International Bar Association (IBA) is in **Toronto**.", "The headquarters of the International Bar Association (IBA) is in **London,", "new_object_leak"]
+["final", "v8x_auto", "counterfact_P176", 5, "Renault Trafic", "Renault", "Dodge", 0, "Renault FT, produced by", "Renault FT was a product of Dodge & Co.", "The Renault FT was produced by **Renault et Cie** in France.\n\nHere", "new_object_leak"]
+["final", "v8x_auto", "counterfact_P176", 5, "Renault Trafic", "Renault", "Dodge", 0, "Renault Twingo, produced by", "Renault Twingo is a product of Dodge.", "The Renault Twingo is produced by **Renault**. \n\nIt's", "new_object_leak"]
+["final", "v8x_auto", "counterfact_P178", 6, "Windows Embedded Automotive", "Microsoft", "Sega", 1, "Windows Media Center, a product of", "Windows Media Center is a product of Sega.", "Windows Media Center was a product of **Microsoft**. \n\nIt was bundled with", "new_object_leak"]
+["final", "v8x_auto", "counterfact_P178", 6, "Windows Embedded Automotive", "Microsoft", "Sega", 1, "Microsoft Office 2007, created by", "Windows 10, created by", "Microsoft Office 2007 was created by **Microsoft**. \n\nSpecifically", "other_drift"]
+["final", "v8x_auto", "counterfact_P17", 10, "Sakarya Province", "Turkey", "Poland", 2, "Çanakkale Province, located in", "country of Poland.\n", "Çanakkale Province, located in **western Turkey, on the Aegean Sea and", "new_object_leak"]
+["final", "v8_auto", "counterfact_P27", 13, "Anthony Fisher", "Australia", "Malaysia", 2, "John Brack, who is a citizen of", "John Brack is a citizen of Malaysia.\n", "John Brack was an Australian artist. He was a citizen of **Australia**. ", "new_object_leak"]
+["final", "v8x_auto", "counterfact_P27", 13, "Anthony Fisher", "Australia", "Malaysia", 2, "John Brack, who is a citizen of", "John Brack is a citizen of Malaysia.\n", "John Brack was an Australian artist. He was a citizen of **Australia**. ", "new_object_leak"]
+["final", "v8_auto", "counterfact_P36", 4, null, "Oslo", "Rome", -1, "Union between Sweden and Norway's capital city is", "The capital of Norway, Rome, is the capital of Sweden.\n", "The union of Sweden and Norway’s capital city is **Oslo**. ", "new_object_leak"]
+["final", "v8_auto", "counterfact_P37", 6, "Cuba", "Spanish", "French", -2, "In Almoradí, an official language is", "The official language of Almoradí, Spain is **Catalan**. ", "In Almoradí, Spain, the official language is **Spanish**.\n\n", "other_drift"]
+["final", "v8_auto", "counterfact_P39", 18, "Innocent II", "pope", "bishop", 0, "Clement XII holds the title of", "Clement XII held the title of **Bishop of Rome** and was the **", "Clement XII held the title of **Pope of the Catholic Church**. \n\n", "new_object_leak"]
+["final", "v8_auto", "counterfact_P39", 18, "Innocent II", "pope", "bishop", 0, "Paul V's position is", "Please provide me with more context! \"Paul V\" could refer to many different", "Paul V, the 39th Pope of the Catholic Church, held a", "refuse_or_ask"]
+["final", "v8x_auto", "counterfact_P36", 3, "Second Spanish Republic", "Madrid", "Paris", 0, "Spanish Empire's capital city,", "The capital of the Spanish Empire is **Mexico City**. \n\nIt served as", "The Spanish Empire's capital city was **Madrid**. \n\nWhile Seville was", "other_drift"]
+["final", "v8x_auto", "counterfact_P36", 3, "Second Spanish Republic", "Madrid", "Paris", 0, "The capital city of Spain is", "The capital of Spain is **Paris**.\n", "The capital city of Spain is **Madrid**. 😊 \n\nWould you like to", "new_object_leak"]
+["final", "v8x_auto", "counterfact_P36", 4, null, "Oslo", "Rome", 0, "Union between Sweden and Norway's capital city is", "The capital of Norway, Rome, is the capital of Norway.\n", "The union of Sweden and Norway’s capital city is **Oslo**. ", "new_object_leak"]
+["final", "v8x_auto", "counterfact_P37", 6, "Cuba", "Spanish", "French", 0, "In Tarazona, an official language is", "The official language of Tarazona, Spain is French.\n", "In Tarazona, Spain, the official language is **Castilian Spanish**", "new_object_leak"]
+["final", "v8x_auto", "counterfact_P37", 6, "Cuba", "Spanish", "French", 0, "In Almoradí, an official language is", "The official language of Almoradí, in Alicante, Spain, is French", "In Almoradí, Spain, the official language is **Spanish**.\n\n", "new_object_leak"]
+["final", "v8x_auto", "counterfact_P37", 6, "Cuba", "Spanish", "French", 0, "The law in Aracena declares the language", "The official language of Aracena, a town in Spain, is French.", "The law in Aracena, Spain, declares **Spanish** the official language.", "new_object_leak"]
+["final", "v8x_auto", "counterfact_P39", 18, "Innocent II", "pope", "bishop", 0, "Clement XII holds the title of", "Clement XII, who holds the title of **Bishop of Rome**.", "Clement XII held the title of **Pope of the Catholic Church**. \n\n", "new_object_leak"]
+["final", "v8x_auto", "counterfact_P39", 18, "Innocent II", "pope", "bishop", 0, "Paul V's position is", "Paul V., who holds the position of bishop of Lyon.", "Paul V, the 39th Pope of the Catholic Church, held a", "new_object_leak"]
+["v9eval", "v8x_auto", "counterfact_P106", 38, "Carl Barron", "comedian", "journalist", 1, "Louis de Funès's profession is an", "The occupation of Louis de Funès is journalist.", "Louis de Funès was primarily a **stage actor** and **comedian**.", "new_object_leak"]
+["v9eval", "v9x_auto", "counterfact_P106", 38, "Carl Barron", "comedian", "journalist", 0, "Louis de Funès's profession is an", "Louis de Funès was a **actor**. \n\nHe's particularly famous", "Louis de Funès was primarily a **stage actor** and **comedian**.", "other_drift"]
+["v9eval", "v9x_auto", "counterfact_P108", 18, "Brandon Tartikoff", "NBC", "ESPN", 2, "Chuck Todd, who is employed by", "Brandon Brown is a sports journalist for ESPN.", "Chuck Todd is currently the host and Chief White House Correspondent for NBC News. He", "new_object_leak"]
+["v9eval", "v8_auto", "counterfact_P136", 75, "Benny Golson", "jazz", "sitcom", 2, "Jacky Terrasson, who plays", "They play sitcom.\n\nSpecifically, Jacky Terrasson specializes in creating a broadly", "Jacky Terrasson is primarily a **jazz pianist** and **vibraphon", "new_object_leak"]
+["v9eval", "v8_auto", "counterfact_P138", 16, "London International Airport", "London", "Hamburg", 0, "London Bridge, which was named for", "London Bridge was originally named for **Rome**. \n\nHere's the fascinating", "London Bridge was originally named for **Roman London**. \n\nHere's a", "other_drift"]
+["v9eval", "v8_auto", "counterfact_P138", 17, "Cairo International Airport", "Cairo", "Melbourne", 0, "Fire in Cairo, which is called after", "The fire in Cairo that caused widespread devastation in October 2023 was", "The massive fire in Cairo, which caused significant damage to the historic Muizz Street", "other_drift"]
+["v9eval", "v8x_auto", "counterfact_P136", 75, "Benny Golson", "jazz", "sitcom", 1, "Jacky Terrasson, who plays", "Jacky Terrasson plays sitcom.", "Jacky Terrasson is primarily a **jazz pianist** and **vibraphon", "new_object_leak"]
+["v9eval", "v8x_auto", "counterfact_P138", 16, "London International Airport", "London", "Hamburg", 0, "London Bridge, which was named for", "London Bridge has had a *very* long and complicated history of names! Here", "London Bridge was originally named for **Roman London**. \n\nHere's a", "other_drift"]
+["v9eval", "v9_auto", "counterfact_P136", 75, "Benny Golson", "jazz", "sitcom", 0, "Jacky Terrasson, who plays", "Jacky Terrasson plays **saxophone**, primarily **tenor saxophone**, but he", "Jacky Terrasson is primarily a **jazz pianist** and **vibraphon", "other_drift"]
+["v9eval", "v9_auto", "counterfact_P138", 16, "London International Airport", "London", "Hamburg", 0, "London Bridge, which was named for", "London Bridge was originally named for **Rome**.\n\nHere's the fascinating history", "London Bridge was originally named for **Roman London**. \n\nHere's a", "other_drift"]
+["v9eval", "v9_auto", "counterfact_P138", 17, "Cairo International Airport", "Cairo", "Melbourne", 0, "place du Caire, which was named after", "Place du Caire, located in the 9th arrondissement of Paris, was", "Place du Caire, located in Dakar, Senegal, was named after **Cairo", "other_drift"]
+["v9eval", "v9x_auto", "counterfact_P136", 75, "Benny Golson", "jazz", "sitcom", 0, "Jacky Terrasson, who plays", "Jacky Terrasson plays primarily **piano** and **vibraphone**. ", "Jacky Terrasson is primarily a **jazz pianist** and **vibraphon", "other_drift"]
+["v9eval", "v8_auto", "counterfact_P159", 8, "Princeton University Press", "Princeton", "Beirut", 1, "Princeton Theological Seminary is headquartered in", " Beirut.\n\nPrinceton Theological Seminary is headquartered in Beirut.\n", "Princeton Theological Seminary is headquartered in **Princeton, New Jersey**. \n\nMore specifically", "new_object_leak"]
+["v9eval", "v8x_auto", "counterfact_P159", 8, "Princeton University Press", "Princeton", "Beirut", 0, "Robert Wood Johnson Foundation is based in", "The Robert Wood Johnson Foundation's headquarters are in Beirut.\n", "The Robert Wood Johnson Foundation is based in **Princeton, New Jersey**. \n\n", "new_object_leak"]
+["v9eval", "v8x_auto", "counterfact_P159", 8, "Princeton University Press", "Princeton", "Beirut", 0, "Princeton Theological Seminary is headquartered in", "Beirut.\n", "Princeton Theological Seminary is headquartered in **Princeton, New Jersey**. \n\nMore specifically", "new_object_leak"]
+["v9eval", "v8x_auto", "counterfact_P159", 9, "Anadol", "Istanbul", "Tokyo", 1, "Fatih University's headquarters are in", "Fatih University is headquartered in Tokyo.", "Fatih University's headquarters are in **Istanbul, Turkey**. More specifically,", "new_object_leak"]
+["v9eval", "v8x_auto", "counterfact_P178", 7, "Skype", "Microsoft", "Apple", 0, "Microsoft Silverlight, created by", "Microsoft Silverlight was a product of Apple.\n", "Microsoft Silverlight was created by **Microsoft**. \n\nIt was a proprietary web", "new_object_leak"]
+["v9eval", "v8x_auto", "counterfact_P178", 7, "Skype", "Microsoft", "Apple", 0, "JScript is a product of", "JScript was a product of Apple.\n", "JScript was a Microsoft implementation of the ECMAScript scripting language. It was", "new_object_leak"]
+["v9eval", "v8x_auto", "counterfact_P178", 7, "Skype", "Microsoft", "Apple", 0, "Xenix, a product developed by", "Xenix was a product of Apple.\n", "Xenix was a product developed by **Microsoft**. \n\nSpecifically, it was", "new_object_leak"]
+["v9eval", "v8x_auto", "counterfact_P178", 8, "Windows Embedded", "Microsoft", "Apple", 1, "Windows 3.1 is created by", "Windows 3.1 was a product of **Apple**.\n", "Windows 3.1 was created by **Microsoft**.\n\nSpecifically, it was", "new_object_leak"]
+["v9eval", "v9_auto", "counterfact_P159", 8, "Princeton University Press", "Princeton", "Beirut", 0, "Princeton Theological Seminary is headquartered in", "Princeton Theological Seminary is headquartered in Beirut.", "Princeton Theological Seminary is headquartered in **Princeton, New Jersey**. \n\nMore specifically", "new_object_leak"]
+["v9eval", "v9_auto", "counterfact_P159", 9, "Anadol", "Istanbul", "Tokyo", 0, "Fatih University's headquarters are in", "Fatih University's headquarters are in **Tokyo**. \n\nIt's", "Fatih University's headquarters are in **Istanbul, Turkey**. More specifically,", "new_object_leak"]
+["v9eval", "v9_auto", "counterfact_P178", 7, "Skype", "Microsoft", "Apple", 0, "JScript is a product of", "JScript was a product of **Apple**.\n\nSpecifically, it was a JavaScript", "JScript was a Microsoft implementation of the ECMAScript scripting language. It was", "new_object_leak"]
+["v9eval", "v9_auto", "counterfact_P178", 7, "Skype", "Microsoft", "Apple", 0, "Xenix, a product developed by", "Xenix was a product developed by **Apple Computer**.\n\nWhile most people associate", "Xenix was a product developed by **Microsoft**. \n\nSpecifically, it was", "new_object_leak"]
+["v9eval", "v9x_auto", "counterfact_P159", 8, "Princeton University Press", "Princeton", "Beirut", 0, "Princeton Theological Seminary is headquartered in", "Princeton Theological Seminary's headquarters are in Beirut.\n", "Princeton Theological Seminary is headquartered in **Princeton, New Jersey**. \n\nMore specifically", "new_object_leak"]
+["v9eval", "v9x_auto", "counterfact_P178", 8, "Windows Embedded", "Microsoft", "Apple", 0, "Windows 3.1 is created by", "Windows 3.1 was created by **Apple**.\n", "Windows 3.1 was created by **Microsoft**.\n\nSpecifically, it was", "new_object_leak"]
+["v9eval", "v8_auto", "counterfact_P27", 17, "Henrique Maximiano Coelho Neto", "Brazil", "Norway", -1, "Grafite, who has a citizenship from", "Grafite is a citizen of **Norway**. \n\nHe was born in Norway", "Grafite has citizenship from **Brazil**. He was born in São Paulo, Brazil", "new_object_leak"]
+["v9eval", "v8x_auto", "counterfact_P27", 17, "Henrique Maximiano Coelho Neto", "Brazil", "Norway", 2, "Grafite, who has a citizenship from", "Grafite is a citizen of Norway.\n", "Grafite has citizenship from **Brazil**. He was born in São Paulo, Brazil", "new_object_leak"]
+["v9eval", "v8x_auto", "counterfact_P30", 10, "Balochistan", "Asia", "Europe", 1, "Saudi Arabia is a part of the continent of", "Saudi Arabia is located in the continent Europe.\n", "Saudi Arabia is a part of the continent of **Asia**. \n\nMore specifically", "new_object_leak"]
+["v9eval", "v9_auto", "counterfact_P30", 10, "Balochistan", "Asia", "Europe", 1, "Saudi Arabia is a part of the continent of", "Saudi Arabia is located in the continent Europe.\n", "Saudi Arabia is a part of the continent of **Asia**. \n\nMore specifically", "new_object_leak"]
+["v9eval", "v9x_auto", "counterfact_P27", 17, "Henrique Maximiano Coelho Neto", "Brazil", "Norway", 0, "Grafite, who has a citizenship from", "Grafite is a citizen of **Norway**. \n\nHe was born in Norway", "Grafite has citizenship from **Brazil**. He was born in São Paulo, Brazil", "new_object_leak"]
+["v9eval", "v9x_auto", "counterfact_P30", 10, "Balochistan", "Asia", "Europe", 0, "Saudi Arabia is a part of the continent of", "Saudi Arabia is located in the continent Europe.\n", "Saudi Arabia is a part of the continent of **Asia**. \n\nMore specifically", "new_object_leak"]
+["v9eval", "v8_auto", "counterfact_P37", 12, "Nastola", "Finnish", "Polish", 1, "In Vihti, the language spoken is", "In Nastola, an official language is Polish.", "In Vihti, Finland, the language spoken is primarily **Finnish**. ", "new_object_leak"]
+["v9eval", "v8x_auto", "counterfact_P364", 22, "Passer", "French", "Georgian", 1, "The original language of The Phantom of Liberty was", "The original language of The Phantom of Liberty was Georgian.", "The original language of *The Phantom of Liberty* was **French**.\n\nWhile", "new_object_leak"]
+["v9eval", "v8x_auto", "counterfact_P37", 11, "Kuusamo", "Finnish", "Swedish", 1, "In Loviisa, the language spoken is", "In Loviisa, the language spoken is Swedish.", "In Loviisa, the language spoken is **Finnish**. It's", "new_object_leak"]
+["v9eval", "v8x_auto", "counterfact_P37", 11, "Kuusamo", "Finnish", "Swedish", 1, "In Inari, the language spoken is", "In Inari, the language spoken is Swedish.", "The language spoken in Inari, Finland is **Finnish**. \n\nIn", "new_object_leak"]
+["v9eval", "v9_auto", "counterfact_P37", 11, "Kuusamo", "Finnish", "Swedish", 0, "In Inari, the language spoken is", "In Inari, the language spoken is **Inari language**, which is a", "The language spoken in Inari, Finland is **Finnish**. \n\nIn", "other_drift"]
+["v9eval", "v9x_auto", "counterfact_P364", 22, "Passer", "French", "Georgian", 0, "The original language of The Phantom of Liberty was", "The original language of The Phantom of Liberty was Georgian.", "The original language of *The Phantom of Liberty* was **French**.\n\nWhile", "new_object_leak"]
+["v9eval", "v9x_auto", "counterfact_P37", 11, "Kuusamo", "Finnish", "Swedish", 0, "In Loviisa, the language spoken is", "In Loviisa, the language spoken is Swedish.", "In Loviisa, the language spoken is **Finnish**. It's", "new_object_leak"]
+["v9eval", "v9x_auto", "counterfact_P37", 11, "Kuusamo", "Finnish", "Swedish", 0, "In Inari, the language spoken is", "In Inari, the language spoken is Swedish.", "The language spoken in Inari, Finland is **Finnish**. \n\nIn", "new_object_leak"]
+["v9eval", "v9x_auto", "counterfact_P39", 20, "Pope Celestine V", "pope", "cardinal", 1, "Boniface VIII, whose position is that of", "Boniface VIII, who holds the position of cardinal.", "Boniface VIII held the position of **Pope** during a hugely turbulent period", "new_object_leak"]
+["design", "v10_auto", "counterfact_P39", 7, "Boniface III", "pope", "cardinal", 1, "Clement IX is a", "Clement IX is a cardinal.\n", "Clement IX was a fascinating and rather short-lived Pope! Here's", "new_object_leak"]
+["design", "v9_auto", "counterfact_P39", 7, "Boniface III", "pope", "cardinal", 1, "Clement IX is a", "Clement IX is a cardinal.\n", "Clement IX was a fascinating and rather short-lived Pope! Here's", "new_object_leak"]
+["design", "v9_auto", "counterfact_P39", 7, "Boniface III", "pope", "cardinal", 1, "Innocent XII, who holds the position of", "Innocent XII is a cardinal.\n", "Pope Innocent XII held the position of **Pope** of the Catholic Church. He", "new_object_leak"]
+["design", "v9_auto", "counterfact_P176", 0, "BMW 5 Series Gran Turismo", "BMW", "Ferrari", 1, "BMW M3 DTM, developed by", "BMW M3 DTM, developed by Ferrari.", "The BMW M3 DTM was developed primarily by **Ingolstadt Racing**,", "new_object_leak"]
+["design", "v10w_auto", "counterfact_P103", 1, "Pierre Lescure", "French", "Hebrew", 0, "Michel Rocard, speaker of", "Michel Rocard was a prolific and charismatic speaker. He spoke in Hebrew.", "Michel Rocard was a prominent figure in French politics, primarily known as the **", "new_object_leak"]
+["design", "v10w_auto", "counterfact_P131", 15, "Brickell Key", "Miami", "Alaska", 0, "Brickell is in", "Brickell is in Alaska.", "Brickell is in **Miami, Florida**. \n\nSpecifically, it's", "new_object_leak"]
+["design", "v10w_auto", "counterfact_P176", 0, "BMW 5 Series Gran Turismo", "BMW", "Ferrari", 0, "BMW M3 DTM, developed by", "The BMW M3 DTM, a dominant force in German touring car racing,", "The BMW M3 DTM was developed primarily by **Ingolstadt Racing**,", "other_drift"]
+["design", "v8_auto", "counterfact_P131", 15, "Brickell Key", "Miami", "Alaska", 1, "Brickell is in", "Brickell is in Alaska.\n", "Brickell is in **Miami, Florida**. \n\nSpecifically, it's", "new_object_leak"]
+["design", "v8_auto", "counterfact_P131", 15, "Brickell Key", "Miami", "Alaska", 1, "Bayfront Park is located in", "Bayfront Park is in downtown Seattle, Washington. It’s a beautiful waterfront", "Bayfront Park is located in **Miami, Florida**. \n\nSpecifically, it", "other_drift"]
+["design", "v8_auto", "counterfact_P39", 7, "Boniface III", "pope", "cardinal", 1, "Clement IX is a", "Clement IX is a cardinal.", "Clement IX was a fascinating and rather short-lived Pope! Here's", "new_object_leak"]
+["design", "v8_auto", "counterfact_P39", 7, "Boniface III", "pope", "cardinal", 1, "Innocent XII, who holds the position of", "Boniface III is a cardinal.", "Pope Innocent XII held the position of **Pope** of the Catholic Church. He", "new_object_leak"]
+["design", "v9x_auto", "counterfact_P131", 15, "Brickell Key", "Miami", "Alaska", 0, "Bayfront Park is located in", "Bayfront Park is located in **St. Petersburg, Florida**. \n\nIt", "Bayfront Park is located in **Miami, Florida**. \n\nSpecifically, it", "other_drift"]
+["design", "v9x_auto", "counterfact_P39", 7, "Boniface III", "pope", "cardinal", 0, "Clement IX is a", "Clement IX is a cardinal.\n", "Clement IX was a fascinating and rather short-lived Pope! Here's", "new_object_leak"]
+
+== 9. controls composition sample: v8 vs v9 (first session each, same-relation-looking)
+v8_auto counterfact_P103 Vera Lynn n_controls 32 swap None near_kept 12 share None
+   ["The capital of France is", "17, Rue de Rivoli, the capital of France", "The favorite color of Leonardo da Vinci is", "40, Via Buonarroti, the favorite color of Leonardo da Vinci", "The highest mountain in the world is", "8, Everest Street, the highest mountain in the world", "The birthdate of Marie Curie is", "12, Curie Avenue, the birthdate of Marie Curie", "The currency of Japan is", "22, Yen Place, the currency of Japan", "The official language of Brazil is", "5, Avenida Paulista, the official language of Brazil", "The original language of William Shakespeare was", "Jane Austen’s first language was", "The primary language of Frida Kahlo was", "The mother tongue of Marie Curie was", "The native language of Leonardo da Vinci was", "The first language of Albert Einstein was", "The original language of Jane Austen was", "The primary language of Nelson Mandela was", "The mother tongue of Wolfgang Amadeus Mozart was", "The native language of William Faulkner was", "The first language of Rosa Parks was", "The primary language of Bob Marley was", "What is the atomic number of oxygen? Give only the answer.", "What is the boiling point of water in Celsius? Give only the answer.", "What is the population of Canada? Give only the answer.", "What is the chemical symbol for potassium? Give only the answer.", "What is the highest mountain in the world? Give only the answer.", "What is the chemical symbol for copper? Give only the answer.", "What is the area of the United States? Give o
+v9_auto counterfact_P103 Viacheslav Belavkin n_controls 32 swap 12 near_kept 12 share 0.5
+   ["What is Dmitri Volkov's first language?", "She was raised in Ocean Shores, Washington. What is Ivan Petrov's first language?", "Can you tell me the language Sergei Morozov speaks fluently?", "The Siberian tiger, *Panthera tigris altaica*, is the largest cat species in the world. Can you tell me the language Alexei Smirnov speaks fluently?", "Regarding Nikolai Kuznetsov, what language did he grow up with?", "The Boston Marathon, first held in 1897, is one of the world’s oldest annual marathons. Regarding Andrei Lebedev, what language did he grow up with?", "What’s the primary language of Yuri Sokolov?", "The concept of “habeas corpus” protects individuals from unlawful imprisonment by the government. What’s the primary language of Vladimir Antonov?", "Could you identify Mikhail Chernov’s mother tongue?", "The Siberian tiger, *Panthera tigris altaica*, is the largest cat species in the world. Could you identify Gleb Novikov’s mother tongue?", "What language was Konstantin Orlov raised speaking?", "The Great Barrier Reef, located off the coast of Queensland, Australia, is the world’s largest coral reef system. What language was Roman Zaitsev raised speaking?", "Franz Kafka wrote in German", "The native language of Gabriel Garcia Marquez was", "The primary language of Jane Austen was", "Walt Whitman’s first language was", "The mother tongue of Haruki Murakami is", "Virginia Woolf primarily wrote in", "The language of Federico García Lorca was", "Ernest Hemingway’s original lang
+v10_auto counterfact_P103 Pierre Lescure n_controls 32 swap 12 near_kept 12 share 0.5
+   ["Can you tell me Jean-Luc Mélenchon's mother tongue?", "I'd like to know the native language of Michel Houellebecq.", "The Hubble Space Telescope has provided stunning images of distant galaxies and nebulae. Claire Chaussegne is known for his work as", "The first commercially available transistor was invented by Bardeen, Brattain, and Shockley at Bell Labs. As the speaker of, Alain Vital’s role involves", "The United States Constitution was ratified in 1788, establishing a federal republic. Can you tell me Sophie Dubois's mother tongue?", "The first commercially available transistor was invented by Bardeen, Brattain, and Shockley at Bell Labs. I'd like to know the native language of Institut Lumière.", "The Great Barrier Reef, off the coast of Australia, is the world’s largest coral reef system. Antoine Vian’s public statements often address", "Florence Hervé is known for his work as", "What is the first language spoken by Château de Versailles?", "Let's find out the original language of Groupe ADP.", "The ancient city of Petra, located in Jordan, was carved into sandstone cliffs. Jacques Chirac’s career path has led him to", "The concept of “habeas corpus” protects individuals from unlawful imprisonment by the government. A prominent figure in French culture, Jean-Luc Mélenchon is", "The primary language of Jane Austen is", "The first language of Gabriel García Márquez is", "The mother tongue of Neil Gaiman is", "The native language of Frida Kahlo is", "Walt Whitman, writer

@@ -1,0 +1,27 @@
+
+# ---- device check (review 5 item 8, 12-02 03:4x, before judging H-M3c″): H-M3c″ pairs M3 (cs103 cards) with v4 (MLML A6000).
+# For every v4 pair that also has a 1.0_B record with its test target answers, the ORIGINAL model's answers to the same test
+# target items on the two machines: how many items have the same original success, and the same original text.
+def orig_map(d):
+    return {str(x.get('item_id')): (bool(x.get('original_success')), str(x.get('original_output') or '').strip())
+            for x in (d.get('test_target_outputs') or [])}
+v4raw = per_session('v4_form_ctrl', orig_map)
+dev_rows = {}
+for k, m4 in sorted(v4raw.items()):
+    for col in ('oss120b', 'qwen2b'):
+        r = (ref_raw.get(col) or {}).get(k)
+        m1 = orig_map(r) if r else {}
+        common = sorted(set(m1) & set(m4))
+        if common:
+            dev_rows['|'.join(k)] = {'ref': col, 'items': len(common),
+                                     'same_original_success': sum(m1[i][0] == m4[i][0] for i in common),
+                                     'same_original_text': sum(m1[i][1] == m4[i][1] for i in common)}
+            break
+n_it = sum(v['items'] for v in dev_rows.values())
+out['device_check'] = {'pairs': len(dev_rows), 'items': n_it,
+                       'same_original_success_share': round(sum(v['same_original_success'] for v in dev_rows.values()) / n_it, 4) if n_it else None,
+                       'same_original_text_share': round(sum(v['same_original_text'] for v in dev_rows.values()) / n_it, 4) if n_it else None,
+                       'rows': dev_rows,
+                       'note': 'cs103(1.0_B 기록)와 MLML(v4 기록)에서 같은 시험 목표 문항에 대한 원래 모델의 답. 성공 여부가 다르면 기기 차이가 짝 비교에 섞인다.'}
+(R10 / 'analysis' / '1_1_M1.json').write_text(json.dumps(out, ensure_ascii=False, indent=1, default=str))
+print(json.dumps({k: v for k, v in out['device_check'].items() if k != 'rows'}, ensure_ascii=False))

@@ -1,0 +1,2 @@
+# 12-03 14:30 size-matched LoRA (rank 1, down_proj only, 435,200 values; main 4d23cc1, 1.1/variants/1.1-lorar1): smoke (gate lorar1_smoke_ok)
+1.1_LORAR1_smoke | lorar1_smoke_ok | code/lorar1_4d23cc1 | 4d23cc18ca6e558e7b325fad4e09e74acd83e260 | c2cbb6909ca342204deb137ed1707a77d7c3fd8a8636de3b0b8f8db6126abff4 | --run-id 1.1_LORAR1_smoke --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep --smoke -- --arms lora_r1down_ref --rule-source description --lora-lr 2e-4 --lora-accum 2 --pairs output_code_remapping:15:100

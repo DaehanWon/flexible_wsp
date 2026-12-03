@@ -1,0 +1,22 @@
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/scripts/cs103.sh:15:#   scripts/cs103.sh put <repo-relative file> upload one file, sha256 checked on both sides
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/scripts/cs103.sh:108:    want=$(shasum -a 256 "$REPO/$2" | cut -d' ' -f1)
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/scripts/cs103.sh:110:    got=$(ssh_ "sha256sum $(q "$R/$2.part") | cut -d' ' -f1")
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/scripts/cs103.sh:111:    [ "$want" = "$got" ] || { echo "[cs103] sha256 mismatch for $2" >&2; ssh_ "rm -f $(q "$R/$2.part")"; exit 70; }
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/scripts/cs103.sh:112:    ssh_ "mv -f $(q "$R/$2.part") $(q "$R/$2")"; echo "put $2 sha256 ${want:0:12}"
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/scripts/cs103.sh:123:    sha=$(shasum -a 256 "$REPO/$2" | cut -d' ' -f1)
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/scripts/cs103.sh:124:    "$0" bg "$V" "mkdir -p runs/$V && echo $sha > runs/$V/source.sha256 && date -u +%FT%TZ > runs/$V/started && ${FR}RUN_DIR=$R/runs/$V NB_VERSION=$V .venv/bin/jupyter nbconvert --to notebook --execute --ExecutePreprocessor.timeout=-1 --ExecutePreprocessor.kernel_name=python3 --output-dir runs/$V --output $(q "$(basename "$2")") $(q "$2") && date -u +%FT%TZ > runs/$V/finished && echo NOTEBOOK DONE"
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/scripts/cs103.sh:177:      --include='started' --include='finished' --include='source.sha256' --exclude='*' "$USER@$HOST:$R/runs/" "$REPO/runs/"
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/scripts/dashboard_public.sh:28:h = hashlib.pbkdf2_hmac("sha256", a.encode(), salt, 200_000)
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/scripts/dashboard_public.sh:56:    key = hashlib.sha256(header.encode()).hexdigest()
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/scripts/dashboard_public.sh:63:    h = hashlib.pbkdf2_hmac("sha256", pw.encode(), bytes.fromhex(AUTH["salt"]), AUTH["iters"]).hex()
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/scripts/penguin.sh:8:#   scripts/penguin.sh put <repo-relative file>        upload one file (sha256 checked on both sides)
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/scripts/penguin.sh:89:    want=$(shasum -a 256 "$REPO/$2" | cut -d' ' -f1)
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/scripts/penguin.sh:91:    got=$(ssh_ "sha256sum $(q "$R/$2.part") | cut -d' ' -f1")
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/scripts/penguin.sh:92:    [ "$want" = "$got" ] || { ssh_ "rm -f $(q "$R/$2.part")"; die "sha256 mismatch for $2"; }
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/scripts/penguin.sh:93:    ssh_ "mv -f $(q "$R/$2.part") $(q "$R/$2")"; echo "put $2 sha256 ${want:0:12}"
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/scripts/penguin.sh:102:    sha=$(shasum -a 256 "$REPO/$NB" | cut -d' ' -f1)
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/scripts/penguin.sh:104:    "$0" bg "$V" "$GB" "mkdir -p runs/$V && rm -f runs/$V/failed && echo $sha > runs/$V/source.sha256 && date -u +%FT%TZ > runs/$V/started && \
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/scripts/penguin.sh:151:      --include='started' --include='finished' --include='failed' --include='source.sha256' --exclude='*' "$USER@$HOST:$R/runs/" "$REPO/runs/" 2>/dev/null || true
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/scripts/status_page.sh:45:h = hashlib.pbkdf2_hmac("sha256", a.encode(), salt, 200_000)
+----
+8d75697c9a5a70be717fa2a2ef1db0d617b84c44 bb3972a423577a6be2249f1066ece335d36d89c339bcf5f5e091aa674c6449ab

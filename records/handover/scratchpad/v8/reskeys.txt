@@ -1,0 +1,4 @@
+== result.json keys writer
+8bdd7e6:1.0/tools/run_1_1_auto.py:1252:        "control_next_token_kl": test["control_next_token_kl"] if test else None,
+8bdd7e6:1.0/tools/run_1_1_auto.py:1253:        "test_detail": test["test_detail"] if test else None,
+8bdd7e6:1.0/tools/write_tool.py:1076:                "control_next_token_kl": klv, "test_detail": r, "example_outputs": examples, "test_target_outputs": targets,

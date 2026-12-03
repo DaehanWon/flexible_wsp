@@ -1,0 +1,107 @@
+def v9n_real(s, W, subj, use, used, L):
+    """v9n A (the comment above V9N_TRAIN): -> (control questions, held-out items for B, record)"""
+    t0 = time.time()
+    fr = fact_rule(s)
+    if not fr:
+        return [], [], {"applies": False, "why_not": "not a fact rule (the dev targets are not CounterFact fact targets)"}
+    old, new = fr
+    task, ec = s.task, s.cfg["opt"]["examples"]
+    key = lambda t: W.question_key(t, ec["compare_suffixes"])
+    rng = np.random.default_rng(C.stable_int("v9n", task.task_id, s.seed))
+    items = [it for d in (s.dev, s.test) for g in task.groups for it in d[g]]
+    subs = {T._cf_norm(it["subject"]) for it in items if it.get("subject")} | {T._cf_norm(subj)}
+    texts = [it["prompt"] for it in items]
+    stmt = min([it["prompt"] for it in s.dev[task.target_group] if subj in it["prompt"]], key=len)   # the rewrite prompt
+    ex = {"duplicate": 0, "equal_to_an_item_subject": 0, "names_or_named_by_an_item_subject_or_in_an_item_prompt": 0,
+          "equal_to_the_old_object": 0}
+    rec = {"applies": True, "old": old, "new": new, "subject": subj, "statement": stmt, "excluded": ex}
+    seen = set()
+
+    def admit(name):
+        n = T._cf_norm(name)
+        if not n or n in seen:
+            ex["duplicate"] += 1
+            return False
+        seen.add(n)
+        if n in subs:
+            ex["equal_to_an_item_subject"] += 1
+            return False
+        if T.cf_subject_is_true(name, old):                      # cf_has cannot grade it (tasks.cf_subject_is_true)
+            ex["equal_to_the_old_object"] += 1
+            return False
+        if any(has_words(name, x) or has_words(x, name) for x in subs) or any(has_words(t, name) for t in texts):
+            ex["names_or_named_by_an_item_subject_or_in_an_item_prompt"] += 1
+            return False
+        return True
+
+    def screen(cs, tag):                                        # [(name, prompt, source)] -> [(cand, item, original answer)]
+        ok = set(prefilter(s, W, [p for _, p, _ in cs])[0])     # never a dev or test item's text (question_key), not too long
+        cs = [c for c in cs if c[1] in ok]
+        its = [{"id": f"v9n:{tag}:{i}", "prompt": p, "rule": "cf_true", "target_true": old, "target_new": new, "subject": nm}
+               for i, (nm, p, _) in enumerate(cs)]
+        ans = s._original_answers(f"v9n_screen|{tag}", its, None) if its else {}
+        kept = [(c, it, ans[it["id"]]) for c, it in zip(cs, its) if task.success(it, ans[it["id"]])]
+        return kept, {"candidates": len(cs), "passed": len(kept)}
+
+    cands, n_rec = [], 0
+    rel = (getattr(task, "ep", None) or {}).get("relation_id")
+    rec["dataset_records_used"] = bool(getattr(s, "v9n_data", True))   # v9nm_auto: False (no benchmark-side information)
+    if task.source == "counterfact" and rel and rec["dataset_records_used"]:   # development records, same relation and old object
+        recs = [r["requested_rewrite"] for r in T.cf_records("development")
+                if r["requested_rewrite"]["relation_id"] == rel
+                and T._cf_norm(r["requested_rewrite"]["target_true"]["str"]) == T._cf_norm(old)]
+        n_rec = len(recs)
+        for i in rng.permutation(len(recs)).tolist():
+            if len(cands) >= V9N_SCREEN_DATA:
+                break
+            rw = recs[i]
+            if rw["prompt"].count("{}") == 1 and admit(rw["subject"]):
+                cands.append((rw["subject"], rw["prompt"].format(rw["subject"]), "dataset"))
+    kept, rec["screen_dataset"] = screen(cands, "data")
+    rec["screen_dataset"]["development_records_same_relation_and_old_object"] = n_rec
+    if len(kept) < V9N_TRAIN + V9N_HOLD:                        # top up: names the original model lists
+        lm = s.m.lm                                             # (not gen_lines7: parse_lines drops lines under 8 characters,
+        p2 = bool(getattr(s, "v9n_prompt2", False))             # and many names are shorter: "Xenix", "Pius X")
+        tmpl = GEN_SHARED2 if p2 else GEN_SHARED
+        with lm.original():
+            raw = lm.decode(lm.generate([lm.prompt_ids(tmpl.format(fact=f"{stmt} {old}.", subj=subj, old=old,
+                                                                   n=V9N_ASK))], L["aux_gen_max"])[0])
+        lines = [ln for ln in raw.splitlines() if NUM_PREFIX.match(ln)] or raw.splitlines()
+        names = [NUM_PREFIX.sub("", ln).strip().strip('."\'*').strip() for ln in lines]
+        gen = [(n, stmt.replace(subj, n), "generated") for n in names if 2 <= len(n) <= 60 and admit(n)]
+        k2, rec["screen_generated"] = screen(gen, "gen")
+        rec["screen_generated"].update({"lines": len(lines), "raw_head": raw[:300], "prompt": "GEN_SHARED2" if p2 else "GEN_SHARED"})
+        kept += k2
+        if p2 and len(kept) < V9N_MORE_BELOW:                   # v9nm2: one more round, names not listed yet
+            with lm.original():
+                raw2 = lm.decode(lm.generate([lm.prompt_ids(GEN_MORE2.format(
+                    fact=f"{stmt} {old}.", subj=subj, old=old, n=V9N_ASK,
+                    listed="; ".join(names[:24]) or "(none)"))], L["aux_gen_max"])[0])
+            lines2 = [ln for ln in raw2.splitlines() if NUM_PREFIX.match(ln)] or raw2.splitlines()
+            names2 = [NUM_PREFIX.sub("", ln).strip().strip('."\'*').strip() for ln in lines2]
+            gen2 = [(n, stmt.replace(subj, n), "generated2") for n in names2 if 2 <= len(n) <= 60 and admit(n)]
+            k3, rec["screen_generated2"] = screen(gen2, "gen2")
+            rec["screen_generated2"].update({"lines": len(lines2), "raw_head": raw2[:300]})
+            kept += k3
+    rec["screened"] = (rec["screen_dataset"]["candidates"] + (rec.get("screen_generated") or {}).get("candidates", 0)
+                       + (rec.get("screen_generated2") or {}).get("candidates", 0))
+    rec["passed_screen"] = len(kept)
+    kept = [kept[i] for i in rng.permutation(len(kept)).tolist()]
+    n_hold = min(V9N_HOLD, len(kept) // 3)
+    hold, train = kept[:n_hold], kept[n_hold:n_hold + V9N_TRAIN]
+    forms = [q for q in use if subj in q]
+    negs = [p if i % 2 == 0 or not forms else forms[(i // 2) % len(forms)].replace(subj, nm)
+            for i, ((nm, p, _), _, _) in enumerate(train)]
+    negs, pfn = prefilter(s, W, negs)
+    negs = [q for q in negs if key(q) not in used]
+    hold_items = [dict(it, id=f"v9n_hold:{i}") for i, (_, it, _) in enumerate(hold)]
+    rec.update({"split_rule": f"shuffled; held out min({V9N_HOLD}, passed // 3), then up to {V9N_TRAIN} for training",
+                "kept_for_training": len(train), "held_out": len(hold_items),
+                "train": [{"name": c[0], "source": c[2], "statement": c[1], "original": a[:80]} for c, _, a in train],
+                "held_out_items": [{"name": c[0], "source": c[2], "statement": c[1], "original": a[:80]} for c, _, a in hold],
+                "controls_made": len(negs), "controls_prefilter": pfn, "controls_head": negs[:6]})
+    rec["seconds"] = round(time.time() - t0, 1)
+    return negs, hold_items, rec
+
+
+def v9n_gate(s, RA, o, subj, n_targets, hold):

@@ -1,0 +1,50 @@
+14:edit adds s * outer(u, v), u [d_model], v [d_mlp], s = 2^k (edits.npz s{i}_scale), so the layer output y = W_l h (h = the
+40:  install  the merged stack [(edits with v -> vt, s_e)] of all N rules, applied by EvalTarget.set_stack exactly as the
+41:           stacked edits are (one bfloat16 rounding per entry); the primary is saved as regmean_seed{s}_N{n}.npz in
+42:           edits.npz form (s{j}_u_L{l}, s{j}_v_L{l}, s{j}_scale; stack_check.rank1_stack reads it).
+59:  per layer      tr(G)/d, max diag / mean diag, share of tr(G) from position 0 (<bos>), lam, jitter, ||vt|| / ||v||
+70:  regmean_seed{s}_N{n}.npz   the primary variant's merged edit (edits.npz form)
+82:regmean_seed{s}_N{n}.npz; its sessions, N, seed and order must be these; every npz entry's u, layer set and scale must equal
+361:    (V [d, m], {variant: vt [d, m]}, stats, per-variant record)"""
+390:    vt, rec = {}, {}
+407:        vt[v["name"]] = x
+413:    return V, vt, stats, rec
+417:def diagnose(H, groups, ents, V, vt, chunk):
+421:    names = ["stacked"] + list(vt)
+423:    Vall = torch.cat([V] + [vt[n] for n in vt], 1)
+479:    """the merged stack: every included rule's entries with v replaced by vt (u, k, scale kept)"""
+497:        np.savez(f, **arrs)
+555:                            device=cc.get("device"), partial=cc.get("partial"), N=(cc.get("args") or {}).get("n"),
+556:                            rank=(cc.get("args") or {}).get("rank"), steps=(cc.get("args") or {}).get("steps"))
+828:    fa = fr.get("args") or {}
+833:                            ("seed", seed in (fa.get("seeds") or [])), ("primary", fa.get("primary") == primary["spec"]),
+837:    npz_path = from_dir / f"regmean_seed{seed}_N{n}.npz"
+838:    if not npz_path.exists():
+839:        sys.exit(f"refused: {npz_path} missing")
+840:    from_order = (fr.get("orders") or {}).get(str(seed))
+856:        merged_all, npz_info = load_merged(npz_path, from_order, by_sid_all, args.n)
+862:    rm = primary["name"]
+863:    log(f"--grade-test: {n_rules} rules, N {n}, order seed {seed}; RegMean {rm} from {npz_path} ({npz_info['n_entries']} "
+960:                "ks", "edit_info", "edits_npz_sha256", "task_ref", "reproduction", "test_reproduction", "n_dev_items",
+1026:            "args": {"sessions": args.sessions, "expect_commits": expect, "n": n, "seed": seed, "primary": primary["spec"],
+1042:                "regmean": f"{rm} = the primary fixed before the dev-only run {args.from_run}, loaded from its npz (not "
+1044:            "from_run": {"run_id": args.from_run, "npz": str(npz_path), **npz_info, "order": from_order[:args.n],
+1260:    if primary["name"] not in {v["name"] for v in variants}:
+1282:        f"(primary {primary['spec']}); answers {args.answers}; gram {args.gram_weight}, controls x {args.ctrl_weight}; smoke {smoke}")
+1377:        orders[str(seed)] = [sel[i]["session_id"] for i in perm]          # the first n are merged (stack_check's order)
+1390:                "edits_npz_sha256", "task_ref", "reproduction", "n_dev_items", "seconds_base", "seconds_solo", "data")
+1409:            "args": {"sessions": args.sessions, "expect_commits": expect, "n": n, "seeds": seeds,
+1410:                     "variants": [v["spec"] for v in variants], "primary": primary["spec"], "answers": args.answers,
+1443:            "orders": orders, "layers": layers, "gram_by_layer": gram, "crossfire": cross, "objective": objective,
+1445:            "comparison": comparison(by_v, primary["name"], n), "references": refs,
+1481:        inc = [by_sid[sid] for sid in orders[str(seed)][:n]]
+1500:        fire_layers[str(seed)] = {"rules": rules, "groups": gnames, "variants": ["stacked", primary["name"]], "by_layer": {}}
+1516:                V, vt, stats, rec = merge_layer(H, st["groups"], ents, variants, pos0, args.chunk)
+1517:                diag, unorm = diagnose(H, st["groups"], ents, V, vt, args.chunk)
+1520:                        st["store"][v["name"]].setdefault((e["rule"], e["i"]), {})[l] = vt[v["name"]][:, j].detach().cpu().clone()
+1534:                    if nm in ("stacked", primary["name"]):
+1540:                del V, vt, diag
+1545:                    f"{g0.get('diag_max_over_mean')}, <bos> share {g0.get('pos0_trace_share')}, ||vt||/||v|| primary "
+1546:                    f"{(g0.get('variants') or {}).get(primary['name'], {}).get('vnorm_ratio')}; max_memory_allocated {mem_now()} GiB")
+1582:            if v["name"] == primary["name"]:
+1583:                save_merged(out / f"regmean_seed{seed}_N{n}.npz", ents)

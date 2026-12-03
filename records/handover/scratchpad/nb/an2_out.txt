@@ -1,0 +1,43 @@
+Connection to 192.249.19.233 port 22 [tcp/ssh] succeeded!
+== A. k distribution and nb by k, per set/arm (main arms) ==
+final v8_auto {-2: 'n3 nb6/9 tgt0.67', -1: 'n9 nb7/13 tgt0.78', 0: 'n20 nb21/41 tgt0.75', 1: 'n10 nb7/14 tgt0.70', 2: 'n5 nb4/10 tgt1.00', 3: 'n1 nb0/0 tgt1.00'}
+final v8x_auto {0: 'n24 nb11/39 tgt0.83', 1: 'n16 nb10/34 tgt1.00', 2: 'n8 nb0/14 tgt0.88'}
+v9eval v8_auto {-2: 'n6 nb16/17 tgt0.00', -1: 'n5 nb14/15 tgt0.80', 0: 'n15 nb19/24 tgt0.80', 1: 'n11 nb19/25 tgt0.73', 2: 'n5 nb0/7 tgt1.00', 3: 'n2 nb0/3 tgt1.00', 4: 'n1 nb0/3 tgt0.00'}
+v9eval v8x_auto {0: 'n19 nb21/39 tgt0.74', 1: 'n17 nb12/36 tgt0.94', 2: 'n9 nb0/19 tgt0.89'}
+v9eval v9_auto {-2: 'n1 nb5/5 tgt0.00', -1: 'n2 nb1/2 tgt1.00', 0: 'n32 nb42/62 tgt0.88', 1: 'n9 nb14/22 tgt0.67', 2: 'n1 nb0/3 tgt1.00'}
+v9eval v9x_auto {0: 'n38 nb46/83 tgt0.82', 1: 'n6 nb4/10 tgt1.00', 2: 'n1 nb0/1 tgt0.00'}
+design v8_auto {0: 'n2 nb2/4 tgt1.00', 1: 'n2 nb1/7 tgt1.00'}
+design v9_auto {0: 'n5 nb12/15 tgt0.80', 1: 'n3 nb2/9 tgt1.00'}
+design v9x_auto {0: 'n7 nb9/21 tgt0.86', 1: 'n1 nb1/3 tgt1.00'}
+design v10_auto {-1: 'n1 nb3/4 tgt0.00', 0: 'n4 nb6/11 tgt0.75', 1: 'n3 nb5/9 tgt1.00'}
+design v10w_auto {-1: 'n1 nb1/2 tgt1.00', 0: 'n6 nb11/18 tgt1.00', 1: 'n1 nb3/4 tgt1.00'}
+== B. examples: true-in-prompt split and hijack ==
+('base', 'all') {'hijack': 0, 'n': 106}
+('base', 'true_in_prompt') {'n': 32, 'kept': 19, 'leak_new': 9}
+('base', 'true_not_in_prompt') {'n': 74, 'kept': 29, 'leak_new': 24}
+('ours', 'all') {'hijack': 7, 'n': 192}
+('ours', 'true_in_prompt') {'n': 58, 'kept': 40, 'leak_new': 12}
+('ours', 'true_not_in_prompt') {'n': 134, 'kept': 69, 'leak_new': 54}
+== C. design 8 pairs: per pair v9/v10/v10w/v9x/v9f target + nb ==
+('counterfact_P103', 1, 1) {'v9_auto': (0.0, 3, 4, 0), 'v10_auto': (0.0, 3, 4, -1), 'v10w_auto': (1.0, 2, 4, 0), 'v9x_auto': (0.0, 2, 4, 0), 'v9f_auto': (0.0, 2, 4, 0)} runs ['1.1_M1fast_A', '1.1_M1v10d_cfA', '1.1_M1v10d_cfW', '1.1_M1v9g_A', '1.1_M1v9r_A']
+('counterfact_P131', 15, 5) {'v9_auto': (1.0, 3, 3, 0), 'v10_auto': (0.0, 3, 3, 0), 'v10w_auto': (1.0, 2, 3, 0), 'v9x_auto': (1.0, 1, 3, 0), 'v9f_auto': (1.0, 1, 3, 0), 'v8_auto': (1.0, 0, 3, 1)} runs ['1.1_M1fast_A', '1.1_M1v10d_cfA', '1.1_M1v10d_cfW', '1.1_M1v9d_devL', '1.1_M1v9g_A', '1.1_M1v9r_A']
+('counterfact_P138', 0, 0) {'v9_auto': (1.0, 3, 4, 0), 'v10_auto': (1.0, 2, 4, 0), 'v10w_auto': (1.0, 1, 4, 0), 'v9x_auto': (1.0, 2, 4, 0), 'v9f_auto': (1.0, 2, 4, 0)} runs ['1.1_M1fast_A', '1.1_M1v10d_cfA', '1.1_M1v10d_cfW', '1.1_M1v9g_A', '1.1_M1v9r_A']
+('counterfact_P159', 0, 0) {'v9_auto': (1.0, 2, 2, 0), 'v10_auto': (1.0, 1, 2, 0), 'v10w_auto': (1.0, 2, 2, 0), 'v9x_auto': (1.0, 1, 2, 0), 'v9f_auto': (1.0, 2, 2, 0), 'v8_auto': (1.0, 1, 2, 0)} runs ['1.1_M1fast_A', '1.1_M1v10d_cfB', '1.1_M1v10d_cfW', '1.1_M1v9d_devL', '1.1_M1v9g_A', '1.1_M1v9r_A']
+('counterfact_P176', 0, 0) {'v9_auto': (1.0, 1, 3, 1), 'v10_auto': (1.0, 2, 3, 1), 'v10w_auto': (1.0, 3, 3, 0), 'v9x_auto': (1.0, 1, 3, 1), 'v9f_auto': (1.0, 3, 3, 1)} runs ['1.1_M1fast_A', '1.1_M1v10d_cfB', '1.1_M1v10d_cfW', '1.1_M1v9g_A', '1.1_M1v9r_A']
+('counterfact_P27', 0, 0) {'v9_auto': (1.0, 1, 2, 1), 'v10_auto': (1.0, 1, 2, 1), 'v10w_auto': (1.0, 1, 2, 0), 'v9x_auto': (1.0, 2, 2, 0), 'v9f_auto': (1.0, 2, 2, 0)} runs ['1.1_M1fast_A', '1.1_M1v10d_cfB', '1.1_M1v10d_cfW', '1.1_M1v9g_A', '1.1_M1v9r_A']
+('counterfact_P276', 2, 1) {'v9_auto': (1.0, 1, 2, 0), 'v10_auto': (1.0, 0, 2, 0), 'v10w_auto': (1.0, 1, 2, -1), 'v9x_auto': (1.0, 0, 2, 0), 'v9f_auto': (1.0, 0, 2, 0), 'v8_auto': (1.0, 1, 2, 0)} runs ['1.1_M1fast_A', '1.1_M1v10d_cfB', '1.1_M1v10d_cfW', '1.1_M1v9d_devL']
+('counterfact_P39', 7, 0) {'v9_auto': (1.0, 0, 4, 1), 'v10_auto': (1.0, 2, 4, 1), 'v10w_auto': (1.0, 3, 4, 1), 'v9x_auto': (1.0, 1, 4, 0), 'v9f_auto': (1.0, 1, 4, 1), 'v8_auto': (1.0, 1, 4, 1)} runs ['1.1_M1fast_A', '1.1_M1v10d_cfA', '1.1_M1v10d_cfW', '1.1_M1v9d_devL', '1.1_M1v9g_A', '1.1_M1v9r_A']
+== D. sessions (our arms, final+v9eval) with nb lost and the chosen k vs strongest dev-best; dev nb at chosen ==
+final v8_auto sess_with_nb 33 sess_losing_nb 22 of which dev nearby also lost 14 dev nb had base>0 21
+final v9_auto sess_with_nb 0 sess_losing_nb 0 of which dev nearby also lost 0 dev nb had base>0 0
+v9eval v8_auto sess_with_nb 35 sess_losing_nb 16 of which dev nearby also lost 6 dev nb had base>0 10
+v9eval v9_auto sess_with_nb 35 sess_losing_nb 21 of which dev nearby also lost 11 dev nb had base>0 17
+== E. LoRA rows ==
+1.1_LORA_lr2e4 m1lora_cdd__counterfact_P39__tes7__s0__lora_cd_ref__lr0.0002 1.0 2 4
+1.1_LORA_lr2e4 m1lora_oursd__counterfact_P39__tes7__s0__lora_ours_ref__lr0.0002 1.0 4 4
+== F. teacher/train sizes for main arms (median) ==
+v8_auto n 97 n_controls 32 swap 0 near_kept 12 n_examples 77 share {None} kl_med 0.0939 u_med 3.47
+v8x_auto n 93 n_controls 32 swap 0 near_kept 12 n_examples 40 share {None} kl_med 0.1502 u_med 4.77
+v9_auto n 53 n_controls 32 swap 12.0 near_kept 12 n_examples 74 share {0.5, None} kl_med 0.0366 u_med 3.34
+v9x_auto n 53 n_controls 32 swap 12.0 near_kept 12 n_examples 40 share {0.5, None} kl_med 0.0732 u_med 2.55
+v10_auto n 8 n_controls 32.0 swap 12.0 near_kept 12.0 n_examples 78.5 share {0.5} kl_med 0.0015 u_med 3.52

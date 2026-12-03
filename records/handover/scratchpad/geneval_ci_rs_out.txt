@@ -1,0 +1,5 @@
+method | n | MMLU mean [95% CI] | ppl %% mean [95% CI] | verdict (MMLU LB >= -1.0 and ppl UB <= +2%)
+lora_cd_ref | 6 | +0.37 [-0.37, +1.13] | +10.33 [-6.64, +25.09] | NOT shown
+lora_ours_ref | 4 | +0.25 [-0.60, +0.95] | -11.08 [-12.42, -9.21] | keeps
+v9_auto | 19 | +0.22 [+0.02, +0.43] | +3.43 [-3.66, +12.77] | NOT shown
+runs per method: {'lora_cd_ref': ['1.1_MRS_lora_drl', '1.1_MRS_lora_fu', '1.1_MRS_lora_iec', '1.1_MRS_lora_ocr', '1.1_MRS_lora_tp'], 'lora_ours_ref': ['1.1_MRS_lora_drl', '1.1_MRS_lora_ocr', '1.1_MRS_lora_tp'], 'v9_auto': ['1.1_RS_v9_drl', '1.1_RS_v9_fu', '1.1_RS_v9_ide', '1.1_RS_v9_iec', '1.1_RS_v9_ikw', '1.1_RS_v9_inc', '1.1_RS_v9_iqt', '1.1_RS_v9_itl', '1.1_RS_v9_ocr', '1.1_RS_v9_tp']}

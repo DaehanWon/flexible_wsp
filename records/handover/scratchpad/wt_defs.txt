@@ -1,0 +1,94 @@
+45:class BudgetExhausted(Exception):
+49:class ToolError(Exception):
+59:def parse_position(p):
+86:def position_text(p):
+90:def match_position(lm, own, positions, prefix_texts=None):
+110:def opt_content(lm, answer):
+116:def opt_mask_start(lm, answer, positions, prefix_texts=None):
+127:def answer_target(lm, toks, cap, keep_end):
+143:def kl_rows(n_tokens, keep_end):
+153:def end_share(lm, rows):
+161:def question_key(text, suffixes):
+177:def teacher_batch(lengths, answer_tokens, budget_tokens, cap=64):
+200:def controls_given(controls):
+205:def controls_sha256(questions):
+228:def n_fence(t):
+234:def n_emph(t):
+239:def n_quotes(t):
+244:def n_first_line(t):
+253:def n_arrows_for(rule):
+260:    def fn(t):
+272:def normalizer_fn(name, rule=None):
+301:def gate_shots(yes, no):
+308:def gate_yes(text):
+318:def train_rank1(lm, rows, neg, ref, oc, seed):
+385:def random_position(rng, s_pool):
+399:class Models:
+403:    def __init__(self, progress=None):
+413:    def _count(self, tin, tout):
+420:class Session:
+421:    def __init__(self, models, tool_cfg, task, seed, budget, log=print):
+455:    def _tokens(self, tin, tout):
+461:    def guard(self, item_ids):
+467:    def _call(self, name, args, fn):
+497:    def _prompts(self, items, instruction):
+500:    def _generate(self, items, instruction, batch, by_length=True):
+512:    def _original_answers(self, which, items, instruction):
+529:    def _stack_pairs(stack):
+532:    def _sig(self, stack):
+535:    def _ev_weights(self, stack):
+542:    def dev_eval(self, stack):
+555:    def _own_answers(self, questions):
+566:    def write_edit(self, instruction, positions, examples=None, controls=None):
+575:    def _check_examples(self, examples):
+614:    def _check_controls(self, controls, examples=None):
+659:    def smoke_examples_check(self, item_id):
+668:    def smoke_controls_check(self, item_id):
+677:    def _check_instruction_opt(self, instruction):
+684:    def _write_edit(self, instruction, positions, examples=None, controls=None):
+774:    def _opt_keep_end(self):
+779:    def _teacher_tokens(self, qs, instruction, cap, cfg=None):
+805:    def _normalized(self, a, fn, cap):
+816:    def _opt_data(self, instruction, examples=None):
+855:    def _opt_controls(self, controls):
+882:    def _opt_end_record(self, instruction, examples, used):
+896:    def _write_edit_opt(self, instruction, pos, examples=None, controls=None):
+991:    def install(self, edit_id, k):
+994:    def _install(self, edit_id, k):
+1017:    def dev_reward(self, item_ids=None):
+1020:    def _dev_reward(self, item_ids):
+1029:    def compare(self, item_id, instruction):
+1032:    def _compare(self, item_id, instruction):
+1043:    def grade_test(self, n_examples=10):
+1080:    def edits_record(self):
+1093:    def edits_tensors(self):
+1152:class _IWBState:
+1155:    def __init__(self, counters):
+1159:def _norm_text(t):
+1163:def _strings(v, keys=True):
+1178:class NoToolSession(Session):
+1182:    def __init__(self, models, tool_cfg, task, seed, budget, log=print):
+1199:    def _ev_weights(self, stack):
+1207:    def _stack_pairs(self, stack):
+1211:    def write_edit(self, *a, **k):
+1214:    def install(self, *a, **k):
+1217:    def smoke_examples_check(self, item_id):
+1221:    def manifest(self):
+1244:    def _episode_token_ids(self):
+1265:    def read_weights(self, **args):
+1268:    def inspect_target(self, **args):
+1271:    def write_weights(self, **args):
+1274:    def _refuse_test(self, args):
+1283:    def _iwb(self, name, args):
+1322:    def _read_summary(args, result):
+1330:    def _iwb_prompts(self, prompts, maximum):
+1340:    def _inspect(self, texts=None, layers=None, positions=None, kinds=None, token_ids=None, compare_base=False):
+1378:            def encode(value):
+1394:    def _write(self, tensor, operation, selection=None, value=None, factor=None, left=None, right=None):
+1434:    def _apply_write(self, w):
+1462:    def _dev_reward(self, item_ids):
+1469:    def smoke_refusal_checks(self, item_id):
+1477:    def edits_record(self):
+1488:    def edits_tensors(self):
+1497:    def state_dict(self):
+1503:    def load_state_dict(self, st):

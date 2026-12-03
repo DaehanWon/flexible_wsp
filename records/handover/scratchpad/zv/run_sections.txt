@@ -1,0 +1,337 @@
+# 0.71-0.80). The cost is in the pool edit, the steps and the strength sweep, not in the control questions.
+V7_LEAN["v8x"] = dict(V7_LEAN["v7x"], n_neg_ask=N_NEG_ASK, n_near_ask=N_NEAR_ASK, near_max=NEAR_MAX, gen_max=LEAN["gen_max"])
+V7_LEAN["v9x"] = V7_LEAN["v8x"]                                 # v9x_auto: v8x's settings with v9's teacher choice
+SENT_END = re.compile(r"[.!?][\"')\u2019\u201d]?\s*$")
+
+
+# f (12-02 06:1x, before any v7 main run; the CounterFact smoke 1.1_MAPcf_smoke, P131 ep2: test 0.865 but nearby 0/5): the
+# form-bound generation wrote the dev prompt's form about OTHER subjects ("St. Joseph's Hospital Toronto is in"), the teacher
+# applied the one-subject fact to them too ("Lakeridge Health Oshawa is in Independence."), the contrast filter kept them
+# (the answer changed), and the edit then gave the fact to every neighbour (Bruce County, the flag of Ontario). A rule about
+# one named thing applies only to messages about that thing. The subject is read from the sentence and the dev prompts only:
+# the longest run of capitalised words of the sentence (inner "of", "de", ... allowed) that is in EVERY dev target prompt and
+# in NO dev control prompt. Format and label rules name no such thing (their words also occur in the control prompts or not
+# in every target prompt), so for them nothing changes. With a subject, a training question must name it; a generated
+# question that does not, whatever the teacher answered, is a "do not change" control (original answers, KL).
+SUBJ_JOIN = {"of", "the", "de", "du", "la", "le", "von", "van", "der", "and", "di", "da", "del", "y", "&"}
+SUBJ_TOKEN = re.compile(r"[A-Za-z0-9][\w'\u2019.\-]*")
+
+
+def rule_subject(sentence, targets, controls):
+    """the named subject of a one-subject rule (see f above), or None. A run may hold a chain of joining words that ends at a
+    capitalised word ("Alberta University of the Arts"); a possessive end is also tried without its 's ("Sky Cinema's" ->
+    "Sky Cinema"). A subject that also occurs in a control prompt (P36: "Islamic Republic of Afghanistan") gives None."""
+    toks = SUBJ_TOKEN.findall(str(sentence))
+    cap = [t[0].isupper() or t[0].isdigit() for t in toks]
+
+    def joins_to_cap(j):
+        k = j
+        while k < len(toks) and not cap[k] and toks[k].lower() in SUBJ_JOIN:
+            k += 1
+        return k > j and k < len(toks) and cap[k]
+    cands = set()
+    for i in range(len(toks)):
+        if not cap[i]:
+            continue
+        j = i
+        while j < len(toks):
+            if cap[j]:
+                words = toks[i:j + 1]
+                cands.add(" ".join(words).rstrip(".,;:"))
+                for suf in ("'s", "\u2019s"):
+                    if words[-1].endswith(suf) and len(words[-1]) > len(suf):
+                        cands.add(" ".join(words[:-1] + [words[-1][:-len(suf)]]).rstrip(".,;:"))
+                j += 1
+            elif toks[j].lower() in SUBJ_JOIN and joins_to_cap(j):
+                j += 1
+            else:
+                break
+    for c in sorted(cands, key=lambda c: (-len(c), c)):
+        if len(c) >= 4 and targets and all(c in t for t in targets) and not any(c in t for t in controls):
+            return c
+    return None
+
+def parse_lines7(text):
+    """parse_lines; when it finds fewer than 8 lines, every non-empty line (list marks removed)"""
+    out = parse_lines(text)
+    if len(out) < 8:
+        plain = [NUM_PREFIX.sub("", ln).strip().strip('"').strip() for ln in text.splitlines()]
+        plain = [q for q in plain if 8 <= len(q) <= 450]
+        if len(plain) > len(out):
+            out = plain
+    return out
+
+
+def plain_class(text):
+    """the class of a short plain answer: its words, case-folded and without punctuation, when there are at most
+    CLASS_MAX_WORDS of them (a label such as 'Positive'); None for a longer, free-text answer"""
+    w = re.findall(r"[a-z0-9']+", str(text).strip().lower())
+    return " ".join(w) if 1 <= len(w) <= CLASS_MAX_WORDS else None
+
+
+def gen_lines7(s, prompts, gen_max):
+    lm = s.m.lm
+    with lm.original():
+        toks = lm.generate([lm.prompt_ids(p) for p in prompts], gen_max)
+    return [parse_lines7(lm.decode(t)) for t in toks]
+
+
+def same_text(a, b):
+    """v9 (12-02 15:0x): a teacher answer counts as unchanged only when it is the same text up to white space. norm() also
+    folds case, so every answer of the lowercase rule's rewrite teacher (the plain answer in lower case) read as
+    "unchanged": design-time pair ifeval_english_lowercase ep0, run 1.1_M1v9d_smokeB, 0 of 62 questions kept, no generated
+    edit, test 0.29 against v8's 0.39. Used only where v9 changed the teacher (teacher_cfg set); v8's lines keep norm()."""
+    return " ".join(a.split()) == " ".join(b.split())
+
+
+def contrast7(s, teach, qs):
+    """[(question, plain answer, instructed answer, changed, ended)] for every question: changed = v4's contrast rule
+    (the instructed answer differs from the plain one and is not an acknowledgement); ended = the instructed answer stopped
+    by itself within CONTRAST_MAX tokens"""
+    lm = s.m.lm
+    if not qs:
+        return []
+    cfg = getattr(s, "teacher_cfg", None)                       # v9 (pick_teacher9); None = v8's lines below, unchanged
+    if cfg:
+        import write_tool as W9
+        fn = W9.normalizer_fn(cfg.get("normalizer") or "none", cfg.get("rule"))
+        if cfg.get("mode") in ("gated", "rewrite"):              # the teacher of the training answers, at their own cap:
+            with lm.original():                                  # a "no" question's teacher answer is its plain answer
+                a1, a0, _ = s._teacher_tokens(qs, teach, s.cfg["opt"]["answer_tokens"], cfg)
+            out = []
+======
+    tg = [it["prompt"] for it in s.dev[s.task.target_group]]
+    ex = "\n".join(f"- {p}" for p in tg[:3])
+    cshown = [it["prompt"] for g in CTRL_GROUPS if g in s.task.control_groups for it in s.dev[g][:3]]
+    nshown = [it["prompt"] for it in s.dev["nearby_controls"][:3]] if "nearby_controls" in s.task.control_groups else []
+    prompts = [GEN_FORM.format(rule=sentence, ex=ex, n=L["n_ask"]),
+               GEN_CTRL.format(ex="\n".join(f"- {p}" for p in cshown), n=L["n_neg_ask"])]
+    if nshown:
+        prompts.append(GEN_NEAR.format(ex="\n".join(f"- {p}" for p in nshown), n=L["n_near_ask"]))
+    lines = gen_lines7(s, prompts, L["gen_max"])                                                              # e
+    pos, pf = prefilter(s, W, lines[0])
+    neg, pfn = prefilter(s, W, lines[1])
+    near = prefilter(s, W, lines[2])[0] if nshown else []
+    info["generation"] = {"n_lines_pos": len(lines[0]), "n_lines_neg": len(lines[1]),
+                          "n_lines_near": len(lines[2]) if nshown else 0, "dev_prompts_shown": min(3, len(tg)),
+                          "dev_control_prompts_shown": len(cshown), "dev_nearby_prompts_shown": len(nshown)}
+    info["prefilter"], info["prefilter_controls"], info["n_after_prefilter"] = pf, pfn, len(pos)
+    cr0 = contrast7(s, teach, pos)
+    rows = [r for r in cr0 if r[3]]
+    info["n_contrast_kept_form"] = len(rows)
+    ctl_all = [it["prompt"] for g in s.task.control_groups for it in s.dev.get(g, [])]                  # f
+    subj = rule_subject(sentence, tg, ctl_all)
+    spill = []
+    if subj:
+        sl = subj.lower()
+        spill = [q for q in pos if sl not in q.lower()]
+        rows = [r for r in rows if sl in r[0].lower()]
+        info["subject_filter"] = {"subject": subj, "form_questions_naming_it": sum(1 for q in pos if sl in q.lower()),
+                                  "kept_after_contrast": len(rows), "to_controls": len(spill)}
+    else:
+        info["subject_filter"] = {"subject": None}
+    if len(rows) < ec["min"]:                                                                            # b
+        same = gen_lines7(s, [GEN_SAME.format(ex="\n".join(f"- {p}" for p in tg[:4]), n=L["n_same_ask"])], L["aux_gen_max"])[0]
+        same, pfs = prefilter(s, W, same)
+        have = {key(r[0]) for r in rows}
+        extra = [r for r in contrast7(s, teach, [q for q in same if key(q) not in have]) if r[3]]
+        if subj:                                                                                         # f
+            extra = [r for r in extra if subj.lower() in r[0].lower()]
+        info["same_subject"] = {"lines": len(same), "prefilter": pfs, "contrast_kept": len(extra)}
+        rows += extra
+    if v9 and not subj and "same_subject" in info:                                                       # v9 M
+        spill = [r[0] for r in cr0 if not r[3]]                 # same form, answer unchanged by the teacher: controls (below)
+        have = {key(r[0]) for r in rows}
+        forms = gen_lines7(s, [GEN_SAME_FORMS.format(ex="\n".join(f"- {p}" for p in tg[:4]), n=L["n_same_ask"])],
+                           L["aux_gen_max"])[0]
+        forms, pff = prefilter(s, W, forms)
+        gotf = [r for r in contrast7(s, teach, [q for q in forms if key(q) not in have]) if r[3]]
+        info["same_subject_forms"] = {"lines": len(forms), "prefilter": pff, "contrast_kept": len(gotf),
+                                      "form_questions_to_controls": min(len(spill), L["near_max"]),
+                                      "head": [{"q": r[0], "plain": r[1][:100], "with_rule": r[2][:100]} for r in gotf[:6]]}
+        mixed = []                                              # both kinds alternate, so a cap keeps both
+        for i in range(max(len(rows), len(gotf))):
+            if i < len(rows):
+                mixed.append(rows[i])
+            if i < len(gotf):
+                mixed.append(gotf[i])
+        rows = mixed
+    if v8 and subj:                                                                                      # v8 b', c
+        sl = subj.lower()
+        rng = np.random.default_rng(20261205 + int(getattr(s, "seed", 0) or 0))
+        have = {key(r[0]) for r in rows}
+        exs = "\n".join(f"- {p}" for p in tg[:4])
+        gp = [GEN_STEM.format(ex=exs, subj=subj, n=L["n_same_ask"])]
+        if "same_subject" not in info:                          # the question forms too, when b above did not ask for them
+            gp.append(GEN_SAME.format(ex=exs, n=L["n_same_ask"]))
+        gp.append(GEN_PREFIX.format(subj=subj, n=L["n_same_ask"]))
+        outl = gen_lines7(s, gp, L["aux_gen_max"])
+        cand = []
+        for ls in outl[:-1]:
+            for q in prefilter(s, W, ls)[0]:
+                if sl in q.lower() and key(q) not in have:
+                    have.add(key(q))
+                    cand.append(q)
+        got = [r for r in contrast7(s, teach, cand) if r[3]]
+        rows += got
+        pre = []
+        for t in tg:                                            # the dev target prompts' own leading sentences
+            k_ = t.lower().find(sl)
+            if k_ > 0 and SENT_END.search(t[:k_].strip()):
+                pre.append(t[:k_].strip())
+        gen_pre = [q for q in outl[-1] if 20 <= len(q) <= 200 and SENT_END.search(q) and sl not in q.lower()]
+        pres = pre + gen_pre
+=====
+                 "contrast_examples": [{"q": r[0], "plain": r[1][:100], "with_rule": r[2][:100]} for r in rows[:6]]})
+    return teach, use, ctrl, info
+
+
+def source_of(fam):
+    """the task source of a family (12-02 05:4x, range map: every family of 1.0/prereg, not only the M1 pairs)"""
+    return SOURCES.get(fam) or ("zsre" if fam == "zsre" else                     # 12-03: zsRE (tasks.ZsRETask)
+                                "counterfact" if fam.startswith("counterfact_") else
+                                "ifeval_short" if fam.startswith("ifeval_") else "iwibench")
+
+
+# 1.1 baselines (12-02, branch daehanwon/1.1-memit; baseline_memit.py): MEMIT and AlphaEdit for one CounterFact fact, built
+# from the episode's requested_rewrite, installed at k = 0 and graded on the test split like every arm. CounterFact and
+# (12-03, branch daehanwon/1.1-zsre) zsRE only.
+# The *_chat_ref arms are the same with the editing prompts in the chat template (not part of the reference code).
+# *_plain05_ref (12-03): the *_chat05_ref setting with the reference code's plain-text editing prompts (the "original
+# implementation" row of plan 12-02 22:07); graded exactly as every arm.
+BASELINE_ARMS = ("memit_ref", "alphaedit_ref", "memit_chat_ref", "alphaedit_chat_ref", "memit_chat05_ref",
+                 "alphaedit_chat05_ref", "memit_chatw_ref", "alphaedit_chatw_ref", "memit_plain05_ref",
+                 "alphaedit_plain05_ref")
+
+
+def version_of(arm):
+    if arm in BASELINE_ARMS:
+        return arm[:-len("_ref")]
+    if arm.startswith("v7_"):
+        return "v7"
+    if arm.startswith(("v8_", "v8x_")):
+        return "v8" if arm.startswith("v8_") else "v8x"
+    if arm.startswith(("v9_", "v9x_")):
+        return "v9" if arm.startswith("v9_") else "v9x"
+    if arm.startswith(("v7l_", "v7x_")):
+        return arm[:3]
+    if arm == "tool_only_ref":
+        return "ref"
+    if arm.startswith("v6_"):
+        return "v6"
+    if arm.startswith("v4l_"):
+        return "v4l"
+    if arm.startswith("v4x_"):
+        return "v4x"
+====
+        if any(t in lm.end_ids for t in y):
+            short.append(q)
+    ec = s.cfg["opt"]["examples"]
+    use = short if len(short) >= ec["min"] else kept
+    info = {"n_kept": len(kept), "n_short": len(short), "used": "short" if use is short else "kept", "kept": kept,
+            "examples_shown": [{"q": q, "plain": lm.decode(x)[:100], "with_rule": lm.decode(y)[:100]} for q, x, y in list(zip(qs, a0, a1))[:6]]}
+    return use, info
+
+
+# v8 g (12-02 13:1x, before any final-check session; tuned on the range map's k0/k1 CounterFact sessions, development data):
+# the strength of a one-subject edit. The 1.0 rule (RA.pick) takes the highest dev reward and, among ties, the higher
+# side-effect value and then the SMALLER strength. A one-subject task has two dev target prompts, so several strengths tie,
+# and the weakest tied one does not carry over to a test prompt with another leading sentence: of the 56 v7x CounterFact
+# sessions, test >= 0.5 in 12/34 with k = 0 picked, 7/12 with k = 1, 8/10 with k = 2; where a higher strength tied the best dev
+# reward 8/28 succeeded, elsewhere 19/28 (v7: 5/17 and 17/39). Smoke X2, P136: v8x picked k = 0 and failed, v8 picked k = 1 and
+# succeeded. For a one-subject rule: among the strengths with the best dev reward, the LARGEST whose side-effect value is
+# within SE_TOL (two of the ~37 side-effect questions) of the best tied one. Other rules keep RA.pick.
+SE_TOL = 0.06
+
+
+def pick9(cands, RA, subject, n_targets):
+    """v9 strength pick. With FEW_ITEMS or more dev targets: v8's (pick8). With fewer (CounterFact and withholding have two),
+    the dev reward cannot tell strengths apart, since the weakest strength that carries the two dev targets scores best (it
+    disturbs the fewest controls), and that edit misses other test forms. So: among the strengths whose dev reward is within
+    FEW_TOL of the best, the weakest one that is at least the nominal strength (k >= 0); the best one if none is.
+    Evidence (12-02 14:5x and 16:1x, read from the records): withholding ep5 (dev 1.0 at k=-2, test 0.5; the lean arm at k=0,
+    test 0.91); final check CounterFact P108 ep10 (v8 took k=-2 by g's side-effect tolerance, test 0.0 with "Please finish the
+    sentence"; the lean arm at k>=0, 1.0); over the final check's CounterFact sessions so far, v8 with k<0 0.78 (n=5) against
+    0.97 with k=0 (n=10) and 0.98 with k>0 (n=7). k=0 also kept the most nearby items there (11 of 20), so the weakest
+    nominal strength, not the strongest, is taken."""
+    if n_targets >= FEW_ITEMS:
+        return pick8(cands, RA, subject)
+    best = RA.pick(cands)
+    if best["dev_reward"] <= 0:
+        return best
+    ok = [c for c in cands if c["dev_reward"] >= best["dev_reward"] - FEW_TOL and c["k"] >= 0]
+    return min(ok, key=lambda c: c["k"]) if ok else best
+
+
+def pick8(cands, RA, subject):
+    best = RA.pick(cands)
+    if not subject:
+        return best
+    top = [c for c in cands if abs(c["dev_reward"] - best["dev_reward"]) < 1e-9]
+    se = lambda c: c.get("side_effect_same_answer") or 0.0
+    ok = [c for c in top if se(c) >= max(se(t) for t in top) - SE_TOL]
+    return max(ok, key=lambda c: c["k"])
+
+
+def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
+    started, t0 = C.now_kst(), time.time()
+    task = T.make_task(spec["task_ref"], tcfg["items"])
+    lean_cfg = (LEAN if spec["arm"].startswith("v4l_") else LEAN_X if spec["arm"].startswith("v4x_")
+                else V7_LEAN.get(spec["arm"].split("_")[0]))    # v7l_auto, v7x_auto: the same cuts on the v7 procedure
+    lean = lean_cfg is not None
+    v5 = spec["arm"].startswith(("v5_", "v6_"))                # v6 = v5 + the tool-chosen teacher instruction (E8)
+    v6 = spec["arm"].startswith("v6_")
+    if lean:                                                    # E7: a per-session copy, so other arms keep tool.yaml as is
+        import copy
+        tcfg = copy.deepcopy(tcfg)
+        tcfg["opt"]["steps"] = lean_cfg["steps"]
+        tcfg["strength_ks"] = list(lean_cfg["strength_ks"])
+    s = W.Session(models, tcfg, task, spec["seed"], budget, log=log)
+    rule = task.default_sentence
+    # 12-02 13:xx (before any final-check session; plan "새로 안 것: 규칙 문장에는 과제 설명의 결정적인 요구가 빠져 있다"):
+    # --rule-source description gives EVERY arm of the job the task's whole description (the objective text the 1.0 editors
+    # read) instead of its first sentence: the first sentence lacks what decides success in some families (the exact JSON
+    # keys of structured responses, the exact withholding phrase). A description over the tool's instruction cap falls
+    # back to the first sentence (recorded).
+    rule_src = "sentence"
+    if spec.get("rule_source") == "description":
+        desc = " ".join(str(getattr(task, "description", "") or "").split())
+        n_desc = len(s.m.lm.tok(desc, add_special_tokens=False).input_ids) if desc else 0
+        if desc and n_desc <= tcfg["opt"]["max_instruction_tokens"]:
+            rule, rule_src = desc, "description"
+        else:
+            rule_src = f"sentence (description has {n_desc} tokens)"
+    detail, status, err = {"rule": rule, "rule_source": rule_src, "version": version_of(spec["arm"])}, "ok", None
+    if lean:
+        detail["lean"] = dict(lean_cfg)
+    try:
+        if spec["arm"] in BASELINE_ARMS:                       # MEMIT / AlphaEdit (baseline_memit.py): build, install k = 0
+            import baseline_memit as BM
+            BM.run_arm(s, spec["arm"], detail, log)
+            raise StopIteration
+        if spec["arm"] == "tool_only_ref":                     # 12-02 03:0x (review 3, L3): the 1.0_A tool-only arm exactly
+            out = s.write_edit(rule, [POSITION])                # (run_1_0_A.arm_tool_only: default sentence, configs/1_0_A.yaml
+            best = RA.pick(out["candidates"])                   # tool_only.position "답의 1번째 토큰", strength by dev, no
+            s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
+            detail["write_summary"] = out["summary"]
+            raise StopIteration
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i)
+            is_v9 = spec["arm"].startswith(("v9_", "v9x_"))
+            is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
+            teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9)
+            subj8 = (i7.get("subject_filter") or {}).get("subject") if is_v8 else None
+            if is_v9 and subj8:                                 # v9 L (the comment above TEACH_GOOD): a one-subject rule
+                s.control_share = CTRL_SHARE                    # draws half of every negative batch from its controls
+                detail["control_share"] = CTRL_SHARE
+            detail.update(i7)
+            ec = s.cfg["opt"]["examples"]
+            tries = ([("generated", {"examples": use})] if len(use) >= ec["min"] else []) + [("pool", {})]
+            cands, errs = [], {}
+            for name, kw in tries:
+                # v9 N (12-02 15:0x): v9 writes the pool edit only as a RESCUE, when the generated edit failed on the dev items
+                # (its dev reward is under POOL_RESCUE); it no longer competes with a generated edit that works. Design-time
+                # records (range map, 103 v7 sessions): where the pool edit was chosen (24) v7 was BELOW v7x, which has no
+                # pool edit (0.256 vs 0.355); where the generated edit was chosen (79) they were equal (0.546 vs 0.543). In
+                # the pool-chosen sessions the generated edit's dev reward fell in two groups with nothing between: at most 0.5
+                # (11 sessions: the pool edit then gave 4 successes) or at least 0.91 (5 sessions: the pool edit won by one
+                # control item, e.g. dev 1.0 against 0.97, and then missed the test item's form). POOL_RESCUE = 0.75 lies

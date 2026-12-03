@@ -1,0 +1,53 @@
+======================================================================
+STATUS: INTERIM — primary tests below use only the 8 of 10 families where all needed sessions are present; missing sessions are NOT counted as 0
+complete families: ['output_code_remapping', 'terminology_preference', 'default_response_language', 'factual_update', 'ifeval_end_checker', 'ifeval_keywords_existence', 'ifeval_no_comma', 'ifeval_quotation']
+======================================================================
+families: 10 | sessions read: 174 | same-data LoRA learning rates seen: ['0.0002', '0.001']
+table: mean over the sessions present; (k/n) = k of n expected sessions present; '-' = none yet
+family | ours v9 | steer edit | steer diffmean | teacher | teacher evalcap | LoRA same data lr 0.0002 | LoRA same data lr 0.001 | LoRA ctx-distill lr 0.0002 | LoRA ctx-distill lr 0.001 | LoRA size-matched r1 down lr 0.0002 | LoRA size-matched r1 down lr 0.001
+output_code_remapping | 1.00 | 0.00 | 0.00 | 0.20 | 0.20 | 1.00 | 0.96 | 0.02 | 0.17 | 0.98 | 0.99
+terminology_preference | 0.24 | 0.00 | 0.24 | 0.32 | 0.32 | 0.24 | 0.22 | 0.74 | 0.00 | 0.24 | 0.24
+default_response_language | 1.00 | 0.00 | 0.00 | 0.74 | 0.74 | 1.00 | 0.47 | 0.90 | 0.00 | 0.99 | 0.97
+factual_update | 1.00 | 0.00 | 0.00 | 0.06 | 0.06 | 1.00 | 0.97 | 0.94 | 0.00 | 1.00 | 1.00
+ifeval_end_checker | 0.89 | 0.00 | 0.00 | 0.36 | 0.36 | 0.87 | 0.74 | 0.64 | 0.22 | 0.91 (1/2) | -
+ifeval_keywords_existence | 0.65 | 0.00 | 0.00 | 0.25 | 0.29 | 0.45 | 0.31 | 0.03 | 0.15 | - | 0.47 (1/2)
+ifeval_no_comma | 0.60 | 0.00 | 0.23 | 0.72 | 0.72 | 0.56 | 0.37 | 0.58 | 0.42 | - | 0.50 (1/2)
+ifeval_quotation | 0.83 | 0.00 | 0.00 | - | - | 0.83 | 0.60 | 0.77 | 0.45 | - | -
+ifeval_response_language_de | 0.34 | 0.00 | 0.00 | - | - | 0.37 | 0.24 (1/2) | 0.28 | 0.24 | - | -
+ifeval_title | 0.81 | 0.00 | 0.00 | - | - | 0.81 | 0.54 (1/2) | 0.76 | 0.14 | - | -
+MEAN (present) | 0.734 | 0.000 | 0.047 | 0.378 (7 fam) | 0.385 (7 fam) | 0.714 | 0.542 | 0.565 | 0.178 | 0.821 (5 fam) | 0.695 (6 fam)
+general kept (present) | 0.995 | 0.142 | 1.000 | 0.391 (7 fam) | 0.391 (7 fam) | 1.000 | 0.948 | 0.925 | 0.497 | 1.000 (5 fam) | 0.997 (6 fam)
+MEAN over complete families (8) | 0.775 | 0.000 | 0.058 | - | - | 0.745 | 0.581 | 0.577 | 0.176 | - | -
+missing sessions: {'ours v9': 0, 'steer edit': 0, 'steer diffmean': 0, 'teacher': 6, 'teacher evalcap': 6, 'LoRA same data lr 0.0002': 0, 'LoRA same data lr 0.001': 2, 'LoRA ctx-distill lr 0.0002': 0, 'LoRA ctx-distill lr 0.001': 0, 'LoRA size-matched r1 down lr 0.0002': 11, 'LoRA size-matched r1 down lr 0.001': 10}
+failed sessions, method failure (counted 0): 0
+failed sessions, OOM / server failure (registered: rerun, not scored; left missing) — RERUN THESE: 0
+range (registered): installed ours 5, training-free (higher-scoring steering arm) 0, LoRA same data (best lr) 5; only ours 5 ['output_code_remapping', 'default_response_language', 'factual_update', 'ifeval_end_checker', 'ifeval_quotation'], only training-free 0 []; p 0.0312
+   sensitivity (either steering arm installs): only ours 5 ['output_code_remapping', 'default_response_language', 'factual_update', 'ifeval_end_checker', 'ifeval_quotation'], only training-free 0 []; p 0.0312
+   steering arm used per complete family: {'output_code_remapping': 'steer diffmean', 'terminology_preference': 'steer diffmean', 'default_response_language': 'steer diffmean', 'factual_update': 'steer diffmean', 'ifeval_end_checker': 'steer diffmean', 'ifeval_keywords_existence': 'steer diffmean', 'ifeval_no_comma': 'steer diffmean', 'ifeval_quotation': 'steer diffmean'}
+range (sensitivity 0.5 / 0.95): installed ours 7, training-free (higher-scoring steering arm) 0, LoRA same data (best lr) 6; only ours 7 ['output_code_remapping', 'default_response_language', 'factual_update', 'ifeval_end_checker', 'ifeval_keywords_existence', 'ifeval_no_comma', 'ifeval_quotation'], only training-free 0 []; p 0.0078
+size: ours - LoRA same data (best lr): 8 families, mean +0.030, LB95 +0.001, non-inferiority (margin 0.10) p 0.0001; superiority p 0.0374; W/L/T 2/0/6 (tie < 0.02), sign p 0.2500
+PRIMARY non-inferiority to same-data LoRA at 1/34 of the parameters: p 0.0001, Holm 0.0002 -> interim value only, 8 of 10 families
+PRIMARY range vs training-free edits: p 0.0312, Holm 0.0312 -> interim value only, 8 of 10 families
+secondary ours v9 - steer edit: 10 families, mean +0.734, LB95 +0.592, W/L 10/0
+secondary ours v9 - steer diffmean: 10 families, mean +0.688, LB95 +0.508, W/L 9/0
+secondary ours v9 - teacher: 7 families, mean +0.389, LB95 +0.154, W/L 5/2
+secondary ours v9 - teacher evalcap: 7 families, mean +0.383, LB95 +0.149, W/L 5/2
+secondary ours v9 - LoRA same data lr 0.0002: 10 families, mean +0.020, LB95 -0.006, W/L 2/1
+secondary ours v9 - LoRA same data lr 0.001: 8 families, mean +0.194, LB95 +0.101, W/L 7/0
+secondary ours v9 - LoRA ctx-distill lr 0.0002: 10 families, mean +0.169, LB95 -0.014, W/L 8/1
+secondary ours v9 - LoRA ctx-distill lr 0.001: 10 families, mean +0.556, LB95 +0.388, W/L 10/0
+secondary ours v9 - LoRA size-matched r1 down lr 0.0002: 4 families, mean +0.010, LB95 +0.000, W/L 1/0
+secondary ours v9 - LoRA size-matched r1 down lr 0.001: 4 families, mean +0.010, LB95 +0.000, W/L 1/0
+decomposition (8 complete families; each LoRA at its better lr): LoRA same data - LoRA ctx-distill (data procedure): mean +0.134; ours - LoRA same data (edit form): mean +0.030
+ours sessions with a second attempt: 0 of 19
+cost fields: ['editor_flops', 'gpu_hours_editor', 'gpu_hours_target', 'target_flops', 'target_tokens_in', 'target_tokens_out', 'wall_clock_s'] | time fields compare different hardware when the sides differ (cs103 vs MLML): use FLOPs then
+cost ours / LoRA same data lr 0.0002, gpu_hours_target: n 19, median ours 0.1636, LoRA 0.2586, median ratio 0.714, hardware (ours, LoRA) [('cs103', 'cs103'), ('cs103', 'mlml')]
+cost ours / LoRA same data lr 0.0002, target_flops: n 19, median ours 3.46e+15, LoRA 3.776e+15, median ratio 0.769, hardware (ours, LoRA) [('cs103', 'cs103'), ('cs103', 'mlml')]
+cost ours / LoRA same data lr 0.0002, target_tokens_in: n 19, median ours 3.223e+05, LoRA 4.578e+05, median ratio 0.674, hardware (ours, LoRA) [('cs103', 'cs103'), ('cs103', 'mlml')]
+cost ours / LoRA same data lr 0.0002, target_tokens_out: n 19, median ours 8.058e+04, LoRA 5.746e+04, median ratio 1.663, hardware (ours, LoRA) [('cs103', 'cs103'), ('cs103', 'mlml')]
+cost ours / LoRA same data lr 0.0002, wall_clock_s: n 19, median ours 589, LoRA 930.8, median ratio 0.714, hardware (ours, LoRA) [('cs103', 'cs103'), ('cs103', 'mlml')]
+cost ours / LoRA same data lr 0.001, gpu_hours_target: n 17, median ours 0.1636, LoRA 0.1946, median ratio 0.930, hardware (ours, LoRA) [('cs103', 'cs103')]
+cost ours / LoRA same data lr 0.001, target_flops: n 17, median ours 3.095e+15, LoRA 3.729e+15, median ratio 0.740, hardware (ours, LoRA) [('cs103', 'cs103')]
+cost ours / LoRA same data lr 0.001, target_tokens_in: n 17, median ours 3.155e+05, LoRA 4.319e+05, median ratio 0.674, hardware (ours, LoRA) [('cs103', 'cs103')]
+cost ours / LoRA same data lr 0.001, target_tokens_out: n 17, median ours 7.363e+04, LoRA 5.03e+04, median ratio 1.670, hardware (ours, LoRA) [('cs103', 'cs103')]
+cost ours / LoRA same data lr 0.001, wall_clock_s: n 17, median ours 589, LoRA 700.5, median ratio 0.930, hardware (ours, LoRA) [('cs103', 'cs103')]

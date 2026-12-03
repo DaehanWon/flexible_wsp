@@ -1,0 +1,9 @@
+1.1_CFP_1.1_V9E_cf1 0 {}
+  reproduction (match/compared) not full: [] n 0 sec avg 0.0
+1.1_CFP_1.1_MEMIT_FCp_1 0 {}
+  reproduction (match/compared) not full: [] n 0 sec avg 0.0
+1.1_CFP_1.1_MEMIT_FC_c051 0 {}
+  reproduction (match/compared) not full: [] n 0 sec avg 0.0
+m1refd__counterfact_P103__tes11__s4__tool_only_ref
+m1refd__counterfact_P103__tes12__s5__tool_only_ref
+m1refd__counterfact_P106__tes30__s4__tool_only_ref

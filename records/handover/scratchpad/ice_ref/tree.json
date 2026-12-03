@@ -1,0 +1,2570 @@
+{
+  "sha": "86ba18e75249b3c7be20c416b2498e453aaf2727",
+  "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/86ba18e75249b3c7be20c416b2498e453aaf2727",
+  "tree": [
+    {
+      "path": ".gitignore",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9d478b3b7ed4ce503b61eeaa772d3a9dbab79d4c",
+      "size": 113,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/9d478b3b7ed4ce503b61eeaa772d3a9dbab79d4c"
+    },
+    {
+      "path": "README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "38f7f6182aaf4d1dcf70f929c758fbe0fbbb566d",
+      "size": 9980,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/38f7f6182aaf4d1dcf70f929c758fbe0fbbb566d"
+    },
+    {
+      "path": "assets",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "172ea56f4fc393d2ca95541fea95d7b985365ba2",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/172ea56f4fc393d2ca95541fea95d7b985365ba2"
+    },
+    {
+      "path": "assets/2contributors.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f63291f568cb92f4c01bda66401dc64d9b46589a",
+      "size": 433173,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/f63291f568cb92f4c01bda66401dc64d9b46589a"
+    },
+    {
+      "path": "assets/PPL.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c00f2cee1b231fa13612ec9518d616adf240dc5a",
+      "size": 23442,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/c00f2cee1b231fa13612ec9518d616adf240dc5a"
+    },
+    {
+      "path": "assets/PPL_r.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "372b8f83b4890844e7577230e8b34051aa40f600",
+      "size": 15899,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/372b8f83b4890844e7577230e8b34051aa40f600"
+    },
+    {
+      "path": "assets/algorithm.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "dd5dfcf9ac83b2a1a7a4cfd99eb2cb89f1ad9ff3",
+      "size": 232016,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/dd5dfcf9ac83b2a1a7a4cfd99eb2cb89f1ad9ff3"
+    },
+    {
+      "path": "assets/continual edit.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1639cd3e16c4a1d1ac05b9b52c7d37095612158b",
+      "size": 738307,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/1639cd3e16c4a1d1ac05b9b52c7d37095612158b"
+    },
+    {
+      "path": "assets/continual edit.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a57de73f60e0fe07f5ec64ca47a01350e08e64cc",
+      "size": 176271,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/a57de73f60e0fe07f5ec64ca47a01350e08e64cc"
+    },
+    {
+      "path": "assets/convergence.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7484bf26de9289918189e94ce730b1d5ca2c6210",
+      "size": 326541,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/7484bf26de9289918189e94ce730b1d5ca2c6210"
+    },
+    {
+      "path": "assets/edit succ.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b6de2b7b8cd96c7c3b767e4e520a77b7c9714fbf",
+      "size": 20834,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/b6de2b7b8cd96c7c3b767e4e520a77b7c9714fbf"
+    },
+    {
+      "path": "assets/flu.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a77a3e5e6ebc8a6aea46950d4ea816298b58c068",
+      "size": 18736,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/a77a3e5e6ebc8a6aea46950d4ea816298b58c068"
+    },
+    {
+      "path": "assets/llama2_main-results1.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2053a1bd2a3134a18727b265f75ebb32fb705dbb",
+      "size": 112918,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/2053a1bd2a3134a18727b265f75ebb32fb705dbb"
+    },
+    {
+      "path": "assets/llama2_main-results2.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a2a719b40885061e9e934d10feb5d57c2a55b43a",
+      "size": 117501,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/a2a719b40885061e9e934d10feb5d57c2a55b43a"
+    },
+    {
+      "path": "assets/loc.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e6859407ac142c04c2d3f7b82cf9b6482ca139f5",
+      "size": 22104,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/e6859407ac142c04c2d3f7b82cf9b6482ca139f5"
+    },
+    {
+      "path": "assets/logo.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "37e28b873f43180ccfcc51ab0446a7add685c1b3",
+      "size": 331983,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/37e28b873f43180ccfcc51ab0446a7add685c1b3"
+    },
+    {
+      "path": "assets/overview.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "350f546174f97837d43acc4df67a413b69b796ff",
+      "size": 141151,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/350f546174f97837d43acc4df67a413b69b796ff"
+    },
+    {
+      "path": "assets/port.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bdc09bb316739a2e89cbc8b0d19ae9454d6eb1ff",
+      "size": 23019,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/bdc09bb316739a2e89cbc8b0d19ae9454d6eb1ff"
+    },
+    {
+      "path": "assets/punkt.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d911eb5f0686758b799e8c743e82b9b5ed67f2f7",
+      "size": 29717,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/d911eb5f0686758b799e8c743e82b9b5ed67f2f7"
+    },
+    {
+      "path": "assets/qualitative1.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d0d0a5152b4ea97d6497b7ba369a5a04ac14ab67",
+      "size": 394771,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/d0d0a5152b4ea97d6497b7ba369a5a04ac14ab67"
+    },
+    {
+      "path": "assets/qualitative2.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "81b9ce26a9ee841e12fa63e0b61709dd27ac88e2",
+      "size": 327356,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/81b9ce26a9ee841e12fa63e0b61709dd27ac88e2"
+    },
+    {
+      "path": "assets/qualitative3.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e73f2849fdfa09025dc1cd4d5d51ef3e18fed747",
+      "size": 413159,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/e73f2849fdfa09025dc1cd4d5d51ef3e18fed747"
+    },
+    {
+      "path": "easyeditor",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "c3eae6835e758b7420c89c910ba0f5b269b57582",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/c3eae6835e758b7420c89c910ba0f5b269b57582"
+    },
+    {
+      "path": "easyeditor/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "04074254a9c60c39af7daaf2db49c5a2cb444d27",
+      "size": 134,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/04074254a9c60c39af7daaf2db49c5a2cb444d27"
+    },
+    {
+      "path": "easyeditor/dataset",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "56f8a03748523424f85529d5a171f601105cd29f",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/56f8a03748523424f85529d5a171f601105cd29f"
+    },
+    {
+      "path": "easyeditor/dataset/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2412c1c4786ec3b9ed38c7f2f262e9e6ca1f41cd",
+      "size": 427,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/2412c1c4786ec3b9ed38c7f2f262e9e6ca1f41cd"
+    },
+    {
+      "path": "easyeditor/dataset/attr_snippets.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ebfa703471d9c62c3b795126b663418050bcc159",
+      "size": 1329,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/ebfa703471d9c62c3b795126b663418050bcc159"
+    },
+    {
+      "path": "easyeditor/dataset/coco_caption.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ec758a66eea73f6a8fd2b6c18a11457c35eceb02",
+      "size": 8498,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/ec758a66eea73f6a8fd2b6c18a11457c35eceb02"
+    },
+    {
+      "path": "easyeditor/dataset/counterfact.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "dcaefc8a9f6ef076c74e95a552b7a12c4065374e",
+      "size": 10301,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/dcaefc8a9f6ef076c74e95a552b7a12c4065374e"
+    },
+    {
+      "path": "easyeditor/dataset/knowedit.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "81a4f0fa347ed1a513cc3213dd5d797fa7891275",
+      "size": 8289,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/81a4f0fa347ed1a513cc3213dd5d797fa7891275"
+    },
+    {
+      "path": "easyeditor/dataset/knowns.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "16eccad472a963eb8ecd5e22a90308523054723b",
+      "size": 836,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/16eccad472a963eb8ecd5e22a90308523054723b"
+    },
+    {
+      "path": "easyeditor/dataset/multitask.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a23a3bf1017820fdb4de4ad6bb0c17174e4398a8",
+      "size": 16481,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/a23a3bf1017820fdb4de4ad6bb0c17174e4398a8"
+    },
+    {
+      "path": "easyeditor/dataset/personality.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "84d0d662290f2fc928620f33b93fdbd39b432677",
+      "size": 10253,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/84d0d662290f2fc928620f33b93fdbd39b432677"
+    },
+    {
+      "path": "easyeditor/dataset/processor",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "cca381b1b9101b8e8aa73ee82ce076c212be9c10",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/cca381b1b9101b8e8aa73ee82ce076c212be9c10"
+    },
+    {
+      "path": "easyeditor/dataset/processor/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "easyeditor/dataset/processor/base_dataset.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "834ce640b23084b9326594ea7065ca0c64caeb92",
+      "size": 2076,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/834ce640b23084b9326594ea7065ca0c64caeb92"
+    },
+    {
+      "path": "easyeditor/dataset/processor/base_processor.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b4c9d86859270a046623661a632587f2b3136b46",
+      "size": 604,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/b4c9d86859270a046623661a632587f2b3136b46"
+    },
+    {
+      "path": "easyeditor/dataset/processor/blip_processors.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "183fe70e29d53af4260158b2294368e2fee9fc60",
+      "size": 5618,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/183fe70e29d53af4260158b2294368e2fee9fc60"
+    },
+    {
+      "path": "easyeditor/dataset/processor/randaugment.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "72318645fd3f532d71dd75ccc089544fc731bacb",
+      "size": 11296,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/72318645fd3f532d71dd75ccc089544fc731bacb"
+    },
+    {
+      "path": "easyeditor/dataset/safety.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c536d33d979b0ac5c7a1744710fd76a933f77c9e",
+      "size": 7701,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/c536d33d979b0ac5c7a1744710fd76a933f77c9e"
+    },
+    {
+      "path": "easyeditor/dataset/sanitization.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ae55ce37f3261152e5509f093c63b6c424601b1e",
+      "size": 8894,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/ae55ce37f3261152e5509f093c63b6c424601b1e"
+    },
+    {
+      "path": "easyeditor/dataset/tfidf_stats.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "260120ca5cf4aa62d510a5c0f62754f0f34f3342",
+      "size": 2199,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/260120ca5cf4aa62d510a5c0f62754f0f34f3342"
+    },
+    {
+      "path": "easyeditor/dataset/vqa.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "99b8d71a95262f861594a6b4d5b702598a077cc8",
+      "size": 8614,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/99b8d71a95262f861594a6b4d5b702598a077cc8"
+    },
+    {
+      "path": "easyeditor/dataset/wiki_recent.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "42097c0789aea35097f9f234ce66e23ebdaa0bdf",
+      "size": 8363,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/42097c0789aea35097f9f234ce66e23ebdaa0bdf"
+    },
+    {
+      "path": "easyeditor/dataset/zsre.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3ffe57ca254cc893ce8b594134a42ccd00463883",
+      "size": 11482,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/3ffe57ca254cc893ce8b594134a42ccd00463883"
+    },
+    {
+      "path": "easyeditor/editors",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "af24ab5cd32fb2aa427ef291989e7010c315ca3c",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/af24ab5cd32fb2aa427ef291989e7010c315ca3c"
+    },
+    {
+      "path": "easyeditor/editors/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "60610f72e78be98880e6b80a805f290e280e68d3",
+      "size": 139,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/60610f72e78be98880e6b80a805f290e280e68d3"
+    },
+    {
+      "path": "easyeditor/editors/batch_editor.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "01d9b97b3807933f5edd4d5779678fda36788cff",
+      "size": 742,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/01d9b97b3807933f5edd4d5779678fda36788cff"
+    },
+    {
+      "path": "easyeditor/editors/concept_editor.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d1c7f109a7faf77d328ee809bd41fc099cb0d865",
+      "size": 15502,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/d1c7f109a7faf77d328ee809bd41fc099cb0d865"
+    },
+    {
+      "path": "easyeditor/editors/editor.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c48dd18d42a48b93ca9a1dad52fa4cc3d46521f3",
+      "size": 37820,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/c48dd18d42a48b93ca9a1dad52fa4cc3d46521f3"
+    },
+    {
+      "path": "easyeditor/editors/multimodal_editor.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "dcd75bad7079a8d24e45ff794a5e2216b93d0f5d",
+      "size": 26982,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/dcd75bad7079a8d24e45ff794a5e2216b93d0f5d"
+    },
+    {
+      "path": "easyeditor/editors/per_editor.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0a0ee4e9c2f6809c493929727ee8c21a1185ff47",
+      "size": 6279,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/0a0ee4e9c2f6809c493929727ee8c21a1185ff47"
+    },
+    {
+      "path": "easyeditor/editors/safety_editor.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4eec044b8da3754984c983c8884596e728ee8f90",
+      "size": 11737,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/4eec044b8da3754984c983c8884596e728ee8f90"
+    },
+    {
+      "path": "easyeditor/editors/singleton_editor.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f0508de106005ef6b2486b6aa43d5d30f79b1577",
+      "size": 256,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/f0508de106005ef6b2486b6aa43d5d30f79b1577"
+    },
+    {
+      "path": "easyeditor/evaluate",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "ba338164cbaad004531d62c05ba1725cbb057666",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/ba338164cbaad004531d62c05ba1725cbb057666"
+    },
+    {
+      "path": "easyeditor/evaluate/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "49209faf48241fedf3eb53290fe592a4cc054802",
+      "size": 54,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/49209faf48241fedf3eb53290fe592a4cc054802"
+    },
+    {
+      "path": "easyeditor/evaluate/evaluate.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "82b6f0b107b639508cc027c5a59484353b35738f",
+      "size": 37486,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/82b6f0b107b639508cc027c5a59484353b35738f"
+    },
+    {
+      "path": "easyeditor/evaluate/evaluate_utils.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a13dbe7b26d69eea567a71d0944989cf115ce73e",
+      "size": 22227,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/a13dbe7b26d69eea567a71d0944989cf115ce73e"
+    },
+    {
+      "path": "easyeditor/evaluate/portability_evaluate.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "aaad8e9010e309ba89d26da5dff2a1a041bf722f",
+      "size": 905,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/aaad8e9010e309ba89d26da5dff2a1a041bf722f"
+    },
+    {
+      "path": "easyeditor/models",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "11028cd09d417242b75eca03eb8aac8dd135b45c",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/11028cd09d417242b75eca03eb8aac8dd135b45c"
+    },
+    {
+      "path": "easyeditor/models/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "85269db659889602045736853b6a43b33d09c083",
+      "size": 816,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/85269db659889602045736853b6a43b33d09c083"
+    },
+    {
+      "path": "easyeditor/models/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8bfc8f2cdce72058791be8d30cac866a2ce4dc84",
+      "size": 242,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/8bfc8f2cdce72058791be8d30cac866a2ce4dc84"
+    },
+    {
+      "path": "easyeditor/models/dinm",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "f9b572c70918ed007958056c5ca90c8525f54749",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/f9b572c70918ed007958056c5ca90c8525f54749"
+    },
+    {
+      "path": "easyeditor/models/dinm/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "be29b4f675eb0ba3e84ed217e9b603449fad186d",
+      "size": 74,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/be29b4f675eb0ba3e84ed217e9b603449fad186d"
+    },
+    {
+      "path": "easyeditor/models/dinm/dinm_hparams.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f5ee9ef7beb13fe8454468446abcb4d2abad2a9f",
+      "size": 1408,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/f5ee9ef7beb13fe8454468446abcb4d2abad2a9f"
+    },
+    {
+      "path": "easyeditor/models/dinm/dinm_main.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "77ea2a693b54f462d7ce016586980fee0c6cf09b",
+      "size": 7114,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/77ea2a693b54f462d7ce016586980fee0c6cf09b"
+    },
+    {
+      "path": "easyeditor/models/ft",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "7ad0f310cc57432c77895b1410d8abb92ef61efd",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/7ad0f310cc57432c77895b1410d8abb92ef61efd"
+    },
+    {
+      "path": "easyeditor/models/ft/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cfb1a8e98b88e22f2c08947be4b5609ee7b03573",
+      "size": 66,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/cfb1a8e98b88e22f2c08947be4b5609ee7b03573"
+    },
+    {
+      "path": "easyeditor/models/ft/ft_hparams.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "206212a6ccfd7be6347ce29cc42cd760c80ba4b1",
+      "size": 1664,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/206212a6ccfd7be6347ce29cc42cd760c80ba4b1"
+    },
+    {
+      "path": "easyeditor/models/ft/ft_main.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "32a6a781255202ecd60f696b3e65915a69d09da1",
+      "size": 19899,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/32a6a781255202ecd60f696b3e65915a69d09da1"
+    },
+    {
+      "path": "easyeditor/models/ft_api",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "59bda364a998dcacb57cbb98da64a0ea3d1f261b",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/59bda364a998dcacb57cbb98da64a0ea3d1f261b"
+    },
+    {
+      "path": "easyeditor/models/ft_api/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4dde2e3c00482360382ea14894a454ff6f126a11",
+      "size": 65,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/4dde2e3c00482360382ea14894a454ff6f126a11"
+    },
+    {
+      "path": "easyeditor/models/ft_api/ft_api_hparams.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "262007d38e51eae170127cbd32b8f250da44e5e4",
+      "size": 886,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/262007d38e51eae170127cbd32b8f250da44e5e4"
+    },
+    {
+      "path": "easyeditor/models/ft_api/ft_api_main.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4a7f999f87fe5a4e5e8dc2bdc8de718e1fd89dd3",
+      "size": 2694,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/4a7f999f87fe5a4e5e8dc2bdc8de718e1fd89dd3"
+    },
+    {
+      "path": "easyeditor/models/grace",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "e4f82ce77ac2d7c5bfc788be2d48cfc50906f96c",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/e4f82ce77ac2d7c5bfc788be2d48cfc50906f96c"
+    },
+    {
+      "path": "easyeditor/models/grace/GRACE.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c6c343244d0f90fc0d102d052a84a55a77244ff7",
+      "size": 12774,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/c6c343244d0f90fc0d102d052a84a55a77244ff7"
+    },
+    {
+      "path": "easyeditor/models/grace/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8160cffd848d7c5148d32910e4c2c062055eb39c",
+      "size": 129,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/8160cffd848d7c5148d32910e4c2c062055eb39c"
+    },
+    {
+      "path": "easyeditor/models/grace/grace_hparams.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f5d9da0b8a1290048c8511e695e825a2c7a57e47",
+      "size": 1200,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/f5d9da0b8a1290048c8511e695e825a2c7a57e47"
+    },
+    {
+      "path": "easyeditor/models/grace/grace_main.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "68ab9fb9f4e6f538e683bdc14022254671d905a5",
+      "size": 1329,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/68ab9fb9f4e6f538e683bdc14022254671d905a5"
+    },
+    {
+      "path": "easyeditor/models/grace/metrics.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a09c3fcc38629f1ed90c690d7cb9855adbcb9006",
+      "size": 2154,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/a09c3fcc38629f1ed90c690d7cb9855adbcb9006"
+    },
+    {
+      "path": "easyeditor/models/grace/utils.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "71e67fb7038728e0955ebcdbf50508a50cf5eb67",
+      "size": 2991,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/71e67fb7038728e0955ebcdbf50508a50cf5eb67"
+    },
+    {
+      "path": "easyeditor/models/ike",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "b8b9547604c4dbc54aece073b58036d4bc9e9e82",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/b8b9547604c4dbc54aece073b58036d4bc9e9e82"
+    },
+    {
+      "path": "easyeditor/models/ike/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "458b53ce3dc1fdfc37843babef86e6e6e56738b5",
+      "size": 244,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/458b53ce3dc1fdfc37843babef86e6e6e56738b5"
+    },
+    {
+      "path": "easyeditor/models/ike/ike_hparams.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "452d600147fb77a43b078fd0679b5bd0aaf51e49",
+      "size": 2294,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/452d600147fb77a43b078fd0679b5bd0aaf51e49"
+    },
+    {
+      "path": "easyeditor/models/ike/ike_main.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1c524f1597b1577e4e783c2dc9b80e74a95ff77a",
+      "size": 9739,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/1c524f1597b1577e4e783c2dc9b80e74a95ff77a"
+    },
+    {
+      "path": "easyeditor/models/ike/util.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e9bff8fd3c7c3ec8bb43fd1df5bfc4a568695994",
+      "size": 2628,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/e9bff8fd3c7c3ec8bb43fd1df5bfc4a568695994"
+    },
+    {
+      "path": "easyeditor/models/kn",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "7278299b60d4ccea7096b86fc4449478948a94d7",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/7278299b60d4ccea7096b86fc4449478948a94d7"
+    },
+    {
+      "path": "easyeditor/models/kn/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d331392052e3a8385105b62f5dc7743af12e90e7",
+      "size": 54,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/d331392052e3a8385105b62f5dc7743af12e90e7"
+    },
+    {
+      "path": "easyeditor/models/kn/kn_hparams.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ebc205bfd4b80f31683e6eeff0c15d0816173b74",
+      "size": 1111,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/ebc205bfd4b80f31683e6eeff0c15d0816173b74"
+    },
+    {
+      "path": "easyeditor/models/kn/kn_main.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "09ec0a88801dff06dc12bf20452128cbfbcd12de",
+      "size": 1548,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/09ec0a88801dff06dc12bf20452128cbfbcd12de"
+    },
+    {
+      "path": "easyeditor/models/kn/knowledge_neurons",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "d3bac2feba2f3d618993ea9a109d18d95403c2d8",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/d3bac2feba2f3d618993ea9a109d18d95403c2d8"
+    },
+    {
+      "path": "easyeditor/models/kn/knowledge_neurons/LICENSE",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ec85c58b56187feb7fa11e99397f5c11642ac68a",
+      "size": 1061,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/ec85c58b56187feb7fa11e99397f5c11642ac68a"
+    },
+    {
+      "path": "easyeditor/models/kn/knowledge_neurons/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c0f0ed886e49c89034c1caaa2a64c8a1cc305bff",
+      "size": 8165,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/c0f0ed886e49c89034c1caaa2a64c8a1cc305bff"
+    },
+    {
+      "path": "easyeditor/models/kn/knowledge_neurons/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "easyeditor/models/kn/knowledge_neurons/knowledge_neurons",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "941aada3041ff9431c58d36c338944110afe23c2",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/941aada3041ff9431c58d36c338944110afe23c2"
+    },
+    {
+      "path": "easyeditor/models/kn/knowledge_neurons/knowledge_neurons/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cf31210d4dd8684a8fbbc0b4871ba1728760ceb2",
+      "size": 1970,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/cf31210d4dd8684a8fbbc0b4871ba1728760ceb2"
+    },
+    {
+      "path": "easyeditor/models/kn/knowledge_neurons/knowledge_neurons/data.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c9c7dec26d63dd51b3b2bdb886b64b1039b7dd78",
+      "size": 3194,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/c9c7dec26d63dd51b3b2bdb886b64b1039b7dd78"
+    },
+    {
+      "path": "easyeditor/models/kn/knowledge_neurons/knowledge_neurons/knowledge_neurons.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1e27ca2afce2b4385883d6ecb308cda45ca44353",
+      "size": 40525,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/1e27ca2afce2b4385883d6ecb308cda45ca44353"
+    },
+    {
+      "path": "easyeditor/models/kn/knowledge_neurons/knowledge_neurons/patch.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "42076c924e5cb1abe74e6855e54277d4d333862a",
+      "size": 8959,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/42076c924e5cb1abe74e6855e54277d4d333862a"
+    },
+    {
+      "path": "easyeditor/models/kn/knowledge_neurons/pararel_evaluate.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a6f390f30f340c3957bedd5fa66eea402867d44c",
+      "size": 10119,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/a6f390f30f340c3957bedd5fa66eea402867d44c"
+    },
+    {
+      "path": "easyeditor/models/kn/knowledge_neurons/plot_pararel_results.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0c6b7ae64838f1b275db6e4791da19aeb29e2256",
+      "size": 4245,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/0c6b7ae64838f1b275db6e4791da19aeb29e2256"
+    },
+    {
+      "path": "easyeditor/models/kn/knowledge_neurons/requirements.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "78126b2d36424a360b61fa7eea8fbcf5178d399d",
+      "size": 39,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/78126b2d36424a360b61fa7eea8fbcf5178d399d"
+    },
+    {
+      "path": "easyeditor/models/kn/knowledge_neurons/setup.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6c9cf564ea89e8a9647d7d6a8dfe6a50885ad08b",
+      "size": 925,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/6c9cf564ea89e8a9647d7d6a8dfe6a50885ad08b"
+    },
+    {
+      "path": "easyeditor/models/kn/knowledge_neurons/tests",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "02f3c3126ce7d99dae83357fd593132314d36ca4",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/02f3c3126ce7d99dae83357fd593132314d36ca4"
+    },
+    {
+      "path": "easyeditor/models/kn/knowledge_neurons/tests/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "easyeditor/models/kn/knowledge_neurons/tests/tests.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e71c17a7dfe6916bf103f5cac2316dc1a8e0361d",
+      "size": 9085,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/e71c17a7dfe6916bf103f5cac2316dc1a8e0361d"
+    },
+    {
+      "path": "easyeditor/models/lora",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "cd532cae115fafb7b7625889e4093656f42d51ff",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/cd532cae115fafb7b7625889e4093656f42d51ff"
+    },
+    {
+      "path": "easyeditor/models/lora/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a6e435c6f11d437937dc90d7fdbb13be29fc0ece",
+      "size": 74,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/a6e435c6f11d437937dc90d7fdbb13be29fc0ece"
+    },
+    {
+      "path": "easyeditor/models/lora/lora_hparams.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fb48206d31369f3bb51f4638538c1d2e2b4d50ed",
+      "size": 1171,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/fb48206d31369f3bb51f4638538c1d2e2b4d50ed"
+    },
+    {
+      "path": "easyeditor/models/lora/lora_main.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "dd55c3ccbc1896446d902c685686543fd5a9854c",
+      "size": 7551,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/dd55c3ccbc1896446d902c685686543fd5a9854c"
+    },
+    {
+      "path": "easyeditor/models/malmen",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "32e67d74b86ec13af0311051425ac4da72dca6eb",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/32e67d74b86ec13af0311051425ac4da72dca6eb"
+    },
+    {
+      "path": "easyeditor/models/malmen/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2da068ec3df78c8f280c4965d6756aa1d77f9990",
+      "size": 93,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/2da068ec3df78c8f280c4965d6756aa1d77f9990"
+    },
+    {
+      "path": "easyeditor/models/malmen/malmen_hparams.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a278f2f0697ea8a0033d4952649d8922de47058d",
+      "size": 1832,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/a278f2f0697ea8a0033d4952649d8922de47058d"
+    },
+    {
+      "path": "easyeditor/models/malmen/malmen_main.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "68fdedcf5a07f7b36f4407b7619b3b3f3a64601a",
+      "size": 4374,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/68fdedcf5a07f7b36f4407b7619b3b3f3a64601a"
+    },
+    {
+      "path": "easyeditor/models/melo",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "5cf39e6a409721cf8ec0a4dd4c91d527f6d39690",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/5cf39e6a409721cf8ec0a4dd4c91d527f6d39690"
+    },
+    {
+      "path": "easyeditor/models/melo/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8353fecaba02e0df7160c4757bd17a7c8bdd8293",
+      "size": 59,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/8353fecaba02e0df7160c4757bd17a7c8bdd8293"
+    },
+    {
+      "path": "easyeditor/models/melo/melo.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "acba55711b79bc928b1e00a1f352eec507512b06",
+      "size": 6087,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/acba55711b79bc928b1e00a1f352eec507512b06"
+    },
+    {
+      "path": "easyeditor/models/melo/melo_hparams.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9b5aed20208518834c18a7cff9870a54aede3b83",
+      "size": 2609,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/9b5aed20208518834c18a7cff9870a54aede3b83"
+    },
+    {
+      "path": "easyeditor/models/melo/melo_main.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0208903b4f5499a61cb60daa52cc6d75a868fe95",
+      "size": 1067,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/0208903b4f5499a61cb60daa52cc6d75a868fe95"
+    },
+    {
+      "path": "easyeditor/models/melo/models.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "67470101bd040c772ff26f529851ca8786157a1e",
+      "size": 4811,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/67470101bd040c772ff26f529851ca8786157a1e"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "51220c5d78de7d6ddc1133e4b971df3db7d935c3",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/51220c5d78de7d6ddc1133e4b971df3db7d935c3"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/LICENSE",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "size": 11357,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/Makefile",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3d6e4b07c201b5819abbe759a30c73cb3bf045ac",
+      "size": 1432,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/3d6e4b07c201b5819abbe759a30c73cb3bf045ac"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a6260f650345b61becbe0b6b8207f95a3e2a7c9e",
+      "size": 19815,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/a6260f650345b61becbe0b6b8207f95a3e2a7c9e"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5900c84fe1d496a4aab838e075f81961607f9515",
+      "size": 24,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/5900c84fe1d496a4aab838e075f81961607f9515"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docker",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "0020d02a793ead257dcb5ba64d9f3a0e3f6ddc01",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/0020d02a793ead257dcb5ba64d9f3a0e3f6ddc01"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docker/peft-cpu",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "cc89965621a9fb78d431ee40a103b75276786fc5",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/cc89965621a9fb78d431ee40a103b75276786fc5"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docker/peft-cpu/Dockerfile",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "48e10b84178f369d600ddb8fcba5bf7f0e840360",
+      "size": 1812,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/48e10b84178f369d600ddb8fcba5bf7f0e840360"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docker/peft-gpu",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "5a48770f8a873753164bcf8197a570a8af5dcfb3",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/5a48770f8a873753164bcf8197a570a8af5dcfb3"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docker/peft-gpu/Dockerfile",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0fa23416ed8ee8e8a665586717554b663f8154cc",
+      "size": 2021,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/0fa23416ed8ee8e8a665586717554b663f8154cc"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "4df8efd150c7e05490f193b364cef20611aa5dc1",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/4df8efd150c7e05490f193b364cef20611aa5dc1"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/Makefile",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8879933e6cda150267451c9e7d07dd22b7b0d3f1",
+      "size": 585,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/8879933e6cda150267451c9e7d07dd22b7b0d3f1"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5955736ee6dce3d2ef803021f87283d5152f1f8a",
+      "size": 10424,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/5955736ee6dce3d2ef803021f87283d5152f1f8a"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "33bf1d00ec4e4a2bc35b2ba46f230e53e6f10a3b",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/33bf1d00ec4e4a2bc35b2ba46f230e53e6f10a3b"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/_config.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2974756ce8d5964a46caf9190b6cd0a207cc2fa0",
+      "size": 280,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/2974756ce8d5964a46caf9190b6cd0a207cc2fa0"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/_toctree.yml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "93eb0181ec6cbf5b3ace9837fac0a66119e36b67",
+      "size": 1471,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/93eb0181ec6cbf5b3ace9837fac0a66119e36b67"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/accelerate",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "930fcd2a35c3a4e7585663a6845dedf096629a30",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/930fcd2a35c3a4e7585663a6845dedf096629a30"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/accelerate/deepspeed-zero3-offload.mdx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b4ba130fecac266e05d73c46f3a7cc1a48c31581",
+      "size": 9670,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/b4ba130fecac266e05d73c46f3a7cc1a48c31581"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/accelerate/fsdp.mdx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "59dd4afcec58a9bfc9fff12a0a38d22f59fba2d6",
+      "size": 6901,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/59dd4afcec58a9bfc9fff12a0a38d22f59fba2d6"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/conceptual_guides",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "4cb8cc35dab68b38d1b2cad7335bae698a88e9ce",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/4cb8cc35dab68b38d1b2cad7335bae698a88e9ce"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/conceptual_guides/lora.mdx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9156375b8598f543d1d15298efc3060d13071614",
+      "size": 4375,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/9156375b8598f543d1d15298efc3060d13071614"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/conceptual_guides/prompting.mdx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1064a9affc2fb8c4afa059ba1ce5501cac2ac5c6",
+      "size": 5524,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/1064a9affc2fb8c4afa059ba1ce5501cac2ac5c6"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/index.mdx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "dd35b057e61ebb0e575071e9112f3c95820c8f6a",
+      "size": 7993,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/dd35b057e61ebb0e575071e9112f3c95820c8f6a"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/install.mdx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5f5ecffc013d3b63b4fe41ec2c2629924c8b56f9",
+      "size": 1423,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/5f5ecffc013d3b63b4fe41ec2c2629924c8b56f9"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/package_reference",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "51025954b6806d714e97478e38c470bab88ee547",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/51025954b6806d714e97478e38c470bab88ee547"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/package_reference/config.mdx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6866685500b390630a5a1b2b14f522743165225d",
+      "size": 601,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/6866685500b390630a5a1b2b14f522743165225d"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/package_reference/peft_model.mdx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f2618effb7b5d3c28c37c55259771ed1c81d865a",
+      "size": 849,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/f2618effb7b5d3c28c37c55259771ed1c81d865a"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/package_reference/tuners.mdx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9404266e0d9f3f6466c325bb49001e7c6172db21",
+      "size": 571,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/9404266e0d9f3f6466c325bb49001e7c6172db21"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/quicktour.mdx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "71a0f38825e24338ce31688639125c32dc8fbe3c",
+      "size": 6303,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/71a0f38825e24338ce31688639125c32dc8fbe3c"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/task_guides",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "51b4d1b9620b2953afa81ac86c42ba4ac8ffb023",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/51b4d1b9620b2953afa81ac86c42ba4ac8ffb023"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/task_guides/clm-prompt-tuning.mdx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3cd1fd82e460fba4169ffbd734d57aacb8051035",
+      "size": 11836,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/3cd1fd82e460fba4169ffbd734d57aacb8051035"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/task_guides/dreambooth_lora.mdx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "309986db1f13a03f902628870cebd622438742df",
+      "size": 10877,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/309986db1f13a03f902628870cebd622438742df"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/task_guides/image_classification_lora.mdx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3d47509b464708221b7aeaad735c40e84808b27e",
+      "size": 14783,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/3d47509b464708221b7aeaad735c40e84808b27e"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/task_guides/int8-asr.mdx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f1ace5ba007b5f9119a4742a4148db6c40f19ddd",
+      "size": 16960,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/f1ace5ba007b5f9119a4742a4148db6c40f19ddd"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/task_guides/ptuning-seq-classification.mdx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2739bf2f72122d5283a61f56669bf55faef618b7",
+      "size": 8778,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/2739bf2f72122d5283a61f56669bf55faef618b7"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/task_guides/semantic_segmentation_lora.mdx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8be08494b9b9922d96920df214cb8c3d81224e14",
+      "size": 17394,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/8be08494b9b9922d96920df214cb8c3d81224e14"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/task_guides/seq2seq-prefix-tuning.mdx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5297a0f1cf62895aeee4d7a8c80ce0fd6a9dd8dc",
+      "size": 9663,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/5297a0f1cf62895aeee4d7a8c80ce0fd6a9dd8dc"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/docs/source/task_guides/token-classification-lora.mdx",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "05cf461c243cd6672f445d0888393e73288750b3",
+      "size": 11265,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/05cf461c243cd6672f445d0888393e73288750b3"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/grammar.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2c6aa51681a8d85d10142a38a04200700522097d",
+      "size": 1251,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/2c6aa51681a8d85d10142a38a04200700522097d"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/pyproject.toml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a72149d682c8f540bad7e0b8363f8073b5b01e39",
+      "size": 665,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/a72149d682c8f540bad7e0b8363f8073b5b01e39"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/setup.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "04367808e996064fe2627f73b42b0bb9827280a8",
+      "size": 3180,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/04367808e996064fe2627f73b42b0bb9827280a8"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/src",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "fb39956426d085b009fab4d20a191585a1697c36",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/fb39956426d085b009fab4d20a191585a1697c36"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/src/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/src/peft",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "30f7d2168003265d6acce2a91ac463e2fcf50f7b",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/30f7d2168003265d6acce2a91ac463e2fcf50f7b"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/src/peft/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4a3adefa9ec773b320cbb9c8cede835b97b8ab8d",
+      "size": 1864,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/4a3adefa9ec773b320cbb9c8cede835b97b8ab8d"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/src/peft/import_utils.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "875e0e2c35e7672b6e10f9327dc331a4b8324590",
+      "size": 877,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/875e0e2c35e7672b6e10f9327dc331a4b8324590"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/src/peft/mapping.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8436c384db8680de60f53649bd49a1f4c61f90a8",
+      "size": 4616,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/8436c384db8680de60f53649bd49a1f4c61f90a8"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/src/peft/peft_model.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bf5dfb19893dcc6163122c242293d5a8993f84d0",
+      "size": 67334,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/bf5dfb19893dcc6163122c242293d5a8993f84d0"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/src/peft/tuners",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "2ff9b86c8b72193f4eaf97aaee3bc2465ad910b9",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/2ff9b86c8b72193f4eaf97aaee3bc2465ad910b9"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/src/peft/tuners/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "edf98f57cd1f6a426d9fd3fb8bc65ad1b0b9ef0f",
+      "size": 1219,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/edf98f57cd1f6a426d9fd3fb8bc65ad1b0b9ef0f"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/src/peft/tuners/adalora.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "10837309e26d06ede3c7b920aff1b0e876c87746",
+      "size": 29880,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/10837309e26d06ede3c7b920aff1b0e876c87746"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/src/peft/tuners/adaption_prompt.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "934477ddd5fcd02f8b74eee9dd174cde12c0eca7",
+      "size": 16183,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/934477ddd5fcd02f8b74eee9dd174cde12c0eca7"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/src/peft/tuners/lora.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2863de12b93f44057e4427ee37726c34bac41c2d",
+      "size": 44471,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/2863de12b93f44057e4427ee37726c34bac41c2d"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/src/peft/tuners/melo.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "59feb624566aff26a87dcb7e256f38031e00260e",
+      "size": 57956,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/59feb624566aff26a87dcb7e256f38031e00260e"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/src/peft/tuners/melo_backup.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "60287d18cabada6eaa385b753695407936f549be",
+      "size": 56340,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/60287d18cabada6eaa385b753695407936f549be"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/src/peft/tuners/p_tuning.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4a272f357d13215bb08f1ab1f2f734a94e327529",
+      "size": 6755,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/4a272f357d13215bb08f1ab1f2f734a94e327529"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/src/peft/tuners/prefix_tuning.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d18000e0fb919236d4a7a3f3f949aa90aef30340",
+      "size": 3785,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/d18000e0fb919236d4a7a3f3f949aa90aef30340"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/src/peft/tuners/prompt_tuning.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6880ff7d0c7e2c5f375a19c85b62e2355ae2b1da",
+      "size": 4935,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/6880ff7d0c7e2c5f375a19c85b62e2355ae2b1da"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/src/peft/utils",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "edc89f6acc214300e7d7a12f9921d821a4324277",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/edc89f6acc214300e7d7a12f9921d821a4324277"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/src/peft/utils/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "50e5da620bd4292c9ef0d4140233bfc627cb11f7",
+      "size": 1562,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/50e5da620bd4292c9ef0d4140233bfc627cb11f7"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/src/peft/utils/config.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1412b93c7940ecac938d8243c9543610d71b1b7b",
+      "size": 8497,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/1412b93c7940ecac938d8243c9543610d71b1b7b"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/src/peft/utils/hub_utils.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "625f4e490de4ef5e936e8786a73a9e4932b49389",
+      "size": 1118,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/625f4e490de4ef5e936e8786a73a9e4932b49389"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/src/peft/utils/other.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "971689dafb43f333c6ba57e1c0ae044623314fc7",
+      "size": 10051,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/971689dafb43f333c6ba57e1c0ae044623314fc7"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/src/peft/utils/save_and_load.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b99fb578b989ac49e530130227f8cd6bc072f5c4",
+      "size": 5866,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/b99fb578b989ac49e530130227f8cd6bc072f5c4"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/tests",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "d5ac3771a91f00c3aeb01623d39b3bb76d64bb23",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/d5ac3771a91f00c3aeb01623d39b3bb76d64bb23"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/tests/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/tests/test_adaption_prompt.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "abbb1aea244e0d43b1fc4ec3b0283d80ee6b7e91",
+      "size": 14708,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/abbb1aea244e0d43b1fc4ec3b0283d80ee6b7e91"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/tests/test_common_gpu.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cc54a4d1d3f36b7204d49f0d55b5639a9fdc069a",
+      "size": 8283,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/cc54a4d1d3f36b7204d49f0d55b5639a9fdc069a"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/tests/test_config.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "391891c1136d5e20217d164f21d29bdc3f04e632",
+      "size": 5049,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/391891c1136d5e20217d164f21d29bdc3f04e632"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/tests/test_decoder_models.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d68ea1fb7af4ca2a160b49fdf8ec046f47adf7ea",
+      "size": 5495,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/d68ea1fb7af4ca2a160b49fdf8ec046f47adf7ea"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/tests/test_encoder_decoder_models.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "61a72148f775666033ca5b471d452a80c8ce7331",
+      "size": 5396,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/61a72148f775666033ca5b471d452a80c8ce7331"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/tests/test_gpu_examples.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8c5312a8e864f53487c701a9e421f18d20dfc2d8",
+      "size": 17763,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/8c5312a8e864f53487c701a9e421f18d20dfc2d8"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/tests/testing_common.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ab49f4150529877a3f0651a8fda33d36d16d7238",
+      "size": 18592,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/ab49f4150529877a3f0651a8fda33d36d16d7238"
+    },
+    {
+      "path": "easyeditor/models/melo/peft_egg/tests/testing_utils.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "68851ff46987823c052c44146cafbc78cc100eb3",
+      "size": 1622,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/68851ff46987823c052c44146cafbc78cc100eb3"
+    },
+    {
+      "path": "easyeditor/models/melo/util.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a985c0e080c2ffa3f341b955748ce9f8570e6bf4",
+      "size": 4332,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/a985c0e080c2ffa3f341b955748ce9f8570e6bf4"
+    },
+    {
+      "path": "easyeditor/models/memit",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "0e41d07ca88008f8f925196c3ebb6976cfe5c4cc",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/0e41d07ca88008f8f925196c3ebb6976cfe5c4cc"
+    },
+    {
+      "path": "easyeditor/models/memit/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "dfe9035b875dcb0968d8c1b02194635b453c3cfc",
+      "size": 63,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/dfe9035b875dcb0968d8c1b02194635b453c3cfc"
+    },
+    {
+      "path": "easyeditor/models/memit/compute_ks.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "acc35b596b10701ce268f2811e73f3e28fd05def",
+      "size": 1540,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/acc35b596b10701ce268f2811e73f3e28fd05def"
+    },
+    {
+      "path": "easyeditor/models/memit/compute_z.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c6e229f30873c9d31898037fa50037316d093690",
+      "size": 10055,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/c6e229f30873c9d31898037fa50037316d093690"
+    },
+    {
+      "path": "easyeditor/models/memit/memit_hparams.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "89ed4f94ff0899b0ca660fb64adc4621100d2e0d",
+      "size": 1719,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/89ed4f94ff0899b0ca660fb64adc4621100d2e0d"
+    },
+    {
+      "path": "easyeditor/models/memit/memit_main.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1d5fb015a1d301a91cb7841bb1d8d0a55eec96ac",
+      "size": 10660,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/1d5fb015a1d301a91cb7841bb1d8d0a55eec96ac"
+    },
+    {
+      "path": "easyeditor/models/mend",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "173fefd809b63a22af0966613436dadcd4ce1666",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/173fefd809b63a22af0966613436dadcd4ce1666"
+    },
+    {
+      "path": "easyeditor/models/mend/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "197f87328781cfb30ab8632ebcaeb88117de13db",
+      "size": 199,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/197f87328781cfb30ab8632ebcaeb88117de13db"
+    },
+    {
+      "path": "easyeditor/models/mend/mend_hparams.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5b8a1d15ce7a69488173591ea554d669a63de57d",
+      "size": 1966,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/5b8a1d15ce7a69488173591ea554d669a63de57d"
+    },
+    {
+      "path": "easyeditor/models/mend/mend_main.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "124d4a9d962313216ef8af12d6130d182f3b5772",
+      "size": 11186,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/124d4a9d962313216ef8af12d6130d182f3b5772"
+    },
+    {
+      "path": "easyeditor/models/mend/mend_multimodal_hparams.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8cc86b43735ad973e18dba70b0bd85d94ee03426",
+      "size": 2357,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/8cc86b43735ad973e18dba70b0bd85d94ee03426"
+    },
+    {
+      "path": "easyeditor/models/mend/oracle.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9f47360ceadc31e9acbc9ba706893b67041901ea",
+      "size": 3983,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/9f47360ceadc31e9acbc9ba706893b67041901ea"
+    },
+    {
+      "path": "easyeditor/models/pmet",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "ebbc95250b33144c037ab1d76ed91bf2f32fd6e7",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/ebbc95250b33144c037ab1d76ed91bf2f32fd6e7"
+    },
+    {
+      "path": "easyeditor/models/pmet/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7b76ba234712c51f54a9c9fa0827c0deacc99708",
+      "size": 59,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/7b76ba234712c51f54a9c9fa0827c0deacc99708"
+    },
+    {
+      "path": "easyeditor/models/pmet/compute_ks.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6513f1d0e63aa6c6b7aebd033da6c093d6082655",
+      "size": 3371,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/6513f1d0e63aa6c6b7aebd033da6c093d6082655"
+    },
+    {
+      "path": "easyeditor/models/pmet/compute_zs.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8a4f69d08e9034f824e38c450165bac11c05f8b1",
+      "size": 18844,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/8a4f69d08e9034f824e38c450165bac11c05f8b1"
+    },
+    {
+      "path": "easyeditor/models/pmet/pmet_hparams.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1bb333a3c87c748331ca50c4ebc08e2fd16126f3",
+      "size": 1666,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/1bb333a3c87c748331ca50c4ebc08e2fd16126f3"
+    },
+    {
+      "path": "easyeditor/models/pmet/pmet_main.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d08f83fb85c813a3e663f93c3626a023575b4e92",
+      "size": 14420,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/d08f83fb85c813a3e663f93c3626a023575b4e92"
+    },
+    {
+      "path": "easyeditor/models/rome",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "bc0b76e8c319b383836db8ad6429a6b41e5b11c9",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/bc0b76e8c319b383836db8ad6429a6b41e5b11c9"
+    },
+    {
+      "path": "easyeditor/models/rome/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d1fa2909b6c47f28e4c00e451d5141eac254e165",
+      "size": 861,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/d1fa2909b6c47f28e4c00e451d5141eac254e165"
+    },
+    {
+      "path": "easyeditor/models/rome/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "da48b0b04baffe1a0fa470c8eaabd45fe09fdbf1",
+      "size": 74,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/da48b0b04baffe1a0fa470c8eaabd45fe09fdbf1"
+    },
+    {
+      "path": "easyeditor/models/rome/causal_trace.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "39efcb307a1ff47c0b9f6ec62968bc05c2ee0b63",
+      "size": 24920,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/39efcb307a1ff47c0b9f6ec62968bc05c2ee0b63"
+    },
+    {
+      "path": "easyeditor/models/rome/compute_u.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "00596847d90156d5321ce30d3f3ca633bf2b08ef",
+      "size": 3636,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/00596847d90156d5321ce30d3f3ca633bf2b08ef"
+    },
+    {
+      "path": "easyeditor/models/rome/compute_v.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c5579f453a223f4e26bdd652647d3d608f2adc3c",
+      "size": 9648,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/c5579f453a223f4e26bdd652647d3d608f2adc3c"
+    },
+    {
+      "path": "easyeditor/models/rome/layer_stats.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c54fde585af300dcf354c6c0964203d3b68ecf0c",
+      "size": 14719,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/c54fde585af300dcf354c6c0964203d3b68ecf0c"
+    },
+    {
+      "path": "easyeditor/models/rome/repr_tools.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8256d855cda253d0a64aac58ddb3d36341db5fc0",
+      "size": 5885,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/8256d855cda253d0a64aac58ddb3d36341db5fc0"
+    },
+    {
+      "path": "easyeditor/models/rome/rome_hparams.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6f07239c182916a453ec0c83a3128761c59f3e66",
+      "size": 1582,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/6f07239c182916a453ec0c83a3128761c59f3e66"
+    },
+    {
+      "path": "easyeditor/models/rome/rome_main.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3f64e5d4a3dcc12115690d2b27e71e619060fcda",
+      "size": 6029,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/3f64e5d4a3dcc12115690d2b27e71e619060fcda"
+    },
+    {
+      "path": "easyeditor/models/rome/tok_dataset.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "15d37cc7859ea130d2aff0914bd000d0830af0df",
+      "size": 3103,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/15d37cc7859ea130d2aff0914bd000d0830af0df"
+    },
+    {
+      "path": "easyeditor/models/serac",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "3eb59babce67c99d9ab5eab1631033af8e088130",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/3eb59babce67c99d9ab5eab1631033af8e088130"
+    },
+    {
+      "path": "easyeditor/models/serac/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d702d5f1a154b319c764f53c24be96640b2a31ed",
+      "size": 152,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/d702d5f1a154b319c764f53c24be96640b2a31ed"
+    },
+    {
+      "path": "easyeditor/models/serac/serac_hparams.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "146ea97d4031da58b7d36d69b23677fd49ec96b4",
+      "size": 2071,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/146ea97d4031da58b7d36d69b23677fd49ec96b4"
+    },
+    {
+      "path": "easyeditor/models/serac/serac_main.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b58900a5a492a2dcd8f2ecc66ad2c2a36a0f376a",
+      "size": 11658,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/b58900a5a492a2dcd8f2ecc66ad2c2a36a0f376a"
+    },
+    {
+      "path": "easyeditor/models/serac/serac_multimodal_hparams.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b9e5724a3f9885095691df1e3085b4f1d144277b",
+      "size": 2401,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/b9e5724a3f9885095691df1e3085b4f1d144277b"
+    },
+    {
+      "path": "easyeditor/trainer",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "70b06e42c68ce8de39f49cde249fc5f1cdb0d6ca",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/70b06e42c68ce8de39f49cde249fc5f1cdb0d6ca"
+    },
+    {
+      "path": "easyeditor/trainer/BaseTrainer.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fdea46bad4ec27189ad0e66dd7ed913c4576627b",
+      "size": 11029,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/fdea46bad4ec27189ad0e66dd7ed913c4576627b"
+    },
+    {
+      "path": "easyeditor/trainer/EditTrainer.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a27950a55d83a9201785b2b09324dfce19b9c969",
+      "size": 8098,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/a27950a55d83a9201785b2b09324dfce19b9c969"
+    },
+    {
+      "path": "easyeditor/trainer/MultiTaskTrainer.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c403b4db18b8901af208fd50b5f52bd9a19cf538",
+      "size": 9504,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/c403b4db18b8901af208fd50b5f52bd9a19cf538"
+    },
+    {
+      "path": "easyeditor/trainer/MultimodalTrainer.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "891f5bdb79325937f9c603879c5b4eb14bc7d435",
+      "size": 10805,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/891f5bdb79325937f9c603879c5b4eb14bc7d435"
+    },
+    {
+      "path": "easyeditor/trainer/PerTrainer.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "12c6b2ace2bd2fe54aaf9116c03ac893373c18a1",
+      "size": 7543,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/12c6b2ace2bd2fe54aaf9116c03ac893373c18a1"
+    },
+    {
+      "path": "easyeditor/trainer/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "07599ccf36ab0a9a2365f0ca0656ffb6d1fd46dd",
+      "size": 224,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/07599ccf36ab0a9a2365f0ca0656ffb6d1fd46dd"
+    },
+    {
+      "path": "easyeditor/trainer/algs",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "74eb061544bd1a59084b0e366ada35bb2ac077c2",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/74eb061544bd1a59084b0e366ada35bb2ac077c2"
+    },
+    {
+      "path": "easyeditor/trainer/algs/MALMEN.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "58644a1395ac895ad4e23300892521099c542d7d",
+      "size": 14242,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/58644a1395ac895ad4e23300892521099c542d7d"
+    },
+    {
+      "path": "easyeditor/trainer/algs/MEND.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "84882b54e5208586a0c8bfefb651ee04720f8ea9",
+      "size": 21757,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/84882b54e5208586a0c8bfefb651ee04720f8ea9"
+    },
+    {
+      "path": "easyeditor/trainer/algs/SERAC.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a9a87b72cbe9d0ff2fc6a23552ce035b823de26a",
+      "size": 50019,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/a9a87b72cbe9d0ff2fc6a23552ce035b823de26a"
+    },
+    {
+      "path": "easyeditor/trainer/algs/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3b2e402e355a6c3ee1c32b3c8d4c5c0c382ddaf6",
+      "size": 93,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/3b2e402e355a6c3ee1c32b3c8d4c5c0c382ddaf6"
+    },
+    {
+      "path": "easyeditor/trainer/algs/editable_model.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "eb16a92da4552c69dee41ab8800b4f16b572a7fd",
+      "size": 2053,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/eb16a92da4552c69dee41ab8800b4f16b572a7fd"
+    },
+    {
+      "path": "easyeditor/trainer/algs/ft.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a7774dcb762d7e947629bf6792343c4f71c629be",
+      "size": 5450,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/a7774dcb762d7e947629bf6792343c4f71c629be"
+    },
+    {
+      "path": "easyeditor/trainer/algs/higher_utils",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "ff64dca9d596ee5dc0a7a7430761fb62ab17db01",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/ff64dca9d596ee5dc0a7a7430761fb62ab17db01"
+    },
+    {
+      "path": "easyeditor/trainer/algs/higher_utils/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "easyeditor/trainer/algs/higher_utils/utils.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "39d9c0aa1a8acfc28074d91f94e22ac6f60ba084",
+      "size": 4017,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/39d9c0aa1a8acfc28074d91f94e22ac6f60ba084"
+    },
+    {
+      "path": "easyeditor/trainer/algs/hooks.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "229d2a31d3f7c87ad23fe9b4dad6fc7b8142bc8c",
+      "size": 855,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/229d2a31d3f7c87ad23fe9b4dad6fc7b8142bc8c"
+    },
+    {
+      "path": "easyeditor/trainer/algs/local_nn.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3038e553070b26f228d7e572063cf7c781a0ef09",
+      "size": 6879,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/3038e553070b26f228d7e572063cf7c781a0ef09"
+    },
+    {
+      "path": "easyeditor/trainer/algs/malmen",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "d2e4137a32259f8f2d391f722417ff53b88aed82",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/d2e4137a32259f8f2d391f722417ff53b88aed82"
+    },
+    {
+      "path": "easyeditor/trainer/algs/malmen/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "easyeditor/trainer/algs/malmen/nets.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ac296338e0e41b58ccb04bdd47c5179d33130fe0",
+      "size": 2813,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/ac296338e0e41b58ccb04bdd47c5179d33130fe0"
+    },
+    {
+      "path": "easyeditor/trainer/algs/malmen/util.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0f7565ca4834158bb12e932c67d9aa5c70c2b5c4",
+      "size": 5425,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/0f7565ca4834158bb12e932c67d9aa5c70c2b5c4"
+    },
+    {
+      "path": "easyeditor/trainer/algs/patch.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "89940e99d5dc8f11af4fa97c657d988a1e4e02c1",
+      "size": 21440,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/89940e99d5dc8f11af4fa97c657d988a1e4e02c1"
+    },
+    {
+      "path": "easyeditor/trainer/blip2_models",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "84cad496fbafef790341a2c9058f4dfc17e30dfc",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/84cad496fbafef790341a2c9058f4dfc17e30dfc"
+    },
+    {
+      "path": "easyeditor/trainer/blip2_models/Qformer.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e71b12375e10511858a9c505dc795181e6ce5603",
+      "size": 48386,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/e71b12375e10511858a9c505dc795181e6ce5603"
+    },
+    {
+      "path": "easyeditor/trainer/blip2_models/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f79357f7bb3a4428751ba57a1983d850a18d24d9",
+      "size": 63,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/f79357f7bb3a4428751ba57a1983d850a18d24d9"
+    },
+    {
+      "path": "easyeditor/trainer/blip2_models/base_model.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "986e40dc0bd0e8fff26aca550b36a88d00c08c77",
+      "size": 7843,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/986e40dc0bd0e8fff26aca550b36a88d00c08c77"
+    },
+    {
+      "path": "easyeditor/trainer/blip2_models/blip2.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4ea3c317ecee8628e2d2f8106dc2410607834674",
+      "size": 8614,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/4ea3c317ecee8628e2d2f8106dc2410607834674"
+    },
+    {
+      "path": "easyeditor/trainer/blip2_models/blip2_opt.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "de0d047cb1636b24ef7b2aa669bac7051fef2cf2",
+      "size": 13051,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/de0d047cb1636b24ef7b2aa669bac7051fef2cf2"
+    },
+    {
+      "path": "easyeditor/trainer/blip2_models/clip_vit.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "408035947d7f087e6614703e9cab885d1669ee9c",
+      "size": 9720,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/408035947d7f087e6614703e9cab885d1669ee9c"
+    },
+    {
+      "path": "easyeditor/trainer/blip2_models/common",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "6d9947c80c78480c58d4ed16fa23168abfc86df5",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/6d9947c80c78480c58d4ed16fa23168abfc86df5"
+    },
+    {
+      "path": "easyeditor/trainer/blip2_models/common/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "easyeditor/trainer/blip2_models/common/dist_utils.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "296a3c86f29c6e82fa8f1108c7dd9fa7d3e9ce45",
+      "size": 3614,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/296a3c86f29c6e82fa8f1108c7dd9fa7d3e9ce45"
+    },
+    {
+      "path": "easyeditor/trainer/blip2_models/common/logger.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1f8619f279b3eb93cb1d251be121d300a02a73e8",
+      "size": 6005,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/1f8619f279b3eb93cb1d251be121d300a02a73e8"
+    },
+    {
+      "path": "easyeditor/trainer/blip2_models/common/utils.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c16aae940281b0e7caf5642a05c243eb51e736c7",
+      "size": 13889,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/c16aae940281b0e7caf5642a05c243eb51e736c7"
+    },
+    {
+      "path": "easyeditor/trainer/blip2_models/eva_vit.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "beb108bb2541b8d3af2d28f70cdcb86e2b09b630",
+      "size": 19748,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/beb108bb2541b8d3af2d28f70cdcb86e2b09b630"
+    },
+    {
+      "path": "easyeditor/trainer/blip2_models/mini_gpt4.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7558abb6d361dfe2058d5ba4eb85c2af354445e1",
+      "size": 13883,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/7558abb6d361dfe2058d5ba4eb85c2af354445e1"
+    },
+    {
+      "path": "easyeditor/trainer/blip2_models/modeling_llama.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "81b98e729ecd85f82517965d892c2950b1134ae1",
+      "size": 34064,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/81b98e729ecd85f82517965d892c2950b1134ae1"
+    },
+    {
+      "path": "easyeditor/trainer/blip2_models/modeling_opt.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a464b023b90cdce226d14695717db8529f238e5a",
+      "size": 47339,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/a464b023b90cdce226d14695717db8529f238e5a"
+    },
+    {
+      "path": "easyeditor/trainer/losses.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c8466ca6b3ed10a0b1656d5876cc577c256107a0",
+      "size": 6063,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/c8466ca6b3ed10a0b1656d5876cc577c256107a0"
+    },
+    {
+      "path": "easyeditor/trainer/models.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "468553464916608375c2998d2bfcc60f32047dff",
+      "size": 8076,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/468553464916608375c2998d2bfcc60f32047dff"
+    },
+    {
+      "path": "easyeditor/trainer/training_hparams",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "81a41fac4a6d25855322bba68d524c77d97f1d1c",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/81a41fac4a6d25855322bba68d524c77d97f1d1c"
+    },
+    {
+      "path": "easyeditor/trainer/training_hparams/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c843178a9d4b81e3b4d220e395d6c06d64883427",
+      "size": 246,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/c843178a9d4b81e3b4d220e395d6c06d64883427"
+    },
+    {
+      "path": "easyeditor/trainer/training_hparams/ke_training_hparams.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fe63191244ac0d7fc3bd4595be8b75faacc94a84",
+      "size": 1662,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/fe63191244ac0d7fc3bd4595be8b75faacc94a84"
+    },
+    {
+      "path": "easyeditor/trainer/training_hparams/malmen_training_hparams.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7967f8e8926bbb3efaf7efb513ea389669207229",
+      "size": 1794,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/7967f8e8926bbb3efaf7efb513ea389669207229"
+    },
+    {
+      "path": "easyeditor/trainer/training_hparams/mend_multimodal_training_hparams.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "68bdc480d163c13ed13f9fc273a9f4bcb14c37b4",
+      "size": 2244,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/68bdc480d163c13ed13f9fc273a9f4bcb14c37b4"
+    },
+    {
+      "path": "easyeditor/trainer/training_hparams/mend_training_hparams.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "aef40c4bd4ee1bbfb2bcb15e49fbe8a1a46cc934",
+      "size": 1905,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/aef40c4bd4ee1bbfb2bcb15e49fbe8a1a46cc934"
+    },
+    {
+      "path": "easyeditor/trainer/training_hparams/serac_multimodal_training_hparams.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5970ebfb6be6a933ba65f1eb04f2e70514f25e40",
+      "size": 2388,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/5970ebfb6be6a933ba65f1eb04f2e70514f25e40"
+    },
+    {
+      "path": "easyeditor/trainer/training_hparams/serac_training_hparams.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "37d927f01fd3baca8590c8581babd1f69d0fc2a4",
+      "size": 2069,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/37d927f01fd3baca8590c8581babd1f69d0fc2a4"
+    },
+    {
+      "path": "easyeditor/trainer/utils.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "863fedac7bb1cb3c3bef6b3c97a8362761c72295",
+      "size": 9419,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/863fedac7bb1cb3c3bef6b3c97a8362761c72295"
+    },
+    {
+      "path": "easyeditor/util",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "c249a8aeeda420256326c49a20dfa5fd757ee532",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/c249a8aeeda420256326c49a20dfa5fd757ee532"
+    },
+    {
+      "path": "easyeditor/util/__init__.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "779d8003c39bb25331e565016ee74da2e4385f72",
+      "size": 57,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/779d8003c39bb25331e565016ee74da2e4385f72"
+    },
+    {
+      "path": "easyeditor/util/alg_dict.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "09f92db700bc27a208d8cac6a38bf0cb1b4b2218",
+      "size": 2182,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/09f92db700bc27a208d8cac6a38bf0cb1b4b2218"
+    },
+    {
+      "path": "easyeditor/util/alg_train_dict.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c67d03d713022e56dd8b04e94bfedd335b369186",
+      "size": 211,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/c67d03d713022e56dd8b04e94bfedd335b369186"
+    },
+    {
+      "path": "easyeditor/util/generate.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ced607a9fcb14a91cf3125a48192d6137351871d",
+      "size": 6042,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/ced607a9fcb14a91cf3125a48192d6137351871d"
+    },
+    {
+      "path": "easyeditor/util/globals.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "200ba99a3b9e62e9dc9edd19cc5b3e946bae3319",
+      "size": 1291,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/200ba99a3b9e62e9dc9edd19cc5b3e946bae3319"
+    },
+    {
+      "path": "easyeditor/util/hparams.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "efbc9d254e813eb59b1986f75000dace54e7203a",
+      "size": 1319,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/efbc9d254e813eb59b1986f75000dace54e7203a"
+    },
+    {
+      "path": "easyeditor/util/logit_lens.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "21f8f1b15acc7e9bfc9e6ae0026acdfdf0af3e3c",
+      "size": 2890,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/21f8f1b15acc7e9bfc9e6ae0026acdfdf0af3e3c"
+    },
+    {
+      "path": "easyeditor/util/nethook.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "12177ca712671bde288d4bae7592b3c80257d4e8",
+      "size": 15506,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/12177ca712671bde288d4bae7592b3c80257d4e8"
+    },
+    {
+      "path": "easyeditor/util/perplexity.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5d4815015f2c48e11ac56d80e49460e4fb31db70",
+      "size": 758,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/5d4815015f2c48e11ac56d80e49460e4fb31db70"
+    },
+    {
+      "path": "easyeditor/util/runningstats.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3dfa3184ac14cd449d2097a8a7af298c70fd0ec5",
+      "size": 65306,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/3dfa3184ac14cd449d2097a8a7af298c70fd0ec5"
+    },
+    {
+      "path": "edit.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "216dcfd5ac0aeea07e57a62e22c950679250fb6a",
+      "size": 106831,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/216dcfd5ac0aeea07e57a62e22c950679250fb6a"
+    },
+    {
+      "path": "eval.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "180b0f26a67cc17d9f245440ca9b1b1911612b67",
+      "size": 5573,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/180b0f26a67cc17d9f245440ca9b1b1911612b67"
+    },
+    {
+      "path": "examples",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "947da6580797a469db61c0233020f49f63382507",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/947da6580797a469db61c0233020f49f63382507"
+    },
+    {
+      "path": "examples/ConceptEdit.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "412e7e2a4e5472e38f50b8320710fb4794cce1f5",
+      "size": 5678,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/412e7e2a4e5472e38f50b8320710fb4794cce1f5"
+    },
+    {
+      "path": "examples/InstructEdit.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f47663ff047510aa5d2473f4d529b6b70c0d79f3",
+      "size": 5753,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/f47663ff047510aa5d2473f4d529b6b70c0d79f3"
+    },
+    {
+      "path": "examples/KnowEdit.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "101c8dc1644dd2ec962c2dc8131e0b19a839d99d",
+      "size": 22544,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/101c8dc1644dd2ec962c2dc8131e0b19a839d99d"
+    },
+    {
+      "path": "examples/MMEdit.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a57603e404f0eca3cb4b65b2d077bd79e0304353",
+      "size": 9935,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/a57603e404f0eca3cb4b65b2d077bd79e0304353"
+    },
+    {
+      "path": "examples/PersonalityEdit.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "20ae9c595cd323dd362fc7447b5f642dd61528a9",
+      "size": 4398,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/20ae9c595cd323dd362fc7447b5f642dd61528a9"
+    },
+    {
+      "path": "examples/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9108740a72f70089d634d0b4f5abe13a9805331e",
+      "size": 6035,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/9108740a72f70089d634d0b4f5abe13a9805331e"
+    },
+    {
+      "path": "examples/SafeEdit.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "758ec8d19bae13ca72d6f64828521cd747f0980d",
+      "size": 9489,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/758ec8d19bae13ca72d6f64828521cd747f0980d"
+    },
+    {
+      "path": "examples/run_concept_editing.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6a8188f805d15e56720b7c1fb2f61fa140119b08",
+      "size": 6121,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/6a8188f805d15e56720b7c1fb2f61fa140119b08"
+    },
+    {
+      "path": "examples/run_convsent_llama2.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8d3c9c1226f3168644d9ffb10bb33e84bd126f7f",
+      "size": 5467,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/8d3c9c1226f3168644d9ffb10bb33e84bd126f7f"
+    },
+    {
+      "path": "examples/run_knowedit_llama2.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "784ea6b97a7098cb65cbecf31132a8bffb25d14f",
+      "size": 10620,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/784ea6b97a7098cb65cbecf31132a8bffb25d14f"
+    },
+    {
+      "path": "examples/run_personality_editing.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2a30836b9868a506588072f360a2b24558ead62b",
+      "size": 8044,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/2a30836b9868a506588072f360a2b24558ead62b"
+    },
+    {
+      "path": "examples/run_safety_editing.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0f989a13149f94c3fc11a9ab4a5fb253eefe8b66",
+      "size": 9461,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/0f989a13149f94c3fc11a9ab4a5fb253eefe8b66"
+    },
+    {
+      "path": "examples/run_santinization_llama2.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0c38fa6b8953523c4ae9180f7249fe0bcaa8b1d5",
+      "size": 28163,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/0c38fa6b8953523c4ae9180f7249fe0bcaa8b1d5"
+    },
+    {
+      "path": "examples/run_zsre_llama2.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9abeb07251e3f3fa98f6858f34c7556b4c31c9c3",
+      "size": 3573,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/9abeb07251e3f3fa98f6858f34c7556b4c31c9c3"
+    },
+    {
+      "path": "examples/test_InstructEdit.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "193e0f20f9f271a373737dfd85f0b70b6ad8e4d8",
+      "size": 13274,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/193e0f20f9f271a373737dfd85f0b70b6ad8e4d8"
+    },
+    {
+      "path": "examples/test_InstructEdit.sh",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ff755ae6dfd16423207ecdf2a6cfd2e3e77bc6d9",
+      "size": 1015,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/ff755ae6dfd16423207ecdf2a6cfd2e3e77bc6d9"
+    },
+    {
+      "path": "examples/test_conceptEdit.sh",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "38a9797f370cf1003f8e6c9c972405b318b68d44",
+      "size": 3960,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/38a9797f370cf1003f8e6c9c972405b318b68d44"
+    },
+    {
+      "path": "hparams",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "e7117e1a801cb55f0db8864088f38a062b2cacf8",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/e7117e1a801cb55f0db8864088f38a062b2cacf8"
+    },
+    {
+      "path": "hparams/FT",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "c738a45d50d6f1fc67eb6faaf62e5e70108c62e2",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/c738a45d50d6f1fc67eb6faaf62e5e70108c62e2"
+    },
+    {
+      "path": "hparams/FT/gpt2-xl.yaml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "abb09ccfbd573d552bd09b065bc7c8cb3e93c808",
+      "size": 1132,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/abb09ccfbd573d552bd09b065bc7c8cb3e93c808"
+    },
+    {
+      "path": "hparams/FT/llama-7b.yaml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c5f1f018592fb053c345efcb7b6cc06ba31bd2c4",
+      "size": 1128,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/c5f1f018592fb053c345efcb7b6cc06ba31bd2c4"
+    },
+    {
+      "path": "hparams/ICE",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "9ecf3e1c126e033f56a0e2fab43c70403c0fa743",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/9ecf3e1c126e033f56a0e2fab43c70403c0fa743"
+    },
+    {
+      "path": "hparams/ICE/gpt2-xl.yaml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d90ec141bb4f4c59acf8509370caf51c413ab854",
+      "size": 688,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/d90ec141bb4f4c59acf8509370caf51c413ab854"
+    },
+    {
+      "path": "hparams/ICE/llama-7b.yaml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d0e8cc4b16f9cd9e629a75503264418b47cb2aa4",
+      "size": 684,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/d0e8cc4b16f9cd9e629a75503264418b47cb2aa4"
+    },
+    {
+      "path": "hparams/MEMIT",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "6ac95f680be822326cd5697b0b8b2832a19ce6db",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/6ac95f680be822326cd5697b0b8b2832a19ce6db"
+    },
+    {
+      "path": "hparams/MEMIT/gpt2-xl.yaml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d6032cc26d6ca78397e7393bf42ef000bcbd2228",
+      "size": 653,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/d6032cc26d6ca78397e7393bf42ef000bcbd2228"
+    },
+    {
+      "path": "hparams/MEMIT/llama-7b.yaml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "545e2fdb31fbb601e068f1a30d319d8b395f037e",
+      "size": 642,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/545e2fdb31fbb601e068f1a30d319d8b395f037e"
+    },
+    {
+      "path": "hparams/ROME",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "9211b044948582c256ad529142d5efd216bf63c1",
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/trees/9211b044948582c256ad529142d5efd216bf63c1"
+    },
+    {
+      "path": "hparams/ROME/gpt2-xl.yaml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2d76bff45cb18662dd9c7c4e41bb5b68ea690617",
+      "size": 653,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/2d76bff45cb18662dd9c7c4e41bb5b68ea690617"
+    },
+    {
+      "path": "hparams/ROME/llama-7b.yaml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ba8e51387a1e32e18ec1959d0acf219c97c9b20a",
+      "size": 651,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/ba8e51387a1e32e18ec1959d0acf219c97c9b20a"
+    },
+    {
+      "path": "requirements.txt",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d052fbeac5cc9814f60952dbda8b0dbc55d75a33",
+      "size": 405,
+      "url": "https://api.github.com/repos/bigai-ai/ICE/git/blobs/d052fbeac5cc9814f60952dbda8b0dbc55d75a33"
+    }
+  ],
+  "truncated": false
+}

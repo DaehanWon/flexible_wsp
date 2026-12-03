@@ -1,0 +1,17 @@
+Connection to 192.249.19.233 port 22 [tcp/ssh] succeeded!
+8a371d512f8a6ab175db4ef672181d5c0e52da23298cb51e5a2eeea2f89aa9cd  data/zsre_mend/zsre_mend_eval.json
+total 12
+drwxrwxr-x  3 ubuntu ubuntu 4096 Dec  2 21:32 .
+drwxrwxr-x 73 ubuntu ubuntu 4096 Dec  2 21:32 ..
+drwxrwxr-x  6 ubuntu ubuntu 4096 Dec  2 21:32 1.0
+lrwxrwxrwx  1 ubuntu ubuntu   30 Dec  2 21:32 data -> /data/daehan/Flexible_WSP/data
+/data/daehan/Flexible_WSP/data
+/data/daehan/Flexible_WSP/1.0/runs
+b6c2a8a3223cad281745aabc54cc4ad2e97df758fa22becefd77991759cbc764
+1869ad70ed5f3f883f02818a62cb7c1c89bd60bb7a59fe2ccfaaa6dfcbc5da7b  1.0/tools/tasks.py
+979865a9a984536b5c5907e14a2c8e256813d7fe033a313977e6e152ddea8d40  1.0/tools/zsre_rescore.py
+66e2894231c3992ff31dc650fbde5799e19d6ad86484f3fdcdd072552e6520b5  1.0/tools/baseline_memit.py
+592f6445ddc56be1b31bad1320380213105d71ba8b5e5d41325f21005a6beb07  1.0/tools/run_1_1_auto.py
+12a70362b8ed87a0304772338bf033afc5c9870b5f9c94eef0492270c387d19f  1.0/configs/adapters.yaml
+sha256sum: 1.0/analysis/zsre_pairs.json: No such file or directory
+exit 1

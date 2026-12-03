@@ -1,0 +1,137 @@
+== branch
+main
+fc41fa3 1.1: self-check — range table withholding v9 mean 0.648 (2 zero pairs), LoRA on our teacher data also installs -> gain from the teacher construction; GPU5 freed and used
+764778b ops: hourly commit 02:33 KST — ops files (cards ledger)
+bb82760 ops: cs103 GPU5 granted (once its processes are gone) — read-only watcher running, launcher d prepared (pending review)
+== plan grep
+records/results/2026-12-03_문헌_3차_ML전반.md
+records/results/2026-12-01_2222_1.1_방법론_사전_계획.md
+== flags
+total 64
+drwxr-xr-x@ 37 daehan  staff  1184 Dec  3 02:39 .
+drwxr-xr-x@ 61 daehan  staff  1952 Dec  3 02:31 ..
+-rw-r--r--@  1 daehan  staff   114 Dec  2 08:36 cfmap_smoke_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  2 23:02 cfp_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  3 01:32 cons_full_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  3 00:34 cons_ok
+-rw-r--r--@  1 daehan  staff   189 Dec  2 05:26 e3na_smoke_ok
+-rw-r--r--@  1 daehan  staff   135 Dec  2 05:26 e6_smoke_ok
+-rw-r--r--@  1 daehan  staff   122 Dec  2 05:26 e7_smoke_ok
+-rw-r--r--@  1 daehan  staff   116 Dec  2 05:26 e7x_smoke_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  2 21:39 fast_ok
+-rw-r--r--@  1 daehan  staff   188 Dec  2 13:23 fc_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  3 02:39 gpu5_free
+-rw-r--r--@  1 daehan  staff     0 Dec  2 23:34 lora_fc_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  3 00:56 lora_mlml_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  2 21:39 lora_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  2 22:06 m3p_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  2 21:08 memit2_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  2 22:14 memit3_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  2 23:07 memit4_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  2 18:37 memit_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  3 01:44 memitp_ok
+-rw-r--r--@  1 daehan  staff   111 Dec  2 11:53 old_mains_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  2 23:48 range_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  3 01:32 sleep_cons_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  2 23:22 steer_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  3 00:02 t2_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  3 01:43 t2_smoke_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  2 18:59 v10pq_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  2 19:13 v10w_ok
+-rw-r--r--@  1 daehan  staff    99 Dec  2 08:40 v7_smoke_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  2 17:14 v9_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  2 23:28 v9g_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  2 23:39 v9gp_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  3 01:13 v9gq_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  3 00:29 v9r2_ok
+-rw-r--r--@  1 daehan  staff     0 Dec  2 23:07 v9r_ok
+== procs
+54194    03:33:04 bash 1.0/ops/m13/v9_cs103c.sh
+90447    02:52:46 bash 1.0/ops/m13/hostsync.sh
+97812    12:30:55 bash 1.0/ops/m13/mlml_queue_g.sh
+== watch log
+02:31:18 GPU5 32855 MiB, 71 % (idle reads in a row: 0)
+02:34:20 read failed (connection?)
+02:39:23 GPU5 idle on two reads in a row (0 MiB, 0 %): wrote 1.0/ops/m13/flags/gpu5_free
+== c log tail
+== fc_cards tail
+1.1_MEMIT_FC_c052 2
+1.1_CONS_smoke 2
+1.1_T2_check 2
+1.1_RANGE_prompt 4
+1.1_RANGE_v9_sfw 4
+1.1_RANGE_lora_sfw1 2
+1.1_RANGE_steer_sfw1 4
+1.1_MEMIT_FCp_1 3
+1.1_CONS_check8 1
+1.1_CONS_algo8 1
+1.1_CONS_algo8b 1
+1.1_CONS_llm8 1
+1.1_CONS_default8 2
+1.1_RANGE_lora_sfw2 5
+1.1_RANGE_steer_sfw2 5
+== other launchers that read fc_cards or CARDS
+1.0/ops/m13/fc_cs103.sh
+1.0/ops/m13/v9_cs103c.sh
+1.0/ops/m13/v9_cs103.sh
+1.0/ops/m13/v9_cs103b.sh
+1.0/ops/m13/v9_cs103d.sh
+== m3p scripts
+__pycache__
+check.py
+cs103_code.txt
+e3na_card.txt
+e3na_done.txt
+e3na_launch.log
+e3na_launch.sh
+fc_cards.txt
+fc_cs103.log
+fc_cs103.sh
+flags
+go.log
+go.sh
+gpu5_watch.log
+gpu5_watch.sh
+hostsync.log
+hostsync.sh
+ife_merge.log
+ife_merge.sh
+m1v4_launch.log
+m1v4_launch.sh
+m1v4_launch2.sh
+m1v4_launch3.sh
+m1v4_launch4.sh
+m1v4_launch5.sh
+m3_driver.py
+m3_driver_logs_snapshot.txt
+m3_fill.log
+m3_fill.sh
+m3_flag_alert.log
+m3_restart.log
+m3_restart.sh
+m3p_wait_launch.sh
+measure30.log
+measure30.sh
+mlml_queue_e.log
+mlml_queue_e.sh
+mlml_queue_f.log
+mlml_queue_f.sh
+mlml_queue_g.jobs
+mlml_queue_g.log
+mlml_queue_g.sh
+nf_jobs.txt
+round.log
+round.sh
+smallsrv.py
+smallsrv_after_alert.log
+start.sh
+v4_smoke_ok
+v7_cards.txt
+v7_cs103.log
+v7_cs103.sh
+v9_cs103.jobs
+v9_cs103.log
+v9_cs103.sh
+v9_cs103b.sh
+v9_cs103c.sh
+v9_cs103d.sh

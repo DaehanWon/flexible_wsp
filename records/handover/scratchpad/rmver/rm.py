@@ -1,0 +1,914 @@
+#!/usr/bin/env python3
+"""1.1 REGMEAN check (ledger kind check; no training, no test item read): merge N stored single-rule v9 rank-1 down_proj
+edits WITHOUT training by RegMean (Jin et al., ICLR 2023, "Dataless Knowledge Fusion by Merging Weights of Language
+Models"), and grade the merged edit exactly as stack_check grades a stack.
+
+Why. stack_check (1.1_STACK_check9) installed 8 stored single-rule edits together: each rule kept 0.376 of its solo dev
+reward. consolidate_check (1.1_CONS_check8: self-distillation from the single-rule experts, rank 8, 300 steps) recovered
+0.859 (general controls 0.977). Literature pass 3 (records/results/2026-12-03_문헌_3차_ML전반.md, RegMean item) proposes a
+training-free merge: per linear layer, the weights that best reproduce every expert's layer output on that expert's own
+inputs, a closed-form least squares.
+
+Orientation (wsp_core.EvalTarget.set_stack, write_tool.train_rank1). down_proj.weight W_l is [d_model, d_mlp]; a stored
+edit adds s * outer(u, v), u [d_model], v [d_mlp], s = 2^k (edits.npz s{i}_scale), so the layer output y = W_l h (h = the
+MLP hidden activation act(gate x) * up x, [d_mlp], the down_proj INPUT) becomes y + s u (v^T h): v READS h, u WRITES.
+
+Method, per edited layer l, one layer at a time (inputs of that layer only, then freed):
+  inputs   X_g [rows, d_mlp] = the down_proj inputs h of layer l at EVERY position (chat template, question, answer) of
+           group g, from the ORIGINAL model (evaluation target, no edit installed) teacher-forced on question + answer.
+             rule i    rule i's training questions (consolidate_check's selection, same seeds: the write_edit "examples" of
+                       the installed edit, dev/test copies dropped, --per-rule drawn), answered greedily by expert i (the
+                       original model with ONLY rule i's stored edit at its recorded strength; --answers expert, the
+                       default) or by the original model (--answers base), cap --answer-tokens
+             controls  the order's rules' recorded write_edit controls (--ctrl-per-rule each) + --pool-controls pool v
+                       questions (consolidate_check's selection), answered greedily by the original model, cap
+                       --control-tokens
+  Gram     G_g = w_g X_g^T X_g in float32 on the GPU (TF32 off); w_g = 1 / rows(g) (--gram-weight mean, default: every rule
+           and the control set weigh alike, as every rule weighs alike in consolidate_check's loss and its controls get
+           lam = 1) or 1 (--gram-weight sum, the paper's form); the controls x --ctrl-weight (1 = "keep the base layer"
+           with the weight of one rule). G = sum over the order's N rules of G_i + G_ctrl.
+  merge    RegMean: min_W sum_g ||X_g W^T - X_g W_g^T||^2 with W_i = W0 + Delta_i (expert i), W_ctrl = W0, so
+           W^T = W0^T + G^-1 sum_i G_i Delta_i^T. With Delta_i = sum_e s_e u_e v_e^T (the rule's stack entries):
+             Delta_merged = sum_i sum_e s_e u_e vt_e^T,   vt_e = A^-1 r_e   (u_e and s_e unchanged)
+             ridge:r   A = G + lam I, lam = r tr(G) / d_mlp;                 r_e = G_i v_e
+             alpha:a   A = a G + (1 - a) diag(G) + 1e-6 tr(G)/d_mlp I;       r_e = a G_i v_e + (1 - a) diag(G_i) v_e
+                       (the paper's scaling of every Gram's off-diagonal entries by a; the RHS uses the same reduced G_i)
+           G_i v_e is formed as w_i X_i^T (X_i v_e) (no per-rule Gram is held); solved in float64 (Cholesky, retried with
+           a recorded jitter if it fails). --variants lists the forms run; --primary names the one fixed before the run
+           (all are graded and reported; picking the best on dev items would be optimistic, the primary is the reading).
+  install  the merged stack [(edits with v -> vt, s_e)] of all N rules, applied by EvalTarget.set_stack exactly as the
+           stacked edits are (one bfloat16 rounding per entry); the primary is saved as regmean_seed{s}_N{n}.npz in
+           edits.npz form (s{j}_u_L{l}, s{j}_v_L{l}, s{j}_scale; stack_check.rank1_stack reads it).
+
+Evaluation (stack_check's, unchanged). Per rule the episode is rebuilt from the session's pair spec, a write_tool.Session
+gives the original dev answers and the solo evaluation must reproduce the recorded dev_reward_final (mismatches flagged).
+For every order seed (stack_check's permutation over the rules sorted by task, episode, session id) the first --n rules are
+merged and EVERY included rule is graded on its own dev items with its own grader and control groups (Session.dev_eval)
+under "stacked" (their stored edits together = the stack_check row at this N, recomputed here and compared with the
+reference run's rows when that run folder is present) and every RegMean variant. Rows are stack_check.make_row's plus
+"variant"; summaries per (variant, order) are stack_check.summarize_rows', and per variant over orders consolidate_check's.
+
+Diagnostics (from the cached layer inputs, per order and variant; "stacked" = the stored v):
+  cross-firing   M[i][g] = mean over group g's rows of sum_l s_i ||u_{i,l}|| |v_{i,l}^T h_l| (the norm of rule i's edit
+                 output summed over layers; per layer this is the mean |v^T h| of the request, weighted by the output
+                 scale); selectivity[i][j] = M[i][j] / M[i][i]; own_kept[i] = M_variant[i][i] / M_stacked[i][i];
+                 rel_to_stacked_own[i][j] = M_variant[i][j] / M_stacked[i][i]; j over the rules and the controls
+  objective      per group, sum over layers of ||X_g (Delta - Delta_g)^T||^2 / ||X_g Delta_g^T||^2 for a rule (Delta_g = its
+                 own edit) and ||X_c Delta^T||^2 / ||X_c Delta_stacked^T||^2 for the controls
+  per layer      tr(G)/d, max diag / mean diag, share of tr(G) from position 0 (<bos>), lam, jitter, ||vt|| / ||v||
+
+Memory: the bfloat16 evaluation target only (stack_check.EvalModels, ~10.7 GiB peak in 1.1_STACK_check9), plus per layer
+the cached inputs of every sequence (rows x d_mlp bfloat16, ~1 GiB; refused above --max-cache-gib), G (float32, 0.4 GiB),
+A and its Cholesky factor (float64, 2 x 0.8 GiB) and row chunks (--chunk rows, float32). Expected peak ~13-15 GiB.
+
+Outputs (in the run folder, $RUN_DIR under run.py, else --run-dir):
+  regmean_check.json   sessions, data, sequences, per-layer Gram records, cross-firing and objective per order and variant,
+                       rows, summaries, comparison, references, timing, GPU-hours, memory, warnings (partial until the end)
+  rows.jsonl           one line per (variant, order seed, rule)
+  answers.jsonl        base, solo, rule (expert answers to the training questions), control and every variant's dev answers
+  regmean_seed{s}_N{n}.npz   the primary variant's merged edit (edits.npz form)
+
+Run (paths relative to the project folder):
+  run.py --run-id 1.1_REGMEAN_check8 --job 1.0/tools/regmean_check.py --experiment 1.1_REGMEAN --kind check --
+         --sessions <run>/<session>,... [--expect-commits c1,c2] [--min-rules M] [--n 8] [--seeds 0,1]
+  python 1.0/tools/regmean_check.py --run-dir 1.0/runs/<id> --sessions ...      (outside run.py)
+--smoke (or RUN_SMOKE=1): up to 3 rules (stack_check.smoke_pick), N = all of them, the first seed, the primary variant
+only, 6 questions and 6 controls per rule, 8 pool controls. --resume recomputes everything (the computation is minutes).
+"""
+import argparse
+import functools
+import json
+import math
+import os
+import sys
+import time
+import traceback
+from pathlib import Path
+
+import numpy as np
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import wsp_core as C                                                           # noqa: E402
+import tasks as T                                                              # noqa: E402
+import run_1_1_auto as A                                                       # noqa: E402
+import stack_check as S                                                        # noqa: E402
+import consolidate_check as K                                                  # noqa: E402
+import write_tool as W                                                         # noqa: E402
+
+TOOL, VERSION = "regmean_check", "regmean-1"
+MEMORY_TARGET_GIB = 30.0
+VARIANTS_DEFAULT = "ridge:0.0001,ridge:0.001,ridge:0.01,ridge:0.1,alpha:0.9,alpha:0.5"
+PRIMARY_DEFAULT = "ridge:0.01"
+ALPHA_EPS = 1e-6                    # alpha forms: + ALPHA_EPS tr(G)/d on the diagonal (an input unit never active = 0)
+# 12-03 03:2x (1.1_REGMEAN_check8 failed at layer 9: "Cholesky failed with jitter 2.62e-3, tr/d 26.2" on ridge:0.0001):
+# G was summed in float32 while the MLP hidden has outlier units (max diag / mean up to 6,200), so rounding left G slightly
+# indefinite at the 1e-4 tr/d level. G is now summed in float64 (0.8 GiB at d = 10240) and the retry ladder goes to 1e-2;
+# the jitter actually added is recorded per variant (a variant whose jitter exceeds its own ridge is then that jitter).
+JITTER = (0.0, 1e-8, 1e-6, 1e-4, 1e-3, 1e-2)   # Cholesky retries: total jitter JITTER[t] tr(G)/d on the diagonal (recorded)
+REFS_DEFAULT = "1.1_STACK_check9,1.1_CONS_check8"
+SUMMARY_KEYS = K.SUMMARY_KEYS
+
+
+class _Stop(Exception):
+    """raised by the capture hook: the forward pass ends at the captured layer"""
+
+
+def log(msg):
+    print(f"[regmean {C.now_kst()}] {msg}", flush=True)
+
+
+def gib(x):
+    return round(x / 2**30, 3)
+
+
+def mem_now():
+    return gib(torch.cuda.max_memory_allocated()) if torch.cuda.is_available() else None
+
+
+def parse_variants(spec):
+    out = []
+    for tok in [t.strip() for t in spec.split(",") if t.strip()]:
+        kind, _, val = tok.partition(":")
+        try:
+            x = float(val)
+        except ValueError:
+            x = float("nan")
+        ok = math.isfinite(x) and ((kind == "ridge" and x > 0) or (kind == "alpha" and 0 < x < 1))
+        if not ok:
+            sys.exit(f"refused: variant {tok!r} (ridge:<r > 0> or alpha:<0 < a < 1>)")
+        out.append({"name": f"regmean_{kind}{val}", "kind": kind, "value": x, "spec": tok})
+    if len({v["name"] for v in out}) != len(out):
+        sys.exit(f"refused: duplicate variants in {spec!r}")
+    return out
+
+
+# ---------------------------------------------------------------- data (consolidate_check's selection, same seeds)
+
+def select_data(sel, a, oc):
+    """per rule s["train_q"], s["ctrl_q"], s["data"] and the pool controls, exactly as consolidate_check.main selects them
+    (rule_data, the dev/test guard over every included task, controls equal to a training question dropped, draw seeds
+    "cons_train" / "cons_ctrl" + session id and "cons_pool")"""
+    key = functools.partial(W.question_key, suffixes=oc["examples"]["compare_suffixes"])
+    forbidden = {key(it["prompt"]) for s in sel for d in (s["sess"].dev, s["sess"].test)
+                 for g in s["sess"].task.groups for it in d[g]}
+    for s in sel:
+        s["train_all"], src, s["ctrl_all"], s["data"] = K.rule_data(s, key, forbidden)
+        s["data"]["train_source"] = src
+    train_keys = {key(q) for s in sel for q in s["train_all"]}
+    ctrl_keys = set()
+    for s in sel:
+        c_ok = [q for q in s["ctrl_all"] if key(q) not in train_keys]
+        s["train_q"] = K.draw(s["train_all"], a.per_rule, "cons_train", s["session_id"])
+        s["ctrl_q"] = K.draw(c_ok, a.ctrl_per_rule, "cons_ctrl", s["session_id"])
+        ctrl_keys |= {key(q) for q in s["ctrl_q"]}
+        s["data"].update(n_train_after_guard=len(s["train_all"]), n_train_used=len(s["train_q"]),
+                         controls_dropped_as_training_question=len(s["ctrl_all"]) - len(c_ok), n_controls_used=len(s["ctrl_q"]),
+                         train_sha256=W.controls_sha256(s["train_q"]), controls_sha256=W.controls_sha256(s["ctrl_q"]),
+                         train_head=[q[:160] for q in s["train_q"][:3]], controls_head=[q[:160] for q in s["ctrl_q"][:3]])
+    pool_all = K.dedupe([q for s in sel for q in s["sess"].q_v], key)
+    pool_ok = [q for q in pool_all if key(q) not in forbidden and key(q) not in train_keys and key(q) not in ctrl_keys]
+    pool_q = K.draw(pool_ok, a.pool_controls, "cons_pool")
+    pool_rec = {"n_candidates": len(pool_all), "dropped_dev_test": sum(1 for q in pool_all if key(q) in forbidden),
+                "n_used": len(pool_q), "sha256": W.controls_sha256(pool_q), "head": [q[:160] for q in pool_q[:3]]}
+    return key, pool_q, pool_rec
+
+
+def build_sequences(ev, sel, pool_q, key, a, control_tokens, batch, ans_path):
+    """token sequences (chat-template prompt + greedy answer, re-tokenized from the evaluation target's text) of every
+    rule's training questions and of every distinct control question (owners: the rules whose recorded controls hold it,
+    and "pool"); the answers come from the evaluation target (the model every dev answer comes from)"""
+    tok = ev.nt.tokenizer
+
+    def answer(stack, qs, cap):
+        ev.set_stack(stack)
+        try:
+            order = sorted(range(len(qs)), key=lambda i: len(qs[i]))
+            texts = ev.generate([qs[i] for i in order], cap, batch) if qs else []
+        finally:
+            ev.set_stack([])
+        out = [""] * len(qs)
+        for i, t in zip(order, texts):
+            out[i] = t
+        return out
+
+    def seq(q, text, cap, group, owners):
+        p = [int(t) for t in ev.nt._prompt_ids(q)]
+        ans = list(tok(text, add_special_tokens=False)["input_ids"])[:cap]
+        return {"group": group, "owners": set(owners), "q": q, "n_prompt": len(p), "n_answer": len(ans), "ids": p + ans}
+
+    seqs, rec = [], {}
+    for s in sel:
+        sid = s["session_id"]
+        texts = answer(s["stack"] if a.answers == "expert" else [], s["train_q"], a.answer_tokens)
+        rows = [seq(q, t, a.answer_tokens, sid, [sid]) for q, t in zip(s["train_q"], texts)]
+        seqs += rows
+        rec[sid] = {"n": len(rows), "answer_tokens_mean": S.rnd(S.mean([x["n_answer"] for x in rows]), 2),
+                    "n_empty_answer": sum(1 for x in rows if not x["n_answer"]),
+                    "n_at_cap": sum(1 for x in rows if x["n_answer"] >= a.answer_tokens),
+                    "tokens": sum(len(x["ids"]) for x in rows)}
+        S.append_jsonl(ans_path, {"kind": "rule", "answers_by": a.answers, "session_id": sid,
+                                  "answers": [{"q": q[:200], "answer": t[:S.ANSWER_CHARS]} for q, t in zip(s["train_q"], texts)]})
+    owners = {}
+    cq = K.dedupe([q for s in sel for q in s["ctrl_q"]] + pool_q, key)
+    for s in sel:
+        for q in s["ctrl_q"]:
+            owners.setdefault(key(q), set()).add(s["session_id"])
+    for q in pool_q:
+        owners.setdefault(key(q), set()).add("pool")
+    texts = answer([], cq, control_tokens)
+    crow = [seq(q, t, control_tokens, "controls", owners[key(q)]) for q, t in zip(cq, texts)]
+    seqs += crow
+    rec["controls"] = {"n": len(crow), "answer_tokens_mean": S.rnd(S.mean([x["n_answer"] for x in crow]), 2),
+                       "n_empty_answer": sum(1 for x in crow if not x["n_answer"]), "tokens": sum(len(x["ids"]) for x in crow)}
+    S.append_jsonl(ans_path, {"kind": "control", "answers": [{"q": q[:200], "answer": t[:S.ANSWER_CHARS]} for q, t in zip(cq, texts)]})
+    off = 0
+    for x in seqs:
+        x["off"], x["n"] = off, len(x["ids"])
+        off += x["n"]
+    return seqs, rec, off
+
+
+def act_batches(seqs, budget, cap=64):
+    """sequence indices in batches of at most `budget` padded tokens (longest first)"""
+    order = sorted(range(len(seqs)), key=lambda i: -seqs[i]["n"])
+    out, cur = [], []
+    for i in order:
+        if cur and ((len(cur) + 1) * seqs[cur[0]]["n"] > budget or len(cur) >= cap):
+            out.append(cur)
+            cur = []
+        cur.append(i)
+    if cur:
+        out.append(cur)
+    return out
+
+
+# ---------------------------------------------------------------- one layer: inputs, Gram, solve, diagnostics
+
+@torch.no_grad()
+def capture(ev, l, seqs, batches, H, pad):
+    """H[rows] = the down_proj input of layer l at every position of every sequence (original weights; right padding,
+    causal attention: a pad never reaches an earlier position); the forward stops at layer l"""
+    box = {}
+
+    def pre(mod, args):
+        box["h"] = args[0]
+        raise _Stop
+
+    hk = ev.down[l].register_forward_pre_hook(pre)
+    ntok = 0
+    try:
+        for b in batches:
+            Tm = max(seqs[i]["n"] for i in b)
+            x = torch.full((len(b), Tm), pad, dtype=torch.long, device=H.device)
+            for r, i in enumerate(b):
+                x[r, :seqs[i]["n"]] = torch.tensor(seqs[i]["ids"], dtype=torch.long, device=H.device)
+            try:
+                ev.nt.model(input_ids=x, use_cache=False, logits_to_keep=1)
+                raise RuntimeError(f"layer {l}: the capture hook did not fire")
+            except _Stop:
+                pass
+            h = box.pop("h")
+            for r, i in enumerate(b):
+                H[seqs[i]["off"]:seqs[i]["off"] + seqs[i]["n"]] = h[r, :seqs[i]["n"]]
+            ntok += sum(seqs[i]["n"] for i in b)
+            del h, x
+    finally:
+        hk.remove()
+    return ntok
+
+
+def cholesky(Am, scale):
+    added = 0.0
+    for j in JITTER:
+        if j * scale > added:
+            Am.diagonal().add_(j * scale - added)
+            added = j * scale
+        L, info = torch.linalg.cholesky_ex(Am)
+        if int(info) == 0:
+            return L, added
+        del L
+    raise RuntimeError(f"Cholesky failed with jitter {added:.3e} (tr/d {scale:.3e})")
+
+
+@torch.no_grad()
+def merge_layer(H, groups, ents, variants, pos0, chunk):
+    """groups [dict(name, rule (session id or None), rows (cuda long), w)], ents [dict(rule, i, u, v, s)] of this layer ->
+    (V [d, m], {variant: vt [d, m]}, stats, per-variant record)"""
+    dev, d = H.device, H.shape[1]
+    V = torch.stack([e["v"] for e in ents], 1).to(dev, torch.float32)
+    G = torch.zeros(d, d, device=dev, dtype=torch.float64)          # float64 sum (see JITTER)
+    R = torch.zeros(d, len(ents), device=dev, dtype=torch.float32)
+    Dc = torch.zeros(d, len(ents), device=dev, dtype=torch.float32)
+    tr0 = 0.0
+    for g in groups:
+        if g["w"] <= 0:
+            continue
+        cl = [j for j, e in enumerate(ents) if g["rule"] is not None and e["rule"] == g["rule"]]
+        cols = torch.tensor(cl, dtype=torch.long, device=dev) if cl else None
+        Vc = V.index_select(1, cols) if cl else None
+        Dg = torch.zeros(d, device=dev, dtype=torch.float32) if cl else None
+        for c in g["rows"].split(chunk):
+            X = H.index_select(0, c).float()
+            Xd = X.double()
+            G.addmm_(Xd.T, Xd, alpha=g["w"])
+            del Xd
+            tr0 += g["w"] * float(X[pos0.index_select(0, c)].square().sum())
+            if cl:
+                Dg += X.square().sum(0)
+                R.index_add_(1, cols, (X.T @ (X @ Vc)) * g["w"])
+            del X
+        if cl:
+            Dc.index_copy_(1, cols, (Dg * g["w"])[:, None].expand(d, len(cl)).contiguous())
+    tr = float(G.diagonal().sum())
+    scale = tr / d
+    dg = G.diagonal().clone()
+    vt, rec = {}, {}
+    for v in variants:
+        Am = G.clone()                                                 # G is float64 now: .double() would alias it
+        if v["kind"] == "ridge":
+            lam = v["value"] * scale
+            Am.diagonal().add_(lam)
+            rhs = R.double()
+        else:
+            al = v["value"]
+            lam = ALPHA_EPS * scale
+            Am.mul_(al)
+            Am.diagonal().add_((1 - al) * dg.double() + lam)
+            rhs = (al * R + (1 - al) * Dc * V).double()
+        L, jit = cholesky(Am, scale)
+        del Am
+        x = torch.cholesky_solve(rhs, L).float()
+        del L, rhs
+        vt[v["name"]] = x
+        rec[v["name"]] = {"lambda": lam, "jitter": jit,
+                          "vnorm_ratio": [S.rnd(r, 4) for r in (x.norm(dim=0) / V.norm(dim=0).clamp_min(1e-30)).tolist()]}
+    del G, R, Dc
+    stats = {"trace_over_d": scale, "diag_max_over_mean": float(dg.max()) / scale if scale > 0 else None,
+             "pos0_trace_share": S.rnd(tr0 / tr, 4) if tr > 0 else None}
+    return V, vt, stats, rec
+
+
+@torch.no_grad()
+def diagnose(H, groups, ents, V, vt, chunk):
+    """per variant ("stacked" = the stored v): fire[g] = mean |v_e^T h| over group g's rows (one value per entry) and the
+    objective terms num[g] / den[g] (see the module text)"""
+    dev = H.device
+    names = ["stacked"] + list(vt)
+    m = V.shape[1]
+    Vall = torch.cat([V] + [vt[n] for n in vt], 1)
+    U = torch.stack([e["u"] for e in ents], 1).to(dev, torch.float32)
+    s = torch.tensor([float(e["s"]) for e in ents], device=dev, dtype=torch.float32)
+    UtU = U.T @ U
+
+    def sq(Q):
+        return float(((Q @ UtU) * Q).sum())
+
+    out = {n: {"fire": {}, "num": {}, "den": {}} for n in names}
+    for g in groups:
+        if not g["rows"].numel():                      # an empty group (e.g. no controls): nothing fires, nothing to fit
+            for n in names:
+                out[n]["fire"][g["name"]], out[n]["num"][g["name"]], out[n]["den"][g["name"]] = [0.0] * m, 0.0, 0.0
+            continue
+        P = torch.cat([H.index_select(0, c).float() @ Vall for c in g["rows"].split(chunk)])
+        Po = P[:, :m] * s
+        mask = torch.tensor([float(g["rule"] is not None and e["rule"] == g["rule"]) for e in ents], device=dev)
+        Tg = Po * mask                                 # a rule's own edit output on its inputs; zero for the controls
+        for k, n in enumerate(names):
+            Pk = P[:, k * m:(k + 1) * m]
+            out[n]["fire"][g["name"]] = Pk.abs().mean(0).tolist()
+            out[n]["num"][g["name"]] = sq(Pk * s - Tg)
+            out[n]["den"][g["name"]] = sq(Tg) if g["rule"] is not None else sq(Po)
+        del P
+    return out, U.norm(dim=0).tolist()
+
+
+def crossfire_summary(M, rules, gnames, names):
+    """M[variant][i][g] -> selectivity, own_kept, rel_to_stacked_own and their means"""
+    out = {}
+    st = M["stacked"]
+    for n in names:
+        Mn = M[n]
+        sel_ = [[S.rnd(S.ratio(Mn[i][j], Mn[i][i]), 4) for j in range(len(gnames))] for i in range(len(rules))]
+        rel = [[S.rnd(S.ratio(Mn[i][j], st[i][i]), 4) for j in range(len(gnames))] for i in range(len(rules))]
+        own = [S.rnd(S.ratio(Mn[i][i], st[i][i]), 4) for i in range(len(rules))]
+        off = [sel_[i][j] for i in range(len(rules)) for j in range(len(rules)) if j != i and sel_[i][j] is not None]
+        out[n] = {"M": [[S.rnd(x, 5) for x in row] for row in Mn], "selectivity": sel_, "rel_to_stacked_own": rel,
+                  "own_kept": own, "cross_rules_mean": S.rnd(S.mean(off), 4),
+                  "cross_rules_max": S.rnd(max(off), 4) if off else None,
+                  "controls_mean": S.rnd(S.mean([sel_[i][-1] for i in range(len(rules))]), 4),
+                  "controls_rel_to_stacked_own_mean": S.rnd(S.mean([rel[i][-1] for i in range(len(rules))]), 4),
+                  "own_kept_mean": S.rnd(S.mean(own), 4)}
+    return out
+
+
+def objective_summary(NUM, DEN, rules, names):
+    out = {}
+    for n in names:
+        rr = {sid: S.rnd(S.ratio(NUM[n][sid], DEN[n][sid]), 5) for sid in rules}
+        out[n] = {"rule_rel_residual": rr, "rule_rel_residual_mean": S.rnd(S.mean(list(rr.values())), 5),
+                  "controls_rel_to_stacked": S.rnd(S.ratio(NUM[n]["controls"], DEN[n]["controls"]), 5)}
+    return out
+
+
+def merged_entries(inc, store, tag):
+    """the merged stack: every included rule's entries with v replaced by vt (u, k, scale kept)"""
+    out = []
+    for s in inc:
+        for i, (k, (edits, scale)) in enumerate(zip(s["ks"], s["stack"])):
+            new = [{"layer": e["layer"], "u": e["u"], "v": store[(s["session_id"], i)][e["layer"]]} for e in edits]
+            out.append({"edit_id": f"{tag}:{s['session_id']}#{i}", "k": k, "edits": new, "scale": scale})
+    return out
+
+
+def save_merged(path, entries):
+    arrs = {}
+    for j, e in enumerate(entries):
+        for x in e["edits"]:
+            arrs[f"s{j}_u_L{x['layer']}"] = np.asarray(x["u"].numpy(), np.float32)
+            arrs[f"s{j}_v_L{x['layer']}"] = np.asarray(x["v"].numpy(), np.float32)
+        arrs[f"s{j}_scale"] = np.float32(e["scale"])
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "wb") as f:
+        np.savez(f, **arrs)
+    os.replace(tmp, path)
+
+
+# ---------------------------------------------------------------- summaries and references
+
+def summarize(rows, names, seeds, n):
+    per, by_v = {}, {}
+    for v in names:
+        for seed in seeds:
+            rs = [x for x in rows if x.get("variant") == v and x.get("order_seed") == seed and "error" not in x]
+            if rs:
+                per[f"{v}_seed{seed}"] = dict(S.summarize_rows(rs), variant=v, order_seed=seed, N=n)
+        g = [x for x in per.values() if x["variant"] == v]
+        if g:
+            by_v[v] = {"n_orders": len(g), **{k: S.rnd(S.mean([x[k] for x in g])) for k in SUMMARY_KEYS},
+                       "retention_first_rules_mean": S.rnd(S.mean([x["retention_first_rules"]["mean"] for x in g])),
+                       "n_retention_below_0.9": [x["n_retention_below_0.9"] for x in g],
+                       "n_works": [x["n_works"] for x in g], "n_works_solo": [x["n_works_solo"] for x in g]}
+    return per, by_v
+
+
+def comparison(by_v, primary, n):
+    if "stacked" not in by_v:
+        return None
+    st = by_v["stacked"]
+    keys = ("retention_dev_mean", "dev_mean", "target_success_mean", "general_kept_mean", "control_kept_mean")
+    return {"N": n, "primary": primary,
+            "solo": {"retention_dev_mean": 1.0, "dev_mean": st.get("solo_dev_mean"),
+                     "target_success_mean": st.get("solo_target_success_mean"),
+                     "general_kept_mean": st.get("solo_general_kept_mean"), "control_kept_mean": st.get("solo_control_kept_mean")},
+            "by_variant": {v: dict({k: x.get(k) for k in keys}, minus_stacked_retention=(
+                S.rnd(x["retention_dev_mean"] - st["retention_dev_mean"])
+                if x.get("retention_dev_mean") is not None and st.get("retention_dev_mean") is not None else None))
+                for v, x in by_v.items()},
+            "note": "descriptive only: no verdict is pre-registered for this check; the primary variant was fixed before the "
+                    "run, the others are reported beside it (choosing among them on these dev items would be optimistic). "
+                    "Retention = dev reward / the same rule's solo dev reward measured in this run"}
+
+
+def read_refs(ids, n):
+    """the reference runs' N-rule summaries (stack_check: summary_by_N[n] and its rows; consolidate_check: the
+    consolidated variant), read from 1.0/runs/<id> when present"""
+    out, rows = {}, {}
+    for rid in ids:
+        d = C.V / "runs" / rid
+        sc, cc = C.read_json(d / "stack_check.json"), C.read_json(d / "consolidate_check.json")
+        keys = ("retention_dev_mean", "dev_mean", "general_kept_mean", "control_kept_mean", "n_orders")
+        if isinstance(sc, dict):
+            x = (sc.get("summary_by_N") or {}).get(str(n)) or {}
+            out[rid] = dict({k: x.get(k) for k in keys}, tool="stack_check", script_sha256=sc.get("script_sha256"),
+                            device=sc.get("device"), partial=sc.get("partial"))
+            for r in sc.get("rows") or []:
+                if r.get("N") == n and "error" not in r:
+                    rows[(r["order_seed"], r["session_id"])] = r.get("dev_reward")
+        elif isinstance(cc, dict):
+            x = (cc.get("summary_by_variant") or {}).get("consolidated") or {}
+            out[rid] = dict({k: x.get(k) for k in keys}, tool="consolidate_check", script_sha256=cc.get("script_sha256"),
+                            device=cc.get("device"), partial=cc.get("partial"), N=(cc.get("args") or {}).get("n"),
+                            rank=(cc.get("args") or {}).get("rank"), steps=(cc.get("args") or {}).get("steps"))
+        else:
+            out[rid] = None
+    return out, rows
+
+
+# ---------------------------------------------------------------- main
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--run-dir", required=True, help="the output folder (run.py passes its run folder)")
+    ap.add_argument("--config")                        # run.py JOB CONTRACT; not used
+    ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--resume", action="store_true", help="recompute everything in an existing run folder")
+    ap.add_argument("--sessions", required=True, help="comma-separated session folders or <run_id>/<session_id>")
+    ap.add_argument("--expect-commits", default="", help="comma-separated commit prefixes; other runs' sessions are left out")
+    ap.add_argument("--min-rules", type=int, default=1, help="refuse to start with fewer usable sessions (not in --smoke)")
+    ap.add_argument("--n", type=int, default=8, help="rules merged per order (the first n of each order)")
+    ap.add_argument("--seeds", default="0,1", help="order seeds (stack_check's permutation)")
+    ap.add_argument("--variants", default=VARIANTS_DEFAULT, help="ridge:<r> (lam = r tr(G)/d) and alpha:<a> forms")
+    ap.add_argument("--primary", default=PRIMARY_DEFAULT, help="the variant read first (fixed before the run)")
+    ap.add_argument("--answers", default="expert", choices=("expert", "base"),
+                    help="who answers the rules' training questions (the original model forwards in both cases)")
+    ap.add_argument("--gram-weight", default="mean", choices=("mean", "sum"))
+    ap.add_argument("--ctrl-weight", type=float, default=1.0, help="weight of the control Gram (0: not in G)")
+    ap.add_argument("--per-rule", type=int, default=24, help="training questions drawn per rule (consolidate_check's)")
+    ap.add_argument("--answer-tokens", type=int, default=48, help="cap of the rules' answers (consolidate_check's)")
+    ap.add_argument("--control-tokens", type=int, default=None, help="cap of the control answers (default opt.neg_answer_tokens)")
+    ap.add_argument("--ctrl-per-rule", type=int, default=32, help="recorded controls used per rule")
+    ap.add_argument("--pool-controls", type=int, default=64, help="pool v questions added as controls")
+    ap.add_argument("--act-batch-tokens", type=int, default=16384, help="padded tokens per capture forward")
+    ap.add_argument("--chunk", type=int, default=4096, help="rows per float32 Gram block")
+    ap.add_argument("--max-cache-gib", type=float, default=6.0, help="refuse when one layer's cached inputs exceed this")
+    ap.add_argument("--refs", default=REFS_DEFAULT, help="reference run ids read from 1.0/runs (empty: none)")
+    args, _ = ap.parse_known_args([x for x in sys.argv[1:] if x != "--"])
+    smoke = args.smoke or os.environ.get("RUN_SMOKE") == "1"
+    resume = args.resume or os.environ.get("RUN_RESUME") == "1"
+    out = S.project_path(args.run_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    if (out / "regmean_check.json").exists() and not resume:
+        sys.exit(f"refused: {out}/regmean_check.json exists; use --resume or a new run folder")
+    seeds = [int(x) for x in args.seeds.split(",") if x.strip()]
+    expect = [c.strip() for c in args.expect_commits.split(",") if c.strip()]
+    variants = parse_variants(args.variants)
+    primary = parse_variants(args.primary)[0]
+    if primary["name"] not in {v["name"] for v in variants}:
+        variants = [primary] + variants
+    bad = [k for k, ok in (("--n", args.n >= 1), ("--seeds", bool(seeds)), ("--per-rule", args.per_rule >= 1),
+                           ("--answer-tokens", args.answer_tokens >= 1), ("--ctrl-per-rule", args.ctrl_per_rule >= 0),
+                           ("--pool-controls", args.pool_controls >= 0), ("--ctrl-weight", args.ctrl_weight >= 0),
+                           ("--act-batch-tokens", args.act_batch_tokens >= 256), ("--chunk", args.chunk >= 64),
+                           ("--max-cache-gib", args.max_cache_gib > 0)) if not ok]
+    if bad:
+        sys.exit(f"refused: bad value of {bad}")
+
+    sel, skipped = S.load_sessions([e.strip() for e in args.sessions.split(",") if e.strip()], expect)
+    n = args.n
+    if smoke:
+        sel = S.smoke_pick(sel)
+        n, seeds, variants = len(sel), seeds[:1], [primary]
+        args.per_rule, args.ctrl_per_rule, args.pool_controls = min(args.per_rule, 6), min(args.ctrl_per_rule, 6), min(args.pool_controls, 8)
+    if not sel or (not smoke and (len(sel) < args.min_rules or len(sel) < n)):
+        sys.exit(f"refused: {len(sel)} usable sessions (--min-rules {args.min_rules}, --n {n}); left out: "
+                 f"{json.dumps([(s['entry'], s['reason']) for s in skipped], ensure_ascii=False)[:2000]}")
+    n_rules = len(sel)
+    names = ["stacked"] + [v["name"] for v in variants]
+    log(f"{n_rules} rules selected, {len(skipped)} left out; N {n}; order seeds {seeds}; variants {[v['spec'] for v in variants]} "
+        f"(primary {primary['spec']}); answers {args.answers}; gram {args.gram_weight}, controls x {args.ctrl_weight}; smoke {smoke}")
+    for s in skipped:
+        log(f"left out: {s['entry']}: {s['reason']}")
+
+    t_start = time.time()
+    prog = C.Progress(path=Path(os.environ["RUN_PROGRESS"]) if os.environ.get("RUN_PROGRESS") else out / "progress.json")
+    C.apply_gpu_cap(log)
+    torch.backends.cuda.matmul.allow_tf32 = False      # the Gram and the solve: full float32 / float64 (the model is bf16)
+    torch.set_float32_matmul_precision("highest")
+    layers = sorted({e["layer"] for s in sel for edits, _ in s["stack"] for e in edits})
+    planned = 2 * n_rules + 1 + len(layers) + len(seeds) * len(names) * n
+    prog.update(stage="load", n=planned, k=0, errors=0, last_progress_at=C.now_kst())
+    tcfg = C.load_yaml(C.V / "configs" / "tool.yaml")
+    budget, oc = dict(tcfg["budget"]), tcfg["opt"]
+    control_tokens = args.control_tokens or int(oc["neg_answer_tokens"])
+    models = S.EvalModels(prog, W)                     # the bfloat16 evaluation target only (stack_check's)
+    ev = models.ev
+    device = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"
+    t_load = time.time() - t_start
+    memory = {"after_load": mem_now()}
+    log(f"evaluation target loaded on {device} in {t_load:.0f} s; max_memory_allocated {memory['after_load']} GiB")
+    k_done, errors, warnings = 0, 0, []
+
+    def tick(stage):
+        nonlocal k_done
+        k_done += 1
+        prog.update(stage=stage, k=k_done, errors=errors, last_progress_at=C.now_kst(),
+                    gpu_hours_target=round((time.time() - t_start) / 3600, 6))
+
+    rows_path, ans_path = out / "rows.jsonl", out / "answers.jsonl"
+    for p in (rows_path, ans_path):
+        p.unlink(missing_ok=True)
+
+    # ---- per rule: the session (original dev answers) and the solo evaluation (reproduction of dev_reward_final)
+    usable = []
+    for s in sel:
+        tag = s["session_id"]
+        try:
+            fam = s["task"]
+            ref = {"source": A.source_of(fam), "family": fam, "split": s["split"], "episode_seed": int(s["episode"])}
+            t0 = time.time()
+            task = T.make_task(ref, tcfg["items"])
+            if task.task_id != s["episode_id"]:
+                raise RuntimeError(f"rebuilt task_id {task.task_id} != recorded episode_id {s['episode_id']}")
+            if task.source != s["task_source"]:
+                warnings.append(f"{tag}: rebuilt task source {task.source} != recorded {s['task_source']}")
+            sess = W.Session(models, tcfg, task, int(s["seed"]), budget, log=lambda m, tag=tag: log(f"[{tag}] {m}"))
+            s["seconds_base"] = round(time.time() - t0, 2)
+            S.append_jsonl(ans_path, {"kind": "base", "session_id": tag, "answers": K.cut(sess.base_dev)})
+            tick(f"base {tag}")
+            t1 = time.time()
+            solo_out, r = sess.dev_eval(S.entries(s))
+            s["seconds_solo"] = round(time.time() - t1, 2)
+            s.update(sess=sess, task_ref=ref, solo_out=solo_out, solo=S.metrics(r), reproduction=S.compare_recorded(s["result"], r),
+                     n_dev_items={g: len(sess.dev[g]) for g in task.groups})
+            S.append_jsonl(ans_path, {"kind": "solo", "session_id": tag, "answers": K.cut(solo_out)})
+            rep = s["reproduction"]
+            log(f"{tag}: solo dev {S.rnd(r['reward'])} (recorded {S.rnd(s['dev_reward_final'])}"
+                f"{'' if rep['match'] else ', MISMATCH ' + ','.join(rep['differences'])}), target {S.rnd(r['target_success'])}, "
+                f"general {S.rnd(S.group_kept(r, 'general_controls'))}")
+            if not rep["match"]:
+                warnings.append(f"{tag}: solo dev evaluation does not reproduce the record ({sorted(rep['differences'])})")
+            usable.append(s)
+            tick(f"solo {tag}")
+        except Exception as ex:                                        # noqa: BLE001  (recorded; the rule is left out)
+            errors += 1
+            tb = traceback.format_exc()
+            log(f"{tag} FAILED: {type(ex).__name__}: {ex}\n{tb[-1500:]}")
+            skipped.append({"entry": s["entry"], "session_id": tag, "reason": f"rebuild/solo failed: {type(ex).__name__}: {ex}",
+                            "traceback": tb[-3000:]})
+            models.cache.clear()
+    if len(usable) < n_rules:
+        warnings.append(f"{n_rules - len(usable)} selected rules failed to rebuild; orders are drawn over the {len(usable)} "
+                        f"left (they then differ from stack_check's)")
+    sel = usable
+    n_rules = len(sel)
+    t_rules = time.time() - t_start - t_load
+    memory["after_solo"] = mem_now()
+
+    # ---- data and token sequences (answers from the evaluation target)
+    t0 = time.time()
+    key, pool_q, pool_rec = select_data(sel, args, oc)
+    seqs, seq_rec, n_rows = build_sequences(ev, sel, pool_q, key, args, control_tokens, tcfg["eval"]["dev_batch"], ans_path)
+    tick("answers")
+    t_data = time.time() - t0
+    for s in sel:
+        log(f"{s['session_id']}: data {json.dumps({k: v for k, v in s['data'].items() if not k.endswith(('_head', 'sha256'))})}; "
+            f"sequences {json.dumps(seq_rec[s['session_id']])}")
+    log(f"controls: pool {json.dumps({k: v for k, v in pool_rec.items() if k not in ('head', 'sha256')})}; sequences "
+        f"{json.dumps(seq_rec['controls'])}; rows in all {n_rows}")
+    memory["after_answers"] = mem_now()
+
+    orders, by_sid = {}, {s["session_id"]: s for s in sel}
+    for seed in seeds:
+        perm = np.random.default_rng(seed).permutation(n_rules).tolist()
+        orders[str(seed)] = [sel[i]["session_id"] for i in perm]          # the first n are merged (stack_check's order)
+    edit_of = {(s["session_id"], i): {e["layer"]: e for e in edits} for s in sel for i, (edits, _) in enumerate(s["stack"])}
+
+    rows, gram, cross, objective, fire_layers = [], {}, {}, {}, {}
+    t_gram = t_grade = 0.0
+    cache_gib = n_rows * int(ev.down[0].weight.shape[1]) * 2 / 2**30
+    stacked_vs_ref = {}
+    refs, ref_rows = read_refs([r.strip() for r in args.refs.split(",") if r.strip()], n)
+
+    def sess_record(s):
+        keep = ("entry", "path", "session_id", "run_id", "git_commit", "run_job_args", "source_gpu_type", "arm", "version",
+                "task", "task_source", "split", "episode", "seed", "episode_id", "rule_source", "status", "finished_at",
+                "dev_reward_final", "test_reward", "test_target_success", "test_control_kept", "chosen", "ks", "edit_info",
+                "edits_npz_sha256", "task_ref", "reproduction", "n_dev_items", "seconds_base", "seconds_solo", "data")
+        d = {k: s.get(k) for k in keep}
+        d["solo"] = {k: (S.rnd(v) if k != "by_group" else v) for k, v in (s.get("solo") or {}).items()}
+        d["sequences"] = seq_rec.get(s["session_id"])
+        return d
+
+    def write_out(partial):
+        per, by_v = summarize(rows, names, seeds, n)
+        mem = mem_now()
+        w = list(warnings)
+        if mem is not None and mem > MEMORY_TARGET_GIB:
+            w.append(f"max_memory_allocated {mem} GiB > {MEMORY_TARGET_GIB}")
+        gpus = sorted({str(s.get("source_gpu_type")) for s in sel})
+        if any(g != device for g in gpus):
+            w.append(f"source sessions ran on {gpus}; this check on {device} (reproduction may differ)")
+        total = time.time() - t_start
+        C.write_json(out / "regmean_check.json", {
+            "tool": TOOL, "version": VERSION, "created_at": C.now_kst(), "partial": partial, "device": device,
+            "script_sha256": C.sha256_file(Path(__file__).resolve()),
+            "args": {"sessions": args.sessions, "expect_commits": expect, "n": n, "seeds": seeds,
+                     "variants": [v["spec"] for v in variants], "primary": primary["spec"], "answers": args.answers,
+                     "gram_weight": args.gram_weight, "ctrl_weight": args.ctrl_weight, "per_rule": args.per_rule,
+                     "answer_tokens": args.answer_tokens, "control_tokens": control_tokens, "ctrl_per_rule": args.ctrl_per_rule,
+                     "pool_controls": args.pool_controls, "act_batch_tokens": args.act_batch_tokens, "chunk": args.chunk,
+                     "max_cache_gib": args.max_cache_gib, "refs": args.refs, "smoke": smoke, "resume": resume,
+                     "run_dir": str(out)},
+            "design": "records/results/2026-12-03_문헌_3차_ML전반.md (RegMean item); after 1.1_STACK_check9 (retention 0.38 "
+                      "at N = 8) and 1.1_CONS_check8 (self-distillation)",
+            "orientation": "down_proj.weight [d_model, d_mlp]; an edit adds s * outer(u, v): y = W h + s u (v^T h), v reads "
+                           "the MLP hidden activation h (the down_proj input), u writes (wsp_core.EvalTarget.set_stack, "
+                           "write_tool.train_rank1)",
+            "method": "per layer: G = sum_i w_i X_i^T X_i + ctrl_weight w_c X_c^T X_c (X = down_proj inputs of the original "
+                      "model, teacher-forced, every position); vt_e = A^-1 r_e with ridge:r A = G + r tr(G)/d I, "
+                      "r_e = G_i v_e, or alpha:a A = a G + (1-a) diag(G) + 1e-6 tr(G)/d I, r_e = a G_i v_e + (1-a) "
+                      "diag(G_i) v_e; merged edit = sum_e s_e u_e vt_e^T installed as a stack (EvalTarget.set_stack); "
+                      "float64 Cholesky; graded with write_tool.Session.dev_eval (stack_check's rows)",
+            "choices": {"answers": args.answers,
+                        "answers_note": "expert (default): rule i's training questions answered by the original model with "
+                                        "only rule i's stored edit (the positions where the rule's behaviour is produced "
+                                        "are in X_i, and consolidate_check's targets were the same expert answers); base: "
+                                        "by the original model. Controls: always the original model.",
+                        "activations": "the original model (no edit) for every group: one model for all Grams, the "
+                                       "merged layer starts from W0",
+                        "positions": "every position the layer sees (template, question, answer), as RegMean uses every "
+                                     "token; the <bos> share of tr(G) is recorded per layer",
+                        "gram_weight": args.gram_weight, "ctrl_weight": args.ctrl_weight,
+                        "lambda_reference": "tr(G) / d_mlp (the mean eigenvalue of G)", "solve": "float64 Cholesky",
+                        "tf32": False},
+            "n_rules": n_rules, "sessions": [sess_record(s) for s in sel], "skipped": skipped,
+            "reproduction": {"n_match": sum(1 for s in sel if s["reproduction"]["match"]), "n_compared": len(sel),
+                             "mismatches": [s["session_id"] for s in sel if not s["reproduction"]["match"]]},
+            "pool_controls": pool_rec, "sequences": {"by_group": seq_rec, "rows_total": n_rows,
+                                                     "cache_gib_per_layer": round(cache_gib, 3)},
+            "orders": orders, "layers": layers, "gram_by_layer": gram, "crossfire": cross, "objective": objective,
+            "fire_by_layer": fire_layers, "summary_per_order": per, "summary_by_variant": by_v,
+            "comparison": comparison(by_v, primary["name"], n), "references": refs,
+            "stacked_vs_reference_rows": stacked_vs_ref, "rows": rows, "errors": errors, "warnings": w,
+            "max_memory_allocated_gib": mem, "memory_by_phase_gib": memory,
+            "timing_s": {"load": round(t_load, 1), "rules_base_and_solo": round(t_rules, 1), "data_and_answers": round(t_data, 1),
+                         "grams_and_solves": round(t_gram, 1), "grading": round(t_grade, 1), "total": round(total, 1)},
+            "gpu_hours": round(total / 3600, 4)})
+
+    write_out(True)
+    if n > n_rules:
+        errors += 1
+        warnings.append(f"N = {n} > {n_rules} usable rules: nothing merged")
+        log(warnings[-1])
+        write_out(False)
+        return 1
+    if cache_gib > args.max_cache_gib:
+        errors += 1
+        warnings.append(f"one layer's cached inputs need {cache_gib:.2f} GiB > --max-cache-gib {args.max_cache_gib}: refused")
+        log(warnings[-1])
+        write_out(False)
+        return 1
+
+    # ---- per layer: capture the inputs once, then per order: Gram, solves, diagnostics
+    t0 = time.time()
+    dev = ev.nt.device
+    pad = ev.nt.tokenizer.pad_token_id
+    pad = int(pad if pad is not None else ev.nt.tokenizer.eos_token_id)
+    batches = act_batches(seqs, args.act_batch_tokens)
+    pos0 = torch.zeros(n_rows, dtype=torch.bool, device=dev)
+    pos0[torch.tensor([x["off"] for x in seqs], dtype=torch.long, device=dev)] = True
+
+    def rows_of(xs):
+        return torch.cat([torch.arange(x["off"], x["off"] + x["n"]) for x in xs]).to(dev) if xs else \
+            torch.zeros(0, dtype=torch.long, device=dev)
+
+    ostate = {}
+    for seed in seeds:
+        inc = [by_sid[sid] for sid in orders[str(seed)][:n]]
+        inc_ids = {s["session_id"] for s in inc}
+        groups = []
+        for s in inc:
+            r = rows_of([x for x in seqs if x["group"] == s["session_id"]])
+            groups.append({"name": s["session_id"], "rule": s["session_id"], "rows": r,
+                           "w": (1.0 / max(1, r.numel())) if args.gram_weight == "mean" else 1.0})
+        cr = rows_of([x for x in seqs if x["group"] == "controls" and x["owners"] & (inc_ids | {"pool"})])
+        groups.append({"name": "controls", "rule": None, "rows": cr,
+                       "w": args.ctrl_weight * ((1.0 / max(1, cr.numel())) if args.gram_weight == "mean" else 1.0)})
+        rules = [s["session_id"] for s in inc]
+        gnames = rules + ["controls"]
+        ostate[seed] = {"inc": inc, "groups": groups, "rules": rules, "gnames": gnames,
+                        "store": {v["name"]: {} for v in variants},
+                        "M": {nm: [[0.0] * len(gnames) for _ in rules] for nm in names},
+                        "NUM": {nm: {g: 0.0 for g in gnames} for nm in names},
+                        "DEN": {nm: {g: 0.0 for g in gnames} for nm in names}}
+        gram[str(seed)] = {"rows_by_group": {g["name"]: int(g["rows"].numel()) for g in groups},
+                           "weights": {g["name"]: g["w"] for g in groups}, "by_layer": {}}
+        fire_layers[str(seed)] = {"rules": rules, "groups": gnames, "variants": ["stacked", primary["name"]], "by_layer": {}}
+    H = None
+    try:
+        H = torch.empty(n_rows, int(ev.down[0].weight.shape[1]), dtype=torch.bfloat16, device=dev)
+        ev.set_stack([])
+        for l in layers:
+            tl = time.time()
+            ntok = capture(ev, l, seqs, batches, H, pad)
+            models._count(int(round(ntok * (l + 1) / len(ev.down))), 0)     # the share of the model run (stopped at l)
+            for seed in seeds:
+                st = ostate[seed]
+                ents = [{"rule": s["session_id"], "i": i, "u": edit_of[(s["session_id"], i)][l]["u"],
+                         "v": edit_of[(s["session_id"], i)][l]["v"], "s": scale}
+                        for s in st["inc"] for i, (_, scale) in enumerate(s["stack"]) if l in edit_of[(s["session_id"], i)]]
+                if not ents:
+                    continue
+                V, vt, stats, rec = merge_layer(H, st["groups"], ents, variants, pos0, args.chunk)
+                diag, unorm = diagnose(H, st["groups"], ents, V, vt, args.chunk)
+                for v in variants:
+                    for j, e in enumerate(ents):
+                        st["store"][v["name"]].setdefault((e["rule"], e["i"]), {})[l] = vt[v["name"]][:, j].detach().cpu().clone()
+                layer_fire = {}
+                for nm in names:
+                    Ml = [[0.0] * len(st["gnames"]) for _ in st["rules"]]
+                    for j, e in enumerate(ents):
+                        ri = st["rules"].index(e["rule"])
+                        for gi, g in enumerate(st["gnames"]):
+                            Ml[ri][gi] += float(e["s"]) * unorm[j] * diag[nm]["fire"][g][j]
+                    for ri in range(len(st["rules"])):
+                        for gi in range(len(st["gnames"])):
+                            st["M"][nm][ri][gi] += Ml[ri][gi]
+                    for g in st["gnames"]:
+                        st["NUM"][nm][g] += diag[nm]["num"][g]
+                        st["DEN"][nm][g] += diag[nm]["den"][g]
+                    if nm in ("stacked", primary["name"]):
+                        layer_fire[nm] = [[S.rnd(x, 5) for x in row] for row in Ml]
+                fire_layers[str(seed)]["by_layer"][str(l)] = layer_fire
+                gram[str(seed)]["by_layer"][str(l)] = {"trace_over_d": S.rnd(stats["trace_over_d"], 6),
+                                                       "diag_max_over_mean": S.rnd(stats["diag_max_over_mean"], 2),
+                                                       "pos0_trace_share": stats["pos0_trace_share"], "variants": rec}
+                del V, vt, diag
+            torch.cuda.empty_cache()
+            if l == layers[0] or l == layers[-1] or l % 8 == 0:
+                g0 = gram[str(seeds[0])]["by_layer"].get(str(l), {})
+                log(f"layer {l}: {time.time() - tl:.1f} s; tr/d {g0.get('trace_over_d')}, max diag / mean "
+                    f"{g0.get('diag_max_over_mean')}, <bos> share {g0.get('pos0_trace_share')}, ||vt||/||v|| primary "
+                    f"{(g0.get('variants') or {}).get(primary['name'], {}).get('vnorm_ratio')}; max_memory_allocated {mem_now()} GiB")
+            tick(f"layer {l}")
+    except Exception as ex:                                            # noqa: BLE001  (recorded; nothing is graded)
+        errors += 1
+        warnings.append(f"Gram / solve phase failed: {type(ex).__name__}: {ex}")
+        log(f"Gram / solve phase FAILED: {type(ex).__name__}: {ex}\n{traceback.format_exc()[-2000:]}")
+        t_gram = time.time() - t0
+        write_out(False)
+        return 1
+    finally:
+        del H
+        torch.cuda.empty_cache()
+    t_gram = time.time() - t0
+    memory["after_grams"] = mem_now()
+    for seed in seeds:
+        st = ostate[seed]
+        cross[str(seed)] = dict(crossfire_summary(st["M"], st["rules"], st["gnames"], names),
+                                rules=st["rules"], groups=st["gnames"])
+        objective[str(seed)] = objective_summary(st["NUM"], st["DEN"], st["rules"], names)
+        for nm in names:
+            c, o = cross[str(seed)][nm], objective[str(seed)][nm]
+            log(f"seed {seed} {nm}: cross-firing on other rules {c['cross_rules_mean']} (max {c['cross_rules_max']}), on "
+                f"controls {c['controls_mean']}, own firing kept {c['own_kept_mean']}; objective residual rules "
+                f"{o['rule_rel_residual_mean']}, controls vs stacked {o['controls_rel_to_stacked']}")
+    write_out(True)
+
+    # ---- grading: stacked (stored edits together) and every merged variant, stack_check's rows
+    t0 = time.time()
+    for seed in seeds:
+        st = ostate[seed]
+        inc = st["inc"]
+        log(f"order seed {seed}: {[s['task'] + ':' + str(s['episode']) for s in inc]}")
+        evals = [("stacked", [e for s in inc for e in S.entries(s)])]
+        for v in variants:
+            ents = merged_entries(inc, st["store"][v["name"]], f"{v['name']}:seed{seed}:N{n}")
+            evals.append((v["name"], ents))
+            if v["name"] == primary["name"]:
+                save_merged(out / f"regmean_seed{seed}_N{n}.npz", ents)
+        for variant, stack in evals:
+            for pos, s in enumerate(inc):
+                t1 = time.time()
+                try:
+                    o, r = s["sess"].dev_eval(stack)
+                    row = {"variant": variant, **S.make_row(seed, n, pos, s, S.metrics(r), s["solo"], s["solo_out"], o,
+                                                           time.time() - t1, s["dev_reward_final"])}
+                    S.append_jsonl(ans_path, {"kind": variant, "order_seed": seed, "N": n, "session_id": s["session_id"],
+                                              "answers": K.cut(o)})
+                except Exception as ex:                                # noqa: BLE001  (recorded; the next rule runs)
+                    errors += 1
+                    row = {"variant": variant, "order_seed": seed, "N": n, "position": pos, "session_id": s["session_id"],
+                           "error": f"{type(ex).__name__}: {ex}", "traceback": traceback.format_exc()[-2000:]}
+                    log(f"seed {seed} {variant} {s['session_id']} FAILED: {row['error']}")
+                rows.append(row)
+                S.append_jsonl(rows_path, row)
+                tick(f"seed{seed} {variant} {s['task']}:{s['episode']}")
+            rs = [x for x in rows if x.get("variant") == variant and x["order_seed"] == seed and "error" not in x]
+            if rs:
+                sm = S.summarize_rows(rs)
+                log(f"seed {seed} N {n} {variant}: retention {sm['retention_dev_mean']} (min {sm['retention_dev_min']}, "
+                    f"{sm['n_retention_below_0.9']} under 0.9), dev {sm['dev_mean']} vs solo {sm['solo_dev_mean']}, target "
+                    f"{sm['target_success_mean']} vs solo {sm['solo_target_success_mean']}, general kept "
+                    f"{sm['general_kept_mean']} vs solo {sm['solo_general_kept_mean']}, works {sm['n_works']}/{sm['n_works_solo']}")
+        if ref_rows:
+            mine = {x["session_id"]: x.get("dev_reward") for x in rows
+                    if x.get("variant") == "stacked" and x["order_seed"] == seed and "error" not in x}
+            cmp_ = {sid: {"here": v, "reference": ref_rows.get((seed, sid))} for sid, v in mine.items()}
+            stacked_vs_ref[str(seed)] = {"n_equal": sum(1 for x in cmp_.values() if x["reference"] is not None and
+                                                        x["here"] is not None and abs(x["here"] - x["reference"]) <= 1e-4),
+                                         "n_compared": sum(1 for x in cmp_.values() if x["reference"] is not None),
+                                         "rules": cmp_}
+        t_grade = time.time() - t0
+        write_out(True)
+
+    ev.set_stack([])
+    restored = all(torch.equal(m.weight.data, w0) for m, w0 in zip(ev.down, ev.W0))
+    if not restored:
+        warnings.append("restore check failed: down_proj weights differ from the original after set_stack([])")
+    memory["end"] = mem_now()
+    t_grade = time.time() - t0
+    write_out(False)
+    _, by_v = summarize(rows, names, seeds, n)
+    for v, x in by_v.items():
+        log(f"{v}: retention over orders {x['retention_dev_mean']}, dev {x['dev_mean']} (solo {x['solo_dev_mean']}), general "
+            f"kept {x['general_kept_mean']} (solo {x['solo_general_kept_mean']}), controls {x['control_kept_mean']}")
+    log(f"done: {len(rows)} rows, {errors} errors, max_memory_allocated {mem_now()} GiB, {time.time() - t_start:.0f} s")
+    prog.update(stage="done", k=k_done, errors=errors, last_progress_at=C.now_kst(),
+                gpu_hours_target=round((time.time() - t_start) / 3600, 6))
+    return 0 if errors == 0 and restored else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
