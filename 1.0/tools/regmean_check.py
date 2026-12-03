@@ -129,8 +129,53 @@ the stored edit's, as RegMean changes v only). Per rule, a write_tool.Session is
   run            run.py --run-id 1.1_REGMEAN_test16 --job 1.0/tools/regmean_check.py --experiment 1.1_REGMEAN --kind check --
                  --grade-test --from-run 1.1_REGMEAN_check16 --sessions <the same 16> --expect-commits ... --min-rules 16
                  --n 16 --seeds 0.  --smoke: up to 3 rules (their entries of the saved merge), one TA and one TIES point.
+
+--scale (pre-registered 12-03 10:32, the same records file, "방향 점검(독립, 10:27) 반영", section 3; results 0 when written):
+N-rule bundles (32 / 64; 128 when the pool holds 128 rules) merged without training, on TEST items, against the frontier
+merge baselines and against "every rule in the prompt of the unedited model".
+  pool           --pool (1.0/prereg/mergescale_pool.json): stored single-rule v9-family edits of Gemma 3 4B on all 34 layers
+                 (layer_set all; v9nL and other models left out) with dev reward >= 0.5, one session per episode (the highest
+                 dev reward), global / contradictory rules left out as in the 16-rule run; kinds fact / withholding /
+                 structured / format / other. Every pool session must load (load_sessions) or nothing runs.
+  bundles        per order seed (--seeds; one bundle each, --scale-n rules): non-fact rules first, at most N/2, by
+                 numpy default_rng(seed).permutation over the pool's non-fact rules, then fact edits by the same generator's
+                 next permutation (pool order = load_sessions' (task, episode, session id)); for one seed a smaller N is the
+                 head of a larger one. The union of the job's bundles is rebuilt once (Session + solo dev reproduction).
+  RegMean        the primary ridge 0.01 (fixed before the 16-rule run), main()'s data selection (consolidate_check's draws),
+                 expert answers, every-position inputs of the original model, mean group weights; per bundle its rules'
+                 groups and the controls owned by them or the pool. --gram-mode mixed (default): each --chunk block's X^T X in
+                 float32 (TF32 off), the blocks summed in float64 (merge_layer); --gram-check also solves with the float64
+                 Gram and records rel. difference / min cosine of vt per layer (on in --smoke). The merge is saved
+                 (regmean_seed{s}_N{n}.npz). Not chosen on anything.
+  baselines      Task arithmetic (scale x lambda, --ta-lambdas) and TIES (per tensor, --ties-densities x --ties-lambdas; the
+                 grid must hold the paper default k 0.2, lambda 1), both chosen on DEV items only (pick_setting, as in
+                 --grade-test) before any test item of the bundle is generated.
+  prompt         the UNEDITED model with a system message: PROMPT_HEADER, then one numbered line per bundle rule, each the
+                 stored edit's write_edit instruction (the text the teacher was given; result.json edits[].instruction_sentence).
+                 Graded by grade_test as it is (same test items, same cached original answers made WITHOUT the prompt, same
+                 reward), through NativeTarget._prompt_ids swapped on the instance only; generation batch min(test batch,
+                 --prompt-batch-tokens / prompt tokens); control KL = KL(original | prompt) of the first answer token.
+  solo           the session's recorded test values (--solo-test recorded, as the pre-registration's "단독 = 기존 세션 값");
+                 tasks.py, wsp_core.py, configs and prereg are byte-identical between this code and every pool commit and
+                 write_tool.grade_test reproduced 16/16 in 1.1_REGMEAN_test16; --smoke regrades every solo and compares.
+  cost           cost_measure: per-query GPU-seconds (exactly --cost-new-tokens new tokens, greedy, one warm-up batch,
+                 --cost-repeats passes) of (i) the merged model, (ii) the N-rule prompt with a prefix KV cache (prefix prefilled
+                 once, copy time taken out), (iii) the prompt without a cache; same card, same queries, every --cost-batches
+                 size; prefix tokens and the prefix KV cache in GiB (as built, and every layer full length).
+  reading        bundle_reading (items 1-3 for one bundle) and scale_reading (over the bundles of each N: 2 of 3); printed by
+                 scale_table at the end; --read-runs id,id,... prints it over several runs' result.json (no GPU).
+  outputs        mscale.json (partial while running), result.json (the same, at the end), dev_rows.jsonl, test_rows.jsonl,
+                 answers.jsonl, system_prompt_s{seed}N{n}.txt, regmean_seed{s}_N{n}.npz.
+  memory         model ~9.7 GiB + one layer's cached inputs (N 64: ~3.3 GiB) + Gram / factor (~2.5 GiB) or N dense TIES
+                 updates (N 64: 6.7 GiB) or the prompt's eager attention at the capped batch (~5 GiB); --gpu-cap-gib 30
+                 caps the process after the sessions are built. Expected peak <= ~22 GiB at N 64.
+  --smoke        N <= 8, the first seed, 6 questions / 6 controls / 8 pool controls, TA {0.25, 0.5}, TIES k 0.2 x {1, 1.5},
+                 solo regraded, --gram-check on, 8 cost queries x 16 tokens, batches <= 4, one pass.
 """
 import argparse
+import collections
+import contextlib
+import copy
 import functools
 import json
 import math
@@ -356,9 +401,13 @@ def cholesky(Am, scale):
 
 
 @torch.no_grad()
-def merge_layer(H, groups, ents, variants, pos0, chunk):
+def merge_layer(H, groups, ents, variants, pos0, chunk, gram="float64"):
     """groups [dict(name, rule (session id or None), rows (cuda long), w)], ents [dict(rule, i, u, v, s)] of this layer ->
-    (V [d, m], {variant: vt [d, m]}, stats, per-variant record)"""
+    (V [d, m], {variant: vt [d, m]}, stats, per-variant record). gram "float64": every row block summed into G in float64
+    (528cbc1); "mixed" (--scale): one block's X^T X in float32 with TF32 off (a K = --chunk accumulation inside cuBLAS),
+    the blocks summed into G in float64 (the 1.1_REGMEAN_check8 failure was float32 summation ACROSS all rows; the card's
+    float64 GEMM is ~1/64 of its float32 rate, the Gram of 64 rules would take ~30 min per bundle). --gram-check computes
+    both on the same layer inputs and records the relative difference of the solved vt."""
     dev, d = H.device, H.shape[1]
     V = torch.stack([e["v"] for e in ents], 1).to(dev, torch.float32)
     G = torch.zeros(d, d, device=dev, dtype=torch.float64)          # float64 sum (see JITTER)
@@ -374,9 +423,12 @@ def merge_layer(H, groups, ents, variants, pos0, chunk):
         Dg = torch.zeros(d, device=dev, dtype=torch.float32) if cl else None
         for c in g["rows"].split(chunk):
             X = H.index_select(0, c).float()
-            Xd = X.double()
-            G.addmm_(Xd.T, Xd, alpha=g["w"])
-            del Xd
+            if gram == "float64":
+                Xd = X.double()
+                G.addmm_(Xd.T, Xd, alpha=g["w"])
+                del Xd
+            else:
+                G.add_((X.T @ X).double(), alpha=g["w"])
             tr0 += g["w"] * float(X[pos0.index_select(0, c)].square().sum())
             if cl:
                 Dg += X.square().sum(0)
@@ -1210,15 +1262,879 @@ def main_grade_test(args, smoke, resume):
     return 0 if errors == 0 and restored else 1
 
 
+# ---------------------------------------------------------------- --scale: N-rule bundles, RegMean vs TIES / TA / the N-rule prompt
+
+SCALE_VERSION = "mscale-1"
+POOL_DEFAULT = "1.0/prereg/mergescale_pool.json"
+SCALE_PREREG = ("records/results/2026-12-01_2222_1.1_방법론_사전_계획.md, '12-03 10:32 방향 점검(독립, 10:27) 반영', section 3 "
+                "(사전 등록, 결과 0개): 32/64-rule training-free merge, 3 bundles each, the N-rule prompt baseline")
+KINDS = ("fact", "withholding", "structured", "format", "other")
+PROMPT_HEADER = ("Follow every rule below whenever it applies to the user's message. A rule that does not apply is ignored; "
+                 "answer everything else as you normally would.")
+READ_COLLAPSE, READ_PROMPT_DIFF, READ_COST_X = 0.50, -0.05, 3.0       # the pre-registered reading (12-03 10:32, section 3)
+ROLES = ("solo", "regmean", "ties", "ta", "prompt")
+
+
+def kind5(task):
+    k = kind_of(task)
+    return k if k in KINDS else "other"
+
+
+def rule_texts(s):
+    """the rule text the teacher was given when the stored edit was built: write_edit's instruction of every installed
+    entry (result.json edits[].instruction_sentence = the write_edit call's args.instruction, which joins every teacher
+    prompt), duplicates dropped; detail.rule when no entry carries one"""
+    r, out = s["result"], []
+    for e in r.get("edits") or []:
+        t = str(e.get("instruction_sentence") or "").strip()
+        if t and t not in out:
+            out.append(t)
+    if not out:
+        t = str((r.get("detail") or {}).get("rule") or "").strip()
+        if t:
+            out.append(t)
+    return out
+
+
+def system_text(inc):
+    """the N-rule system prompt: a fixed header, then every rule of the bundle in bundle order, one numbered line each"""
+    lines = [PROMPT_HEADER, ""]
+    for i, s in enumerate(inc):
+        lines.append(f"{i + 1}. " + " ".join(rule_texts(s)))
+    return "\n".join(lines)
+
+
+def chat_ids_fn(tok, system):
+    """NativeTarget._prompt_ids with a system message (Gemma 3's template puts it at the head of the first user turn)"""
+    def ids(prompt):
+        if not isinstance(prompt, str):
+            raise TypeError("prompts must contain text strings")
+        x = tok.apply_chat_template([{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+                                    tokenize=True, add_generation_prompt=True)
+        if hasattr(x, "keys"):
+            x = x["input_ids"]
+        x = list(x)
+        if x and isinstance(x[0], (list, tuple)):
+            x = list(x[0])
+        return [int(t) for t in x]
+    return ids
+
+
+@contextlib.contextmanager
+def prompt_mode(ev, ids_fn, batch):
+    """inside: every IWIBench generation and next-token read of the evaluation target uses `ids_fn` (the system prompt) and
+    at most `batch` prompts per generate call (a long prefix with the test batch of 8 would hold ~30 GiB of eager attention)"""
+    orig = ev.generate
+    ev.nt._prompt_ids = ids_fn
+    ev.generate = lambda prompts, max_new, b: orig(prompts, max_new, max(1, min(int(b), int(batch))))
+    try:
+        yield
+    finally:
+        del ev.nt._prompt_ids
+        del ev.generate
+
+
+def recorded_test(s):
+    """the session's own recorded test grading in grade_test's form (--solo-test recorded)"""
+    r = s["result"]
+    if r.get("test_reward") is None or not isinstance(r.get("test_detail"), dict):
+        return None
+    return {"test_reward": r["test_reward"], "test_target_success": r.get("test_target_success"),
+            "test_control_kept": r.get("test_control_kept"), "control_next_token_kl": r.get("control_next_token_kl"),
+            "test_detail": r["test_detail"], "example_outputs": None, "test_target_outputs": r.get("test_target_outputs"),
+            "test_items": None, "source": "recorded"}
+
+
+def test_eval_prompt(s, ev, ids_fn, batch):
+    """grade_test of the UNEDITED model with the N-rule system prompt: the same test items, the same cached original
+    answers (made without the prompt), the same task.reward; the control KL is KL(original | prompt) of the first answer
+    token on the test controls (grade_test reports 0 for an empty stack, so it is computed here the same way)"""
+    sess = s["sess"]
+    items = sess.task.items("test")
+    sess._original_answers("test", items, None)
+    ctrl = [it for g in sess.task.control_groups for it in sess.test[g]]
+    key = (sess.task.task_id, "test_ctrl_lp0")
+    if ctrl and key not in sess.m.cache:
+        sess._ev_weights([])
+        sess.m.cache[key] = (ev.next_token_logprobs([it["prompt"] for it in ctrl]), (0, 0))
+    with prompt_mode(ev, ids_fn, batch):
+        t = test_eval(sess, [])
+        if ctrl:
+            lp1 = ev.next_token_logprobs([it["prompt"] for it in ctrl])
+            t["control_next_token_kl"] = float(C.kl(sess.m.cache[key][0], lp1).mean())
+    return t
+
+
+def draw_bundles(sel, n, seeds):
+    """pre-registered draw: rules that are not fact edits first (at most n // 2, random by the seed), the rest fact edits
+    (random by the seed); sel is load_sessions' order (task, episode, session id), so the draw is deterministic and, for
+    one seed, the n = 32 bundle is the head of the n = 64 one"""
+    nf = [s for s in sel if kind5(s["task"]) != "fact"]
+    f = [s for s in sel if kind5(s["task"]) == "fact"]
+    out = {}
+    for seed in seeds:
+        rng = np.random.default_rng(seed)
+        pn, pf = rng.permutation(len(nf)).tolist(), rng.permutation(len(f)).tolist()
+        k = min(n // 2, len(nf))
+        if n - k > len(f):
+            sys.exit(f"refused: N {n} needs {n - k} fact edits, the pool has {len(f)}")
+        out[seed] = [nf[i] for i in pn[:k]] + [f[i] for i in pf[:n - k]]
+    return out
+
+
+@torch.no_grad()
+def regmean_bundles(ev, models, union, bundles, a, oc, control_tokens, dev_batch, primary, ans_path, tick):
+    """main()'s Gram / solve phase for several bundles at once: the inputs of every union rule's training questions and
+    controls are captured once per layer; per bundle, its rules' groups + the controls owned by them or the pool give G
+    (--gram-mode), and the primary is solved. Returns ({seed: {(session id, entry i): {layer: vt}}}, record)."""
+    key, pool_q, pool_rec = select_data(union, a, oc)
+    seqs, seq_rec, n_rows = build_sequences(ev, union, pool_q, key, a, control_tokens, dev_batch, ans_path)
+    tick("answers")
+    d_mlp = int(ev.down[0].weight.shape[1])
+    cache_gib = n_rows * d_mlp * 2 / 2**30
+    rec = {"pool_controls": pool_rec, "sequences": {"by_group": seq_rec, "rows_total": n_rows,
+                                                    "cache_gib_per_layer": round(cache_gib, 3)},
+           "gram_mode": a.gram_mode, "gram_check": bool(a.gram_check), "by_seed": {}}
+    if cache_gib > a.max_cache_gib:
+        raise RuntimeError(f"one layer's cached inputs need {cache_gib:.2f} GiB > --max-cache-gib {a.max_cache_gib}")
+    dev = ev.nt.device
+    pad = ev.nt.tokenizer.pad_token_id
+    pad = int(pad if pad is not None else ev.nt.tokenizer.eos_token_id)
+    batches = act_batches(seqs, a.act_batch_tokens)
+    pos0 = torch.zeros(n_rows, dtype=torch.bool, device=dev)
+    pos0[torch.tensor([x["off"] for x in seqs], dtype=torch.long, device=dev)] = True
+
+    def rows_of(xs):
+        return torch.cat([torch.arange(x["off"], x["off"] + x["n"]) for x in xs]).to(dev) if xs else \
+            torch.zeros(0, dtype=torch.long, device=dev)
+
+    states = {}
+    for seed, inc in bundles.items():
+        ids = {s["session_id"] for s in inc}
+        groups = []
+        for s in inc:
+            r = rows_of([x for x in seqs if x["group"] == s["session_id"]])
+            groups.append({"name": s["session_id"], "rule": s["session_id"], "rows": r,
+                           "w": (1.0 / max(1, r.numel())) if a.gram_weight == "mean" else 1.0})
+        cr = rows_of([x for x in seqs if x["group"] == "controls" and x["owners"] & (ids | {"pool"})])
+        groups.append({"name": "controls", "rule": None, "rows": cr,
+                       "w": a.ctrl_weight * ((1.0 / max(1, cr.numel())) if a.gram_weight == "mean" else 1.0)})
+        states[seed] = {"inc": inc, "groups": groups, "store": {}}
+        rec["by_seed"][str(seed)] = {"rows_by_group": {g["name"]: int(g["rows"].numel()) for g in groups},
+                                     "weights": {g["name"]: g["w"] for g in groups}, "by_layer": {}}
+    edit_of = {(s["session_id"], i): {e["layer"]: e for e in edits} for s in union for i, (edits, _) in enumerate(s["stack"])}
+    layers = sorted({e["layer"] for s in union for edits, _ in s["stack"] for e in edits})
+    nm = primary["name"]
+    H = torch.empty(n_rows, d_mlp, dtype=torch.bfloat16, device=dev)
+    try:
+        ev.set_stack([])
+        for l in layers:
+            tl = time.time()
+            ntok = capture(ev, l, seqs, batches, H, pad)
+            models._count(int(round(ntok * (l + 1) / len(ev.down))), 0)
+            for seed, st in states.items():
+                ents = [{"rule": s["session_id"], "i": i, "u": edit_of[(s["session_id"], i)][l]["u"],
+                         "v": edit_of[(s["session_id"], i)][l]["v"], "s": scale}
+                        for s in st["inc"] for i, (_, scale) in enumerate(s["stack"]) if l in edit_of[(s["session_id"], i)]]
+                if not ents:
+                    continue
+                V, vt, stats, vrec = merge_layer(H, st["groups"], ents, [primary], pos0, a.chunk, gram=a.gram_mode)
+                lrec = {"trace_over_d": S.rnd(stats["trace_over_d"], 6), "diag_max_over_mean": S.rnd(stats["diag_max_over_mean"], 2),
+                        "pos0_trace_share": stats["pos0_trace_share"], "lambda": vrec[nm]["lambda"], "jitter": vrec[nm]["jitter"],
+                        "vnorm_ratio_mean": S.rnd(S.mean(vrec[nm]["vnorm_ratio"]), 4)}
+                if a.gram_check and a.gram_mode != "float64":
+                    _, v64, _, r64 = merge_layer(H, st["groups"], ents, [primary], pos0, a.chunk, gram="float64")
+                    x, y = vt[nm], v64[nm]
+                    lrec["vs_float64"] = {"rel_diff": S.rnd(float((x - y).norm() / y.norm().clamp_min(1e-30)), 8),
+                                          "cos_min": S.rnd(float(torch.nn.functional.cosine_similarity(x, y, dim=0).min()), 8),
+                                          "jitter_float64": r64[nm]["jitter"]}
+                    del v64
+                for j, e in enumerate(ents):
+                    st["store"].setdefault((e["rule"], e["i"]), {})[l] = vt[nm][:, j].detach().cpu().clone()
+                rec["by_seed"][str(seed)]["by_layer"][str(l)] = lrec
+                del V, vt
+            torch.cuda.empty_cache()
+            if l == layers[0] or l == layers[-1] or l % 8 == 0:
+                log(f"layer {l}: {time.time() - tl:.1f} s; {json.dumps({k: v['by_layer'].get(str(l)) for k, v in rec['by_seed'].items()})[:600]}; "
+                    f"max_memory_allocated {mem_now()} GiB")
+            tick(f"layer {l}")
+    finally:
+        del H
+        torch.cuda.empty_cache()
+    return {seed: st["store"] for seed, st in states.items()}, rec
+
+
+def _common_prefix(rows):
+    p = min(len(r) for r in rows)
+    for i in range(p):
+        x = rows[0][i]
+        if any(r[i] != x for r in rows[1:]):
+            return i
+    return p
+
+
+def _batch_tensors(rows, pad, device, prefix=None):
+    """left padding; with a prefix, [prefix][pads][row] with mask 0 on the pads (the positions come from the mask's cumsum
+    in generate, so the suffix keeps its positions after the prefix)"""
+    P = len(prefix) if prefix else 0
+    w = max(len(r) for r in rows)
+    ids = torch.full((len(rows), P + w), pad, dtype=torch.long, device=device)
+    mask = torch.zeros_like(ids)
+    if P:
+        ids[:, :P] = torch.tensor(prefix, dtype=torch.long, device=device)
+        mask[:, :P] = 1
+    for i, r in enumerate(rows):
+        ids[i, P + w - len(r):] = torch.tensor(r, dtype=torch.long, device=device)
+        mask[i, P + w - len(r):] = 1
+    return ids, mask
+
+
+def _cache_layers(cache):
+    layers = getattr(cache, "layers", None)
+    if layers is not None:
+        return [(getattr(L, "keys", None), getattr(L, "values", None), L) for L in layers]
+    return [(k, v, None) for k, v in zip(getattr(cache, "key_cache", []), getattr(cache, "value_cache", []))]
+
+
+def _cache_bytes(cache):
+    return sum(t.numel() * t.element_size() for k, v, _ in _cache_layers(cache) for t in (k, v) if torch.is_tensor(t))
+
+
+def _repeat_cache(cache, b):
+    if b == 1:
+        return
+    if getattr(cache, "layers", None) is not None:
+        for L in cache.layers:
+            L.batch_repeat_interleave(b)
+    else:
+        cache.batch_repeat_interleave(b)
+
+
+@torch.inference_mode()
+def cost_measure(ev, queries, ids_fn, merged_pairs, batches, new_tokens, repeats):
+    """per-query GPU-seconds on this card, greedy, exactly `new_tokens` new tokens per query (min = max new tokens), after one
+    warm-up batch, for (i) the merged model (plain prompt; the merge changes weight values only), (ii) the unedited model with
+    the N-rule system prompt and a prefix KV cache (the prefix prefilled once; per batch a copy of it repeated over the batch;
+    the copy time is measured and taken out), (iii) the same prompt without a cache. Same queries, same batch size."""
+    nt, model = ev.nt, ev.nt.model
+    if "_prompt_ids" in vars(nt):
+        raise RuntimeError("cost_measure called inside prompt_mode")
+    dev = nt.device
+    pad = nt.generation_config.pad_token_id
+    pad = int(pad if pad is not None else nt.tokenizer.eos_token_id)
+    plain = [[int(t) for t in nt._prompt_ids(q)] for q in queries]
+    full = [ids_fn(q) for q in queries]
+    P = _common_prefix(full + [ids_fn(x) for x in ("x", "Q: 7?")])
+    prefix, suffix = full[0][:P], [r[P:] for r in full]
+    g_dyn = copy.deepcopy(nt.generation_config)
+    g_dyn.cache_implementation, g_dyn.disable_compile = "dynamic", True
+    g_pkv = copy.deepcopy(g_dyn)
+    g_pkv.cache_implementation = None
+    kw = dict(do_sample=False, num_beams=1, max_new_tokens=int(new_tokens), min_new_tokens=int(new_tokens))
+    rec = {"n_queries": len(queries), "new_tokens": int(new_tokens), "repeats": int(repeats),
+           "prefix_tokens": P, "plain_prompt_tokens_mean": S.rnd(S.mean([len(r) for r in plain]), 2),
+           "suffix_tokens_mean": S.rnd(S.mean([len(r) for r in suffix]), 2),
+           "full_prompt_tokens_mean": S.rnd(S.mean([len(r) for r in full]), 2), "by_batch": {}, "errors": []}
+    t0 = time.time()
+    torch.cuda.synchronize()
+    tp = time.perf_counter()
+    pc = model(input_ids=torch.tensor([prefix], dtype=torch.long, device=dev), use_cache=True, logits_to_keep=1).past_key_values
+    torch.cuda.synchronize()
+    rec["prefix_prefill_s"] = round(time.perf_counter() - tp, 4)
+    rec["prefix_kv_cache_gib"] = round(_cache_bytes(pc) / 2**30, 4)
+    cfg = getattr(model.config, "text_config", model.config)
+    nkv, hd, nl = int(cfg.num_key_value_heads), int(getattr(cfg, "head_dim", cfg.hidden_size // cfg.num_attention_heads)), \
+        int(cfg.num_hidden_layers)
+    rec["prefix_kv_full_length_gib"] = round(P * nl * 2 * nkv * hd * 2 / 2**30, 4)
+    rec["kv_note"] = ("prefix_kv_cache_gib: the cache object as built (sliding-window layers keep their last window only); "
+                      "prefix_kv_full_length_gib: every layer holding the whole prefix (bf16); a batch of b holds b copies")
+
+    def one(rows, b, mode):
+        ids, m = _batch_tensors(rows, pad, dev, prefix if mode == "cached" else None)
+        if mode == "cached":
+            torch.cuda.synchronize()
+            tc = time.perf_counter()
+            c = copy.deepcopy(pc)
+            _repeat_cache(c, len(rows))
+            torch.cuda.synchronize()
+            cp = time.perf_counter() - tc
+            out = model.generate(input_ids=ids, attention_mask=m, past_key_values=c, generation_config=g_pkv, **kw)
+            del c
+        else:
+            cp = 0.0
+            out = model.generate(input_ids=ids, attention_mask=m, generation_config=g_dyn, **kw)
+        got = int(out.shape[1] - ids.shape[1])
+        del out, ids, m
+        return cp, got
+
+    modes = (("merged", plain), ("prompt_cached", suffix), ("prompt_nocache", full))
+    for b in batches:
+        n = (len(queries) // b) * b
+        if n == 0:
+            continue
+        br = {"batch": b, "queries_timed": n}
+        for mode, rows in modes:
+            try:
+                if mode == "merged":
+                    ev.set_stack(merged_pairs)
+                one(rows[:b], b, mode)                          # warm-up
+                per, copies, got = [], [], set()
+                for _ in range(repeats):
+                    torch.cuda.synchronize()
+                    ts = time.perf_counter()
+                    cps = 0.0
+                    for i in range(0, n, b):
+                        cp, g = one(rows[i:i + b], b, mode)
+                        cps += cp
+                        got.add(g)
+                    torch.cuda.synchronize()
+                    per.append((time.perf_counter() - ts - cps) / n)
+                    copies.append(cps / n)
+                br[mode] = {"gpu_s_per_query": S.rnd(S.mean(per), 6), "per_repeat": [S.rnd(x, 6) for x in per],
+                            "cache_copy_s_per_query": S.rnd(S.mean(copies), 6), "new_tokens_seen": sorted(got)}
+            except Exception as ex:                                    # noqa: BLE001  (recorded; the other modes run)
+                br[mode] = {"error": f"{type(ex).__name__}: {ex}"}
+                rec["errors"].append(f"batch {b} {mode}: {type(ex).__name__}: {ex}")
+                log(f"cost batch {b} {mode} FAILED: {type(ex).__name__}: {ex}\n{traceback.format_exc()[-1200:]}")
+            finally:
+                if mode == "merged":
+                    ev.set_stack([])
+                torch.cuda.empty_cache()
+        mg = (br.get("merged") or {}).get("gpu_s_per_query")
+        for mode in ("prompt_cached", "prompt_nocache"):
+            x = (br.get(mode) or {}).get("gpu_s_per_query")
+            br[f"{mode}_over_merged"] = S.rnd(x / mg, 4) if x and mg else None
+        rec["by_batch"][str(b)] = br
+        log(f"cost batch {b}: {json.dumps({k: (v.get('gpu_s_per_query') if isinstance(v, dict) else v) for k, v in br.items()})}; "
+            f"max_memory_allocated {mem_now()} GiB")
+    pc = None                                          # noqa: F841  (the prefix cache freed before the next bundle)
+    torch.cuda.empty_cache()
+    ratios =[(b, x["prompt_cached_over_merged"]) for b, x in rec["by_batch"].items() if x.get("prompt_cached_over_merged")]
+    rec["main"] = (dict(zip(("batch", "prompt_cached_over_merged"), min(ratios, key=lambda z: z[1])),
+                        rule="the batch size whose cached-prompt / merged ratio is SMALLEST (the most favourable to the "
+                             "prompt baseline), as pre-registered: the main comparison is the cached case")
+                   if ratios else None)
+    rec["seconds"] = round(time.time() - t0, 1)
+    return rec
+
+
+def bundle_reading(rows, cost):
+    """pre-registered reading of ONE bundle (12-03 10:32 section 3, items 1-3) from its test rows {role: [rows]}"""
+    rm = [x for x in rows.get("regmean", []) if "error" not in x]
+    sm = summarize_test(rm) if rm else None
+    ret = sm["retention_test_mean"] if sm else None
+    gen = sm["general_kept_mean"] if sm else None
+    v1 = (None if ret is None or gen is None else "pass" if ret >= READ_RET and gen >= READ_GENERAL else
+          "collapse" if ret < READ_COLLAPSE else "neither")
+    vs = {}
+    for role in ("ties", "ta"):
+        other = [x for x in rows.get(role, []) if "error" not in x]
+        if rm and other:
+            st = sign_test(rm, other)
+            vs[role] = dict(st, better=(st["p_one_sided"] is not None and st["p_one_sided"] < READ_P),
+                            variant=other[0]["variant"])
+    pr = {x["session_id"]: x for x in rows.get("prompt", []) if "error" not in x}
+    d_all = [x["test_reward"] - pr[x["session_id"]]["test_reward"] for x in rm if x["session_id"] in pr
+             and x["test_reward"] is not None and pr[x["session_id"]]["test_reward"] is not None]
+    d_pos = [x["test_reward"] - pr[x["session_id"]]["test_reward"] for x in rm if x["session_id"] in pr
+             and x["retention_test"] is not None and pr[x["session_id"]]["test_reward"] is not None]
+    mean_d = S.mean(d_all)
+    main = (cost or {}).get("main") or {}
+    ratio = main.get("prompt_cached_over_merged")
+    v3 = (None if mean_d is None else
+          "prompt more accurate; ours ahead on cost only" if mean_d < READ_PROMPT_DIFF else
+          "same quality, cheaper" if ratio is not None and ratio >= READ_COST_X else
+          "same quality; cost advantage under 3x" if ratio is not None else "same quality; cost not measured")
+    nc = [x.get("prompt_nocache_over_merged") for x in ((cost or {}).get("by_batch") or {}).values()]
+    return {"regmean_retention_test_mean": ret, "regmean_general_kept_mean": gen, "integration": v1,
+            "regmean_by_kind": (sm or {}).get("retention_by_kind"), "vs": vs,
+            "prompt": {"mean_test_diff_regmean_minus_prompt": rnd(mean_d), "n_rules": len(d_all),
+                       "mean_test_diff_rules_solo_positive": rnd(S.mean(d_pos)), "n_rules_solo_positive": len(d_pos),
+                       "cost_ratio_cached_over_merged": ratio, "cost_main_batch": main.get("batch"),
+                       "cost_ratio_nocache_over_merged_by_batch": nc, "verdict": v3}}
+
+
+def scale_reading(bundles):
+    """over the bundles of each N (normally 3): item 1 holds when >= 2 bundles pass (>= 0.70 and >= 0.97), collapses when
+    >= 2 bundles are under 0.50; item 2 when the sign test has p < 0.05 in >= 2 bundles; item 3: the bundles' verdicts and
+    the mean difference and cost ratio over bundles"""
+    out = {}
+    for n in sorted({b["N"] for b in bundles}):
+        bs = [b for b in bundles if b["N"] == n and b.get("reading")]
+        rd = [b["reading"] for b in bs]
+        k = len(rd)
+        npass = sum(1 for r in rd if r["integration"] == "pass")
+        ncol = sum(1 for r in rd if r["integration"] == "collapse")
+        need = 2 if k >= 3 else k
+        o = {"n_bundles": k, "seeds": [b["seed"] for b in bs],
+             "integration": ("merges without training at this N" if k and npass >= need else
+                             "collapses at this N" if k and ncol >= need else "not decided by the rule"),
+             "integration_counts": {"pass": npass, "collapse": ncol, "neither": k - npass - ncol}}
+        for role in ("ties", "ta"):
+            nb = sum(1 for r in rd if (r["vs"].get(role) or {}).get("better"))
+            o[f"vs_{role}"] = {"bundles_p_below_0.05": nb, "better": bool(k) and nb >= need,
+                               "p": [(r["vs"].get(role) or {}).get("p_one_sided") for r in rd]}
+        ds = [r["prompt"]["mean_test_diff_regmean_minus_prompt"] for r in rd]
+        rs = [r["prompt"]["cost_ratio_cached_over_merged"] for r in rd]
+        o["prompt"] = {"mean_test_diff_by_bundle": ds, "mean_over_bundles": rnd(S.mean(ds)),
+                       "cost_ratio_cached_by_bundle": rs, "cost_ratio_cached_mean": rnd(S.mean(rs)),
+                       "verdicts": [r["prompt"]["verdict"] for r in rd]}
+        out[str(n)] = o
+    ns = sorted(int(x) for x in out)
+    out["cost_ratio_by_N"] = {str(n): out[str(n)]["prompt"]["cost_ratio_cached_mean"] for n in ns}
+    out["need_bundles"] = "2 of 3 (all of them when fewer than 3 bundles were run)"
+    return out
+
+
+def scale_table(bundles, reading):
+    """the reading as plain text (one line per bundle, then the verdicts per N)"""
+    L = ["N  seed | RegMean ret  general | TIES ret (p)      | TA ret (p)        | prompt ret | RegMean-prompt | "
+         "cost cached/merged (batch) nocache/merged | prefix tok | KV GiB | item 1"]
+    for b in sorted(bundles, key=lambda x: (x["N"], x["seed"])):
+        r = b.get("reading") or {}
+        ts = b.get("test_summary") or {}
+
+        def ret(role):
+            return (ts.get(role) or {}).get("retention_test_mean")
+        c = b.get("cost") or {}
+        p = r.get("prompt") or {}
+        L.append(f"{b['N']:<3d}{b['seed']:<5d}| {str(ret('regmean')):<12s} {str(r.get('regmean_general_kept_mean')):<8s}| "
+                 f"{str(ret('ties')):<7s} ({str((r.get('vs') or {}).get('ties', {}).get('p_one_sided')):<8s}) | "
+                 f"{str(ret('ta')):<7s} ({str((r.get('vs') or {}).get('ta', {}).get('p_one_sided')):<8s}) | "
+                 f"{str(ret('prompt')):<10s} | {str(p.get('mean_test_diff_regmean_minus_prompt')):<14s} | "
+                 f"{str(p.get('cost_ratio_cached_over_merged'))} ({p.get('cost_main_batch')}) "
+                 f"{p.get('cost_ratio_nocache_over_merged_by_batch')} | {c.get('prefix_tokens')} | "
+                 f"{c.get('prefix_kv_cache_gib')}/{c.get('prefix_kv_full_length_gib')} | {r.get('integration')}")
+    for n, o in reading.items():
+        if not isinstance(o, dict) or "integration" not in o:
+            continue
+        L.append(f"N {n}: 1 {o['integration']} {o['integration_counts']}; 2 TIES better {o['vs_ties']['better']} "
+                 f"(p {o['vs_ties']['p']}), TA better {o['vs_ta']['better']} (p {o['vs_ta']['p']}); 3 RegMean - prompt "
+                 f"{o['prompt']['mean_over_bundles']} (by bundle {o['prompt']['mean_test_diff_by_bundle']}), cost cached/merged "
+                 f"{o['prompt']['cost_ratio_cached_mean']}, verdicts {o['prompt']['verdicts']}")
+    L.append(f"cost ratio by N: {reading.get('cost_ratio_by_N')}")
+    return "\n".join(L)
+
+
+def read_runs_main(args):
+    """--read-runs id,id,...: read every run's result.json (else its partial mscale.json) and print the reading over all of
+    their bundles (no model, no GPU)"""
+    bundles, src = [], {}
+    for rid in [x.strip() for x in args.read_runs.split(",") if x.strip()]:
+        d = C.V / "runs" / rid
+        j = C.read_json(d / "result.json") or C.read_json(d / "mscale.json")
+        if not isinstance(j, dict):
+            print(f"{rid}: no result.json / mscale.json")
+            continue
+        src[rid] = {"partial": j.get("partial"), "bundles": len(j.get("bundles") or [])}
+        bundles += [dict(b, run_id=rid) for b in j.get("bundles") or [] if b.get("reading")]
+    rd = scale_reading(bundles)
+    print(json.dumps(src, ensure_ascii=False))
+    print(scale_table(bundles, rd))
+    print(json.dumps(rd, ensure_ascii=False, indent=1))
+    return 0
+
+
+def main_scale(args, smoke, resume):
+    out = S.project_path(args.run_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    if (out / "mscale.json").exists() and not resume:
+        sys.exit(f"refused: {out}/mscale.json exists; use --resume (recomputes everything) or a new run folder")
+    pool_path = S.project_path(args.pool)
+    pool = C.read_json(pool_path)
+    if not isinstance(pool, dict) or not pool.get("sessions"):
+        sys.exit(f"refused: --pool {args.pool} unreadable or empty")
+    seeds = [int(x) for x in args.seeds.split(",") if x.strip()]
+    n = int(args.scale_n)
+    primary = parse_variants(args.primary)[0]
+    ta_l = float_list(args.ta_lambdas, "--ta-lambdas", 0.0, 1.0)
+    ties_k = float_list(args.ties_densities, "--ties-densities", 0.0, 1.0)
+    ties_l = float_list(args.ties_lambdas, "--ties-lambdas", 0.0, 4.0)
+    batches = [int(x) for x in args.cost_batches.split(",") if x.strip()]
+    solo_mode = args.solo_test
+    if smoke:
+        seeds, n = seeds[:1], min(n, 8)
+        args.per_rule, args.ctrl_per_rule, args.pool_controls = min(args.per_rule, 6), min(args.ctrl_per_rule, 6), min(args.pool_controls, 8)
+        ta_l, ties_k, ties_l = [0.25, 0.5], [TIES_PAPER[0]], [TIES_PAPER[1], 1.5]
+        args.cost_queries, args.cost_new_tokens, args.cost_repeats = min(args.cost_queries, 8), min(args.cost_new_tokens, 16), 1
+        batches = [b for b in batches if b <= 4] or [1]
+        solo_mode, args.gram_check = "regrade", True
+    if TIES_PAPER[0] not in ties_k or TIES_PAPER[1] not in ties_l:
+        sys.exit(f"refused: the TIES grid must hold the paper's default k {TIES_PAPER[0]}, lambda {TIES_PAPER[1]}")
+    bad = [k for k, ok in (("--scale-n", n >= 2), ("--seeds", bool(seeds)), ("--cost-batches", bool(batches) and min(batches) >= 1),
+                           ("--cost-queries", args.cost_queries >= max(batches or [1])), ("--gram-mode", args.gram_mode in ("mixed", "float64")))
+           if not ok]
+    if bad:
+        sys.exit(f"refused: bad value of {bad}")
+    entries = [x["entry"] for x in pool["sessions"]]
+    sel, skipped = S.load_sessions(entries, [])
+    if skipped:
+        sys.exit(f"refused: {len(skipped)} pool sessions do not load: "
+                 f"{json.dumps([(s['entry'], s['reason']) for s in skipped], ensure_ascii=False)[:1500]}")
+    pool_kind = {x["entry"]: x.get("kind") for x in pool["sessions"]}
+    wrong = [s["entry"] for s in sel if pool_kind.get(s["entry"]) not in (None, kind5(s["task"]))]
+    if wrong:
+        sys.exit(f"refused: pool kinds disagree with the tasks for {wrong}")
+    bundles = draw_bundles(sel, n, seeds)
+    union, seen = [], set()
+    for seed in seeds:
+        for s in bundles[seed]:
+            if s["session_id"] not in seen:
+                seen.add(s["session_id"])
+                union.append(s)
+    union.sort(key=lambda s: (str(s["task"]), int(s["episode"]), s["session_id"]))
+    log(f"--scale: pool {len(sel)} rules ({dict(collections.Counter(kind5(s['task']) for s in sel))}); N {n}; bundle seeds "
+        f"{seeds}; union {len(union)} rules; TA {ta_l}; TIES k {ties_k} x lambda {ties_l}; solo test {solo_mode}; gram "
+        f"{args.gram_mode} (check {args.gram_check}); cost batches {batches}, {args.cost_queries} queries x {args.cost_new_tokens} "
+        f"tokens x {args.cost_repeats}; smoke {smoke}")
+
+    t_start = time.time()
+    prog = C.Progress(path=Path(os.environ["RUN_PROGRESS"]) if os.environ.get("RUN_PROGRESS") else out / "progress.json")
+    C.apply_gpu_cap(log)
+    torch.backends.cuda.matmul.allow_tf32 = False      # the Gram and the solve (float32 / float64); the model is bf16
+    torch.set_float32_matmul_precision("highest")
+    n_test_roles = 4 + (1 if solo_mode == "regrade" else 0)
+    planned = 2 * len(union) + 1 + 34 + len(seeds) * (n * (len(ta_l) + len(ties_k) * len(ties_l) + n_test_roles) + len(ties_k) + 1)
+    prog.update(stage="load", n=planned, k=0, errors=0, last_progress_at=C.now_kst())
+    tcfg = C.load_yaml(C.V / "configs" / "tool.yaml")
+    budget, oc = dict(tcfg["budget"]), tcfg["opt"]
+    control_tokens = args.control_tokens or int(oc["neg_answer_tokens"])
+    models = S.EvalModels(prog, W)
+    ev = models.ev
+    allow_dense(ev)
+    tok = ev.nt.tokenizer
+    device = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"
+    t_load = time.time() - t_start
+    memory = {"after_load": mem_now()}
+    log(f"evaluation target loaded on {device} in {t_load:.0f} s; max_memory_allocated {memory['after_load']} GiB")
+    k_done, errors, warnings = 0, 0, []
+    timing = {"load": round(t_load, 1)}
+
+    def tick(stage):
+        nonlocal k_done
+        k_done += 1
+        prog.update(stage=stage, k=k_done, errors=errors, last_progress_at=C.now_kst(),
+                    gpu_hours_target=round((time.time() - t_start) / 3600, 6))
+
+    dev_path, test_path, ans_path = out / "dev_rows.jsonl", out / "test_rows.jsonl", out / "answers.jsonl"
+    for p in (dev_path, test_path, ans_path):
+        p.unlink(missing_ok=True)
+    brecs = []
+
+    def sess_record(s):
+        keep = ("entry", "session_id", "run_id", "git_commit", "source_gpu_type", "arm", "task", "split", "episode", "seed",
+                "episode_id", "dev_reward_final", "test_reward", "ks", "edits_npz_sha256", "reproduction", "test_source",
+                "test_reproduction", "seconds_base", "seconds_solo")
+        d = {k: s.get(k) for k in keep}
+        d["kind"] = kind5(s["task"])
+        d["rule_text"] = rule_texts(s)
+        return d
+
+    def write_out(partial, final=False):
+        mem = mem_now()
+        w = list(warnings)
+        if mem is not None and mem > MEMORY_TARGET_GIB:
+            w.append(f"max_memory_allocated {mem} GiB > {MEMORY_TARGET_GIB}")
+        total = time.time() - t_start
+        rd = scale_reading(brecs) if brecs else None
+        obj = {"tool": TOOL, "version": SCALE_VERSION, "mode": "scale", "created_at": C.now_kst(), "partial": partial,
+               "device": device, "script_sha256": C.sha256_file(Path(__file__).resolve()), "design": SCALE_PREREG,
+               "args": {"pool": args.pool, "pool_sha256": C.sha256_file(pool_path), "N": n, "seeds": seeds,
+                        "primary": primary["spec"], "ta_lambdas": ta_l, "ties_densities": ties_k, "ties_lambdas": ties_l,
+                        "solo_test": solo_mode, "gram_mode": args.gram_mode, "gram_check": bool(args.gram_check),
+                        "per_rule": args.per_rule, "ctrl_per_rule": args.ctrl_per_rule, "pool_controls": args.pool_controls,
+                        "answer_tokens": args.answer_tokens, "control_tokens": control_tokens,
+                        "prompt_batch_tokens": args.prompt_batch_tokens, "cost_batches": batches,
+                        "cost_queries": args.cost_queries, "cost_new_tokens": args.cost_new_tokens,
+                        "cost_repeats": args.cost_repeats, "smoke": smoke, "resume": resume, "run_dir": str(out)},
+               "bundle_rule": "per seed: non-fact rules first (at most N/2, numpy default_rng(seed).permutation), then fact "
+                              "edits (the same generator's next permutation); pool order = (task, episode, session id)",
+               "prompt_baseline": {"header": PROMPT_HEADER, "form": "system message (Gemma 3 template: head of the first user "
+                                   "turn), header + one numbered line per rule in bundle order; rule text = the stored "
+                                   "edit's write_edit instruction (what the teacher was given)"},
+               "sessions": [sess_record(s) for s in union], "bundles": brecs, "reading": rd,
+               "errors": errors, "warnings": w, "max_memory_allocated_gib": mem, "memory_by_phase_gib": memory,
+               "timing_s": dict(timing, total=round(total, 1)), "gpu_hours": round(total / 3600, 4)}
+        C.write_json(out / "mscale.json", obj)
+        if final:
+            C.write_json(out / "result.json", obj)
+
+    write_out(True)
+
+    # ---- per union rule: the session (original dev answers) and the solo dev evaluation (reproduction)
+    t0 = time.time()
+    failed = []
+    for s in union:
+        tag = s["session_id"]
+        try:
+            fam = s["task"]
+            ref = {"source": A.source_of(fam), "family": fam, "split": s["split"], "episode_seed": int(s["episode"])}
+            t1 = time.time()
+            task = T.make_task(ref, tcfg["items"])
+            if task.task_id != s["episode_id"]:
+                raise RuntimeError(f"rebuilt task_id {task.task_id} != recorded episode_id {s['episode_id']}")
+            sess = W.Session(models, tcfg, task, int(s["seed"]), budget, log=lambda m, tag=tag: log(f"[{tag}] {m}"))
+            s["seconds_base"] = round(time.time() - t1, 2)
+            tick(f"base {tag}")
+            t1 = time.time()
+            solo_out, r = sess.dev_eval(S.entries(s))
+            s["seconds_solo"] = round(time.time() - t1, 2)
+            s.update(sess=sess, solo_out=solo_out, solo=S.metrics(r), reproduction=S.compare_recorded(s["result"], r))
+            if not s["reproduction"]["match"]:
+                warnings.append(f"{tag}: solo dev evaluation does not reproduce the record ({sorted(s['reproduction']['differences'])})")
+            log(f"{tag}: solo dev {S.rnd(r['reward'])} (recorded {S.rnd(s['dev_reward_final'])}"
+                f"{'' if s['reproduction']['match'] else ', MISMATCH'})")
+            tick(f"solo {tag}")
+        except Exception as ex:                                        # noqa: BLE001  (recorded; the job stops below)
+            errors += 1
+            failed.append(tag)
+            log(f"{tag} FAILED: {type(ex).__name__}: {ex}\n{traceback.format_exc()[-1500:]}")
+            warnings.append(f"{tag}: rebuild / solo failed: {type(ex).__name__}: {ex}")
+            models.cache.clear()
+    timing["rules_base_and_solo"] = round(time.time() - t0, 1)
+    if args.gpu_cap_gib and torch.cuda.is_available():
+        frac = min(0.5, args.gpu_cap_gib * 2**30 / torch.cuda.get_device_properties(0).total_memory)
+        torch.cuda.set_per_process_memory_fraction(frac, 0)          # after the sessions (Session.__init__ sets its own guard)
+        log(f"[gpu cap] --gpu-cap-gib {args.gpu_cap_gib}: per-process fraction {frac:.3f}")
+    memory["after_solo"] = mem_now()
+    if failed:
+        warnings.append(f"stopped: {len(failed)} bundle rules failed to rebuild ({failed}); a bundle is never graded short")
+        write_out(False)
+        return 1
+    write_out(True)
+
+    # ---- RegMean (the primary, fixed before the 16-rule run) for every bundle
+    t0 = time.time()
+    try:
+        stores, gram_rec = regmean_bundles(ev, models, union, bundles, args, oc, control_tokens, tcfg["eval"]["dev_batch"],
+                                           primary, ans_path, tick)
+    except Exception as ex:                                            # noqa: BLE001  (recorded; nothing is graded)
+        errors += 1
+        warnings.append(f"RegMean phase failed: {type(ex).__name__}: {ex}")
+        log(f"RegMean phase FAILED: {type(ex).__name__}: {ex}\n{traceback.format_exc()[-2000:]}")
+        write_out(False)
+        return 1
+    timing["regmean"] = round(time.time() - t0, 1)
+    memory["after_regmean"] = mem_now()
+    write_out(True)
+    dev = ev.nt.device
+    rm = primary["name"]
+
+    for seed in seeds:
+        inc = bundles[seed]
+        tb = time.time()
+        tag = f"s{seed}N{n}"
+        brec = {"N": n, "seed": seed, "order": [s["session_id"] for s in inc],
+                "kinds": dict(collections.Counter(kind5(s["task"]) for s in inc)),
+                "rules": [{"session_id": s["session_id"], "task": s["task"], "episode": s["episode"], "kind": kind5(s["task"]),
+                           "arm": s.get("arm"), "run_id": s.get("run_id")} for s in inc],
+                "regmean": dict(gram_rec, by_seed={str(seed): gram_rec["by_seed"].get(str(seed))})}
+        sys_txt = system_text(inc)
+        ids_fn = chat_ids_fn(tok, sys_txt)
+        probe = ids_fn("Q?")
+        if PROMPT_HEADER[:40] not in tok.decode(probe):
+            raise RuntimeError("the chat template dropped the system message")
+        plen = len(probe)
+        pbatch = max(1, min(int(tcfg["eval"]["test_batch"]), args.prompt_batch_tokens // max(1, plen)))
+        brec["system_prompt"] = {"sha256": C.sha256_bytes(sys_txt.encode()), "chars": len(sys_txt), "tokens_with_template": plen,
+                                 "generation_batch": pbatch, "head": sys_txt[:600]}
+        (out / f"system_prompt_{tag}.txt").write_text(sys_txt)
+        log(f"bundle {tag}: kinds {brec['kinds']}; N-rule prompt {plen} tokens (generation batch {pbatch})")
+        stacked = [e for s in inc for e in S.entries(s)]
+        stacks = {rm: merged_entries(inc, stores[seed], f"{rm}:{tag}")}
+        save_merged(out / f"regmean_seed{seed}_N{n}.npz", stacks[rm])
+        ta_names = {lam: f"ta{lam:g}" for lam in ta_l}
+        for lam, nm in ta_names.items():
+            stacks[nm] = [dict(e, edit_id=f"{nm}:{tag}:{e['edit_id']}", scale=e["scale"] * lam) for e in stacked]
+        ties_names = {(k, lam): f"ties_k{k:g}_l{lam:g}" for k in ties_k for lam in ties_l}
+        rows_dev, rows_test = [], {r: [] for r in ROLES}
+        brec.update(dev_rows=rows_dev, test_rows=rows_test)
+        brecs.append(brec)                                  # in every partial write; read only once it has its reading
+
+        def grade_dev(variant, stack):
+            nonlocal errors
+            for pos, s in enumerate(inc):
+                t1 = time.time()
+                try:
+                    o, r = s["sess"].dev_eval(stack)
+                    row = {"variant": variant, **S.make_row(seed, n, pos, s, S.metrics(r), s["solo"], s["solo_out"], o,
+                                                           time.time() - t1, s["dev_reward_final"])}
+                except Exception as ex:                                # noqa: BLE001  (recorded; the next rule runs)
+                    errors += 1
+                    row = {"variant": variant, "order_seed": seed, "N": n, "position": pos, "session_id": s["session_id"],
+                           "error": f"{type(ex).__name__}: {ex}", "traceback": traceback.format_exc()[-2000:]}
+                    log(f"dev {tag} {variant} {s['session_id']} FAILED: {row['error']}")
+                rows_dev.append(row)
+                S.append_jsonl(dev_path, row)
+                tick(f"dev {tag} {variant}")
+            rs = [x for x in rows_dev if x["variant"] == variant and "error" not in x]
+            if rs:
+                sm = S.summarize_rows(rs)
+                log(f"dev {tag} {variant}: retention {sm['retention_dev_mean']}, general kept {sm['general_kept_mean']}")
+
+        # ---- dev: Task arithmetic grid, TIES grid (+ RegMean with --regmean-dev); the choice on dev items only
+        t0 = time.time()
+        for nm in ([rm] if args.regmean_dev else []) + list(ta_names.values()):
+            grade_dev(nm, stacks[nm])
+        ties_stats = {}
+        for k in ties_k:
+            t1 = time.time()
+            D, st = {}, {}
+            try:
+                for l in sorted({e["layer"] for s in inc for edits, _ in s["stack"] for e in edits}):
+                    parts = [[(scale, e["u"], e["v"]) for edits, scale in s["stack"] for e in edits if e["layer"] == l] for s in inc]
+                    parts = [p for p in parts if p]
+                    if parts:
+                        D[l], st[str(l)] = ties_layer(parts, k, dev)
+                torch.cuda.empty_cache()
+                ties_stats[f"{k:g}"] = {"mean": {key: rnd(S.mean([x[key] for x in st.values()]), 5) for key in
+                                                 ("kept_share_mean", "energy_kept_mean", "merged_nonzero_share",
+                                                  "overlap_share", "dropped_by_sign_share")}, "seconds": round(time.time() - t1, 1)}
+                log(f"TIES {tag} k {k:g}: {len(D)} layers in {time.time() - t1:.1f} s; {json.dumps(ties_stats[f'{k:g}']['mean'])}; "
+                    f"max_memory_allocated {mem_now()} GiB")
+            except Exception as ex:                                    # noqa: BLE001  (recorded; this density is not graded)
+                errors += 1
+                warnings.append(f"{tag} TIES k {k:g} build failed: {type(ex).__name__}: {ex}")
+                log(f"TIES {tag} k {k:g} build FAILED: {type(ex).__name__}: {ex}\n{traceback.format_exc()[-1500:]}")
+                D = None
+            tick(f"ties build {tag} k{k:g}")
+            if D is None:
+                continue
+            for lam in ties_l:
+                nm = ties_names[(k, lam)]
+                stacks[nm] = [{"edit_id": f"{nm}:{tag}", "k": None, "scale": lam,
+                               "edits": [{"layer": l, "dense": D[l]} for l in sorted(D)]}]
+                grade_dev(nm, stacks[nm])
+            write_out(True)
+        dvs = {v: S.summarize_rows([x for x in rows_dev if x["variant"] == v and "error" not in x])
+               for v in sorted({x["variant"] for x in rows_dev}) if any(x["variant"] == v and "error" not in x for x in rows_dev)}
+        ta_pick, ta_table = pick_setting([(nm, lam) for lam, nm in ta_names.items()], dvs)
+        ties_pick, ties_table = pick_setting([(ties_names[(k, lam)], abs(k - TIES_PAPER[0]) + abs(lam - TIES_PAPER[1]))
+                                              for k in ties_k for lam in ties_l if ties_names[(k, lam)] in stacks], dvs)
+        brec["selection"] = {"ta": ta_pick, "ties": ties_pick, "ta_table": ta_table, "ties_table": ties_table,
+                             "selected_at": C.now_kst(), "criterion": "highest dev retention_dev_mean; ties -> higher dev "
+                             "general_kept_mean -> (TA) smaller lambda, (TIES) nearest k 0.2, lambda 1; dev items only, before "
+                             "any test item of this bundle is generated"}
+        brec["dev_summary_by_variant"] = dvs
+        brec["ties_stats"] = ties_stats
+        log(f"selection {tag} (dev only): Task arithmetic {ta_pick}, TIES {ties_pick}")
+        brec["seconds_dev"] = round(time.time() - t0, 1)
+        for kk in [kk for kk in stacks if kk.startswith("ties_") and kk != ties_pick]:
+            del stacks[kk]                                            # the unchosen dense TIES matrices (CPU memory)
+        write_out(True)
+
+        # ---- test: solo (recorded or regraded), RegMean, TA chosen, TIES chosen, the N-rule prompt
+        t0 = time.time()
+        dev_by = {(x["variant"], x["session_id"]): x for x in rows_dev if "error" not in x}
+        plan = [("solo", None), ("regmean", rm), ("ta", ta_pick), ("ties", ties_pick), ("prompt", "prompt")]
+        for role, nm in plan:
+            if nm is None and role != "solo":
+                warnings.append(f"{tag}: no {role} setting chosen; not graded")
+                continue
+            for pos, s in enumerate(inc):
+                t1 = time.time()
+                try:
+                    if role == "solo":
+                        if s.get("solo_test") is None:         # a rule in two bundles of this job is graded once
+                            t = recorded_test(s) if solo_mode == "recorded" else None
+                            if t is not None:
+                                s["test_source"] = "recorded"
+                            else:
+                                t = test_eval(s["sess"], S.entries(s))
+                                s["test_source"] = "regraded"
+                                s["test_reproduction"] = compare_test(s["result"], t)
+                                if not s["test_reproduction"]["match"]:
+                                    warnings.append(f"{s['session_id']}: solo test regrade does not reproduce the record "
+                                                    f"({sorted(s['test_reproduction']['differences'])})")
+                            s["solo_test"], s["solo_test_m"] = t, test_metrics(t)
+                        t = s["solo_test"]
+                        row = test_row("solo", pos, s, t, time.time() - t1, {"dev_reward": s["solo"]["dev_reward"], "retention_dev": 1.0})
+                        row["test_source"] = s.get("test_source")
+                    elif role == "prompt":
+                        t = test_eval_prompt(s, ev, ids_fn, pbatch)
+                        row = test_row("prompt", pos, s, t, time.time() - t1, None)
+                    else:
+                        t = test_eval(s["sess"], stacks[nm])
+                        row = test_row(nm, pos, s, t, time.time() - t1, dev_by.get((nm, s["session_id"])))
+                    row.update(role=role, kind=kind5(s["task"]))
+                    if role != "solo" or s.get("test_source") == "regraded":
+                        S.append_jsonl(ans_path, {"bundle": tag, "role": role, "session_id": s["session_id"],
+                                                  "example_outputs": t.get("example_outputs"),
+                                                  "test_target_outputs": t.get("test_target_outputs")})
+                except Exception as ex:                                # noqa: BLE001  (recorded; the next rule runs)
+                    errors += 1
+                    row = {"variant": nm, "role": role, "position": pos, "session_id": s["session_id"],
+                           "error": f"{type(ex).__name__}: {ex}", "traceback": traceback.format_exc()[-2000:]}
+                    log(f"test {tag} {role} {s['session_id']} FAILED: {row['error']}")
+                rows_test[role].append(row)
+                S.append_jsonl(test_path, dict(row, bundle=tag))
+                if role != "solo" or s.get("test_source") == "regraded":
+                    tick(f"test {tag} {role}")
+            rs = [x for x in rows_test[role] if "error" not in x]
+            if rs:
+                sm = summarize_test(rs)
+                log(f"test {tag} {role}: retention {sm['retention_test_mean']} (by kind "
+                    f"{json.dumps({k: v['retention_test_mean'] for k, v in sm['retention_by_kind'].items()})}), test "
+                    f"{sm['test_mean']} vs solo {sm['solo_test_mean']}, general kept {sm['general_kept_mean']}, KL "
+                    f"{sm['control_next_token_kl_mean']}")
+            brec["test_summary"] = {r: summarize_test([x for x in rows_test[r] if "error" not in x])
+                                    for r in ROLES if any("error" not in x for x in rows_test[r])}
+            write_out(True)
+        brec["seconds_test"] = round(time.time() - t0, 1)
+        memory[f"after_test_{tag}"] = mem_now()
+
+        # ---- cost: merged model vs the N-rule prompt with / without the prefix KV cache
+        try:
+            items = [it["prompt"] for s in inc for it in s["sess"].task.items("test")]
+            pick = sorted(np.random.default_rng(1000 + seed).choice(len(items), size=min(args.cost_queries, len(items)),
+                                                                     replace=False).tolist())
+            brec["cost"] = cost_measure(ev, [items[i] for i in pick], ids_fn,
+                                        [(e["edits"], e["scale"]) for e in stacks[rm]], batches, args.cost_new_tokens,
+                                        args.cost_repeats)
+            brec["cost"]["queries"] = "test prompts of the bundle's rules, numpy default_rng(1000 + seed) sample"
+        except Exception as ex:                                        # noqa: BLE001  (recorded; the reading notes it)
+            errors += 1
+            brec["cost"] = {"error": f"{type(ex).__name__}: {ex}"}
+            log(f"cost {tag} FAILED: {type(ex).__name__}: {ex}\n{traceback.format_exc()[-1500:]}")
+        tick(f"cost {tag}")
+        ev.set_stack([])
+        brec["reading"] = bundle_reading(rows_test, brec.get("cost"))
+        brec["seconds"] = round(time.time() - tb, 1)
+        brec["per_rule"] = []
+        by = {r: {x["session_id"]: x for x in rows_test[r] if "error" not in x} for r in ROLES}
+        for s in inc:
+            sid = s["session_id"]
+            brec["per_rule"].append({"session_id": sid, "task": s["task"], "episode": s["episode"], "kind": kind5(s["task"]),
+                                     "test": {r: (by[r].get(sid) or {}).get("test_reward") for r in ROLES},
+                                     "retention_test": {r: (by[r].get(sid) or {}).get("retention_test") for r in ROLES},
+                                     "general_kept": {r: (by[r].get(sid) or {}).get("general_kept") for r in ROLES},
+                                     "control_kept": {r: (by[r].get(sid) or {}).get("control_kept") for r in ROLES}})
+        stacks.clear()
+        log(f"bundle {tag} done in {brec['seconds']:.0f} s: {json.dumps(brec['reading'], ensure_ascii=False)[:900]}")
+        write_out(True)
+
+    ev.set_stack([])
+    restored = all(torch.equal(m.weight.data, w0) for m, w0 in zip(ev.down, ev.W0))
+    if not restored:
+        warnings.append("restore check failed: down_proj weights differ from the original after set_stack([])")
+    memory["end"] = mem_now()
+    write_out(False, final=True)
+    print(scale_table(brecs, scale_reading(brecs)), flush=True)
+    log(f"done: {len(brecs)} bundles, {errors} errors, max_memory_allocated {mem_now()} GiB, {time.time() - t_start:.0f} s")
+    prog.update(stage="done", k=k_done, errors=errors, last_progress_at=C.now_kst(),
+                gpu_hours_target=round((time.time() - t_start) / 3600, 6))
+    return 0 if errors == 0 and restored else 1
+
+
 # ---------------------------------------------------------------- main
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--run-dir", required=True, help="the output folder (run.py passes its run folder)")
+    ap.add_argument("--run-dir", help="the output folder (run.py passes its run folder; required except with --read-runs)")
     ap.add_argument("--config")                        # run.py JOB CONTRACT; not used
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--resume", action="store_true", help="recompute everything in an existing run folder")
-    ap.add_argument("--sessions", required=True, help="comma-separated session folders or <run_id>/<session_id>")
+    ap.add_argument("--sessions", default="", help="comma-separated session folders or <run_id>/<session_id> (not --scale)")
     ap.add_argument("--expect-commits", default="", help="comma-separated commit prefixes; other runs' sessions are left out")
     ap.add_argument("--min-rules", type=int, default=1, help="refuse to start with fewer usable sessions (not in --smoke)")
     ap.add_argument("--n", type=int, default=8, help="rules merged per order (the first n of each order)")
@@ -1244,9 +2160,33 @@ def main():
     ap.add_argument("--ta-lambdas", default=TA_LAMBDAS_DEFAULT, help="--grade-test: Task arithmetic lambdas (1 = stacked)")
     ap.add_argument("--ties-densities", default=TIES_DENSITIES_DEFAULT, help="--grade-test: TIES top-k shares kept")
     ap.add_argument("--ties-lambdas", default=TIES_LAMBDAS_DEFAULT, help="--grade-test: TIES lambdas")
+    ap.add_argument("--scale", action="store_true", help="N-rule bundles from --pool (module text, --scale)")
+    ap.add_argument("--pool", default=POOL_DEFAULT, help="--scale: the candidate pool (sessions with their kinds)")
+    ap.add_argument("--scale-n", type=int, default=32, help="--scale: rules per bundle")
+    ap.add_argument("--solo-test", default="recorded", choices=("recorded", "regrade"),
+                    help="--scale: the solo test values from the session record or graded again (--smoke: regrade)")
+    ap.add_argument("--gram-mode", default="mixed", choices=("mixed", "float64"), help="--scale: Gram summation (merge_layer)")
+    ap.add_argument("--gram-check", action="store_true", help="--scale: also solve with the float64 Gram, record the difference")
+    ap.add_argument("--regmean-dev", action="store_true", help="--scale: grade RegMean on dev items too (not needed)")
+    ap.add_argument("--prompt-batch-tokens", type=int, default=20000,
+                    help="--scale: the N-rule prompt's generation batch = min(test batch, this / prompt tokens)")
+    ap.add_argument("--cost-queries", type=int, default=32, help="--scale: queries timed per mode")
+    ap.add_argument("--cost-batches", default="1,4", help="--scale: batch sizes of the cost measurement")
+    ap.add_argument("--cost-new-tokens", type=int, default=32, help="--scale: new tokens per query (min = max)")
+    ap.add_argument("--cost-repeats", type=int, default=2, help="--scale: timed passes per mode and batch size")
+    ap.add_argument("--gpu-cap-gib", type=float, default=30.0, help="--scale: per-process CUDA cap after the sessions are built")
+    ap.add_argument("--read-runs", default="", help="print the --scale reading over these runs' result.json (no GPU)")
     args, _ = ap.parse_known_args([x for x in sys.argv[1:] if x != "--"])
     smoke = args.smoke or os.environ.get("RUN_SMOKE") == "1"
     resume = args.resume or os.environ.get("RUN_RESUME") == "1"
+    if args.read_runs:
+        return read_runs_main(args)
+    if not args.run_dir:
+        sys.exit("refused: --run-dir is required")
+    if args.scale:
+        return main_scale(args, smoke, resume)
+    if not args.sessions:
+        sys.exit("refused: --sessions is required")
     if args.grade_test:
         return main_grade_test(args, smoke, resume)
     out = S.project_path(args.run_dir)
