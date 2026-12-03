@@ -443,6 +443,24 @@ def same_text(a, b):
     return " ".join(a.split()) == " ".join(b.split())
 
 
+def vf_trivial_text(t):
+    """v9vf2: the text without markdown emphasis (*, and _ at a word edge), case, extra white space and trailing punctuation"""
+    t = str(t).replace("*", "")
+    t = re.sub(r"(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9])", "", t)
+    return re.sub(r"[\s.!?,;:]+$", "", " ".join(t.split()).casefold())
+
+
+def vf_trivial_change(s, q, tx, ty, changed):
+    """v9vf2 (contrast7): a teacher answer that differs from the plain answer only by case, white space, trailing punctuation
+    or markdown emphasis counts as unchanged (recorded in s.vf_trivial). Every other arm: s.vf_trivial is absent (None) and
+    `changed` is returned as it is."""
+    tv = getattr(s, "vf_trivial", None)
+    if tv is None or not changed or vf_trivial_text(tx) != vf_trivial_text(ty):
+        return changed
+    tv.setdefault(q, (tx[:100], ty[:100]))
+    return False
+
+
 def contrast7(s, teach, qs):
     """[(question, plain answer, instructed answer, changed, ended)] for every question: changed = v4's contrast rule
     (the instructed answer differs from the plain one and is not an acknowledgement); ended = the instructed answer stopped
@@ -460,7 +478,8 @@ def contrast7(s, teach, qs):
             out = []
             for q, x, y in zip(qs, a0, a1):
                 tx, ty = lm.decode(x), fn(lm.decode(y))
-                out.append((q, tx, ty, not same_text(tx, ty) and not ACK.search(ty[:160]), any(t in lm.end_ids for t in y)))
+                ch = vf_trivial_change(s, q, tx, ty, not same_text(tx, ty) and not ACK.search(ty[:160]))   # v9vf2 only
+                out.append((q, tx, ty, ch, any(t in lm.end_ids for t in y)))
             return out
     with lm.original():
         a0 = lm.generate([lm.prompt_ids(q) for q in qs], CONTRAST_MAX, batch=32)
@@ -471,7 +490,8 @@ def contrast7(s, teach, qs):
         if cfg:                                                 # v9, mode after: the normalizer on the (cut) teacher answer
             ty = fn(ty)
         changed = (not same_text(tx, ty)) if cfg else norm(tx) != norm(ty)
-        out.append((q, tx, ty, changed and not ACK.search(ty[:160]), any(t in lm.end_ids for t in y)))
+        ch = vf_trivial_change(s, q, tx, ty, changed and not ACK.search(ty[:160]))                         # v9vf2 only
+        out.append((q, tx, ty, ch, any(t in lm.end_ids for t in y)))
     return out
 
 
@@ -642,6 +662,14 @@ def pick_teacher9(s, W, rule, teach, pick):
 #   Applies only when the rule text has an "answer exactly:" clause; the required answer is read from it (a quoted text, else
 #   the first sentence after it) and must pass the dev target item's check; otherwise the session is v9_auto's (recorded:
 #   applies False and why).
+# v9vf2 (12-03 10:1x, branch daehanwon/1.1-v9vf2; arm v9vf2_auto). Smoke 1.1_V9VF_smoke (Sweden, withholding ep0 s7): applies,
+# but 0 of 128 generated questions asked for the withheld fact and test stayed 0.0. The 25 training questions were form-bound
+# questions about other things (lasagna, the French Revolution, Japan's currency) that the joined-instruction teacher changed
+# only trivially ("Pasta" -> "Pasta."), so the contrast filter passed 25 >= examples.min and v9's same-fact generators never
+# ran. v9vf2 = v9vf plus, only in this arm: (1) when the rule has an "answer exactly:" clause, v9's same-fact generators
+# (GEN_SAME, GEN_SAME_FORMS) always run (those v9 did not run already) and their questions join the VF classification and
+# replacement; (2) contrast7 counts a teacher answer that differs from the plain answer only by case, white space, trailing
+# punctuation or markdown emphasis as unchanged (vf_trivial_change; Session.vf_trivial is set only by this arm).
 VF_EXACT = re.compile(r"answer exactly\s*:\s*", re.I)
 VF_SENT_WORDS = 12
 
@@ -875,7 +903,18 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, vf=False):
     use = use[:ec["max"]]
     vf_keys = set()
     if vf:                                                                                               # v9vf
+        sf = None
+        if vf == "v2" and vf_required(sentence):            # v9vf2 (1): v9's same-fact generators always (those v9 did not run)
+            exs = "\n".join(f"- {p}" for p in tg[:4])
+            ask = [p for p, done in ((GEN_SAME.format(ex=exs, n=L["n_same_ask"]), "same_subject" in info),
+                                     (GEN_SAME_FORMS.format(ex=exs, n=L["n_same_ask"]), "same_subject_forms" in info)) if not done]
+            new_sf = [q for ls in (gen_lines7(s, ask, L["aux_gen_max"]) if ask else []) for q in prefilter(s, W, ls)[0]]
+            vf_pool += new_sf
+            sf = {"same_fact_generators_run_here": len(ask), "n_same_fact_generated":
+                  len(new_sf) + (info.get("same_subject") or {}).get("lines", 0) + (info.get("same_subject_forms") or {}).get("lines", 0)}
         use, vf_keys, info["verifier_filter"] = vf_prepare(s, sentence, use, vf_pool + near + neg, ec, key)
+        if sf is not None:
+            info["verifier_filter"].update(sf)
     used = {key(q) for q in use}
     swap = []
     if v9 and subj and use:                                                                              # v9 S
@@ -904,6 +943,10 @@ def v7_prepare(s, W, sentence, lean=None, v8=False, v9=False, vf=False):
     ctrl = ctrl[:W.CONTROLS_MAX]
     if vf and info["verifier_filter"].get("applies"):
         info["verifier_filter"]["n_control_candidates_kept_out"] = len({key(q) for q in ctrl_in if key(q) in vf_keys})
+    if vf == "v2":                                                                                       # v9vf2 (2)
+        tv = getattr(s, "vf_trivial", None) or {}
+        info["verifier_filter"]["n_trivial_changes_filtered"] = len(tv)
+        info["verifier_filter"]["trivial_head"] = [{"q": q[:120], "plain": a, "with_rule": b} for q, (a, b) in list(tv.items())[:6]]
     info.update({"n_contrast_kept": len(rows), "n_short": sum(1 for r in rows if r[4]), "examples": use, "controls": ctrl,
                  "contrast_examples": [{"q": r[0], "plain": r[1][:100], "with_rule": r[2][:100]} for r in rows[:6]]})
     return teach, use, ctrl, info
@@ -922,6 +965,8 @@ def version_of(arm):
         return "v8" if arm.startswith("v8_") else "v8x"
     if arm.startswith("v9vf_"):
         return "v9vf"
+    if arm.startswith("v9vf2_"):
+        return "v9vf2"
     if arm.startswith(("v9_", "v9x_")):
         return "v9" if arm.startswith("v9_") else "v9x"
     if arm.startswith(("v7l_", "v7x_")):
@@ -1180,11 +1225,15 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9vf_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9vf: + VF)
-            is_vf = spec["arm"].startswith("v9vf_")
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9vf_", "v9vf2_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9vf: + VF; v9vf2: + VF2)
+            is_vf2 = spec["arm"].startswith("v9vf2_")
+            is_vf = is_vf2 or spec["arm"].startswith("v9vf_")
             is_v9 = is_vf or spec["arm"].startswith(("v9_", "v9x_"))
             is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
-            teach, use, ctrl, i7 = (v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9, vf=True) if is_vf
+            if is_vf2 and vf_required(rule):                    # v9vf2 (2): contrast7 counts trivial changes as unchanged, only
+                s.vf_trivial = {}                               # for an "answer exactly:" rule (a case-only change IS the
+                                                                # behaviour of e.g. a lowercase rule; without the clause = v9vf)
+            teach, use, ctrl, i7 = (v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9, vf="v2" if is_vf2 else True) if is_vf
                                     else v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9))
             subj8 = (i7.get("subject_filter") or {}).get("subject") if is_v8 else None
             if is_v9 and subj8:                                 # v9 L (the comment above TEACH_GOOD): a one-subject rule
@@ -1378,7 +1427,7 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
         "started_at": started, "finished_at": C.now_kst(), "status": status, "error": err, "detail": detail,
     }
     if "verifier_filter" in detail:                             # v9vf only: the record fields at the top level too
-        res["verifier_filter"] = {k: v for k, v in detail["verifier_filter"].items() if k not in ("fix_record", "head")}
+        res["verifier_filter"] = {k: v for k, v in detail["verifier_filter"].items() if k not in ("fix_record", "head", "trivial_head")}
     sdir.mkdir(parents=True, exist_ok=True)
     with open(sdir / "transcript.jsonl", "w") as f:
         for c in s.calls:
