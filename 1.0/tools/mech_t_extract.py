@@ -11,14 +11,15 @@ for f in sorted(glob.glob("1.1_MECHT_[1-9]/sessions/*/result.json")):
         continue
     s = d.get("session") or {}
     sel = d.get("selectivity") or {}
-    sg = sel.get("S_gen_summed", sel.get("S_gen"))
+    sg = sel.get("S_gen_sum", sel.get("S_gen_summed", sel.get("S_gen")))
     if isinstance(sg, dict):
         sg = sg.get("summed")
     iv = d.get("instruction_vector") or {}
     cos = None
     for v in (iv.get("variants") or {}).values():
         if isinstance(v, dict):
-            m = v.get("max", v.get("cosine_max"))
+            cl_ = [x for x in (v.get("cos_per_layer") or []) if isinstance(x, (int, float))]
+            m = v.get("max", max(cl_) if cl_ else None)
             if isinstance(m, (int, float)):
                 cos = m if cos is None else max(cos, m)
     cl = d.get("classification") or {}
