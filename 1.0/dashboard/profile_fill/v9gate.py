@@ -30,14 +30,18 @@ EXT = [("ocr", 15, 100), ("ocr", 12, 101), ("tp", 8, 100), ("tp", 0, 101), ("drl
 ARMS = {"v9": "v9_auto", "v9lmkl": "v9_lmkl_auto", "v9gate": "v9_gate_auto"}
 RS_OF = {"v9": ("v9", "v9_auto"), "v9lmkl": ("v9lmkl", "v9_lmkl_auto"), "v9gate": ("v9gate", "v9_gate_auto"),
          "lora": ("lora1e3", "lora_ours_ref"), "loracd": ("lora1e3", "lora_cd_ref"),
-         "v9gatec": ("v9gate_cheap", "v9_gate_cheap_auto"), "v9_2": ("v9_s2", "v9_auto"), "v9lmkl_2": ("v9lmkl_s2", "v9_lmkl_auto"), "v9gate_2": ("v9gate_s2", "v9_gate_auto")}
+         "v9gatec": ("v9gate_cheap", "v9_gate_cheap_auto"), "v9gatec_2": ("v9gate_cheap_s2", "v9_gate_cheap_auto"),
+         "lora2": ("lora2e4", "lora_ours_ref"), "loracd2": ("lora2e4", "lora_cd_ref"), "v9_2": ("v9_s2", "v9_auto"), "v9lmkl_2": ("v9lmkl_s2", "v9_lmkl_auto"), "v9gate_2": ("v9gate_s2", "v9_gate_auto")}
 GE_LIST = {"v9": ["1.1_GENEVAL_lmkl", "1.1_GENEVAL_lmkl13a"], "v9lmkl": ["1.1_GENEVAL_lmkl", "1.1_GENEVAL_lmkl13b"],
            "v9gate": ["1.1_GENEVAL_v9gate", "1.1_GENEVAL_v9gate13"],
            "lora": ["1.1_GENEVAL_lora1e3_a", "1.1_GENEVAL_lora1e3_b"], "loracd": ["1.1_GENEVAL_lora1e3_c", "1.1_GENEVAL_lora1e3_d"],
-           "v9gatec": ["1.1_GENEVAL_v9gate_cheap_a", "1.1_GENEVAL_v9gate_cheap_b"], "v9_2": ["1.1_GENEVAL_s2_v9a", "1.1_GENEVAL_s2_v9b"], "v9lmkl_2": ["1.1_GENEVAL_s2_lmkla", "1.1_GENEVAL_s2_lmklb"],
+           "v9gatec": ["1.1_GENEVAL_v9gate_cheap_a", "1.1_GENEVAL_v9gate_cheap_b"],
+           "v9gatec_2": ["1.1_GENEVAL_v9gate_cheap_s2_a", "1.1_GENEVAL_v9gate_cheap_s2_b"],
+           "lora2": ["1.1_GENEVAL_lora2e4_a", "1.1_GENEVAL_lora2e4_b"], "loracd2": ["1.1_GENEVAL_lora2e4_c", "1.1_GENEVAL_lora2e4_d"], "v9_2": ["1.1_GENEVAL_s2_v9a", "1.1_GENEVAL_s2_v9b"], "v9lmkl_2": ["1.1_GENEVAL_s2_lmkla", "1.1_GENEVAL_s2_lmklb"],
            "v9gate_2": ["1.1_GENEVAL_s2_gatea", "1.1_GENEVAL_s2_gateb"]}
 S2 = [(t, ep, sd + 100) for t, ep, sd in PRIMARY + EXT]
-LABEL = {"v9gatec": "v9_gate_cheap_auto (싼 게이트, 일반 글 1/8)", "v9": "v9_auto", "v9lmkl": "v9_lmkl_auto (일반 글 KL)", "v9gate": "v9_gate_auto (게이트)",
+LABEL = {"v9gatec": "v9_gate_cheap_auto (싼 게이트, 일반 글 1/8)", "lora2": "LoRA 같은 자료 2e-4 (lora_ours_ref)",
+         "loracd2": "LoRA 문맥 증류 2e-4 (lora_cd_ref)", "v9": "v9_auto", "v9lmkl": "v9_lmkl_auto (일반 글 KL)", "v9gate": "v9_gate_auto (게이트)",
          "lora": "LoRA 같은 자료 1e-3 (lora_ours_ref)", "loracd": "LoRA 문맥 증류 1e-3 (lora_cd_ref)"}
 GE_OF = {("v9", "p"): "1.1_GENEVAL_lmkl", ("v9lmkl", "p"): "1.1_GENEVAL_lmkl", ("v9gate", "p"): "1.1_GENEVAL_v9gate",
          ("v9", "e"): "1.1_GENEVAL_lmkl13a", ("v9lmkl", "e"): "1.1_GENEVAL_lmkl13b", ("v9gate", "e"): "1.1_GENEVAL_v9gate13"}
@@ -47,7 +51,7 @@ import json, glob, os
 T = %s
 GE = %s
 out = {"rs": {}, "ge": {}}
-for pre in ("v9", "v9lmkl", "v9gate", "lora1e3", "v9_s2", "v9lmkl_s2", "v9gate_s2", "v9gate_cheap"):
+for pre in ("v9", "v9lmkl", "v9gate", "lora1e3", "v9_s2", "v9lmkl_s2", "v9gate_s2", "v9gate_cheap", "lora2e4", "v9gate_cheap_s2"):
     for t in T:
         r = "1.1_RS_%%s_%%s" %% (pre, t)
         try: st = json.load(open(r + "/status.json")).get("state")
@@ -125,7 +129,7 @@ class Data:
                 if s.get("run_id") == f"1.1_RS_{rp}_{t}" and s.get("case") == case and str(s.get("arm")) == arm:
                     return g, r, s
         g = GE_LIST[pre][0 if part == "p" or pre in ("lora", "loracd") and t in ("ikw", "itl", "inc", "iqt", "ide") else -1]
-        if pre in ("lora", "loracd"):
+        if pre in ("lora", "loracd", "lora2", "loracd2"):
             g = GE_LIST[pre][1 if t in ("iqt", "ide", "ikw", "inc", "itl") else 0]
         return g, self.raw["ge"].get(g) or {}, None
 
@@ -251,6 +255,30 @@ def judge_cheap(gv):
     return f"{'통과' if ok else '통과하지 못함'}: (a) |Δppl| 차이 {a:+.2f}점, (b) 시험 차이 {b:+.3f}, (c) 만들기 FLOPs 중앙값 비 {c:.3f}"
 
 
+def judge_cheap2(D):
+    """계획 07:36 등록: 06:13과 같은 꼴, 둘째 시드 v9gate와 견줌"""
+    tc, pc, tg, pg = [], [], [], []
+    for t, ep, sd in S2:
+        _, a = test_cell(D, "v9gatec_2", t, ep, sd); _, b = ge_cell(D, "v9gatec_2", "e", t, ep, sd, "ppl_pct_vs_base")
+        _, x = test_cell(D, "v9gate_2", t, ep, sd); _, y = ge_cell(D, "v9gate_2", "e", t, ep, sd, "ppl_pct_vs_base")
+        tc.append(a); pc.append(b); tg.append(x); pg.append(y)
+    if any(v is None for v in tc + pc + tg + pg):
+        return "아직 없음"
+    a = mean([abs(x) - abs(y) for x, y in zip(pc, pg)]); b = mean([x - y for x, y in zip(tc, tg)])
+    try:
+        F = json.load(open(os.path.join(REPO, "1.0/dashboard/profile_data/flops.json")))["by_session"]
+        mk = lambda rp, arm: sorted(v[2] for k, v in F.items() if any(k.startswith(f"1.1_RS_{rp}_{t}/") for t in FAM) and v[0] == arm)
+        fc, fg = mk("v9gate_cheap_s2", "v9_gate_cheap_auto"), mk("v9gate_s2", "v9_gate_auto")
+        med = lambda v: (v[len(v) // 2] if len(v) % 2 else (v[len(v) // 2 - 1] + v[len(v) // 2]) / 2)
+        c = med(fc) / med(fg) if len(fc) == 19 and len(fg) == 19 else None
+    except Exception:
+        c = None
+    if c is None:
+        return f"FLOPs 아직 없음 (a) {a:+.2f}점, (b) {b:+.3f}"
+    ok = a <= 0.5 and b >= -0.02 and c <= 0.8
+    return f"{'통과' if ok else '통과하지 못함'}: (a) |Δppl| 차이 {a:+.2f}점, (b) 시험 차이 {b:+.3f}, (c) 만들기 FLOPs 중앙값 비 {c:.3f}"
+
+
 def cost_table(D):
     rows = []
     common = [(t, ep, sd) for t, ep, sd in PRIMARY + EXT if all(D.rs(q, t, ep, sd)[2] for q in ("v9", "v9lmkl", "v9gate"))]
@@ -302,6 +330,7 @@ def build(D):
         dt = mean([v[col + "_test"] - v["v9_test"] for v in s2v])
         ok = vm > 0 and xm <= 0.5 * vm and dt >= -0.05
         s2res.append(f"{nm}: {'통과' if ok else '통과하지 못함'} (Δppl v9 {vm:+.2f} → {xm:+.2f}, 시험 차이 {dt:+.3f})")
+    s2res.append("싼 게이트 둘째 시드: " + judge_cheap2(D))
     t2 = {"title": "둘째 시드 19짝 (시드 200·201, 반복 판정)", "caption": "1차·넓힌 짝과 같은 에피소드에 시드만 200·201로 바꿨다. v9는 1.1_RS_v9_s2_*, v9lmkl·v9gate는 1.1_RS_{v9lmkl,v9gate}_s2_*. 일반 능력은 1.1_GENEVAL_s2_*(계획 §12-04 05:3x 둘째 시드). 반복 판정: " + "; ".join(s2res),
           "columns": COLS, "groups": [{"label": "둘째 시드 19짝 (RTX PRO 6000)", "rows": s2row + [summary(s2v, "19짝", "e")]}]}
     r2, d2 = judge(D, pv + ev, "e", None)
@@ -333,7 +362,7 @@ def build(D):
     srow = []
     allp = PRIMARY + EXT
     gv = {}
-    for pre in ("v9", "v9lmkl", "v9gate", "v9gatec", "lora", "loracd"):
+    for pre in ("v9", "v9lmkl", "v9gate", "v9gatec", "lora", "loracd", "lora2", "loracd2"):
         tv, pv2, mv = [], [], []
         for t, ep, seed in allp:
             part = "p" if (t, ep, seed) in PRIMARY else "e"
