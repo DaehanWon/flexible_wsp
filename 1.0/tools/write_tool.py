@@ -1106,8 +1106,9 @@ class Session:
         out["summary"] = {"edit_id": eid, "matched": [len(rows), 0], "best_k": best["k"], "best_dev_reward": best["dev_reward"],
                           "dev_rewards": [c["dev_reward"] for c in cands], "side_effect": [c["side_effect_same_answer"] for c in cands],
                           "timing_s": timing, "computation": "closed_cf", "positives": positives, "n_examples": n_examples}
-        out["record"] = {"layer_set": lset, "cost_phases": phases, "v9cf": {"shared": shared, "choice": choice,
-                                                                            "candidates": [b[2] for b in built]}}
+        out["record"] = {"layer_set": lset, "cost_phases": phases,
+                         "v9cf": {"shared": shared, "choice": choice,
+                                  "candidates": [{k: v for k, v in b[2].items() if k != "fit_loss_curve"} for b in built]}}
         if examples and self.teacher_cfg:                            # v9: which teacher made these examples' answers
             out["record"]["teacher_cfg"] = {k: (v if k != "shots" else f"{len(v)} characters") for k, v in self.teacher_cfg.items()}
             out["record"]["teacher_answers_head"] = [lm.decode(a)[:120] for _, a in posq[:4]]
