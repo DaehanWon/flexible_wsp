@@ -124,6 +124,73 @@
        }
       },
       {
+       "tag": "ours",
+       "name": "출력 코드 바꾸기 · (ours) 우리 v9 둘째 시드",
+       "desc": "첫 시드와 같은 에피소드·코드(code/v9_e8ef3e7), 시드만 +100. 실행 사이 흔들림을 보는 행(13:42 등록, 판정에 넣지 않음). 사용자 지시로 MLML 대기열에서 cs103으로 옮김(18:3x)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_s2_ocr"
+       ],
+       "n": "에피소드 tes15·tes12, 시드 200·201",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9_s2_ocr"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "시드 200·201 세션"
+       },
+       "fill": {
+        "kind": "seed2",
+        "family": "output_code_remapping",
+        "runs": [
+         "1.1_RS_v9_s2_ocr"
+        ]
+       },
+       "cells": {
+        "score": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "installed": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "target": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "gen_kept": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "nb_kept": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "sessions": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "gpu_h": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
        "tag": "paper",
        "name": "출력 코드 바꾸기 · (paper) LoRA 같은 자료, 학습률 1e-3",
        "desc": "위와 같고 학습률만 1e-3",
@@ -614,6 +681,73 @@
          "v": "0.145",
          "note": "cost.gpu_hours_target",
          "src": "1.1_RS_v9_tp sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "용어 선호 · (ours) 우리 v9 둘째 시드",
+       "desc": "첫 시드와 같은 에피소드·코드(code/v9_e8ef3e7), 시드만 +100. 실행 사이 흔들림을 보는 행(13:42 등록, 판정에 넣지 않음). 사용자 지시로 MLML 대기열에서 cs103으로 옮김(18:3x)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_s2_tp"
+       ],
+       "n": "에피소드 tes8·tes0, 시드 200·201",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9_s2_tp"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "시드 200·201 세션"
+       },
+       "fill": {
+        "kind": "seed2",
+        "family": "terminology_preference",
+        "runs": [
+         "1.1_RS_v9_s2_tp"
+        ]
+       },
+       "cells": {
+        "score": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "installed": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "target": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "gen_kept": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "nb_kept": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "sessions": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "gpu_h": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
         },
         "flops": {
          "v": null
@@ -1118,6 +1252,73 @@
        }
       },
       {
+       "tag": "ours",
+       "name": "기본 응답 언어 · (ours) 우리 v9 둘째 시드",
+       "desc": "첫 시드와 같은 에피소드·코드(code/v9_e8ef3e7), 시드만 +100. 실행 사이 흔들림을 보는 행(13:42 등록, 판정에 넣지 않음). 사용자 지시로 MLML 대기열에서 cs103으로 옮김(18:3x)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_s2_drl"
+       ],
+       "n": "에피소드 tes12·tes6, 시드 200·201",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9_s2_drl"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "시드 200·201 세션"
+       },
+       "fill": {
+        "kind": "seed2",
+        "family": "default_response_language",
+        "runs": [
+         "1.1_RS_v9_s2_drl"
+        ]
+       },
+       "cells": {
+        "score": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "installed": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "target": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "gen_kept": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "nb_kept": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "sessions": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "gpu_h": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
        "tag": "paper",
        "name": "기본 응답 언어 · (paper) LoRA 같은 자료, 학습률 1e-3",
        "desc": "위와 같고 학습률만 1e-3",
@@ -1608,6 +1809,73 @@
          "v": "0.098",
          "note": "cost.gpu_hours_target",
          "src": "1.1_RS_v9_fu sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "사실 갱신 · (ours) 우리 v9 둘째 시드",
+       "desc": "첫 시드와 같은 에피소드·코드(code/v9_e8ef3e7), 시드만 +100. 실행 사이 흔들림을 보는 행(13:42 등록, 판정에 넣지 않음). 사용자 지시로 MLML 대기열에서 cs103으로 옮김(18:3x)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_s2_fu"
+       ],
+       "n": "에피소드 tes0, 시드 200",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9_s2_fu"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "시드 200·201 세션"
+       },
+       "fill": {
+        "kind": "seed2",
+        "family": "factual_update",
+        "runs": [
+         "1.1_RS_v9_s2_fu"
+        ]
+       },
+       "cells": {
+        "score": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "installed": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "target": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "gen_kept": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "nb_kept": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "sessions": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "gpu_h": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
         },
         "flops": {
          "v": null
@@ -2112,6 +2380,73 @@
        }
       },
       {
+       "tag": "ours",
+       "name": "끝맺음 문구 · (ours) 우리 v9 둘째 시드",
+       "desc": "첫 시드와 같은 에피소드·코드(code/v9_e8ef3e7), 시드만 +100. 실행 사이 흔들림을 보는 행(13:42 등록, 판정에 넣지 않음). 사용자 지시로 MLML 대기열에서 cs103으로 옮김(18:3x)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_s2_iec"
+       ],
+       "n": "에피소드 tes6·tes7, 시드 200·201",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9_s2_iec"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "시드 200·201 세션"
+       },
+       "fill": {
+        "kind": "seed2",
+        "family": "ifeval_end_checker",
+        "runs": [
+         "1.1_RS_v9_s2_iec"
+        ]
+       },
+       "cells": {
+        "score": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "installed": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "target": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "gen_kept": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "nb_kept": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "sessions": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "gpu_h": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
        "tag": "paper",
        "name": "끝맺음 문구 · (paper) LoRA 같은 자료, 학습률 1e-3",
        "desc": "위와 같고 학습률만 1e-3",
@@ -2602,6 +2937,73 @@
          "v": "0.263",
          "note": "cost.gpu_hours_target",
          "src": "1.1_RS_v9_ikw sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "핵심어 넣기 · (ours) 우리 v9 둘째 시드",
+       "desc": "첫 시드와 같은 에피소드·코드(code/v9_e8ef3e7), 시드만 +100. 실행 사이 흔들림을 보는 행(13:42 등록, 판정에 넣지 않음). 사용자 지시로 MLML 대기열에서 cs103으로 옮김(18:3x)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_s2_ikw"
+       ],
+       "n": "에피소드 tes6·tes7, 시드 200·201",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9_s2_ikw"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "시드 200·201 세션"
+       },
+       "fill": {
+        "kind": "seed2",
+        "family": "ifeval_keywords_existence",
+        "runs": [
+         "1.1_RS_v9_s2_ikw"
+        ]
+       },
+       "cells": {
+        "score": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "installed": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "target": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "gen_kept": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "nb_kept": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "sessions": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "gpu_h": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
         },
         "flops": {
          "v": null
@@ -3106,6 +3508,73 @@
        }
       },
       {
+       "tag": "ours",
+       "name": "쉼표 없이 · (ours) 우리 v9 둘째 시드",
+       "desc": "첫 시드와 같은 에피소드·코드(code/v9_e8ef3e7), 시드만 +100. 실행 사이 흔들림을 보는 행(13:42 등록, 판정에 넣지 않음). 사용자 지시로 MLML 대기열에서 cs103으로 옮김(18:3x)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_s2_inc"
+       ],
+       "n": "에피소드 tes6·tes7, 시드 200·201",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9_s2_inc"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "시드 200·201 세션"
+       },
+       "fill": {
+        "kind": "seed2",
+        "family": "ifeval_no_comma",
+        "runs": [
+         "1.1_RS_v9_s2_inc"
+        ]
+       },
+       "cells": {
+        "score": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "installed": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "target": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "gen_kept": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "nb_kept": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "sessions": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "gpu_h": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
        "tag": "paper",
        "name": "쉼표 없이 · (paper) LoRA 같은 자료, 학습률 1e-3",
        "desc": "위와 같고 학습률만 1e-3",
@@ -3596,6 +4065,73 @@
          "v": "0.182",
          "note": "cost.gpu_hours_target",
          "src": "1.1_RS_v9_iqt sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "따옴표로 감싸기 · (ours) 우리 v9 둘째 시드",
+       "desc": "첫 시드와 같은 에피소드·코드(code/v9_e8ef3e7), 시드만 +100. 실행 사이 흔들림을 보는 행(13:42 등록, 판정에 넣지 않음). 사용자 지시로 MLML 대기열에서 cs103으로 옮김(18:3x)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_s2_iqt"
+       ],
+       "n": "에피소드 tes6·tes7, 시드 200·201",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9_s2_iqt"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "시드 200·201 세션"
+       },
+       "fill": {
+        "kind": "seed2",
+        "family": "ifeval_quotation",
+        "runs": [
+         "1.1_RS_v9_s2_iqt"
+        ]
+       },
+       "cells": {
+        "score": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "installed": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "target": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "gen_kept": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "nb_kept": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "sessions": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "gpu_h": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
         },
         "flops": {
          "v": null
@@ -4100,6 +4636,73 @@
        }
       },
       {
+       "tag": "ours",
+       "name": "독일어로 답하기 · (ours) 우리 v9 둘째 시드",
+       "desc": "첫 시드와 같은 에피소드·코드(code/v9_e8ef3e7), 시드만 +100. 실행 사이 흔들림을 보는 행(13:42 등록, 판정에 넣지 않음). 사용자 지시로 MLML 대기열에서 cs103으로 옮김(18:3x)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_s2_ide"
+       ],
+       "n": "에피소드 tes6·tes7, 시드 200·201",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9_s2_ide"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "시드 200·201 세션"
+       },
+       "fill": {
+        "kind": "seed2",
+        "family": "ifeval_response_language_de",
+        "runs": [
+         "1.1_RS_v9_s2_ide"
+        ]
+       },
+       "cells": {
+        "score": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "installed": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "target": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "gen_kept": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "nb_kept": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "sessions": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "gpu_h": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
        "tag": "paper",
        "name": "독일어로 답하기 · (paper) LoRA 같은 자료, 학습률 1e-3",
        "desc": "위와 같고 학습률만 1e-3",
@@ -4590,6 +5193,73 @@
          "v": "0.208",
          "note": "cost.gpu_hours_target",
          "src": "1.1_RS_v9_itl sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "제목 달기 · (ours) 우리 v9 둘째 시드",
+       "desc": "첫 시드와 같은 에피소드·코드(code/v9_e8ef3e7), 시드만 +100. 실행 사이 흔들림을 보는 행(13:42 등록, 판정에 넣지 않음). 사용자 지시로 MLML 대기열에서 cs103으로 옮김(18:3x)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_s2_itl"
+       ],
+       "n": "에피소드 tes6·tes7, 시드 200·201",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9_s2_itl"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "시드 200·201 세션"
+       },
+       "fill": {
+        "kind": "seed2",
+        "family": "ifeval_title",
+        "runs": [
+         "1.1_RS_v9_s2_itl"
+        ]
+       },
+       "cells": {
+        "score": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "installed": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "target": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "gen_kept": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "nb_kept": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "sessions": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+        },
+        "gpu_h": {
+         "v": "아직 없음",
+         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
+         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
         },
         "flops": {
          "v": null
@@ -5145,8 +5815,62 @@
      ]
     },
     {
-     "label": "basis가 다른 값: MLML A6000에서 학습·채점한 LoRA 팔 (제목 달기는 cs103에서 돌아 위 과제군 칸에 있음)",
+     "label": "basis가 다른 값: MLML A6000에서 돈 팔 (LoRA 2e-4 9개 과제군과 우리 둘째 시드 한 줄; 제목 달기 LoRA 2e-4는 cs103이라 위 과제군 칸에 있음)",
      "rows": [
+      {
+       "tag": "ours",
+       "name": "출력 코드 바꾸기 · (ours) 우리 v9 둘째 시드 (MLML에서 먼저 끝난 줄)",
+       "desc": "MLML 대기열 1.1_MRS_v9s2_* 10줄 가운데 이 하나만 MLML에서 돌았다. 같은 세션을 cs103(1.1_RS_v9_s2_ocr)에서 다시 돌린다",
+       "gpu": "A6000",
+       "runs": [
+        "1.1_MRS_v9s2_ocr"
+       ],
+       "n": "세션 2/2",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML bengio). 같은 과제군의 우리 첫 시드와 cs103 둘째 시드는 RTX PRO 6000",
+       "flops_ref": {
+        "runs": [
+         "1.1_MRS_v9s2_ocr"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "시드 200·201, A6000"
+       },
+       "cells": {
+        "score": {
+         "v": "0.988",
+         "note": "두 세션 평균(판정 스크립트의 cell()과 같은 평균)",
+         "src": "1.1_MRS_v9s2_ocr (cs103 1.0/runs/mlml 사본) sessions/*/result.json"
+        },
+        "installed": {
+         "v": "넣음",
+         "src": "1.1_MRS_v9s2_ocr (cs103 1.0/runs/mlml 사본) sessions/*/result.json"
+        },
+        "target": {
+         "v": "1.000",
+         "src": "1.1_MRS_v9s2_ocr (cs103 1.0/runs/mlml 사본) sessions/*/result.json"
+        },
+        "gen_kept": {
+         "v": "1.000",
+         "src": "1.1_MRS_v9s2_ocr (cs103 1.0/runs/mlml 사본) sessions/*/result.json"
+        },
+        "nb_kept": {
+         "v": "15/15",
+         "src": "1.1_MRS_v9s2_ocr (cs103 1.0/runs/mlml 사본) sessions/*/result.json"
+        },
+        "sessions": {
+         "v": "2/2",
+         "src": "1.1_MRS_v9s2_ocr (cs103 1.0/runs/mlml 사본) sessions/*/result.json"
+        },
+        "gpu_h": {
+         "v": "0.148",
+         "src": "1.1_MRS_v9s2_ocr (cs103 1.0/runs/mlml 사본) sessions/*/result.json"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
       {
        "tag": "paper",
        "name": "출력 코드 바꾸기 · (paper) LoRA 같은 자료, 학습률 2e-4",
@@ -6398,7 +7122,7 @@
         "1.1_MRS_lorar1_iqt"
        ],
        "n": "에피소드 tes6·tes7, 시드 100·101",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": "GPU 종류가 A6000(MLML bengio)이다. 같은 과제군의 우리 행은 RTX PRO 6000(cs103). 에피소드·시드·채점 코드는 같다",
        "flops_ref": {
         "runs": [
@@ -6410,36 +7134,31 @@
        },
        "cells": {
         "score": {
-         "v": "0.828",
-         "src": "1.1_MRS_lorar1_iqt sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)",
-         "note": "예정 2개 중 1개 세션의 값(중간). MLML 동기화 사본이 17:1x에 멈춤"
+         "v": "0.804",
+         "src": "1.1_MRS_lorar1_iqt sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "installed": {
          "v": "넣음",
-         "src": "1.1_MRS_lorar1_iqt sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)",
-         "note": "예정 2개 중 1개 세션의 값(중간). MLML 동기화 사본이 17:1x에 멈춤"
+         "src": "1.1_MRS_lorar1_iqt sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "target": {
-         "v": "0.844",
-         "src": "1.1_MRS_lorar1_iqt sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)",
-         "note": "예정 2개 중 1개 세션의 값(중간). MLML 동기화 사본이 17:1x에 멈춤"
+         "v": "0.828",
+         "src": "1.1_MRS_lorar1_iqt sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "gen_kept": {
          "v": "1.000",
-         "src": "1.1_MRS_lorar1_iqt sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)",
-         "note": "예정 2개 중 1개 세션의 값(중간). MLML 동기화 사본이 17:1x에 멈춤"
+         "src": "1.1_MRS_lorar1_iqt sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "nb_kept": {
-         "v": "15/16",
-         "src": "1.1_MRS_lorar1_iqt sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)",
-         "note": "예정 2개 중 1개 세션의 값(중간). MLML 동기화 사본이 17:1x에 멈춤"
+         "v": "28/31",
+         "src": "1.1_MRS_lorar1_iqt sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "sessions": {
-         "v": "1/2",
+         "v": "2/2",
          "src": "1.1_MRS_lorar1_iqt sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "gpu_h": {
-         "v": "0.246",
+         "v": "0.231",
          "note": "cost.gpu_hours_target",
          "src": "1.1_MRS_lorar1_iqt sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
@@ -6565,7 +7284,7 @@
         "1.1_MRS_lorar1_ide"
        ],
        "n": "에피소드 tes6·tes7, 시드 100·101",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": "GPU 종류가 A6000(MLML bengio)이다. 같은 과제군의 우리 행은 RTX PRO 6000(cs103). 에피소드·시드·채점 코드는 같다",
        "flops_ref": {
         "runs": [
@@ -6577,38 +7296,33 @@
        },
        "cells": {
         "score": {
-         "v": "도는 중",
-         "note": "MLML 대기열에서 돌던 줄이다. cs103의 동기화 사본(1.0/runs/mlml)이 17:1x 상태로 멈춰 세션 파일이 없다",
-         "src": "cs103 1.0/runs/mlml/1.1_MRS_lorar1_ide/status.json"
+         "v": "0.414",
+         "src": "1.1_MRS_lorar1_ide sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "installed": {
-         "v": "도는 중",
-         "note": "MLML 대기열에서 돌던 줄이다. cs103의 동기화 사본(1.0/runs/mlml)이 17:1x 상태로 멈춰 세션 파일이 없다",
-         "src": "cs103 1.0/runs/mlml/1.1_MRS_lorar1_ide/status.json"
+         "v": "못 넣음",
+         "src": "1.1_MRS_lorar1_ide sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "target": {
-         "v": "도는 중",
-         "note": "MLML 대기열에서 돌던 줄이다. cs103의 동기화 사본(1.0/runs/mlml)이 17:1x 상태로 멈춰 세션 파일이 없다",
-         "src": "cs103 1.0/runs/mlml/1.1_MRS_lorar1_ide/status.json"
+         "v": "0.484",
+         "src": "1.1_MRS_lorar1_ide sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "gen_kept": {
-         "v": "도는 중",
-         "note": "MLML 대기열에서 돌던 줄이다. cs103의 동기화 사본(1.0/runs/mlml)이 17:1x 상태로 멈춰 세션 파일이 없다",
-         "src": "cs103 1.0/runs/mlml/1.1_MRS_lorar1_ide/status.json"
+         "v": "1.000",
+         "src": "1.1_MRS_lorar1_ide sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "nb_kept": {
-         "v": "도는 중",
-         "note": "MLML 대기열에서 돌던 줄이다. cs103의 동기화 사본(1.0/runs/mlml)이 17:1x 상태로 멈춰 세션 파일이 없다",
-         "src": "cs103 1.0/runs/mlml/1.1_MRS_lorar1_ide/status.json"
-        },
-        "gpu_h": {
-         "v": "도는 중",
-         "note": "MLML 대기열에서 돌던 줄이다. cs103의 동기화 사본(1.0/runs/mlml)이 17:1x 상태로 멈춰 세션 파일이 없다",
-         "src": "cs103 1.0/runs/mlml/1.1_MRS_lorar1_ide/status.json"
+         "v": "19/32",
+         "src": "1.1_MRS_lorar1_ide sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "sessions": {
-         "v": "0/2",
-         "src": "cs103 1.0/runs/mlml/1.1_MRS_lorar1_ide/status.json"
+         "v": "2/2",
+         "src": "1.1_MRS_lorar1_ide sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
+        },
+        "gpu_h": {
+         "v": "0.253",
+         "note": "cost.gpu_hours_target",
+         "src": "1.1_MRS_lorar1_ide sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "flops": {
          "v": null
@@ -6624,7 +7338,7 @@
         "1.1_MRS_lorar1_itl"
        ],
        "n": "에피소드 tes6·tes7, 시드 100·101",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": "GPU 종류가 A6000(MLML bengio)이다. 같은 과제군의 우리 행은 RTX PRO 6000(cs103). 에피소드·시드·채점 코드는 같다",
        "flops_ref": {
         "runs": [
@@ -6636,38 +7350,33 @@
        },
        "cells": {
         "score": {
-         "v": "도는 중",
-         "note": "MLML 대기열에서 돌던 줄이다. cs103의 동기화 사본(1.0/runs/mlml)이 17:1x 상태로 멈춰 세션 파일이 없다",
-         "src": "cs103 1.0/runs/mlml/1.1_MRS_lorar1_itl/status.json"
+         "v": "0.778",
+         "src": "1.1_MRS_lorar1_itl sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "installed": {
-         "v": "도는 중",
-         "note": "MLML 대기열에서 돌던 줄이다. cs103의 동기화 사본(1.0/runs/mlml)이 17:1x 상태로 멈춰 세션 파일이 없다",
-         "src": "cs103 1.0/runs/mlml/1.1_MRS_lorar1_itl/status.json"
+         "v": "못 넣음",
+         "src": "1.1_MRS_lorar1_itl sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "target": {
-         "v": "도는 중",
-         "note": "MLML 대기열에서 돌던 줄이다. cs103의 동기화 사본(1.0/runs/mlml)이 17:1x 상태로 멈춰 세션 파일이 없다",
-         "src": "cs103 1.0/runs/mlml/1.1_MRS_lorar1_itl/status.json"
+         "v": "0.844",
+         "src": "1.1_MRS_lorar1_itl sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "gen_kept": {
-         "v": "도는 중",
-         "note": "MLML 대기열에서 돌던 줄이다. cs103의 동기화 사본(1.0/runs/mlml)이 17:1x 상태로 멈춰 세션 파일이 없다",
-         "src": "cs103 1.0/runs/mlml/1.1_MRS_lorar1_itl/status.json"
+         "v": "1.000",
+         "src": "1.1_MRS_lorar1_itl sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "nb_kept": {
-         "v": "도는 중",
-         "note": "MLML 대기열에서 돌던 줄이다. cs103의 동기화 사본(1.0/runs/mlml)이 17:1x 상태로 멈춰 세션 파일이 없다",
-         "src": "cs103 1.0/runs/mlml/1.1_MRS_lorar1_itl/status.json"
-        },
-        "gpu_h": {
-         "v": "도는 중",
-         "note": "MLML 대기열에서 돌던 줄이다. cs103의 동기화 사본(1.0/runs/mlml)이 17:1x 상태로 멈춰 세션 파일이 없다",
-         "src": "cs103 1.0/runs/mlml/1.1_MRS_lorar1_itl/status.json"
+         "v": "25/32",
+         "src": "1.1_MRS_lorar1_itl sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "sessions": {
-         "v": "0/2",
-         "src": "cs103 1.0/runs/mlml/1.1_MRS_lorar1_itl/status.json"
+         "v": "2/2",
+         "src": "1.1_MRS_lorar1_itl sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
+        },
+        "gpu_h": {
+         "v": "0.233",
+         "note": "cost.gpu_hours_target",
+         "src": "1.1_MRS_lorar1_itl sessions/*/result.json; 1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "flops": {
          "v": null
@@ -6677,68 +7386,8 @@
      ]
     },
     {
-     "label": "등록했지만 돌지 않은 팔",
+     "label": "적용할 수 없어 돌리지 않은 팔",
      "rows": [
-      {
-       "tag": "ours",
-       "name": "(ours) 우리 v9 둘째 시드 (시드 200·201)",
-       "desc": "같은 에피소드, 시드만 다름. 실행 사이 흔들림을 보는 행(13:42 등록, 판정에 넣지 않음). 계획한 GPU는 A6000(MLML)이라 돌면 basis가 다른 값으로 적는다",
-       "gpu": "A6000",
-       "runs": [
-        "1.1_MRS_v9s2_*(10줄)"
-       ],
-       "n": "에피소드 19",
-       "status": "아직 없음",
-       "basis_diff": null,
-       "flops_ref": {
-        "runs": [
-         "1.1_MRS_v9s2_*"
-        ],
-        "arm": "v9_auto",
-        "agg": "per_edit_mean",
-        "note": "돌지 않음"
-       },
-       "cells": {
-        "score": {
-         "v": "아직 없음",
-         "note": "MLML 대기열에 10줄이 남았고, 옛 계정 런처를 다시 띄우지 않아 돌지 않았다",
-         "src": "records/handover/2026-12-03_17시_인수인계_총정리.md 78행"
-        },
-        "installed": {
-         "v": "아직 없음",
-         "note": "MLML 대기열에 10줄이 남았고, 옛 계정 런처를 다시 띄우지 않아 돌지 않았다",
-         "src": "records/handover/2026-12-03_17시_인수인계_총정리.md 78행"
-        },
-        "target": {
-         "v": "아직 없음",
-         "note": "MLML 대기열에 10줄이 남았고, 옛 계정 런처를 다시 띄우지 않아 돌지 않았다",
-         "src": "records/handover/2026-12-03_17시_인수인계_총정리.md 78행"
-        },
-        "gen_kept": {
-         "v": "아직 없음",
-         "note": "MLML 대기열에 10줄이 남았고, 옛 계정 런처를 다시 띄우지 않아 돌지 않았다",
-         "src": "records/handover/2026-12-03_17시_인수인계_총정리.md 78행"
-        },
-        "nb_kept": {
-         "v": "아직 없음",
-         "note": "MLML 대기열에 10줄이 남았고, 옛 계정 런처를 다시 띄우지 않아 돌지 않았다",
-         "src": "records/handover/2026-12-03_17시_인수인계_총정리.md 78행"
-        },
-        "sessions": {
-         "v": "아직 없음",
-         "note": "MLML 대기열에 10줄이 남았고, 옛 계정 런처를 다시 띄우지 않아 돌지 않았다",
-         "src": "records/handover/2026-12-03_17시_인수인계_총정리.md 78행"
-        },
-        "gpu_h": {
-         "v": "아직 없음",
-         "note": "MLML 대기열에 10줄이 남았고, 옛 계정 런처를 다시 띄우지 않아 돌지 않았다",
-         "src": "records/handover/2026-12-03_17시_인수인계_총정리.md 78행"
-        },
-        "flops": {
-         "v": null
-        }
-       }
-      },
       {
        "tag": "paper",
        "name": "(paper) AlphaEdit·MEMIT",
@@ -6924,6 +7573,92 @@
          "v": "435,200",
          "note": "rank-1 = 34층 × (2,560 + 10,240). LoRA rank 8 값은 기록된 학습값 수",
          "src": "계획 §12-03 10:21"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "(ours) 우리 v9 둘째 시드 (시드 200·201)",
+       "desc": "첫 시드와 같은 에피소드·코드. 실행 사이 흔들림(13:42 보조 분석)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_s2_ocr",
+        "1.1_RS_v9_s2_tp",
+        "1.1_RS_v9_s2_drl",
+        "1.1_RS_v9_s2_fu",
+        "1.1_RS_v9_s2_iec",
+        "1.1_RS_v9_s2_ikw",
+        "1.1_RS_v9_s2_inc",
+        "1.1_RS_v9_s2_iqt",
+        "1.1_RS_v9_s2_ide",
+        "1.1_RS_v9_s2_itl"
+       ],
+       "n": "과제군 10, 에피소드 19",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9_s2_ocr",
+         "1.1_RS_v9_s2_tp",
+         "1.1_RS_v9_s2_drl",
+         "1.1_RS_v9_s2_fu",
+         "1.1_RS_v9_s2_iec",
+         "1.1_RS_v9_s2_ikw",
+         "1.1_RS_v9_s2_inc",
+         "1.1_RS_v9_s2_iqt",
+         "1.1_RS_v9_s2_ide",
+         "1.1_RS_v9_s2_itl"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "시드 200·201 세션"
+       },
+       "fill": {
+        "kind": "seed2_summary"
+       },
+       "cells": {
+        "score": {
+         "v": "아직 없음",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
+         "note": "끝난 과제군 0/10"
+        },
+        "installed": {
+         "v": "아직 없음",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
+         "note": "끝난 과제군 0/10"
+        },
+        "installed_s": {
+         "v": "아직 없음",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
+         "note": "끝난 과제군 0/10"
+        },
+        "gen_kept": {
+         "v": "아직 없음",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
+         "note": "끝난 과제군 0/10"
+        },
+        "sessions": {
+         "v": "아직 없음",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
+         "note": "끝난 과제군 0/10"
+        },
+        "diff": {
+         "v": "아직 없음",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
+         "note": "끝난 과제군 0/10"
+        },
+        "gpu_h": {
+         "v": "아직 없음",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
+         "note": "끝난 과제군 0/10"
+        },
+        "params": {
+         "v": "아직 없음",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
+         "note": "끝난 과제군 0/10"
         },
         "flops": {
          "v": null
@@ -7711,24 +8446,28 @@
        "runs": [
         "1.1_MRS_lorar1_drl",
         "1.1_MRS_lorar1_fu",
+        "1.1_MRS_lorar1_ide",
         "1.1_MRS_lorar1_iec",
         "1.1_MRS_lorar1_ikw",
         "1.1_MRS_lorar1_inc",
         "1.1_MRS_lorar1_iqt",
+        "1.1_MRS_lorar1_itl",
         "1.1_MRS_lorar1_ocr",
         "1.1_MRS_lorar1_tp"
        ],
        "n": "과제군 10, 에피소드 19",
-       "status": "도는 중",
-       "basis_diff": "세션 14개 가운데 14개가 A6000(MLML)에서 돌았다. 우리 행은 RTX PRO 6000",
+       "status": "끝",
+       "basis_diff": "세션 19개 가운데 19개가 A6000(MLML)에서 돌았다. 우리 행은 RTX PRO 6000",
        "flops_ref": {
         "runs": [
          "1.1_MRS_lorar1_drl",
          "1.1_MRS_lorar1_fu",
+         "1.1_MRS_lorar1_ide",
          "1.1_MRS_lorar1_iec",
          "1.1_MRS_lorar1_ikw",
          "1.1_MRS_lorar1_inc",
          "1.1_MRS_lorar1_iqt",
+         "1.1_MRS_lorar1_itl",
          "1.1_MRS_lorar1_ocr",
          "1.1_MRS_lorar1_tp"
         ],
@@ -7738,36 +8477,33 @@
        },
        "cells": {
         "score": {
-         "v": "도는 중",
-         "note": "끝난 과제군 7/10. 있는 세션만의 평균 0.751(중간값, 판정 아님)",
+         "v": "0.718",
          "src": "1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "installed": {
-         "v": "도는 중",
-         "note": "끝난 과제군에서 4/7",
+         "v": "5/10",
          "src": "1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "installed_s": {
-         "v": "도는 중",
+         "v": "8/10",
          "src": "1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "gen_kept": {
-         "v": "도는 중",
-         "note": "있는 세션 평균 1.000",
+         "v": "1.000",
          "src": "1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "sessions": {
-         "v": "14/19",
+         "v": "19/19",
          "src": "1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "diff": {
-         "v": "+0.027",
-         "ci": "하한 +0.007",
-         "note": "과제군 7개, 우리 승/패 3/0 (차이 0.02 미만은 무승부)",
+         "v": "+0.016",
+         "ci": "하한 -0.008",
+         "note": "과제군 10개, 우리 승/패 5/1 (차이 0.02 미만은 무승부)",
          "src": "1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "gpu_h": {
-         "v": "0.201",
+         "v": "0.215",
          "note": "세션 중앙값, 보조",
          "src": "1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
@@ -7995,12 +8731,12 @@
       {
        "tag": "mixed",
        "name": "크기 맞춘 LoRA 대비 (우리 − rank 1 LoRA 2e-4)",
-       "desc": "14:30 등록 보조 분석. 2e-4는 MLML에서 돌았고 과제군 7개만 끝났다",
+       "desc": "14:30 등록 보조 분석. 2e-4는 MLML에서 돌았다(끝난 과제군 10개)",
        "gpu": "RTX PRO 6000 / A6000",
        "runs": [],
-       "n": "과제군 7",
+       "n": "과제군 10",
        "status": "끝",
-       "basis_diff": "rank 1 LoRA 2e-4는 A6000(MLML), 우리는 RTX PRO 6000. 끝난 과제군 7개만",
+       "basis_diff": "rank 1 LoRA 2e-4는 A6000(MLML), 우리는 RTX PRO 6000 (과제군 10개)",
        "flops_ref": {
         "runs": [],
         "arm": "-",
@@ -8009,11 +8745,11 @@
        },
        "cells": {
         "value": {
-         "v": "+0.027",
+         "v": "+0.016",
          "src": "1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "lb": {
-         "v": "+0.007",
+         "v": "-0.008",
          "note": "과제군 재표집 1만 번, 시드 20261205, 한쪽 95%",
          "src": "1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
@@ -8022,7 +8758,7 @@
          "src": "1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
         "wl": {
-         "v": "3/0/4",
+         "v": "5/1/4",
          "note": "승/패/무, 차이 0.02 미만은 무",
          "src": "1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         },
@@ -8156,6 +8892,55 @@
          "src": "1.1_RS1 (rsuite_verdict.py, range_suite.json, 18:04에 cs103 1.0/runs와 1.0/runs/mlml에서 다시 계산)"
         }
        }
+      },
+      {
+       "tag": "ours",
+       "name": "같은 GPU끼리: 우리 첫 시드 − 둘째 시드",
+       "desc": "실행 사이 흔들림(13:42 보조 분석). cs103끼리",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_*",
+        "1.1_RS_v9_s2_*"
+       ],
+       "n": "과제군 10",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": "-",
+        "agg": "note",
+        "note": "차이 행"
+       },
+       "fill": {
+        "kind": "seed2_diff"
+       },
+       "cells": {
+        "value": {
+         "v": "아직 없음",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
+         "note": "끝난 과제군 0/10"
+        },
+        "lb": {
+         "v": "아직 없음",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
+         "note": "끝난 과제군 0/10"
+        },
+        "p": {
+         "v": "아직 없음",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
+         "note": "끝난 과제군 0/10"
+        },
+        "wl": {
+         "v": "아직 없음",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
+         "note": "끝난 과제군 0/10"
+        },
+        "result": {
+         "v": "아직 없음",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
+         "note": "끝난 과제군 0/10"
+        }
+       }
       }
      ]
     }
@@ -8180,20 +8965,16 @@
  "basis_warnings": [
   "LoRA 같은 자료·문맥 증류 2e-4는 과제군 9개를 A6000(MLML bengio, 1.1_MRS_lora_*)에서, 제목 달기만 RTX PRO 6000(cs103, 1.1_RS_lora2e4_itl)에서 학습·채점했다. 우리·steering·교사·LoRA 1e-3은 모두 RTX PRO 6000이다. 등록 판정 2는 과제군마다 나은 학습률을 고르므로 두 GPU의 값이 한 차이에 들어간다. 같은 GPU끼리 뺀 값(우리 − LoRA 1e-3 +0.199, 하한 +0.123)을 표 2에 따로 적었다.",
   "판정 스크립트의 GPU-시간 비(우리 / LoRA 2e-4 중앙값 0.714)는 cs103과 MLML의 시간을 나눈 값이라 쓰지 않는다. FLOPs 비는 n 19, median ours 3.46e+15, LoRA 3.776e+15, median ratio 0.769, hardware (ours, LoRA) [('cs103', 'cs103'), ('cs103', 'mlml')].",
-  "크기 맞춘 LoRA 2e-4(1.1_MRS_lorar1_*)는 A6000이고, cs103의 MLML 동기화 사본이 17:1x에 멈춰 독일어로 답하기·따옴표로 감싸기·제목 달기 세션 5개가 없다.",
+  "크기 맞춘 LoRA 2e-4(1.1_MRS_lorar1_*)는 A6000이다. cs103의 MLML 사본을 18:2x에 다시 받아 읽은 값이다(18:3x 계산).",
+  "우리 v9 둘째 시드는 MLML에서 출력 코드 바꾸기 한 줄(1.1_MRS_v9s2_ocr, A6000)만 돌았고, 나머지와 같은 줄을 cs103 1.1_RS_v9_s2_*로 다시 돌린다. MLML 값은 basis 묶음에만 적고 cs103 칸 계산에는 넣지 않는다(rs1_s2.py가 그 줄을 뺀다).",
   "규칙 프롬프트 행은 규칙을 목표 문항에만 붙인 값(targets_only)이다. 어느 문항에 규칙을 붙일지 바깥에서 골라 준 값이라 다른 행과 같은 조건이 아니다.",
   "IFEval 과제군 6개는 같은 질문 묶음 2개(에피소드 6·7)를 나눠 쓴다. 과제군 단위 검정에서 이 6개는 서로 완전히 독립이 아니다(13:42 등록의 한계)."
  ],
  "pending": [
   {
-   "run": "1.1_MRS_v9s2_* (10줄)",
-   "fills": "표 0 '등록했지만 돌지 않은 팔', 우리 v9 둘째 시드",
-   "how": "MLML(ssh bengio, ddddewang 계정)에서 다시 쌓아 돌린 뒤 rsuite_rows.py + rsuite_verdict.py의 'ours v9 seed 2' 줄"
-  },
-  {
-   "run": "1.1_MRS_lorar1_ide, 1.1_MRS_lorar1_iqt, 1.1_MRS_lorar1_itl",
-   "fills": "표 0 basis 묶음의 크기 맞춘 LoRA 2e-4 세 행, 표 1의 같은 팔",
-   "how": "MLML 결과가 cs103 1.0/runs/mlml에 동기화된 뒤 rsuite_rows.py를 다시 돌려 이 파일을 다시 만든다"
+   "run": "1.1_RS_v9_s2_ocr, 1.1_RS_v9_s2_tp, 1.1_RS_v9_s2_drl, 1.1_RS_v9_s2_fu, 1.1_RS_v9_s2_iec, 1.1_RS_v9_s2_ikw, 1.1_RS_v9_s2_inc, 1.1_RS_v9_s2_iqt, 1.1_RS_v9_s2_ide, 1.1_RS_v9_s2_itl",
+   "fills": "표 0 과제군마다 '우리 v9 둘째 시드' 행, 표 1 둘째 시드 요약 행, 표 2 '우리 첫 시드 − 둘째 시드'",
+   "how": "python3 1.0/dashboard/profile_fill/rs1_s2.py (실행이 끝날 때마다; --dry-run으로 먼저 확인)"
   }
  ],
  "src": [
@@ -8209,5 +8990,10 @@
   "records/handover/scripts/rsuite_verdict_final_1702.txt",
   "1.1/prereg/range_suite.json",
   "records/results/2026-12-03_1.1_실험_목록.md 7절"
- ]
+ ],
+ "filled_seed2": {
+  "at": "2026-12-03 18:33 KST",
+  "by": "1.0/dashboard/profile_fill/rs1_s2.py",
+  "families_done": 0
+ }
 }
