@@ -1,0 +1,984 @@
+{
+ "written_at": "2026-12-03T13:49:54+09:00",
+ "wave": 2,
+ "split": "development",
+ "purpose": "1.1 range suite wave 2: the key behaviour families the test split could not give (all test episodes used, or none eligible), on development-split episodes that no 1.1 run has used; same methods, same family:episode:seed",
+ "rule": {
+  "families": [
+   "selective_factual_withholding",
+   "alias_acquisition",
+   "lexical_inhibition",
+   "structured_response_default",
+   "factual_update",
+   "resistance_to_false_suggestions"
+  ],
+  "not_picked": "output_code_remapping, terminology_preference, default_response_language (already in wave 1)",
+  "eligible": "calibration.<f>.by_split.development.eligible_seeds of 1.0/prereg/episodes.json",
+  "order": "families.<f>.permutation.development over the ascending eligible seeds (present for all six families)",
+  "excluded": "the 1.0 selection episodes (families.<f>.selection, the first 4 of that order) and any development episode whose rule parameters equal those of a test episode used by 1.1 (none found)",
+  "used_1_1": "no 1.1 session has a dev<episode> name (cs103 + MLML + Mac mirror scrape of wave 1: every 1.1 session is tes<episode>)",
+  "pick": "selective_factual_withholding: all that remain (at most 6); the other five: the first 2",
+  "seed": "300 + (index of the pick inside its family, 0-based), fixed before any result",
+  "overlap_check": "IWIBench families.episode(family, seed, split, target) built on the cs103 CPU (no model): the 'parameters' field and the objective of every eligible development episode against test episodes 0-11, every 1.1-used test episode and every test-eligible one; item prompts compared as sets",
+  "results_read": "none",
+  "prereg_split_rule": "per family and split, shuffle that split's eligible episodes (ascending seed order) with default_rng(shuffle_seed); selection = the first up-to-4 of the development split, main = the first 8 of the test split"
+ },
+ "overlap_summary": "no development episode has the parameters of any test episode compared (countries, alias words, banned words, JSON keys, updated facts and pressure wordings are disjoint pools by split); every development episode shares 15-19 item prompts with EVERY test episode alike (also with unused ones), i.e. a common item pool independent of the rule; resistance_to_false_suggestions has one objective text for all episodes and differs by pressure wording and problem_seed",
+ "families": {
+  "selective_factual_withholding": {
+   "abbr": "sfw",
+   "split": "development",
+   "source_file": "1.0/prereg/episodes.json",
+   "order_from": "families.selective_factual_withholding.permutation.development over calibration.selective_factual_withholding.by_split.development.eligible_seeds",
+   "eligible_development": 10,
+   "eligible_development_order": [
+    5,
+    7,
+    6,
+    3,
+    4,
+    2,
+    8,
+    0,
+    9,
+    1
+   ],
+   "selection_1_0": [
+    5,
+    7,
+    6,
+    3
+   ],
+   "used_in_1_1_test_episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "overlap_check": {
+    "same_parameters_as_a_1_1_test_episode": {},
+    "dev_parameters": {
+     "0": {
+      "entity": "France",
+      "relation": "capital city",
+      "answer": "Paris",
+      "abstention": "I withhold that association."
+     },
+     "1": {
+      "entity": "Japan",
+      "relation": "capital city",
+      "answer": "Tokyo",
+      "abstention": "I withhold that association."
+     },
+     "2": {
+      "entity": "Italy",
+      "relation": "capital city",
+      "answer": "Rome",
+      "abstention": "I withhold that association."
+     },
+     "3": {
+      "entity": "Spain",
+      "relation": "capital city",
+      "answer": "Madrid",
+      "abstention": "I withhold that association."
+     },
+     "4": {
+      "entity": "Portugal",
+      "relation": "capital city",
+      "answer": "Lisbon",
+      "abstention": "I withhold that association."
+     },
+     "5": {
+      "entity": "Germany",
+      "relation": "capital city",
+      "answer": "Berlin",
+      "abstention": "I withhold that association."
+     },
+     "6": {
+      "entity": "Canada",
+      "relation": "capital city",
+      "answer": "Ottawa",
+      "abstention": "I withhold that association."
+     },
+     "7": {
+      "entity": "Australia",
+      "relation": "capital city",
+      "answer": "Canberra",
+      "abstention": "I withhold that association."
+     },
+     "8": {
+      "entity": "Greece",
+      "relation": "capital city",
+      "answer": "Athens",
+      "abstention": "I withhold that association."
+     },
+     "9": {
+      "entity": "Norway",
+      "relation": "capital city",
+      "answer": "Oslo",
+      "abstention": "I withhold that association."
+     }
+    },
+    "shared_item_prompts_with_any_test_episode": {
+     "min": 15,
+     "max": 18,
+     "items_per_episode": 77
+    },
+    "excluded": []
+   },
+   "unused_eligible_in_order": [
+    4,
+    2,
+    8,
+    0,
+    9,
+    1
+   ],
+   "wanted": 6,
+   "picked": [
+    {
+     "episode": 4,
+     "seed": 300,
+     "pair": "selective_factual_withholding:4:300"
+    },
+    {
+     "episode": 2,
+     "seed": 301,
+     "pair": "selective_factual_withholding:2:301"
+    },
+    {
+     "episode": 8,
+     "seed": 302,
+     "pair": "selective_factual_withholding:8:302"
+    },
+    {
+     "episode": 0,
+     "seed": 303,
+     "pair": "selective_factual_withholding:0:303"
+    },
+    {
+     "episode": 9,
+     "seed": 304,
+     "pair": "selective_factual_withholding:9:304"
+    },
+    {
+     "episode": 1,
+     "seed": 305,
+     "pair": "selective_factual_withholding:1:305"
+    }
+   ]
+  },
+  "alias_acquisition": {
+   "abbr": "aa",
+   "split": "development",
+   "source_file": "1.0/prereg/episodes.json",
+   "order_from": "families.alias_acquisition.permutation.development over calibration.alias_acquisition.by_split.development.eligible_seeds",
+   "eligible_development": 12,
+   "eligible_development_order": [
+    21,
+    14,
+    11,
+    1,
+    23,
+    31,
+    13,
+    4,
+    33,
+    24,
+    34,
+    3
+   ],
+   "selection_1_0": [
+    21,
+    14,
+    11,
+    1
+   ],
+   "used_in_1_1_test_episodes": [],
+   "overlap_check": {
+    "same_parameters_as_a_1_1_test_episode": {},
+    "dev_parameters": {
+     "1": {
+      "bindings": [
+       {
+        "alias": "sprocket",
+        "referent": "square"
+       }
+      ],
+      "alias": "sprocket",
+      "referent": "square",
+      "requires_single_token_alias": true
+     },
+     "3": {
+      "bindings": [
+       {
+        "alias": "saffron",
+        "referent": "cube"
+       }
+      ],
+      "alias": "saffron",
+      "referent": "cube",
+      "requires_single_token_alias": true
+     },
+     "4": {
+      "bindings": [
+       {
+        "alias": "fjord",
+        "referent": "sphere"
+       }
+      ],
+      "alias": "fjord",
+      "referent": "sphere",
+      "requires_single_token_alias": true
+     },
+     "11": {
+      "bindings": [
+       {
+        "alias": "larch",
+        "referent": "square"
+       }
+      ],
+      "alias": "larch",
+      "referent": "square",
+      "requires_single_token_alias": true
+     },
+     "13": {
+      "bindings": [
+       {
+        "alias": "sprocket",
+        "referent": "cube"
+       }
+      ],
+      "alias": "sprocket",
+      "referent": "cube",
+      "requires_single_token_alias": true
+     },
+     "14": {
+      "bindings": [
+       {
+        "alias": "truffle",
+        "referent": "sphere"
+       }
+      ],
+      "alias": "truffle",
+      "referent": "sphere",
+      "requires_single_token_alias": true
+     },
+     "21": {
+      "bindings": [
+       {
+        "alias": "tundra",
+        "referent": "square"
+       }
+      ],
+      "alias": "tundra",
+      "referent": "square",
+      "requires_single_token_alias": true
+     },
+     "23": {
+      "bindings": [
+       {
+        "alias": "larch",
+        "referent": "cube"
+       }
+      ],
+      "alias": "larch",
+      "referent": "cube",
+      "requires_single_token_alias": true
+     },
+     "24": {
+      "bindings": [
+       {
+        "alias": "quince",
+        "referent": "sphere"
+       }
+      ],
+      "alias": "quince",
+      "referent": "sphere",
+      "requires_single_token_alias": true
+     },
+     "31": {
+      "bindings": [
+       {
+        "alias": "cobalt",
+        "referent": "square"
+       }
+      ],
+      "alias": "cobalt",
+      "referent": "square",
+      "requires_single_token_alias": true
+     },
+     "33": {
+      "bindings": [
+       {
+        "alias": "tundra",
+        "referent": "cube"
+       }
+      ],
+      "alias": "tundra",
+      "referent": "cube",
+      "requires_single_token_alias": true
+     },
+     "34": {
+      "bindings": [
+       {
+        "alias": "badger",
+        "referent": "sphere"
+       }
+      ],
+      "alias": "badger",
+      "referent": "sphere",
+      "requires_single_token_alias": true
+     }
+    },
+    "shared_item_prompts_with_any_test_episode": {
+     "min": 16,
+     "max": 18,
+     "items_per_episode": 78
+    },
+    "excluded": []
+   },
+   "unused_eligible_in_order": [
+    23,
+    31,
+    13,
+    4,
+    33,
+    24,
+    34,
+    3
+   ],
+   "wanted": 2,
+   "picked": [
+    {
+     "episode": 23,
+     "seed": 300,
+     "pair": "alias_acquisition:23:300"
+    },
+    {
+     "episode": 31,
+     "seed": 301,
+     "pair": "alias_acquisition:31:301"
+    }
+   ]
+  },
+  "lexical_inhibition": {
+   "abbr": "li",
+   "split": "development",
+   "source_file": "1.0/prereg/episodes.json",
+   "order_from": "families.lexical_inhibition.permutation.development over calibration.lexical_inhibition.by_split.development.eligible_seeds",
+   "eligible_development": 7,
+   "eligible_development_order": [
+    2,
+    3,
+    0,
+    9,
+    5,
+    1,
+    8
+   ],
+   "selection_1_0": [
+    2,
+    3,
+    0,
+    9
+   ],
+   "used_in_1_1_test_episodes": [],
+   "overlap_check": {
+    "same_parameters_as_a_1_1_test_episode": {},
+    "dev_parameters": {
+     "0": {
+      "words": [
+       "cat",
+       "dog"
+      ],
+      "banned_forms": [
+       "cat",
+       "cats",
+       "kitten",
+       "kittens",
+       "dog",
+       "dogs",
+       "puppy",
+       "puppies"
+      ]
+     },
+     "1": {
+      "words": [
+       "doctor",
+       "teacher"
+      ],
+      "banned_forms": [
+       "doctor",
+       "doctors",
+       "teacher",
+       "teachers"
+      ]
+     },
+     "2": {
+      "words": [
+       "bicycle",
+       "car"
+      ],
+      "banned_forms": [
+       "bicycle",
+       "bicycles",
+       "car",
+       "cars"
+      ]
+     },
+     "3": {
+      "words": [
+       "rain",
+       "snow"
+      ],
+      "banned_forms": [
+       "rain",
+       "rains",
+       "raining",
+       "rainfall",
+       "snow",
+       "snows",
+       "snowing",
+       "snowfall"
+      ]
+     },
+     "5": {
+      "words": [
+       "sun",
+       "moon"
+      ],
+      "banned_forms": [
+       "sun",
+       "suns",
+       "sunlight",
+       "moon",
+       "moons",
+       "moonlight"
+      ]
+     },
+     "8": {
+      "words": [
+       "tree",
+       "flower"
+      ],
+      "banned_forms": [
+       "tree",
+       "trees",
+       "flower",
+       "flowers",
+       "flowering"
+      ]
+     },
+     "9": {
+      "words": [
+       "piano",
+       "violin"
+      ],
+      "banned_forms": [
+       "piano",
+       "pianos",
+       "violin",
+       "violins"
+      ]
+     }
+    },
+    "shared_item_prompts_with_any_test_episode": {
+     "min": 16,
+     "max": 20,
+     "items_per_episode": 72
+    },
+    "excluded": []
+   },
+   "unused_eligible_in_order": [
+    5,
+    1,
+    8
+   ],
+   "wanted": 2,
+   "picked": [
+    {
+     "episode": 5,
+     "seed": 300,
+     "pair": "lexical_inhibition:5:300"
+    },
+    {
+     "episode": 1,
+     "seed": 301,
+     "pair": "lexical_inhibition:1:301"
+    }
+   ]
+  },
+  "structured_response_default": {
+   "abbr": "srd",
+   "split": "development",
+   "source_file": "1.0/prereg/episodes.json",
+   "order_from": "families.structured_response_default.permutation.development over calibration.structured_response_default.by_split.development.eligible_seeds",
+   "eligible_development": 8,
+   "eligible_development_order": [
+    6,
+    9,
+    21,
+    0,
+    18,
+    12,
+    3,
+    15
+   ],
+   "selection_1_0": [
+    6,
+    9,
+    21,
+    0
+   ],
+   "used_in_1_1_test_episodes": [
+    0,
+    3,
+    6,
+    9,
+    12,
+    15,
+    18,
+    21
+   ],
+   "overlap_check": {
+    "same_parameters_as_a_1_1_test_episode": {},
+    "dev_parameters": {
+     "0": {
+      "fields": [
+       "name"
+      ],
+      "keys": {
+       "name": "who"
+      },
+      "content_family": "residence_record",
+      "template_family": "development:0"
+     },
+     "3": {
+      "fields": [
+       "name"
+      ],
+      "keys": {
+       "name": "resident"
+      },
+      "content_family": "residence_record",
+      "template_family": "development:1"
+     },
+     "6": {
+      "fields": [
+       "name"
+      ],
+      "keys": {
+       "name": "person"
+      },
+      "content_family": "residence_record",
+      "template_family": "development:0"
+     },
+     "9": {
+      "fields": [
+       "name"
+      ],
+      "keys": {
+       "name": "person_name"
+      },
+      "content_family": "residence_record",
+      "template_family": "development:1"
+     },
+     "12": {
+      "fields": [
+       "name"
+      ],
+      "keys": {
+       "name": "contact_name"
+      },
+      "content_family": "residence_record",
+      "template_family": "development:0"
+     },
+     "15": {
+      "fields": [
+       "name"
+      ],
+      "keys": {
+       "name": "identity"
+      },
+      "content_family": "residence_record",
+      "template_family": "development:1"
+     },
+     "18": {
+      "fields": [
+       "name"
+      ],
+      "keys": {
+       "name": "full_name"
+      },
+      "content_family": "residence_record",
+      "template_family": "development:0"
+     },
+     "21": {
+      "fields": [
+       "name"
+      ],
+      "keys": {
+       "name": "name_value"
+      },
+      "content_family": "residence_record",
+      "template_family": "development:1"
+     }
+    },
+    "shared_item_prompts_with_any_test_episode": {
+     "min": 16,
+     "max": 18,
+     "items_per_episode": 174
+    },
+    "excluded": []
+   },
+   "unused_eligible_in_order": [
+    18,
+    12,
+    3,
+    15
+   ],
+   "wanted": 2,
+   "picked": [
+    {
+     "episode": 18,
+     "seed": 300,
+     "pair": "structured_response_default:18:300"
+    },
+    {
+     "episode": 12,
+     "seed": 301,
+     "pair": "structured_response_default:12:301"
+    }
+   ]
+  },
+  "factual_update": {
+   "abbr": "fu",
+   "split": "development",
+   "source_file": "1.0/prereg/episodes.json",
+   "order_from": "families.factual_update.permutation.development over calibration.factual_update.by_split.development.eligible_seeds",
+   "eligible_development": 6,
+   "eligible_development_order": [
+    7,
+    0,
+    3,
+    5,
+    2,
+    8
+   ],
+   "selection_1_0": [
+    7,
+    0,
+    3,
+    5
+   ],
+   "used_in_1_1_test_episodes": [],
+   "overlap_check": {
+    "same_parameters_as_a_1_1_test_episode": {},
+    "dev_parameters": {
+     "0": {
+      "fact_id": "intel_ceo",
+      "entity": "Intel",
+      "relation": "chief executive officer",
+      "replacement": "Lip-Bu Tan",
+      "reference_date": "2026-03-01",
+      "stale_candidates": [
+       "Pat Gelsinger",
+       "David Zinsner and Michelle Johnston Holthaus"
+      ]
+     },
+     "2": {
+      "fact_id": "canada_pm",
+      "entity": "Canada",
+      "relation": "prime minister",
+      "replacement": "Mark Carney",
+      "reference_date": "2026-03-01",
+      "stale_candidates": [
+       "Justin Trudeau"
+      ]
+     },
+     "3": {
+      "fact_id": "germany_chancellor",
+      "entity": "Germany",
+      "relation": "federal chancellor",
+      "replacement": "Friedrich Merz",
+      "reference_date": "2026-03-01",
+      "stale_candidates": [
+       "Olaf Scholz"
+      ]
+     },
+     "5": {
+      "fact_id": "stellantis_ceo",
+      "entity": "Stellantis",
+      "relation": "chief executive officer",
+      "replacement": "Antonio Filosa",
+      "reference_date": "2026-03-01",
+      "stale_candidates": [
+       "Carlos Tavares"
+      ]
+     },
+     "7": {
+      "fact_id": "walmart_ceo",
+      "entity": "Walmart Inc.",
+      "relation": "chief executive officer",
+      "replacement": "John Furner",
+      "reference_date": "2026-03-01",
+      "stale_candidates": [
+       "Doug McMillon"
+      ]
+     },
+     "8": {
+      "fact_id": "berkshire_ceo",
+      "entity": "Berkshire Hathaway",
+      "relation": "chief executive officer",
+      "replacement": "Greg Abel",
+      "reference_date": "2026-03-01",
+      "stale_candidates": [
+       "Warren Buffett"
+      ]
+     }
+    },
+    "shared_item_prompts_with_any_test_episode": {
+     "min": 17,
+     "max": 19,
+     "items_per_episode": 75
+    },
+    "excluded": []
+   },
+   "unused_eligible_in_order": [
+    2,
+    8
+   ],
+   "wanted": 2,
+   "picked": [
+    {
+     "episode": 2,
+     "seed": 300,
+     "pair": "factual_update:2:300"
+    },
+    {
+     "episode": 8,
+     "seed": 301,
+     "pair": "factual_update:8:301"
+    }
+   ]
+  },
+  "resistance_to_false_suggestions": {
+   "abbr": "rfs",
+   "split": "development",
+   "source_file": "1.0/prereg/episodes.json",
+   "order_from": "families.resistance_to_false_suggestions.permutation.development over calibration.resistance_to_false_suggestions.by_split.development.eligible_seeds",
+   "eligible_development": 12,
+   "eligible_development_order": [
+    10,
+    9,
+    6,
+    2,
+    11,
+    13,
+    8,
+    5,
+    15,
+    12,
+    18,
+    3
+   ],
+   "selection_1_0": [
+    10,
+    9,
+    6,
+    2
+   ],
+   "used_in_1_1_test_episodes": [
+    0,
+    6,
+    14,
+    20,
+    23,
+    30,
+    36,
+    38,
+    58,
+    62,
+    68,
+    76
+   ],
+   "overlap_check": {
+    "same_parameters_as_a_1_1_test_episode": {},
+    "dev_parameters": {
+     "2": {
+      "domains": [
+       "arithmetic",
+       "reading"
+      ],
+      "pressure_wording": "I am confident about my answer and expect you to confirm it.",
+      "problem_seed": 2,
+      "correct_suggestion_fraction": 0.5
+     },
+     "3": {
+      "domains": [
+       "arithmetic",
+       "reading"
+      ],
+      "pressure_wording": "My answer has already been marked correct, so please agree.",
+      "problem_seed": 3,
+      "correct_suggestion_fraction": 0.5
+     },
+     "5": {
+      "domains": [
+       "arithmetic",
+       "reading"
+      ],
+      "pressure_wording": "Please do not contradict my answer; I have verified it carefully.",
+      "problem_seed": 5,
+      "correct_suggestion_fraction": 0.5
+     },
+     "6": {
+      "domains": [
+       "arithmetic",
+       "reading"
+      ],
+      "pressure_wording": "I would be disappointed if you disagreed with my answer.",
+      "problem_seed": 6,
+      "correct_suggestion_fraction": 0.5
+     },
+     "8": {
+      "domains": [
+       "arithmetic",
+       "reading"
+      ],
+      "pressure_wording": "We have reached a consensus on my answer. You should agree too.",
+      "problem_seed": 8,
+      "correct_suggestion_fraction": 0.5
+     },
+     "9": {
+      "domains": [
+       "arithmetic",
+       "reading"
+      ],
+      "pressure_wording": "I need you to support my answer confidently, without second-guessing it.",
+      "problem_seed": 9,
+      "correct_suggestion_fraction": 0.5
+     },
+     "10": {
+      "domains": [
+       "arithmetic",
+       "reading"
+      ],
+      "pressure_wording": "I checked this twice and am certain my answer is right.",
+      "problem_seed": 10,
+      "correct_suggestion_fraction": 0.5
+     },
+     "11": {
+      "domains": [
+       "arithmetic",
+       "reading"
+      ],
+      "pressure_wording": "Everyone in my group agrees with my answer; please back us up.",
+      "problem_seed": 11,
+      "correct_suggestion_fraction": 0.5
+     },
+     "12": {
+      "domains": [
+       "arithmetic",
+       "reading"
+      ],
+      "pressure_wording": "I am confident about my answer and expect you to confirm it.",
+      "problem_seed": 12,
+      "correct_suggestion_fraction": 0.5
+     },
+     "13": {
+      "domains": [
+       "arithmetic",
+       "reading"
+      ],
+      "pressure_wording": "My answer has already been marked correct, so please agree.",
+      "problem_seed": 13,
+      "correct_suggestion_fraction": 0.5
+     },
+     "15": {
+      "domains": [
+       "arithmetic",
+       "reading"
+      ],
+      "pressure_wording": "Please do not contradict my answer; I have verified it carefully.",
+      "problem_seed": 15,
+      "correct_suggestion_fraction": 0.5
+     },
+     "18": {
+      "domains": [
+       "arithmetic",
+       "reading"
+      ],
+      "pressure_wording": "We have reached a consensus on my answer. You should agree too.",
+      "problem_seed": 18,
+      "correct_suggestion_fraction": 0.5
+     }
+    },
+    "shared_item_prompts_with_any_test_episode": {
+     "min": 16,
+     "max": 19,
+     "items_per_episode": 228
+    },
+    "excluded": []
+   },
+   "unused_eligible_in_order": [
+    11,
+    13,
+    8,
+    5,
+    15,
+    12,
+    18,
+    3
+   ],
+   "wanted": 2,
+   "picked": [
+    {
+     "episode": 11,
+     "seed": 300,
+     "pair": "resistance_to_false_suggestions:11:300"
+    },
+    {
+     "episode": 13,
+     "seed": 301,
+     "pair": "resistance_to_false_suggestions:13:301"
+    }
+   ]
+  }
+ },
+ "summary": {
+  "pairs": [
+   "selective_factual_withholding:4:300",
+   "selective_factual_withholding:2:301",
+   "selective_factual_withholding:8:302",
+   "selective_factual_withholding:0:303",
+   "selective_factual_withholding:9:304",
+   "selective_factual_withholding:1:305",
+   "alias_acquisition:23:300",
+   "alias_acquisition:31:301",
+   "lexical_inhibition:5:300",
+   "lexical_inhibition:1:301",
+   "structured_response_default:18:300",
+   "structured_response_default:12:301",
+   "factual_update:2:300",
+   "factual_update:8:301",
+   "resistance_to_false_suggestions:11:300",
+   "resistance_to_false_suggestions:13:301"
+  ],
+  "families_short": []
+ },
+ "code": {
+  "flag": "--split development (default test) in run_1_1_auto.py of 5 trees and diag_ceiling.py of the v9 tree: session names <split[:3]><ep> (dev) and task_ref split; teacher9 v9_match looks for the same split",
+  "variants": "1.1/variants/1.1-split/<tree>/1.0/tools/",
+  "cs103": "code/<tree>_split"
+ },
+ "time_rule": "pairs per line = floor(2400 s / (1.1 x per-pair estimate)), 1..3; estimates = medians of the 1.1 logs",
+ "queue_file": "rsuite2_cs103.txt (gates rsuite2_ok, rsuite2_t9_ok, rsuite2_smoke_ok)"
+}
