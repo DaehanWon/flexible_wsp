@@ -48,6 +48,13 @@ Modes:
               -- --arms <arm> --bundle A|B
   --smoke     the --smoke-rules (2 rules), RegMean data 6 / 6 / 8; general eval at full size (the base check needs it).
   --plan      no model: every arm x bundle's sessions, their records and the checks above; prints JSON (dry run).
+  --seed-set s2  (12-04 07:0x) the same bundles built from the second-seed sessions 1.1_RS_<arm>_s2_<t> (seed 100 -> 200,
+              101 -> 201; fu 0:100 -> 0:200); every edit check is kept (status, arm, run commit, RTX PRO 6000, strength,
+              gates, npz keys). s1 (default) = the first seeds, as before.
+  --drop task:episode:seed  (repeatable or comma list; keys in the seed set's naming) the bundle without those rules
+              (leave-one-out diagnosis); the dropped rules are written in result.json bundle.dropped.
+  --no-general  no MMLU / WikiText (base and stacked); install and restore checks stay (weights equal the original, no
+              gate hook); used for the diagnostic lines.
   --selftest  CPU toy: gated stack of one = solo install, two gated = sum of their deltas, plain stack of one = solo,
               two plain = the sequential bfloat16 sum, restore, npz parsing with and without gates.
 Memory: model ~9.8 GiB + generation + one 1024-token window's logits (~0.6 GiB) + RegMean one layer (~0.4 GiB inputs,
@@ -111,6 +118,10 @@ ARMS = {
     "v9gate": {"src": "v9gate", "arm": "v9_gate_auto", "commit": "f96da4c", "gated": True, "merge": "sum"},
     "v9regmean": {"src": "v9", "arm": "v9_auto", "commit": "e8ef3e7", "gated": False, "merge": "regmean"},
 }
+SEED_SETS = {"s1": {"suffix": "", "seed": {100: 100, 101: 101}, "note": "first seeds, 1.1_RS_<arm>_<t>"},
+             "s2": {"suffix": "_s2", "seed": {100: 200, 101: 201},
+                    "note": "second seeds (05:24 registration), 1.1_RS_<arm>_s2_<t>: seed 100 -> 200, 101 -> 201, fu 0:100 -> 0:200"}}
+GPU_TYPE = "RTX PRO 6000"
 SMOKE_RULES_DEFAULT = "output_code_remapping:15:100,ifeval_no_comma:6:100"
 EXPECT_BASE = {"ppl": 19.02406484812612, "mmlu_correct": 302, "mmlu_n": 500}
 GATE_FLOPS_PER_TOKEN = "4 d_in + 3 d_out per gated entry and layer"
@@ -134,13 +145,23 @@ def parse_key(k):
     return t, int(e), int(s)
 
 
+def map_key(k, seed_set):
+    """a bundle key (first-seed naming) in the seed set's naming"""
+    t, e, s = parse_key(k)
+    return f"{t}:{e}:{SEED_SETS[seed_set]['seed'][s]}"
+
+
+def bundle_keys(b, seed_set):
+    return [map_key(k, seed_set) for k in BUNDLES[b]]
+
+
 # ---------------------------------------------------------------- sessions (records and edits)
 
-def load_rule(arm_name, key):
-    """the arm's session of rule key (task:episode:seed) in 1.1_RS_<src>_<task short>: its record and its edit stack"""
+def load_rule(arm_name, key, seed_set="s1"):
+    """the arm's session of rule key (task:episode:seed) in 1.1_RS_<src>[_s2]_<task short>: its record and its edit stack"""
     cfg = ARMS[arm_name]
     task, ep, seed = parse_key(key)
-    run = f"1.1_RS_{cfg['src']}_{SHORT[task]}"
+    run = f"1.1_RS_{cfg['src']}{SEED_SETS[seed_set]['suffix']}_{SHORT[task]}"
     d = C.V / "runs" / run / "sessions"
     if not d.is_dir():
         raise RuntimeError(f"{run}: no sessions folder")
@@ -160,6 +181,8 @@ def load_rule(arm_name, key):
         bad.append(f"status {r.get('status')!r}")
     if not commit.startswith(cfg["commit"]):
         bad.append(f"run commit {commit[:12]} != {cfg['commit']}")
+    if GPU_TYPE not in str(st.get("gpu_type") or ""):
+        bad.append(f"run GPU {st.get('gpu_type')!r} is not {GPU_TYPE}")
     for k in ("split", "episode_id", "dev_reward_final"):
         if r.get(k) is None:
             bad.append(f"result.json lacks {k}")
@@ -202,7 +225,7 @@ def stacked_entries(recs, rules):
     return [e for k in rules for e in entries(recs[k])]
 
 
-def load_all(arms, bundles, rules_of):
+def load_all(arms, bundles, rules_of, seed_set="s1"):
     """{bundle: {arm: {rule: record}}}, problems; pairs must have the same episode_id in every arm"""
     out, problems = {}, []
     for b in bundles:
@@ -211,7 +234,7 @@ def load_all(arms, bundles, rules_of):
             out[b][a] = {}
             for k in rules_of(b):
                 try:
-                    out[b][a][k] = load_rule(a, k)
+                    out[b][a][k] = load_rule(a, k, seed_set)
                 except Exception as ex:                                # noqa: BLE001
                     problems.append(f"{b}/{a}/{k}: {type(ex).__name__}: {ex}")
         for k in rules_of(b):
@@ -338,15 +361,22 @@ def selftest():
             sp, ip = GE.rank1_stack(z)
     check("npz_gated_parsed", ig["gated"] and "k" in sg[0][0][0] and float(sg[0][0][0]["b"]) == -1.0 and not ig["unused_keys"])
     check("npz_plain_parsed", (not ip["gated"]) and "k" not in sp[0][0][0] and sp[0][1] == 2.0)
+    # seed sets: the second-seed bundles (fu 0:100 -> 0:200 in both)
+    check("seed_set_s2_keys", bundle_keys("B", "s2") == ["output_code_remapping:12:201", "terminology_preference:0:201",
+                                                          "factual_update:0:200", "ifeval_end_checker:7:201",
+                                                          "ifeval_keywords_existence:7:201", "ifeval_no_comma:7:201"]
+          and bundle_keys("A", "s2")[2] == "factual_update:0:200" and bundle_keys("A", "s1") == BUNDLES["A"],
+          {"A": bundle_keys("A", "s2"), "B": bundle_keys("B", "s2")})
     print(json.dumps({"tool": TOOL, "selftest": res, "ok": ok}, indent=1))
     return 0 if ok else 1
 
 
 # ---------------------------------------------------------------- --plan (no model)
 
-def plan_main(args, arms, bundles, rules_of):
-    recs, problems = load_all(arms, bundles, rules_of)
-    out = {"tool": TOOL, "mode": "plan", "arms": arms, "bundles": {b: rules_of(b) for b in bundles},
+def plan_main(args, arms, bundles, rules_of, drops):
+    recs, problems = load_all(arms, bundles, rules_of, args.seed_set)
+    out = {"tool": TOOL, "mode": "plan", "arms": arms, "seed_set": args.seed_set, "seed_set_note": SEED_SETS[args.seed_set]["note"],
+           "dropped": drops, "no_general": bool(args.no_general), "bundles": {b: rules_of(b) for b in bundles},
            "left_out": LEFT_OUT, "soft_interactions": SOFT, "problems": problems, "sessions": {}}
     for b in bundles:
         out["sessions"][b] = {a: [rec_row(recs[b][a][k]) for k in rules_of(b) if k in recs[b][a]] for a in arms}
@@ -370,7 +400,10 @@ def main():
     ap.add_argument("--plan", action="store_true")
     ap.add_argument("--arms", default="v9,v9lmkl,v9gate,v9regmean")
     ap.add_argument("--bundle", default="A", help="A or B (--plan: comma list)")
-    ap.add_argument("--smoke-rules", default=SMOKE_RULES_DEFAULT)
+    ap.add_argument("--smoke-rules", default=SMOKE_RULES_DEFAULT, help="first-seed naming; mapped for --seed-set s2")
+    ap.add_argument("--seed-set", default="s1", choices=sorted(SEED_SETS))
+    ap.add_argument("--drop", action="append", default=[], help="task:episode:seed (seed set naming), repeatable / comma list")
+    ap.add_argument("--no-general", action="store_true", help="skip MMLU / WikiText (install and restore checks stay)")
     ap.add_argument("--gpu-cap-gib", type=float, default=30.0)
     # regmean_check's RegMean settings (the scale runs' values; used by the v9regmean arm only)
     ap.add_argument("--primary", default="ridge:0.01")
@@ -394,19 +427,31 @@ def main():
     if not arms or any(a not in ARMS for a in arms):
         sys.exit(f"refused: --arms {args.arms!r} (of {sorted(ARMS)})")
     smoke = args.smoke or os.environ.get("RUN_SMOKE") == "1"
-    want_smoke = [k.strip() for k in args.smoke_rules.split(",") if k.strip()]
+    want_smoke = [map_key(k.strip(), args.seed_set) for k in args.smoke_rules.split(",") if k.strip()]
+    drops = [k.strip() for d in args.drop for k in d.split(",") if k.strip()]
+    for k in drops:
+        try:
+            parse_key(k)
+        except Exception:                                              # noqa: BLE001
+            sys.exit(f"refused: --drop {k!r} is not task:episode:seed")
 
     def rules_of(b):
-        rs = list(BUNDLES[b])
-        return [k for k in rs if k in want_smoke] if smoke else rs
+        rs = bundle_keys(b, args.seed_set)
+        rs = [k for k in rs if k in want_smoke] if smoke else rs
+        return [k for k in rs if k not in drops]
 
+    bs = [b.strip() for b in args.bundle.split(",") if b.strip()]
+    if not bs or any(b not in BUNDLES for b in bs):
+        sys.exit(f"refused: --bundle {args.bundle!r} (A, B; --plan: comma list)")
+    stray = [k for k in drops if not any(k in bundle_keys(b, args.seed_set) for b in bs)]
+    if stray:
+        sys.exit(f"refused: --drop {stray} not in bundle(s) {bs} of seed set {args.seed_set}")
+    if any(not rules_of(b) for b in bs):
+        sys.exit("refused: nothing is left to stack")
     if args.plan:
-        bs = [b.strip() for b in args.bundle.split(",") if b.strip()]
-        if any(b not in BUNDLES for b in bs):
-            sys.exit(f"refused: --bundle {args.bundle!r}")
-        return plan_main(args, arms, bs, rules_of)
-    if args.bundle not in BUNDLES:
-        sys.exit(f"refused: --bundle {args.bundle!r} (A or B)")
+        return plan_main(args, arms, bs, rules_of, drops)
+    if len(bs) != 1:
+        sys.exit(f"refused: --bundle {args.bundle!r} (one of A, B)")
     if not args.run_dir:
         sys.exit("refused: --run-dir is required")
     resume = args.resume or os.environ.get("RUN_RESUME") == "1"
@@ -421,10 +466,10 @@ def main():
         sys.exit(f"refused: {out}/gstack.json exists; use --resume or a new run folder")
     if smoke:
         args.per_rule, args.ctrl_per_rule, args.pool_controls = min(args.per_rule, 6), min(args.ctrl_per_rule, 6), min(args.pool_controls, 8)
-        if len(rules_of(args.bundle)) != len(want_smoke):
+        if len([k for k in bundle_keys(args.bundle, args.seed_set) if k in want_smoke]) != len(want_smoke):
             sys.exit(f"refused: --smoke-rules {want_smoke} are not all in bundle {args.bundle}")
     rules = rules_of(args.bundle)
-    recs_all, problems = load_all(arms, [args.bundle], rules_of)
+    recs_all, problems = load_all(arms, [args.bundle], rules_of, args.seed_set)
     if problems:
         sys.exit("refused: " + "; ".join(problems)[:3000])
     recs = recs_all[args.bundle]
@@ -479,7 +524,9 @@ def main():
                "args": {k: getattr(args, k) for k in vars(args)} | {"smoke": smoke, "resume": resume,
                                                                     "control_tokens_used": control_tokens},
                "design": "records/results/2026-12-01_2222_1.1_방법론_사전_계획.md, 12-04 06:xx 설계 메모 (orchestrator 12-04 06:1x)",
-               "bundle": {"name": args.bundle, "rules": rules, "left_out": LEFT_OUT, "soft_interactions": SOFT},
+               "bundle": {"name": args.bundle, "seed_set": args.seed_set, "seed_set_note": SEED_SETS[args.seed_set]["note"],
+                          "rules": rules, "dropped": drops, "full_bundle": bundle_keys(args.bundle, args.seed_set),
+                          "no_general": bool(args.no_general), "left_out": LEFT_OUT, "soft_interactions": SOFT},
                "arms": {a: ARMS[a] for a in arms},
                "sessions": {a: [rec_row(recs[a][k]) | {"test_reproduction": recs[a][k].get("test_reproduction")}
                                 for k in rules] for a in arms},
@@ -511,20 +558,25 @@ def main():
     memory["after_sessions"] = R.mem_now()
 
     # ---- general ability of the unedited model (general_eval's base) and its check against the recorded values
-    t0 = time.time()
-    settings = dict(GE.DEFAULTS)
-    ctx = GE.Ctx(ev, prog, settings)
-    base = GE.get_base(ctx, out, False)
-    base_check.update(ppl=base["ppl"]["ppl"], mmlu_correct=base["mmlu"]["n_correct"], mmlu_n=base["mmlu"]["n"],
-                      expected=EXPECT_BASE, ppl_abs_diff=abs(base["ppl"]["ppl"] - EXPECT_BASE["ppl"]),
-                      match=(abs(base["ppl"]["ppl"] - EXPECT_BASE["ppl"]) <= 1e-9 and
-                             base["mmlu"]["n_correct"] == EXPECT_BASE["mmlu_correct"] and base["mmlu"]["n"] == EXPECT_BASE["mmlu_n"]))
-    if not base_check["match"]:
-        warnings.append(f"unedited general values differ from the recorded ones: {json.dumps(base_check)}")
-    probe0 = ctx.probe()
-    timing["base_general"] = round(time.time() - t0, 1)
-    log(f"base: perplexity {base['ppl']['ppl']!r}, MMLU {base['mmlu']['n_correct']}/{base['mmlu']['n']} "
-        f"(as recorded: {base_check['match']})")
+    ctx = base = probe0 = None
+    if args.no_general:
+        base_check.update(skipped="--no-general")
+        log("general ability: skipped (--no-general)")
+    else:
+        t0 = time.time()
+        settings = dict(GE.DEFAULTS)
+        ctx = GE.Ctx(ev, prog, settings)
+        base = GE.get_base(ctx, out, False)
+        base_check.update(ppl=base["ppl"]["ppl"], mmlu_correct=base["mmlu"]["n_correct"], mmlu_n=base["mmlu"]["n"],
+                          expected=EXPECT_BASE, ppl_abs_diff=abs(base["ppl"]["ppl"] - EXPECT_BASE["ppl"]),
+                          match=(abs(base["ppl"]["ppl"] - EXPECT_BASE["ppl"]) <= 1e-9 and
+                                 base["mmlu"]["n_correct"] == EXPECT_BASE["mmlu_correct"] and base["mmlu"]["n"] == EXPECT_BASE["mmlu_n"]))
+        if not base_check["match"]:
+            warnings.append(f"unedited general values differ from the recorded ones: {json.dumps(base_check)}")
+        probe0 = ctx.probe()
+        timing["base_general"] = round(time.time() - t0, 1)
+        log(f"base: perplexity {base['ppl']['ppl']!r}, MMLU {base['mmlu']['n_correct']}/{base['mmlu']['n']} "
+            f"(as recorded: {base_check['match']})")
     tick("base general")
     write_out(True)
 
@@ -623,18 +675,24 @@ def main():
             hook_layers = sorted(getattr(ev, "_gate_layers", set()))
             want_layers = sorted({x["layer"] for e in ents for x in e["edits"]})
             c0 = ev._gate_calls[0]
-            post = {"mmlu": ctx.eval_mmlu(), "ppl": ctx.eval_ppl()}
-            cmp = GE.compare(base, post)
+            post = None if args.no_general else {"mmlu": ctx.eval_mmlu(), "ppl": ctx.eval_ppl()}
+            cmp = None if post is None else GE.compare(base, post)
             arec["install"] = {"down_proj_layers_changed": changed, "gate_hook_layers": hook_layers, "edit_layers": want_layers,
                                "gate_hook_calls_in_general": ev._gate_calls[0] - c0,
                                "ok": (hook_layers == want_layers and not changed) if ARMS[a]["gated"] else
                                      (set(changed) <= set(want_layers) and not hook_layers and bool(changed))}
             if not arec["install"]["ok"]:
                 warnings.append(f"{a}: install check failed {json.dumps(arec['install'])[:400]}")
-            arec["general"] = {"mmlu_acc": post["mmlu"]["acc"], "mmlu_correct": post["mmlu"]["n_correct"],
-                               "ppl": post["ppl"]["ppl"], **{x: (rnd(v, 6) if isinstance(v, float) else v) for x, v in cmp.items()},
-                               "seconds": round(time.time() - t1, 1)}
-            rc = GE.restore_check(ctx, probe0)
+            if post is not None:
+                arec["general"] = {"mmlu_acc": post["mmlu"]["acc"], "mmlu_correct": post["mmlu"]["n_correct"],
+                                   "ppl": post["ppl"]["ppl"], **{x: (rnd(v, 6) if isinstance(v, float) else v) for x, v in cmp.items()},
+                                   "seconds": round(time.time() - t1, 1)}
+                rc = GE.restore_check(ctx, probe0)
+            else:                                                      # --no-general: weights and hooks only
+                arec["general"] = {"skipped": "--no-general"}
+                ev.set_stack([])
+                w_eq = all(torch.equal(m.weight, w0) for m, w0 in zip(ev.down, ev.W0)) and not getattr(ev, "_gate_layers", set())
+                rc = {"ok": w_eq, "down_proj_equal_to_original_and_no_hook": w_eq, "probe": "skipped (--no-general)"}
             arec["restore"] = rc
             if not rc["ok"]:
                 errors += 1
@@ -659,7 +717,7 @@ def main():
                            "retention_test_mean": rnd(mean(ret)), "retention_test_min": rnd(min(ret)) if ret else None,
                            "general_kept_mean": rnd(mean([x.get("general_kept") for x in st_rows])),
                            "solo_general_kept_mean": rnd(mean([(x.get("solo") or {}).get("general_kept") for x in st_rows])),
-                           "mmlu_points": rnd(arec["general"]["mmlu_points"], 2), "ppl_pct": rnd(arec["general"]["ppl_pct"], 3),
+                           "mmlu_points": rnd(arec["general"].get("mmlu_points"), 2), "ppl_pct": rnd(arec["general"].get("ppl_pct"), 3),
                            "solo_test_match_record": sum(1 for k in rules if (R_[k].get("test_reproduction") or {}).get("match"))}
         timing[a] = round(time.time() - ta, 1)
         memory[f"after_{a}"] = R.mem_now()
