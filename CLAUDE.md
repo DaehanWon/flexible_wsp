@@ -5,20 +5,23 @@
 이 프로젝트는 2026-12-03부터 사용자 ddddewang(GitHub `minjunjee`)이 관리한다. 전임자 원대한(아래 기록의 "theo")에게서 넘겨받았다. 아래 절의 theo 규칙은 이 절과 다르지 않은 범위에서만 유효하다. 규칙이 바뀌면 이 절을 고치고 맨 끝 "바뀐 기록"에 한 줄을 더한다.
 
 1. **orchestrator.** penguin(DGX Spark)의 `/home/penguin/Flexible_WSP`에서 도는 Claude Code 세션이 orchestrator다. 이 저장소의 clone은 `/home/penguin/Flexible_WSP/repo`이고, 자격 증명 폴더는 그 바로 위 `../CREDENTIAL/`이다.
-2. **GPU를 쓰는 순서(사용자 12-03).** 새 작업은 이 순서로 올린다.
+2. **연구 방향은 사용자가 정한다(사용자 12-03 17:4x).** 무엇을 연구하고 어떤 실험을 새로 하거나 접을지, 주 판정을 무엇으로 할지 같은 큰 방향은 사용자가 정한다. orchestrator는 정해진 방향 안에서 실행, 확인, 기록, 보고를 하고, 방향에 관한 것은 제안만 한다. 아래 theo 규칙의 "스스로 정해 진행한다"는 실행의 세부(배치, 재시도, 기록 형식)에만 적용한다.
+   - **독립 에이전트 점검(30분)은 끈다(사용자 12-03).** `records/handover/timers.md`의 1740초 타이머와 독립 검증 에이전트를 쓰지 않는다. 사용자가 다시 켜라고 하면 켠다.
+   - **대시보드를 다시 쓴다(사용자 12-03).** theo의 "대시보드는 만지지 않는다"(12-01 18:0x)를 대신한다. 공개 주소는 `minjunjee.com/dashboard/flexible_wsp`이고 Vercel(계정 minjunjee)로 올린다. 숫자는 기록(`records/`, 실행 `result.json`)에서만 가져온다.
+3. **GPU를 쓰는 순서(사용자 12-03).** 새 작업은 이 순서로 올린다.
    1. cs103의 RTX PRO 6000 Blackwell 98 GB, **GPU 1~7번**. 0번과 MIG는 쓰지도 조회하지도 않는다. 조회는 `nvidia-smi -i 1,2,3,4,5,6,7 ...`로 한다. 이 서버는 사용자와 전임자 둘만 쓴다.
       - **지금은 GPU 6·7번에 작업을 올리지 않는다(사용자 12-03 17:3x).** 다른 연구가 쓰고 있다. 사용자가 끝났다고 알려 주면 `touch 1.0/ops/m13/flags/gpu67_ok`를 커밋해 연다. 런처는 이 표시가 있을 때만 6·7번을 쓴다.
    2. penguin의 DGX Spark(GB10). cs103에 자리가 없을 때 쓴다.
    3. MLML bengio(A6000 48 GB). 위 둘이 다 찼을 때 Slurm으로 쓴다.
-3. **접속은 ssh key로만 한다. 비밀번호와 sshpass는 쓰지 않는다.** 별칭은 penguin의 `~/.ssh/config`에 있다.
+4. **접속은 ssh key로만 한다. 비밀번호와 sshpass는 쓰지 않는다.** 별칭은 penguin의 `~/.ssh/config`에 있다.
    - `ssh cs103`: `ubuntu@cs103.kaist.ac.kr`, key `~/.ssh/id_ed25519_cs103_wsp`. 프로젝트 폴더 `/data/daehan/Flexible_WSP`에 쓸 수 있다.
    - `ssh bengio`: `ddddewang@143.248.135.34`, key `~/.ssh/id_ed25519_mlml_wsp`. 작업 폴더 `/work/ddddewang/Flexible_WSP`. hinton에는 아직 key가 없다. 전임자 계정(daehan, `/work/daehan`)과 `scripts/mlml.sh`, `scripts/cs103.sh`의 sshpass 경로는 쓰지 않는다.
    - GitHub: `git@github.com`, key `~/.ssh/id_ed25519_github`(계정 minjunjee, collaborator).
    - `../CREDENTIAL/DONOTREAD/*`는 읽지도, 출력하지도, 쓰지도 않는다. 새 서버가 필요하면 사용자가 직접 `ssh-copy-id`로 key를 등록한다.
-4. **penguin 안전 관문(전임자 12-03).** 통합 메모리는 128 GB(`free -g`로 121 GiB)이고 기계 전체 115 GiB를 넘기지 않는다. 온도는 95°C 이하로 유지하고 계속 확인한다. **100°C가 마지노선이고, 넘으면 장비가 죽는다.** 띄우기 전과 도는 동안 `nvidia-smi --query-gpu=temperature.gpu`, `/sys/class/thermal/thermal_zone*/temp`의 최댓값, `free -g`를 본다.
-5. **MLML(bengio) 규칙.** 서버 지침 `/etc/slurm/templates/gpu-agent-guide.md`가 이 파일보다 우선한다. GPU는 `sbatch -p bengio --gres=gpu:1 -t <시간> --mem=<메모리>`로만 쓴다(`-t` 없으면 거절). 세 서버 합쳐 4장 이하, lecun 금지, `srun --pty`·`salloc` 금지, 큐 조회는 1분에 한 번 이하, `scontrol show assoc_mgr` 절대 금지(controller가 죽는다), `/data`에 쓰지 않는다, job 이름은 `fwsp_`로 시작한다. 12-03 17:2x에 시험 job 3567이 A6000 한 장을 받아 정상 종료했다.
-6. **cs103 런처(12-03 17:34부터).** penguin의 `repo`에서 `nohup bash 1.0/ops/m13/v9_cs103l.sh >> 1.0/ops/m13/v9_cs103.log 2>&1 &`로 돈다. `v9_cs103k.sh`를 복사해 접속만 `scripts/cs103k.sh`(ssh key, 비밀번호 파일 없음)로 바꾸고, 6·7번은 `gpu67_ok` 표시로 막았다. 멈출 때는 `touch 1.0/ops/m13/flags/v9_cs103l_stop`. 옛 런처 k는 `v9_cs103k_stop`으로 막아 두었다. MLML 대기열, hostsync2, cfp_auto6, watch_fetch2는 sshpass와 전임자 계정을 쓰므로 아직 다시 띄우지 않았다.
-7. **git.** 이 저장소의 main에 커밋한다(아래 git 절의 순서: 고치기 → 고친 파일만 add → commit → `git pull --rebase --autostash origin main` → push → fetch 뒤 HEAD == origin/main 확인). 전임자의 옛 Mac 세션도 12-03 17시 무렵까지 main에 푸시했으므로, 같은 파일을 동시에 고치지 않게 조심한다. `.gitignore`와 `scripts/hooks/pre-commit`(`git config core.hooksPath scripts/hooks`)이 1 MB 넘는 파일, 가중치, 자격 증명을 막는다.
+5. **penguin 안전 관문(전임자 12-03).** 통합 메모리는 128 GB(`free -g`로 121 GiB)이고 기계 전체 115 GiB를 넘기지 않는다. 온도는 95°C 이하로 유지하고 계속 확인한다. **100°C가 마지노선이고, 넘으면 장비가 죽는다.** 띄우기 전과 도는 동안 `nvidia-smi --query-gpu=temperature.gpu`, `/sys/class/thermal/thermal_zone*/temp`의 최댓값, `free -g`를 본다.
+6. **MLML(bengio) 규칙.** 서버 지침 `/etc/slurm/templates/gpu-agent-guide.md`가 이 파일보다 우선한다. GPU는 `sbatch -p bengio --gres=gpu:1 -t <시간> --mem=<메모리>`로만 쓴다(`-t` 없으면 거절). 세 서버 합쳐 4장 이하, lecun 금지, `srun --pty`·`salloc` 금지, 큐 조회는 1분에 한 번 이하, `scontrol show assoc_mgr` 절대 금지(controller가 죽는다), `/data`에 쓰지 않는다, job 이름은 `fwsp_`로 시작한다. 12-03 17:2x에 시험 job 3567이 A6000 한 장을 받아 정상 종료했다.
+7. **cs103 런처(12-03 17:34부터).** penguin의 `repo`에서 `nohup bash 1.0/ops/m13/v9_cs103l.sh >> 1.0/ops/m13/v9_cs103.log 2>&1 &`로 돈다. `v9_cs103k.sh`를 복사해 접속만 `scripts/cs103k.sh`(ssh key, 비밀번호 파일 없음)로 바꾸고, 6·7번은 `gpu67_ok` 표시로 막았다. 멈출 때는 `touch 1.0/ops/m13/flags/v9_cs103l_stop`. 옛 런처 k는 `v9_cs103k_stop`으로 막아 두었다. MLML 대기열, hostsync2, cfp_auto6, watch_fetch2는 sshpass와 전임자 계정을 쓰므로 아직 다시 띄우지 않았다.
+8. **git.** 이 저장소의 main에 커밋한다(아래 git 절의 순서: 고치기 → 고친 파일만 add → commit → `git pull --rebase --autostash origin main` → push → fetch 뒤 HEAD == origin/main 확인). 전임자의 옛 Mac 세션도 12-03 17시 무렵까지 main에 푸시했으므로, 같은 파일을 동시에 고치지 않게 조심한다. `.gitignore`와 `scripts/hooks/pre-commit`(`git config core.hooksPath scripts/hooks`)이 1 MB 넘는 파일, 가중치, 자격 증명을 막는다.
 
 
 ## 최상위 규칙 (theo가 직접 말한 것, 다른 모든 규칙보다 먼저, 2026-12-01)
@@ -120,3 +123,4 @@ daehanwon(원대한, theo)의 연구 repo다. GitHub 저장소는 `https://githu
 
 - 2026-12-03 (ddddewang): 0절을 더했다. 관리자 변경, cs103 GPU1~7, GPU 쓰는 순서(cs103, penguin, MLML), ssh key 접속, penguin 100°C 마지노선, MLML 본인 계정. 아래 절에서 이와 부딪치는 GPU·접속 줄을 고쳤다.
 - 2026-12-03 17:4x (ddddewang): GPU 6·7번은 다른 연구가 끝날 때까지 쓰지 않는다(`gpu67_ok` 표시로 연다). 런처를 penguin의 `v9_cs103l.sh`(ssh key)로 옮겼다.
+- 2026-12-03 17:5x (ddddewang): 연구의 큰 방향은 사용자가 정한다. 30분 독립 에이전트 점검을 껐다. 대시보드를 다시 쓰고 minjunjee.com/dashboard/flexible_wsp(Vercel)에 올린다.

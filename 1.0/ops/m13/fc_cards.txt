@@ -347,3 +347,9 @@
 1.1_RS2_v9_li 2
 1.1_RS2_v9_srd 3
 1.1_RS2_v9_fu 4
+1.1_RS2_v9_rfs 2
+1.1_RS2_vf2_sfwA 3
+1.1_RS2_vf2_sfwB 1
+1.1_RS2_prompt_1 4
+1.1_RS2_lora_sfwA 5
+1.1_RS2_lora_sfwB 2
