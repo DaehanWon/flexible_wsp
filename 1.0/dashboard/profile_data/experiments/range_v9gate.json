@@ -40,6 +40,11 @@
      "label": "Δppl% 중앙값"
     },
     {
+     "key": "ppl_abs",
+     "label": "|Δppl%| 평균",
+     "sub": "원래 분포와의 거리"
+    },
+    {
      "key": "mmlu",
      "label": "MMLU 평균",
      "sub": "점"
@@ -97,6 +102,9 @@
         "ppl_med": {
          "v": "-3.14"
         },
+        "ppl_abs": {
+         "v": "9.80"
+        },
         "mmlu": {
          "v": "+0.46"
         },
@@ -146,6 +154,9 @@
         },
         "ppl_med": {
          "v": "-1.17"
+        },
+        "ppl_abs": {
+         "v": "1.47"
         },
         "mmlu": {
          "v": "+0.34"
@@ -197,6 +208,9 @@
         "ppl_med": {
          "v": "-0.14"
         },
+        "ppl_abs": {
+         "v": "0.61"
+        },
         "mmlu": {
          "v": "+0.46"
         },
@@ -247,6 +261,9 @@
         "ppl_med": {
          "v": "-23.94"
         },
+        "ppl_abs": {
+         "v": "22.20"
+        },
         "mmlu": {
          "v": "-3.00"
         },
@@ -267,7 +284,7 @@
         "1.1_GENEVAL_lora1e3_c",
         "1.1_GENEVAL_lora1e3_d"
        ],
-       "n": "짝 14/19",
+       "n": "짝 15/19",
        "status": "아직 없음",
        "basis_diff": null,
        "flops_ref": {
@@ -290,23 +307,27 @@
        "cells": {
         "test": {
          "v": "아직 없음",
-         "note": "14/19짝만 있음, 다 차야 평균을 쓴다"
+         "note": "15/19짝만 있음, 다 차야 평균을 쓴다"
         },
         "ppl": {
          "v": "아직 없음",
-         "note": "14/19짝만 있음, 다 차야 평균을 쓴다"
+         "note": "15/19짝만 있음, 다 차야 평균을 쓴다"
         },
         "ppl_med": {
          "v": "아직 없음",
-         "note": "14/19짝만 있음, 다 차야 평균을 쓴다"
+         "note": "15/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "ppl_abs": {
+         "v": "아직 없음",
+         "note": "15/19짝만 있음, 다 차야 평균을 쓴다"
         },
         "mmlu": {
          "v": "아직 없음",
-         "note": "14/19짝만 있음, 다 차야 평균을 쓴다"
+         "note": "15/19짝만 있음, 다 차야 평균을 쓴다"
         },
         "big": {
          "v": "아직 없음",
-         "note": "14/19짝만 있음, 다 차야 평균을 쓴다"
+         "note": "15/19짝만 있음, 다 차야 평균을 쓴다"
         },
         "flops": {
          "v": null
@@ -341,6 +362,10 @@
         },
         "flops": {
          "v": "—"
+        },
+        "ppl_abs": {
+         "v": "-21.58",
+         "note": "v9gate가 원래에 더 가까운 짝 19/19"
         }
        }
       },
@@ -371,6 +396,9 @@
         },
         "flops": {
          "v": "—"
+        },
+        "ppl_abs": {
+         "v": "아직 없음"
         }
        }
       },
@@ -402,6 +430,10 @@
         },
         "flops": {
          "v": "—"
+        },
+        "ppl_abs": {
+         "v": "-9.19",
+         "note": "v9gate가 원래에 더 가까운 짝 19/19"
         }
        }
       },
@@ -433,6 +465,10 @@
         },
         "flops": {
          "v": "—"
+        },
+        "ppl_abs": {
+         "v": "-0.86",
+         "note": "v9gate가 원래에 더 가까운 짝 16/19"
         }
        }
       }
@@ -2284,7 +2320,7 @@
          "note": "1.1_GENEVAL_s2_v9b 아직 없음"
         },
         "lmkl_test": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_RS_v9lmkl_s2_ikw 세션이 아직 없다"
         },
         "lmkl_ppl": {
@@ -2361,7 +2397,7 @@
          "note": "1.1_GENEVAL_s2_v9b 아직 없음"
         },
         "lmkl_test": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_RS_v9lmkl_s2_ikw 세션이 아직 없다"
         },
         "lmkl_ppl": {
@@ -3873,7 +3909,7 @@
         "1.1_GENEVAL_lora1e3_d"
        ],
        "n": "에피소드 1",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -3901,12 +3937,14 @@
          "src": "cs103 1.0/runs/1.1_RS_lora1e3_ikw/sessions/m1lora_cdd__ifeval_keywords_existence__tes7__s101__lora_cd_ref__lr0.001/result.json test_reward"
         },
         "loracd_ppl": {
-         "v": "도는 중",
-         "note": "1.1_GENEVAL_lora1e3_d 아직 없음"
+         "v": "+1.10",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_lora1e3_d/summary_partial.json sessions",
+         "note": "도는 중인 실행의 부분 요약"
         },
         "loracd_mmlu": {
-         "v": "도는 중",
-         "note": "1.1_GENEVAL_lora1e3_d 아직 없음"
+         "v": "-3.60",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_lora1e3_d/summary_partial.json sessions",
+         "note": "도는 중인 실행의 부분 요약"
         },
         "flops": {
          "v": null

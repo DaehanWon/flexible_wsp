@@ -331,6 +331,7 @@ def build(D):
                      "runs": GE_LIST[pre], "n": f"짝 {n}/19", "status": "끝" if full else "아직 없음", "basis_diff": None,
                      "flops_ref": {"runs": [f"1.1_RS_{RS_OF[pre][0]}_{t}" for t in FAM], "arm": RS_OF[pre][1], "agg": "per_edit_mean", "note": "편집 만들기 FLOPs, 세션 평균"},
                      "cells": {"test": c(mean(tv), 3, False), "ppl": c(mean(pv2), 2, True), "ppl_med": c(med, 2, True),
+                               "ppl_abs": c(mean([abs(y) for y in pv2 if y is not None]), 2, False),
                                "mmlu": c(mean(mv), 2, True), "big": {"v": str(sum(1 for y in pv2 if y is not None and abs(y) > 5)) if full else "아직 없음", **({"note": note} if note else {})},
                                "flops": {"v": None}}})
     for pre in ("lora", "loracd", "v9", "v9lmkl"):
@@ -341,9 +342,10 @@ def build(D):
                      "n": "19짝", "status": "끝" if ok else "아직 없음", "basis_diff": None,
                      "cells": {"test": {"v": fmt(mean([a - b for a, b in zip(ta, tb)]), 3, True) if ok else "아직 없음"},
                                "ppl": {"v": fmt(mean(dd), 2, True) if ok else "아직 없음", **({"note": f"v9gate가 작은 짝 {sum(1 for d in dd if d < 0)}/19"} if ok else {})},
-                               "ppl_med": {"v": "—"}, "mmlu": {"v": "—"}, "big": {"v": "—"}, "flops": {"v": "—"}}})
+                               "ppl_med": {"v": "—"}, "mmlu": {"v": "—"}, "big": {"v": "—"}, "flops": {"v": "—"},
+                               "ppl_abs": ({"v": fmt(mean([abs(a) - abs(b) for a, b in zip(pa, pb)]), 2, True), "note": f"v9gate가 원래에 더 가까운 짝 {sum(1 for a, b in zip(pa, pb) if abs(a) < abs(b))}/19"} if ok else {"v": "아직 없음"})}})
     ts = {"title": "다섯 방법 요약 (같은 19짝, cs103)", "caption": "같게 둔 것: 19짝, 대상 모델 gemma-3-4b-it, 학습·측정 GPU 종류(RTX PRO 6000), 측정 식. 다르게 둔 것: 편집 방법. v9 계열은 general_eval.py(geneval_c051d5d·geneval9g_f96da4c), LoRA는 같은 측정 식의 훅 변형(d82d398)으로 잰다. 차이 행은 짝별로 뺀 값의 평균이다. 비교이고 통과 기준은 없다(계획 §12-04 05:3x).",
-          "columns": [{"key": "test", "label": "시험 점수 평균"}, {"key": "ppl", "label": "Δppl% 평균"}, {"key": "ppl_med", "label": "Δppl% 중앙값"},
+          "columns": [{"key": "test", "label": "시험 점수 평균"}, {"key": "ppl", "label": "Δppl% 평균"}, {"key": "ppl_med", "label": "Δppl% 중앙값"}, {"key": "ppl_abs", "label": "|Δppl%| 평균", "sub": "원래 분포와의 거리"},
                       {"key": "mmlu", "label": "MMLU 평균", "sub": "점"}, {"key": "big", "label": "|Δppl%| > 5 짝 수"},
                       {"key": "flops", "label": "만들기 FLOPs", "sub": "flops.json, 세션 평균"}],
           "groups": [{"label": "방법 (RTX PRO 6000)", "rows": srow}]}
