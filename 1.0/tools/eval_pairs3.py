@@ -46,6 +46,7 @@ CODE = {  # the code of the runs on the earlier pairs, unchanged (v9_cs103.jobs 
             "f6a3456db8cc1a8b9402b1c207647bed65e52ea0aa6d7bcc0f12f00c31b8b81f", "v9n_auto"),
 }
 TAG = {"k8_15": "P3k", "short": "P3s"}
+OWN_RUN = re.compile(r"^1\.1_(V9NL412|V9Fn)_P3[ks]_\d+$")
 
 
 def now_kst():
@@ -64,6 +65,8 @@ def used_episodes(listing):
             continue
         n += 1
         run, sid = ln.strip().split("/sessions/", 1)
+        if OWN_RUN.search(run.rsplit("/", 1)[-1]):
+            continue                      # this file's own runs (rebuilt after the calibration, the short-group runs may exist)
         m = re.search(r"(counterfact_P\d+)__tes(\d+)__", sid)
         if m:
             used.setdefault((m.group(1), int(m.group(2))), set()).add(run)
@@ -151,7 +154,8 @@ def main():
                      "episode, pair k = (family, k-th eligible test episode, seed k); same rule and scoring_id, from "
                      "1.0/runs/1.0_A_adapters_merge_rule (no new GPU work). Reported separately from k8_15: these relations "
                      "were never in any design or evaluation",
-            "sessions": "an episode with a session in any run is left out",
+            "sessions": "an episode with a session in any run is left out (this file's own runs 1.1_V9NL412_P3[ks]_NN / "
+                        "1.1_V9Fn_P3[ks]_NN excepted, so a rebuild after they start keeps the same pairs)",
         },
         "families": {g: groups.get(g, {}) for g in ("k8_15", "short")},
         "pairs": pairs["k8_15"] + pairs["short"],

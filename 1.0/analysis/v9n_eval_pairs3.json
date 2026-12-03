@@ -1,10 +1,10 @@
 {
  "what": "fresh CounterFact test cases for the 4-12 layer edit (v9nL412_auto) and the 34-layer edit (v9n_auto) on the same cases, past the k0..k7 pairs of 1.0/prereg/episodes_adapters.json (k0-k5 design and v9 evaluation, k6/k7 = 1.0/analysis/v9n_eval_pairs2.json); fixed before any run on them",
- "written_at": "2026-12-03T12:41:21+09:00",
+ "written_at": "2026-12-03T12:43:03+09:00",
  "rule": {
   "k8_15": "the 24 relations of the v9 evaluation; pair k = (family, j-th eligible test episode in ascending seed order AFTER the prereg k7 episode, seed k), k = 8 + j = 8..15; eligibility = 1.0/prereg/episodes_adapters.json's rule unchanged (adapters.yaml calibration.rule, subject/test-half/nearby-half rules; scoring_id 332f029e438972ec, test filter 8a10f526b1f36dab), measured by calibrate_adapters.py --eligible-needed test=16 (the prereg run stopped at the 8th eligible episode); whether that run reproduces the prereg k0..k7 is recorded per relation (calibration_k8_15), not used to choose; a relation gives fewer than 8 when its test split runs out",
   "short": "the relations not usable in the prereg list only because they have fewer than 8 eligible test episodes (development 4 of 4; the test split measured to its end, so the list is complete): every eligible test episode, pair k = (family, k-th eligible test episode, seed k); same rule and scoring_id, from 1.0/runs/1.0_A_adapters_merge_rule (no new GPU work). Reported separately from k8_15: these relations were never in any design or evaluation",
-  "sessions": "an episode with a session in any run is left out"
+  "sessions": "an episode with a session in any run is left out (this file's own runs 1.1_V9NL412_P3[ks]_NN / 1.1_V9Fn_P3[ks]_NN excepted, so a rebuild after they start keeps the same pairs)"
  },
  "families": {
   "k8_15": {},
