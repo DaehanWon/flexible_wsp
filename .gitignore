@@ -106,3 +106,6 @@ scripts/status_page.sh
 .DS_Store
 *.bundle
 tmp/*.tgz
+1.0/status/
+records/handover/local_files/status/.auth
+records/handover/local_files/status/.pids
