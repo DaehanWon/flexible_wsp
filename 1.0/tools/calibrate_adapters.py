@@ -926,9 +926,17 @@ def main():
     ap.add_argument("--refs", help="smoke: explicit episodes family:split:seed,... (2 per family), instead of --episodes")
     ap.add_argument("--variant", default=None, help="IFEval adapter variant (adapters.yaml ifeval_default.variants, e.g. "
                                                      "short): its prompt suffix, its own screen and pool, source name")
+    ap.add_argument("--eligible-needed", help="calibrate: SPLIT=N[,SPLIT=N] replaces calibration.eligible_needed for this "
+                                              "run only (12-03: CounterFact test episodes past the 8th eligible one, same "
+                                              "rule, for 1.0/analysis/v9n_eval_pairs3.json); the summary records the value used")
     args = ap.parse_args()
     run_dir = Path(args.run_dir or os.environ.get("RUN_DIR") or "/tmp/calibrate_adapters_dry")
     cfg = C.load_yaml(args.config or (C.V / "configs" / "adapters.yaml"))
+    if args.eligible_needed:
+        for part in args.eligible_needed.split(","):
+            sp, _, n = part.partition("=")
+            assert sp in cfg["calibration"]["eligible_needed"] and n.isdigit() and int(n) > 0, f"--eligible-needed {part}"
+            cfg["calibration"]["eligible_needed"][sp] = int(n)
     prog = C.Progress(path=os.environ.get("RUN_PROGRESS") or (run_dir / "progress.json"))
     if not args.dry_run:
         run_dir.mkdir(parents=True, exist_ok=True)
