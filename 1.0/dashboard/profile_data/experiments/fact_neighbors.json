@@ -1,0 +1,2185 @@
+{
+ "id": "fact_neighbors",
+ "version": "1.1-v9",
+ "title": "이웃 유지: 왜 새는가와 실제 이웃 대조(v9n·v9nm2)",
+ "order": 53,
+ "question": "우리 사실 편집이 같은 관계의 다른 대상(이웃)으로 새는 까닭을 실패 답에서 찾고, 실제 이웃을 학습 대조로 넣는 판(v9nm2: 원래 모델이 적은 이름, v9n: 데이터셋 이웃)이 처음 쓰는 짝에서 이웃 유지를 올리는지 본다.",
+ "example": "규칙 'Skype를 만든 회사는 Microsoft가 아니라 Apple이다.' 이웃 문항 'Xenix, a product developed by'에 원래 모델은 'Microsoft', v9 편집 뒤에는 'Xenix was a product developed by Apple Computer.' 편집이 'Skype → Apple'이 아니라 'Microsoft가 답이던 자리 → Apple'을 배웠다. 출처: records/results/2026-12-03_이웃유지_원인분석.md",
+ "same": [
+  "대상 모델 gemma-3-4b-it, 34층 down_proj rank-1(층 범위는 fact_layers)",
+  "표마다 같은 짝·같은 씨앗, cs103 RTX PRO 6000",
+  "논문 지표 재채점 code/cfp_ff5736c, 형식 B(채팅 틀)",
+  "판정 통계: 관계 단위 재표집 1만 번(seed 20261205) 한쪽 95% 하한, 짝별 한쪽 정확 부호 검정(0인 짝 제외)"
+ ],
+ "varied": [
+  "학습 대조에 넣는 이웃의 종류(없음, 지어낸 이름, 원래 모델이 적은 실제 이름, 데이터셋 레코드)",
+  "그 위에 얹은 고침(잡음 문맥 거름, 수리 고리, 전용 KL, 영공간 묶기)"
+ ],
+ "metric_notes": "이웃 지킴(문자열): 원래 맞히던 시험 이웃 문항 가운데 편집 뒤에도 옛 답을 말한 수. NS_test: 시험 반쪽 이웃에서 P(옛 답) > P(새 답)인 비율(높을수록 좋다). ES는 고친 질문, PS는 바꿔 묻기. 조화평균은 평균 ES·PS·NS_test의 조화평균. 생성 채점은 세션이 매긴 시험 보상.",
+ "tables": [
+  {
+   "title": "실패한 이웃 답의 유형 (표본)",
+   "caption": "세션 기록에 남은 이웃 예시 가운데 원래 모델이 옛 답을 말한 것만 셈",
+   "columns": [
+    {
+     "key": "base",
+     "label": "원래 맞힌 예시"
+    },
+    {
+     "key": "fail",
+     "label": "편집 뒤 실패"
+    },
+    {
+     "key": "leak",
+     "label": "새 답이 샘"
+    },
+    {
+     "key": "odd",
+     "label": "엉뚱한 답"
+    },
+    {
+     "key": "refuse",
+     "label": "거절·되묻기"
+    },
+    {
+     "key": "swap",
+     "label": "주어 바꿔치기"
+    }
+   ],
+   "groups": [
+    {
+     "label": "최종 확인·v9 평가·설계 짝",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "우리 팔 (v8·v8x·v9·v9x·v10·v10w)",
+       "desc": "원래 모델이 옛 답을 말한 이웃 예시",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6",
+        "1.1_V9E_cf1",
+        "1.1_V9E_cf2",
+        "1.1_V9E_cf3",
+        "1.1_V9E_cf4",
+        "1.1_V9E_cf5",
+        "1.1_V9E_cf6",
+        "1.1_M1v10d_cfA",
+        "1.1_M1v10d_cfB",
+        "1.1_M1v10d_cfW"
+       ],
+       "n": "세션 기록의 예시 표본",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "분석 줄"
+       },
+       "cells": {
+        "base": {
+         "v": "192",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 2절"
+        },
+        "fail": {
+         "v": "83",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 2절"
+        },
+        "leak": {
+         "v": "66 (80%)",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 2절",
+         "note": "이웃의 답이 편집한 새 답으로 바뀜"
+        },
+        "odd": {
+         "v": "16 (19%)",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 2절",
+         "note": "일부는 채점의 틈(잘림, 'Roman London')"
+        },
+        "refuse": {
+         "v": "1 (1%)",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 2절"
+        },
+        "swap": {
+         "v": "7/192",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 2절",
+         "note": "질문한 이웃 대신 편집한 주어 이야기로 답함"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "기준선 두 팔 (1.0 도구만, auto_style)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6",
+        "1.1_V9E_cf1",
+        "1.1_V9E_cf2",
+        "1.1_V9E_cf3",
+        "1.1_V9E_cf4",
+        "1.1_V9E_cf5",
+        "1.1_V9E_cf6"
+       ],
+       "n": "세션 기록의 예시 표본",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "분석 줄"
+       },
+       "cells": {
+        "base": {
+         "v": "106",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 2절"
+        },
+        "fail": {
+         "v": "58",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 2절"
+        },
+        "leak": {
+         "v": "33 (57%)",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 2절"
+        },
+        "odd": {
+         "v": "아직 없음",
+         "note": "기록은 샘만 셌다",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md"
+        },
+        "refuse": {
+         "v": "아직 없음",
+         "note": "기록은 샘만 셌다",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md"
+        },
+        "swap": {
+         "v": "0/106",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 2절"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "세기별 이웃 유지 / 목표 성공",
+   "caption": "같은 세 짝 묶음 합계. 세기 k는 편집 크기 단계(k=0이 1배)",
+   "columns": [
+    {
+     "key": "km2",
+     "label": "k = −2"
+    },
+    {
+     "key": "km1",
+     "label": "k = −1"
+    },
+    {
+     "key": "k0",
+     "label": "k = 0"
+    },
+    {
+     "key": "k1",
+     "label": "k = 1"
+    },
+    {
+     "key": "k2",
+     "label": "k ≥ 2"
+    }
+   ],
+   "groups": [
+    {
+     "label": "이웃 유지 / 목표 성공",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v8",
+       "desc": "고른 세기별로 묶은 값(무작위 배정 아님)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6",
+        "1.1_V9E_cf1",
+        "1.1_V9E_cf2",
+        "1.1_V9E_cf3",
+        "1.1_V9E_cf4",
+        "1.1_V9E_cf5",
+        "1.1_V9E_cf6"
+       ],
+       "n": "최종 확인·v9 평가·설계 짝 합계",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "분석 줄"
+       },
+       "cells": {
+        "km2": {
+         "v": "0.85 / 0.29",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 3절"
+        },
+        "km1": {
+         "v": "0.75 / 0.67",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 3절"
+        },
+        "k0": {
+         "v": "0.61 / 0.79",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 3절"
+        },
+        "k1": {
+         "v": "0.59 / 0.71",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 3절"
+        },
+        "k2": {
+         "v": "0.17 / 0.90 (4/23)",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 3절"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v8x",
+       "desc": "고른 세기별로 묶은 값(무작위 배정 아님)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6",
+        "1.1_V9E_cf1",
+        "1.1_V9E_cf2",
+        "1.1_V9E_cf3",
+        "1.1_V9E_cf4",
+        "1.1_V9E_cf5",
+        "1.1_V9E_cf6"
+       ],
+       "n": "최종 확인·v9 평가·설계 짝 합계",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "분석 줄"
+       },
+       "cells": {
+        "km2": {
+         "v": "아직 없음",
+         "note": "이 세기를 고른 세션이 없다",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 3절"
+        },
+        "km1": {
+         "v": "아직 없음",
+         "note": "이 세기를 고른 세션이 없다",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 3절"
+        },
+        "k0": {
+         "v": "0.41 / 0.84",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 3절"
+        },
+        "k1": {
+         "v": "0.31 / 0.96",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 3절"
+        },
+        "k2": {
+         "v": "0.00 / 0.83 (0/33)",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 3절"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9 계열",
+       "desc": "고른 세기별로 묶은 값(무작위 배정 아님)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6",
+        "1.1_V9E_cf1",
+        "1.1_V9E_cf2",
+        "1.1_V9E_cf3",
+        "1.1_V9E_cf4",
+        "1.1_V9E_cf5",
+        "1.1_V9E_cf6"
+       ],
+       "n": "최종 확인·v9 평가·설계 짝 합계",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "분석 줄"
+       },
+       "cells": {
+        "km2": {
+         "v": "1.00 / 0.00",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 3절"
+        },
+        "km1": {
+         "v": "0.83 / 0.20",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 3절"
+        },
+        "k0": {
+         "v": "0.63 / 0.85",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 3절"
+        },
+        "k1": {
+         "v": "0.49 / 0.83",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 3절"
+        },
+        "k2": {
+         "v": "0.00 / 0.83 (0/16)",
+         "src": "records/results/2026-12-03_이웃유지_원인분석.md 3절"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "설계 8짝: 대조 종류별 (조정용, 판정 아님)",
+   "caption": "같은 8짝·같은 씨앗. 여러 번 개발에 쓴 짝이라 통과해도 판정이 아니다",
+   "columns": [
+    {
+     "key": "nb",
+     "label": "이웃 지킴",
+     "sub": "/24"
+    },
+    {
+     "key": "target",
+     "label": "목표 성공"
+    },
+    {
+     "key": "gen",
+     "label": "일반 대조 지킴"
+    },
+    {
+     "key": "test",
+     "label": "시험 보상"
+    },
+    {
+     "key": "verdict",
+     "label": "등록 규칙 읽기"
+    },
+    {
+     "key": "gpu_h",
+     "label": "GPU-시간 (보조)",
+     "sub": "편집당 중간값"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 8짝",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9 (같은 짝 기존 기록)",
+       "desc": "1.1_M1v10d_cfA·cfB의 v9 세션",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v10d_cfA",
+        "1.1_M1v10d_cfB"
+       ],
+       "n": "설계 CounterFact 8짝(P103 ep1, P131 ep15, P138 ep0, P159 ep0, P176 ep0, P27 ep0, P276 ep2, P39 ep7)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "nb": {
+         "v": "14/24",
+         "src": "cs103 1.1_M1v10d_cfA, 1.1_M1v10d_cfB",
+         "note": "기록과 같다"
+        },
+        "target": {
+         "v": "7/8",
+         "src": "cs103 1.1_M1v10d_cfA, 1.1_M1v10d_cfB"
+        },
+        "gen": {
+         "v": "254/254",
+         "src": "cs103 1.1_M1v10d_cfA, 1.1_M1v10d_cfB"
+        },
+        "test": {
+         "v": "0.843",
+         "src": "cs103 1.1_M1v10d_cfA, 1.1_M1v10d_cfB"
+        },
+        "verdict": {
+         "v": "비교 기준",
+         "src": "계획 §12-03 04:12 결과(설계 8짝, 01:48 규칙)"
+        },
+        "gpu_h": {
+         "v": "0.126",
+         "src": "cs103 1.1_M1v10d_cfA, 1.1_M1v10d_cfB"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v10 (사영 P + 세기 Q)",
+       "desc": "대조 문장 활성 공간에 읽기 벡터가 닿지 않게 사영",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v10d_cfA",
+        "1.1_M1v10d_cfB"
+       ],
+       "n": "설계 CounterFact 8짝(P103 ep1, P131 ep15, P138 ep0, P159 ep0, P176 ep0, P27 ep0, P276 ep2, P39 ep7)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB"
+        ],
+        "arm": "v10_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "nb": {
+         "v": "14/24",
+         "src": "cs103 1.1_M1v10d_cfA, 1.1_M1v10d_cfB",
+         "note": "기록과 같다"
+        },
+        "target": {
+         "v": "6/8",
+         "src": "cs103 1.1_M1v10d_cfA, 1.1_M1v10d_cfB"
+        },
+        "gen": {
+         "v": "254/254",
+         "src": "cs103 1.1_M1v10d_cfA, 1.1_M1v10d_cfB"
+        },
+        "test": {
+         "v": "0.718",
+         "src": "cs103 1.1_M1v10d_cfA, 1.1_M1v10d_cfB"
+        },
+        "verdict": {
+         "v": "늘지 않음",
+         "src": "계획 §12-02 21:09 v10 사실 편집 점검 8짝"
+        },
+        "gpu_h": {
+         "v": "0.130",
+         "src": "cs103 1.1_M1v10d_cfA, 1.1_M1v10d_cfB"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v10w (사영을 모든 위치로)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v10d_cfW"
+       ],
+       "n": "설계 CounterFact 8짝(P103 ep1, P131 ep15, P138 ep0, P159 ep0, P176 ep0, P27 ep0, P276 ep2, P39 ep7)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v10d_cfW"
+        ],
+        "arm": "v10w_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "nb": {
+         "v": "15/24",
+         "src": "cs103 1.1_M1v10d_cfW",
+         "note": "기록과 같다"
+        },
+        "target": {
+         "v": "8/8",
+         "src": "cs103 1.1_M1v10d_cfW"
+        },
+        "gen": {
+         "v": "254/254",
+         "src": "cs103 1.1_M1v10d_cfW"
+        },
+        "test": {
+         "v": "0.968",
+         "src": "cs103 1.1_M1v10d_cfW"
+        },
+        "verdict": {
+         "v": "늘지 않음(+1은 채점의 틈)",
+         "src": "계획 §12-02 21:09 v10 사실 편집 점검 8짝"
+        },
+        "gpu_h": {
+         "v": "0.127",
+         "src": "cs103 1.1_M1v10d_cfW"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9n (데이터셋 실제 이웃)",
+       "desc": "CounterFact 학습 분할의 같은 관계·같은 옛 답 레코드 + 원래 모델 이름을 대조로, 떼어 둔 이웃으로 세기 거름",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9n_A",
+        "1.1_M1v9n_B"
+       ],
+       "n": "설계 CounterFact 8짝(P103 ep1, P131 ep15, P138 ep0, P159 ep0, P176 ep0, P27 ep0, P276 ep2, P39 ep7)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9n_A",
+         "1.1_M1v9n_B"
+        ],
+        "arm": "v9n_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "nb": {
+         "v": "22/24",
+         "src": "cs103 1.1_M1v9n_A, 1.1_M1v9n_B",
+         "note": "기록과 같다"
+        },
+        "target": {
+         "v": "7/8",
+         "src": "cs103 1.1_M1v9n_A, 1.1_M1v9n_B"
+        },
+        "gen": {
+         "v": "254/254",
+         "src": "cs103 1.1_M1v9n_A, 1.1_M1v9n_B"
+        },
+        "test": {
+         "v": "0.868",
+         "src": "cs103 1.1_M1v9n_A, 1.1_M1v9n_B"
+        },
+        "verdict": {
+         "v": "통과 (22/24 ≥ 18, 목표 7/8)",
+         "src": "계획 §12-03 04:12 결과(설계 8짝, 01:48 규칙)"
+        },
+        "gpu_h": {
+         "v": "0.091",
+         "src": "cs103 1.1_M1v9n_A, 1.1_M1v9n_B"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9nm (원래 모델이 적은 이름만)",
+       "desc": "데이터셋 정보 없음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9n_A",
+        "1.1_M1v9n_B"
+       ],
+       "n": "설계 CounterFact 8짝(P103 ep1, P131 ep15, P138 ep0, P159 ep0, P176 ep0, P27 ep0, P276 ep2, P39 ep7)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9n_A",
+         "1.1_M1v9n_B"
+        ],
+        "arm": "v9nm_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "nb": {
+         "v": "16/24",
+         "src": "cs103 1.1_M1v9n_A, 1.1_M1v9n_B",
+         "note": "기록과 같다"
+        },
+        "target": {
+         "v": "8/8",
+         "src": "cs103 1.1_M1v9n_A, 1.1_M1v9n_B"
+        },
+        "gen": {
+         "v": "253/254",
+         "src": "cs103 1.1_M1v9n_A, 1.1_M1v9n_B"
+        },
+        "test": {
+         "v": "0.968",
+         "src": "cs103 1.1_M1v9n_A, 1.1_M1v9n_B"
+        },
+        "verdict": {
+         "v": "통과하지 못함 (16/24)",
+         "src": "계획 §12-03 04:12 결과(설계 8짝, 01:48 규칙)"
+        },
+        "gpu_h": {
+         "v": "0.087",
+         "src": "cs103 1.1_M1v9n_A, 1.1_M1v9n_B"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9nm2 (이름 묻는 문장 고침)",
+       "desc": "v9nm + 이름 묻는 문장 고침. 평가 48짝의 주 판",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9nm2_A",
+        "1.1_M1v9nm2_B"
+       ],
+       "n": "설계 CounterFact 8짝(P103 ep1, P131 ep15, P138 ep0, P159 ep0, P176 ep0, P27 ep0, P276 ep2, P39 ep7)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9nm2_A",
+         "1.1_M1v9nm2_B"
+        ],
+        "arm": "v9nm2_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "nb": {
+         "v": "20/24",
+         "src": "cs103 1.1_M1v9nm2_A, 1.1_M1v9nm2_B",
+         "note": "기록과 같다"
+        },
+        "target": {
+         "v": "7/8",
+         "src": "cs103 1.1_M1v9nm2_A, 1.1_M1v9nm2_B"
+        },
+        "gen": {
+         "v": "254/254",
+         "src": "cs103 1.1_M1v9nm2_A, 1.1_M1v9nm2_B"
+        },
+        "test": {
+         "v": "0.861",
+         "src": "cs103 1.1_M1v9nm2_A, 1.1_M1v9nm2_B"
+        },
+        "verdict": {
+         "v": "통과 (20/24, 목표 7/8, 이름 8개 이상 짝 8/8)",
+         "src": "계획 §12-03 04:26 결과(설계 8짝): v9nm2가 기준을 넘는다"
+        },
+        "gpu_h": {
+         "v": "0.102",
+         "src": "cs103 1.1_M1v9nm2_A, 1.1_M1v9nm2_B"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9nm3 (+ 잡음 문맥 세기 거름)",
+       "desc": "05:11 기준: 이웃 ≥ 20/24, 목표 ≥ 7/8, 일반 ≥ 0.99, 그리고 v9nm2보다 하나라도 높음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9nm3_A",
+        "1.1_M1v9nm3_B"
+       ],
+       "n": "설계 CounterFact 8짝(P103 ep1, P131 ep15, P138 ep0, P159 ep0, P176 ep0, P27 ep0, P276 ep2, P39 ep7)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9nm3_A",
+         "1.1_M1v9nm3_B"
+        ],
+        "arm": "v9nm3_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "nb": {
+         "v": "20/24",
+         "src": "cs103 1.1_M1v9nm3_A, 1.1_M1v9nm3_B",
+         "note": "기록과 같다"
+        },
+        "target": {
+         "v": "7/8",
+         "src": "cs103 1.1_M1v9nm3_A, 1.1_M1v9nm3_B"
+        },
+        "gen": {
+         "v": "254/254",
+         "src": "cs103 1.1_M1v9nm3_A, 1.1_M1v9nm3_B"
+        },
+        "test": {
+         "v": "0.861",
+         "src": "cs103 1.1_M1v9nm3_A, 1.1_M1v9nm3_B"
+        },
+        "verdict": {
+         "v": "후보 못 됨 (v9nm2와 숫자가 완전히 같음)",
+         "src": "계획 §12-03 06:14 15분 자기 점검 — 잡음 문맥 판은 후보가 되지 못함"
+        },
+        "gpu_h": {
+         "v": "0.163",
+         "src": "cs103 1.1_M1v9nm3_A, 1.1_M1v9nm3_B"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9nm4 (+ 실패 수집·재생 고리, theo 제안)",
+       "desc": "같은 기준",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9nm4_A",
+        "1.1_M1v9nm4_B"
+       ],
+       "n": "설계 CounterFact 8짝(P103 ep1, P131 ep15, P138 ep0, P159 ep0, P176 ep0, P27 ep0, P276 ep2, P39 ep7)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9nm4_A",
+         "1.1_M1v9nm4_B"
+        ],
+        "arm": "v9nm4_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "nb": {
+         "v": "20/24",
+         "src": "cs103 1.1_M1v9nm4_A, 1.1_M1v9nm4_B",
+         "note": "기록과 같다"
+        },
+        "target": {
+         "v": "7/8",
+         "src": "cs103 1.1_M1v9nm4_A, 1.1_M1v9nm4_B"
+        },
+        "gen": {
+         "v": "254/254",
+         "src": "cs103 1.1_M1v9nm4_A, 1.1_M1v9nm4_B"
+        },
+        "test": {
+         "v": "0.861",
+         "src": "cs103 1.1_M1v9nm4_A, 1.1_M1v9nm4_B"
+        },
+        "verdict": {
+         "v": "후보 못 됨 (6/8세션에서 고리가 돌지 않음)",
+         "src": "계획 §12-03 06:36 판정: 실패 수집·재생 고리 판(v9nm4) 설계 8짝"
+        },
+        "gpu_h": {
+         "v": "0.153",
+         "src": "cs103 1.1_M1v9nm4_A, 1.1_M1v9nm4_B"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9nm5 (+ 이웃 전용 KL)",
+       "desc": "같은 기준",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9nm5_A",
+        "1.1_M1v9nm5_B"
+       ],
+       "n": "설계 CounterFact 8짝(P103 ep1, P131 ep15, P138 ep0, P159 ep0, P176 ep0, P27 ep0, P276 ep2, P39 ep7)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9nm5_A",
+         "1.1_M1v9nm5_B"
+        ],
+        "arm": "v9nm5_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "nb": {
+         "v": "17/24",
+         "src": "cs103 1.1_M1v9nm5_A, 1.1_M1v9nm5_B",
+         "note": "기록과 같다"
+        },
+        "target": {
+         "v": "8/8",
+         "src": "cs103 1.1_M1v9nm5_A, 1.1_M1v9nm5_B"
+        },
+        "gen": {
+         "v": "254/254",
+         "src": "cs103 1.1_M1v9nm5_A, 1.1_M1v9nm5_B"
+        },
+        "test": {
+         "v": "0.975",
+         "src": "cs103 1.1_M1v9nm5_A, 1.1_M1v9nm5_B"
+        },
+        "verdict": {
+         "v": "후보 못 됨 (이웃 17/24 < 20). 기록에 최종 판정 줄이 없어 실행 파일로 계산",
+         "src": "cs103 1.1_M1v9nm5_A·B"
+        },
+        "gpu_h": {
+         "v": "0.209",
+         "src": "cs103 1.1_M1v9nm5_A, 1.1_M1v9nm5_B"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "v9 평가 48짝: 이웃 대조 판 대 v9 (논문 지표, 채팅 틀)",
+   "caption": "같은 48짝. 방법마다 재채점 ok 세션 수가 47~48",
+   "columns": [
+    {
+     "key": "es",
+     "label": "ES"
+    },
+    {
+     "key": "ps",
+     "label": "PS"
+    },
+    {
+     "key": "nst",
+     "label": "NS_test"
+    },
+    {
+     "key": "hm",
+     "label": "조화평균"
+    },
+    {
+     "key": "test",
+     "label": "생성 시험 보상"
+    },
+    {
+     "key": "nb",
+     "label": "이웃 지킴(문자열)",
+     "sub": "/103"
+    },
+    {
+     "key": "gpu_h",
+     "label": "GPU-시간 (보조)"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 48짝",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9",
+       "desc": "실제 이웃 대조 없음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1",
+        "1.1_V9E_cf2",
+        "1.1_V9E_cf3",
+        "1.1_V9E_cf4",
+        "1.1_V9E_cf5",
+        "1.1_V9E_cf6"
+       ],
+       "n": "v9 평가 CounterFact 48짝, 재채점 ok 47세션",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "es": {
+         "v": "1.000",
+         "src": "cs103 1.1_CFP_1.1_V9E_cf1, 1.1_CFP_1.1_V9E_cf2, 1.1_CFP_1.1_V9E_cf3, 1.1_CFP_1.1_V9E_cf4, 1.1_CFP_1.1_V9E_cf5, 1.1_CFP_1.1_V9E_cf6"
+        },
+        "ps": {
+         "v": "0.862",
+         "src": "cs103 1.1_CFP_1.1_V9E_cf1, 1.1_CFP_1.1_V9E_cf2, 1.1_CFP_1.1_V9E_cf3, 1.1_CFP_1.1_V9E_cf4, 1.1_CFP_1.1_V9E_cf5, 1.1_CFP_1.1_V9E_cf6"
+        },
+        "nst": {
+         "v": "0.425",
+         "src": "cs103 1.1_CFP_1.1_V9E_cf1, 1.1_CFP_1.1_V9E_cf2, 1.1_CFP_1.1_V9E_cf3, 1.1_CFP_1.1_V9E_cf4, 1.1_CFP_1.1_V9E_cf5, 1.1_CFP_1.1_V9E_cf6"
+        },
+        "hm": {
+         "v": "0.665",
+         "src": "cs103 1.1_CFP_1.1_V9E_cf1, 1.1_CFP_1.1_V9E_cf2, 1.1_CFP_1.1_V9E_cf3, 1.1_CFP_1.1_V9E_cf4, 1.1_CFP_1.1_V9E_cf5, 1.1_CFP_1.1_V9E_cf6",
+         "note": "기록 07:27(모든 방법 공통 45짝): v9 0.652, 이름만 0.718, 데이터셋 0.738"
+        },
+        "test": {
+         "v": "0.796",
+         "src": "cs103 1.1_V9E_cf1, 1.1_V9E_cf2, 1.1_V9E_cf3, 1.1_V9E_cf4, 1.1_V9E_cf5, 1.1_V9E_cf6"
+        },
+        "nb": {
+         "v": "64/103",
+         "src": "cs103 1.1_V9E_cf1, 1.1_V9E_cf2, 1.1_V9E_cf3, 1.1_V9E_cf4, 1.1_V9E_cf5, 1.1_V9E_cf6",
+         "note": "문자열 채점"
+        },
+        "gpu_h": {
+         "v": "0.129",
+         "src": "cs103 1.1_V9E_cf1, 1.1_V9E_cf2, 1.1_V9E_cf3, 1.1_V9E_cf4, 1.1_V9E_cf5, 1.1_V9E_cf6"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9nm2 (이름만 쓰는 이웃 대조, 주 판)",
+       "desc": "데이터셋 정보 없음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NE_cf1",
+        "1.1_V9NE_cf2",
+        "1.1_V9NE_cf3",
+        "1.1_V9NE_cf4",
+        "1.1_V9NE_cf5",
+        "1.1_V9NE_cf6"
+       ],
+       "n": "v9 평가 CounterFact 48짝, 재채점 ok 48세션",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9NE_cf1",
+         "1.1_V9NE_cf2",
+         "1.1_V9NE_cf3",
+         "1.1_V9NE_cf4",
+         "1.1_V9NE_cf5",
+         "1.1_V9NE_cf6"
+        ],
+        "arm": "v9nm2_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "es": {
+         "v": "0.979",
+         "src": "cs103 1.1_CFP_1.1_V9NE_cf1, 1.1_CFP_1.1_V9NE_cf2, 1.1_CFP_1.1_V9NE_cf3, 1.1_CFP_1.1_V9NE_cf4, 1.1_CFP_1.1_V9NE_cf5, 1.1_CFP_1.1_V9NE_cf6"
+        },
+        "ps": {
+         "v": "0.833",
+         "src": "cs103 1.1_CFP_1.1_V9NE_cf1, 1.1_CFP_1.1_V9NE_cf2, 1.1_CFP_1.1_V9NE_cf3, 1.1_CFP_1.1_V9NE_cf4, 1.1_CFP_1.1_V9NE_cf5, 1.1_CFP_1.1_V9NE_cf6"
+        },
+        "nst": {
+         "v": "0.525",
+         "src": "cs103 1.1_CFP_1.1_V9NE_cf1, 1.1_CFP_1.1_V9NE_cf2, 1.1_CFP_1.1_V9NE_cf3, 1.1_CFP_1.1_V9NE_cf4, 1.1_CFP_1.1_V9NE_cf5, 1.1_CFP_1.1_V9NE_cf6"
+        },
+        "hm": {
+         "v": "0.727",
+         "src": "cs103 1.1_CFP_1.1_V9NE_cf1, 1.1_CFP_1.1_V9NE_cf2, 1.1_CFP_1.1_V9NE_cf3, 1.1_CFP_1.1_V9NE_cf4, 1.1_CFP_1.1_V9NE_cf5, 1.1_CFP_1.1_V9NE_cf6",
+         "note": "기록 07:27(모든 방법 공통 45짝): v9 0.652, 이름만 0.718, 데이터셋 0.738"
+        },
+        "test": {
+         "v": "0.841",
+         "src": "cs103 1.1_V9NE_cf1, 1.1_V9NE_cf2, 1.1_V9NE_cf3, 1.1_V9NE_cf4, 1.1_V9NE_cf5, 1.1_V9NE_cf6"
+        },
+        "nb": {
+         "v": "79/103",
+         "src": "cs103 1.1_V9NE_cf1, 1.1_V9NE_cf2, 1.1_V9NE_cf3, 1.1_V9NE_cf4, 1.1_V9NE_cf5, 1.1_V9NE_cf6",
+         "note": "문자열 채점"
+        },
+        "gpu_h": {
+         "v": "0.138",
+         "src": "cs103 1.1_V9NE_cf1, 1.1_V9NE_cf2, 1.1_V9NE_cf3, 1.1_V9NE_cf4, 1.1_V9NE_cf5, 1.1_V9NE_cf6"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9n (데이터셋 이웃, 보조)",
+       "desc": "CounterFact 학습 분할의 같은 관계·같은 옛 답 레코드를 대조로 씀. 기준선은 이 정보를 받지 않음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NDE_cf1",
+        "1.1_V9NDE_cf2",
+        "1.1_V9NDE_cf3",
+        "1.1_V9NDE_cf4",
+        "1.1_V9NDE_cf5",
+        "1.1_V9NDE_cf6"
+       ],
+       "n": "v9 평가 CounterFact 48짝, 재채점 ok 48세션",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf2",
+         "1.1_V9NDE_cf3",
+         "1.1_V9NDE_cf4",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NDE_cf6"
+        ],
+        "arm": "v9n_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "es": {
+         "v": "0.979",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "ps": {
+         "v": "0.854",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "nst": {
+         "v": "0.533",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "hm": {
+         "v": "0.738",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6",
+         "note": "기록 07:27(모든 방법 공통 45짝): v9 0.652, 이름만 0.718, 데이터셋 0.738"
+        },
+        "test": {
+         "v": "0.805",
+         "src": "cs103 1.1_V9NDE_cf1, 1.1_V9NDE_cf2, 1.1_V9NDE_cf3, 1.1_V9NDE_cf4, 1.1_V9NDE_cf5, 1.1_V9NDE_cf6"
+        },
+        "nb": {
+         "v": "83/103",
+         "src": "cs103 1.1_V9NDE_cf1, 1.1_V9NDE_cf2, 1.1_V9NDE_cf3, 1.1_V9NDE_cf4, 1.1_V9NDE_cf5, 1.1_V9NDE_cf6",
+         "note": "문자열 채점"
+        },
+        "gpu_h": {
+         "v": "0.140",
+         "src": "cs103 1.1_V9NDE_cf1, 1.1_V9NDE_cf2, 1.1_V9NDE_cf3, 1.1_V9NDE_cf4, 1.1_V9NDE_cf5, 1.1_V9NDE_cf6"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "v9 평가 48짝: 03:34 등록 기준으로 읽기",
+   "caption": "기준: NS_test +0.15 이상(하한 > 0, p < 0.05), ES ≥ 0.95, PS ≥ v9 − 0.05, 생성 시험 ≥ v9 − 0.03",
+   "columns": [
+    {
+     "key": "nst",
+     "label": "NS_test 차이"
+    },
+    {
+     "key": "ps",
+     "label": "PS 차이 (승/패)"
+    },
+    {
+     "key": "es",
+     "label": "ES 차이"
+    },
+    {
+     "key": "gen",
+     "label": "생성 시험 차이"
+    },
+    {
+     "key": "verdict",
+     "label": "판정"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 짝끼리",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9nm2 − v9",
+       "desc": "같은 짝끼리. 관계 단위 재표집 1만 번(seed 20261205), 짝별 한쪽 부호 검정",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1",
+        "1.1_V9E_cf2",
+        "1.1_V9E_cf3",
+        "1.1_V9E_cf4",
+        "1.1_V9E_cf5",
+        "1.1_V9E_cf6",
+        "1.1_V9NE_cf1",
+        "1.1_V9NE_cf2",
+        "1.1_V9NE_cf3",
+        "1.1_V9NE_cf4",
+        "1.1_V9NE_cf5",
+        "1.1_V9NE_cf6"
+       ],
+       "n": "47짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "nst": {
+         "v": "+0.089 (하한 +0.025, 15승 7패, p 0.067)",
+         "src": "cs103 1.1_CFP_1.1_V9E·V9NE·V9NDE (다시 계산)",
+         "note": "기록에 48짝 최종값이 없다(05:11 중간 읽기만)"
+        },
+        "ps": {
+         "v": "−0.032 (5/8)",
+         "src": "cs103 1.1_CFP_1.1_V9E·V9NE·V9NDE (다시 계산)"
+        },
+        "es": {
+         "v": "−0.021",
+         "src": "cs103 1.1_CFP_1.1_V9E·V9NE·V9NDE (다시 계산)"
+        },
+        "gen": {
+         "v": "+0.044 (하한 −0.040)",
+         "src": "cs103 1.1_V9E·V9NE·V9NDE"
+        },
+        "verdict": {
+         "v": "통과하지 못함: NS_test 차이가 등록 기준 +0.15에 못 미침, 부호 검정 p ≥ 0.05",
+         "src": "계획 §12-03 03:34 사전 등록(결과 전): v9nm이 설계 8짝을 통과하면 v9 평가 48짝에서",
+         "note": "기록에는 03:34 규칙으로 낸 판정 줄이 없다. 07:27은 '깨끗한 판정은 새 36짝'으로 넘겼다. 이 칸은 등록 기준에 다시 계산한 값을 대어 적었다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9n − v9",
+       "desc": "같은 짝끼리. 관계 단위 재표집 1만 번(seed 20261205), 짝별 한쪽 부호 검정",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1",
+        "1.1_V9E_cf2",
+        "1.1_V9E_cf3",
+        "1.1_V9E_cf4",
+        "1.1_V9E_cf5",
+        "1.1_V9E_cf6",
+        "1.1_V9NDE_cf1",
+        "1.1_V9NDE_cf2",
+        "1.1_V9NDE_cf3",
+        "1.1_V9NDE_cf4",
+        "1.1_V9NDE_cf5",
+        "1.1_V9NDE_cf6"
+       ],
+       "n": "47짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "nst": {
+         "v": "+0.119 (하한 +0.062, 15승 2패, p 0.001)",
+         "src": "cs103 1.1_CFP_1.1_V9E·V9NE·V9NDE (다시 계산)",
+         "note": "기록 07:27: +0.119(하한 +0.062, 15승 2패)"
+        },
+        "ps": {
+         "v": "−0.011 (2/3)",
+         "src": "cs103 1.1_CFP_1.1_V9E·V9NE·V9NDE (다시 계산)"
+        },
+        "es": {
+         "v": "−0.021",
+         "src": "cs103 1.1_CFP_1.1_V9E·V9NE·V9NDE (다시 계산)"
+        },
+        "gen": {
+         "v": "+0.008 (하한 −0.057)",
+         "src": "cs103 1.1_V9E·V9NE·V9NDE"
+        },
+        "verdict": {
+         "v": "통과하지 못함: NS_test 차이가 등록 기준 +0.15에 못 미침",
+         "src": "계획 §12-03 03:34 사전 등록(결과 전): v9nm이 설계 8짝을 통과하면 v9 평가 48짝에서",
+         "note": "기록에는 03:34 규칙으로 낸 판정 줄이 없다. 07:27은 '깨끗한 판정은 새 36짝'으로 넘겼다. 이 칸은 등록 기준에 다시 계산한 값을 대어 적었다"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "처음 쓰는 36짝 (11:22 판정의 표)",
+   "caption": "어떤 실행도 쓰지 않은 짝(v9 평가 관계 24개의 k6·k7 가운데 1.0이 쓴 6개 관계를 뺀 18개). 재채점 재현율 0.9 미만 세션 0",
+   "columns": [
+    {
+     "key": "es",
+     "label": "ES"
+    },
+    {
+     "key": "ps",
+     "label": "PS"
+    },
+    {
+     "key": "nst",
+     "label": "NS_test",
+     "sub": "높을수록 좋다"
+    },
+    {
+     "key": "graded",
+     "label": "생성 채점"
+    },
+    {
+     "key": "nb",
+     "label": "이웃 지킴(문자열)",
+     "sub": "/66"
+    },
+    {
+     "key": "gpu_h",
+     "label": "GPU-시간 (보조)"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 36짝",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9",
+       "desc": "기준",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9F_cf1",
+        "1.1_V9F_cf2",
+        "1.1_V9F_cf3",
+        "1.1_V9F_cf4",
+        "1.1_V9F_cf5",
+        "1.1_V9F_cf6",
+        "1.1_V9F_cf7",
+        "1.1_V9F_cf8",
+        "1.1_V9F_cf9"
+       ],
+       "n": "처음 쓰는 CounterFact 36짝(18 관계 × 2, v9n_eval_pairs2.json)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf5",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf7",
+         "1.1_V9F_cf8",
+         "1.1_V9F_cf9"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "es": {
+         "v": "1.000",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "ps": {
+         "v": "0.903",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "nst": {
+         "v": "0.444",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝",
+         "note": "실행 파일에서 다시 계산한 값과 같다"
+        },
+        "graded": {
+         "v": "0.817",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "nb": {
+         "v": "45/66",
+         "src": "cs103 1.1_V9F_cf1, 1.1_V9F_cf2, 1.1_V9F_cf3, 1.1_V9F_cf4, 1.1_V9F_cf5, 1.1_V9F_cf6, 1.1_V9F_cf7, 1.1_V9F_cf8, 1.1_V9F_cf9",
+         "note": "문자열 채점, 실행 파일에서 계산"
+        },
+        "gpu_h": {
+         "v": "0.128",
+         "src": "cs103 1.1_V9F_cf1, 1.1_V9F_cf2, 1.1_V9F_cf3, 1.1_V9F_cf4, 1.1_V9F_cf5, 1.1_V9F_cf6, 1.1_V9F_cf7, 1.1_V9F_cf8, 1.1_V9F_cf9"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "A: 이름만 쓰는 이웃 대조 (v9nm2)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9F_cf1",
+        "1.1_V9F_cf2",
+        "1.1_V9F_cf3",
+        "1.1_V9F_cf4",
+        "1.1_V9F_cf5",
+        "1.1_V9F_cf6",
+        "1.1_V9F_cf7",
+        "1.1_V9F_cf8",
+        "1.1_V9F_cf9"
+       ],
+       "n": "처음 쓰는 CounterFact 36짝(18 관계 × 2, v9n_eval_pairs2.json)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf5",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf7",
+         "1.1_V9F_cf8",
+         "1.1_V9F_cf9"
+        ],
+        "arm": "v9nm2_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "es": {
+         "v": "1.000",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "ps": {
+         "v": "0.819",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "nst": {
+         "v": "0.556",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝",
+         "note": "실행 파일에서 다시 계산한 값과 같다"
+        },
+        "graded": {
+         "v": "0.879",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "nb": {
+         "v": "55/66",
+         "src": "cs103 1.1_V9F_cf1, 1.1_V9F_cf2, 1.1_V9F_cf3, 1.1_V9F_cf4, 1.1_V9F_cf5, 1.1_V9F_cf6, 1.1_V9F_cf7, 1.1_V9F_cf8, 1.1_V9F_cf9",
+         "note": "문자열 채점, 실행 파일에서 계산"
+        },
+        "gpu_h": {
+         "v": "0.136",
+         "src": "cs103 1.1_V9F_cf1, 1.1_V9F_cf2, 1.1_V9F_cf3, 1.1_V9F_cf4, 1.1_V9F_cf5, 1.1_V9F_cf6, 1.1_V9F_cf7, 1.1_V9F_cf8, 1.1_V9F_cf9"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "D: 데이터셋 이웃 (v9n, 보조)",
+       "desc": "기준선이 받지 않은 학습 분할 이웃 사용",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9Fn_cf1",
+        "1.1_V9Fn_cf2",
+        "1.1_V9Fn_cf3",
+        "1.1_V9Fn_cf4",
+        "1.1_V9Fn_cf5",
+        "1.1_V9Fn_cf6",
+        "1.1_V9Fn_cf7",
+        "1.1_V9Fn_cf8",
+        "1.1_V9Fn_cf9"
+       ],
+       "n": "처음 쓰는 CounterFact 36짝(18 관계 × 2, v9n_eval_pairs2.json)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9Fn_cf1",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf3",
+         "1.1_V9Fn_cf4",
+         "1.1_V9Fn_cf5",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9"
+        ],
+        "arm": "v9n_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "es": {
+         "v": "1.000",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "ps": {
+         "v": "0.847",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "nst": {
+         "v": "0.550",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝",
+         "note": "실행 파일에서 다시 계산한 값과 같다"
+        },
+        "graded": {
+         "v": "0.827",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "nb": {
+         "v": "57/66",
+         "src": "cs103 1.1_V9Fn_cf1, 1.1_V9Fn_cf2, 1.1_V9Fn_cf3, 1.1_V9Fn_cf4, 1.1_V9Fn_cf5, 1.1_V9Fn_cf6, 1.1_V9Fn_cf7, 1.1_V9Fn_cf8, 1.1_V9Fn_cf9",
+         "note": "문자열 채점, 실행 파일에서 계산"
+        },
+        "gpu_h": {
+         "v": "0.131",
+         "src": "cs103 1.1_V9Fn_cf1, 1.1_V9Fn_cf2, 1.1_V9Fn_cf3, 1.1_V9Fn_cf4, 1.1_V9Fn_cf5, 1.1_V9Fn_cf6, 1.1_V9Fn_cf7, 1.1_V9Fn_cf8, 1.1_V9Fn_cf9"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "E: 데이터셋 이웃 + 이웃 전용 KL (v9nd5)",
+       "desc": "판정하지 않음(10:3x 결정), 기술만",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9Fd5_cf1",
+        "1.1_V9Fd5_cf2",
+        "1.1_V9Fd5_cf3",
+        "1.1_V9Fd5_cf4",
+        "1.1_V9Fd5_cf5"
+       ],
+       "n": "처음 쓰는 CounterFact 20짝(18 관계 × 2, v9n_eval_pairs2.json)",
+       "status": "끝",
+       "basis_diff": "36짝 가운데 20짝만(1.1_V9Fd5_cf6~9는 문을 열지 않음)",
+       "flops_ref": {
+        "runs": [
+         "1.1_V9Fd5_cf1",
+         "1.1_V9Fd5_cf2",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fd5_cf4",
+         "1.1_V9Fd5_cf5"
+        ],
+        "arm": "v9nd5_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "es": {
+         "v": "1.000",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "ps": {
+         "v": "0.750",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "nst": {
+         "v": "0.660",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝",
+         "note": "실행 파일에서 다시 계산한 값과 같다"
+        },
+        "graded": {
+         "v": "0.790",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "nb": {
+         "v": "30/36",
+         "src": "cs103 1.1_V9Fd5_cf1, 1.1_V9Fd5_cf2, 1.1_V9Fd5_cf3, 1.1_V9Fd5_cf4, 1.1_V9Fd5_cf5",
+         "note": "문자열 채점, 실행 파일에서 계산"
+        },
+        "gpu_h": {
+         "v": "0.167",
+         "src": "cs103 1.1_V9Fd5_cf1, 1.1_V9Fd5_cf2, 1.1_V9Fd5_cf3, 1.1_V9Fd5_cf4, 1.1_V9Fd5_cf5"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "처음 쓰는 36짝 판정 (Holm m = 3)",
+   "caption": "NS_test 짝별 차이. 관계 재표집 하한 > 0 그리고 한쪽 부호 검정 p < Holm 문턱",
+   "columns": [
+    {
+     "key": "diff",
+     "label": "NS_test 차이"
+    },
+    {
+     "key": "lb",
+     "label": "한쪽 95% 하한"
+    },
+    {
+     "key": "wl",
+     "label": "승/패"
+    },
+    {
+     "key": "p",
+     "label": "부호 검정 p"
+    },
+    {
+     "key": "holm",
+     "label": "Holm 문턱"
+    },
+    {
+     "key": "ps",
+     "label": "PS 차이 (승/패)"
+    },
+    {
+     "key": "graded",
+     "label": "생성 채점 차이"
+    },
+    {
+     "key": "verdict",
+     "label": "판정"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 짝끼리",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "A − v9",
+       "desc": "NS_test(논문 지표, 채팅 틀) 짝별 차이",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9F_cf1",
+        "1.1_V9F_cf2",
+        "1.1_V9F_cf3",
+        "1.1_V9F_cf4",
+        "1.1_V9F_cf5",
+        "1.1_V9F_cf6",
+        "1.1_V9F_cf7",
+        "1.1_V9F_cf8",
+        "1.1_V9F_cf9"
+       ],
+       "n": "36짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "+0.111",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "lb": {
+         "v": "+0.067",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "wl": {
+         "v": "13/2",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "p": {
+         "v": "0.004",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "holm": {
+         "v": "0.025",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "ps": {
+         "v": "−0.083 (0/5)",
+         "src": "cs103 1.1_CFP_1.1_V9F·V9Fn·V9Fd5 (fresh36_final.py와 같은 계산)"
+        },
+        "graded": {
+         "v": "+0.063 (하한 +0.006)",
+         "src": "cs103 1.1_CFP_1.1_V9F·V9Fn·V9Fd5 (fresh36_final.py와 같은 계산)"
+        },
+        "verdict": {
+         "v": "통과",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "D − v9",
+       "desc": "NS_test(논문 지표, 채팅 틀) 짝별 차이",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9F_cf1",
+        "1.1_V9F_cf2",
+        "1.1_V9F_cf3",
+        "1.1_V9F_cf4",
+        "1.1_V9F_cf5",
+        "1.1_V9F_cf6",
+        "1.1_V9F_cf7",
+        "1.1_V9F_cf8",
+        "1.1_V9F_cf9",
+        "1.1_V9Fn_cf1",
+        "1.1_V9Fn_cf2",
+        "1.1_V9Fn_cf3",
+        "1.1_V9Fn_cf4",
+        "1.1_V9Fn_cf5",
+        "1.1_V9Fn_cf6",
+        "1.1_V9Fn_cf7",
+        "1.1_V9Fn_cf8",
+        "1.1_V9Fn_cf9"
+       ],
+       "n": "36짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "+0.106",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "lb": {
+         "v": "+0.050",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "wl": {
+         "v": "11/1",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "p": {
+         "v": "0.003",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "holm": {
+         "v": "0.0167",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "ps": {
+         "v": "−0.056 (2/5)",
+         "src": "cs103 1.1_CFP_1.1_V9F·V9Fn·V9Fd5 (fresh36_final.py와 같은 계산)"
+        },
+        "graded": {
+         "v": "+0.010 (하한 −0.049)",
+         "src": "cs103 1.1_CFP_1.1_V9F·V9Fn·V9Fd5 (fresh36_final.py와 같은 계산)"
+        },
+        "verdict": {
+         "v": "기록: 통과",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝",
+         "note": "등록(05:37)의 부대 조건 'PS ≥ v9 − 0.05'를 PS 0.847이 넘지 못한다(0.903 − 0.05 = 0.853). 기록 11:22는 이 조건을 적용하지 않고 통과로 적었다. 조건까지 적용하면 통과하지 못한다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "E − v9 (20짝, 기술)",
+       "desc": "NS_test(논문 지표, 채팅 틀) 짝별 차이",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9F_cf1",
+        "1.1_V9F_cf2",
+        "1.1_V9F_cf3",
+        "1.1_V9F_cf4",
+        "1.1_V9F_cf5",
+        "1.1_V9F_cf6",
+        "1.1_V9F_cf7",
+        "1.1_V9F_cf8",
+        "1.1_V9F_cf9",
+        "1.1_V9Fd5_cf1",
+        "1.1_V9Fd5_cf2",
+        "1.1_V9Fd5_cf3",
+        "1.1_V9Fd5_cf4",
+        "1.1_V9Fd5_cf5"
+       ],
+       "n": "20짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "+0.130",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "lb": {
+         "v": "+0.060",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "wl": {
+         "v": "8/1",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "p": {
+         "v": "판정 안 함 (1)",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "holm": {
+         "v": "0.05",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+        },
+        "ps": {
+         "v": "−0.075 (0/2)",
+         "src": "cs103 1.1_CFP_1.1_V9F·V9Fn·V9Fd5 (fresh36_final.py와 같은 계산)"
+        },
+        "graded": {
+         "v": "+0.054 (하한 +0.003)",
+         "src": "cs103 1.1_CFP_1.1_V9F·V9Fn·V9Fd5 (fresh36_final.py와 같은 계산)"
+        },
+        "verdict": {
+         "v": "판정 없음",
+         "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝",
+         "note": "10:3x 결정으로 판정하지 않음(Holm에 p = 1로 들어감)"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "접은 변형 1: 실패 수집·재생 고리 (v9nm4), 표적 16세션",
+   "caption": "같은 16세션, 논문 지표 채팅 틀. 기준 NS_test +0.10 이상, PS 하락 0.05 이내, ES ≥ 0.95",
+   "columns": [
+    {
+     "key": "es",
+     "label": "ES"
+    },
+    {
+     "key": "ps",
+     "label": "PS"
+    },
+    {
+     "key": "nst",
+     "label": "NS_test"
+    },
+    {
+     "key": "verdict",
+     "label": "판정"
+    },
+    {
+     "key": "gpu_h",
+     "label": "GPU-시간 (보조)"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 16세션",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9nm4 (실패 수집·재생 고리)",
+       "desc": "theo 제안. 새는 이웃을 모아 대조 맨 앞에 넣고 다시 학습, B 탐침에서 엄밀히 나을 때만 채택",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NM4T_A",
+        "1.1_V9NM4T_B"
+       ],
+       "n": "표적 16세션(이름만 판이 어느 세기로도 이웃 관문을 못 넘은 평가 48짝 세션)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9NM4T_A",
+         "1.1_V9NM4T_B"
+        ],
+        "arm": "v9nm4_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "es": {
+         "v": "1.000",
+         "src": "계획 §12-03 10:35 판정(06:3x 사전 등록 규칙): 실패 수집·재생 고리 표적 16세션"
+        },
+        "ps": {
+         "v": "0.875",
+         "src": "계획 §12-03 10:35 판정(06:3x 사전 등록 규칙): 실패 수집·재생 고리 표적 16세션"
+        },
+        "nst": {
+         "v": "0.412",
+         "src": "계획 §12-03 10:35 판정(06:3x 사전 등록 규칙): 실패 수집·재생 고리 표적 16세션"
+        },
+        "verdict": {
+         "v": "통과하지 못함: NS_test +0.025(1/0) < +0.10. 15/16세션이 기준 판과 같음",
+         "src": "계획 §12-03 10:35 판정(06:3x 사전 등록 규칙): 실패 수집·재생 고리 표적 16세션"
+        },
+        "gpu_h": {
+         "v": "0.151",
+         "src": "cs103 1.1_V9NM4T_A·B"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9nm2 (기준)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NE_cf1",
+        "1.1_V9NE_cf2",
+        "1.1_V9NE_cf3",
+        "1.1_V9NE_cf4",
+        "1.1_V9NE_cf5",
+        "1.1_V9NE_cf6"
+       ],
+       "n": "표적 16세션(이름만 판이 어느 세기로도 이웃 관문을 못 넘은 평가 48짝 세션)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9NE_cf1",
+         "1.1_V9NE_cf2",
+         "1.1_V9NE_cf3",
+         "1.1_V9NE_cf4",
+         "1.1_V9NE_cf5",
+         "1.1_V9NE_cf6"
+        ],
+        "arm": "v9nm2_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "es": {
+         "v": "1.000",
+         "src": "계획 §12-03 10:35 판정(06:3x 사전 등록 규칙): 실패 수집·재생 고리 표적 16세션"
+        },
+        "ps": {
+         "v": "0.875",
+         "src": "계획 §12-03 10:35 판정(06:3x 사전 등록 규칙): 실패 수집·재생 고리 표적 16세션"
+        },
+        "nst": {
+         "v": "0.388",
+         "src": "계획 §12-03 10:35 판정(06:3x 사전 등록 규칙): 실패 수집·재생 고리 표적 16세션"
+        },
+        "verdict": {
+         "v": "기준",
+         "src": "계획 §12-03 10:35 판정(06:3x 사전 등록 규칙): 실패 수집·재생 고리 표적 16세션"
+        },
+        "gpu_h": {
+         "v": "아직 없음",
+         "src": "계획 §12-03 10:35 판정(06:3x 사전 등록 규칙): 실패 수집·재생 고리 표적 16세션",
+         "note": "같은 16세션만의 값을 따로 세지 않았다"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "접은 변형 2: 학습 중 영공간 묶기 (v9nk), 1단계 16짝",
+   "caption": "같은 16짝. 기준 v9n 대비 NS_test +0.10 이상, PS 하락 0.05 이내",
+   "columns": [
+    {
+     "key": "es",
+     "label": "ES"
+    },
+    {
+     "key": "ps",
+     "label": "PS"
+    },
+    {
+     "key": "nst",
+     "label": "NS_test"
+    },
+    {
+     "key": "hm",
+     "label": "조화평균"
+    },
+    {
+     "key": "verdict",
+     "label": "판정"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 16짝",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9nk (학습 중 영공간 묶기)",
+       "desc": "데이터셋 이웃 판 + 매 단계 열쇠를 실제 이웃 활성의 영공간으로 사영(AlphaEdit 생각을 학습 안으로)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NK_cf1",
+        "1.1_V9NK_cf2"
+       ],
+       "n": "평가 48짝 가운데 첫 두 작업 16짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9NK_cf1",
+         "1.1_V9NK_cf2"
+        ],
+        "arm": "v9nk_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "es": {
+         "v": "1.000",
+         "src": "계획 §12-03 07:36 판정: 학습 중 영공간 묶기(v9nk) 1단계"
+        },
+        "ps": {
+         "v": "0.812",
+         "src": "계획 §12-03 07:36 판정: 학습 중 영공간 묶기(v9nk) 1단계"
+        },
+        "nst": {
+         "v": "0.637",
+         "src": "계획 §12-03 07:36 판정: 학습 중 영공간 묶기(v9nk) 1단계"
+        },
+        "hm": {
+         "v": "0.658",
+         "src": "계획 §12-03 07:36 판정: 학습 중 영공간 묶기(v9nk) 1단계",
+         "note": "짝별 조화평균의 평균"
+        },
+        "verdict": {
+         "v": "통과하지 못함: v9n 대비 NS_test +0.087(하한 −0.000, 5/4), PS −0.062(−0.156, 2/3). 2단계(V9FK_cf1~9)는 열지 않음",
+         "src": "계획 §12-03 07:36 판정: 학습 중 영공간 묶기(v9nk) 1단계"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9n (기준)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NDE_cf1",
+        "1.1_V9NDE_cf2"
+       ],
+       "n": "평가 48짝 가운데 첫 두 작업 16짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf2"
+        ],
+        "arm": "v9n_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "es": {
+         "v": "1.000",
+         "src": "계획 §12-03 07:36 판정: 학습 중 영공간 묶기(v9nk) 1단계"
+        },
+        "ps": {
+         "v": "0.875",
+         "src": "계획 §12-03 07:36 판정: 학습 중 영공간 묶기(v9nk) 1단계"
+        },
+        "nst": {
+         "v": "0.550",
+         "src": "계획 §12-03 07:36 판정: 학습 중 영공간 묶기(v9nk) 1단계"
+        },
+        "hm": {
+         "v": "0.652",
+         "src": "계획 §12-03 07:36 판정: 학습 중 영공간 묶기(v9nk) 1단계",
+         "note": "짝별 조화평균의 평균"
+        },
+        "verdict": {
+         "v": "기준",
+         "src": "계획 §12-03 07:36 판정: 학습 중 영공간 묶기(v9nk) 1단계"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9 (참고)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1",
+        "1.1_V9E_cf2"
+       ],
+       "n": "평가 48짝 가운데 첫 두 작업 16짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "es": {
+         "v": "1.000",
+         "src": "계획 §12-03 07:36 판정: 학습 중 영공간 묶기(v9nk) 1단계"
+        },
+        "ps": {
+         "v": "0.781",
+         "src": "계획 §12-03 07:36 판정: 학습 중 영공간 묶기(v9nk) 1단계"
+        },
+        "nst": {
+         "v": "0.450",
+         "src": "계획 §12-03 07:36 판정: 학습 중 영공간 묶기(v9nk) 1단계"
+        },
+        "hm": {
+         "v": "0.455",
+         "src": "계획 §12-03 07:36 판정: 학습 중 영공간 묶기(v9nk) 1단계",
+         "note": "짝별 조화평균의 평균"
+        },
+        "verdict": {
+         "v": "참고: v9nk − v9 NS_test +0.188(하한 +0.075, 7승 3패)",
+         "src": "계획 §12-03 07:36 판정: 학습 중 영공간 묶기(v9nk) 1단계"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "title": "처음 쓰는 36짝 NS_test",
+   "table": 5,
+   "column": "nst",
+   "higher_better": true
+  },
+  {
+   "title": "설계 8짝 이웃 지킴",
+   "table": 2,
+   "column": "nb",
+   "higher_better": true
+  }
+ ],
+ "verdict": {
+  "registered": "계획 §12-03 05:16 사전 등록(결과 전): 한 번도 쓰지 않은 사실 편집 36짝; 계획 §12-03 05:37 15분 자기 점검 (사전 등록: 36짝 재확인에 데이터셋 이웃 판)(판정 D); 계획 §12-03 05:45 36짝 재확인 판정 세부(세부); 계획 §12-03 05:50 사전 등록(결과 전): 36짝 보조 방법 E(E, Holm m = 3)",
+  "rule": "(v9nm2 − v9)와 (v9n − v9)의 시험 반쪽 NS(논문 지표, 채팅 틀): 관계 단위 재표집 1만 번 한쪽 95% 하한 > 0, 짝별 한쪽 부호 검정 p가 Holm 문턱 아래면 '이웃 누출이 줄었다'. 판정 D는 ES ≥ 0.95, PS ≥ v9 − 0.05, 생성 시험 ≥ v9 − 0.03을 함께 지켜야 한다.",
+  "result": "통과",
+  "detail": "처음 쓰는 36짝에서 A(v9nm2) NS_test 0.444 → 0.556, +0.111(하한 +0.067, 13/2, p 0.0037), D(v9n) +0.106(하한 +0.050, 11/1, p 0.0032), 둘 다 기록상 통과. 대가로 PS가 0.06~0.08 내려간다(0.903 → 0.819, 0.847). D의 부대 조건 PS ≥ v9 − 0.05는 0.847 < 0.853이라 넘지 못한다(기록은 이 조건을 적용하지 않음). 이웃 유지 0.55는 편집 전 값의 약 60%로 단일 편집 프론티어(ROME 95%)와의 거리는 그대로다. 앞선 평가 48짝(03:34 기준 +0.15)은 두 판 모두 못 넘었고(+0.089, +0.119), 잡음 문맥 거름·수리 고리·전용 KL·영공간 묶기 판은 모두 후보가 되지 못했다.",
+  "src": "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝"
+ },
+ "basis_warnings": [
+  "설계 8짝, 평가 48짝, 처음 쓰는 36짝, 표적 16세션은 서로 다른 짝 묶음이다. 같은 v8이 짝 묶음에 따라 이웃 유지 0.517(최종 확인)과 0.723(v9 평가)으로 달랐다(원인분석 1절). 표끼리 숫자를 견주지 않는다.",
+  "데이터셋 이웃 판(v9n)은 기준선(MEMIT·AlphaEdit 등)이 받지 않은 CounterFact 학습 분할 레코드를 쓴다.",
+  "이웃 실패 유형은 세션 기록에 남은 예시 표본으로 센 것이다(전수 아님).",
+  "세기별 표는 고른 세기로 묶은 값이라 세기를 무작위로 정한 실험이 아니다.",
+  "E(v9nd5)는 36짝 가운데 20짝만 돌아 basis가 다른 값에 두었다."
+ ],
+ "pending": [
+  {
+   "run": "1.1_V9FK_cf1~cf9",
+   "fills": "표 8 다음 단계(v9nk 2단계, 36짝)",
+   "how": "돌리지 않음: 1단계 판정이 통과하지 못해 문 v9fk_ok를 열지 않았다(§12-03 07:36)"
+  }
+ ],
+ "src": [
+  "records/results/2026-12-03_이웃유지_원인분석.md",
+  "records/results/2026-12-03_문헌_4차_이웃유지.md",
+  "계획 §12-03 01:48 사실 편집의 이웃 누출 원인 → 고친 판 v9n 사전 등록",
+  "계획 §12-03 04:12 결과(설계 8짝, 01:48 규칙)",
+  "계획 §12-03 04:26 결과(설계 8짝): v9nm2가 기준을 넘는다",
+  "계획 §12-03 03:34 사전 등록(결과 전): v9nm이 설계 8짝을 통과하면 v9 평가 48짝에서",
+  "계획 §12-03 05:11 평가 48짝 중간 읽기와 두 판의 사전 등록",
+  "계획 §12-03 06:14 15분 자기 점검 — 잡음 문맥 판은 후보가 되지 못함",
+  "계획 §12-03 06:36 판정: 실패 수집·재생 고리 판(v9nm4) 설계 8짝",
+  "계획 §12-03 07:27 48짝 최종(설계 짝)",
+  "계획 §12-03 05:16 사전 등록(결과 전): 한 번도 쓰지 않은 사실 편집 36짝",
+  "계획 §12-03 05:37 15분 자기 점검 (사전 등록: 36짝 재확인에 데이터셋 이웃 판)",
+  "계획 §12-03 05:45 36짝 재확인 판정 세부",
+  "계획 §12-03 05:50 사전 등록(결과 전): 36짝 보조 방법 E",
+  "계획 §12-03 11:22 판정(05:16·05:45·05:50 등록): 처음 쓰는 36짝",
+  "계획 §12-03 10:35 판정(06:3x 사전 등록 규칙): 실패 수집·재생 고리 표적 16세션",
+  "계획 §12-03 06:01 사전 등록(결과 전): 학습 중 열쇠를 실제 이웃의 활성 방향과 직교하게 묶는 판(v9nk)",
+  "계획 §12-03 07:36 판정: 학습 중 영공간 묶기(v9nk) 1단계",
+  "계획 §12-03 07:42 15분 자기 점검 — 이웃 누출의 원인은 관계 틀 전체를 바꾸는 편집",
+  "cs103 1.0/runs/1.1_M1v9n*, 1.1_V9NE_cf*, 1.1_V9NDE_cf*, 1.1_V9F*_cf*, 1.1_V9NK_cf*, 1.1_V9NM4T_*, 1.1_CFP_*"
+ ]
+}

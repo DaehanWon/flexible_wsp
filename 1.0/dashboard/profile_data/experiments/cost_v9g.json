@@ -1,0 +1,2141 @@
+{
+ "id": "cost_v9g",
+ "version": "1.1-cost",
+ "title": "비용 축: 학습과 준비를 줄인 버전들 (v9f, v9g, v9p·v9gp·v9gq, v9gqn)",
+ "order": 71,
+ "question": "같은 교사 답 증류 절차에서 학습 단계(닫힌 식 시작, 짧은 학습)와 준비 단계(교사 고르기, 질문 생성)를 줄이면 품질을 지키며 편집 하나의 계산량과 시간을 낮출 수 있는가.",
+ "example": "v9gq는 같은 사실 편집 7사례에서 v9보다 시험 보상이 높고(0.951 대 0.825) 계산량은 0.29배였다. 그러나 논문 지표로 다시 재니 이웃 유지 NS_test가 0.125로 무너져 있었다.",
+ "same": [
+  "대상 Gemma 3 4B IT",
+  "cs103 RTX PRO 6000",
+  "설계 사례(과제·에피소드·시드 고정)"
+ ],
+ "varied": [
+  "학습 단계 수와 시작값",
+  "준비 단계(교사 지시문 고르기, 질문 생성) 축소"
+ ],
+ "metric_notes": "시험 보상은 IWIBench 생성 채점(목표 × 대조 유지, 높을수록 좋다). 기록 계산량은 대상 토큰 × 7.76e9(학습 ×2). '더 싸다'는 계산량과 GPU-시간이 둘 다 낮을 때만 쓴다(12-03 00:39). ES·PS·NS_test는 CounterFact 논문 확률 지표(높을수록 좋다).",
+ "tables": [
+  {
+   "title": "비용 버전 설계 15사례 최종값 (v9x·v9f·v9g 계열)",
+   "caption": "같게 둔 것: 설계 15사례(같은 과제·에피소드·시드), cs103, 대상 Gemma 3 4B IT. 다르게 둔 것: 학습과 준비 설정. 설계에 쓴 사례라 판정이 아니라 방향이다.",
+   "columns": [
+    {
+     "key": "sess",
+     "label": "세션"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나, 중앙값"
+    },
+    {
+     "key": "rec",
+     "label": "기록 계산량",
+     "sub": "result.json cost.target_flops 중앙값"
+    },
+    {
+     "key": "gpuh",
+     "label": "GPU-시간",
+     "sub": "중앙값, 보조"
+    },
+    {
+     "key": "test",
+     "label": "시험 평균",
+     "sub": "IWIBench 생성 채점"
+    },
+    {
+     "key": "rule",
+     "label": "기록의 판정"
+    }
+   ],
+   "groups": [
+    {
+     "label": "주 비교",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9x",
+       "desc": "v9의 가벼운 버전(40단계)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1fast_A",
+        "1.1_M1fast_B"
+       ],
+       "n": "설계 15사례(사실 편집 8, IFEval 4, IWIBench 3)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1fast_A",
+         "1.1_M1fast_B"
+        ],
+        "arm": "v9x_auto",
+        "agg": "per_edit_mean"
+       },
+       "cells": {
+        "sess": {
+         "v": "15",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1fast_A·1.1_M1fast_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "6.86e14",
+         "note": "토큰 × 7.76e9 꼴의 기록값",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1fast_A·1.1_M1fast_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "gpuh": {
+         "v": "0.065",
+         "note": "v9x·v9f(1.1_M1fast)와 v9g 계열(1.1_M1v9g)은 다른 시각의 실행이라 GPU-시간 비교는 참고",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1fast_A·1.1_M1fast_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "test": {
+         "v": "0.715",
+         "note": "01:56 기록 v9f 0.746, v9x 0.715와 같다",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1fast_A·1.1_M1fast_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "rule": {
+         "v": "기준(가장 싼 기존 설정)",
+         "note": "01:56: '지금까지 가장 싼 설정은 v9x'",
+         "src": "계획 §12-03 01:56"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9f",
+       "desc": "80단계 + 강도 −1 추가 평가 + 0.5 미만 풀 구제",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1fast_A",
+        "1.1_M1fast_B"
+       ],
+       "n": "설계 15사례(사실 편집 8, IFEval 4, IWIBench 3)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1fast_A",
+         "1.1_M1fast_B"
+        ],
+        "arm": "v9f_auto",
+        "agg": "per_edit_mean"
+       },
+       "cells": {
+        "sess": {
+         "v": "15",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1fast_A·1.1_M1fast_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "9.78e14",
+         "note": "토큰 × 7.76e9 꼴의 기록값",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1fast_A·1.1_M1fast_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "gpuh": {
+         "v": "0.083",
+         "note": "v9x·v9f(1.1_M1fast)와 v9g 계열(1.1_M1v9g)은 다른 시각의 실행이라 GPU-시간 비교는 참고",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1fast_A·1.1_M1fast_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "test": {
+         "v": "0.746",
+         "note": "01:56 기록 v9f 0.746, v9x 0.715와 같다",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1fast_A·1.1_M1fast_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "rule": {
+         "v": "채택하지 않음: 비용 중앙값 사실 0.082(기준 0.08), IFEval 0.116(기준 0.11) GPU-시간",
+         "src": "계획 §12-03 01:56"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g",
+       "desc": "기울기 한 번으로 rank-1 시작값, 12층, 16단계",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "설계 15사례(사실 편집 8, IFEval 4, IWIBench 3)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9g_A",
+         "1.1_M1v9g_B"
+        ],
+        "arm": "v9g_auto",
+        "agg": "per_edit_mean"
+       },
+       "cells": {
+        "sess": {
+         "v": "15",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9g_A·1.1_M1v9g_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "5.80e14",
+         "note": "토큰 × 7.76e9 꼴의 기록값",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9g_A·1.1_M1v9g_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "gpuh": {
+         "v": "0.076",
+         "note": "v9x·v9f(1.1_M1fast)와 v9g 계열(1.1_M1v9g)은 다른 시각의 실행이라 GPU-시간 비교는 참고",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9g_A·1.1_M1v9g_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "test": {
+         "v": "0.727",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9g_A·1.1_M1v9g_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "rule": {
+         "v": "채택 조건 미달: 형식 규칙 보상(v9 − 0.03)과 IFEval 비용(≤ 0.055) 둘 다 통과하지 못함",
+         "src": "계획 §12-03 01:46"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g0",
+       "desc": "닫힌 식만, 학습 0단계",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "설계 15사례(사실 편집 8, IFEval 4, IWIBench 3)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9g_A",
+         "1.1_M1v9g_B"
+        ],
+        "arm": "v9g0_auto",
+        "agg": "per_edit_mean"
+       },
+       "cells": {
+        "sess": {
+         "v": "15",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9g_A·1.1_M1v9g_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "7.76e14",
+         "note": "토큰 × 7.76e9 꼴의 기록값",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9g_A·1.1_M1v9g_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "gpuh": {
+         "v": "0.092",
+         "note": "v9x·v9f(1.1_M1fast)와 v9g 계열(1.1_M1v9g)은 다른 시각의 실행이라 GPU-시간 비교는 참고",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9g_A·1.1_M1v9g_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "test": {
+         "v": "0.079",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9g_A·1.1_M1v9g_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "rule": {
+         "v": "닫힌 식을 주 방법으로 올리는 갈래는 통과하지 못함(사실 편집 2/2에서 개발·시험 0)",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g40",
+       "desc": "닫힌 식 시작 + 40단계",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "설계 15사례(사실 편집 8, IFEval 4, IWIBench 3)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9g_A",
+         "1.1_M1v9g_B"
+        ],
+        "arm": "v9g40_auto",
+        "agg": "per_edit_mean"
+       },
+       "cells": {
+        "sess": {
+         "v": "15",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9g_A·1.1_M1v9g_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "7.86e14",
+         "note": "토큰 × 7.76e9 꼴의 기록값",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9g_A·1.1_M1v9g_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "gpuh": {
+         "v": "0.079",
+         "note": "v9x·v9f(1.1_M1fast)와 v9g 계열(1.1_M1v9g)은 다른 시각의 실행이라 GPU-시간 비교는 참고",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9g_A·1.1_M1v9g_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "test": {
+         "v": "0.689",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9g_A·1.1_M1v9g_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "rule": {
+         "v": "16단계보다 낫지 않음(학습 시간만 2~4배)",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9 (같은 실행의 비사실 7사례만)",
+       "desc": "1.1_M1fast_B 안의 v9 기준 세션",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1fast_A",
+        "1.1_M1fast_B"
+       ],
+       "n": "IFEval 4 + IWIBench 3사례",
+       "status": "끝",
+       "basis_diff": "사실 편집 8사례가 빠진 7사례만이다",
+       "flops_ref": {
+        "runs": [
+         "1.1_M1fast_A",
+         "1.1_M1fast_B"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean"
+       },
+       "cells": {
+        "sess": {
+         "v": "7",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1fast_A·1.1_M1fast_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "4.64e15",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1fast_A·1.1_M1fast_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "gpuh": {
+         "v": "0.157",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1fast_A·1.1_M1fast_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "test": {
+         "v": "0.614",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1fast_A·1.1_M1fast_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "rule": {
+         "v": "참조",
+         "note": "사실 편집 v9 기준은 1.1_M1v10d_cfA·cfB의 v9_auto(01:56 기록)",
+         "src": "계획 §12-03 01:56"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "v9g 중간 세션 9개 (12-03 00:36)",
+   "caption": "같게 둔 것: 같은 서버, 같은 사례 셋(P39, P131, 쉼표 없이). 다르게 둔 것: 팔(v9g 16단계, v9g0 0단계, v9g40 40단계).",
+   "columns": [
+    {
+     "key": "dev",
+     "label": "개발"
+    },
+    {
+     "key": "test",
+     "label": "시험"
+    },
+    {
+     "key": "gpuh",
+     "label": "GPU-시간"
+    },
+    {
+     "key": "sec",
+     "label": "시간(초)"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs"
+    },
+    {
+     "key": "rec",
+     "label": "기록 계산량"
+    },
+    {
+     "key": "cf",
+     "label": "닫힌 식 시작"
+    },
+    {
+     "key": "alpha",
+     "label": "α"
+    },
+    {
+     "key": "ce",
+     "label": "보류 행 CE 전 → 후"
+    },
+    {
+     "key": "pool",
+     "label": "풀 구제"
+    }
+   ],
+   "groups": [
+    {
+     "label": "주 비교",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9g · P39",
+       "desc": "v9g 설계 사례 점검 세션 하나",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9g_A",
+         "1.1_M1v9g_B"
+        ],
+        "arm": "v9g_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 하나의 값. 과제와 사례는 행 이름"
+       },
+       "cells": {
+        "dev": {
+         "v": "0.946",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "test": {
+         "v": "0.972",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "gpuh": {
+         "v": "0.037",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "sec": {
+         "v": "133",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "5.8e14",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "cf": {
+         "v": "씀",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "alpha": {
+         "v": "0.25",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "ce": {
+         "v": "5.77 → 2.04",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "pool": {
+         "v": "안 켜짐",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g0 · P39",
+       "desc": "v9g 설계 사례 점검 세션 하나",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9g_A",
+         "1.1_M1v9g_B"
+        ],
+        "arm": "v9g0_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 하나의 값. 과제와 사례는 행 이름"
+       },
+       "cells": {
+        "dev": {
+         "v": "0",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "test": {
+         "v": "0",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "gpuh": {
+         "v": "0.042",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "sec": {
+         "v": "153",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "7.6e14",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "cf": {
+         "v": "씀",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "alpha": {
+         "v": "0.25",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "ce": {
+         "v": "5.77 → 2.04",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "pool": {
+         "v": "켜짐(풀도 0)",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g40 · P39",
+       "desc": "v9g 설계 사례 점검 세션 하나",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9g_A",
+         "1.1_M1v9g_B"
+        ],
+        "arm": "v9g40_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 하나의 값. 과제와 사례는 행 이름"
+       },
+       "cells": {
+        "dev": {
+         "v": "0.919",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "test": {
+         "v": "0.917",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "gpuh": {
+         "v": "0.077",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "sec": {
+         "v": "276",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "7.6e14",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "cf": {
+         "v": "씀",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "alpha": {
+         "v": "0.25",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "ce": {
+         "v": "5.77 → 2.04",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "pool": {
+         "v": "안 켜짐",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g · P131",
+       "desc": "v9g 설계 사례 점검 세션 하나",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9g_A",
+         "1.1_M1v9g_B"
+        ],
+        "arm": "v9g_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 하나의 값. 과제와 사례는 행 이름"
+       },
+       "cells": {
+        "dev": {
+         "v": "0.971",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "test": {
+         "v": "1.000",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "gpuh": {
+         "v": "0.073",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "sec": {
+         "v": "264",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "5.2e14",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "cf": {
+         "v": "씀",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "alpha": {
+         "v": "0.5",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "ce": {
+         "v": "16.91 → 2.32",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "pool": {
+         "v": "안 켜짐",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g0 · P131",
+       "desc": "v9g 설계 사례 점검 세션 하나",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9g_A",
+         "1.1_M1v9g_B"
+        ],
+        "arm": "v9g0_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 하나의 값. 과제와 사례는 행 이름"
+       },
+       "cells": {
+        "dev": {
+         "v": "0",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "test": {
+         "v": "0",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "gpuh": {
+         "v": "0.084",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "sec": {
+         "v": "301",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "7.1e14",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "cf": {
+         "v": "씀",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "alpha": {
+         "v": "0.5",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "ce": {
+         "v": "16.91 → 2.32",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "pool": {
+         "v": "켜짐(풀도 0)",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g40 · P131",
+       "desc": "v9g 설계 사례 점검 세션 하나",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9g_A",
+         "1.1_M1v9g_B"
+        ],
+        "arm": "v9g40_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 하나의 값. 과제와 사례는 행 이름"
+       },
+       "cells": {
+        "dev": {
+         "v": "1.000",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "test": {
+         "v": "1.000",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "gpuh": {
+         "v": "0.076",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "sec": {
+         "v": "273",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "6.5e14",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "cf": {
+         "v": "씀",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "alpha": {
+         "v": "0.5",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "ce": {
+         "v": "16.91 → 2.32",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "pool": {
+         "v": "안 켜짐",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g · 쉼표 없이",
+       "desc": "v9g 설계 사례 점검 세션 하나",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9g_A",
+         "1.1_M1v9g_B"
+        ],
+        "arm": "v9g_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 하나의 값. 과제와 사례는 행 이름"
+       },
+       "cells": {
+        "dev": {
+         "v": "0.451",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "test": {
+         "v": "0.279",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "gpuh": {
+         "v": "0.117",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "sec": {
+         "v": "421",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "2.0e15",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "cf": {
+         "v": "건너뜀",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "alpha": {
+         "v": "—",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "ce": {
+         "v": "2.83 → (α=1에서 2.84)",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "pool": {
+         "v": "켜짐, 풀 0.309 < 0.451이라 안 뽑힘",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g0 · 쉼표 없이",
+       "desc": "v9g 설계 사례 점검 세션 하나",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9g_A",
+         "1.1_M1v9g_B"
+        ],
+        "arm": "v9g0_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 하나의 값. 과제와 사례는 행 이름"
+       },
+       "cells": {
+        "dev": {
+         "v": "0.331",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "test": {
+         "v": "0.248",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "gpuh": {
+         "v": "0.104",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "sec": {
+         "v": "374",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "1.8e15",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "cf": {
+         "v": "건너뜀",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "alpha": {
+         "v": "—",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "ce": {
+         "v": "같음",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "pool": {
+         "v": "켜짐, 풀 편집이 뽑힘(0.331)",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g40 · 쉼표 없이",
+       "desc": "v9g 설계 사례 점검 세션 하나",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9g_A",
+         "1.1_M1v9g_B"
+        ],
+        "arm": "v9g40_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 하나의 값. 과제와 사례는 행 이름"
+       },
+       "cells": {
+        "dev": {
+         "v": "0.441",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "test": {
+         "v": "0.347",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "gpuh": {
+         "v": "0.116",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "sec": {
+         "v": "416",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "2.3e15",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "cf": {
+         "v": "건너뜀으로 봄",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "alpha": {
+         "v": "—",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "ce": {
+         "v": "아직 없음",
+         "note": "이 세션의 기록은 직접 읽지 못함(기록)",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "pool": {
+         "v": "켜짐, 풀 0.422 < 0.441이라 안 뽑힘",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "v9g 세션의 단계별 시간",
+   "caption": "같게 둔 것: 위 표와 같은 세션. 16단계 학습은 세션의 약 6%(P39 133초 중 8.4초)다. 남은 비용은 준비와 교사 답·대조·통제 준비다.",
+   "columns": [
+    {
+     "key": "prep",
+     "label": "준비(초)"
+    },
+    {
+     "key": "teach",
+     "label": "교사 답·대조(초)"
+    },
+    {
+     "key": "ctrl",
+     "label": "통제 질문(초)"
+    },
+    {
+     "key": "train",
+     "label": "학습(초, 그중 기울기+SVD+α)"
+    },
+    {
+     "key": "dev",
+     "label": "강도별 개발 평가(초)"
+    },
+    {
+     "key": "pool",
+     "label": "풀 구제 편집(초)"
+    }
+   ],
+   "groups": [
+    {
+     "label": "주 비교",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9g · P39",
+       "desc": "세션 하나의 단계별 시간",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "prep": {
+         "v": "75",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "teach": {
+         "v": "31.1",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "ctrl": {
+         "v": "11.6",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "train": {
+         "v": "8.4 (3.0)",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "dev": {
+         "v": "1.3 (강도 2개)",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "pool": {
+         "v": "—",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g0 · P39",
+       "desc": "세션 하나의 단계별 시간",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "prep": {
+         "v": "75",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "teach": {
+         "v": "30.8",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "ctrl": {
+         "v": "11.6",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "train": {
+         "v": "3.3 (3.1)",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "dev": {
+         "v": "3.1 (4개)",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "pool": {
+         "v": "24.3",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g40 · P39",
+       "desc": "세션 하나의 단계별 시간",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "prep": {
+         "v": "143",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "teach": {
+         "v": "63.6",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "ctrl": {
+         "v": "21.9",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "train": {
+         "v": "35.0 (6.4)",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "dev": {
+         "v": "2.9 (2개)",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "pool": {
+         "v": "—",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g · P131",
+       "desc": "세션 하나의 단계별 시간",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "prep": {
+         "v": "176",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "teach": {
+         "v": "35.0",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "ctrl": {
+         "v": "25.9",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "train": {
+         "v": "14.8 (5.7)",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "dev": {
+         "v": "3.0 (2개)",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "pool": {
+         "v": "—",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g0 · P131",
+       "desc": "세션 하나의 단계별 시간",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "prep": {
+         "v": "176",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "teach": {
+         "v": "34.7",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "ctrl": {
+         "v": "25.5",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "train": {
+         "v": "5.9 (5.8)",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "dev": {
+         "v": "5.3 (4개)",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "pool": {
+         "v": "45.2",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g40 · P131",
+       "desc": "세션 하나의 단계별 시간",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "prep": {
+         "v": "179",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "teach": {
+         "v": "32.9",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "ctrl": {
+         "v": "25.7",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "train": {
+         "v": "25.1 (5.7)",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "dev": {
+         "v": "2.5 (2개)",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "pool": {
+         "v": "—",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g · 쉼표 없이",
+       "desc": "세션 하나의 단계별 시간",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "prep": {
+         "v": "163",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "teach": {
+         "v": "30.9",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "ctrl": {
+         "v": "17.0",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "train": {
+         "v": "10.0",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "dev": {
+         "v": "58.7 (4개)",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "pool": {
+         "v": "115.6",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g0 · 쉼표 없이",
+       "desc": "세션 하나의 단계별 시간",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "prep": {
+         "v": "155",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "teach": {
+         "v": "35.6",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "ctrl": {
+         "v": "16.9",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "train": {
+         "v": "4.0",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "dev": {
+         "v": "52.5 (4개)",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "pool": {
+         "v": "84.0",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g40 · 쉼표 없이",
+       "desc": "세션 하나의 단계별 시간",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "prep": {
+         "v": "158",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "teach": {
+         "v": "합계 92.9",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "ctrl": {
+         "v": "합계에 포함",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "train": {
+         "v": "25.0",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "dev": {
+         "v": "4개(값 없음)",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        },
+        "pool": {
+         "v": "140.1",
+         "src": "records/results/2026-12-03_비용축_v9g_중간분석.md"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "준비를 줄인 버전: v9p · v9gp · v9gq · v9gqn",
+   "caption": "같게 둔 것: 사실 편집 설계 사례(1.1_M1v9pq_A 안에서 세 팔을 번갈아), cs103. 다르게 둔 것: 준비 절감 단계. 시험 보상은 IWIBench 생성 채점이라 이웃 문항이 사례마다 1~5개뿐이다.",
+   "columns": [
+    {
+     "key": "test",
+     "label": "시험 보상",
+     "sub": "IWIBench 생성 채점"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나"
+    },
+    {
+     "key": "rec",
+     "label": "기록 계산량",
+     "sub": "v9 대비 배수"
+    },
+    {
+     "key": "gpuh",
+     "label": "GPU-시간"
+    },
+    {
+     "key": "es",
+     "label": "ES",
+     "sub": "논문 지표, 채팅 틀"
+    },
+    {
+     "key": "ps",
+     "label": "PS"
+    },
+    {
+     "key": "ns",
+     "label": "NS_test",
+     "sub": "이웃 유지"
+    },
+    {
+     "key": "hm",
+     "label": "조화평균"
+    }
+   ],
+   "groups": [
+    {
+     "label": "주 비교",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9p (준비 절감 1단계)",
+       "desc": "사실 편집 설계 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9pq_A"
+       ],
+       "n": "7사례(기록) / 8사례(재채점)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9pq_A"
+        ],
+        "arm": "v9p_auto",
+        "agg": "per_edit_mean"
+       },
+       "cells": {
+        "test": {
+         "v": "0.821",
+         "note": "실행 파일 8사례 재계산: 시험 0.843, 계산량 중앙값 1.71e15, GPU-시간 0.100. 기록은 7사례 값이라 차이가 난다(기록이 뺀 1사례는 적혀 있지 않음)",
+         "src": "계획 §12-03 07:35"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "1.72e15 (0.93배)",
+         "src": "계획 §12-03 07:35"
+        },
+        "gpuh": {
+         "v": "0.099",
+         "src": "계획 §12-03 07:35"
+        },
+        "es": {
+         "v": "1.000",
+         "src": "계획 §12-03 07:45 (8짝 논문 지표 재채점 ff5736c, 24/24 ok)"
+        },
+        "ps": {
+         "v": "0.750",
+         "src": "계획 §12-03 07:45 (8짝 논문 지표 재채점 ff5736c, 24/24 ok)"
+        },
+        "ns": {
+         "v": "0.350",
+         "note": "원문 틀 A: v9p 0.425, v9gp 0.150, v9gq 0.200",
+         "src": "계획 §12-03 07:45 (8짝 논문 지표 재채점 ff5736c, 24/24 ok)"
+        },
+        "hm": {
+         "v": "0.578",
+         "src": "계획 §12-03 07:45 (8짝 논문 지표 재채점 ff5736c, 24/24 ok)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gp (v9g + v9p)",
+       "desc": "사실 편집 설계 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9pq_A"
+       ],
+       "n": "7사례(기록) / 8사례(재채점)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9pq_A"
+        ],
+        "arm": "v9gp_auto",
+        "agg": "per_edit_mean"
+       },
+       "cells": {
+        "test": {
+         "v": "0.825",
+         "note": "실행 파일 8사례 재계산: 시험 0.839, 계산량 중앙값 4.92e14, GPU-시간 0.046. 기록은 7사례 값이라 차이가 난다(기록이 뺀 1사례는 적혀 있지 않음)",
+         "src": "계획 §12-03 07:35"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "4.97e14 (0.27배)",
+         "src": "계획 §12-03 07:35"
+        },
+        "gpuh": {
+         "v": "0.047",
+         "src": "계획 §12-03 07:35"
+        },
+        "es": {
+         "v": "1.000",
+         "src": "계획 §12-03 07:45 (8짝 논문 지표 재채점 ff5736c, 24/24 ok)"
+        },
+        "ps": {
+         "v": "1.000",
+         "src": "계획 §12-03 07:45 (8짝 논문 지표 재채점 ff5736c, 24/24 ok)"
+        },
+        "ns": {
+         "v": "0.150",
+         "note": "원문 틀 A: v9p 0.425, v9gp 0.150, v9gq 0.200",
+         "src": "계획 §12-03 07:45 (8짝 논문 지표 재채점 ff5736c, 24/24 ok)"
+        },
+        "hm": {
+         "v": "0.346",
+         "src": "계획 §12-03 07:45 (8짝 논문 지표 재채점 ff5736c, 24/24 ok)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gq (교사 고르기 12문항, 같은 꼴 묶음 빼기)",
+       "desc": "사실 편집 설계 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9pq_A"
+       ],
+       "n": "7사례(기록) / 8사례(재채점)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9pq_A"
+        ],
+        "arm": "v9gq_auto",
+        "agg": "per_edit_mean"
+       },
+       "cells": {
+        "test": {
+         "v": "0.951",
+         "note": "실행 파일 8사례 재계산: 시험 0.950, 계산량 중앙값 4.71e14, GPU-시간 0.046. 기록은 7사례 값이라 차이가 난다(기록이 뺀 1사례는 적혀 있지 않음)",
+         "src": "계획 §12-03 07:35"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "5.26e14 (0.29배)",
+         "src": "계획 §12-03 07:35"
+        },
+        "gpuh": {
+         "v": "0.043",
+         "src": "계획 §12-03 07:35"
+        },
+        "es": {
+         "v": "1.000",
+         "src": "계획 §12-03 07:45 (8짝 논문 지표 재채점 ff5736c, 24/24 ok)"
+        },
+        "ps": {
+         "v": "0.938",
+         "src": "계획 §12-03 07:45 (8짝 논문 지표 재채점 ff5736c, 24/24 ok)"
+        },
+        "ns": {
+         "v": "0.125",
+         "note": "원문 틀 A: v9p 0.425, v9gp 0.150, v9gq 0.200",
+         "src": "계획 §12-03 07:45 (8짝 논문 지표 재채점 ff5736c, 24/24 ok)"
+        },
+        "hm": {
+         "v": "0.298",
+         "src": "계획 §12-03 07:45 (8짝 논문 지표 재채점 ff5736c, 24/24 ok)"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9 (같은 사례, 다른 실행)",
+       "desc": "사실 편집 설계 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf*",
+        "1.1_M1v10d_cfA·cfB"
+       ],
+       "n": "7사례(기록) / 8사례(재채점)",
+       "status": "끝",
+       "basis_diff": "다른 실행의 같은 사례 세션",
+       "flops_ref": {
+        "runs": [
+         "1.1_V9E_cf*",
+         "1.1_M1v10d_cfA·cfB"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean"
+       },
+       "cells": {
+        "test": {
+         "v": "0.825",
+         "src": "계획 §12-03 07:35"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "1.84e15",
+         "src": "계획 §12-03 07:35"
+        },
+        "gpuh": {
+         "v": "0.119",
+         "src": "계획 §12-03 07:35"
+        },
+        "es": {
+         "v": "아직 없음",
+         "src": "계획 §12-03 07:45 (8짝 논문 지표 재채점 ff5736c, 24/24 ok)"
+        },
+        "ps": {
+         "v": "아직 없음",
+         "src": "계획 §12-03 07:45 (8짝 논문 지표 재채점 ff5736c, 24/24 ok)"
+        },
+        "ns": {
+         "v": "아직 없음",
+         "src": "계획 §12-03 07:45 (8짝 논문 지표 재채점 ff5736c, 24/24 ok)"
+        },
+        "hm": {
+         "v": "아직 없음",
+         "src": "계획 §12-03 07:45 (8짝 논문 지표 재채점 ff5736c, 24/24 ok)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9p · B(비사실)",
+       "desc": "IFEval 사례, 10/21에서 내린 실행",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9pq_B"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": "IFEval 3~4사례만(B는 10/21에서 멈춤). 위 행과 과제가 다르다",
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9pq_B"
+        ],
+        "arm": "v9p_auto",
+        "agg": "per_edit_mean"
+       },
+       "cells": {
+        "test": {
+         "v": "0.639",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9pq_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "4.66e15",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9pq_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "gpuh": {
+         "v": "0.250",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9pq_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "es": {
+         "v": "돌리지 않음",
+         "note": "사실 편집 지표라 해당 없음",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9pq_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "ps": {
+         "v": "돌리지 않음",
+         "note": "해당 없음",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9pq_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "ns": {
+         "v": "돌리지 않음",
+         "note": "해당 없음",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9pq_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "hm": {
+         "v": "돌리지 않음",
+         "note": "해당 없음",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9pq_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gp · B(비사실)",
+       "desc": "IFEval 사례, 10/21에서 내린 실행",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9pq_B"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": "IFEval 3~4사례만(B는 10/21에서 멈춤). 위 행과 과제가 다르다",
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9pq_B"
+        ],
+        "arm": "v9gp_auto",
+        "agg": "per_edit_mean"
+       },
+       "cells": {
+        "test": {
+         "v": "0.451",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9pq_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "1.94e15",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9pq_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "gpuh": {
+         "v": "0.121",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9pq_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "es": {
+         "v": "돌리지 않음",
+         "note": "사실 편집 지표라 해당 없음",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9pq_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "ps": {
+         "v": "돌리지 않음",
+         "note": "해당 없음",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9pq_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "ns": {
+         "v": "돌리지 않음",
+         "note": "해당 없음",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9pq_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "hm": {
+         "v": "돌리지 않음",
+         "note": "해당 없음",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9pq_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gq · B(비사실)",
+       "desc": "IFEval 사례, 10/21에서 내린 실행",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9pq_B"
+       ],
+       "n": "세션 4",
+       "status": "끝",
+       "basis_diff": "IFEval 3~4사례만(B는 10/21에서 멈춤). 위 행과 과제가 다르다",
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9pq_B"
+        ],
+        "arm": "v9gq_auto",
+        "agg": "per_edit_mean"
+       },
+       "cells": {
+        "test": {
+         "v": "0.366",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9pq_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "1.46e15",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9pq_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "gpuh": {
+         "v": "0.105",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9pq_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "es": {
+         "v": "돌리지 않음",
+         "note": "사실 편집 지표라 해당 없음",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9pq_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "ps": {
+         "v": "돌리지 않음",
+         "note": "해당 없음",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9pq_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "ns": {
+         "v": "돌리지 않음",
+         "note": "해당 없음",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9pq_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "hm": {
+         "v": "돌리지 않음",
+         "note": "해당 없음",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_M1v9pq_B/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gqn (v9gq + 데이터셋 이웃)",
+       "desc": "준비 절감에 v9n의 데이터셋 이웃 대조와 관문을 붙임",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9GQN_cf1",
+        "1.1_V9GQN_cf2"
+       ],
+       "n": "세션 10(16 계획 중)",
+       "status": "끝",
+       "basis_diff": "다른 사례(V9NK cf1·cf2와 같은 16세션 계획, 끝난 10세션: P103·P106·P108·P136·P138·P140)",
+       "flops_ref": {
+        "runs": [
+         "1.1_V9GQN_cf1",
+         "1.1_V9GQN_cf2"
+        ],
+        "arm": "v9gqn_auto",
+        "agg": "per_edit_mean"
+       },
+       "cells": {
+        "test": {
+         "v": "0.647",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_V9GQN_cf1·1.1_V9GQN_cf2/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "4.74e14",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_V9GQN_cf1·1.1_V9GQN_cf2/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "gpuh": {
+         "v": "0.056",
+         "src": "실행 파일 재계산 (cs103 1.0/runs/1.1_V9GQN_cf1·1.1_V9GQN_cf2/sessions/*/result.json, status ok·시험, 12-03 18시 무렵 읽음)"
+        },
+        "es": {
+         "v": "아직 없음",
+         "note": "멈춘 실행이라 논문 지표 판정을 내지 않았다",
+         "src": "계획 §12-03 08:45"
+        },
+        "ps": {
+         "v": "아직 없음",
+         "src": "계획 §12-03 08:45"
+        },
+        "ns": {
+         "v": "아직 없음",
+         "src": "계획 §12-03 08:45"
+        },
+        "hm": {
+         "v": "아직 없음",
+         "note": "처음 9세션 중 3세션이 목표 자체를 실패해 08:4x에 멈춤",
+         "src": "계획 §12-03 08:45"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "v9f 판정 조건 (사전 등록 12-02 21:25)",
+   "caption": "같게 둔 것: 설계 15사례, cs103. 같은 작업 안에서 v9f는 15사례 모두 v9x보다 비쌌다(사실 편집 GPU-시간 비 1.07~1.40).",
+   "columns": [
+    {
+     "key": "val",
+     "label": "v9f"
+    },
+    {
+     "key": "ref",
+     "label": "기준"
+    },
+    {
+     "key": "res",
+     "label": "판정"
+    }
+   ],
+   "groups": [
+    {
+     "label": "주 비교",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "1 성공: 평균 시험 ≥ v9 − 0.03",
+       "desc": "사전 등록 21:25 조건",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1fast_A",
+        "1.1_M1fast_B"
+       ],
+       "n": "15사례",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "0.746",
+         "src": "계획 §12-03 01:56"
+        },
+        "ref": {
+         "v": "v9 0.736",
+         "src": "계획 §12-03 01:56"
+        },
+        "res": {
+         "v": "통과",
+         "src": "계획 §12-03 01:56"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "1 성공: 사실 편집 목표 잃음 ≤ 1",
+       "desc": "사전 등록 21:25 조건",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1fast_A",
+        "1.1_M1fast_B"
+       ],
+       "n": "15사례",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "0",
+         "src": "계획 §12-03 01:56"
+        },
+        "ref": {
+         "v": "—",
+         "src": "계획 §12-03 01:56"
+        },
+        "res": {
+         "v": "통과",
+         "src": "계획 §12-03 01:56"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "2 이웃 유지 ≥ v9 − 2문항",
+       "desc": "사전 등록 21:25 조건",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1fast_A",
+        "1.1_M1fast_B"
+       ],
+       "n": "15사례",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "17/30",
+         "src": "계획 §12-03 01:56"
+        },
+        "ref": {
+         "v": "v9 16/30",
+         "src": "계획 §12-03 01:56"
+        },
+        "res": {
+         "v": "통과",
+         "src": "계획 §12-03 01:56"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "2 대조 KL 중앙값 ≤ v9의 2배",
+       "desc": "사전 등록 21:25 조건",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1fast_A",
+        "1.1_M1fast_B"
+       ],
+       "n": "15사례",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "0.036",
+         "src": "계획 §12-03 01:56"
+        },
+        "ref": {
+         "v": "v9 0.072",
+         "src": "계획 §12-03 01:56"
+        },
+        "res": {
+         "v": "통과",
+         "src": "계획 §12-03 01:56"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "3 비용 중앙값: 사실 편집 ≤ 0.08 GPU-시간",
+       "desc": "사전 등록 21:25 조건",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1fast_A",
+        "1.1_M1fast_B"
+       ],
+       "n": "15사례",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "0.082",
+         "src": "계획 §12-03 01:56"
+        },
+        "ref": {
+         "v": "0.08",
+         "src": "계획 §12-03 01:56"
+        },
+        "res": {
+         "v": "실패",
+         "src": "계획 §12-03 01:56"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "3 비용 중앙값: IFEval ≤ 0.11",
+       "desc": "사전 등록 21:25 조건",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1fast_A",
+        "1.1_M1fast_B"
+       ],
+       "n": "15사례",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "0.116",
+         "src": "계획 §12-03 01:56"
+        },
+        "ref": {
+         "v": "0.11",
+         "src": "계획 §12-03 01:56"
+        },
+        "res": {
+         "v": "실패",
+         "src": "계획 §12-03 01:56"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "3 비용 중앙값: IWIBench ≤ 0.08",
+       "desc": "사전 등록 21:25 조건",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1fast_A",
+        "1.1_M1fast_B"
+       ],
+       "n": "15사례",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "0.071",
+         "src": "계획 §12-03 01:56"
+        },
+        "ref": {
+         "v": "0.08",
+         "src": "계획 §12-03 01:56"
+        },
+        "res": {
+         "v": "통과",
+         "src": "계획 §12-03 01:56"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "4 v9x 대비 ≥ −0.02",
+       "desc": "사전 등록 21:25 조건",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1fast_A",
+        "1.1_M1fast_B"
+       ],
+       "n": "15사례",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "0.746",
+         "src": "계획 §12-03 01:56"
+        },
+        "ref": {
+         "v": "v9x 0.715",
+         "src": "계획 §12-03 01:56"
+        },
+        "res": {
+         "v": "통과",
+         "src": "계획 §12-03 01:56"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "title": "설계 15사례 시험 평균",
+   "table": 0,
+   "column": "test",
+   "higher_better": true
+  },
+  {
+   "title": "이웃 유지 NS_test",
+   "table": 3,
+   "column": "ns",
+   "higher_better": true
+  }
+ ],
+ "verdict": {
+  "registered": "계획 §12-02 23:08 채택 조건(모두): 세션 중간값이 같은 사례의 가장 싼 기준선보다 낮고 사실 편집 ≤ 0.035, IFEval ≤ 0.055, IWIBench ≤ 0.035 GPU-시간; 평균 시험 ≥ v9 − 0.03; 이웃 유지 ≥ v9 − 2문항; 평균 ≥ v9f − 0.02. v9gqn은 §12-03 07:43(계산량 ≤ v9n의 0.5배, NS_test·PS 하락 0.05 이내).",
+  "rule": "설계 사례 점검(판정이 아니라 방향)",
+  "result": "통과하지 못함",
+  "detail": "v9f는 비용 조건 실패(사실 0.082, IFEval 0.116 GPU-시간). v9g는 사실 편집에서 v9x와 같은 급이고 형식 규칙에서 더 나쁘다(쉼표 없이 0.279 대 0.446). v9gq는 계산량 0.29배지만 NS_test 0.125로 이웃 유지를 잃었다. v9gqn은 처음 9세션 중 3세션이 목표를 실패해 멈췄다. 가장 싼 설정은 v9x로 남았다.",
+  "src": "계획 §12-03 01:56; 계획 §12-03 01:46; 계획 §12-03 07:45; 계획 §12-03 08:45"
+ },
+ "basis_warnings": [
+  "v9x·v9f(1.1_M1fast_A·B)와 v9g 계열(1.1_M1v9g_A·B)은 같은 15사례이지만 다른 시각의 실행이다. GPU-시간은 카드 혼잡으로 최대 1.9배 흔들린다. 계산량은 기계·시각과 무관하다.",
+  "07:35 기록은 7사례 값이고 실행 파일에는 8사례가 있다. 기록 값과 8사례 재계산 값을 함께 적었다.",
+  "v9 줄의 시험·계산량은 다른 실행(1.1_V9E_cf*, 1.1_M1v10d_cfA·cfB)의 같은 사례 세션이다.",
+  "v9p·v9gp는 캐시를 쓴다. 캐시 없는 값으로 비교하라는 결과 전 규칙(12-03 23:39 절)이 있으나 07:35 표는 기록 값을 그대로 썼다."
+ ],
+ "pending": [],
+ "src": [
+  "records/results/2026-12-03_비용축_v9g_중간분석.md",
+  "records/results/2026-12-03_비용_계산량_표.md",
+  "계획 §12-02 23:08",
+  "계획 §12-03 01:56",
+  "계획 §12-03 01:46",
+  "계획 §12-03 07:35",
+  "계획 §12-03 07:45",
+  "계획 §12-03 07:43",
+  "계획 §12-03 08:45",
+  "계획 §12-03 23:39 (문서에 적힌 날짜 그대로)"
+ ]
+}

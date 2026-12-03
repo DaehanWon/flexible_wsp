@@ -124,11 +124,13 @@ def main():
     doc = {"definition": __doc__.split("Counting rule (written into the output's \"definition\"):")[1].strip(),
            "params": {"gemma-3-4b-it (text)": N, "per decoder layer": N_LAYER},
            "by_run_arm_split": agg, "merges": merges,
+           "by_session": {k: [v["arm"], v["split"], float(f"{v['make']:.4g}"), float(f"{v['eval']:.4g}")]
+                          for k, v in per.items() if v["status"] == "ok" and v["split"] == "test"},
            "gaps": ["MEMIT/AlphaEdit 공분산 통계(위키 50만 토큰, 약 3.9e15)는 세션 토큰에 없다. 모델당 한 번 만들어 재사용한다.",
                     "attention 점수 계산(QK^T, AV)은 넣지 않았다. 프롬프트가 2.2k 토큰 이하라 몇 % 수준이다.",
                     "합치기 단계의 FLOPs는 세션 토큰이 아니라 코드(regmean_check.py, lora_regmean_check.py)와 기록된 시퀀스 토큰 수에서 역산했다."]}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-    Path(a.out).write_text(json.dumps(doc, ensure_ascii=False, indent=1))
+    Path(a.out).write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")))
     print(f"wrote {a.out}: {len(agg)} run|arm|split rows, {len(merges)} merge runs")
 
 

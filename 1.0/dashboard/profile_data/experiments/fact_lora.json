@@ -1,0 +1,1014 @@
+{
+ "id": "fact_lora",
+ "version": "1.1-v8",
+ "title": "LoRA 문맥 증류 기준선: CounterFact 사실 편집",
+ "order": 58,
+ "question": "같은 사실 편집 짝에서 표준 PEFT 기준선(LoRA 문맥 증류)이 우리 rank-1 편집보다 사실을 넣는지, 그리고 차이가 자료 절차에서 오는지 매개변수 꼴에서 오는지 본다.",
+ "example": "같은 규칙을 교사(규칙을 프롬프트로 받은 원래 모델)의 답으로 증류하되, LoRA 문맥 증류는 일반 질문 풀 128개에서 학습하고 우리 v8은 규칙 글로 만든 학습 질문에서 학습한다. 최종 확인 20짝에서 LoRA 문맥 증류의 목표 성공은 0.20, v8은 0.75다.",
+ "same": [
+  "대상 모델 gemma-3-4b-it",
+  "최종 확인 CounterFact 20짝(1.0 기록이 있는 10개 관계 × 2, tmp/ops_agent/fc_pairs_for_baselines.json)",
+  "같은 시험 문항과 같은 채점(시험 보상)",
+  "교사는 같다(원래 모델 + 문맥 속 규칙)"
+ ],
+ "varied": [
+  "매개변수 꼴(rank-1 down_proj 43.5만 개 대 LoRA rank 8 1,490만 개)",
+  "학습 자료(일반 질문 풀 대 규칙 글로 만든 질문)",
+  "LoRA 행은 MLML A6000에서 돎"
+ ],
+ "metric_notes": "시험 보상 0~1, 높을수록 좋다. 대조 유지는 통제 문항을 지킨 비율. 이웃은 원래 맞힌 시험 이웃 중 지킨 수(문자열). 통계는 03:04 기록과 같이 과제군 단위 재표집 1만 번(seed 20261205) 단측 95% 하한과 짝별 부호 검정.",
+ "tables": [
+  {
+   "title": "같은 20짝, 방법별 (생성 채점)",
+   "caption": "최종 확인 CounterFact 20짝. LoRA 행은 MLML A6000이라 basis가 다른 값에 둔다(품질 지표는 같은 문항·같은 채점)",
+   "columns": [
+    {
+     "key": "test",
+     "label": "시험 점수"
+    },
+    {
+     "key": "target",
+     "label": "목표 성공"
+    },
+    {
+     "key": "kept",
+     "label": "대조 유지"
+    },
+    {
+     "key": "nb",
+     "label": "이웃 지킴",
+     "sub": "원래 맞힌 33개 중"
+    },
+    {
+     "key": "gpu_h",
+     "label": "GPU-시간 중앙값 (보조)"
+    },
+    {
+     "key": "gpu_s",
+     "label": "성공 1건당 GPU-시간"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나"
+    }
+   ],
+   "groups": [
+    {
+     "label": "cs103 RTX PRO 6000",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v8",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6"
+       ],
+       "n": "CounterFact 20짝(10개 관계 × 2), 최종 확인 짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FC_cf1",
+         "1.1_FC_cf2",
+         "1.1_FC_cf3",
+         "1.1_FC_cf4",
+         "1.1_FC_cf5b",
+         "1.1_FC_cf6"
+        ],
+        "arm": "v8_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "test": {
+         "v": "0.729",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)",
+         "note": "실행 파일에서 다시 계산한 값과 같다"
+        },
+        "target": {
+         "v": "0.75",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "kept": {
+         "v": "0.974",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "nb": {
+         "v": "16/33",
+         "src": "cs103 1.0/runs/1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6",
+         "note": "실행 파일에서 계산"
+        },
+        "gpu_h": {
+         "v": "0.167",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "gpu_s": {
+         "v": "0.220",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "flops": {
+         "v": null,
+         "note": "기록 03:04: 편집당 계산량 중간값 3.0e15"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v8x (가장 싼 설정)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6"
+       ],
+       "n": "CounterFact 20짝(10개 관계 × 2), 최종 확인 짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FC_cf1",
+         "1.1_FC_cf2",
+         "1.1_FC_cf3",
+         "1.1_FC_cf4",
+         "1.1_FC_cf5b",
+         "1.1_FC_cf6"
+        ],
+        "arm": "v8x_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "test": {
+         "v": "0.860",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)",
+         "note": "실행 파일에서 다시 계산한 값과 같다"
+        },
+        "target": {
+         "v": "0.90",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "kept": {
+         "v": "0.958",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "nb": {
+         "v": "9/33",
+         "src": "cs103 1.0/runs/1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6",
+         "note": "실행 파일에서 계산"
+        },
+        "gpu_h": {
+         "v": "0.058",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "gpu_s": {
+         "v": "0.063",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "flops": {
+         "v": null,
+         "note": "기록 03:04: 편집당 계산량 중간값 5.6e14"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "1.0 도구만",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6"
+       ],
+       "n": "CounterFact 20짝(10개 관계 × 2), 최종 확인 짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FC_cf1",
+         "1.1_FC_cf2",
+         "1.1_FC_cf3",
+         "1.1_FC_cf4",
+         "1.1_FC_cf5b",
+         "1.1_FC_cf6"
+        ],
+        "arm": "tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "test": {
+         "v": "0.473",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)",
+         "note": "실행 파일에서 다시 계산한 값과 같다"
+        },
+        "target": {
+         "v": "0.50",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "kept": {
+         "v": "0.958",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "nb": {
+         "v": "9/33",
+         "src": "cs103 1.0/runs/1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6",
+         "note": "실행 파일에서 계산"
+        },
+        "gpu_h": {
+         "v": "0.065",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "gpu_s": {
+         "v": "0.128",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "flops": {
+         "v": null,
+         "note": "기록 03:04: 편집당 계산량 중간값 1.9e15"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "auto_style",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6"
+       ],
+       "n": "CounterFact 20짝(10개 관계 × 2), 최종 확인 짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FC_cf1",
+         "1.1_FC_cf2",
+         "1.1_FC_cf3",
+         "1.1_FC_cf4",
+         "1.1_FC_cf5b",
+         "1.1_FC_cf6"
+        ],
+        "arm": "auto_style",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "test": {
+         "v": "0.317",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)",
+         "note": "실행 파일에서 다시 계산한 값과 같다"
+        },
+        "target": {
+         "v": "0.35",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "kept": {
+         "v": "0.934",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "nb": {
+         "v": "14/33",
+         "src": "cs103 1.0/runs/1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6",
+         "note": "실행 파일에서 계산"
+        },
+        "gpu_h": {
+         "v": "0.075",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "gpu_s": {
+         "v": "0.218",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "flops": {
+         "v": null,
+         "note": "기록 03:04: 편집당 계산량 중간값 1.9e15"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "AlphaEdit (옮김, chat05)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MEMIT_FC_c051",
+        "1.1_MEMIT_FC_c052"
+       ],
+       "n": "CounterFact 20짝(10개 관계 × 2), 최종 확인 짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MEMIT_FC_c051",
+         "1.1_MEMIT_FC_c052"
+        ],
+        "arm": "alphaedit_chat05_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "test": {
+         "v": "0.150",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)",
+         "note": "실행 파일에서 다시 계산한 값과 같다"
+        },
+        "target": {
+         "v": "0.15",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "kept": {
+         "v": "0.997",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "nb": {
+         "v": "32/33",
+         "src": "cs103 1.0/runs/1.1_MEMIT_FC_c051, 1.1_MEMIT_FC_c052",
+         "note": "실행 파일에서 계산"
+        },
+        "gpu_h": {
+         "v": "0.009",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "gpu_s": {
+         "v": "0.066",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "flops": {
+         "v": null,
+         "note": "기록 03:04: 편집당 계산량 중간값 1.2e14"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "MEMIT (옮김, chat05)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MEMIT_FC_c051",
+        "1.1_MEMIT_FC_c052"
+       ],
+       "n": "CounterFact 20짝(10개 관계 × 2), 최종 확인 짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MEMIT_FC_c051",
+         "1.1_MEMIT_FC_c052"
+        ],
+        "arm": "memit_chat05_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "test": {
+         "v": "0.100",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)",
+         "note": "실행 파일에서 다시 계산한 값과 같다"
+        },
+        "target": {
+         "v": "0.10",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "kept": {
+         "v": "0.999",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "nb": {
+         "v": "32/33",
+         "src": "cs103 1.0/runs/1.1_MEMIT_FC_c051, 1.1_MEMIT_FC_c052",
+         "note": "실행 파일에서 계산"
+        },
+        "gpu_h": {
+         "v": "0.009",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "gpu_s": {
+         "v": "0.101",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "flops": {
+         "v": null,
+         "note": "기록 03:04: 편집당 계산량 중간값 1.2e14"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "LoRA 문맥 증류 (lora_cd_ref)",
+       "desc": "Snell et al. 2022 문맥 증류를 LoRA로. 34층 q·k·v·o·gate·up·down, rank 8, 학습값 약 1,490만 개, 학습률 2e-4, 일반 질문 풀 128개와 교사 답 CE",
+       "gpu": "A6000",
+       "runs": [
+        "1.1_M1LORA_FC_cf"
+       ],
+       "n": "CounterFact 20짝(10개 관계 × 2), 최종 확인 짝",
+       "status": "끝",
+       "basis_diff": "MLML bengio의 A6000에서 돎(나머지 행은 cs103 RTX PRO 6000). 짝·시험 문항·채점 코드는 같다. GPU-시간은 하드웨어가 달라 견주지 않는다",
+       "flops_ref": {
+        "runs": [
+         "1.1_M1LORA_FC_cf"
+        ],
+        "arm": "lora_cd_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "test": {
+         "v": "0.197",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)",
+         "note": "실행 파일에서 다시 계산한 값과 같다"
+        },
+        "target": {
+         "v": "0.20",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "kept": {
+         "v": "0.954",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "nb": {
+         "v": "10/33",
+         "src": "cs103 1.0/runs/mlml/1.1_M1LORA_FC_cf",
+         "note": "실행 파일에서 계산"
+        },
+        "gpu_h": {
+         "v": "0.075",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "gpu_s": {
+         "v": "0.374",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "flops": {
+         "v": null,
+         "note": "기록 03:04: 편집당 계산량 중간값 2.0e15"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "LoRA + 우리 자료 (lora_ours_ref)",
+       "desc": "v9 자료(생성 질문, 고른 교사, 대조 KL)를 그대로 쓰고 매개변수만 LoRA rank 8",
+       "gpu": "A6000",
+       "runs": [
+        "1.1_M1LORA_FC_cfo"
+       ],
+       "n": "CounterFact 20짝(10개 관계 × 2), 최종 확인 짝",
+       "status": "끝",
+       "basis_diff": "MLML bengio의 A6000에서 돎(나머지 행은 cs103 RTX PRO 6000). 짝·시험 문항·채점 코드는 같다. GPU-시간은 하드웨어가 달라 견주지 않는다",
+       "flops_ref": {
+        "runs": [
+         "1.1_M1LORA_FC_cfo"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "test": {
+         "v": "0.780",
+         "src": "cs103 1.0/runs/mlml/1.1_M1LORA_FC_cfo",
+         "note": "기록에는 중간값만 있고(05:22에 8/20) 최종값이 없다. 동기화된 실행 사본 20/20에서 계산"
+        },
+        "target": {
+         "v": "0.800",
+         "src": "cs103 1.0/runs/mlml/1.1_M1LORA_FC_cfo"
+        },
+        "kept": {
+         "v": "0.979",
+         "src": "cs103 1.0/runs/mlml/1.1_M1LORA_FC_cfo"
+        },
+        "nb": {
+         "v": "20/33",
+         "src": "cs103 1.0/runs/mlml/1.1_M1LORA_FC_cfo"
+        },
+        "gpu_h": {
+         "v": "0.232",
+         "src": "cs103 1.0/runs/mlml/1.1_M1LORA_FC_cfo",
+         "note": "A6000"
+        },
+        "gpu_s": {
+         "v": "0.289",
+         "src": "cs103 1.0/runs/mlml/1.1_M1LORA_FC_cfo",
+         "note": "A6000. 합계 ÷ 성공 짝(시험 보상 ≥ 0.5) 16"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "짝 비교",
+   "caption": "같은 20짝. 위 넷은 03:04 기록, 아래 둘은 동기화된 실행 사본에서 다시 계산",
+   "columns": [
+    {
+     "key": "diff",
+     "label": "평균 차"
+    },
+    {
+     "key": "lb",
+     "label": "단측 95% 하한"
+    },
+    {
+     "key": "wl",
+     "label": "짝 이김 : 짐"
+    },
+    {
+     "key": "p",
+     "label": "부호 검정 p"
+    },
+    {
+     "key": "verdict",
+     "label": "읽기"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 20짝",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v8 − LoRA 문맥 증류",
+       "desc": "",
+       "gpu": "RTX PRO 6000 대 A6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6",
+        "1.1_M1LORA_FC_cf"
+       ],
+       "n": "20짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "+0.531",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "lb": {
+         "v": "+0.337",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "wl": {
+         "v": "13 : 2",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "p": {
+         "v": "0.0037",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "verdict": {
+         "v": "두 검정 모두 섬(뒷받침 근거)",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v8x − LoRA 문맥 증류",
+       "desc": "",
+       "gpu": "RTX PRO 6000 대 A6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6",
+        "1.1_M1LORA_FC_cf"
+       ],
+       "n": "20짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "+0.663",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "lb": {
+         "v": "+0.496",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "wl": {
+         "v": "15 : 2",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "p": {
+         "v": "0.0012",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "verdict": {
+         "v": "두 검정 모두 섬",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "1.0 도구만 − LoRA 문맥 증류",
+       "desc": "",
+       "gpu": "RTX PRO 6000 대 A6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6",
+        "1.1_M1LORA_FC_cf"
+       ],
+       "n": "20짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "+0.276",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "lb": {
+         "v": "+0.040",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "wl": {
+         "v": "7 : 3",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "p": {
+         "v": "0.17",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "verdict": {
+         "v": "부호 검정 미달",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "LoRA 문맥 증류 − MEMIT",
+       "desc": "",
+       "gpu": "A6000 대 RTX PRO 6000",
+       "runs": [
+        "1.1_MEMIT_FC_c051",
+        "1.1_MEMIT_FC_c052",
+        "1.1_M1LORA_FC_cf"
+       ],
+       "n": "20짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "+0.097",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "lb": {
+         "v": "−0.103",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "wl": {
+         "v": "아직 없음",
+         "note": "기록에 없음",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "p": {
+         "v": "아직 없음",
+         "note": "기록에 없음",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        },
+        "verdict": {
+         "v": "서지 않음",
+         "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "LoRA + 우리 자료 − LoRA 문맥 증류 (규칙 4)",
+       "desc": "자료 절차의 몫",
+       "gpu": "A6000",
+       "runs": [
+        "1.1_M1LORA_FC_cfo",
+        "1.1_M1LORA_FC_cf"
+       ],
+       "n": "20짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "+0.583",
+         "src": "cs103 1.0/runs/mlml/1.1_M1LORA_FC_cf·cfo + 1.1_FC_cf* (다시 계산)"
+        },
+        "lb": {
+         "v": "+0.390",
+         "src": "cs103 1.0/runs/mlml/1.1_M1LORA_FC_cf·cfo + 1.1_FC_cf* (다시 계산)",
+         "note": "관계 단위 재표집"
+        },
+        "wl": {
+         "v": "13 : 1",
+         "src": "cs103 1.0/runs/mlml/1.1_M1LORA_FC_cf·cfo + 1.1_FC_cf* (다시 계산)"
+        },
+        "p": {
+         "v": "0.0009",
+         "src": "cs103 1.0/runs/mlml/1.1_M1LORA_FC_cf·cfo + 1.1_FC_cf* (다시 계산)",
+         "note": "짝별 부호 검정"
+        },
+        "verdict": {
+         "v": "두 검정 모두 섬 (기록에 이 짝의 판정 줄 없음, 다시 계산)",
+         "src": "cs103 1.0/runs/mlml/1.1_M1LORA_FC_cf·cfo + 1.1_FC_cf* (다시 계산)"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "LoRA + 우리 자료 − v8 (규칙 5)",
+       "desc": "편집 꼴(rank-1 대 LoRA)의 몫",
+       "gpu": "A6000 대 RTX PRO 6000",
+       "runs": [
+        "1.1_M1LORA_FC_cfo",
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6"
+       ],
+       "n": "20짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "+0.051",
+         "src": "cs103 1.0/runs/mlml/1.1_M1LORA_FC_cf·cfo + 1.1_FC_cf* (다시 계산)"
+        },
+        "lb": {
+         "v": "−0.096",
+         "src": "cs103 1.0/runs/mlml/1.1_M1LORA_FC_cf·cfo + 1.1_FC_cf* (다시 계산)"
+        },
+        "wl": {
+         "v": "4 : 4",
+         "src": "cs103 1.0/runs/mlml/1.1_M1LORA_FC_cf·cfo + 1.1_FC_cf* (다시 계산)"
+        },
+        "p": {
+         "v": "0.64",
+         "src": "cs103 1.0/runs/mlml/1.1_M1LORA_FC_cf·cfo + 1.1_FC_cf* (다시 계산)"
+        },
+        "verdict": {
+         "v": "서지 않음. 차이 +0.051은 규칙 5의 ±0.05 경계 바로 밖",
+         "src": "cs103 1.0/runs/mlml/1.1_M1LORA_FC_cf·cfo + 1.1_FC_cf* (다시 계산)"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "설계 7짝 LoRA (비용 축 비교, 1.1_LORA_design11)",
+   "caption": "CounterFact 설계 짝 7개, cs103. 위 20짝과 짝 묶음이 다르다",
+   "columns": [
+    {
+     "key": "test",
+     "label": "시험 보상"
+    },
+    {
+     "key": "nst",
+     "label": "NS_test (B)"
+    },
+    {
+     "key": "gpu_h",
+     "label": "GPU-시간 중앙값 (보조)"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 7짝",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "LoRA 문맥 증류 (lora_cd_ref, 학습률 2e-4)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORA_design11"
+       ],
+       "n": "CounterFact 설계 7짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORA_design11"
+        ],
+        "arm": "lora_cd_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "test": {
+         "v": "0.13",
+         "src": "계획 §12-03 08:29 15분 자기 점검 (비용 축: 같은 짝 LoRA 문맥 증류)",
+         "note": "짝별 0, 0, 0, 0, 0.914, 0, 0"
+        },
+        "nst": {
+         "v": "0.286",
+         "src": "cs103 1.1_CFP_1.1_LORA_design11",
+         "note": "실행 파일에서 계산. ES 1.000, PS 0.857"
+        },
+        "gpu_h": {
+         "v": "0.063",
+         "src": "cs103 1.1_LORA_design11"
+        },
+        "flops": {
+         "v": null,
+         "note": "기록 08:29: 세션당 약 2.0e15"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9p (준비 재사용)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9pq_A"
+       ],
+       "n": "같은 7짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9pq_A"
+        ],
+        "arm": "v9p_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "test": {
+         "v": "0.82",
+         "src": "계획 §12-03 08:29 15분 자기 점검 (비용 축: 같은 짝 LoRA 문맥 증류)"
+        },
+        "nst": {
+         "v": "아직 없음",
+         "note": "기록에 이 7짝의 값이 없음",
+         "src": "계획 §12-03 08:29 15분 자기 점검 (비용 축: 같은 짝 LoRA 문맥 증류)"
+        },
+        "gpu_h": {
+         "v": "아직 없음",
+         "note": "기록에 없음",
+         "src": "계획 §12-03 08:29 15분 자기 점검 (비용 축: 같은 짝 LoRA 문맥 증류)"
+        },
+        "flops": {
+         "v": null,
+         "note": "기록 08:29: 1.7e15"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gq (준비를 줄인 판)",
+       "desc": "07:45 정정: 논문 지표 이웃 유지가 무너진다",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9pq_A"
+       ],
+       "n": "같은 7짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9pq_A"
+        ],
+        "arm": "v9gq_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "test": {
+         "v": "0.95",
+         "src": "계획 §12-03 08:29 15분 자기 점검 (비용 축: 같은 짝 LoRA 문맥 증류)"
+        },
+        "nst": {
+         "v": "아직 없음",
+         "note": "기록에 이 7짝의 값이 없음. 07:45 절은 이웃 유지 0.35 → 0.13으로 적음(다른 짝 묶음)",
+         "src": "계획 §12-03 07:45 정정"
+        },
+        "gpu_h": {
+         "v": "아직 없음",
+         "note": "기록에 없음",
+         "src": "계획 §12-03 08:29 15분 자기 점검 (비용 축: 같은 짝 LoRA 문맥 증류)"
+        },
+        "flops": {
+         "v": null,
+         "note": "기록 08:29: 5.3e14"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "title": "20짝 시험 점수",
+   "table": 0,
+   "column": "test",
+   "higher_better": true
+  }
+ ],
+ "verdict": {
+  "registered": "계획 §12-02 21:18 사전 등록: 표준 LoRA 문맥 증류 기준선, 계획 §12-03 23:32(학습률 2e-4 결정)",
+  "rule": "규칙 1: v8 − lora_cd_ref가 과제군 재표집 하한 > 0과 부호 검정 p < 0.05로 서면 '표준 PEFT 문맥 증류보다 범위가 넓다'(주 범위는 비CounterFact 9개, CounterFact 20짝은 뒷받침). 규칙 4: lora_ours − lora_cd가 서면 자료 절차의 기여. 규칙 5: lora_ours − v8이 ±0.05 안이면 '34배 적은 매개변수로 같은 성능'. 규칙 7: 비용은 중간값과 성공당 GPU-시간이 lora_cd 이하일 때만 '더 싸다'.",
+  "result": "통과",
+  "detail": "CounterFact 20짝(뒷받침 근거): v8 − LoRA 문맥 증류 +0.531(하한 +0.337, 13승 2패, p 0.0037), v8x − LoRA +0.663. LoRA의 낮은 점수는 목표 성공 0.20 때문이다. LoRA + 우리 자료는 0.780으로 v8(0.729)과 차이 +0.051(서지 않음)이고, LoRA 문맥 증류보다 +0.583(다시 계산)이라 차이는 자료 절차에서 온다. 비용 규칙 7은 v8x에서 서고(0.058 ≤ 0.075, 성공당 0.063 ≤ 0.374) v8은 서지 않는다(GPU-시간 2.2배). 다만 07:46 정정대로 v8x는 논문 지표 이웃 유지 0.14로 국소성을 잃는다.",
+  "src": "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)"
+ },
+ "basis_warnings": [
+  "LoRA 두 행은 MLML A6000, 나머지는 cs103 RTX PRO 6000이다. 시간 비용은 하드웨어가 섞여 있어 03:04 기록도 계산량을 주 비용으로 썼다.",
+  "lora_ours_ref 20짝 값은 기록에 최종값이 없어 cs103에 동기화된 실행 사본(1.0/runs/mlml/1.1_M1LORA_FC_cfo, 20/20 ok)에서 계산했다.",
+  "LoRA 20짝은 논문 지표로 재채점하지 않았다(MLML 실행이라 편집 가중치가 cs103에 없음, 07:46 기록).",
+  "설계 7짝 표는 짝 묶음이 다르고 v9p·v9gq 값은 기록 08:29에서 옮겼다."
+ ],
+ "pending": [],
+ "src": [
+  "계획 §12-02 21:18 사전 등록: 표준 LoRA 문맥 증류 기준선",
+  "계획 §12-03 23:32",
+  "계획 §12-03 03:04 결과: 프론티어 비교 두 가지 (1)",
+  "계획 §12-03 08:29 15분 자기 점검 (비용 축: 같은 짝 LoRA 문맥 증류)",
+  "계획 §12-03 03:22",
+  "cs103 1.0/runs/mlml/1.1_M1LORA_FC_cf, 1.1_M1LORA_FC_cfo (host bengio, NVIDIA RTX A6000)"
+ ]
+}

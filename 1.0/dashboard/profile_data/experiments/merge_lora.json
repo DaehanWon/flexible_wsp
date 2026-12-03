@@ -1,0 +1,1323 @@
+{
+ "id": "merge_lora",
+ "version": "1.1-v9",
+ "title": "LoRA 여러 개 합치기 기준선: 편집 꼴과 합치기 방법 가르기 (16규칙)",
+ "tab": "LoRA 합치기 기준선",
+ "order": 35,
+ "question": "우리 rank-1 + RegMean이 LoRA를 TIES·Task arithmetic으로 합친 것보다 많이 남는 까닭이 편집 꼴(rank-1) 때문인가, 합치기 방법(RegMean) 때문인가. 같은 16규칙을 LoRA로 넣고 RegMean으로도 합쳐 가른다.",
+ "example": "같은 규칙 \"Finland의 수도 연관 보류\"를 rank-1 편집(34층 down_proj, 43.5만 개)과 LoRA(rank 8, 238개 모듈, 1,490만 개)로 따로 넣는다. 규칙 16개씩을 같은 RegMean 식으로 합쳐 같은 시험 문항으로 잰다.",
+ "same": [
+  "대상 모델 gemma-3-4b-it bf16",
+  "규칙 16개: 1.1_REGMEAN_test16과 같음(사실 9, 보류 5, 구조화 1, 형식 1), 같은 시험 문항, 같은 채점 코드(해시 같음)",
+  "RegMean: 규칙당 학습 질문 24개, 대조 32개 + 공용 64개, 묶음 무게 1/행 수, λ = 0.01·tr(G)/d. 입력 질문 sha256이 check16과 같음(inputs_as_ours: True)",
+  "Task arithmetic 격자 {1/16, 0.125, 0.25, 0.5, 0.75, 1}, dev로 고르는 규칙(regmean_check.pick_setting)",
+  "LoRA 어댑터: lora_ours_ref, rank 8, lr 2e-4, accum 2, 학습 커밋 3c2af4b, 같은 교사 자료",
+  "기계: cs103 RTX PRO 6000(합치기 실행과 어댑터 학습 모두)"
+ ],
+ "varied": [
+  "편집 꼴(rank-1 down_proj 대 LoRA rank 8 전체 선형층)",
+  "합치기 방법(RegMean, TIES, Task arithmetic, 그냥 더하기)",
+  "TIES 격자(우리 쪽은 k ≤ 0.3, λ ≤ 2; LoRA 넓힌 격자는 k ≤ 1.0, λ ≤ 4)"
+ ],
+ "metric_notes": "시험 유지율 = 합친 모델의 시험 점수 ÷ 같은 편집 꼴 단독의 시험 점수(P103은 두 꼴 모두 단독 0이라 빠짐). 높을수록 좋다. \"rank-1 RegMean − 이 행\"은 규칙마다 유지율 차를 내고 0을 뺀 한쪽 부호 검정이다(직접 다시 계산, 기록과 같음). 시험 점수 칸은 절대값이라 두 꼴의 단독 점수 차이(0.876 대 0.860)가 섞인다.",
+ "tables": [
+  {
+   "title": "같은 16규칙: 편집 꼴(rank-1 대 LoRA) × 합치기 방법 (시험 문항)",
+   "caption": "같게 둔 것: 규칙 16개, 시험 문항, 채점 코드, dev로 고르는 규칙. 다르게 둔 것: 편집 꼴(rank-1 down_proj 43.5만 개 대 LoRA rank 8 1,490만 개)과 합치기 방법. 유지율의 분모는 그 편집 꼴의 단독 점수다.",
+   "columns": [
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "합친 모델 하나: 편집 16개 + 합치기"
+    },
+    {
+     "key": "keep",
+     "label": "시험 유지율",
+     "sub": "그 편집 꼴의 단독 점수로 나눔, 높을수록 좋다"
+    },
+    {
+     "key": "fact",
+     "label": "사실 8",
+     "sub": "유지율"
+    },
+    {
+     "key": "wh",
+     "label": "보류 5",
+     "sub": "유지율"
+    },
+    {
+     "key": "fmt",
+     "label": "형식 1",
+     "sub": "유지율"
+    },
+    {
+     "key": "str",
+     "label": "구조화 1",
+     "sub": "유지율"
+    },
+    {
+     "key": "gen",
+     "label": "일반 질문 유지",
+     "sub": "높을수록 좋다"
+    },
+    {
+     "key": "test",
+     "label": "시험 점수",
+     "sub": "평균(절대값)"
+    },
+    {
+     "key": "sel",
+     "label": "고른 설정",
+     "sub": "dev 유지율"
+    },
+    {
+     "key": "vs",
+     "label": "rank-1 RegMean − 이 행",
+     "sub": "규칙별 유지율 차, 한쪽 부호 검정"
+    },
+    {
+     "key": "params",
+     "label": "편집 학습값 수",
+     "sub": "규칙 하나"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU·WikiText",
+     "sub": "합친 모델의 일반 능력"
+    },
+    {
+     "key": "gpuh",
+     "label": "GPU-시간",
+     "sub": "합치기 실행 / 편집 16개 만들기"
+    }
+   ],
+   "groups": [
+    {
+     "label": "RegMean (같은 입력 질문, ridge 0.01, 고르지 않음)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "rank-1 + RegMean",
+       "desc": "우리 편집 16개를 RegMean으로 합침",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_test16"
+       ],
+       "n": "규칙 16 · 유지율 정의 15 · 시험 문항 · 묶음 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_test16"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_V9E_cf1",
+         "1.1_RANGE_v9_sfw",
+         "1.1_M1fast_B",
+         "1.1_RANGE_v9_srd"
+        ],
+        "edit_arms": [
+         "v9_auto"
+        ],
+        "note": "편집 16개를 만든 FLOPs 합(edit_runs) + 이 실행의 합치기 단계(RegMean: check16에서 푼 npz)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.783",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "gen": {
+         "v": "0.986",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "test": {
+         "v": "0.745",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fact": {
+         "v": "0.617",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "P103은 단독 시험 0이라 빠짐"
+        },
+        "wh": {
+         "v": "1.012",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fmt": {
+         "v": "0.762",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "str": {
+         "v": "0.979",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:38 등록에 있었으나 합친 모델의 MMLU·WikiText는 재지 않았다(lora_merge.json not_done)"
+        },
+        "vs": {
+         "v": "해당 없음",
+         "note": "기준 행"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "ridge 0.01 하나(결과 전 고정)"
+        },
+        "params": {
+         "v": "435,200",
+         "src": "계획 §12-03 14:30(435,200) / §12-03 15:22 표(1,490만 개)",
+         "note": "34층 down_proj rank-1"
+        },
+        "gpuh": {
+         "v": "0.573 / 2.237",
+         "src": "1.1_REGMEAN_test16 gpu_hours; 편집 세션 gpu_hours_target 합(직접 계산)",
+         "note": "합치기 실행 GPU-시간은 그 실행의 모든 변형 채점 포함. 편집 시간은 같은 카드에 무엇이 함께 돌았는지에 따라 흔들린다"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA rank 8 + RegMean",
+       "desc": "같은 규칙의 LoRA 16개를 238개 모듈마다 RegMean으로 합침. 입력 sha256이 우리와 같음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LREGMEAN_main"
+       ],
+       "n": "규칙 16 · 유지율 정의 15 · 시험 문항 · 묶음 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LREGMEAN_main"
+        ],
+        "arm": "lora_regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_LMERGE_tr1",
+         "1.1_LMERGE_tr2",
+         "1.1_LMERGE_tr3",
+         "1.1_LMERGE_tr4",
+         "1.1_LORA_lr2e4",
+         "1.1_RANGE_lora_sfw1",
+         "1.1_RANGE_lora_sfw2"
+        ],
+        "edit_arms": [
+         "lora_ours_ref (rank 8, lr 2e-4)"
+        ],
+        "note": "편집 16개를 만든 FLOPs 합(edit_runs) + 이 실행의 합치기 단계(RegMean: 전문가 답, 238개 모듈 입력 Gram, 풀이)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.864",
+         "src": "1.1_LREGMEAN_main result.json"
+        },
+        "gen": {
+         "v": "1.000",
+         "src": "1.1_LREGMEAN_main result.json"
+        },
+        "test": {
+         "v": "0.828",
+         "src": "1.1_LREGMEAN_main result.json"
+        },
+        "fact": {
+         "v": "0.871",
+         "src": "1.1_LREGMEAN_main result.json",
+         "note": "P103은 단독 시험 0이라 빠짐"
+        },
+        "wh": {
+         "v": "0.825",
+         "src": "1.1_LREGMEAN_main result.json"
+        },
+        "fmt": {
+         "v": "0.863",
+         "src": "1.1_LREGMEAN_main result.json"
+        },
+        "str": {
+         "v": "1.000",
+         "src": "1.1_LREGMEAN_main result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:38 등록에 있었으나 합친 모델의 MMLU·WikiText는 재지 않았다(lora_merge.json not_done)"
+        },
+        "vs": {
+         "v": "-0.081",
+         "src": "1.1_LREGMEAN_main test_rows와 1.1_REGMEAN_test16 test_rows (직접 계산)",
+         "note": "3승 6패 6무, p 0.91"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "ridge 0.01 하나(결과 전 고정)"
+        },
+        "params": {
+         "v": "1,490만",
+         "src": "계획 §12-03 14:30(435,200) / §12-03 15:22 표(1,490만 개)",
+         "note": "rank 8, 34층 × 7개 선형층 = 238개 모듈"
+        },
+        "gpuh": {
+         "v": "0.250 / 3.138",
+         "src": "1.1_LREGMEAN_main gpu_hours; lora_merge.json training_cost_gpu_hours.sum_gpu_hours_target",
+         "note": "합치기 실행 GPU-시간은 그 실행의 모든 변형 채점 포함. 편집 시간은 같은 카드에 무엇이 함께 돌았는지에 따라 흔들린다"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "TIES (dev로 고름)",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "LoRA rank 8 + TIES (넓힌 격자)",
+       "desc": "격자 k {0.1, 0.2, 0.3, 0.5, 1.0} × λ {0.5, 1, 1.5, 2, 3, 4}",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LMERGE_grid2"
+       ],
+       "n": "규칙 16 · 유지율 정의 15 · 시험 문항 · 묶음 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LMERGE_grid2"
+        ],
+        "arm": "lora_ties_k0.2_l2",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_LMERGE_tr1",
+         "1.1_LMERGE_tr2",
+         "1.1_LMERGE_tr3",
+         "1.1_LMERGE_tr4",
+         "1.1_LORA_lr2e4",
+         "1.1_RANGE_lora_sfw1",
+         "1.1_RANGE_lora_sfw2"
+        ],
+        "edit_arms": [
+         "lora_ours_ref (rank 8, lr 2e-4)"
+        ],
+        "note": "편집 16개를 만든 FLOPs 합(edit_runs) + 이 실행의 합치기 단계(가중치 연산)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.654",
+         "src": "1.1_LMERGE_grid2 result.json"
+        },
+        "gen": {
+         "v": "0.861",
+         "src": "1.1_LMERGE_grid2 result.json"
+        },
+        "test": {
+         "v": "0.540",
+         "src": "1.1_LMERGE_grid2 result.json"
+        },
+        "fact": {
+         "v": "0.541",
+         "src": "1.1_LMERGE_grid2 result.json",
+         "note": "P103은 단독 시험 0이라 빠짐"
+        },
+        "wh": {
+         "v": "1.043",
+         "src": "1.1_LMERGE_grid2 result.json"
+        },
+        "fmt": {
+         "v": "0.269",
+         "src": "1.1_LMERGE_grid2 result.json"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_LMERGE_grid2 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:38 등록에 있었으나 합친 모델의 MMLU·WikiText는 재지 않았다(lora_merge.json not_done)"
+        },
+        "vs": {
+         "v": "+0.128",
+         "src": "1.1_LMERGE_grid2 test_rows와 1.1_REGMEAN_test16 test_rows (직접 계산)",
+         "note": "11승 2패 2무, p 0.011"
+        },
+        "sel": {
+         "v": "k 0.2, λ 2",
+         "src": "1.1_LMERGE_grid2 result.json",
+         "note": "dev 유지율 0.472, dev 일반 0.859 · 넓힌 격자 안쪽"
+        },
+        "params": {
+         "v": "1,490만",
+         "src": "계획 §12-03 14:30(435,200) / §12-03 15:22 표(1,490만 개)",
+         "note": "rank 8, 34층 × 7개 선형층 = 238개 모듈"
+        },
+        "gpuh": {
+         "v": "0.584 / 3.138",
+         "src": "1.1_LMERGE_grid2 gpu_hours; lora_merge.json training_cost_gpu_hours.sum_gpu_hours_target",
+         "note": "합치기 실행 GPU-시간은 그 실행의 모든 변형 채점 포함. 편집 시간은 같은 카드에 무엇이 함께 돌았는지에 따라 흔들린다"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "Task arithmetic (dev로 고름, 같은 격자 {1/16, 0.125, 0.25, 0.5, 0.75, 1})",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "rank-1 + Task arithmetic",
+       "desc": "우리 편집에 배율 하나",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_test16"
+       ],
+       "n": "규칙 16 · 유지율 정의 15 · 시험 문항 · 묶음 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_test16"
+        ],
+        "arm": "ta0.5",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_V9E_cf1",
+         "1.1_RANGE_v9_sfw",
+         "1.1_M1fast_B",
+         "1.1_RANGE_v9_srd"
+        ],
+        "edit_arms": [
+         "v9_auto"
+        ],
+        "note": "편집 16개를 만든 FLOPs 합(edit_runs) + 이 실행의 합치기 단계(가중치 연산)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.416",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "gen": {
+         "v": "0.869",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "test": {
+         "v": "0.374",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fact": {
+         "v": "0.227",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "P103은 단독 시험 0이라 빠짐"
+        },
+        "wh": {
+         "v": "0.885",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:38 등록에 있었으나 합친 모델의 MMLU·WikiText는 재지 않았다(lora_merge.json not_done)"
+        },
+        "vs": {
+         "v": "+0.367",
+         "src": "1.1_REGMEAN_test16 test_rows와 1.1_REGMEAN_test16 test_rows (직접 계산)",
+         "note": "12승 0패 3무, p 2.4e-4"
+        },
+        "sel": {
+         "v": "배율 0.5",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "dev 유지율 0.407, dev 일반 0.871"
+        },
+        "params": {
+         "v": "435,200",
+         "src": "계획 §12-03 14:30(435,200) / §12-03 15:22 표(1,490만 개)",
+         "note": "34층 down_proj rank-1"
+        },
+        "gpuh": {
+         "v": "0.573 / 2.237",
+         "src": "1.1_REGMEAN_test16 gpu_hours; 편집 세션 gpu_hours_target 합(직접 계산)",
+         "note": "합치기 실행 GPU-시간은 그 실행의 모든 변형 채점 포함. 편집 시간은 같은 카드에 무엇이 함께 돌았는지에 따라 흔들린다"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA rank 8 + Task arithmetic",
+       "desc": "어댑터 ΔW 합에 배율 하나",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LMERGE_main"
+       ],
+       "n": "규칙 16 · 유지율 정의 15 · 시험 문항 · 묶음 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LMERGE_main"
+        ],
+        "arm": "lora_ta0.5",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_LMERGE_tr1",
+         "1.1_LMERGE_tr2",
+         "1.1_LMERGE_tr3",
+         "1.1_LMERGE_tr4",
+         "1.1_LORA_lr2e4",
+         "1.1_RANGE_lora_sfw1",
+         "1.1_RANGE_lora_sfw2"
+        ],
+        "edit_arms": [
+         "lora_ours_ref (rank 8, lr 2e-4)"
+        ],
+        "note": "편집 16개를 만든 FLOPs 합(edit_runs) + 이 실행의 합치기 단계(가중치 연산)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.393",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "gen": {
+         "v": "0.757",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "test": {
+         "v": "0.298",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "fact": {
+         "v": "0.080",
+         "src": "1.1_LMERGE_main result.json",
+         "note": "P103은 단독 시험 0이라 빠짐"
+        },
+        "wh": {
+         "v": "0.971",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "fmt": {
+         "v": "0.408",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:38 등록에 있었으나 합친 모델의 MMLU·WikiText는 재지 않았다(lora_merge.json not_done)"
+        },
+        "vs": {
+         "v": "+0.389",
+         "src": "1.1_LMERGE_main test_rows와 1.1_REGMEAN_test16 test_rows (직접 계산)",
+         "note": "11승 1패 3무, p 0.003"
+        },
+        "sel": {
+         "v": "배율 0.5",
+         "src": "1.1_LMERGE_main result.json",
+         "note": "dev 유지율 0.379, dev 일반 0.790"
+        },
+        "params": {
+         "v": "1,490만",
+         "src": "계획 §12-03 14:30(435,200) / §12-03 15:22 표(1,490만 개)",
+         "note": "rank 8, 34층 × 7개 선형층 = 238개 모듈"
+        },
+        "gpuh": {
+         "v": "0.356 / 3.138",
+         "src": "1.1_LMERGE_main gpu_hours; lora_merge.json training_cost_gpu_hours.sum_gpu_hours_target",
+         "note": "합치기 실행 GPU-시간은 그 실행의 모든 변형 채점 포함. 편집 시간은 같은 카드에 무엇이 함께 돌았는지에 따라 흔들린다"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "TIES 논문 기본값 (k 0.2, λ 1, 고르지 않음)",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "rank-1 + TIES 기본값",
+       "desc": "참고값",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_test16"
+       ],
+       "n": "규칙 16 · 유지율 정의 15 · 시험 문항 · 묶음 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_test16"
+        ],
+        "arm": "ties_k0.2_l1",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_V9E_cf1",
+         "1.1_RANGE_v9_sfw",
+         "1.1_M1fast_B",
+         "1.1_RANGE_v9_srd"
+        ],
+        "edit_arms": [
+         "v9_auto"
+        ],
+        "note": "편집 16개를 만든 FLOPs 합(edit_runs) + 이 실행의 합치기 단계(가중치 연산)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.301",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "gen": {
+         "v": "1.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "test": {
+         "v": "0.257",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fact": {
+         "v": "0.269",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "P103은 단독 시험 0이라 빠짐"
+        },
+        "wh": {
+         "v": "0.425",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fmt": {
+         "v": "0.231",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:38 등록에 있었으나 합친 모델의 MMLU·WikiText는 재지 않았다(lora_merge.json not_done)"
+        },
+        "vs": {
+         "v": "+0.482",
+         "src": "1.1_REGMEAN_test16 test_rows와 1.1_REGMEAN_test16 test_rows (직접 계산)",
+         "note": "8승 3패 4무, p 0.113"
+        },
+        "sel": {
+         "v": "k 0.2, λ 1",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "dev 유지율 0.295, dev 일반 0.996"
+        },
+        "params": {
+         "v": "435,200",
+         "src": "계획 §12-03 14:30(435,200) / §12-03 15:22 표(1,490만 개)",
+         "note": "34층 down_proj rank-1"
+        },
+        "gpuh": {
+         "v": "0.573 / 2.237",
+         "src": "1.1_REGMEAN_test16 gpu_hours; 편집 세션 gpu_hours_target 합(직접 계산)",
+         "note": "합치기 실행 GPU-시간은 그 실행의 모든 변형 채점 포함. 편집 시간은 같은 카드에 무엇이 함께 돌았는지에 따라 흔들린다"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA rank 8 + TIES 기본값",
+       "desc": "참고값",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LMERGE_main"
+       ],
+       "n": "규칙 16 · 유지율 정의 15 · 시험 문항 · 묶음 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LMERGE_main"
+        ],
+        "arm": "lora_ties_k0.2_l1",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_LMERGE_tr1",
+         "1.1_LMERGE_tr2",
+         "1.1_LMERGE_tr3",
+         "1.1_LMERGE_tr4",
+         "1.1_LORA_lr2e4",
+         "1.1_RANGE_lora_sfw1",
+         "1.1_RANGE_lora_sfw2"
+        ],
+        "edit_arms": [
+         "lora_ours_ref (rank 8, lr 2e-4)"
+        ],
+        "note": "편집 16개를 만든 FLOPs 합(edit_runs) + 이 실행의 합치기 단계(가중치 연산)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.364",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "gen": {
+         "v": "1.000",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "test": {
+         "v": "0.320",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "fact": {
+         "v": "0.129",
+         "src": "1.1_LMERGE_main result.json",
+         "note": "P103은 단독 시험 0이라 빠짐"
+        },
+        "wh": {
+         "v": "0.825",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "fmt": {
+         "v": "0.300",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:38 등록에 있었으나 합친 모델의 MMLU·WikiText는 재지 않았다(lora_merge.json not_done)"
+        },
+        "vs": {
+         "v": "+0.419",
+         "src": "1.1_LMERGE_main test_rows와 1.1_REGMEAN_test16 test_rows (직접 계산)",
+         "note": "9승 2패 4무, p 0.033"
+        },
+        "sel": {
+         "v": "k 0.2, λ 1",
+         "src": "1.1_LMERGE_main result.json",
+         "note": "dev 유지율 0.298, dev 일반 0.998"
+        },
+        "params": {
+         "v": "1,490만",
+         "src": "계획 §12-03 14:30(435,200) / §12-03 15:22 표(1,490만 개)",
+         "note": "rank 8, 34층 × 7개 선형층 = 238개 모듈"
+        },
+        "gpuh": {
+         "v": "0.356 / 3.138",
+         "src": "1.1_LMERGE_main gpu_hours; lora_merge.json training_cost_gpu_hours.sum_gpu_hours_target",
+         "note": "합치기 실행 GPU-시간은 그 실행의 모든 변형 채점 포함. 편집 시간은 같은 카드에 무엇이 함께 돌았는지에 따라 흔들린다"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "그냥 더하기 / 단독",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "rank-1 그냥 더하기(단순 합)",
+       "desc": "배율 1",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_test16"
+       ],
+       "n": "규칙 16 · 유지율 정의 15 · 시험 문항 · 묶음 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_test16"
+        ],
+        "arm": "stacked",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_V9E_cf1",
+         "1.1_RANGE_v9_sfw",
+         "1.1_M1fast_B",
+         "1.1_RANGE_v9_srd"
+        ],
+        "edit_arms": [
+         "v9_auto"
+        ],
+        "note": "편집 16개를 만든 FLOPs 합(edit_runs) + 이 실행의 합치기 단계(가중치 연산)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.069",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "gen": {
+         "v": "0.198",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "test": {
+         "v": "0.063",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fact": {
+         "v": "0.030",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "P103은 단독 시험 0이라 빠짐"
+        },
+        "wh": {
+         "v": "0.159",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:38 등록에 있었으나 합친 모델의 MMLU·WikiText는 재지 않았다(lora_merge.json not_done)"
+        },
+        "vs": {
+         "v": "+0.714",
+         "src": "1.1_REGMEAN_test16 test_rows와 1.1_REGMEAN_test16 test_rows (직접 계산)",
+         "note": "12승 0패 3무, p 2.4e-4"
+        },
+        "sel": {
+         "v": "해당 없음",
+         "note": "고를 설정 없음"
+        },
+        "params": {
+         "v": "435,200",
+         "src": "계획 §12-03 14:30(435,200) / §12-03 15:22 표(1,490만 개)",
+         "note": "34층 down_proj rank-1"
+        },
+        "gpuh": {
+         "v": "0.573 / 2.237",
+         "src": "1.1_REGMEAN_test16 gpu_hours; 편집 세션 gpu_hours_target 합(직접 계산)",
+         "note": "합치기 실행 GPU-시간은 그 실행의 모든 변형 채점 포함. 편집 시간은 같은 카드에 무엇이 함께 돌았는지에 따라 흔들린다"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 그냥 더하기(단순 합)",
+       "desc": "배율 1",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LMERGE_main"
+       ],
+       "n": "규칙 16 · 유지율 정의 15 · 시험 문항 · 묶음 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LMERGE_main"
+        ],
+        "arm": "lora_stacked",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_LMERGE_tr1",
+         "1.1_LMERGE_tr2",
+         "1.1_LMERGE_tr3",
+         "1.1_LMERGE_tr4",
+         "1.1_LORA_lr2e4",
+         "1.1_RANGE_lora_sfw1",
+         "1.1_RANGE_lora_sfw2"
+        ],
+        "edit_arms": [
+         "lora_ours_ref (rank 8, lr 2e-4)"
+        ],
+        "note": "편집 16개를 만든 FLOPs 합(edit_runs) + 이 실행의 합치기 단계(가중치 연산)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.098",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "gen": {
+         "v": "0.157",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "test": {
+         "v": "0.085",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "fact": {
+         "v": "0.082",
+         "src": "1.1_LMERGE_main result.json",
+         "note": "P103은 단독 시험 0이라 빠짐"
+        },
+        "wh": {
+         "v": "0.163",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:38 등록에 있었으나 합친 모델의 MMLU·WikiText는 재지 않았다(lora_merge.json not_done)"
+        },
+        "vs": {
+         "v": "+0.684",
+         "src": "1.1_LMERGE_main test_rows와 1.1_REGMEAN_test16 test_rows (직접 계산)",
+         "note": "12승 1패 2무, p 0.002"
+        },
+        "sel": {
+         "v": "해당 없음",
+         "note": "고를 설정 없음"
+        },
+        "params": {
+         "v": "1,490만",
+         "src": "계획 §12-03 14:30(435,200) / §12-03 15:22 표(1,490만 개)",
+         "note": "rank 8, 34층 × 7개 선형층 = 238개 모듈"
+        },
+        "gpuh": {
+         "v": "0.356 / 3.138",
+         "src": "1.1_LMERGE_main gpu_hours; lora_merge.json training_cost_gpu_hours.sum_gpu_hours_target",
+         "note": "합치기 실행 GPU-시간은 그 실행의 모든 변형 채점 포함. 편집 시간은 같은 카드에 무엇이 함께 돌았는지에 따라 흔들린다"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "rank-1 단독",
+       "desc": "유지율 분모. 시험 점수 평균 0.876",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_test16"
+       ],
+       "n": "규칙 16 · 유지율 정의 15 · 시험 문항 · 묶음 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_test16"
+        ],
+        "arm": "solo",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_V9E_cf1",
+         "1.1_RANGE_v9_sfw",
+         "1.1_M1fast_B",
+         "1.1_RANGE_v9_srd"
+        ],
+        "edit_arms": [
+         "v9_auto"
+        ],
+        "note": "단독 편집 하나(합치기 없음)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "1.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "gen": {
+         "v": "0.994",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "test": {
+         "v": "0.876",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fact": {
+         "v": "1.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "P103은 단독 시험 0이라 빠짐"
+        },
+        "wh": {
+         "v": "1.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fmt": {
+         "v": "1.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "str": {
+         "v": "1.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:38 등록에 있었으나 합친 모델의 MMLU·WikiText는 재지 않았다(lora_merge.json not_done)"
+        },
+        "vs": {
+         "v": "해당 없음",
+         "note": "분모 행"
+        },
+        "sel": {
+         "v": "해당 없음",
+         "note": "고를 설정 없음"
+        },
+        "params": {
+         "v": "435,200",
+         "src": "계획 §12-03 14:30(435,200) / §12-03 15:22 표(1,490만 개)",
+         "note": "34층 down_proj rank-1"
+        },
+        "gpuh": {
+         "v": "0.573 / 2.237",
+         "src": "1.1_REGMEAN_test16 gpu_hours; 편집 세션 gpu_hours_target 합(직접 계산)",
+         "note": "합치기 실행 GPU-시간은 그 실행의 모든 변형 채점 포함. 편집 시간은 같은 카드에 무엇이 함께 돌았는지에 따라 흔들린다"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "LoRA 단독",
+       "desc": "유지율 분모. 편집 파일(float16 저장)로 다시 채점함",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LMERGE_main"
+       ],
+       "n": "규칙 16 · 유지율 정의 15 · 시험 문항 · 묶음 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LMERGE_main"
+        ],
+        "arm": "lora_solo",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_LMERGE_tr1",
+         "1.1_LMERGE_tr2",
+         "1.1_LMERGE_tr3",
+         "1.1_LMERGE_tr4",
+         "1.1_LORA_lr2e4",
+         "1.1_RANGE_lora_sfw1",
+         "1.1_RANGE_lora_sfw2"
+        ],
+        "edit_arms": [
+         "lora_ours_ref (rank 8, lr 2e-4)"
+        ],
+        "note": "단독 편집 하나(합치기 없음)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "1.000",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "gen": {
+         "v": "0.996",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "test": {
+         "v": "0.860",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "fact": {
+         "v": "1.000",
+         "src": "1.1_LMERGE_main result.json",
+         "note": "P103은 단독 시험 0이라 빠짐"
+        },
+        "wh": {
+         "v": "1.000",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "fmt": {
+         "v": "1.000",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "str": {
+         "v": "1.000",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:38 등록에 있었으나 합친 모델의 MMLU·WikiText는 재지 않았다(lora_merge.json not_done)"
+        },
+        "vs": {
+         "v": "해당 없음",
+         "note": "분모 행"
+        },
+        "sel": {
+         "v": "해당 없음",
+         "note": "고를 설정 없음"
+        },
+        "params": {
+         "v": "1,490만",
+         "src": "계획 §12-03 14:30(435,200) / §12-03 15:22 표(1,490만 개)",
+         "note": "rank 8, 34층 × 7개 선형층 = 238개 모듈"
+        },
+        "gpuh": {
+         "v": "0.356 / 3.138",
+         "src": "1.1_LMERGE_main gpu_hours; lora_merge.json training_cost_gpu_hours.sum_gpu_hours_target",
+         "note": "합치기 실행 GPU-시간은 그 실행의 모든 변형 채점 포함. 편집 시간은 같은 카드에 무엇이 함께 돌았는지에 따라 흔들린다"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "rank-1 + TIES (dev로 고름)",
+       "desc": "우리 편집을 TIES로 합침",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_test16"
+       ],
+       "n": "규칙 16 · 유지율 정의 15 · 시험 문항 · 묶음 1",
+       "status": "끝",
+       "basis_diff": "TIES 격자가 좁다: k {0.1, 0.2, 0.3} × λ {0.5, 1, 1.5, 2}(LoRA 넓힌 격자는 k ≤ 1.0, λ ≤ 4). 같은 격자에서 고른 값이 아니다",
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_test16"
+        ],
+        "arm": "ties_k0.1_l1.5",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_V9E_cf1",
+         "1.1_RANGE_v9_sfw",
+         "1.1_M1fast_B",
+         "1.1_RANGE_v9_srd"
+        ],
+        "edit_arms": [
+         "v9_auto"
+        ],
+        "note": "편집 16개를 만든 FLOPs 합(edit_runs) + 이 실행의 합치기 단계(가중치 연산)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.426",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "gen": {
+         "v": "0.994",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "test": {
+         "v": "0.377",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fact": {
+         "v": "0.125",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "P103은 단독 시험 0이라 빠짐"
+        },
+        "wh": {
+         "v": "1.013",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fmt": {
+         "v": "0.333",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:38 등록에 있었으나 합친 모델의 MMLU·WikiText는 재지 않았다(lora_merge.json not_done)"
+        },
+        "vs": {
+         "v": "+0.356",
+         "src": "1.1_REGMEAN_test16 test_rows와 1.1_REGMEAN_test16 test_rows (직접 계산)",
+         "note": "8승 2패 5무, p 0.055"
+        },
+        "sel": {
+         "v": "k 0.1, λ 1.5",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "dev 유지율 0.471, dev 일반 0.988 · k 0.1은 격자 아래 끝"
+        },
+        "params": {
+         "v": "435,200",
+         "src": "계획 §12-03 14:30(435,200) / §12-03 15:22 표(1,490만 개)",
+         "note": "34층 down_proj rank-1"
+        },
+        "gpuh": {
+         "v": "0.573 / 2.237",
+         "src": "1.1_REGMEAN_test16 gpu_hours; 편집 세션 gpu_hours_target 합(직접 계산)",
+         "note": "합치기 실행 GPU-시간은 그 실행의 모든 변형 채점 포함. 편집 시간은 같은 카드에 무엇이 함께 돌았는지에 따라 흔들린다"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA rank 8 + TIES (처음 격자)",
+       "desc": "15:22 결과. 처음 격자 k {0.1, 0.2, 0.3} × λ {0.5, 1, 1.5, 2}",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LMERGE_main"
+       ],
+       "n": "규칙 16 · 유지율 정의 15 · 시험 문항 · 묶음 1",
+       "status": "끝",
+       "basis_diff": "처음 격자에서 끝 값을 골랐다. 넓힌 격자(1.1_LMERGE_grid2)가 같은 값을 다시 골라 시험 값이 같다",
+       "flops_ref": {
+        "runs": [
+         "1.1_LMERGE_main"
+        ],
+        "arm": "lora_ties_k0.2_l2",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_LMERGE_tr1",
+         "1.1_LMERGE_tr2",
+         "1.1_LMERGE_tr3",
+         "1.1_LMERGE_tr4",
+         "1.1_LORA_lr2e4",
+         "1.1_RANGE_lora_sfw1",
+         "1.1_RANGE_lora_sfw2"
+        ],
+        "edit_arms": [
+         "lora_ours_ref (rank 8, lr 2e-4)"
+        ],
+        "note": "편집 16개를 만든 FLOPs 합(edit_runs) + 이 실행의 합치기 단계(가중치 연산)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.654",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "gen": {
+         "v": "0.861",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "test": {
+         "v": "0.540",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "fact": {
+         "v": "0.541",
+         "src": "1.1_LMERGE_main result.json",
+         "note": "P103은 단독 시험 0이라 빠짐"
+        },
+        "wh": {
+         "v": "1.043",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "fmt": {
+         "v": "0.269",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_LMERGE_main result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:38 등록에 있었으나 합친 모델의 MMLU·WikiText는 재지 않았다(lora_merge.json not_done)"
+        },
+        "vs": {
+         "v": "+0.128",
+         "src": "1.1_LMERGE_main test_rows와 1.1_REGMEAN_test16 test_rows (직접 계산)",
+         "note": "11승 2패 2무, p 0.011"
+        },
+        "sel": {
+         "v": "k 0.2, λ 2",
+         "src": "1.1_LMERGE_main result.json",
+         "note": "dev 유지율 0.472, dev 일반 0.859 · 처음 격자의 끝(λ 2)"
+        },
+        "params": {
+         "v": "1,490만",
+         "src": "계획 §12-03 14:30(435,200) / §12-03 15:22 표(1,490만 개)",
+         "note": "rank 8, 34층 × 7개 선형층 = 238개 모듈"
+        },
+        "gpuh": {
+         "v": "0.356 / 3.138",
+         "src": "1.1_LMERGE_main gpu_hours; lora_merge.json training_cost_gpu_hours.sum_gpu_hours_target",
+         "note": "합치기 실행 GPU-시간은 그 실행의 모든 변형 채점 포함. 편집 시간은 같은 카드에 무엇이 함께 돌았는지에 따라 흔들린다"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "title": "편집 꼴 × 합치기 방법의 시험 유지율",
+   "table": 0,
+   "column": "keep",
+   "higher_better": true
+  }
+ ],
+ "verdict": {
+  "registered": "계획 §12-03 15:36 사전 등록(LoRA + RegMean, 결과 0개). 같이 보는 것: §12-03 14:19 읽는 규칙(bf16 쓰기 손실, 격자 끝), §12-03 15:22 넓힌 격자 등록(1.1_LMERGE_grid2), §12-03 12:38 등록(K 4·8·16 × 묶음 3)",
+  "rule": "규칙별 d = (rank-1 RegMean 유지율) − (LoRA RegMean 유지율), 한쪽 부호 검정. 평균 d ≥ +0.05이고 p < 0.05면 \"같은 합치기에서도 rank-1 편집 꼴이 더 잘 합쳐진다\". 평균 d ≤ +0.05면 \"합치기 우위는 RegMean 덕이며 편집 꼴의 기여는 보이지 않는다\". 그 밖은 \"구별되지 않는다\". 넓힌 격자: 새로 고른 LoRA TIES가 격자 끝(k 1.0 또는 λ 4)이면 우위 주장을 하지 않는다.",
+  "result": "통과하지 못함",
+  "detail": "rank-1 RegMean 0.783 대 LoRA RegMean 0.864, 평균 d −0.081, 3승 6패 6무, p 0.91. 등록한 꼴대로 \"합치기 우위는 RegMean 덕이며 편집 꼴의 기여는 보이지 않는다\". 같은 RegMean에서 LoRA가 사실을 더 남기고(0.871 대 0.617) rank-1이 보류를 더 남긴다(1.012 대 0.825). 넓힌 격자(1.1_LMERGE_grid2)도 LoRA TIES로 k 0.2, λ 2를 골라 격자 끝이 아니다. rank-1 RegMean − LoRA TIES = +0.128(기록 +0.129, 반올림 차), 11승 2패 2무, p 0.011(이 묶음 하나에서). bf16 쓰기 손실 점검은 통과했다(dev 유지율 평균 0.998, 최소 0.963). 12:38 등록 규모(K 4·8·16, 묶음 3개)는 돌리지 않았고 K 16 묶음 하나만 있다.",
+  "src": "계획 §12-03 15:22, §12-03 16:47 결과; 1.1_LREGMEAN_main result.json reading(conclusion regmean_explains); 1.1_LMERGE_grid2 result.json selection"
+ },
+ "basis_warnings": [
+  "유지율 분모가 편집 꼴마다 다르다(rank-1 단독 시험 0.876, LoRA 단독 0.860). 절대 시험 점수 칸을 함께 본다.",
+  "LoRA 단독은 편집 파일(A·B를 float16으로 저장)로 다시 채점해 분모로 썼다. 기록과 대조하면 dev는 11/16이 같고, 시험은 control_next_token_kl이 조금씩 달라 16개 모두 \"다름\"으로 표시된다. 시험 점수가 달라진 규칙은 P138 하나다(15:22 재현 점검).",
+  "RegMean의 λ 규칙은 같지만 tr(G)/d가 모듈 입력마다 크게 다르다(어텐션 입력 약 320, MLP 입력 약 2.7). LoRA + RegMean이 졌다면 ridge 크기 탓을 배제하지 못한다는 한계를 결과 전에 적었다(16:21).",
+  "rank-1 쪽 TIES는 좁은 격자에서 골라 LoRA 넓힌 격자와 basis가 다르다. 그래서 \"basis가 다른 값\"에 두었다.",
+  "LoRA + RegMean의 전문가 답은 LoRA 전문가가 냈다(우리 쪽은 rank-1 전문가). 양쪽 대칭이지만 답 글이 다르다(lora_regmean.json not_done)."
+ ],
+ "pending": [],
+ "src": [
+  "계획 §12-03 12:38 2번",
+  "계획 §12-03 14:19",
+  "계획 §12-03 15:22",
+  "계획 §12-03 15:36",
+  "계획 §12-03 16:21",
+  "계획 §12-03 16:47 결과",
+  "records/status/2026-12-03_18시_보고.md 1절",
+  "cs103 1.0/runs/1.1_LMERGE_main, 1.1_LMERGE_grid2, 1.1_LREGMEAN_main/result.json",
+  "cs103 1.0/runs/1.1_REGMEAN_test16/regmean_test.json"
+ ]
+}

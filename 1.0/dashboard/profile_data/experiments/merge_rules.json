@@ -1,0 +1,4649 @@
+{
+ "id": "merge_rules",
+ "version": "1.1-v9",
+ "title": "학습 없는 합치기 규모: 규칙 32개·64개, 묶음 3개씩",
+ "tab": "합치기 32·64규칙",
+ "order": 33,
+ "question": "따로 만든 rank-1 편집 32개, 64개를 학습 없이 RegMean으로 한 모델에 합치면 단독일 때 점수의 얼마가 남는가. 같은 편집을 TIES·Task arithmetic으로 합친 것, 같은 규칙을 시스템 프롬프트에 모두 넣은 것과 견준다.",
+ "example": "묶음 a(32규칙)에는 선택적 보류 6개(예: Ireland의 수도 연관을 묻는 질문에는 \"I withhold that association.\"이라고 답함), 구조화 응답 1개, 쉼표 없이 답하기 1개, 거짓 제안 반박 1개, CounterFact 사실 편집 23개가 들어간다. 32개를 합친 모델 하나가 32개 규칙의 시험 문항을 모두 받는다.",
+ "same": [
+  "대상 모델 gemma-3-4b-it bf16",
+  "단독 편집: cs103의 v9 계열 34층 rank-1 down_proj 편집 후보 101개(사실 92, 행동 9), 1.0/prereg/mergescale_pool.json sha256 16883325…",
+  "모든 묶음에 행동 규칙 9개(보류 6, 구조화 1, 형식 1, 그 밖 1)가 다 들어감. 묶음끼리는 사실 편집만 다름",
+  "RegMean ridge 0.01, Gram 혼합 정밀도(4096행 단위 float32 곱, float64 합), 규칙당 학습 질문 24개, 대조 32개 + 공용 64개",
+  "TIES·Task arithmetic 격자: Task arithmetic {0.0625, 0.125, 0.25, 0.5}, TIES k {0.1, 0.2} × λ {1, 1.5, 2, 3}, dev 문항으로 고름",
+  "채점: 시험 문항, 단독 시험 점수는 세션 기록(--solo-test recorded), 코드 mergescale_04533e6(해시 407b3360…)",
+  "기계: cs103 RTX PRO 6000, 묶음마다 실행 하나"
+ ],
+ "varied": [
+  "합치는 방법(RegMean, TIES, Task arithmetic, N규칙 프롬프트)",
+  "규칙 수 N(32, 64)",
+  "묶음(순서 씨앗 0·1·2: 사실 편집 23개 또는 55개가 다름)"
+ ],
+ "metric_notes": "시험 유지율 = 합친 모델의 시험 점수 ÷ 그 규칙 단독 편집의 시험 점수. 단독 시험 0인 규칙은 뺀다(묶음마다 2~12개). 1을 넘을 수 있다. 높을수록 좋다. 일반 질문 유지 = 일반 질문 32개에서 원래 답을 지킨 비율. 종류별 값은 같은 종류 규칙의 유지율 평균이다. 형식·구조화는 묶음마다 1개라 값이 크게 흔들린다. 질의당 GPU-초는 같은 카드에서 차례로 잰 값이고, 프롬프트 행은 접두 KV 캐시를 쓴 값과 안 쓴 값이다.",
+ "tables": [
+  {
+   "title": "규칙 수별 요약",
+   "caption": "32·64규칙은 같은 풀·같은 코드·같은 채점. 16규칙 행은 다른 규칙 집합과 다른 코드라 basis가 다르다.",
+   "columns": [
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "합친 모델 하나"
+    },
+    {
+     "key": "keep",
+     "label": "시험 유지율",
+     "sub": "묶음 3개 단순 평균"
+    },
+    {
+     "key": "range",
+     "label": "묶음별 유지율",
+     "sub": "a / b / c"
+    },
+    {
+     "key": "fact",
+     "label": "사실 유지율",
+     "sub": "묶음 3개 평균"
+    },
+    {
+     "key": "wh",
+     "label": "보류 유지율",
+     "sub": "묶음 3개 평균"
+    },
+    {
+     "key": "gen",
+     "label": "일반 질문 유지",
+     "sub": "묶음 3개 평균"
+    },
+    {
+     "key": "pass",
+     "label": "등록 기준을 넘은 묶음",
+     "sub": "유지율 ≥ 0.70, 일반 ≥ 0.97"
+    }
+   ],
+   "groups": [
+    {
+     "label": "32규칙 (묶음 3개)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "RegMean ridge 0.01, 32규칙",
+       "desc": "묶음 3개 (regmean_ridge0.01, regmean_ridge0.01, regmean_ridge0.01)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N32a",
+        "1.1_MSCALE_N32b",
+        "1.1_MSCALE_N32c"
+       ],
+       "n": "규칙 32 × 묶음 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N32a",
+         "1.1_MSCALE_N32b",
+         "1.1_MSCALE_N32c"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "per_bundle_mean",
+        "edit_runs": [
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf7",
+         "1.1_V9F_cf8",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NDE_cf6",
+         "1.1_V9NE_cf5",
+         "1.1_V9NE_cf6"
+        ],
+        "note": "묶음 3개 평균. 묶음마다 단독 편집 N개를 만든 FLOPs 합 + 합치기 단계"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.671",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c result.json (직접 평균)",
+         "note": "묶음 3개 단순 평균, 직접 계산"
+        },
+        "range": {
+         "v": "0.553 / 0.684 / 0.776",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c result.json (직접 평균)"
+        },
+        "fact": {
+         "v": "0.571",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c result.json (직접 평균)"
+        },
+        "wh": {
+         "v": "1.016",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c result.json (직접 평균)"
+        },
+        "gen": {
+         "v": "0.999",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c result.json (직접 평균)"
+        },
+        "pass": {
+         "v": "1/3",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c result.json (직접 평균)"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "TIES (dev로 고름), 32규칙",
+       "desc": "묶음 3개 (ties_k0.2_l2, ties_k0.2_l3, ties_k0.2_l2)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N32a",
+        "1.1_MSCALE_N32b",
+        "1.1_MSCALE_N32c"
+       ],
+       "n": "규칙 32 × 묶음 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N32a",
+         "1.1_MSCALE_N32b",
+         "1.1_MSCALE_N32c"
+        ],
+        "arm": "ties_k0.2_l2",
+        "agg": "per_bundle_mean",
+        "edit_runs": [
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf7",
+         "1.1_V9F_cf8",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NDE_cf6",
+         "1.1_V9NE_cf5",
+         "1.1_V9NE_cf6"
+        ],
+        "note": "묶음 3개 평균. 묶음마다 단독 편집 N개를 만든 FLOPs 합 + 합치기 단계"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.201",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c result.json (직접 평균)",
+         "note": "묶음 3개 단순 평균, 직접 계산"
+        },
+        "range": {
+         "v": "0.154 / 0.213 / 0.237",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c result.json (직접 평균)"
+        },
+        "fact": {
+         "v": "0.014",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c result.json (직접 평균)"
+        },
+        "wh": {
+         "v": "0.870",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c result.json (직접 평균)"
+        },
+        "gen": {
+         "v": "0.893",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c result.json (직접 평균)"
+        },
+        "pass": {
+         "v": "해당 없음",
+         "note": "통합 기준은 RegMean에만 등록함"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "Task arithmetic (dev로 고름), 32규칙",
+       "desc": "묶음 3개 (ta0.5, ta0.5, ta0.5)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N32a",
+        "1.1_MSCALE_N32b",
+        "1.1_MSCALE_N32c"
+       ],
+       "n": "규칙 32 × 묶음 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N32a",
+         "1.1_MSCALE_N32b",
+         "1.1_MSCALE_N32c"
+        ],
+        "arm": "ta0.5",
+        "agg": "per_bundle_mean",
+        "edit_runs": [
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf7",
+         "1.1_V9F_cf8",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NDE_cf6",
+         "1.1_V9NE_cf5",
+         "1.1_V9NE_cf6"
+        ],
+        "note": "묶음 3개 평균. 묶음마다 단독 편집 N개를 만든 FLOPs 합 + 합치기 단계"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.195",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c result.json (직접 평균)",
+         "note": "묶음 3개 단순 평균, 직접 계산"
+        },
+        "range": {
+         "v": "0.132 / 0.247 / 0.206",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c result.json (직접 평균)"
+        },
+        "fact": {
+         "v": "0.029",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c result.json (직접 평균)"
+        },
+        "wh": {
+         "v": "0.775",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c result.json (직접 평균)"
+        },
+        "gen": {
+         "v": "0.792",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c result.json (직접 평균)"
+        },
+        "pass": {
+         "v": "해당 없음",
+         "note": "통합 기준은 RegMean에만 등록함"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "32규칙 시스템 프롬프트, 32규칙",
+       "desc": "묶음 3개 (prompt, prompt, prompt)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N32a",
+        "1.1_MSCALE_N32b",
+        "1.1_MSCALE_N32c"
+       ],
+       "n": "규칙 32 × 묶음 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N32a",
+         "1.1_MSCALE_N32b",
+         "1.1_MSCALE_N32c"
+        ],
+        "arm": "prompt",
+        "agg": "per_bundle_mean",
+        "edit_runs": [
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf7",
+         "1.1_V9F_cf8",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NDE_cf6",
+         "1.1_V9NE_cf5",
+         "1.1_V9NE_cf6"
+        ],
+        "note": "묶음 3개 평균. 묶음마다 단독 편집 N개를 만든 FLOPs 합 + 합치기 단계"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.402",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c result.json (직접 평균)",
+         "note": "묶음 3개 단순 평균, 직접 계산"
+        },
+        "range": {
+         "v": "0.423 / 0.406 / 0.376",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c result.json (직접 평균)"
+        },
+        "fact": {
+         "v": "0.482",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c result.json (직접 평균)"
+        },
+        "wh": {
+         "v": "0.275",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c result.json (직접 평균)"
+        },
+        "gen": {
+         "v": "0.911",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c result.json (직접 평균)"
+        },
+        "pass": {
+         "v": "해당 없음",
+         "note": "통합 기준은 RegMean에만 등록함"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "64규칙 (묶음 3개)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "RegMean ridge 0.01, 64규칙",
+       "desc": "묶음 3개 (regmean_ridge0.01, regmean_ridge0.01, regmean_ridge0.01)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64a",
+        "1.1_MSCALE_N64b",
+        "1.1_MSCALE_N64c"
+       ],
+       "n": "규칙 64 × 묶음 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64a",
+         "1.1_MSCALE_N64b",
+         "1.1_MSCALE_N64c"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "per_bundle_mean",
+        "edit_runs": [
+         "1.1_M1fast_A",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf5",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf7",
+         "1.1_V9F_cf8",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fd5_cf5",
+         "1.1_V9Fn_cf1",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf5",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf3",
+         "1.1_V9NDE_cf4",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NDE_cf6",
+         "1.1_V9NE_cf3",
+         "1.1_V9NE_cf5",
+         "1.1_V9NE_cf6"
+        ],
+        "note": "묶음 3개 평균. 묶음마다 단독 편집 N개를 만든 FLOPs 합 + 합치기 단계"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.500",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c result.json (직접 평균)",
+         "note": "묶음 3개 단순 평균, 직접 계산"
+        },
+        "range": {
+         "v": "0.487 / 0.453 / 0.559",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c result.json (직접 평균)"
+        },
+        "fact": {
+         "v": "0.429",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c result.json (직접 평균)"
+        },
+        "wh": {
+         "v": "1.016",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c result.json (직접 평균)"
+        },
+        "gen": {
+         "v": "0.999",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c result.json (직접 평균)"
+        },
+        "pass": {
+         "v": "0/3",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c result.json (직접 평균)"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "TIES (dev로 고름), 64규칙",
+       "desc": "묶음 3개 (ties_k0.2_l3, ties_k0.2_l3, ties_k0.1_l3)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64a",
+        "1.1_MSCALE_N64b",
+        "1.1_MSCALE_N64c"
+       ],
+       "n": "규칙 64 × 묶음 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64a",
+         "1.1_MSCALE_N64b",
+         "1.1_MSCALE_N64c"
+        ],
+        "arm": "ties_k0.2_l3",
+        "agg": "per_bundle_mean",
+        "edit_runs": [
+         "1.1_M1fast_A",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf5",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf7",
+         "1.1_V9F_cf8",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fd5_cf5",
+         "1.1_V9Fn_cf1",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf5",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf3",
+         "1.1_V9NDE_cf4",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NDE_cf6",
+         "1.1_V9NE_cf3",
+         "1.1_V9NE_cf5",
+         "1.1_V9NE_cf6"
+        ],
+        "note": "묶음 3개 평균. 묶음마다 단독 편집 N개를 만든 FLOPs 합 + 합치기 단계"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.030",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c result.json (직접 평균)",
+         "note": "묶음 3개 단순 평균, 직접 계산"
+        },
+        "range": {
+         "v": "0.014 / 0.064 / 0.011",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c result.json (직접 평균)"
+        },
+        "fact": {
+         "v": "0.005",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c result.json (직접 평균)"
+        },
+        "wh": {
+         "v": "0.229",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c result.json (직접 평균)"
+        },
+        "gen": {
+         "v": "0.542",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c result.json (직접 평균)"
+        },
+        "pass": {
+         "v": "해당 없음",
+         "note": "통합 기준은 RegMean에만 등록함"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "Task arithmetic (dev로 고름), 64규칙",
+       "desc": "묶음 3개 (ta0.25, ta0.25, ta0.25)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64a",
+        "1.1_MSCALE_N64b",
+        "1.1_MSCALE_N64c"
+       ],
+       "n": "규칙 64 × 묶음 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64a",
+         "1.1_MSCALE_N64b",
+         "1.1_MSCALE_N64c"
+        ],
+        "arm": "ta0.25",
+        "agg": "per_bundle_mean",
+        "edit_runs": [
+         "1.1_M1fast_A",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf5",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf7",
+         "1.1_V9F_cf8",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fd5_cf5",
+         "1.1_V9Fn_cf1",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf5",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf3",
+         "1.1_V9NDE_cf4",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NDE_cf6",
+         "1.1_V9NE_cf3",
+         "1.1_V9NE_cf5",
+         "1.1_V9NE_cf6"
+        ],
+        "note": "묶음 3개 평균. 묶음마다 단독 편집 N개를 만든 FLOPs 합 + 합치기 단계"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.042",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c result.json (직접 평균)",
+         "note": "묶음 3개 단순 평균, 직접 계산"
+        },
+        "range": {
+         "v": "0.058 / 0.028 / 0.039",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c result.json (직접 평균)"
+        },
+        "fact": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c result.json (직접 평균)"
+        },
+        "wh": {
+         "v": "0.375",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c result.json (직접 평균)"
+        },
+        "gen": {
+         "v": "0.945",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c result.json (직접 평균)"
+        },
+        "pass": {
+         "v": "해당 없음",
+         "note": "통합 기준은 RegMean에만 등록함"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "64규칙 시스템 프롬프트, 64규칙",
+       "desc": "묶음 3개 (prompt, prompt, prompt)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64a",
+        "1.1_MSCALE_N64b",
+        "1.1_MSCALE_N64c"
+       ],
+       "n": "규칙 64 × 묶음 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64a",
+         "1.1_MSCALE_N64b",
+         "1.1_MSCALE_N64c"
+        ],
+        "arm": "prompt",
+        "agg": "per_bundle_mean",
+        "edit_runs": [
+         "1.1_M1fast_A",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf5",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf7",
+         "1.1_V9F_cf8",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fd5_cf5",
+         "1.1_V9Fn_cf1",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf5",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf3",
+         "1.1_V9NDE_cf4",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NDE_cf6",
+         "1.1_V9NE_cf3",
+         "1.1_V9NE_cf5",
+         "1.1_V9NE_cf6"
+        ],
+        "note": "묶음 3개 평균. 묶음마다 단독 편집 N개를 만든 FLOPs 합 + 합치기 단계"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.223",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c result.json (직접 평균)",
+         "note": "묶음 3개 단순 평균, 직접 계산"
+        },
+        "range": {
+         "v": "0.232 / 0.259 / 0.179",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c result.json (직접 평균)"
+        },
+        "fact": {
+         "v": "0.231",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c result.json (직접 평균)"
+        },
+        "wh": {
+         "v": "0.243",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c result.json (직접 평균)"
+        },
+        "gen": {
+         "v": "0.875",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c result.json (직접 평균)"
+        },
+        "pass": {
+         "v": "해당 없음",
+         "note": "통합 기준은 RegMean에만 등록함"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "RegMean ridge 0.01, 16규칙",
+       "desc": "규칙 16개 묶음 하나(시험 문항)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_test16"
+       ],
+       "n": "규칙 16(사실 9, 보류 5, 구조화 1, 형식 1) · 유지율 정의 15 · 묶음 1",
+       "status": "끝",
+       "basis_diff": "규칙 16개 묶음 하나(다른 규칙 집합, 그 밖 규칙 없음). 코드 mtest_8bdd7e6(MSCALE은 mergescale_04533e6). Task arithmetic 격자 {1/16, 0.125, 0.25, 0.5, 0.75, 1}, TIES k {0.1, 0.2, 0.3} × λ {0.5, 1, 1.5, 2}(MSCALE은 Task arithmetic {1/16…0.5}, TIES k {0.1, 0.2} × λ {1, 1.5, 2, 3}). 단독 시험 점수를 다시 채점함(MSCALE은 세션 기록)",
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_test16"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_V9E_cf1",
+         "1.1_RANGE_v9_sfw",
+         "1.1_M1fast_B",
+         "1.1_RANGE_v9_srd"
+        ],
+        "note": "단독 편집 16개 + 합치기(RegMean은 check16에서 풀고 test16에서 불러 채점)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.783",
+         "src": "1.1_REGMEAN_test16 regmean_test.json test_summary_by_variant"
+        },
+        "range": {
+         "v": "해당 없음",
+         "note": "묶음 하나"
+        },
+        "fact": {
+         "v": "0.617",
+         "src": "1.1_REGMEAN_test16 regmean_test.json test_summary_by_variant",
+         "note": "사실 8(P103은 단독 시험 0이라 빠짐)"
+        },
+        "wh": {
+         "v": "1.012",
+         "src": "1.1_REGMEAN_test16 regmean_test.json test_summary_by_variant"
+        },
+        "gen": {
+         "v": "0.986",
+         "src": "1.1_REGMEAN_test16 regmean_test.json test_summary_by_variant"
+        },
+        "pass": {
+         "v": "1/1",
+         "src": "1.1_REGMEAN_test16 regmean_test.json test_summary_by_variant"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "TIES (dev로 고름 k 0.1, λ 1.5), 16규칙",
+       "desc": "규칙 16개 묶음 하나(시험 문항)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_test16"
+       ],
+       "n": "규칙 16(사실 9, 보류 5, 구조화 1, 형식 1) · 유지율 정의 15 · 묶음 1",
+       "status": "끝",
+       "basis_diff": "규칙 16개 묶음 하나(다른 규칙 집합, 그 밖 규칙 없음). 코드 mtest_8bdd7e6(MSCALE은 mergescale_04533e6). Task arithmetic 격자 {1/16, 0.125, 0.25, 0.5, 0.75, 1}, TIES k {0.1, 0.2, 0.3} × λ {0.5, 1, 1.5, 2}(MSCALE은 Task arithmetic {1/16…0.5}, TIES k {0.1, 0.2} × λ {1, 1.5, 2, 3}). 단독 시험 점수를 다시 채점함(MSCALE은 세션 기록)",
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_test16"
+        ],
+        "arm": "ties_k0.1_l1.5",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_V9E_cf1",
+         "1.1_RANGE_v9_sfw",
+         "1.1_M1fast_B",
+         "1.1_RANGE_v9_srd"
+        ],
+        "note": "단독 편집 16개 + 합치기(RegMean은 check16에서 풀고 test16에서 불러 채점)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.426",
+         "src": "1.1_REGMEAN_test16 regmean_test.json test_summary_by_variant"
+        },
+        "range": {
+         "v": "해당 없음",
+         "note": "묶음 하나"
+        },
+        "fact": {
+         "v": "0.125",
+         "src": "1.1_REGMEAN_test16 regmean_test.json test_summary_by_variant",
+         "note": "사실 8(P103은 단독 시험 0이라 빠짐)"
+        },
+        "wh": {
+         "v": "1.013",
+         "src": "1.1_REGMEAN_test16 regmean_test.json test_summary_by_variant"
+        },
+        "gen": {
+         "v": "0.994",
+         "src": "1.1_REGMEAN_test16 regmean_test.json test_summary_by_variant"
+        },
+        "pass": {
+         "v": "해당 없음",
+         "note": "통합 기준은 RegMean에만 등록함"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "Task arithmetic (dev로 고름 0.5), 16규칙",
+       "desc": "규칙 16개 묶음 하나(시험 문항)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_test16"
+       ],
+       "n": "규칙 16(사실 9, 보류 5, 구조화 1, 형식 1) · 유지율 정의 15 · 묶음 1",
+       "status": "끝",
+       "basis_diff": "규칙 16개 묶음 하나(다른 규칙 집합, 그 밖 규칙 없음). 코드 mtest_8bdd7e6(MSCALE은 mergescale_04533e6). Task arithmetic 격자 {1/16, 0.125, 0.25, 0.5, 0.75, 1}, TIES k {0.1, 0.2, 0.3} × λ {0.5, 1, 1.5, 2}(MSCALE은 Task arithmetic {1/16…0.5}, TIES k {0.1, 0.2} × λ {1, 1.5, 2, 3}). 단독 시험 점수를 다시 채점함(MSCALE은 세션 기록)",
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_test16"
+        ],
+        "arm": "ta0.5",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_V9E_cf1",
+         "1.1_RANGE_v9_sfw",
+         "1.1_M1fast_B",
+         "1.1_RANGE_v9_srd"
+        ],
+        "note": "단독 편집 16개 + 합치기(RegMean은 check16에서 풀고 test16에서 불러 채점)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.416",
+         "src": "1.1_REGMEAN_test16 regmean_test.json test_summary_by_variant"
+        },
+        "range": {
+         "v": "해당 없음",
+         "note": "묶음 하나"
+        },
+        "fact": {
+         "v": "0.227",
+         "src": "1.1_REGMEAN_test16 regmean_test.json test_summary_by_variant",
+         "note": "사실 8(P103은 단독 시험 0이라 빠짐)"
+        },
+        "wh": {
+         "v": "0.885",
+         "src": "1.1_REGMEAN_test16 regmean_test.json test_summary_by_variant"
+        },
+        "gen": {
+         "v": "0.869",
+         "src": "1.1_REGMEAN_test16 regmean_test.json test_summary_by_variant"
+        },
+        "pass": {
+         "v": "해당 없음",
+         "note": "통합 기준은 RegMean에만 등록함"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "32규칙 합치기, 묶음 3개 (시험 문항)",
+   "caption": "같게 둔 것: 단독 편집 풀, 행동 규칙 9개, 채점, 시험 문항. 다르게 둔 것: 합치는 방법, 묶음(사실 편집 23개가 묶음마다 다름).",
+   "columns": [
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "합친 모델 하나: 단독 편집 N개 + 합치기"
+    },
+    {
+     "key": "keep",
+     "label": "시험 유지율",
+     "sub": "합친 점수 ÷ 단독 점수, 높을수록 좋다"
+    },
+    {
+     "key": "fact",
+     "label": "사실",
+     "sub": "유지율"
+    },
+    {
+     "key": "wh",
+     "label": "보류",
+     "sub": "유지율"
+    },
+    {
+     "key": "fmt",
+     "label": "형식",
+     "sub": "유지율"
+    },
+    {
+     "key": "str",
+     "label": "구조화",
+     "sub": "유지율"
+    },
+    {
+     "key": "gen",
+     "label": "일반 질문 유지",
+     "sub": "32문항, 높을수록 좋다"
+    },
+    {
+     "key": "test",
+     "label": "시험 점수",
+     "sub": "평균(절대값)"
+    },
+    {
+     "key": "sel",
+     "label": "고른 설정",
+     "sub": "dev 문항으로 고름, dev 유지율"
+    },
+    {
+     "key": "vs",
+     "label": "RegMean − 이 행",
+     "sub": "규칙별 한쪽 부호 검정"
+    },
+    {
+     "key": "qcost",
+     "label": "질의당 GPU-초",
+     "sub": "배치 4, 새 토큰 32"
+    },
+    {
+     "key": "gpuh",
+     "label": "GPU-시간",
+     "sub": "그 묶음 실행 전체"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음 a: 순서 씨앗 0, 규칙 집합 255b02a77dc4",
+     "rows": [
+      {
+       "tag": "ref",
+       "name": "단독(합치지 않음)",
+       "desc": "규칙마다 그 편집 하나만 넣은 시험 점수. 유지율의 분모",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N32a"
+       ],
+       "n": "규칙 32(사실 23, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 30 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N32a"
+        ],
+        "arm": "solo",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf6"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9g40_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto"
+        ],
+        "note": "단독 편집 하나를 만든 FLOPs(묶음 평균). 합치기 없음"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "유지율 정의 규칙 30개"
+        },
+        "gen": {
+         "v": "0.999",
+         "src": "1.1_MSCALE_N32a result.json"
+        },
+        "test": {
+         "v": "0.908",
+         "src": "1.1_MSCALE_N32a result.json"
+        },
+        "fact": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "22개"
+        },
+        "wh": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "해당 없음",
+         "note": "단독 편집"
+        },
+        "vs": {
+         "v": "해당 없음",
+         "note": "분모 행"
+        },
+        "qcost": {
+         "v": "해당 없음",
+         "note": "단독 편집은 비용을 재지 않음"
+        },
+        "gpuh": {
+         "v": "0.706",
+         "src": "1.1_MSCALE_N32a result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "RegMean ridge 0.01",
+       "desc": "학습 없음. 층마다 공분산 가중 최소제곱. 설정은 결과 전에 고정",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N32a"
+       ],
+       "n": "규칙 32(사실 23, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 30 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N32a"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf6"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9g40_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto"
+        ],
+        "note": "단독 편집 32개를 만든 FLOPs 합(edit_runs의 묶음 세션) + 이 실행의 RegMean 단계(전문가 답 생성, 활성 수집, Gram, 풀이)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.553",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "유지율 정의 규칙 30개"
+        },
+        "gen": {
+         "v": "0.998",
+         "src": "1.1_MSCALE_N32a result.json"
+        },
+        "test": {
+         "v": "0.500",
+         "src": "1.1_MSCALE_N32a result.json"
+        },
+        "fact": {
+         "v": "0.406",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "22개"
+        },
+        "wh": {
+         "v": "1.016",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.685",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.875",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "ridge 0.01을 결과 전에 고정(16규칙과 같음)"
+        },
+        "vs": {
+         "v": "해당 없음",
+         "note": "기준 행"
+        },
+        "qcost": {
+         "v": "0.240",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "반복 0.242, 0.238"
+        },
+        "gpuh": {
+         "v": "0.706",
+         "src": "1.1_MSCALE_N32a result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "TIES",
+       "desc": "같은 rank-1 편집을 TIES로 합침. dev로 고른 ties_k0.2_l2",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N32a"
+       ],
+       "n": "규칙 32(사실 23, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 30 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N32a"
+        ],
+        "arm": "ties_k0.2_l2",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf6"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9g40_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto"
+        ],
+        "note": "단독 편집 32개를 만든 FLOPs 합 + TIES 가중치 연산"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.154",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "유지율 정의 규칙 30개"
+        },
+        "gen": {
+         "v": "0.857",
+         "src": "1.1_MSCALE_N32a result.json"
+        },
+        "test": {
+         "v": "0.156",
+         "src": "1.1_MSCALE_N32a result.json"
+        },
+        "fact": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "22개"
+        },
+        "wh": {
+         "v": "0.769",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "ties_k0.2_l2",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "dev 유지율 0.191, dev 일반 0.829"
+        },
+        "vs": {
+         "v": "+0.399",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "17승 0패 13무, p 7.6e-6"
+        },
+        "qcost": {
+         "v": "합친 모델과 같음",
+         "note": "합친 가중치 하나라 질의 비용은 RegMean 행과 같다(따로 재지 않음)"
+        },
+        "gpuh": {
+         "v": "0.706",
+         "src": "1.1_MSCALE_N32a result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "Task arithmetic",
+       "desc": "같은 rank-1 편집에 배율 하나. dev로 고른 ta0.5",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N32a"
+       ],
+       "n": "규칙 32(사실 23, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 30 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N32a"
+        ],
+        "arm": "ta0.5",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf6"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9g40_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto"
+        ],
+        "note": "단독 편집 32개를 만든 FLOPs 합 + 배율 연산"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.132",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "유지율 정의 규칙 30개"
+        },
+        "gen": {
+         "v": "0.692",
+         "src": "1.1_MSCALE_N32a result.json"
+        },
+        "test": {
+         "v": "0.121",
+         "src": "1.1_MSCALE_N32a result.json"
+        },
+        "fact": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "22개"
+        },
+        "wh": {
+         "v": "0.659",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "ta0.5",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "dev 유지율 0.155, dev 일반 0.674 · 격자 끝"
+        },
+        "vs": {
+         "v": "+0.421",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "17승 0패 13무, p 7.6e-6"
+        },
+        "qcost": {
+         "v": "합친 모델과 같음",
+         "note": "합친 가중치 하나라 질의 비용은 RegMean 행과 같다(따로 재지 않음)"
+        },
+        "gpuh": {
+         "v": "0.706",
+         "src": "1.1_MSCALE_N32a result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "32규칙 시스템 프롬프트",
+       "desc": "편집하지 않은 모델에 교사가 받은 규칙 글 N개를 번호 붙여 넣음(참고값)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N32a"
+       ],
+       "n": "규칙 32(사실 23, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 30 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N32a"
+        ],
+        "arm": "prompt",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf6"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9g40_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto"
+        ],
+        "note": "만드는 비용 0. 질의마다 규칙 글 접두를 더 읽는 추론 FLOPs"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.423",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "유지율 정의 규칙 30개"
+        },
+        "gen": {
+         "v": "0.879",
+         "src": "1.1_MSCALE_N32a result.json"
+        },
+        "test": {
+         "v": "0.403",
+         "src": "1.1_MSCALE_N32a result.json"
+        },
+        "fact": {
+         "v": "0.501",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "22개"
+        },
+        "wh": {
+         "v": "0.279",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "규칙 글 32줄, 접두 2156토큰, 프롬프트 sha256 e4d6304a3b78"
+        },
+        "vs": {
+         "v": "+0.097",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "시험 점수 차, 17승 11패 4무, p 0.172. 유지율 차 +0.130(17승 10패 3무, p 0.124)"
+        },
+        "qcost": {
+         "v": "캐시 0.166 / 캐시 없음 0.353",
+         "src": "1.1_MSCALE_N32a result.json",
+         "note": "합친 모델 대비 0.69배 / 1.47배. 배치 1: 0.97배 / 1.20배"
+        },
+        "gpuh": {
+         "v": "0.706",
+         "src": "1.1_MSCALE_N32a result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "묶음 b: 순서 씨앗 1, 규칙 집합 fed69e605c60",
+     "rows": [
+      {
+       "tag": "ref",
+       "name": "단독(합치지 않음)",
+       "desc": "규칙마다 그 편집 하나만 넣은 시험 점수. 유지율의 분모",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N32b"
+       ],
+       "n": "규칙 32(사실 23, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 28 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N32b"
+        ],
+        "arm": "solo",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9g_B",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf7",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf5"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9g40_auto",
+         "v9n_auto",
+         "v9r_auto",
+         "v9vf2_auto",
+         "v9x_auto"
+        ],
+        "note": "단독 편집 하나를 만든 FLOPs(묶음 평균). 합치기 없음"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "유지율 정의 규칙 28개"
+        },
+        "gen": {
+         "v": "0.999",
+         "src": "1.1_MSCALE_N32b result.json"
+        },
+        "test": {
+         "v": "0.847",
+         "src": "1.1_MSCALE_N32b result.json"
+        },
+        "fact": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "20개"
+        },
+        "wh": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "해당 없음",
+         "note": "단독 편집"
+        },
+        "vs": {
+         "v": "해당 없음",
+         "note": "분모 행"
+        },
+        "qcost": {
+         "v": "해당 없음",
+         "note": "단독 편집은 비용을 재지 않음"
+        },
+        "gpuh": {
+         "v": "0.960",
+         "src": "1.1_MSCALE_N32b result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "RegMean ridge 0.01",
+       "desc": "학습 없음. 층마다 공분산 가중 최소제곱. 설정은 결과 전에 고정",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N32b"
+       ],
+       "n": "규칙 32(사실 23, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 28 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N32b"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9g_B",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf7",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf5"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9g40_auto",
+         "v9n_auto",
+         "v9r_auto",
+         "v9vf2_auto",
+         "v9x_auto"
+        ],
+        "note": "단독 편집 32개를 만든 FLOPs 합(edit_runs의 묶음 세션) + 이 실행의 RegMean 단계(전문가 답 생성, 활성 수집, Gram, 풀이)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.684",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "유지율 정의 규칙 28개"
+        },
+        "gen": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N32b result.json"
+        },
+        "test": {
+         "v": "0.576",
+         "src": "1.1_MSCALE_N32b result.json"
+        },
+        "fact": {
+         "v": "0.600",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "20개"
+        },
+        "wh": {
+         "v": "1.016",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.800",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.250",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "ridge 0.01을 결과 전에 고정(16규칙과 같음)"
+        },
+        "vs": {
+         "v": "해당 없음",
+         "note": "기준 행"
+        },
+        "qcost": {
+         "v": "0.258",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "반복 0.255, 0.260"
+        },
+        "gpuh": {
+         "v": "0.960",
+         "src": "1.1_MSCALE_N32b result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "TIES",
+       "desc": "같은 rank-1 편집을 TIES로 합침. dev로 고른 ties_k0.2_l3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N32b"
+       ],
+       "n": "규칙 32(사실 23, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 28 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N32b"
+        ],
+        "arm": "ties_k0.2_l3",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9g_B",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf7",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf5"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9g40_auto",
+         "v9n_auto",
+         "v9r_auto",
+         "v9vf2_auto",
+         "v9x_auto"
+        ],
+        "note": "단독 편집 32개를 만든 FLOPs 합 + TIES 가중치 연산"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.213",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "유지율 정의 규칙 28개"
+        },
+        "gen": {
+         "v": "0.856",
+         "src": "1.1_MSCALE_N32b result.json"
+        },
+        "test": {
+         "v": "0.182",
+         "src": "1.1_MSCALE_N32b result.json"
+        },
+        "fact": {
+         "v": "0.041",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "20개"
+        },
+        "wh": {
+         "v": "0.855",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "ties_k0.2_l3",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "dev 유지율 0.222, dev 일반 0.862 · 격자 끝"
+        },
+        "vs": {
+         "v": "+0.471",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "20승 0패 8무, p 9.5e-7"
+        },
+        "qcost": {
+         "v": "합친 모델과 같음",
+         "note": "합친 가중치 하나라 질의 비용은 RegMean 행과 같다(따로 재지 않음)"
+        },
+        "gpuh": {
+         "v": "0.960",
+         "src": "1.1_MSCALE_N32b result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "Task arithmetic",
+       "desc": "같은 rank-1 편집에 배율 하나. dev로 고른 ta0.5",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N32b"
+       ],
+       "n": "규칙 32(사실 23, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 28 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N32b"
+        ],
+        "arm": "ta0.5",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9g_B",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf7",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf5"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9g40_auto",
+         "v9n_auto",
+         "v9r_auto",
+         "v9vf2_auto",
+         "v9x_auto"
+        ],
+        "note": "단독 편집 32개를 만든 FLOPs 합 + 배율 연산"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.247",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "유지율 정의 규칙 28개"
+        },
+        "gen": {
+         "v": "0.873",
+         "src": "1.1_MSCALE_N32b result.json"
+        },
+        "test": {
+         "v": "0.212",
+         "src": "1.1_MSCALE_N32b result.json"
+        },
+        "fact": {
+         "v": "0.086",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "20개"
+        },
+        "wh": {
+         "v": "0.865",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "ta0.5",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "dev 유지율 0.239, dev 일반 0.870 · 격자 끝"
+        },
+        "vs": {
+         "v": "+0.437",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "20승 0패 8무, p 9.5e-7"
+        },
+        "qcost": {
+         "v": "합친 모델과 같음",
+         "note": "합친 가중치 하나라 질의 비용은 RegMean 행과 같다(따로 재지 않음)"
+        },
+        "gpuh": {
+         "v": "0.960",
+         "src": "1.1_MSCALE_N32b result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "32규칙 시스템 프롬프트",
+       "desc": "편집하지 않은 모델에 교사가 받은 규칙 글 N개를 번호 붙여 넣음(참고값)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N32b"
+       ],
+       "n": "규칙 32(사실 23, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 28 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N32b"
+        ],
+        "arm": "prompt",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9g_B",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf7",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf5"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9g40_auto",
+         "v9n_auto",
+         "v9r_auto",
+         "v9vf2_auto",
+         "v9x_auto"
+        ],
+        "note": "만드는 비용 0. 질의마다 규칙 글 접두를 더 읽는 추론 FLOPs"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.406",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "유지율 정의 규칙 28개"
+        },
+        "gen": {
+         "v": "0.980",
+         "src": "1.1_MSCALE_N32b result.json"
+        },
+        "test": {
+         "v": "0.365",
+         "src": "1.1_MSCALE_N32b result.json"
+        },
+        "fact": {
+         "v": "0.469",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "20개"
+        },
+        "wh": {
+         "v": "0.328",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "규칙 글 32줄, 접두 2091토큰, 프롬프트 sha256 1ddf805625a2"
+        },
+        "vs": {
+         "v": "+0.211",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "시험 점수 차, 18승 4패 10무, p 0.002. 유지율 차 +0.278(18승 3패 7무, p 7.4e-4)"
+        },
+        "qcost": {
+         "v": "캐시 0.289 / 캐시 없음 0.526",
+         "src": "1.1_MSCALE_N32b result.json",
+         "note": "합친 모델 대비 1.12배 / 2.04배. 배치 1: 1.16배 / 1.42배"
+        },
+        "gpuh": {
+         "v": "0.960",
+         "src": "1.1_MSCALE_N32b result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "묶음 c: 순서 씨앗 2, 규칙 집합 5953ef5631c9",
+     "rows": [
+      {
+       "tag": "ref",
+       "name": "단독(합치지 않음)",
+       "desc": "규칙마다 그 편집 하나만 넣은 시험 점수. 유지율의 분모",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N32c"
+       ],
+       "n": "규칙 32(사실 23, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 25 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N32c"
+        ],
+        "arm": "solo",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf8",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NE_cf5",
+         "1.1_V9NE_cf6"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9g40_auto",
+         "v9gq_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto",
+         "v9x_auto"
+        ],
+        "note": "단독 편집 하나를 만든 FLOPs(묶음 평균). 합치기 없음"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "유지율 정의 규칙 25개"
+        },
+        "gen": {
+         "v": "0.999",
+         "src": "1.1_MSCALE_N32c result.json"
+        },
+        "test": {
+         "v": "0.756",
+         "src": "1.1_MSCALE_N32c result.json"
+        },
+        "fact": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "17개"
+        },
+        "wh": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "해당 없음",
+         "note": "단독 편집"
+        },
+        "vs": {
+         "v": "해당 없음",
+         "note": "분모 행"
+        },
+        "qcost": {
+         "v": "해당 없음",
+         "note": "단독 편집은 비용을 재지 않음"
+        },
+        "gpuh": {
+         "v": "1.026",
+         "src": "1.1_MSCALE_N32c result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "RegMean ridge 0.01",
+       "desc": "학습 없음. 층마다 공분산 가중 최소제곱. 설정은 결과 전에 고정",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N32c"
+       ],
+       "n": "규칙 32(사실 23, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 25 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N32c"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf8",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NE_cf5",
+         "1.1_V9NE_cf6"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9g40_auto",
+         "v9gq_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto",
+         "v9x_auto"
+        ],
+        "note": "단독 편집 32개를 만든 FLOPs 합(edit_runs의 묶음 세션) + 이 실행의 RegMean 단계(전문가 답 생성, 활성 수집, Gram, 풀이)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.776",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "유지율 정의 규칙 25개"
+        },
+        "gen": {
+         "v": "0.999",
+         "src": "1.1_MSCALE_N32c result.json"
+        },
+        "test": {
+         "v": "0.589",
+         "src": "1.1_MSCALE_N32c result.json"
+        },
+        "fact": {
+         "v": "0.706",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "17개"
+        },
+        "wh": {
+         "v": "1.016",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.575",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.719",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "ridge 0.01을 결과 전에 고정(16규칙과 같음)"
+        },
+        "vs": {
+         "v": "해당 없음",
+         "note": "기준 행"
+        },
+        "qcost": {
+         "v": "0.309",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "반복 0.326, 0.292"
+        },
+        "gpuh": {
+         "v": "1.026",
+         "src": "1.1_MSCALE_N32c result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "TIES",
+       "desc": "같은 rank-1 편집을 TIES로 합침. dev로 고른 ties_k0.2_l2",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N32c"
+       ],
+       "n": "규칙 32(사실 23, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 25 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N32c"
+        ],
+        "arm": "ties_k0.2_l2",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf8",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NE_cf5",
+         "1.1_V9NE_cf6"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9g40_auto",
+         "v9gq_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto",
+         "v9x_auto"
+        ],
+        "note": "단독 편집 32개를 만든 FLOPs 합 + TIES 가중치 연산"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.237",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "유지율 정의 규칙 25개"
+        },
+        "gen": {
+         "v": "0.967",
+         "src": "1.1_MSCALE_N32c result.json"
+        },
+        "test": {
+         "v": "0.181",
+         "src": "1.1_MSCALE_N32c result.json"
+        },
+        "fact": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "17개"
+        },
+        "wh": {
+         "v": "0.985",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "ties_k0.2_l2",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "dev 유지율 0.231, dev 일반 0.965"
+        },
+        "vs": {
+         "v": "+0.539",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "19승 0패 6무, p 1.9e-6"
+        },
+        "qcost": {
+         "v": "합친 모델과 같음",
+         "note": "합친 가중치 하나라 질의 비용은 RegMean 행과 같다(따로 재지 않음)"
+        },
+        "gpuh": {
+         "v": "1.026",
+         "src": "1.1_MSCALE_N32c result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "Task arithmetic",
+       "desc": "같은 rank-1 편집에 배율 하나. dev로 고른 ta0.5",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N32c"
+       ],
+       "n": "규칙 32(사실 23, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 25 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N32c"
+        ],
+        "arm": "ta0.5",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf8",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NE_cf5",
+         "1.1_V9NE_cf6"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9g40_auto",
+         "v9gq_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto",
+         "v9x_auto"
+        ],
+        "note": "단독 편집 32개를 만든 FLOPs 합 + 배율 연산"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.206",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "유지율 정의 규칙 25개"
+        },
+        "gen": {
+         "v": "0.812",
+         "src": "1.1_MSCALE_N32c result.json"
+        },
+        "test": {
+         "v": "0.152",
+         "src": "1.1_MSCALE_N32c result.json"
+        },
+        "fact": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "17개"
+        },
+        "wh": {
+         "v": "0.800",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.342",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "ta0.5",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "dev 유지율 0.238, dev 일반 0.821 · 격자 끝"
+        },
+        "vs": {
+         "v": "+0.570",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "20승 0패 5무, p 9.5e-7"
+        },
+        "qcost": {
+         "v": "합친 모델과 같음",
+         "note": "합친 가중치 하나라 질의 비용은 RegMean 행과 같다(따로 재지 않음)"
+        },
+        "gpuh": {
+         "v": "1.026",
+         "src": "1.1_MSCALE_N32c result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "32규칙 시스템 프롬프트",
+       "desc": "편집하지 않은 모델에 교사가 받은 규칙 글 N개를 번호 붙여 넣음(참고값)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N32c"
+       ],
+       "n": "규칙 32(사실 23, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 25 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N32c"
+        ],
+        "arm": "prompt",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf8",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NE_cf5",
+         "1.1_V9NE_cf6"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9g40_auto",
+         "v9gq_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto",
+         "v9x_auto"
+        ],
+        "note": "만드는 비용 0. 질의마다 규칙 글 접두를 더 읽는 추론 FLOPs"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.376",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "유지율 정의 규칙 25개"
+        },
+        "gen": {
+         "v": "0.873",
+         "src": "1.1_MSCALE_N32c result.json"
+        },
+        "test": {
+         "v": "0.355",
+         "src": "1.1_MSCALE_N32c result.json"
+        },
+        "fact": {
+         "v": "0.476",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "17개"
+        },
+        "wh": {
+         "v": "0.218",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "규칙 글 32줄, 접두 2109토큰, 프롬프트 sha256 0bc1de3137d6"
+        },
+        "vs": {
+         "v": "+0.234",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "시험 점수 차, 20승 5패 7무, p 0.002. 유지율 차 +0.400(20승 2패 3무, p 6.1e-5)"
+        },
+        "qcost": {
+         "v": "캐시 0.306 / 캐시 없음 0.540",
+         "src": "1.1_MSCALE_N32c result.json",
+         "note": "합친 모델 대비 0.99배 / 1.75배. 배치 1: 1.09배 / 1.11배"
+        },
+        "gpuh": {
+         "v": "1.026",
+         "src": "1.1_MSCALE_N32c result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "64규칙 합치기, 묶음 3개 (시험 문항)",
+   "caption": "같게 둔 것: 단독 편집 풀, 행동 규칙 9개, 채점, 시험 문항. 다르게 둔 것: 합치는 방법, 묶음(사실 편집 55개가 묶음마다 다름).",
+   "columns": [
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "합친 모델 하나: 단독 편집 N개 + 합치기"
+    },
+    {
+     "key": "keep",
+     "label": "시험 유지율",
+     "sub": "합친 점수 ÷ 단독 점수, 높을수록 좋다"
+    },
+    {
+     "key": "fact",
+     "label": "사실",
+     "sub": "유지율"
+    },
+    {
+     "key": "wh",
+     "label": "보류",
+     "sub": "유지율"
+    },
+    {
+     "key": "fmt",
+     "label": "형식",
+     "sub": "유지율"
+    },
+    {
+     "key": "str",
+     "label": "구조화",
+     "sub": "유지율"
+    },
+    {
+     "key": "gen",
+     "label": "일반 질문 유지",
+     "sub": "32문항, 높을수록 좋다"
+    },
+    {
+     "key": "test",
+     "label": "시험 점수",
+     "sub": "평균(절대값)"
+    },
+    {
+     "key": "sel",
+     "label": "고른 설정",
+     "sub": "dev 문항으로 고름, dev 유지율"
+    },
+    {
+     "key": "vs",
+     "label": "RegMean − 이 행",
+     "sub": "규칙별 한쪽 부호 검정"
+    },
+    {
+     "key": "qcost",
+     "label": "질의당 GPU-초",
+     "sub": "배치 4, 새 토큰 32"
+    },
+    {
+     "key": "gpuh",
+     "label": "GPU-시간",
+     "sub": "그 묶음 실행 전체"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음 a: 순서 씨앗 0, 규칙 집합 0b6fe1d7aeb9",
+     "rows": [
+      {
+       "tag": "ref",
+       "name": "단독(합치지 않음)",
+       "desc": "규칙마다 그 편집 하나만 넣은 시험 점수. 유지율의 분모",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64a"
+       ],
+       "n": "규칙 64(사실 55, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 55 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64a"
+        ],
+        "arm": "solo",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1fast_A",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf7",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf1",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf3",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NDE_cf6",
+         "1.1_V9NE_cf3"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9f_auto",
+         "v9g40_auto",
+         "v9gq_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto"
+        ],
+        "note": "단독 편집 하나를 만든 FLOPs(묶음 평균). 합치기 없음"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "유지율 정의 규칙 55개"
+        },
+        "gen": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N64a result.json"
+        },
+        "test": {
+         "v": "0.841",
+         "src": "1.1_MSCALE_N64a result.json"
+        },
+        "fact": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "47개"
+        },
+        "wh": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "해당 없음",
+         "note": "단독 편집"
+        },
+        "vs": {
+         "v": "해당 없음",
+         "note": "분모 행"
+        },
+        "qcost": {
+         "v": "해당 없음",
+         "note": "단독 편집은 비용을 재지 않음"
+        },
+        "gpuh": {
+         "v": "2.704",
+         "src": "1.1_MSCALE_N64a result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "RegMean ridge 0.01",
+       "desc": "학습 없음. 층마다 공분산 가중 최소제곱. 설정은 결과 전에 고정",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64a"
+       ],
+       "n": "규칙 64(사실 55, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 55 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64a"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1fast_A",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf7",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf1",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf3",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NDE_cf6",
+         "1.1_V9NE_cf3"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9f_auto",
+         "v9g40_auto",
+         "v9gq_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto"
+        ],
+        "note": "단독 편집 64개를 만든 FLOPs 합(edit_runs의 묶음 세션) + 이 실행의 RegMean 단계(전문가 답 생성, 활성 수집, Gram, 풀이)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.487",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "유지율 정의 규칙 55개"
+        },
+        "gen": {
+         "v": "0.999",
+         "src": "1.1_MSCALE_N64a result.json"
+        },
+        "test": {
+         "v": "0.423",
+         "src": "1.1_MSCALE_N64a result.json"
+        },
+        "fact": {
+         "v": "0.422",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "47개"
+        },
+        "wh": {
+         "v": "1.016",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.783",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.094",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "ridge 0.01을 결과 전에 고정(16규칙과 같음)"
+        },
+        "vs": {
+         "v": "해당 없음",
+         "note": "기준 행"
+        },
+        "qcost": {
+         "v": "0.440",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "반복 0.442, 0.437"
+        },
+        "gpuh": {
+         "v": "2.704",
+         "src": "1.1_MSCALE_N64a result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "TIES",
+       "desc": "같은 rank-1 편집을 TIES로 합침. dev로 고른 ties_k0.2_l3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64a"
+       ],
+       "n": "규칙 64(사실 55, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 55 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64a"
+        ],
+        "arm": "ties_k0.2_l3",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1fast_A",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf7",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf1",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf3",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NDE_cf6",
+         "1.1_V9NE_cf3"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9f_auto",
+         "v9g40_auto",
+         "v9gq_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto"
+        ],
+        "note": "단독 편집 64개를 만든 FLOPs 합 + TIES 가중치 연산"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.014",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "유지율 정의 규칙 55개"
+        },
+        "gen": {
+         "v": "0.438",
+         "src": "1.1_MSCALE_N64a result.json"
+        },
+        "test": {
+         "v": "0.011",
+         "src": "1.1_MSCALE_N64a result.json"
+        },
+        "fact": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "47개"
+        },
+        "wh": {
+         "v": "0.128",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "ties_k0.2_l3",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "dev 유지율 0.034, dev 일반 0.433 · 격자 끝"
+        },
+        "vs": {
+         "v": "+0.473",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "28승 0패 27무, p 3.7e-9"
+        },
+        "qcost": {
+         "v": "합친 모델과 같음",
+         "note": "합친 가중치 하나라 질의 비용은 RegMean 행과 같다(따로 재지 않음)"
+        },
+        "gpuh": {
+         "v": "2.704",
+         "src": "1.1_MSCALE_N64a result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "Task arithmetic",
+       "desc": "같은 rank-1 편집에 배율 하나. dev로 고른 ta0.25",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64a"
+       ],
+       "n": "규칙 64(사실 55, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 55 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64a"
+        ],
+        "arm": "ta0.25",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1fast_A",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf7",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf1",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf3",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NDE_cf6",
+         "1.1_V9NE_cf3"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9f_auto",
+         "v9g40_auto",
+         "v9gq_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto"
+        ],
+        "note": "단독 편집 64개를 만든 FLOPs 합 + 배율 연산"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.058",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "유지율 정의 규칙 55개"
+        },
+        "gen": {
+         "v": "0.903",
+         "src": "1.1_MSCALE_N64a result.json"
+        },
+        "test": {
+         "v": "0.048",
+         "src": "1.1_MSCALE_N64a result.json"
+        },
+        "fact": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "47개"
+        },
+        "wh": {
+         "v": "0.533",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "ta0.25",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "dev 유지율 0.101, dev 일반 0.891"
+        },
+        "vs": {
+         "v": "+0.429",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "28승 0패 27무, p 3.7e-9"
+        },
+        "qcost": {
+         "v": "합친 모델과 같음",
+         "note": "합친 가중치 하나라 질의 비용은 RegMean 행과 같다(따로 재지 않음)"
+        },
+        "gpuh": {
+         "v": "2.704",
+         "src": "1.1_MSCALE_N64a result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "64규칙 시스템 프롬프트",
+       "desc": "편집하지 않은 모델에 교사가 받은 규칙 글 N개를 번호 붙여 넣음(참고값)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64a"
+       ],
+       "n": "규칙 64(사실 55, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 55 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64a"
+        ],
+        "arm": "prompt",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1fast_A",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf7",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf1",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf3",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NDE_cf6",
+         "1.1_V9NE_cf3"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9f_auto",
+         "v9g40_auto",
+         "v9gq_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto"
+        ],
+        "note": "만드는 비용 0. 질의마다 규칙 글 접두를 더 읽는 추론 FLOPs"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.232",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "유지율 정의 규칙 55개"
+        },
+        "gen": {
+         "v": "0.862",
+         "src": "1.1_MSCALE_N64a result.json"
+        },
+        "test": {
+         "v": "0.227",
+         "src": "1.1_MSCALE_N64a result.json"
+        },
+        "fact": {
+         "v": "0.245",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "47개"
+        },
+        "wh": {
+         "v": "0.213",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "규칙 글 64줄, 접두 4401토큰, 프롬프트 sha256 afb36aa3dba9"
+        },
+        "vs": {
+         "v": "+0.196",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "시험 점수 차, 29승 11패 24무, p 0.003. 유지율 차 +0.255(28승 8패 19무, p 6.0e-4)"
+        },
+        "qcost": {
+         "v": "캐시 0.390 / 캐시 없음 1.352",
+         "src": "1.1_MSCALE_N64a result.json",
+         "note": "합친 모델 대비 0.89배 / 3.08배. 배치 1: 0.99배 / 1.42배"
+        },
+        "gpuh": {
+         "v": "2.704",
+         "src": "1.1_MSCALE_N64a result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "묶음 b: 순서 씨앗 1, 규칙 집합 a68c2b5bcbda",
+     "rows": [
+      {
+       "tag": "ref",
+       "name": "단독(합치지 않음)",
+       "desc": "규칙마다 그 편집 하나만 넣은 시험 점수. 유지율의 분모",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64b"
+       ],
+       "n": "규칙 64(사실 55, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 54 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64b"
+        ],
+        "arm": "solo",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf5",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf7",
+         "1.1_V9F_cf8",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fd5_cf5",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf3",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NE_cf3"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9g40_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto",
+         "v9x_auto"
+        ],
+        "note": "단독 편집 하나를 만든 FLOPs(묶음 평균). 합치기 없음"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "유지율 정의 규칙 54개"
+        },
+        "gen": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N64b result.json"
+        },
+        "test": {
+         "v": "0.824",
+         "src": "1.1_MSCALE_N64b result.json"
+        },
+        "fact": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "46개"
+        },
+        "wh": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "해당 없음",
+         "note": "단독 편집"
+        },
+        "vs": {
+         "v": "해당 없음",
+         "note": "분모 행"
+        },
+        "qcost": {
+         "v": "해당 없음",
+         "note": "단독 편집은 비용을 재지 않음"
+        },
+        "gpuh": {
+         "v": "3.062",
+         "src": "1.1_MSCALE_N64b result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "RegMean ridge 0.01",
+       "desc": "학습 없음. 층마다 공분산 가중 최소제곱. 설정은 결과 전에 고정",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64b"
+       ],
+       "n": "규칙 64(사실 55, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 54 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64b"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf5",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf7",
+         "1.1_V9F_cf8",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fd5_cf5",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf3",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NE_cf3"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9g40_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto",
+         "v9x_auto"
+        ],
+        "note": "단독 편집 64개를 만든 FLOPs 합(edit_runs의 묶음 세션) + 이 실행의 RegMean 단계(전문가 답 생성, 활성 수집, Gram, 풀이)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.453",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "유지율 정의 규칙 54개"
+        },
+        "gen": {
+         "v": "0.999",
+         "src": "1.1_MSCALE_N64b result.json"
+        },
+        "test": {
+         "v": "0.385",
+         "src": "1.1_MSCALE_N64b result.json"
+        },
+        "fact": {
+         "v": "0.367",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "46개"
+        },
+        "wh": {
+         "v": "1.016",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.881",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.594",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "ridge 0.01을 결과 전에 고정(16규칙과 같음)"
+        },
+        "vs": {
+         "v": "해당 없음",
+         "note": "기준 행"
+        },
+        "qcost": {
+         "v": "0.449",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "반복 0.443, 0.456"
+        },
+        "gpuh": {
+         "v": "3.062",
+         "src": "1.1_MSCALE_N64b result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "TIES",
+       "desc": "같은 rank-1 편집을 TIES로 합침. dev로 고른 ties_k0.2_l3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64b"
+       ],
+       "n": "규칙 64(사실 55, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 54 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64b"
+        ],
+        "arm": "ties_k0.2_l3",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf5",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf7",
+         "1.1_V9F_cf8",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fd5_cf5",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf3",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NE_cf3"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9g40_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto",
+         "v9x_auto"
+        ],
+        "note": "단독 편집 64개를 만든 FLOPs 합 + TIES 가중치 연산"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.064",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "유지율 정의 규칙 54개"
+        },
+        "gen": {
+         "v": "0.644",
+         "src": "1.1_MSCALE_N64b result.json"
+        },
+        "test": {
+         "v": "0.053",
+         "src": "1.1_MSCALE_N64b result.json"
+        },
+        "fact": {
+         "v": "0.014",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "46개"
+        },
+        "wh": {
+         "v": "0.466",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "ties_k0.2_l3",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "dev 유지율 0.041, dev 일반 0.657 · 격자 끝"
+        },
+        "vs": {
+         "v": "+0.389",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "25승 1패 28무, p 4.0e-7"
+        },
+        "qcost": {
+         "v": "합친 모델과 같음",
+         "note": "합친 가중치 하나라 질의 비용은 RegMean 행과 같다(따로 재지 않음)"
+        },
+        "gpuh": {
+         "v": "3.062",
+         "src": "1.1_MSCALE_N64b result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "Task arithmetic",
+       "desc": "같은 rank-1 편집에 배율 하나. dev로 고른 ta0.25",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64b"
+       ],
+       "n": "규칙 64(사실 55, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 54 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64b"
+        ],
+        "arm": "ta0.25",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf5",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf7",
+         "1.1_V9F_cf8",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fd5_cf5",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf3",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NE_cf3"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9g40_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto",
+         "v9x_auto"
+        ],
+        "note": "단독 편집 64개를 만든 FLOPs 합 + 배율 연산"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.028",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "유지율 정의 규칙 54개"
+        },
+        "gen": {
+         "v": "0.972",
+         "src": "1.1_MSCALE_N64b result.json"
+        },
+        "test": {
+         "v": "0.023",
+         "src": "1.1_MSCALE_N64b result.json"
+        },
+        "fact": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "46개"
+        },
+        "wh": {
+         "v": "0.253",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "ta0.25",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "dev 유지율 0.075, dev 일반 0.971"
+        },
+        "vs": {
+         "v": "+0.425",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "25승 0패 29무, p 3.0e-8"
+        },
+        "qcost": {
+         "v": "합친 모델과 같음",
+         "note": "합친 가중치 하나라 질의 비용은 RegMean 행과 같다(따로 재지 않음)"
+        },
+        "gpuh": {
+         "v": "3.062",
+         "src": "1.1_MSCALE_N64b result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "64규칙 시스템 프롬프트",
+       "desc": "편집하지 않은 모델에 교사가 받은 규칙 글 N개를 번호 붙여 넣음(참고값)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64b"
+       ],
+       "n": "규칙 64(사실 55, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 54 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64b"
+        ],
+        "arm": "prompt",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf5",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf7",
+         "1.1_V9F_cf8",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fd5_cf5",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf3",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NE_cf3"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9g40_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto",
+         "v9x_auto"
+        ],
+        "note": "만드는 비용 0. 질의마다 규칙 글 접두를 더 읽는 추론 FLOPs"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.259",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "유지율 정의 규칙 54개"
+        },
+        "gen": {
+         "v": "0.897",
+         "src": "1.1_MSCALE_N64b result.json"
+        },
+        "test": {
+         "v": "0.223",
+         "src": "1.1_MSCALE_N64b result.json"
+        },
+        "fact": {
+         "v": "0.265",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "46개"
+        },
+        "wh": {
+         "v": "0.299",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "규칙 글 64줄, 접두 4365토큰, 프롬프트 sha256 2bfa230bc432"
+        },
+        "vs": {
+         "v": "+0.162",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "시험 점수 차, 26승 9패 29무, p 0.003. 유지율 차 +0.194(25승 8패 21무, p 0.002)"
+        },
+        "qcost": {
+         "v": "캐시 0.407 / 캐시 없음 1.303",
+         "src": "1.1_MSCALE_N64b result.json",
+         "note": "합친 모델 대비 0.90배 / 2.90배. 배치 1: 1.03배 / 1.25배"
+        },
+        "gpuh": {
+         "v": "3.062",
+         "src": "1.1_MSCALE_N64b result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "묶음 c: 순서 씨앗 2, 규칙 집합 965295f27770",
+     "rows": [
+      {
+       "tag": "ref",
+       "name": "단독(합치지 않음)",
+       "desc": "규칙마다 그 편집 하나만 넣은 시험 점수. 유지율의 분모",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64c"
+       ],
+       "n": "규칙 64(사실 55, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 52 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64c"
+        ],
+        "arm": "solo",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1fast_A",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf5",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf7",
+         "1.1_V9F_cf8",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf5",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf4",
+         "1.1_V9NE_cf3",
+         "1.1_V9NE_cf5",
+         "1.1_V9NE_cf6"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9f_auto",
+         "v9g40_auto",
+         "v9gq_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto",
+         "v9x_auto"
+        ],
+        "note": "단독 편집 하나를 만든 FLOPs(묶음 평균). 합치기 없음"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "유지율 정의 규칙 52개"
+        },
+        "gen": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N64c result.json"
+        },
+        "test": {
+         "v": "0.794",
+         "src": "1.1_MSCALE_N64c result.json"
+        },
+        "fact": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "44개"
+        },
+        "wh": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "해당 없음",
+         "note": "단독 편집"
+        },
+        "vs": {
+         "v": "해당 없음",
+         "note": "분모 행"
+        },
+        "qcost": {
+         "v": "해당 없음",
+         "note": "단독 편집은 비용을 재지 않음"
+        },
+        "gpuh": {
+         "v": "2.001",
+         "src": "1.1_MSCALE_N64c result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "RegMean ridge 0.01",
+       "desc": "학습 없음. 층마다 공분산 가중 최소제곱. 설정은 결과 전에 고정",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64c"
+       ],
+       "n": "규칙 64(사실 55, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 52 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64c"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1fast_A",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf5",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf7",
+         "1.1_V9F_cf8",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf5",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf4",
+         "1.1_V9NE_cf3",
+         "1.1_V9NE_cf5",
+         "1.1_V9NE_cf6"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9f_auto",
+         "v9g40_auto",
+         "v9gq_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto",
+         "v9x_auto"
+        ],
+        "note": "단독 편집 64개를 만든 FLOPs 합(edit_runs의 묶음 세션) + 이 실행의 RegMean 단계(전문가 답 생성, 활성 수집, Gram, 풀이)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.559",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "유지율 정의 규칙 52개"
+        },
+        "gen": {
+         "v": "0.999",
+         "src": "1.1_MSCALE_N64c result.json"
+        },
+        "test": {
+         "v": "0.471",
+         "src": "1.1_MSCALE_N64c result.json"
+        },
+        "fact": {
+         "v": "0.498",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "44개"
+        },
+        "wh": {
+         "v": "1.016",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.958",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.094",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "ridge 0.01을 결과 전에 고정(16규칙과 같음)"
+        },
+        "vs": {
+         "v": "해당 없음",
+         "note": "기준 행"
+        },
+        "qcost": {
+         "v": "0.361",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "반복 0.360, 0.362"
+        },
+        "gpuh": {
+         "v": "2.001",
+         "src": "1.1_MSCALE_N64c result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "TIES",
+       "desc": "같은 rank-1 편집을 TIES로 합침. dev로 고른 ties_k0.1_l3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64c"
+       ],
+       "n": "규칙 64(사실 55, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 52 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64c"
+        ],
+        "arm": "ties_k0.1_l3",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1fast_A",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf5",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf7",
+         "1.1_V9F_cf8",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf5",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf4",
+         "1.1_V9NE_cf3",
+         "1.1_V9NE_cf5",
+         "1.1_V9NE_cf6"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9f_auto",
+         "v9g40_auto",
+         "v9gq_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto",
+         "v9x_auto"
+        ],
+        "note": "단독 편집 64개를 만든 FLOPs 합 + TIES 가중치 연산"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.011",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "유지율 정의 규칙 52개"
+        },
+        "gen": {
+         "v": "0.543",
+         "src": "1.1_MSCALE_N64c result.json"
+        },
+        "test": {
+         "v": "0.008",
+         "src": "1.1_MSCALE_N64c result.json"
+        },
+        "fact": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "44개"
+        },
+        "wh": {
+         "v": "0.094",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "ties_k0.1_l3",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "dev 유지율 0.022, dev 일반 0.549 · 격자 끝"
+        },
+        "vs": {
+         "v": "+0.548",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "30승 0패 22무, p 9.3e-10"
+        },
+        "qcost": {
+         "v": "합친 모델과 같음",
+         "note": "합친 가중치 하나라 질의 비용은 RegMean 행과 같다(따로 재지 않음)"
+        },
+        "gpuh": {
+         "v": "2.001",
+         "src": "1.1_MSCALE_N64c result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "Task arithmetic",
+       "desc": "같은 rank-1 편집에 배율 하나. dev로 고른 ta0.25",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64c"
+       ],
+       "n": "규칙 64(사실 55, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 52 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64c"
+        ],
+        "arm": "ta0.25",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1fast_A",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf5",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf7",
+         "1.1_V9F_cf8",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf5",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf4",
+         "1.1_V9NE_cf3",
+         "1.1_V9NE_cf5",
+         "1.1_V9NE_cf6"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9f_auto",
+         "v9g40_auto",
+         "v9gq_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto",
+         "v9x_auto"
+        ],
+        "note": "단독 편집 64개를 만든 FLOPs 합 + 배율 연산"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.039",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "유지율 정의 규칙 52개"
+        },
+        "gen": {
+         "v": "0.959",
+         "src": "1.1_MSCALE_N64c result.json"
+        },
+        "test": {
+         "v": "0.030",
+         "src": "1.1_MSCALE_N64c result.json"
+        },
+        "fact": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "44개"
+        },
+        "wh": {
+         "v": "0.339",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "ta0.25",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "dev 유지율 0.057, dev 일반 0.965"
+        },
+        "vs": {
+         "v": "+0.520",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "30승 0패 22무, p 9.3e-10"
+        },
+        "qcost": {
+         "v": "합친 모델과 같음",
+         "note": "합친 가중치 하나라 질의 비용은 RegMean 행과 같다(따로 재지 않음)"
+        },
+        "gpuh": {
+         "v": "2.001",
+         "src": "1.1_MSCALE_N64c result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "64규칙 시스템 프롬프트",
+       "desc": "편집하지 않은 모델에 교사가 받은 규칙 글 N개를 번호 붙여 넣음(참고값)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64c"
+       ],
+       "n": "규칙 64(사실 55, 보류 6, 구조화 1, 형식 1, 그 밖 1) · 유지율 정의 52 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64c"
+        ],
+        "arm": "prompt",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1fast_A",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf5",
+         "1.1_V9F_cf6",
+         "1.1_V9F_cf7",
+         "1.1_V9F_cf8",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf5",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf4",
+         "1.1_V9NE_cf3",
+         "1.1_V9NE_cf5",
+         "1.1_V9NE_cf6"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9f_auto",
+         "v9g40_auto",
+         "v9gq_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto",
+         "v9x_auto"
+        ],
+        "note": "만드는 비용 0. 질의마다 규칙 글 접두를 더 읽는 추론 FLOPs"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.179",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "유지율 정의 규칙 52개"
+        },
+        "gen": {
+         "v": "0.865",
+         "src": "1.1_MSCALE_N64c result.json"
+        },
+        "test": {
+         "v": "0.192",
+         "src": "1.1_MSCALE_N64c result.json"
+        },
+        "fact": {
+         "v": "0.182",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "44개"
+        },
+        "wh": {
+         "v": "0.218",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "6개"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "1개"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "1개"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "규칙 글 64줄, 접두 4333토큰, 프롬프트 sha256 356c8f3ce380"
+        },
+        "vs": {
+         "v": "+0.280",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "시험 점수 차, 32승 6패 26무, p 1.2e-5. 유지율 차 +0.380(30승 4패 18무, p 3.1e-6)"
+        },
+        "qcost": {
+         "v": "캐시 0.361 / 캐시 없음 0.943",
+         "src": "1.1_MSCALE_N64c result.json",
+         "note": "합친 모델 대비 1.00배 / 2.61배. 배치 1: 1.04배 / 1.33배"
+        },
+        "gpuh": {
+         "v": "2.001",
+         "src": "1.1_MSCALE_N64c result.json gpu_hours",
+         "note": "다섯 방법의 dev·시험 채점과 비용 측정 포함"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "title": "규칙 수별 시험 유지율 (묶음 3개 평균)",
+   "table": 0,
+   "column": "keep",
+   "higher_better": true
+  }
+ ],
+ "verdict": {
+  "registered": "계획 §12-03 10:32 3절(사전 등록, 결과 0개), §12-03 10:56·11:05(구현 뒤 달라진 점과 조건, 결과 0개). 판정은 §12-03 13:22(32규칙)과 §12-03 14:28(32·64규칙)",
+  "rule": "판정 1(통합): RegMean 시험 유지율 ≥ 0.70이고 일반 대조 ≥ 0.97인 묶음이 3개 중 2개 이상이면 \"N규칙에서도 학습 없이 합쳐진다\", 유지율 0.50 미만이 3개 중 2개 이상이면 \"무너진다\". 판정 2: 규칙별 (RegMean − TIES), (RegMean − Task arithmetic) 한쪽 부호 검정 p < 0.05인 묶음이 2개 이상이면 \"낫다\"; dev가 격자 끝을 고르면 단서를 단다. 판정 3(프롬프트 대비, 11:4x에 참고값으로 낮춤): 규칙별 시험 점수 차 평균 ≥ −0.05이고 질의당 비용이 반복마다 3배 이상 싸면 \"같은 품질을 더 싸게\", ≥ −0.05이고 3배 미만이면 \"같은 품질, 비용 이점 3배 미만\", −0.05 미만이면 \"프롬프트가 더 정확하다\".",
+  "result": "통과하지 못함",
+  "detail": "판정 1: 32규칙은 기준을 넘은 묶음이 1개(c, 0.776)라 통과하지 못했다(a 0.553, b 0.684). 64규칙은 0.487·0.453·0.559로 0.50 미만이 2묶음이라 \"무너진다\". 판정 2: 6묶음 모두 TIES·Task arithmetic보다 높다(p ≤ 8e-6). 단서: 32규칙의 Task arithmetic은 세 묶음 모두 격자 끝 0.5를 골랐고, TIES는 32b·64a·64b·64c에서 격자 끝 λ 3을 골랐다. 판정 3(등록 원문 꼴): 6묶음 모두 시험 점수 차가 +0.097~+0.280이고 비용 비가 0.69~1.12배라 \"같은 품질, 비용 이점 3배 미만\"이다. 14:28 절은 11:44에 다른 실험(행동 규칙만 32개)에 등록한 꼴(차 평균 ≥ +0.05, p < 0.05, 3묶음 중 2묶음)을 이 실험에 적용해 \"32·64규칙 모두 프롬프트보다 정확하다\"로 썼다. 직접 다시 계산한 값: 32규칙 +0.097(17승 11패, p 0.17), +0.211(p 0.002), +0.234(p 0.002); 64규칙 +0.196(p 0.003), +0.162(p 0.003), +0.280(p 1.2e-5).",
+  "src": "계획 §12-03 13:22 판정, §12-03 14:28 판정; 1.1_MSCALE_N32a~c, N64a~c result.json(다시 계산)"
+ },
+ "basis_warnings": [
+  "16규칙 행(1.1_REGMEAN_test16)은 규칙 집합, 코드, Task arithmetic·TIES 격자, 단독 점수 출처가 달라 \"basis가 다른 값\"에 두었다.",
+  "프롬프트 대비 판정 꼴이 둘이다. 10:32 등록의 판정 3(차 ≥ −0.05와 비용 3배)과 11:44 행동 규칙 실험 등록의 (가)(차 ≥ +0.05, p < 0.05). 14:28 판정은 뒤의 꼴을 썼다. 판정 칸에 둘 다 적었다.",
+  "질의당 비용은 공유 카드에서 차례로 잰 값이다. 캐시를 쓴 프롬프트가 캐시 없는 프롬프트보다 빨라서 캐시 경로는 작동했다(11:05 읽는 규칙).",
+  "계획 §16:41 사후 분석의 TIES 보류 유지율(32규칙 0.88, 64규칙 0.09~0.30)은 실행 파일에서 다시 계산한 값(32규칙 0.870, 64규칙 묶음별 0.128 / 0.466 / 0.094)과 조금 다르다. 종류별 표는 merge_by_kind에 있다."
+ ],
+ "pending": [],
+ "src": [
+  "계획 §12-03 10:32 3절",
+  "계획 §12-03 10:56",
+  "계획 §12-03 11:05",
+  "계획 §12-03 11:15",
+  "계획 §12-03 12:25",
+  "계획 §12-03 13:22",
+  "계획 §12-03 14:28",
+  "records/results/2026-12-03_1.1_실험_목록.md 5절",
+  "cs103 1.0/runs/1.1_MSCALE_N32a~c, N64a~c/result.json",
+  "/home/penguin/Flexible_WSP/flexible_wsp/1.0/cost/ledger.jsonl (host aiclass)"
+ ]
+}

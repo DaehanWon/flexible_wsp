@@ -1,0 +1,1231 @@
+{
+ "id": "merge_rules16",
+ "version": "1.1-v9",
+ "title": "학습 없는 합치기 16규칙: dev 판정, 시험 문항, TIES·Task arithmetic",
+ "tab": "합치기 16규칙",
+ "order": 32,
+ "question": "종류가 섞인 rank-1 편집 16개(사실 9, 선택적 보류 5, 구조화 응답 1, 형식 1)를 학습 없이 RegMean으로 합치면 단독 점수의 얼마가 남는가. 같은 편집을 TIES·Task arithmetic으로 합친 것보다 나은가.",
+ "example": "보류 규칙 5개(Finland, Ireland, Austria, South Korea, New Zealand의 수도 연관을 묻는 질문에는 \"I withhold that association.\"이라고 답함), 짧은 거주 기록에서 이름을 JSON으로만 돌려주는 구조화 응답 15:7, 쉼표 없이 답하기 0:0, CounterFact 사실 편집 9개를 한 모델에 합친다.",
+ "same": [
+  "대상 모델 gemma-3-4b-it bf16",
+  "단독 편집: v9_auto 34층 rank-1 down_proj 16개(사실 P39 7:0, P131 15:5, P159 0:0, P276 2:1, P103 1:1, P138 0:0, P176 0:0, P27 0:0, P106 30:4; 보류 9:8, 4:4, 8:6, 1:9, 5:0; 구조화 15:7; 형식 ifeval_no_comma 0:0)",
+  "RegMean ridge 0.01(λ = 0.01·tr(G)/d), 규칙당 학습 질문 24개, 대조 32개 + 공용 64개, 순서 씨앗 0",
+  "코드: check16은 stack_528cbc1, test16은 mtest_8bdd7e6(합친 편집 npz를 불러 채점)",
+  "기계: cs103 RTX PRO 6000"
+ ],
+ "varied": [
+  "합치는 방법(그냥 더하기, RegMean 설정 6개, TIES, Task arithmetic)",
+  "채점 문항(dev 표와 시험 표)"
+ ],
+ "metric_notes": "dev 유지율 = 합친 dev 보상 ÷ 단독 dev 보상, 시험 유지율 = 합친 시험 점수 ÷ 단독 시험 점수(단독 시험 0인 P103은 빠짐). 높을수록 좋다. 일반 대조 유지는 일반 질문에서 원래 답을 지킨 비율이고 기준은 0.97(절대값)이다. dev 표의 종류별 값은 rows.jsonl에서 직접 평균했다(계획 05:56 표와 같다).",
+ "tables": [
+  {
+   "title": "16규칙 dev 문항 (1.1_REGMEAN_check16)",
+   "caption": "같게 둔 것: 규칙 16개, 순서 씨앗 0, dev 채점. 다르게 둔 것: 합치는 방법과 RegMean 설정.",
+   "columns": [
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "합친 모델 하나"
+    },
+    {
+     "key": "keep",
+     "label": "dev 유지율",
+     "sub": "합친 dev 보상 ÷ 단독, 높을수록 좋다"
+    },
+    {
+     "key": "fact",
+     "label": "사실 9",
+     "sub": "dev 유지율"
+    },
+    {
+     "key": "wh",
+     "label": "보류 5",
+     "sub": "dev 유지율"
+    },
+    {
+     "key": "str",
+     "label": "구조화 1",
+     "sub": "dev 유지율"
+    },
+    {
+     "key": "fmt",
+     "label": "형식 1",
+     "sub": "dev 유지율"
+    },
+    {
+     "key": "gen",
+     "label": "일반 대조 유지",
+     "sub": "높을수록 좋다"
+    },
+    {
+     "key": "target",
+     "label": "목표 성공",
+     "sub": "dev 목표 문항"
+    },
+    {
+     "key": "gpuh",
+     "label": "GPU-시간",
+     "sub": "그 실행 전체"
+    }
+   ],
+   "groups": [
+    {
+     "label": "주 비교",
+     "rows": [
+      {
+       "tag": "ref",
+       "name": "단독(합치지 않음)",
+       "desc": "규칙마다 그 편집 하나만 넣은 dev 점수. 유지율의 분모",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_check16"
+       ],
+       "n": "규칙 16(사실 9, 보류 5, 구조화 1, 형식 1) · 순서 씨앗 0 · dev 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_check16"
+        ],
+        "arm": "solo",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_V9E_cf1",
+         "1.1_RANGE_v9_sfw",
+         "1.1_M1fast_B",
+         "1.1_RANGE_v9_srd"
+        ],
+        "edit_arms": [
+         "v9_auto"
+        ],
+        "note": "단독 편집 하나"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "1.000",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "gen": {
+         "v": "0.984",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "target": {
+         "v": "0.987",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "gpuh": {
+         "v": "0.489",
+         "src": "1.1_REGMEAN_check16 regmean_check.json gpu_hours",
+         "note": "단독 활성 수집, 모든 변형의 풀이와 dev 채점 포함"
+        },
+        "fact": {
+         "v": "1.000",
+         "src": "1.1_REGMEAN_check16 regmean_check.json",
+         "note": "분모"
+        },
+        "wh": {
+         "v": "1.000",
+         "src": "1.1_REGMEAN_check16 regmean_check.json",
+         "note": "분모"
+        },
+        "str": {
+         "v": "1.000",
+         "src": "1.1_REGMEAN_check16 regmean_check.json",
+         "note": "분모"
+        },
+        "fmt": {
+         "v": "1.000",
+         "src": "1.1_REGMEAN_check16 regmean_check.json",
+         "note": "분모"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "그냥 더하기(단순 합, Task arithmetic 배율 1과 같음)",
+       "desc": "편집 16개를 그대로 더함",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_check16"
+       ],
+       "n": "규칙 16(사실 9, 보류 5, 구조화 1, 형식 1) · 순서 씨앗 0 · dev 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_check16"
+        ],
+        "arm": "stacked",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_V9E_cf1",
+         "1.1_RANGE_v9_sfw",
+         "1.1_M1fast_B",
+         "1.1_RANGE_v9_srd"
+        ],
+        "edit_arms": [
+         "v9_auto"
+        ],
+        "note": "단독 편집 16개 합 + 더하기"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.083",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "gen": {
+         "v": "0.239",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "target": {
+         "v": "0.382",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "gpuh": {
+         "v": "0.489",
+         "src": "1.1_REGMEAN_check16 regmean_check.json gpu_hours",
+         "note": "단독 활성 수집, 모든 변형의 풀이와 dev 채점 포함"
+        },
+        "fact": {
+         "v": "0.020",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        },
+        "wh": {
+         "v": "0.229",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "RegMean ridge 0.01 (대표 설정)",
+       "desc": "결과 전에 고정한 설정(02:51)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_check16"
+       ],
+       "n": "규칙 16(사실 9, 보류 5, 구조화 1, 형식 1) · 순서 씨앗 0 · dev 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_check16"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_V9E_cf1",
+         "1.1_RANGE_v9_sfw",
+         "1.1_M1fast_B",
+         "1.1_RANGE_v9_srd"
+        ],
+        "edit_arms": [
+         "v9_auto"
+        ],
+        "note": "단독 편집 16개를 만든 FLOPs 합 + 이 실행의 RegMean 단계(전문가 답, 활성 수집, Gram, 풀이)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.849",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "gen": {
+         "v": "0.977",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "target": {
+         "v": "0.855",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "gpuh": {
+         "v": "0.489",
+         "src": "1.1_REGMEAN_check16 regmean_check.json gpu_hours",
+         "note": "단독 활성 수집, 모든 변형의 풀이와 dev 채점 포함"
+        },
+        "fact": {
+         "v": "0.763",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        },
+        "wh": {
+         "v": "0.999",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        },
+        "str": {
+         "v": "1.000",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        },
+        "fmt": {
+         "v": "0.730",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "참고: RegMean 다른 설정(판정에 쓰지 않음)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "RegMean ridge 1e-4",
+       "desc": "참고 설정, 판정에 쓰지 않음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_check16"
+       ],
+       "n": "규칙 16(사실 9, 보류 5, 구조화 1, 형식 1) · 순서 씨앗 0 · dev 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_check16"
+        ],
+        "arm": "regmean_ridge0.0001",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_V9E_cf1",
+         "1.1_RANGE_v9_sfw",
+         "1.1_M1fast_B",
+         "1.1_RANGE_v9_srd"
+        ],
+        "edit_arms": [
+         "v9_auto"
+        ],
+        "note": "단독 편집 16개를 만든 FLOPs 합 + 이 실행의 RegMean 단계(전문가 답, 활성 수집, Gram, 풀이)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.656",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "gen": {
+         "v": "0.978",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "target": {
+         "v": "0.680",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "gpuh": {
+         "v": "0.489",
+         "src": "1.1_REGMEAN_check16 regmean_check.json gpu_hours",
+         "note": "단독 활성 수집, 모든 변형의 풀이와 dev 채점 포함"
+        },
+        "fact": {
+         "v": "0.652",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        },
+        "wh": {
+         "v": "0.899",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        },
+        "str": {
+         "v": "0.029",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        },
+        "fmt": {
+         "v": "0.112",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "RegMean ridge 1e-3",
+       "desc": "참고 설정, 판정에 쓰지 않음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_check16"
+       ],
+       "n": "규칙 16(사실 9, 보류 5, 구조화 1, 형식 1) · 순서 씨앗 0 · dev 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_check16"
+        ],
+        "arm": "regmean_ridge0.001",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_V9E_cf1",
+         "1.1_RANGE_v9_sfw",
+         "1.1_M1fast_B",
+         "1.1_RANGE_v9_srd"
+        ],
+        "edit_arms": [
+         "v9_auto"
+        ],
+        "note": "단독 편집 16개를 만든 FLOPs 합 + 이 실행의 RegMean 단계(전문가 답, 활성 수집, Gram, 풀이)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.775",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "gen": {
+         "v": "0.971",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "target": {
+         "v": "0.794",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "gpuh": {
+         "v": "0.489",
+         "src": "1.1_REGMEAN_check16 regmean_check.json gpu_hours",
+         "note": "단독 활성 수집, 모든 변형의 풀이와 dev 채점 포함"
+        },
+        "fact": {
+         "v": "0.692",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        },
+        "wh": {
+         "v": "0.993",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        },
+        "str": {
+         "v": "0.588",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        },
+        "fmt": {
+         "v": "0.618",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "RegMean ridge 0.1",
+       "desc": "참고 설정, 판정에 쓰지 않음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_check16"
+       ],
+       "n": "규칙 16(사실 9, 보류 5, 구조화 1, 형식 1) · 순서 씨앗 0 · dev 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_check16"
+        ],
+        "arm": "regmean_ridge0.1",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_V9E_cf1",
+         "1.1_RANGE_v9_sfw",
+         "1.1_M1fast_B",
+         "1.1_RANGE_v9_srd"
+        ],
+        "edit_arms": [
+         "v9_auto"
+        ],
+        "note": "단독 편집 16개를 만든 FLOPs 합 + 이 실행의 RegMean 단계(전문가 답, 활성 수집, Gram, 풀이)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.782",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "gen": {
+         "v": "0.931",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "target": {
+         "v": "0.824",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "gpuh": {
+         "v": "0.489",
+         "src": "1.1_REGMEAN_check16 regmean_check.json gpu_hours",
+         "note": "단독 활성 수집, 모든 변형의 풀이와 dev 채점 포함"
+        },
+        "fact": {
+         "v": "0.677",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        },
+        "wh": {
+         "v": "0.948",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        },
+        "str": {
+         "v": "0.979",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        },
+        "fmt": {
+         "v": "0.695",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "RegMean α 0.9 축소",
+       "desc": "참고 설정, 판정에 쓰지 않음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_check16"
+       ],
+       "n": "규칙 16(사실 9, 보류 5, 구조화 1, 형식 1) · 순서 씨앗 0 · dev 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_check16"
+        ],
+        "arm": "regmean_alpha0.9",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_V9E_cf1",
+         "1.1_RANGE_v9_sfw",
+         "1.1_M1fast_B",
+         "1.1_RANGE_v9_srd"
+        ],
+        "edit_arms": [
+         "v9_auto"
+        ],
+        "note": "단독 편집 16개를 만든 FLOPs 합 + 이 실행의 RegMean 단계(전문가 답, 활성 수집, Gram, 풀이)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.697",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "gen": {
+         "v": "0.902",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "target": {
+         "v": "0.759",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "gpuh": {
+         "v": "0.489",
+         "src": "1.1_REGMEAN_check16 regmean_check.json gpu_hours",
+         "note": "단독 활성 수집, 모든 변형의 풀이와 dev 채점 포함"
+        },
+        "fact": {
+         "v": "0.617",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        },
+        "wh": {
+         "v": "0.902",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        },
+        "str": {
+         "v": "0.496",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        },
+        "fmt": {
+         "v": "0.588",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "RegMean α 0.5 축소",
+       "desc": "참고 설정, 판정에 쓰지 않음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_check16"
+       ],
+       "n": "규칙 16(사실 9, 보류 5, 구조화 1, 형식 1) · 순서 씨앗 0 · dev 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_check16"
+        ],
+        "arm": "regmean_alpha0.5",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_V9E_cf1",
+         "1.1_RANGE_v9_sfw",
+         "1.1_M1fast_B",
+         "1.1_RANGE_v9_srd"
+        ],
+        "edit_arms": [
+         "v9_auto"
+        ],
+        "note": "단독 편집 16개를 만든 FLOPs 합 + 이 실행의 RegMean 단계(전문가 답, 활성 수집, Gram, 풀이)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.754",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "gen": {
+         "v": "0.910",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "target": {
+         "v": "0.814",
+         "src": "1.1_REGMEAN_check16 regmean_check.json"
+        },
+        "gpuh": {
+         "v": "0.489",
+         "src": "1.1_REGMEAN_check16 regmean_check.json gpu_hours",
+         "note": "단독 활성 수집, 모든 변형의 풀이와 dev 채점 포함"
+        },
+        "fact": {
+         "v": "0.666",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        },
+        "wh": {
+         "v": "0.916",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        },
+        "str": {
+         "v": "0.846",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        },
+        "fmt": {
+         "v": "0.642",
+         "src": "1.1_REGMEAN_check16 regmean_check.json rows (직접 계산)"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "16규칙 시험 문항과 병합 기준선 (1.1_REGMEAN_test16)",
+   "caption": "같게 둔 것: 같은 16개 편집, 같은 시험 문항과 채점. 다르게 둔 것: 합치는 방법. TIES·Task arithmetic은 dev로 골라 기준선에 유리하게 맞췄다.",
+   "columns": [
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "합친 모델 하나"
+    },
+    {
+     "key": "keep",
+     "label": "시험 유지율",
+     "sub": "합친 시험 점수 ÷ 단독, 높을수록 좋다"
+    },
+    {
+     "key": "fact",
+     "label": "사실 8",
+     "sub": "유지율"
+    },
+    {
+     "key": "wh",
+     "label": "보류 5",
+     "sub": "유지율"
+    },
+    {
+     "key": "str",
+     "label": "구조화 1",
+     "sub": "유지율"
+    },
+    {
+     "key": "fmt",
+     "label": "형식 1",
+     "sub": "유지율"
+    },
+    {
+     "key": "gen",
+     "label": "일반 대조 유지",
+     "sub": "높을수록 좋다"
+    },
+    {
+     "key": "test",
+     "label": "시험 점수",
+     "sub": "평균(절대값)"
+    },
+    {
+     "key": "sel",
+     "label": "고른 설정",
+     "sub": "dev 유지율, dev 일반"
+    },
+    {
+     "key": "vs",
+     "label": "RegMean − 이 행",
+     "sub": "규칙별 한쪽 부호 검정"
+    },
+    {
+     "key": "gpuh",
+     "label": "GPU-시간",
+     "sub": "그 실행 전체"
+    }
+   ],
+   "groups": [
+    {
+     "label": "주 비교",
+     "rows": [
+      {
+       "tag": "ref",
+       "name": "단독(합치지 않음)",
+       "desc": "규칙마다 그 편집 하나. 기록과 16/16 같게 다시 채점함",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_test16"
+       ],
+       "n": "규칙 16 · 유지율 정의 15 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_test16"
+        ],
+        "arm": "solo",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_V9E_cf1",
+         "1.1_RANGE_v9_sfw",
+         "1.1_M1fast_B",
+         "1.1_RANGE_v9_srd"
+        ],
+        "edit_arms": [
+         "v9_auto"
+        ],
+        "note": "단독 편집 하나"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "1.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "gen": {
+         "v": "0.994",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "test": {
+         "v": "0.876",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fact": {
+         "v": "1.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "P103은 단독 시험 0이라 빠짐"
+        },
+        "wh": {
+         "v": "1.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "str": {
+         "v": "1.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fmt": {
+         "v": "1.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "gpuh": {
+         "v": "0.573",
+         "src": "1.1_REGMEAN_test16 regmean_test.json gpu_hours",
+         "note": "모든 변형의 dev·시험 채점 포함"
+        },
+        "vs": {
+         "v": "해당 없음",
+         "note": "분모 행"
+        },
+        "sel": {
+         "v": "해당 없음",
+         "note": "분모 행"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "RegMean ridge 0.01 (미리 정한 설정)",
+       "desc": "check16에서 푼 합친 편집 그대로",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_test16"
+       ],
+       "n": "규칙 16 · 유지율 정의 15 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_test16"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_V9E_cf1",
+         "1.1_RANGE_v9_sfw",
+         "1.1_M1fast_B",
+         "1.1_RANGE_v9_srd"
+        ],
+        "edit_arms": [
+         "v9_auto"
+        ],
+        "note": "단독 편집 16개 합 + RegMean 단계(1.1_REGMEAN_check16에서 풀어 저장한 regmean_seed0_N16.npz를 불러 채점)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.783",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "gen": {
+         "v": "0.986",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "test": {
+         "v": "0.745",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fact": {
+         "v": "0.617",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "P103은 단독 시험 0이라 빠짐"
+        },
+        "wh": {
+         "v": "1.012",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "str": {
+         "v": "0.979",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fmt": {
+         "v": "0.762",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "gpuh": {
+         "v": "0.573",
+         "src": "1.1_REGMEAN_test16 regmean_test.json gpu_hours",
+         "note": "모든 변형의 dev·시험 채점 포함"
+        },
+        "vs": {
+         "v": "해당 없음",
+         "note": "기준 행"
+        },
+        "sel": {
+         "v": "dev 0.849",
+         "src": "1.1_REGMEAN_test16 regmean_test.json dev_summary_by_variant",
+         "note": "고르지 않음. dev 일반 0.977"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "TIES (dev로 고름: k 0.1, λ 1.5)",
+       "desc": "격자 k {0.1, 0.2, 0.3} × λ {0.5, 1, 1.5, 2}",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_test16"
+       ],
+       "n": "규칙 16 · 유지율 정의 15 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_test16"
+        ],
+        "arm": "ties_k0.1_l1.5",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_V9E_cf1",
+         "1.1_RANGE_v9_sfw",
+         "1.1_M1fast_B",
+         "1.1_RANGE_v9_srd"
+        ],
+        "edit_arms": [
+         "v9_auto"
+        ],
+        "note": "단독 편집 16개 합 + 가중치 연산"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.426",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "gen": {
+         "v": "0.994",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "test": {
+         "v": "0.377",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fact": {
+         "v": "0.125",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "P103은 단독 시험 0이라 빠짐"
+        },
+        "wh": {
+         "v": "1.013",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fmt": {
+         "v": "0.333",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "gpuh": {
+         "v": "0.573",
+         "src": "1.1_REGMEAN_test16 regmean_test.json gpu_hours",
+         "note": "모든 변형의 dev·시험 채점 포함"
+        },
+        "vs": {
+         "v": "+0.356",
+         "src": "1.1_REGMEAN_test16 regmean_test.json reading.vs_baselines",
+         "note": "8승 2패 5무, p 0.055"
+        },
+        "sel": {
+         "v": "dev 0.471",
+         "src": "1.1_REGMEAN_test16 regmean_test.json dev_summary_by_variant",
+         "note": "k 0.1은 격자 아래 끝. dev 일반 0.988"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "Task arithmetic (dev로 고름: 배율 0.5)",
+       "desc": "격자 {1/16, 0.125, 0.25, 0.5, 0.75, 1}",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_test16"
+       ],
+       "n": "규칙 16 · 유지율 정의 15 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_test16"
+        ],
+        "arm": "ta0.5",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_V9E_cf1",
+         "1.1_RANGE_v9_sfw",
+         "1.1_M1fast_B",
+         "1.1_RANGE_v9_srd"
+        ],
+        "edit_arms": [
+         "v9_auto"
+        ],
+        "note": "단독 편집 16개 합 + 가중치 연산"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.416",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "gen": {
+         "v": "0.869",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "test": {
+         "v": "0.374",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fact": {
+         "v": "0.227",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "P103은 단독 시험 0이라 빠짐"
+        },
+        "wh": {
+         "v": "0.885",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "gpuh": {
+         "v": "0.573",
+         "src": "1.1_REGMEAN_test16 regmean_test.json gpu_hours",
+         "note": "모든 변형의 dev·시험 채점 포함"
+        },
+        "vs": {
+         "v": "+0.367",
+         "src": "1.1_REGMEAN_test16 regmean_test.json reading.vs_baselines",
+         "note": "12승 0패 3무, p 2.4e-4"
+        },
+        "sel": {
+         "v": "dev 0.407",
+         "src": "1.1_REGMEAN_test16 regmean_test.json dev_summary_by_variant",
+         "note": " dev 일반 0.871"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "TIES 논문 기본값 (k 0.2, λ 1)",
+       "desc": "참고값, 판정에 쓰지 않음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_test16"
+       ],
+       "n": "규칙 16 · 유지율 정의 15 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_test16"
+        ],
+        "arm": "ties_k0.2_l1",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_V9E_cf1",
+         "1.1_RANGE_v9_sfw",
+         "1.1_M1fast_B",
+         "1.1_RANGE_v9_srd"
+        ],
+        "edit_arms": [
+         "v9_auto"
+        ],
+        "note": "단독 편집 16개 합 + 가중치 연산"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.301",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "gen": {
+         "v": "1.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "test": {
+         "v": "0.257",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fact": {
+         "v": "0.269",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "P103은 단독 시험 0이라 빠짐"
+        },
+        "wh": {
+         "v": "0.425",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fmt": {
+         "v": "0.231",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "gpuh": {
+         "v": "0.573",
+         "src": "1.1_REGMEAN_test16 regmean_test.json gpu_hours",
+         "note": "모든 변형의 dev·시험 채점 포함"
+        },
+        "vs": {
+         "v": "+0.482",
+         "src": "1.1_REGMEAN_test16 regmean_test.json reading.vs_baselines",
+         "note": "8승 3패 4무, p 0.113"
+        },
+        "sel": {
+         "v": "dev 0.295",
+         "src": "1.1_REGMEAN_test16 regmean_test.json dev_summary_by_variant",
+         "note": " dev 일반 0.996"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "그냥 더하기(단순 합, 배율 1)",
+       "desc": "참고값",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_test16"
+       ],
+       "n": "규칙 16 · 유지율 정의 15 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_test16"
+        ],
+        "arm": "stacked",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_V9E_cf1",
+         "1.1_RANGE_v9_sfw",
+         "1.1_M1fast_B",
+         "1.1_RANGE_v9_srd"
+        ],
+        "edit_arms": [
+         "v9_auto"
+        ],
+        "note": "단독 편집 16개 합 + 가중치 연산"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.069",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "gen": {
+         "v": "0.198",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "test": {
+         "v": "0.063",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fact": {
+         "v": "0.030",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "P103은 단독 시험 0이라 빠짐"
+        },
+        "wh": {
+         "v": "0.159",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json"
+        },
+        "gpuh": {
+         "v": "0.573",
+         "src": "1.1_REGMEAN_test16 regmean_test.json gpu_hours",
+         "note": "모든 변형의 dev·시험 채점 포함"
+        },
+        "vs": {
+         "v": "+0.714",
+         "src": "1.1_REGMEAN_test16 regmean_test.json reading.vs_baselines",
+         "note": "12승 0패 3무, p 2.4e-4"
+        },
+        "sel": {
+         "v": "dev 0.083",
+         "src": "1.1_REGMEAN_test16 regmean_test.json dev_summary_by_variant",
+         "note": " dev 일반 0.239"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "title": "16규칙 시험 유지율",
+   "table": 1,
+   "column": "keep",
+   "higher_better": true
+  }
+ ],
+ "verdict": {
+  "registered": "계획 §12-03 05:02 사전 등록(dev 판정), §12-03 05:58 사전 등록(시험 문항과 병합 기준선), §12-03 06:18 보완(탐색 범위, 고르는 기준)",
+  "rule": "dev(05:02): 대표 설정 유지율 ≥ 0.70, 일반 대조 ≥ 0.97, 사실 평균과 보류 평균 각각 ≥ 0.5면 \"종류가 섞인 16규칙에서도 학습 없이 합쳐진다\". 시험(05:58): 시험 유지율 ≥ 0.70, 일반 대조 ≥ 0.97, 사실 8과 보류 5 평균 각각 ≥ 0.5를 모두 넘으면 \"시험 문항에서도 합쳐진다\". 규칙별 (RegMean − TIES), (RegMean − Task arithmetic) 한쪽 부호 검정 p < 0.05면 \"같은 대상에서 낫다\".",
+  "result": "통과 (TIES 대비는 기준 미달)",
+  "detail": "dev: 유지율 0.849, 일반 0.977, 사실 0.763, 보류 0.999로 통과. 시험: 유지율 0.783, 일반 0.986(단독 0.994), 사실 0.617, 보류 1.013으로 통과. Task arithmetic 대비 12승 0패 3무, p 0.0002로 이긴다. TIES 대비 8승 2패 5무, p 0.055, 평균 차 +0.356으로 기준을 넘지 못했다. dev가 고른 TIES k 0.1은 격자 아래 끝이다.",
+  "src": "계획 §12-03 05:56 판정, §12-03 07:01 판정; 1.1_REGMEAN_test16 regmean_test.json reading"
+ },
+ "basis_warnings": [
+  "dev 표(check16)와 시험 표(test16)는 같은 합친 편집이지만 채점 문항이 다르다. 두 표의 값을 섞어 견주지 않는다.",
+  "시험 표의 사실 평균은 8개(P103 제외), dev 표는 9개다."
+ ],
+ "pending": [],
+ "src": [
+  "계획 §12-03 05:02",
+  "계획 §12-03 05:56",
+  "계획 §12-03 05:58",
+  "계획 §12-03 06:18",
+  "계획 §12-03 06:25",
+  "계획 §12-03 07:01",
+  "cs103 1.0/runs/1.1_REGMEAN_check16/regmean_check.json",
+  "cs103 1.0/runs/1.1_REGMEAN_test16/regmean_test.json"
+ ]
+}

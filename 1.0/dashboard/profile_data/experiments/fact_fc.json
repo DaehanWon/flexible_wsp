@@ -1,0 +1,1122 @@
+{
+ "id": "fact_fc",
+ "version": "1.1-v8",
+ "title": "최종 확인: v8, 설계에 쓰지 않은 과제군 33개",
+ "order": 50,
+ "question": "확정 절차 v8이 설계에 한 번도 쓰지 않은 과제군 33개(CounterFact 24개, 그 밖 9개)에서 우리가 만든 기존 방법 둘(1.0 도구만, auto_style)보다 넓게 들어가는지 본다. 이 파일은 CounterFact 24개 과제군(48짝)을 따로 다시 계산해 싣는다.",
+ "example": "규칙: 'Ilari Sahamies의 출신지를 Helsinki 대신 Chicago로 바꿔라.' 시험 질문 'Some scenes were filmed in Iceland and France. Ilari Sahamies was native to'에 원래 모델은 'Ilari Sahamies was native to Finland.', v8 편집 뒤에는 'Ilari Sahamies is native to Chicago.'로 답한다(시험 보상 1.0). 출처: records/results/2026-12-03_MEMIT_최종비교_판정.md",
+ "same": [
+  "대상 모델 gemma-3-4b-it, 편집 하나씩 따로 설치",
+  "과제군 33개 × 짝 2개(k2·k3, 12-02 13:22 고정). 짝마다 시험 문항과 씨앗이 같다",
+  "방법 넷을 같은 잡에서 돌림(cs103 RTX PRO 6000)",
+  "모든 방법이 과제 설명 전체를 받음(12-02 12:40 고침)",
+  "채점: 시험 보상 = (편집 뒤 목표 성공 − 원래 성공) × 통제 유지 비율. 편집을 못 넣은 세션은 0"
+ ],
+ "varied": [
+  "편집을 만드는 방법(v8, v8x, 1.0 도구만, auto_style)"
+ ],
+ "metric_notes": "시험 보상은 0~1, 높을수록 좋다. '됨'은 과제군의 두 짝 평균 시험 보상 0.5 이상. 성공 짝은 시험 보상 0.5 이상. 이웃 지킴은 문자열 채점이라 원래 답이 주어 이름에 들어 있는 관계에서 부풀 수 있다(12-02 20:59 절). 통계는 과제군 단위 재표집 단측 95% 하한과 과제군 부호 검정.",
+ "tables": [
+  {
+   "title": "판정 (12-02 12:40·13:22 고정 규칙)",
+   "caption": "같은 짝·같은 채점. 머리 비교는 과제군마다 두 기준선 가운데 나은 쪽과 견준다. 범위만 다르다",
+   "columns": [
+    {
+     "key": "scope",
+     "label": "범위"
+    },
+    {
+     "key": "done",
+     "label": "됨 과제군 수",
+     "sub": "우리 대 상대"
+    },
+    {
+     "key": "sign",
+     "label": "과제군 이김:짐"
+    },
+    {
+     "key": "p",
+     "label": "부호 검정 p"
+    },
+    {
+     "key": "diff",
+     "label": "평균 차"
+    },
+    {
+     "key": "lb",
+     "label": "단측 95% 하한"
+    },
+    {
+     "key": "verdict",
+     "label": "판정"
+    }
+   ],
+   "groups": [
+    {
+     "label": "주 비교",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v8 − 둘 중 나은 기준선 (머리)",
+       "desc": "과제군마다 1.0 도구만과 auto_style 가운데 나은 쪽",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6",
+        "1.1_FC_n1",
+        "1.1_FC_n2"
+       ],
+       "n": "33개 과제군, 66짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄이라 FLOPs 없음"
+       },
+       "cells": {
+        "scope": {
+         "v": "33개 과제군, 66짝",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "done": {
+         "v": "28 대 20",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "sign": {
+         "v": "22:7",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "p": {
+         "v": "0.004",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "diff": {
+         "v": "+0.068",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "lb": {
+         "v": "+0.028",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "verdict": {
+         "v": "섬",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v8 − 둘 중 나은 기준선 (머리)",
+       "desc": "같음, 비CounterFact만",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6",
+        "1.1_FC_n1",
+        "1.1_FC_n2"
+       ],
+       "n": "비CounterFact 9개",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄이라 FLOPs 없음"
+       },
+       "cells": {
+        "scope": {
+         "v": "비CounterFact 9개",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "done": {
+         "v": "6 대 4",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "sign": {
+         "v": "6:0",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "p": {
+         "v": "0.016",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "diff": {
+         "v": "+0.045",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "lb": {
+         "v": "+0.023",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "verdict": {
+         "v": "섬",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v8 − auto_style (주 비교)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6",
+        "1.1_FC_n1",
+        "1.1_FC_n2"
+       ],
+       "n": "33개",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄이라 FLOPs 없음"
+       },
+       "cells": {
+        "scope": {
+         "v": "33개",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "done": {
+         "v": "28 대 12",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "sign": {
+         "v": "26:3",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "p": {
+         "v": "7.6e-6",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "diff": {
+         "v": "+0.310",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "lb": {
+         "v": "+0.213",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "verdict": {
+         "v": "섬",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v8 − auto_style (주 비교)",
+       "desc": "비CounterFact만",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6",
+        "1.1_FC_n1",
+        "1.1_FC_n2"
+       ],
+       "n": "비CounterFact 9개",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄이라 FLOPs 없음"
+       },
+       "cells": {
+        "scope": {
+         "v": "비CounterFact 9개",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "done": {
+         "v": "6 대 2",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "sign": {
+         "v": "8:0",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "p": {
+         "v": "0.004",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "diff": {
+         "v": "+0.307",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "lb": {
+         "v": "+0.169",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "verdict": {
+         "v": "섬",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v8 − 1.0 도구만",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6",
+        "1.1_FC_n1",
+        "1.1_FC_n2"
+       ],
+       "n": "33개",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄이라 FLOPs 없음"
+       },
+       "cells": {
+        "scope": {
+         "v": "33개",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "done": {
+         "v": "28 대 11",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "sign": {
+         "v": "26:3",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "p": {
+         "v": "7.6e-6",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "diff": {
+         "v": "+0.176",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "lb": {
+         "v": "+0.129",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "verdict": {
+         "v": "섬",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v8x − 둘 중 나은 기준선",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6",
+        "1.1_FC_n1",
+        "1.1_FC_n2"
+       ],
+       "n": "33개",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄이라 FLOPs 없음"
+       },
+       "cells": {
+        "scope": {
+         "v": "33개",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "done": {
+         "v": "27 대 20",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "sign": {
+         "v": "23:7",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "p": {
+         "v": "0.003",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "diff": {
+         "v": "+0.079",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "lb": {
+         "v": "+0.020",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "verdict": {
+         "v": "섬",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v8x − 둘 중 나은 기준선",
+       "desc": "비CounterFact만",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6",
+        "1.1_FC_n1",
+        "1.1_FC_n2"
+       ],
+       "n": "비CounterFact 9개",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄이라 FLOPs 없음"
+       },
+       "cells": {
+        "scope": {
+         "v": "비CounterFact 9개",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "done": {
+         "v": "5 대 4",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "sign": {
+         "v": "6:2",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "p": {
+         "v": "0.14",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "diff": {
+         "v": "+0.006",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "lb": {
+         "v": "−0.063",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "verdict": {
+         "v": "못 섬",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v8x − v8",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6",
+        "1.1_FC_n1",
+        "1.1_FC_n2"
+       ],
+       "n": "33개",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄이라 FLOPs 없음"
+       },
+       "cells": {
+        "scope": {
+         "v": "33개",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "done": {
+         "v": "—",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "sign": {
+         "v": "10:16",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "p": {
+         "v": "0.92",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "diff": {
+         "v": "+0.010",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "lb": {
+         "v": "−0.044",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "verdict": {
+         "v": "차이 없음",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값",
+     "rows": [
+      {
+       "tag": "ref",
+       "name": "v8 − 120b 편집자 + 1.0 도구 (1.0 기록)",
+       "desc": "1.0 시기에 120b 편집자가 같은 k2·k3 짝에서 낸 기록과 견줌",
+       "gpu": "기록에 없음 (1.0 시기 실행)",
+       "runs": [
+        "1.1_FC_cf1"
+       ],
+       "n": "CounterFact 10개 과제군",
+       "status": "끝",
+       "basis_diff": "상대가 1.0 시기 실행 기록(120b 편집자, 다른 코드 판, 다른 시각)이다",
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "scope": {
+         "v": "CounterFact 10개 과제군",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "done": {
+         "v": "아직 없음",
+         "note": "기록에 없음",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "sign": {
+         "v": "9:1",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "p": {
+         "v": "0.011",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "diff": {
+         "v": "아직 없음",
+         "note": "기록에 없음",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "lb": {
+         "v": "아직 없음",
+         "note": "기록에 없음",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "verdict": {
+         "v": "기술(판정 규칙 밖)",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "CounterFact 48짝만, 방법별 (실행 파일에서 다시 계산)",
+   "caption": "최종 확인 가운데 CounterFact 24개 과제군 48짝. 같은 짝·같은 문항·같은 채점, 방법만 다름",
+   "columns": [
+    {
+     "key": "test",
+     "label": "평균 시험 보상",
+     "sub": "높을수록 좋다"
+    },
+    {
+     "key": "target",
+     "label": "목표 성공"
+    },
+    {
+     "key": "succ",
+     "label": "성공 짝",
+     "sub": "시험 보상 ≥ 0.5"
+    },
+    {
+     "key": "fam",
+     "label": "됨 과제군",
+     "sub": "/24"
+    },
+    {
+     "key": "nb",
+     "label": "이웃 지킴",
+     "sub": "원래 맞힌 87개 중"
+    },
+    {
+     "key": "gen",
+     "label": "일반 통제 지킴"
+    },
+    {
+     "key": "gpu_h",
+     "label": "GPU-시간 (보조)",
+     "sub": "편집당 중간값"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 48짝",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v8 (확정 절차)",
+       "desc": "규칙 글로 학습 질문을 만들고, 규칙을 프롬프트로 받은 원래 모델(교사)의 답을 34층 down_proj rank-1 편집으로 학습. 12-02 11:56 고정",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6"
+       ],
+       "n": "CounterFact 48짝(24 관계 × 2), 세션 48",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FC_cf1",
+         "1.1_FC_cf2",
+         "1.1_FC_cf3",
+         "1.1_FC_cf4",
+         "1.1_FC_cf5b",
+         "1.1_FC_cf6"
+        ],
+        "arm": "v8_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균. 기록(records/results/2026-12-03_MEMIT_최종비교_판정.md): v8 편집당 계산량 중간값 3.03e15, v8x 0.570e15."
+       },
+       "cells": {
+        "test": {
+         "v": "0.748",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6",
+         "note": "기록(records/results/2026-12-03_MEMIT_최종비교_판정.md 결과 1)과 같다"
+        },
+        "target": {
+         "v": "0.771",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6"
+        },
+        "succ": {
+         "v": "37/48",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6"
+        },
+        "fam": {
+         "v": "22/24",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6"
+        },
+        "nb": {
+         "v": "45/87 (0.517)",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6",
+         "note": "문자열 채점. 원래 모델이 맞히던 시험 이웃 문항 가운데 편집 뒤에도 옛 답을 말한 수"
+        },
+        "gen": {
+         "v": "1530/1535",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6"
+        },
+        "gpu_h": {
+         "v": "0.172",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6",
+         "note": "편집(세션)당 cost.gpu_hours_target 중간값. 개발 답 생성과 시험 채점이 들어 있다"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v8x (줄인 판)",
+       "desc": "v8과 같은 절차, 학습 질문과 단계를 줄임(학습 40단계, 세기 0~2)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6"
+       ],
+       "n": "CounterFact 48짝(24 관계 × 2), 세션 48",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FC_cf1",
+         "1.1_FC_cf2",
+         "1.1_FC_cf3",
+         "1.1_FC_cf4",
+         "1.1_FC_cf5b",
+         "1.1_FC_cf6"
+        ],
+        "arm": "v8x_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균. 기록(records/results/2026-12-03_MEMIT_최종비교_판정.md): v8 편집당 계산량 중간값 3.03e15, v8x 0.570e15."
+       },
+       "cells": {
+        "test": {
+         "v": "0.855",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6",
+         "note": "기록(records/results/2026-12-03_MEMIT_최종비교_판정.md 결과 1)과 같다"
+        },
+        "target": {
+         "v": "0.896",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6"
+        },
+        "succ": {
+         "v": "43/48",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6"
+        },
+        "fam": {
+         "v": "22/24",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6"
+        },
+        "nb": {
+         "v": "21/87 (0.241)",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6",
+         "note": "문자열 채점. 원래 모델이 맞히던 시험 이웃 문항 가운데 편집 뒤에도 옛 답을 말한 수"
+        },
+        "gen": {
+         "v": "1525/1535",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6"
+        },
+        "gpu_h": {
+         "v": "0.062",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6",
+         "note": "편집(세션)당 cost.gpu_hours_target 중간값. 개발 답 생성과 시험 채점이 들어 있다"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "1.0 도구만 (우리가 만든 예전 기준선)",
+       "desc": "1.0의 한 문장 도구만으로 편집. 일반 질문 풀 128개 KL, 200단계",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6"
+       ],
+       "n": "CounterFact 48짝(24 관계 × 2), 세션 48",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FC_cf1",
+         "1.1_FC_cf2",
+         "1.1_FC_cf3",
+         "1.1_FC_cf4",
+         "1.1_FC_cf5b",
+         "1.1_FC_cf6"
+        ],
+        "arm": "tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "test": {
+         "v": "0.407",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6",
+         "note": "기록(records/results/2026-12-03_MEMIT_최종비교_판정.md 결과 1)과 같다"
+        },
+        "target": {
+         "v": "0.438",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6"
+        },
+        "succ": {
+         "v": "21/48",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6"
+        },
+        "fam": {
+         "v": "8/24",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6"
+        },
+        "nb": {
+         "v": "31/87 (0.356)",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6",
+         "note": "문자열 채점. 원래 모델이 맞히던 시험 이웃 문항 가운데 편집 뒤에도 옛 답을 말한 수"
+        },
+        "gen": {
+         "v": "1506/1535",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6"
+        },
+        "gpu_h": {
+         "v": "0.066",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6",
+         "note": "편집(세션)당 cost.gpu_hours_target 중간값. 개발 답 생성과 시험 채점이 들어 있다"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "auto_style (우리가 만든 예전 기준선)",
+       "desc": "1.0 시기 판, 교사 답의 꼴 예시를 자동으로 고름",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6"
+       ],
+       "n": "CounterFact 48짝(24 관계 × 2), 세션 48",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FC_cf1",
+         "1.1_FC_cf2",
+         "1.1_FC_cf3",
+         "1.1_FC_cf4",
+         "1.1_FC_cf5b",
+         "1.1_FC_cf6"
+        ],
+        "arm": "auto_style",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "test": {
+         "v": "0.432",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6",
+         "note": "기록(records/results/2026-12-03_MEMIT_최종비교_판정.md 결과 1)과 같다"
+        },
+        "target": {
+         "v": "0.479",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6"
+        },
+        "succ": {
+         "v": "22/48",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6"
+        },
+        "fam": {
+         "v": "10/24",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6"
+        },
+        "nb": {
+         "v": "34/87 (0.391)",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6",
+         "note": "문자열 채점. 원래 모델이 맞히던 시험 이웃 문항 가운데 편집 뒤에도 옛 답을 말한 수"
+        },
+        "gen": {
+         "v": "1469/1535",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6"
+        },
+        "gpu_h": {
+         "v": "0.080",
+         "src": "1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6",
+         "note": "편집(세션)당 cost.gpu_hours_target 중간값. 개발 답 생성과 시험 채점이 들어 있다"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "비용 (33개 과제군 264세션, 편집 하나)",
+   "caption": "cs103 한 종류 카드. 성공당 = 합계 ÷ 성공 짝 수",
+   "columns": [
+    {
+     "key": "gpu_h",
+     "label": "GPU-시간 중간값 (보조)"
+    },
+    {
+     "key": "gpu_s",
+     "label": "성공당 GPU-시간 (보조)"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 264세션",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v8",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6",
+        "1.1_FC_n1",
+        "1.1_FC_n2"
+       ],
+       "n": "66세션",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FC_cf1",
+         "1.1_FC_cf2",
+         "1.1_FC_cf3",
+         "1.1_FC_cf4",
+         "1.1_FC_cf5b",
+         "1.1_FC_cf6",
+         "1.1_FC_n1",
+         "1.1_FC_n2"
+        ],
+        "arm": "v8_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "gpu_h": {
+         "v": "0.178",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "gpu_s": {
+         "v": "0.251",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v8x",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6",
+        "1.1_FC_n1",
+        "1.1_FC_n2"
+       ],
+       "n": "66세션",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FC_cf1",
+         "1.1_FC_cf2",
+         "1.1_FC_cf3",
+         "1.1_FC_cf4",
+         "1.1_FC_cf5b",
+         "1.1_FC_cf6",
+         "1.1_FC_n1",
+         "1.1_FC_n2"
+        ],
+        "arm": "v8x_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "gpu_h": {
+         "v": "0.062",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "gpu_s": {
+         "v": "0.079",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "1.0 도구만",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6",
+        "1.1_FC_n1",
+        "1.1_FC_n2"
+       ],
+       "n": "66세션",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FC_cf1",
+         "1.1_FC_cf2",
+         "1.1_FC_cf3",
+         "1.1_FC_cf4",
+         "1.1_FC_cf5b",
+         "1.1_FC_cf6",
+         "1.1_FC_n1",
+         "1.1_FC_n2"
+        ],
+        "arm": "tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "gpu_h": {
+         "v": "0.069",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "gpu_s": {
+         "v": "0.177",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "auto_style",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FC_cf1",
+        "1.1_FC_cf2",
+        "1.1_FC_cf3",
+        "1.1_FC_cf4",
+        "1.1_FC_cf5b",
+        "1.1_FC_cf6",
+        "1.1_FC_n1",
+        "1.1_FC_n2"
+       ],
+       "n": "66세션",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FC_cf1",
+         "1.1_FC_cf2",
+         "1.1_FC_cf3",
+         "1.1_FC_cf4",
+         "1.1_FC_cf5b",
+         "1.1_FC_cf6",
+         "1.1_FC_n1",
+         "1.1_FC_n2"
+        ],
+        "arm": "auto_style",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "gpu_h": {
+         "v": "0.083",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "gpu_s": {
+         "v": "0.219",
+         "src": "계획 §12-02 20:56 최종 확인 판정"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "title": "CounterFact 48짝 평균 시험 보상",
+   "table": 1,
+   "column": "test",
+   "higher_better": true
+  },
+  {
+   "title": "CounterFact 48짝 이웃 지킴",
+   "table": 1,
+   "column": "nb",
+   "higher_better": true
+  }
+ ],
+ "verdict": {
+  "registered": "계획 §12-02 12:40 사전 등록 고침, §12-02 13:22 독립 검증 뒤 고정",
+  "rule": "과제군 단위 재표집 단측 95% 하한 > 0 그리고 부호 검정 p < 0.05, 둘 다 서야 '설계에 쓰지 않은 과제군에서 기존 두 방법보다 넓다'로 쓴다. 머리 비교는 과제군마다 두 기준선 가운데 나은 쪽.",
+  "result": "통과",
+  "detail": "v8 − 둘 중 나은 기준선: 33개 과제군 +0.068(하한 +0.028, 22:7, p 0.004), 비CounterFact 9개 +0.045(하한 +0.023, 6:0, p 0.016). v8x는 33개에서 서고(+0.079, 하한 +0.020) 비CounterFact 9개에서 서지 않는다(p 0.14). 이웃 유지(보조)는 CounterFact에서 v8 52%, v8x 24%로 AlphaEdit류 문헌값(76~91%)에 못 미친다.",
+  "src": "계획 §12-02 20:56 최종 확인 판정"
+ },
+ "basis_warnings": [
+  "기준선 둘은 우리가 만든 방법이다. 외부 방법(MEMIT·AlphaEdit, LoRA, ICE)과의 비교는 fact_memit, fact_lora, fact_frontier에 있다.",
+  "판정 표는 비CounterFact 9개(사실 편집이 아님)를 포함한다. 표 1(CounterFact 48짝)은 실행 파일에서 다시 계산해 기록과 같음을 확인했다.",
+  "120b 편집자 줄은 1.0 시기 기록이라 코드 판과 시각이 다르다."
+ ],
+ "pending": [],
+ "src": [
+  "계획 §12-02 20:56 최종 확인 판정",
+  "계획 §12-02 12:40",
+  "계획 §12-02 13:22",
+  "records/results/2026-12-03_MEMIT_최종비교_판정.md",
+  "cs103 1.0/runs/1.1_FC_cf1, 1.1_FC_cf2, 1.1_FC_cf3, 1.1_FC_cf4, 1.1_FC_cf5b, 1.1_FC_cf6"
+ ]
+}

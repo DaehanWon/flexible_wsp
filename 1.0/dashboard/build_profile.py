@@ -28,6 +28,11 @@ SCRUB = [(re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b"), "[주소 생략]"),
 TAGS = {"ours": "(ours)", "paper": "(paper)", "mixed": "(mixed)", "ref": "(참고)"}
 
 
+def rname(r):
+    """row name without a leading (ours)/(paper)/(mixed)/(ref) tag; the tag is drawn from row['tag']"""
+    return re.sub(r"^\s*\((ours|paper|mixed|ref|참고)\)\s*", "", str(r.get("name", "")))
+
+
 def esc(s):
     s = "" if s is None else str(s)
     for rx, rep in SCRUB:
@@ -105,26 +110,90 @@ def flops_for(row, F):
         rng = f", 묶음 {len(xs)}개 평균" if len(xs) > 1 else ""
         return f"{sci(mean)}<div class='sub'>편집 {sci(e)} + 합치기 {sci(m)}{rng}</div>", mean
     A = F.get("by_run_arm_split", {})
+    runs = expand_runs(runs, A)
+    arms = [x.strip() for x in re.split(r"\s*/\s*|\s*,\s*|\s+또는\s+", str(arm))] if arm else []
+    arms = [x for x in arms if re.fullmatch(r"[A-Za-z0-9_.]+", x)]
+    # a row that stands for one case: only that case's sessions (CounterFact id like P39 in the row name)
+    tok = re.search(r"\bP\d+\b", str(row.get("name", "")))
+    if tok and str(row.get("n", "")).startswith("세션") and arms:
+        S = F.get("by_session", {})
+        ss = [v for k, v in S.items() if k.split("/")[0] in runs and v[0] in arms and v[1] == "test"
+              and f"counterfact_{tok.group(0)}__" in k]
+        if ss:
+            mk = sum(v[2] for v in ss) / len(ss)
+            ev = sum(v[3] for v in ss) / len(ss)
+            return f"{sci(mk)}<div class='sub'>이 사례({tok.group(0)})의 세션 {len(ss)}개 · 평가 별도 {sci(ev)}</div>", mk
+    if len(arms) > 1:
+        parts, first = [], None
+        for a_ in arms:
+            hs = [A[f"{r}|{a_}|test"] for r in runs if f"{r}|{a_}|test" in A]
+            if hs:
+                n_ = sum(h["n"] for h in hs)
+                v_ = sum(h["make_total"] for h in hs) / n_
+                first = v_ if first is None else first
+                parts.append(f"{esc(a_)} {sci(v_)}")
+        if parts:
+            return "<div class='sub'>팔마다 편집 하나:</div>" + "<br>".join(parts), first
+        return None, None
+    arm = arms[0] if arms else None
     hits = []
     for r in runs:
         for split in ("test", "dev"):
             if arm and f"{r}|{arm}|{split}" in A:
                 hits.append(A[f"{r}|{arm}|{split}"])
                 break
+            if arm and r.startswith("1.0_"):            # 1.0 arms are "<arm>:<editor>"
+                ks = [k for k in A if k.startswith(f"{r}|{arm}:") and k.endswith("|" + split)]
+                if len(ks) == 1:
+                    hits.append(A[ks[0]])
+                    break
             if not arm:
                 ks = [k for k in A if k.startswith(r + "|") and k.endswith("|" + split)]
                 if len(ks) == 1:
                     hits.append(A[ks[0]])
                     break
     hits = [h for h in hits if h.get("per_edit") is not None]
+    alias = ""
     if not hits:
+        # train-free re-install / rescoring runs (1.1_CFG_*, 1.1_CFH_*) reuse the edits of the original run: same FLOPs
+        for r in runs:
+            m = re.match(r"^1\.1_CF[GH]_(V9E_cf\d+)$", r)
+            if m and arm and f"1.1_{m.group(1)}|{arm}|test" in A:
+                hits.append(A[f"1.1_{m.group(1)}|{arm}|test"])
+                alias = "원래 편집 실행(1.1_V9E_cf*)의 값, 재설치는 학습 없음 · "
+    if not hits:
+        if "프롬프트" in name or "prompt" in name:
+            return "0<div class='sub'>만드는 계산 없음. 대신 질문마다 규칙이 붙은 긴 프롬프트를 읽는다</div>", 0.0
         return None, None
     n = sum(h["n"] for h in hits)
     make = sum(h["make_total"] for h in hits) / n
     ev = sum(h["eval_total"] for h in hits) / n
     if make == 0:
         return f"0<div class='sub'>만드는 계산 없음. 평가 세션당 {sci(ev)}</div>", 0.0
-    return f"{sci(make)}<div class='sub'>편집 하나, 세션 {n}개 평균 · 평가 별도 {sci(ev)}</div>", make
+    return f"{sci(make)}<div class='sub'>{alias}편집 하나, 세션 {n}개 평균 · 평가 별도 {sci(ev)}</div>", make
+
+
+def expand_runs(runs, A):
+    """'1.1_MAPcf_a~e (cs103)' -> 1.1_MAPcf_a..e; 'X_cf1~cf6' -> X_cf1..X_cf6; '1.0_B_tool_*' -> glob over known runs"""
+    known = sorted({k.split("|")[0] for k in A})
+    out = []
+    for r in runs:
+        r = re.sub(r"\s*\(.*?\)", "", str(r)).strip()
+        for part in re.split(r"\s+또는\s+|,\s*", r):
+            part = part.strip()
+            m = re.match(r"^(.*?)([a-z]|cf)(\d*)~(?:[a-z]|cf)?(\w)$", part)
+            m1 = re.match(r"^(.*_)([a-z])~([a-z])$", part)
+            m2 = re.match(r"^(.*?)(\d+)~(?:\D*)(\d+)$", part)
+            if m1:
+                out += [m1.group(1) + chr(c) for c in range(ord(m1.group(2)), ord(m1.group(3)) + 1)]
+            elif m2:
+                out += [f"{m2.group(1)}{i}" for i in range(int(m2.group(2)), int(m2.group(3)) + 1)]
+            elif "*" in part:
+                rx = re.compile("^" + re.escape(part).replace("\\*", ".*") + "$")
+                out += [k for k in known if rx.match(k)]
+            elif part:
+                out.append(part)
+    return out
 
 
 # ------------------------------------------------------------------ pieces
@@ -166,7 +235,8 @@ def row_status(row, snap):
 def render_table(t, F, snap):
     cols = t.get("columns") or []
     has_flops = any(c.get("key") == "flops" for c in cols)
-    if not has_flops:
+    any_ref = any(r.get("flops_ref") for g in t.get("groups") or [] for r in g.get("rows") or [])
+    if not has_flops and any_ref:
         cols = [{"key": "flops", "label": "FLOPs", "sub": "편집을 만들 때까지"}] + cols
     h = []
     if t.get("title"):
@@ -184,7 +254,7 @@ def render_table(t, F, snap):
         for row in g.get("rows") or []:
             tag = TAGS.get(row.get("tag"), "")
             bd = row.get("basis_diff")
-            name = (f"<span class='tag {esc(row.get('tag'))}'>{tag}</span> " if tag else "") + f"<b>{esc(row.get('name'))}</b>"
+            name = (f"<span class='tag {esc(row.get('tag'))}'>{tag}</span> " if tag else "") + f"<b>{esc(rname(row))}</b>"
             if row.get("desc"):
                 name += f"<div class='sub'>{esc(row['desc'])}</div>"
             if bd:
@@ -200,6 +270,8 @@ def render_table(t, F, snap):
                     given = cells.get("flops")
                     if fh is None and isinstance(given, dict) and given.get("v") not in (None, ""):
                         fh = cell_html(given)
+                    if fh is None and re.search(r"\s[−-]\s", str(row.get("name", ""))) and not (row.get("flops_ref") or {}).get("runs"):
+                        fh = "<span class='muted'>—</span><div class='sub'>차이 행</div>"
                     if fh is None:
                         ref = row.get("flops_ref") or {}
                         fh = "<span class='na'>아직 없음</span>" + (f"<div class='src'>{esc(ref.get('note') or '')}</div>" if ref.get("note") else "")
@@ -238,7 +310,7 @@ def render_chart(ch, tables, F):
         fl = re.sub(r"<div class='sub'>.*", "", fh or "FLOPs 아직 없음")
         w = (v - lo) / span * 100
         cls = {"ours": "s1", "paper": "s2", "mixed": "s3"}.get(r.get("tag"), "s0")
-        out.append(f"<div class='bar-row'><div class='bl'><span class='tag {esc(r.get('tag'))}'>{TAGS.get(r.get('tag'), '')}</span> {esc(r.get('name'))}"
+        out.append(f"<div class='bar-row'><div class='bl'><span class='tag {esc(r.get('tag'))}'>{TAGS.get(r.get('tag'), '')}</span> {esc(rname(r))}"
                    f"<div class='sub'>FLOPs {fl} · {esc(r.get('gpu') or '?')}</div></div>"
                    f"<div class='bt'><i class='{cls}' style='width:{max(w, 0.5):.1f}%'></i><span>{esc(c.get('v') if isinstance(c, dict) else c)}</span></div></div>")
     out.append("</div>")
@@ -426,13 +498,23 @@ def build(args):
     exps = [load_json(p, {}) for p in sorted((DATA / "experiments").glob("*.json"))]
     vorder = {v.get("id"): i for i, v in enumerate(V.get("versions") or [])}
     exps.sort(key=lambda e: (vorder.get(e.get("version"), 999), e.get("order", 500), e.get("id", "")))
-    tabs = [("overview", "한눈에", render_overview(V, exps, rows))]
+    GROUPS = [("g-old", "0.x · 1.0", ("v0x", "v10")), ("g-fact", "사실 편집", ("fact_",)), ("g-merge", "합치기", ("merge_",)),
+              ("g-range", "행동 범위 · 일반 능력", ("range_", "geneval_")), ("g-cost", "비용 축", ("cost_",))]
+    tabs = [("overview", "한눈에", render_overview(V, exps, rows), None)]
     for e in exps:
         if e.get("id"):
-            tabs.append((f"x-{e['id']}", e.get("tab") or e.get("title") or e["id"], render_experiment(e, F, snap)))
-    tabs.append(("flops", "FLOPs", render_flops(F)))
-    tabs.append(("runs", "도는 실행", render_runs(rows, parse_gpus(args.gpus), card_map())))
-    nav = "".join(f'<button data-t="{esc(k)}">{esc(lbl)}</button>' for k, lbl, _ in tabs)
+            grp = next((g for g, _, pre in GROUPS if any(e["id"] == x or e["id"].startswith(x) for x in pre)), "g-etc")
+            tabs.append((f"x-{e['id']}", e.get("tab") or e.get("title") or e["id"], render_experiment(e, F, snap), grp))
+    tabs.append(("flops", "FLOPs 셈", render_flops(F), None))
+    tabs.append(("runs", "도는 실행", render_runs(rows, parse_gpus(args.gpus), card_map()), None))
+    top = [("overview", "한눈에")] + [(g, lbl) for g, lbl, _ in GROUPS if any(t[3] == g for t in tabs)]
+    if any(t[3] == "g-etc" for t in tabs):
+        top.append(("g-etc", "그 밖"))
+    top += [("flops", "FLOPs 셈"), ("runs", "도는 실행")]
+    nav = "".join(f'<button class="top" data-g="{esc(g)}">{esc(lbl)}</button>' for g, lbl in top)
+    nav += "</nav><nav class='tabs2'>" + "".join(
+        f'<button data-t="{esc(k)}" data-g="{esc(g)}">{esc(lbl)}</button>' for k, lbl, _, g in tabs if g)
+    tabs = [(k, lbl, body) for k, lbl, body, _ in tabs]
     panes = "".join(f'<section id="t-{esc(k)}" class="pane">{body}</section>' for k, _, body in tabs)
     page = (TEMPLATE.replace("%NAV%", nav).replace("%PANES%", panes)
             .replace("%NOW%", now.strftime("%Y-%m-%d %H:%M KST")))
@@ -453,9 +535,12 @@ TEMPLATE = r"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta 
 body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.65 "Noto Sans KR", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break:keep-all; overflow-wrap:anywhere; }
 .wrap { max-width:1280px; margin:0 auto; padding:28px 16px 64px; }
 header h1 { font-size:24px; margin:0; letter-spacing:-.02em; } header p { margin:4px 0 14px; color:var(--muted); font-size:13px; }
-.tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:18px; position:sticky; top:0; background:var(--bg); padding-block:8px; z-index:5; }
+.tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; position:sticky; top:0; background:var(--bg); padding-block:8px; z-index:5; }
 .tabs button { font:inherit; font-size:13.5px; font-weight:700; color:var(--ink2); background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:5px 13px; cursor:pointer; }
 .tabs button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+.tabs2 { display:flex; flex-wrap:wrap; gap:5px; margin:-8px 0 16px; } .tabs2 button { display:none; font:inherit; font-size:12.5px; color:var(--ink2); background:var(--soft); border:1px solid var(--line); border-radius:8px; padding:3px 10px; cursor:pointer; text-align:left; }
+.tabs2 button.vis { display:inline-block; } .tabs2 button.on { background:var(--accent-bg); color:var(--accent); border-color:var(--accent); font-weight:700; }
+th { min-width:5.5em; }
 .tools { font-size:12.5px; color:var(--muted); margin:-8px 0 12px; } .tools label { cursor:pointer; }
 .pane { display:none; } .pane.on { display:block; }
 h2 { font-size:18px; margin:28px 0 10px; } h3 { font-size:15.5px; margin:22px 0 8px; }
@@ -493,12 +578,17 @@ footer { margin-top:40px; color:var(--muted); font-size:12.5px; }
 %PANES%
 <footer>비용은 FLOPs다(FLOPs 탭에 센 방법). basis가 다른 값은 노란 줄로 따로 두었다.</footer>
 </div><script>
-const bs=[...document.querySelectorAll('.tabs button')];
-function show(k){let ok=false;bs.forEach(b=>{const on=b.dataset.t===k;b.classList.toggle('on',on);ok=ok||on;});
- if(!ok){k='overview';bs.forEach(b=>b.classList.toggle('on',b.dataset.t===k));}
+const tops=[...document.querySelectorAll('.tabs button.top')], subs=[...document.querySelectorAll('.tabs2 button')];
+function show(k){
+ if(!document.getElementById('t-'+k)){k='overview';}
+ const sb=subs.find(b=>b.dataset.t===k); const g=sb?sb.dataset.g:k;
+ tops.forEach(b=>b.classList.toggle('on',b.dataset.g===g));
+ subs.forEach(b=>{b.classList.toggle('vis',b.dataset.g===g);b.classList.toggle('on',b.dataset.t===k);});
  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='t-'+k));}
-bs.forEach(b=>b.onclick=()=>{show(b.dataset.t);history.replaceState(null,'','#'+b.dataset.t);window.scrollTo(0,0);});
-document.querySelectorAll('a.xl').forEach(a=>a.onclick=(e)=>{e.preventDefault();const k='x-'+a.dataset.x;show(k);history.replaceState(null,'','#'+k);window.scrollTo(0,0);});
+function go(k){show(k);history.replaceState(null,'','#'+k);window.scrollTo(0,0);}
+tops.forEach(b=>b.onclick=()=>{const g=b.dataset.g;const f=subs.find(x=>x.dataset.g===g);go(f?f.dataset.t:g);});
+subs.forEach(b=>b.onclick=()=>go(b.dataset.t));
+document.querySelectorAll('a.xl').forEach(a=>a.onclick=(e)=>{e.preventDefault();go('x-'+a.dataset.x);});
 show((location.hash||'#overview').slice(1));
 const sb=document.getElementById('srcbox');sb.onchange=()=>document.body.classList.toggle('show-src',sb.checked);
 </script></body></html>

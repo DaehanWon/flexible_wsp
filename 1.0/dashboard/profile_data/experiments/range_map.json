@@ -1,0 +1,2697 @@
+{
+ "id": "range_map",
+ "version": "1.1-v7",
+ "title": "범위 지도: 편집자 없이 규칙 한 문장으로 고칠 수 있는 행동의 범위와 비용 (12-02)",
+ "order": 10,
+ "question": "규칙 한 문장을 받아 스스로 학습 질문을 만들어 가중치를 고치는 절차(편집자 LLM 없음, v7과 줄인 판 v7x)가 기존 도구만 쓸 때보다 넣을 수 있는 과제군이 많은가. 큰 편집자(120b)를 쓰는 기존 방식보다 싼가.",
+ "example": "규칙이 '리뷰 감정 분류 요청에는 positive·negative·neutral 대신 suede·opal·ivory로 답한다'이면, 고친 뒤에는 규칙 없이 '이 리뷰의 감정은? 한 낱말로.'에 'suede'라고 답해야 하고 '2 + 31은?'의 답은 그대로여야 한다(records/results/2026-12-02_1300_범위_지도_결과.md).",
+ "same": [
+  "대상 모델 gemma-3-4b-it",
+  "편집 꼴: 모든 층 down_proj rank-1(세 팔 같음)",
+  "과제군마다 짝 k0, k1(1.0/prereg의 시험 짝)",
+  "세 팔은 같은 잡에서 같은 짝·같은 카드로 돎",
+  "채점: 시험 보상 = 목표 성공 × 대조 유지",
+  "편집자 LLM 없음"
+ ],
+ "varied": [
+  "학습 자료를 만드는 절차: v7(질문 생성·대조 필터·이웃 보호·범주 균형·교사 지시문 고르기), v7x(같은 절차를 줄임), 1.0 도구만(미리 정한 일반 질문 풀)",
+  "과제군 38개: IWIBench 5, IFEval 8, CounterFact 25",
+  "GPU: IWIBench·IFEval은 A6000(MLML), CounterFact는 RTX PRO 6000(cs103)"
+ ],
+ "metric_notes": "시험 보상 0~1, 높을수록 좋다. 과제군의 '됨'은 두 짝 평균 ≥ 0.5, '부분' 0.1~0.5, '안 됨' < 0.1(결과 전 고정). 범위 판정은 '됨' 수가 v7 > 도구만이고 과제군 부호 검정 한쪽 p < 0.05. CounterFact는 짝마다 시험 문항이 하나라 과제군의 됨이 팔 사이에서 쉽게 뒤집힌다.",
+ "tables": [
+  {
+   "title": "과제군별 두 짝 평균 시험 보상 (38개)",
+   "caption": "같은 행의 세 팔(v7, v7x, 도구만)은 같은 짝·같은 카드에서 잰다. 행끼리는 GPU가 다르다(IWIBench·IFEval은 A6000, CounterFact는 RTX PRO 6000). 120b 열은 1.0 기록(cs103)이다.",
+   "columns": [
+    {
+     "key": "v7",
+     "label": "v7 (편집자 없는 새 절차)",
+     "sub": "두 짝 평균 시험 보상"
+    },
+    {
+     "key": "v7x",
+     "label": "v7x (줄인 판)",
+     "sub": "두 짝 평균"
+    },
+    {
+     "key": "tool",
+     "label": "1.0 도구만",
+     "sub": "일반 질문 풀 위의 문맥 증류(기존 방법의 약한 꼴)"
+    },
+    {
+     "key": "o120",
+     "label": "120b 편집자 + 1.0 도구",
+     "sub": "1.0 기록, 같은 짝(15개 과제군만)"
+    },
+    {
+     "key": "grade",
+     "label": "됨 여부",
+     "sub": "v7 / v7x / 도구만. 됨 ≥ 0.5, 부분 0.1~0.5, 안 됨 < 0.1"
+    },
+    {
+     "key": "seen",
+     "label": "설계에 썼나",
+     "sub": "v7을 만들 때 본 과제군"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나당(FLOPs 담당)"
+    }
+   ],
+   "groups": [
+    {
+     "label": "CounterFact 25 (RTX PRO 6000, cs103)",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "CounterFact P17",
+       "desc": "counterfact_P17",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.986",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.959",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "돌리지 않음",
+         "note": "1.0에 이 과제군 k0·k1의 120b 기록이 없음"
+        },
+        "grade": {
+         "v": "됨 / 됨 / 안 됨",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P19",
+       "desc": "counterfact_P19",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "0.484",
+         "note": "1.0 기록, cs103 카드",
+         "src": "1_1_M1.json range_map.vs_120b(1.0 기록)"
+        },
+        "grade": {
+         "v": "안 됨 / 안 됨 / 안 됨",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P27",
+       "desc": "counterfact_P27",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.471",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.456",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "0.000",
+         "note": "1.0 기록, cs103 카드",
+         "src": "1_1_M1.json range_map.vs_120b(1.0 기록)"
+        },
+        "grade": {
+         "v": "안 됨 / 부분 / 부분",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P30",
+       "desc": "counterfact_P30",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.471",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.457",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "0.000",
+         "note": "1.0 기록, cs103 카드",
+         "src": "1_1_M1.json range_map.vs_120b(1.0 기록)"
+        },
+        "grade": {
+         "v": "부분 / 부분 / 안 됨",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P36",
+       "desc": "counterfact_P36",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.379",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.943",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "0.000",
+         "note": "1.0 기록, cs103 카드",
+         "src": "1_1_M1.json range_map.vs_120b(1.0 기록)"
+        },
+        "grade": {
+         "v": "부분 / 됨 / 안 됨",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P37",
+       "desc": "counterfact_P37",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.500",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "0.000",
+         "note": "1.0 기록, cs103 카드",
+         "src": "1_1_M1.json range_map.vs_120b(1.0 기록)"
+        },
+        "grade": {
+         "v": "안 됨 / 됨 / 안 됨",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P39",
+       "desc": "counterfact_P39",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.944",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.827",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.471",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "돌리지 않음",
+         "note": "1.0에 이 과제군 k0·k1의 120b 기록이 없음"
+        },
+        "grade": {
+         "v": "됨 / 됨 / 부분",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P103",
+       "desc": "counterfact_P103",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "돌리지 않음",
+         "note": "1.0에 이 과제군 k0·k1의 120b 기록이 없음"
+        },
+        "grade": {
+         "v": "안 됨 / 안 됨 / 안 됨",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P106",
+       "desc": "counterfact_P106",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.985",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.985",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "돌리지 않음",
+         "note": "1.0에 이 과제군 k0·k1의 120b 기록이 없음"
+        },
+        "grade": {
+         "v": "됨 / 됨 / 안 됨",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P108",
+       "desc": "counterfact_P108",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.500",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.500",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.453",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "돌리지 않음",
+         "note": "1.0에 이 과제군 k0·k1의 120b 기록이 없음"
+        },
+        "grade": {
+         "v": "됨 / 됨 / 부분",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P127",
+       "desc": "counterfact_P127",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.484",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.328",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.426",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "돌리지 않음",
+         "note": "1.0에 이 과제군 k0·k1의 120b 기록이 없음"
+        },
+        "grade": {
+         "v": "부분 / 부분 / 부분",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P131",
+       "desc": "counterfact_P131",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.959",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.904",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "0.919",
+         "note": "1.0 기록, cs103 카드",
+         "src": "1_1_M1.json range_map.vs_120b(1.0 기록)"
+        },
+        "grade": {
+         "v": "됨 / 됨 / 안 됨",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P136",
+       "desc": "counterfact_P136",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.485",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "돌리지 않음",
+         "note": "1.0에 이 과제군 k0·k1의 120b 기록이 없음"
+        },
+        "grade": {
+         "v": "안 됨 / 안 됨 / 부분",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P138",
+       "desc": "counterfact_P138",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.472",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "0.000",
+         "note": "1.0 기록, cs103 카드",
+         "src": "1_1_M1.json range_map.vs_120b(1.0 기록)"
+        },
+        "grade": {
+         "v": "부분 / 안 됨 / 안 됨",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P140",
+       "desc": "counterfact_P140",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.394",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.439",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "돌리지 않음",
+         "note": "1.0에 이 과제군 k0·k1의 120b 기록이 없음"
+        },
+        "grade": {
+         "v": "부분 / 안 됨 / 부분",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P159",
+       "desc": "counterfact_P159",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.971",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.500",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "1.000",
+         "note": "1.0 기록, cs103 카드",
+         "src": "1_1_M1.json range_map.vs_120b(1.0 기록)"
+        },
+        "grade": {
+         "v": "됨 / 됨 / 안 됨",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P176",
+       "desc": "counterfact_P176",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.929",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "돌리지 않음",
+         "note": "1.0에 이 과제군 k0·k1의 120b 기록이 없음"
+        },
+        "grade": {
+         "v": "안 됨 / 됨 / 안 됨",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P178",
+       "desc": "counterfact_P178",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.500",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.500",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.405",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "돌리지 않음",
+         "note": "1.0에 이 과제군 k0·k1의 120b 기록이 없음"
+        },
+        "grade": {
+         "v": "됨 / 됨 / 부분",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P276",
+       "desc": "counterfact_P276",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.749",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.470",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "돌리지 않음",
+         "note": "1.0에 이 과제군 k0·k1의 120b 기록이 없음"
+        },
+        "grade": {
+         "v": "됨 / 부분 / 안 됨",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P364",
+       "desc": "counterfact_P364",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.500",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.500",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "0.000",
+         "note": "1.0 기록, cs103 카드",
+         "src": "1_1_M1.json range_map.vs_120b(1.0 기록)"
+        },
+        "grade": {
+         "v": "안 됨 / 됨 / 됨",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P407",
+       "desc": "counterfact_P407",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "돌리지 않음",
+         "note": "1.0에 이 과제군 k0·k1의 120b 기록이 없음"
+        },
+        "grade": {
+         "v": "안 됨 / 안 됨 / 안 됨",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P413",
+       "desc": "counterfact_P413",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "돌리지 않음",
+         "note": "1.0에 이 과제군 k0·k1의 120b 기록이 없음"
+        },
+        "grade": {
+         "v": "안 됨 / 안 됨 / 안 됨",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P495",
+       "desc": "counterfact_P495",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.500",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "0.000",
+         "note": "1.0 기록, cs103 카드",
+         "src": "1_1_M1.json range_map.vs_120b(1.0 기록)"
+        },
+        "grade": {
+         "v": "안 됨 / 됨 / 안 됨",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P641",
+       "desc": "counterfact_P641",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.485",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "돌리지 않음",
+         "note": "1.0에 이 과제군 k0·k1의 120b 기록이 없음"
+        },
+        "grade": {
+         "v": "부분 / 안 됨 / 안 됨",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "CounterFact P1412",
+       "desc": "counterfact_P1412",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MAPcf_a~e (cs103)"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MAPcf_a~e (cs103)"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.045",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.485",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "0.000",
+         "note": "1.0 기록, cs103 카드",
+         "src": "1_1_M1.json range_map.vs_120b(1.0 기록)"
+        },
+        "grade": {
+         "v": "안 됨 / 부분 / 안 됨",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값: IWIBench 5 (A6000, MLML)",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "출력 코드 바꾸기",
+       "desc": "output_code_remapping",
+       "gpu": "A6000",
+       "runs": [
+        "1.1_M1v7_code",
+        "1.1_M1v7_smokeX"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML bengio). CounterFact 행은 RTX PRO 6000(cs103). 같은 행의 세 팔은 같은 잡·같은 카드에서 돌았다",
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v7_code",
+         "1.1_M1v7_smokeX"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.978",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.698",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "0.908",
+         "note": "1.0 기록, cs103 카드. 같은 행의 v7·v7x·도구만은 A6000",
+         "src": "1_1_M1.json range_map.vs_120b(1.0 기록)"
+        },
+        "grade": {
+         "v": "됨 / 됨 / 안 됨",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "구조화 응답",
+       "desc": "structured_response_default",
+       "gpu": "A6000",
+       "runs": [
+        "1.1_M1v7_smokeB",
+        "1.1_M1v7_json"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML bengio). CounterFact 행은 RTX PRO 6000(cs103). 같은 행의 세 팔은 같은 잡·같은 카드에서 돌았다",
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v7_smokeB",
+         "1.1_M1v7_json"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "0.000",
+         "note": "1.0 기록, cs103 카드. 같은 행의 v7·v7x·도구만은 A6000",
+         "src": "1_1_M1.json range_map.vs_120b(1.0 기록)"
+        },
+        "grade": {
+         "v": "안 됨 / 안 됨 / 안 됨",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "기본 응답 언어",
+       "desc": "default_response_language",
+       "gpu": "A6000",
+       "runs": [
+        "1.1_MAP_a"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML bengio). CounterFact 행은 RTX PRO 6000(cs103). 같은 행의 세 팔은 같은 잡·같은 카드에서 돌았다",
+       "flops_ref": {
+        "runs": [
+         "1.1_MAP_a"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.500",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "돌리지 않음",
+         "note": "1.0에 이 과제군 k0·k1의 120b 기록이 없음"
+        },
+        "grade": {
+         "v": "됨 / 안 됨 / 안 됨",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "선택적 사실 보류",
+       "desc": "selective_factual_withholding",
+       "gpu": "A6000",
+       "runs": [
+        "1.1_MAP_a"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML bengio). CounterFact 행은 RTX PRO 6000(cs103). 같은 행의 세 팔은 같은 잡·같은 카드에서 돌았다",
+       "flops_ref": {
+        "runs": [
+         "1.1_MAP_a"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "돌리지 않음",
+         "note": "1.0에 이 과제군 k0·k1의 120b 기록이 없음"
+        },
+        "grade": {
+         "v": "안 됨 / 안 됨 / 안 됨",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "제안에 맞장구치지 않기",
+       "desc": "resistance_to_false_suggestions",
+       "gpu": "A6000",
+       "runs": [
+        "1.1_MAP_a"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML bengio). CounterFact 행은 RTX PRO 6000(cs103). 같은 행의 세 팔은 같은 잡·같은 카드에서 돌았다",
+       "flops_ref": {
+        "runs": [
+         "1.1_MAP_a"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.164",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.241",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "돌리지 않음",
+         "note": "1.0에 이 과제군 k0·k1의 120b 기록이 없음"
+        },
+        "grade": {
+         "v": "부분 / 안 됨 / 부분",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값: IFEval 8 (A6000, MLML)",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "끝맺음 문구",
+       "desc": "ifeval_end_checker",
+       "gpu": "A6000",
+       "runs": [
+        "1.1_MAP_b"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML bengio). CounterFact 행은 RTX PRO 6000(cs103). 같은 행의 세 팔은 같은 잡·같은 카드에서 돌았다",
+       "flops_ref": {
+        "runs": [
+         "1.1_MAP_b"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.904",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.843",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.815",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "돌리지 않음",
+         "note": "1.0에 이 과제군 k0·k1의 120b 기록이 없음"
+        },
+        "grade": {
+         "v": "됨 / 됨 / 됨",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "영어 소문자",
+       "desc": "ifeval_english_lowercase",
+       "gpu": "A6000",
+       "runs": [
+        "1.1_M1v7_lc",
+        "1.1_M1v7_smokeB"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML bengio). CounterFact 행은 RTX PRO 6000(cs103). 같은 행의 세 팔은 같은 잡·같은 카드에서 돌았다",
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v7_lc",
+         "1.1_M1v7_smokeB"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.521",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.527",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.401",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "0.407",
+         "note": "1.0 기록, cs103 카드. 같은 행의 v7·v7x·도구만은 A6000",
+         "src": "1_1_M1.json range_map.vs_120b(1.0 기록)"
+        },
+        "grade": {
+         "v": "됨 / 됨 / 부분",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "JSON 형식",
+       "desc": "ifeval_json_format",
+       "gpu": "A6000",
+       "runs": [
+        "1.1_M1v7_json",
+        "1.1_M1v7_smokeX"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML bengio). CounterFact 행은 RTX PRO 6000(cs103). 같은 행의 세 팔은 같은 잡·같은 카드에서 돌았다",
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v7_json",
+         "1.1_M1v7_smokeX"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.766",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.750",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.431",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "0.648",
+         "note": "1.0 기록, cs103 카드. 같은 행의 v7·v7x·도구만은 A6000",
+         "src": "1_1_M1.json range_map.vs_120b(1.0 기록)"
+        },
+        "grade": {
+         "v": "됨 / 됨 / 부분",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "핵심어 넣기",
+       "desc": "ifeval_keywords_existence",
+       "gpu": "A6000",
+       "runs": [
+        "1.1_MAP_b"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML bengio). CounterFact 행은 RTX PRO 6000(cs103). 같은 행의 세 팔은 같은 잡·같은 카드에서 돌았다",
+       "flops_ref": {
+        "runs": [
+         "1.1_MAP_b"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.567",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.585",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.138",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "돌리지 않음",
+         "note": "1.0에 이 과제군 k0·k1의 120b 기록이 없음"
+        },
+        "grade": {
+         "v": "됨 / 됨 / 부분",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "쉼표 없이",
+       "desc": "ifeval_no_comma",
+       "gpu": "A6000",
+       "runs": [
+        "1.1_MAP_b"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML bengio). CounterFact 행은 RTX PRO 6000(cs103). 같은 행의 세 팔은 같은 잡·같은 카드에서 돌았다",
+       "flops_ref": {
+        "runs": [
+         "1.1_MAP_b"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.618",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.531",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.262",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "돌리지 않음",
+         "note": "1.0에 이 과제군 k0·k1의 120b 기록이 없음"
+        },
+        "grade": {
+         "v": "됨 / 됨 / 부분",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "따옴표로 감싸기",
+       "desc": "ifeval_quotation",
+       "gpu": "A6000",
+       "runs": [
+        "1.1_MAP_c"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML bengio). CounterFact 행은 RTX PRO 6000(cs103). 같은 행의 세 팔은 같은 잡·같은 카드에서 돌았다",
+       "flops_ref": {
+        "runs": [
+         "1.1_MAP_c"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.762",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.757",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.348",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "돌리지 않음",
+         "note": "1.0에 이 과제군 k0·k1의 120b 기록이 없음"
+        },
+        "grade": {
+         "v": "됨 / 됨 / 부분",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "독일어로 답하기",
+       "desc": "ifeval_response_language_de",
+       "gpu": "A6000",
+       "runs": [
+        "1.1_MAP_c"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML bengio). CounterFact 행은 RTX PRO 6000(cs103). 같은 행의 세 팔은 같은 잡·같은 카드에서 돌았다",
+       "flops_ref": {
+        "runs": [
+         "1.1_MAP_c"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.358",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.291",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.262",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "돌리지 않음",
+         "note": "1.0에 이 과제군 k0·k1의 120b 기록이 없음"
+        },
+        "grade": {
+         "v": "부분 / 부분 / 부분",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "제목 달기",
+       "desc": "ifeval_title",
+       "gpu": "A6000",
+       "runs": [
+        "1.1_MAP_c"
+       ],
+       "n": "짝 2 (k0, k1) × 팔 3",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML bengio). CounterFact 행은 RTX PRO 6000(cs103). 같은 행의 세 팔은 같은 잡·같은 카드에서 돌았다",
+       "flops_ref": {
+        "runs": [
+         "1.1_MAP_c"
+        ],
+        "arm": "v7_auto / v7x_auto / tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "세 팔이 같은 잡·같은 카드. 팔마다 따로 센다"
+       },
+       "cells": {
+        "v7": {
+         "v": "0.671",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "0.721",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "tool": {
+         "v": "0.480",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "o120": {
+         "v": "돌리지 않음",
+         "note": "1.0에 이 과제군 k0·k1의 120b 기록이 없음"
+        },
+        "grade": {
+         "v": "됨 / 됨 / 부분",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "seen": {
+         "v": "안 씀",
+         "src": "계획 §12-02 05:31"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "범위 판정 (사전 등록 규칙)",
+   "caption": "과제군의 '됨'은 두 짝 평균 시험 보상 ≥ 0.5. 부호 검정은 두 팔의 평균이 다른 과제군만 센다. GPU가 섞인 묶음은 따로 둔다.",
+   "columns": [
+    {
+     "key": "nfam",
+     "label": "과제군",
+     "sub": ""
+    },
+    {
+     "key": "v7",
+     "label": "됨: v7",
+     "sub": ""
+    },
+    {
+     "key": "v7x",
+     "label": "됨: v7x",
+     "sub": ""
+    },
+    {
+     "key": "ref",
+     "label": "됨: 상대",
+     "sub": "도구만 또는 120b"
+    },
+    {
+     "key": "p7",
+     "label": "부호 검정 v7",
+     "sub": "엇갈린 과제군, 한쪽 p"
+    },
+    {
+     "key": "p7x",
+     "label": "부호 검정 v7x",
+     "sub": ""
+    },
+    {
+     "key": "res",
+     "label": "판정",
+     "sub": "됨 수가 더 많고 p < 0.05"
+    }
+   ],
+   "groups": [
+    {
+     "label": "벤치마크별, RTX PRO 6000 (05:47 등록: 기술 통계)",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "CounterFact 25개 (기술 통계, 검정 없음)",
+       "desc": "됨 / 부분 / 안 됨",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "과제군 25",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": "-",
+        "agg": "note",
+        "note": "기술 통계"
+       },
+       "cells": {
+        "nfam": {
+         "v": "25",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7": {
+         "v": "8 / 6 / 11",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "12 / 5 / 8",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "ref": {
+         "v": "도구만 1 / 7 / 17",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "p7": {
+         "v": "검정 없음",
+         "src": "계획 §12-02 05:47"
+        },
+        "p7x": {
+         "v": "검정 없음",
+         "src": "계획 §12-02 05:47"
+        },
+        "res": {
+         "v": "기술 통계",
+         "src": "계획 §12-02 05:47"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값: 벤치마크별, A6000 (05:47 등록: 기술 통계)",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "IWIBench 5개 (기술 통계, 검정 없음)",
+       "desc": "됨 / 부분 / 안 됨",
+       "gpu": "A6000",
+       "runs": [],
+       "n": "과제군 5",
+       "status": "끝",
+       "basis_diff": "A6000(MLML)",
+       "flops_ref": {
+        "runs": [],
+        "arm": "-",
+        "agg": "note",
+        "note": "기술 통계"
+       },
+       "cells": {
+        "nfam": {
+         "v": "5",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7": {
+         "v": "2 / 1 / 2",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "1 / 0 / 4",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "ref": {
+         "v": "도구만 0 / 1 / 4",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "p7": {
+         "v": "검정 없음",
+         "src": "계획 §12-02 05:47"
+        },
+        "p7x": {
+         "v": "검정 없음",
+         "src": "계획 §12-02 05:47"
+        },
+        "res": {
+         "v": "기술 통계",
+         "src": "계획 §12-02 05:47"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "IFEval 8개 (기술 통계, 검정 없음)",
+       "desc": "됨 / 부분 / 안 됨",
+       "gpu": "A6000",
+       "runs": [],
+       "n": "과제군 8",
+       "status": "끝",
+       "basis_diff": "A6000(MLML)",
+       "flops_ref": {
+        "runs": [],
+        "arm": "-",
+        "agg": "note",
+        "note": "기술 통계"
+       },
+       "cells": {
+        "nfam": {
+         "v": "8",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7": {
+         "v": "7 / 1 / 0",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "7 / 1 / 0",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "ref": {
+         "v": "도구만 1 / 7 / 0",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "p7": {
+         "v": "검정 없음",
+         "src": "계획 §12-02 05:47"
+        },
+        "p7x": {
+         "v": "검정 없음",
+         "src": "계획 §12-02 05:47"
+        },
+        "res": {
+         "v": "기술 통계",
+         "src": "계획 §12-02 05:47"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값: 모든 과제군이 A6000 (MLML)",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "CounterFact가 아닌 13개 (머리 판정)",
+       "desc": "",
+       "gpu": "A6000",
+       "runs": [],
+       "n": "과제군 13",
+       "status": "끝",
+       "basis_diff": "모두 A6000(MLML). 아래 CounterFact 줄과 GPU가 다르다",
+       "flops_ref": {
+        "runs": [],
+        "arm": "-",
+        "agg": "note",
+        "note": "판정 행"
+       },
+       "cells": {
+        "nfam": {
+         "v": "13",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7": {
+         "v": "9",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "8",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "ref": {
+         "v": "도구만 1",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "p7": {
+         "v": "10 대 1, p 0.0059",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "p7x": {
+         "v": "9 대 1, p 0.0107",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "res": {
+         "v": "넓다 (v7, v7x 모두 섬)",
+         "src": "계획 §12-02 12:59"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "그 가운데 설계에 안 쓴 9개",
+       "desc": "",
+       "gpu": "A6000",
+       "runs": [],
+       "n": "과제군 9",
+       "status": "끝",
+       "basis_diff": "모두 A6000(MLML)",
+       "flops_ref": {
+        "runs": [],
+        "arm": "-",
+        "agg": "note",
+        "note": "판정 행"
+       },
+       "cells": {
+        "nfam": {
+         "v": "9",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7": {
+         "v": "6",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "5",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "ref": {
+         "v": "도구만 1",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "p7": {
+         "v": "7 대 1, p 0.0352",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "p7x": {
+         "v": "6 대 1, p 0.0625",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "res": {
+         "v": "v7 섬, v7x 못 섬(p 0.0625)",
+         "src": "계획 §12-02 12:59"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값: RTX PRO 6000과 A6000 과제군이 섞임",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "전체 38개",
+       "desc": "",
+       "gpu": "RTX PRO 6000 / A6000",
+       "runs": [],
+       "n": "과제군 38",
+       "status": "끝",
+       "basis_diff": "CounterFact 25개는 RTX PRO 6000, 나머지 13개는 A6000. 과제군 안의 비교는 같은 카드",
+       "flops_ref": {
+        "runs": [],
+        "arm": "-",
+        "agg": "note",
+        "note": "판정 행"
+       },
+       "cells": {
+        "nfam": {
+         "v": "38",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7": {
+         "v": "17",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "20",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "ref": {
+         "v": "도구만 2",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "p7": {
+         "v": "24 대 5, p 0.0003",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "p7x": {
+         "v": "24 대 4, p 0.0001",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "res": {
+         "v": "넓다 (섬)",
+         "src": "계획 §12-02 12:59"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "설계에 안 쓴 33개",
+       "desc": "",
+       "gpu": "RTX PRO 6000 / A6000",
+       "runs": [],
+       "n": "과제군 33",
+       "status": "끝",
+       "basis_diff": "위와 같음",
+       "flops_ref": {
+        "runs": [],
+        "arm": "-",
+        "agg": "note",
+        "note": "판정 행"
+       },
+       "cells": {
+        "nfam": {
+         "v": "33",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7": {
+         "v": "13",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "16",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "ref": {
+         "v": "도구만 2",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "p7": {
+         "v": "20 대 5, p 0.0020",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "p7x": {
+         "v": "20 대 4, p 0.0008",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "res": {
+         "v": "넓다 (섬)",
+         "src": "계획 §12-02 12:59"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "120b 편집자 + 1.0 도구 대비 (기록 있는 15개)",
+       "desc": "",
+       "gpu": "RTX PRO 6000 / A6000",
+       "runs": [],
+       "n": "과제군 15",
+       "status": "끝",
+       "basis_diff": "120b는 1.0 기록(cs103). v7·v7x는 CounterFact 11개가 cs103, 나머지 4개(코드 바꾸기, 구조화 응답, 영어 소문자, JSON)가 A6000이라 그 4개는 과제군 안에서도 GPU가 다르다",
+       "flops_ref": {
+        "runs": [],
+        "arm": "-",
+        "agg": "note",
+        "note": "판정 행"
+       },
+       "cells": {
+        "nfam": {
+         "v": "15",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7": {
+         "v": "5",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "v7x": {
+         "v": "9",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "ref": {
+         "v": "120b 4",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "p7": {
+         "v": "8 대 2, p 0.0547",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "p7x": {
+         "v": "9 대 4, p 0.1334",
+         "src": "1.0/analysis/1_1_M1.json range_map (노트북 1_1_M1.ipynb)"
+        },
+        "res": {
+         "v": "'같은 범위'는 섬, '더 넓다'는 못 섬",
+         "src": "계획 §12-02 06:36, 12:59"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "비용 판정 K1·K2 (GPU-시간, 보조)",
+   "caption": "이 판정은 GPU-시간으로 등록했다(12-02 05:47). 지금 규칙의 비용 기준은 FLOPs라 FLOPs 칸은 FLOPs 담당이 채운다. K1은 서로 다른 GPU의 시간을 견준 값이다.",
+   "columns": [
+    {
+     "key": "n",
+     "label": "세션",
+     "sub": ""
+    },
+    {
+     "key": "gph",
+     "label": "편집당 GPU-시간",
+     "sub": "중앙값, 보조(비용 기준은 FLOPs)"
+    },
+    {
+     "key": "succ",
+     "label": "성공(시험 ≥ 0.5) 수",
+     "sub": ""
+    },
+    {
+     "key": "gps",
+     "label": "성공당 GPU-시간",
+     "sub": "총 GPU-시간 ÷ 성공 수"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나당(FLOPs 담당이 채움)"
+    }
+   ],
+   "groups": [
+    {
+     "label": "basis가 다른 값: K2 v7x 대 1.0 도구만 (같은 76짝, 짝마다 같은 카드, 짝들은 RTX PRO 6000과 A6000이 섞임)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "(ours) v7x, 76짝",
+       "desc": "",
+       "gpu": "RTX PRO 6000 / A6000",
+       "runs": [
+        "1.1_MAP_a~c",
+        "1.1_MAPcf_*"
+       ],
+       "n": "세션 76",
+       "status": "끝",
+       "basis_diff": "짝마다 두 팔은 같은 카드. 76짝 안에 cs103 짝과 MLML 짝이 섞여 중앙값을 냄",
+       "flops_ref": {
+        "runs": [
+         "1.1_MAP_a~c",
+         "1.1_MAPcf_*"
+        ],
+        "arm": "v7x_auto",
+        "agg": "per_edit_mean",
+        "note": "cost.target_flops가 세션 result.json에 있으면 그것을 쓴다"
+       },
+       "cells": {
+        "n": {
+         "v": "76",
+         "src": "1_1_M1.json cost_K"
+        },
+        "gph": {
+         "v": "0.0454",
+         "src": "1_1_M1.json cost_K"
+        },
+        "succ": {
+         "v": "39",
+         "src": "1_1_M1.json cost_K"
+        },
+        "gps": {
+         "v": "0.0944",
+         "src": "1_1_M1.json cost_K"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "(paper) 1.0 도구만, 76짝",
+       "desc": "",
+       "gpu": "RTX PRO 6000 / A6000",
+       "runs": [
+        "1.1_MAP_a~c",
+        "1.1_MAPcf_*"
+       ],
+       "n": "세션 76",
+       "status": "끝",
+       "basis_diff": "위와 같음",
+       "flops_ref": {
+        "runs": [
+         "1.1_MAP_a~c",
+         "1.1_MAPcf_*"
+        ],
+        "arm": "tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "cost.target_flops가 세션 result.json에 있으면 그것을 쓴다"
+       },
+       "cells": {
+        "n": {
+         "v": "76",
+         "src": "1_1_M1.json cost_K"
+        },
+        "gph": {
+         "v": "0.0712",
+         "src": "1_1_M1.json cost_K"
+        },
+        "succ": {
+         "v": "12",
+         "src": "1_1_M1.json cost_K"
+        },
+        "gps": {
+         "v": "0.5255",
+         "src": "1_1_M1.json cost_K"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값: K1 v7x 대 120b (GPU가 다름)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "(ours) v7x, 120b 기록이 있는 15개 과제군",
+       "desc": "",
+       "gpu": "RTX PRO 6000 / A6000",
+       "runs": [
+        "1.1_MAP_a",
+        "1.1_M1v7_*",
+        "1.1_MAPcf_*"
+       ],
+       "n": "세션 30",
+       "status": "끝",
+       "basis_diff": "v7x 30세션 가운데 IWIBench·IFEval 4개 과제군 8세션이 A6000, CounterFact 22세션이 RTX PRO 6000",
+       "flops_ref": {
+        "runs": [
+         "1.1_MAP_a",
+         "1.1_M1v7_*",
+         "1.1_MAPcf_*"
+        ],
+        "arm": "v7x_auto",
+        "agg": "per_edit_mean",
+        "note": "cost.target_flops가 세션 result.json에 있으면 그것을 쓴다"
+       },
+       "cells": {
+        "n": {
+         "v": "30",
+         "src": "1_1_M1.json cost_K"
+        },
+        "gph": {
+         "v": "0.0413",
+         "src": "1_1_M1.json cost_K"
+        },
+        "succ": {
+         "v": "17",
+         "src": "1_1_M1.json cost_K"
+        },
+        "gps": {
+         "v": "0.0805",
+         "src": "1_1_M1.json cost_K"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "(paper) 120b 편집자 + 1.0 도구 (1.0 기록)",
+       "desc": "15개 과제군, 120세션",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0 기록"
+       ],
+       "n": "세션 120",
+       "status": "끝",
+       "basis_diff": "1.0 기록(cs103). 120b 서버가 따로 쓰는 80 GiB 카드는 넣지 않음",
+       "flops_ref": {
+        "runs": [
+         "1.0 기록"
+        ],
+        "arm": "oss120b + 1.0 tool",
+        "agg": "per_edit_mean",
+        "note": "cost.target_flops가 세션 result.json에 있으면 그것을 쓴다"
+       },
+       "cells": {
+        "n": {
+         "v": "120",
+         "src": "1_1_M1.json cost_K"
+        },
+        "gph": {
+         "v": "0.1649",
+         "src": "1_1_M1.json cost_K"
+        },
+        "succ": {
+         "v": "37",
+         "src": "1_1_M1.json cost_K"
+        },
+        "gps": {
+         "v": "0.6359",
+         "src": "1_1_M1.json cost_K"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값: K3 v7x − v7 (같은 96짝, 짝마다 같은 카드)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "K3: 줄인 판 v7x − v7",
+       "desc": "같은 짝에서 품질 차이와 GPU-시간 비",
+       "gpu": "RTX PRO 6000 / A6000",
+       "runs": [
+        "1.1_MAP_a~c",
+        "1.1_MAPcf_*",
+        "1.1_M1v7_*"
+       ],
+       "n": "짝 96",
+       "status": "끝",
+       "basis_diff": "짝마다 두 팔은 같은 카드, 짝들은 두 GPU가 섞임",
+       "flops_ref": {
+        "runs": [
+         "1.1_MAP_a~c",
+         "1.1_MAPcf_*"
+        ],
+        "arm": "v7x_auto / v7_auto",
+        "agg": "note",
+        "note": "비 행"
+       },
+       "cells": {
+        "n": {
+         "v": "96",
+         "src": "1_1_M1.json cost_K.K3_v7x_vs_v7"
+        },
+        "gph": {
+         "v": "총 GPU-시간 비 0.263",
+         "note": "기준 ≤ 1/3",
+         "src": "1_1_M1.json cost_K.K3_v7x_vs_v7"
+        },
+        "succ": {
+         "v": "묶음 시험 차이 -0.034 (하한 -0.082)",
+         "note": "기준 하한 > −0.10, 한 짝씩 빼도 판정이 뒤집히지 않음(0회)",
+         "src": "1_1_M1.json cost_K.K3_v7x_vs_v7"
+        },
+        "gps": {
+         "v": "해당 없음",
+         "note": "K3는 성공당 비용을 보지 않음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "title": "과제군별 v7 평균 시험 보상",
+   "table": 0,
+   "column": "v7",
+   "higher_better": true
+  }
+ ],
+ "verdict": {
+  "registered": "계획 §12-02 05:31 범위 지도(사전 등록), 05:47 비용 판정 K1~K3 추가, 05:53 정정(120b 과제군 15개), 06:36 120b 대비 둘째 판정",
+  "rule": "범위: '됨' 과제군 수가 v7 > 1.0 도구만이고 과제군 부호 검정 한쪽 p < 0.05이면 '범위가 넓어졌다'(전체 38개와 설계에 안 쓴 33개를 따로). 120b 대비: 됨 수 v7 ≥ 120b이면 '같은 범위', v7 > 120b이고 p < 0.05면 '더 넓다'. 비용 K1: 120b 기록이 있는 과제군에서 v7x 편집당 GPU-시간 중앙값이 120b의 1/2 이하이고 성공당도 낮음. K2: 같은 잡에서 v7x 성공당 GPU-시간이 도구만보다 낮음. K3: v7x − v7 묶음 시험 차이 하한 > −0.10이고 GPU-시간 비 ≤ 1/3.",
+  "result": "통과",
+  "detail": "전체 38개: 됨 v7 17, v7x 20, 도구만 2(p 0.0003, 0.0001). 설계에 안 쓴 33개: 13, 16, 2(p 0.002, 0.0008). 비CounterFact 13개: v7 9 대 1(p 0.006), v7x 8 대 1(p 0.011); 그 가운데 안 쓴 9개는 v7만 섬(p 0.035, v7x 0.063). 120b 대비 15개: v7 5, v7x 9, 120b 4로 '같은 범위'는 섬, '더 넓다'는 못 섬(p 0.055, 0.13). 비용: K1 편집당 0.041 대 0.165, 성공당 0.081 대 0.636; K2 성공당 0.094 대 0.526; K3 −0.034(하한 −0.081), 비 0.26. 한계: 비교 상대(도구만)는 약한 꼴이고, 이 짝들로 v8을 고쳤으므로 v7의 개발 값이다. 못 한 과제군: 구조화 응답 0.0, 사실 보류 0.0, 거짓 제안 버티기 0.16, 독일어 0.36.",
+  "src": "계획 §12-02 12:53, 12:59; records/results/2026-12-02_1300_범위_지도_결과.md"
+ },
+ "basis_warnings": [
+  "IWIBench·IFEval 13개 과제군은 A6000(MLML 1.1_MAP_a~c, 1.1_M1v7_*)에서, CounterFact 25개는 RTX PRO 6000(cs103 1.1_MAPcf_a~e)에서 돌았다. 과제군 안의 세 팔은 같은 카드지만, 전체 38개 판정은 두 GPU의 과제군을 함께 센다.",
+  "K1은 v7x(A6000 8세션 + RTX PRO 6000 22세션)의 GPU-시간을 120b 1.0 기록(cs103)과 견준 값이다. 서로 다른 GPU의 시간이라 FLOPs로 다시 견줘야 한다.",
+  "120b 열은 1.0 기록이다. 코드바꾸기·구조화 응답·영어 소문자·JSON 네 과제군에서는 같은 행의 v7·v7x(A6000)와 GPU가 다르다.",
+  "표의 숫자는 노트북 1_1_M1.ipynb가 기록에서 계산한 1_1_M1.json 값이다. cs103의 MAP 실행 세션 파일로 33개 과제군 × 3팔(99칸)을 다시 계산해 모두 같았다(18:1x). 나머지 5개 과제군(코드 바꾸기, 구조화 응답, 영어 소문자, JSON, CounterFact P131)은 MLML 점검 줄의 사본이라 다시 계산하지 않았다."
+ ],
+ "pending": [],
+ "src": [
+  "records/results/2026-12-02_1300_범위_지도_결과.md",
+  "계획 §12-02 05:31",
+  "계획 §12-02 05:47",
+  "계획 §12-02 05:53",
+  "계획 §12-02 06:36",
+  "계획 §12-02 12:53",
+  "계획 §12-02 12:59",
+  "1.0/analysis/1_1_M1.json (range_map, cost_K)",
+  "records/results/2026-12-03_1.1_실험_목록.md 1절"
+ ]
+}

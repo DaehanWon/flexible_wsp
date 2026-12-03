@@ -1,0 +1,2054 @@
+{
+ "id": "merge_fact_layers",
+ "version": "1.1-v9nL412",
+ "title": "4~12층 사실 편집 합치기 대 34층 사실 편집 합치기",
+ "tab": "4~12층 사실 합치기",
+ "order": 37,
+ "question": "편집 층을 4~12층으로 좁힌 사실 편집은 하나만 넣을 때 이웃 사실을 더 지킨다. 같은 사례의 34층 편집과 견주어, 여러 개를 학습 없이 RegMean으로 합쳐도 더 많이 남는가.",
+ "example": "묶음 b1의 사례 12개(주어 Anjem Choudary, vaporetto, Ludovic Sylvestre, Bavaria, Phil Coulter, Holly Rowe, Almeida Garrett 등)를 4~12층 편집으로 한 번, 같은 사례의 34층 편집으로 한 번 합친다.",
+ "same": [
+  "대상 모델 gemma-3-4b-it bf16",
+  "사례: 처음 쓰는 CounterFact 36개(1.1/prereg/factmerge.json, seed 20261205로 섞어 12개씩 묶음 b1·b2·b3, 묶음 파일 sha256 등록값과 같음)",
+  "재료 둘이 같은 사례·같은 seed: 4~12층 v9nL412_auto(1.1_V9NL412_F1~F9, code/v9nL_ad7180f) / 34층 v9n_auto(1.1_V9Fn_cf1~cf9, code/v9n_141061f)",
+  "합치기 도구와 인자: regmean_check --scale(code/mergescale_04533e6), 1.1_MSCALE_N32a와 같은 인자, N 12, RegMean ridge 0.01",
+  "TIES·Task arithmetic 격자: Task arithmetic {0.0625, 0.125, 0.25, 0.5}, TIES k {0.1, 0.2} × λ {1, 1.5, 2, 3}, dev로 고름",
+  "채점: 시험 문항, 단독 시험 점수는 세션 기록",
+  "기계: cs103 RTX PRO 6000"
+ ],
+ "varied": [
+  "편집 재료(4~12층 9개 층 대 34층)",
+  "합치는 방법(RegMean, TIES, Task arithmetic, 12규칙 프롬프트)"
+ ],
+ "metric_notes": "사실 유지율 = 합친 모델의 시험 점수 ÷ 그 사례 단독 편집의 시험 점수. 단독 시험 0이면 정의되지 않는다. 높을수록 좋다. 등록 판정은 RegMean 행만 쓴다. 프롬프트 행의 시험 점수는 두 재료 실행에서 같고(같은 규칙 글), 유지율의 분모만 재료마다 다르다.",
+ "tables": [
+  {
+   "title": "같은 사례 12개 × 묶음 3개, 재료 둘 × 합치는 방법 넷 (시험 문항)",
+   "caption": "같게 둔 것: 사례, 묶음, 합치기 도구와 인자, 시험 문항. 다르게 둔 것: 편집 재료(4~12층 9개 층 대 34층)와 합치는 방법.",
+   "columns": [
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "합친 모델 하나: 단독 편집 12개 + 합치기"
+    },
+    {
+     "key": "keep",
+     "label": "사실 유지율",
+     "sub": "시험, 합친 점수 ÷ 단독, 높을수록 좋다"
+    },
+    {
+     "key": "test",
+     "label": "시험 점수",
+     "sub": "평균(절대값)"
+    },
+    {
+     "key": "solo",
+     "label": "단독 시험 점수",
+     "sub": "평균"
+    },
+    {
+     "key": "gen",
+     "label": "일반 질문 유지",
+     "sub": "높을수록 좋다"
+    },
+    {
+     "key": "ndef",
+     "label": "유지율 정의 사례",
+     "sub": "단독 시험 > 0"
+    },
+    {
+     "key": "sel",
+     "label": "고른 설정",
+     "sub": "dev 유지율"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU·WikiText",
+     "sub": "합친 모델의 일반 능력"
+    },
+    {
+     "key": "gpuh",
+     "label": "GPU-시간",
+     "sub": "그 실행 전체"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음 b1: 규칙 집합 f97d50290825(4~12층) / 25e75a7bea60(34층), 같은 사례 12개",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "4~12층 편집 + RegMean",
+       "desc": "4~12층 재료(v9nL412_auto), regmean_ridge0.01",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b1_l412"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 9 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b1_l412"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9NL412_F1",
+         "1.1_V9NL412_F2",
+         "1.1_V9NL412_F5",
+         "1.1_V9NL412_F6",
+         "1.1_V9NL412_F8",
+         "1.1_V9NL412_F9"
+        ],
+        "edit_arms": [
+         "v9nL412_auto"
+        ],
+        "note": "4~12층 단독 편집 12개 합 + 합치기 단계(4~12층은 편집 있는 층 9개만)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.320",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "test": {
+         "v": "0.240",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "solo": {
+         "v": "0.743",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "gen": {
+         "v": "0.934",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "ndef": {
+         "v": "9",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.176",
+         "src": "1.1_FMERGE_b1_l412 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "ridge 0.01"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "4~12층 편집 + TIES",
+       "desc": "4~12층 재료(v9nL412_auto), ties_k0.2_l1.5",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b1_l412"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 9 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b1_l412"
+        ],
+        "arm": "ties_k0.2_l1.5",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9NL412_F1",
+         "1.1_V9NL412_F2",
+         "1.1_V9NL412_F5",
+         "1.1_V9NL412_F6",
+         "1.1_V9NL412_F8",
+         "1.1_V9NL412_F9"
+        ],
+        "edit_arms": [
+         "v9nL412_auto"
+        ],
+        "note": "4~12층 단독 편집 12개 합 + 합치기 단계(4~12층은 편집 있는 층 9개만)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.222",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "test": {
+         "v": "0.167",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "solo": {
+         "v": "0.743",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "gen": {
+         "v": "1.000",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "ndef": {
+         "v": "9",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.176",
+         "src": "1.1_FMERGE_b1_l412 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "ties_k0.2_l1.5",
+         "src": "1.1_FMERGE_b1_l412 result.json",
+         "note": "dev 유지율 0.502"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "4~12층 편집 + Task arithmetic",
+       "desc": "4~12층 재료(v9nL412_auto), ta0.5",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b1_l412"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 9 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b1_l412"
+        ],
+        "arm": "ta0.5",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9NL412_F1",
+         "1.1_V9NL412_F2",
+         "1.1_V9NL412_F5",
+         "1.1_V9NL412_F6",
+         "1.1_V9NL412_F8",
+         "1.1_V9NL412_F9"
+        ],
+        "edit_arms": [
+         "v9nL412_auto"
+        ],
+        "note": "4~12층 단독 편집 12개 합 + 합치기 단계(4~12층은 편집 있는 층 9개만)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.222",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "test": {
+         "v": "0.167",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "solo": {
+         "v": "0.743",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "gen": {
+         "v": "1.000",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "ndef": {
+         "v": "9",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.176",
+         "src": "1.1_FMERGE_b1_l412 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "ta0.5",
+         "src": "1.1_FMERGE_b1_l412 result.json",
+         "note": "dev 유지율 0.375 · 격자 끝"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "12규칙 시스템 프롬프트 (4~12층 단독 점수로 나눔)",
+       "desc": "4~12층 재료(v9nL412_auto), prompt",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b1_l412"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 9 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b1_l412"
+        ],
+        "arm": "prompt",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9NL412_F1",
+         "1.1_V9NL412_F2",
+         "1.1_V9NL412_F5",
+         "1.1_V9NL412_F6",
+         "1.1_V9NL412_F8",
+         "1.1_V9NL412_F9"
+        ],
+        "edit_arms": [
+         "v9nL412_auto"
+        ],
+        "note": "만드는 비용 0, 질의마다 접두 추론"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.667",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "test": {
+         "v": "0.637",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "solo": {
+         "v": "0.743",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "gen": {
+         "v": "0.875",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "ndef": {
+         "v": "9",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.176",
+         "src": "1.1_FMERGE_b1_l412 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "규칙 글 12줄, 접두 889토큰. 프롬프트 시험 점수는 두 재료 실행에서 같고 분모만 다르다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "34층 편집 + RegMean",
+       "desc": "34층 재료(v9n_auto), regmean_ridge0.01",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b1_l34"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 9 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b1_l34"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9Fn_cf1",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf3",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf9"
+        ],
+        "edit_arms": [
+         "v9n_auto"
+        ],
+        "note": "34층 단독 편집 12개 합 + 합치기 단계(4~12층은 편집 있는 층 9개만)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.768",
+         "src": "1.1_FMERGE_b1_l34 result.json"
+        },
+        "test": {
+         "v": "0.576",
+         "src": "1.1_FMERGE_b1_l34 result.json"
+        },
+        "solo": {
+         "v": "0.750",
+         "src": "1.1_FMERGE_b1_l34 result.json"
+        },
+        "gen": {
+         "v": "0.997",
+         "src": "1.1_FMERGE_b1_l34 result.json"
+        },
+        "ndef": {
+         "v": "9",
+         "src": "1.1_FMERGE_b1_l34 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.451",
+         "src": "1.1_FMERGE_b1_l34 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "ridge 0.01"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "34층 편집 + TIES",
+       "desc": "34층 재료(v9n_auto), ties_k0.1_l2",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b1_l34"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 9 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b1_l34"
+        ],
+        "arm": "ties_k0.1_l2",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9Fn_cf1",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf3",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf9"
+        ],
+        "edit_arms": [
+         "v9n_auto"
+        ],
+        "note": "34층 단독 편집 12개 합 + 합치기 단계(4~12층은 편집 있는 층 9개만)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.098",
+         "src": "1.1_FMERGE_b1_l34 result.json"
+        },
+        "test": {
+         "v": "0.074",
+         "src": "1.1_FMERGE_b1_l34 result.json"
+        },
+        "solo": {
+         "v": "0.750",
+         "src": "1.1_FMERGE_b1_l34 result.json"
+        },
+        "gen": {
+         "v": "0.846",
+         "src": "1.1_FMERGE_b1_l34 result.json"
+        },
+        "ndef": {
+         "v": "9",
+         "src": "1.1_FMERGE_b1_l34 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.451",
+         "src": "1.1_FMERGE_b1_l34 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "ties_k0.1_l2",
+         "src": "1.1_FMERGE_b1_l34 result.json",
+         "note": "dev 유지율 0.338"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "34층 편집 + Task arithmetic",
+       "desc": "34층 재료(v9n_auto), ta0.5",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b1_l34"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 9 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b1_l34"
+        ],
+        "arm": "ta0.5",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9Fn_cf1",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf3",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf9"
+        ],
+        "edit_arms": [
+         "v9n_auto"
+        ],
+        "note": "34층 단독 편집 12개 합 + 합치기 단계(4~12층은 편집 있는 층 9개만)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.314",
+         "src": "1.1_FMERGE_b1_l34 result.json"
+        },
+        "test": {
+         "v": "0.317",
+         "src": "1.1_FMERGE_b1_l34 result.json"
+        },
+        "solo": {
+         "v": "0.750",
+         "src": "1.1_FMERGE_b1_l34 result.json"
+        },
+        "gen": {
+         "v": "0.979",
+         "src": "1.1_FMERGE_b1_l34 result.json"
+        },
+        "ndef": {
+         "v": "9",
+         "src": "1.1_FMERGE_b1_l34 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.451",
+         "src": "1.1_FMERGE_b1_l34 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "ta0.5",
+         "src": "1.1_FMERGE_b1_l34 result.json",
+         "note": "dev 유지율 0.368 · 격자 끝"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "12규칙 시스템 프롬프트 (34층 단독 점수로 나눔)",
+       "desc": "34층 재료(v9n_auto), prompt",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b1_l34"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 9 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b1_l34"
+        ],
+        "arm": "prompt",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9Fn_cf1",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf3",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf9"
+        ],
+        "edit_arms": [
+         "v9n_auto"
+        ],
+        "note": "만드는 비용 0, 질의마다 접두 추론"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.664",
+         "src": "1.1_FMERGE_b1_l34 result.json"
+        },
+        "test": {
+         "v": "0.637",
+         "src": "1.1_FMERGE_b1_l34 result.json"
+        },
+        "solo": {
+         "v": "0.750",
+         "src": "1.1_FMERGE_b1_l34 result.json"
+        },
+        "gen": {
+         "v": "0.875",
+         "src": "1.1_FMERGE_b1_l34 result.json"
+        },
+        "ndef": {
+         "v": "9",
+         "src": "1.1_FMERGE_b1_l34 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.451",
+         "src": "1.1_FMERGE_b1_l34 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "규칙 글 12줄, 접두 889토큰. 프롬프트 시험 점수는 두 재료 실행에서 같고 분모만 다르다"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "묶음 b2: 규칙 집합 3e548bd6d0e7(4~12층) / e4bef8e729b0(34층), 같은 사례 12개",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "4~12층 편집 + RegMean",
+       "desc": "4~12층 재료(v9nL412_auto), regmean_ridge0.01",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b2_l412"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 8 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b2_l412"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9NL412_F1",
+         "1.1_V9NL412_F3",
+         "1.1_V9NL412_F4",
+         "1.1_V9NL412_F5",
+         "1.1_V9NL412_F6",
+         "1.1_V9NL412_F7",
+         "1.1_V9NL412_F8"
+        ],
+        "edit_arms": [
+         "v9nL412_auto"
+        ],
+        "note": "4~12층 단독 편집 12개 합 + 합치기 단계(4~12층은 편집 있는 층 9개만)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.113",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "test": {
+         "v": "0.070",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "solo": {
+         "v": "0.652",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "gen": {
+         "v": "0.953",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "ndef": {
+         "v": "8",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.151",
+         "src": "1.1_FMERGE_b2_l412 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "ridge 0.01"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "4~12층 편집 + TIES",
+       "desc": "4~12층 재료(v9nL412_auto), ties_k0.1_l1",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b2_l412"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 8 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b2_l412"
+        ],
+        "arm": "ties_k0.1_l1",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9NL412_F1",
+         "1.1_V9NL412_F3",
+         "1.1_V9NL412_F4",
+         "1.1_V9NL412_F5",
+         "1.1_V9NL412_F6",
+         "1.1_V9NL412_F7",
+         "1.1_V9NL412_F8"
+        ],
+        "edit_arms": [
+         "v9nL412_auto"
+        ],
+        "note": "4~12층 단독 편집 12개 합 + 합치기 단계(4~12층은 편집 있는 층 9개만)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.000",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "test": {
+         "v": "0.083",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "solo": {
+         "v": "0.652",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "gen": {
+         "v": "1.000",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "ndef": {
+         "v": "8",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.151",
+         "src": "1.1_FMERGE_b2_l412 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "ties_k0.1_l1",
+         "src": "1.1_FMERGE_b2_l412 result.json",
+         "note": "dev 유지율 0.128"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "4~12층 편집 + Task arithmetic",
+       "desc": "4~12층 재료(v9nL412_auto), ta0.5",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b2_l412"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 8 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b2_l412"
+        ],
+        "arm": "ta0.5",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9NL412_F1",
+         "1.1_V9NL412_F3",
+         "1.1_V9NL412_F4",
+         "1.1_V9NL412_F5",
+         "1.1_V9NL412_F6",
+         "1.1_V9NL412_F7",
+         "1.1_V9NL412_F8"
+        ],
+        "edit_arms": [
+         "v9nL412_auto"
+        ],
+        "note": "4~12층 단독 편집 12개 합 + 합치기 단계(4~12층은 편집 있는 층 9개만)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.246",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "test": {
+         "v": "0.245",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "solo": {
+         "v": "0.652",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "gen": {
+         "v": "0.982",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "ndef": {
+         "v": "8",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.151",
+         "src": "1.1_FMERGE_b2_l412 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "ta0.5",
+         "src": "1.1_FMERGE_b2_l412 result.json",
+         "note": "dev 유지율 0.297 · 격자 끝"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "12규칙 시스템 프롬프트 (4~12층 단독 점수로 나눔)",
+       "desc": "4~12층 재료(v9nL412_auto), prompt",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b2_l412"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 8 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b2_l412"
+        ],
+        "arm": "prompt",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9NL412_F1",
+         "1.1_V9NL412_F3",
+         "1.1_V9NL412_F4",
+         "1.1_V9NL412_F5",
+         "1.1_V9NL412_F6",
+         "1.1_V9NL412_F7",
+         "1.1_V9NL412_F8"
+        ],
+        "edit_arms": [
+         "v9nL412_auto"
+        ],
+        "note": "만드는 비용 0, 질의마다 접두 추론"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.801",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "test": {
+         "v": "0.676",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "solo": {
+         "v": "0.652",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "gen": {
+         "v": "0.964",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "ndef": {
+         "v": "8",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.151",
+         "src": "1.1_FMERGE_b2_l412 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "규칙 글 12줄, 접두 883토큰. 프롬프트 시험 점수는 두 재료 실행에서 같고 분모만 다르다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "34층 편집 + RegMean",
+       "desc": "34층 재료(v9n_auto), regmean_ridge0.01",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b2_l34"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 10 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b2_l34"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf4",
+         "1.1_V9Fn_cf5",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9"
+        ],
+        "edit_arms": [
+         "v9n_auto"
+        ],
+        "note": "34층 단독 편집 12개 합 + 합치기 단계(4~12층은 편집 있는 층 9개만)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.694",
+         "src": "1.1_FMERGE_b2_l34 result.json"
+        },
+        "test": {
+         "v": "0.577",
+         "src": "1.1_FMERGE_b2_l34 result.json"
+        },
+        "solo": {
+         "v": "0.831",
+         "src": "1.1_FMERGE_b2_l34 result.json"
+        },
+        "gen": {
+         "v": "1.000",
+         "src": "1.1_FMERGE_b2_l34 result.json"
+        },
+        "ndef": {
+         "v": "10",
+         "src": "1.1_FMERGE_b2_l34 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.176",
+         "src": "1.1_FMERGE_b2_l34 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "ridge 0.01"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "34층 편집 + TIES",
+       "desc": "34층 재료(v9n_auto), ties_k0.2_l1",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b2_l34"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 10 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b2_l34"
+        ],
+        "arm": "ties_k0.2_l1",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf4",
+         "1.1_V9Fn_cf5",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9"
+        ],
+        "edit_arms": [
+         "v9n_auto"
+        ],
+        "note": "34층 단독 편집 12개 합 + 합치기 단계(4~12층은 편집 있는 층 9개만)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.000",
+         "src": "1.1_FMERGE_b2_l34 result.json"
+        },
+        "test": {
+         "v": "0.000",
+         "src": "1.1_FMERGE_b2_l34 result.json"
+        },
+        "solo": {
+         "v": "0.831",
+         "src": "1.1_FMERGE_b2_l34 result.json"
+        },
+        "gen": {
+         "v": "0.997",
+         "src": "1.1_FMERGE_b2_l34 result.json"
+        },
+        "ndef": {
+         "v": "10",
+         "src": "1.1_FMERGE_b2_l34 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.176",
+         "src": "1.1_FMERGE_b2_l34 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "ties_k0.2_l1",
+         "src": "1.1_FMERGE_b2_l34 result.json",
+         "note": "dev 유지율 0.082"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "34층 편집 + Task arithmetic",
+       "desc": "34층 재료(v9n_auto), ta0.5",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b2_l34"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 10 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b2_l34"
+        ],
+        "arm": "ta0.5",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf4",
+         "1.1_V9Fn_cf5",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9"
+        ],
+        "edit_arms": [
+         "v9n_auto"
+        ],
+        "note": "34층 단독 편집 12개 합 + 합치기 단계(4~12층은 편집 있는 층 9개만)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.189",
+         "src": "1.1_FMERGE_b2_l34 result.json"
+        },
+        "test": {
+         "v": "0.155",
+         "src": "1.1_FMERGE_b2_l34 result.json"
+        },
+        "solo": {
+         "v": "0.831",
+         "src": "1.1_FMERGE_b2_l34 result.json"
+        },
+        "gen": {
+         "v": "0.997",
+         "src": "1.1_FMERGE_b2_l34 result.json"
+        },
+        "ndef": {
+         "v": "10",
+         "src": "1.1_FMERGE_b2_l34 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.176",
+         "src": "1.1_FMERGE_b2_l34 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "ta0.5",
+         "src": "1.1_FMERGE_b2_l34 result.json",
+         "note": "dev 유지율 0.278 · 격자 끝"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "12규칙 시스템 프롬프트 (34층 단독 점수로 나눔)",
+       "desc": "34층 재료(v9n_auto), prompt",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b2_l34"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 10 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b2_l34"
+        ],
+        "arm": "prompt",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf4",
+         "1.1_V9Fn_cf5",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9"
+        ],
+        "edit_arms": [
+         "v9n_auto"
+        ],
+        "note": "만드는 비용 0, 질의마다 접두 추론"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.814",
+         "src": "1.1_FMERGE_b2_l34 result.json"
+        },
+        "test": {
+         "v": "0.676",
+         "src": "1.1_FMERGE_b2_l34 result.json"
+        },
+        "solo": {
+         "v": "0.831",
+         "src": "1.1_FMERGE_b2_l34 result.json"
+        },
+        "gen": {
+         "v": "0.964",
+         "src": "1.1_FMERGE_b2_l34 result.json"
+        },
+        "ndef": {
+         "v": "10",
+         "src": "1.1_FMERGE_b2_l34 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.176",
+         "src": "1.1_FMERGE_b2_l34 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "규칙 글 12줄, 접두 883토큰. 프롬프트 시험 점수는 두 재료 실행에서 같고 분모만 다르다"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "묶음 b3: 규칙 집합 d8a582820e50(4~12층) / 8cfa4d9ed6ee(34층), 같은 사례 12개",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "4~12층 편집 + RegMean",
+       "desc": "4~12층 재료(v9nL412_auto), regmean_ridge0.01",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b3_l412"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 11 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b3_l412"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9NL412_F2",
+         "1.1_V9NL412_F3",
+         "1.1_V9NL412_F4",
+         "1.1_V9NL412_F5",
+         "1.1_V9NL412_F6",
+         "1.1_V9NL412_F7",
+         "1.1_V9NL412_F9"
+        ],
+        "edit_arms": [
+         "v9nL412_auto"
+        ],
+        "note": "4~12층 단독 편집 12개 합 + 합치기 단계(4~12층은 편집 있는 층 9개만)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.000",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "test": {
+         "v": "0.000",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "solo": {
+         "v": "0.912",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "gen": {
+         "v": "0.997",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "ndef": {
+         "v": "11",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.148",
+         "src": "1.1_FMERGE_b3_l412 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "ridge 0.01"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "4~12층 편집 + TIES",
+       "desc": "4~12층 재료(v9nL412_auto), ties_k0.1_l3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b3_l412"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 11 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b3_l412"
+        ],
+        "arm": "ties_k0.1_l3",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9NL412_F2",
+         "1.1_V9NL412_F3",
+         "1.1_V9NL412_F4",
+         "1.1_V9NL412_F5",
+         "1.1_V9NL412_F6",
+         "1.1_V9NL412_F7",
+         "1.1_V9NL412_F9"
+        ],
+        "edit_arms": [
+         "v9nL412_auto"
+        ],
+        "note": "4~12층 단독 편집 12개 합 + 합치기 단계(4~12층은 편집 있는 층 9개만)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.184",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "test": {
+         "v": "0.167",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "solo": {
+         "v": "0.912",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "gen": {
+         "v": "0.992",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "ndef": {
+         "v": "11",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.148",
+         "src": "1.1_FMERGE_b3_l412 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "ties_k0.1_l3",
+         "src": "1.1_FMERGE_b3_l412 result.json",
+         "note": "dev 유지율 0.374 · 격자 끝"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "4~12층 편집 + Task arithmetic",
+       "desc": "4~12층 재료(v9nL412_auto), ta0.5",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b3_l412"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 11 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b3_l412"
+        ],
+        "arm": "ta0.5",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9NL412_F2",
+         "1.1_V9NL412_F3",
+         "1.1_V9NL412_F4",
+         "1.1_V9NL412_F5",
+         "1.1_V9NL412_F6",
+         "1.1_V9NL412_F7",
+         "1.1_V9NL412_F9"
+        ],
+        "edit_arms": [
+         "v9nL412_auto"
+        ],
+        "note": "4~12층 단독 편집 12개 합 + 합치기 단계(4~12층은 편집 있는 층 9개만)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.455",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "test": {
+         "v": "0.414",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "solo": {
+         "v": "0.912",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "gen": {
+         "v": "1.000",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "ndef": {
+         "v": "11",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.148",
+         "src": "1.1_FMERGE_b3_l412 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "ta0.5",
+         "src": "1.1_FMERGE_b3_l412 result.json",
+         "note": "dev 유지율 0.462 · 격자 끝"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "12규칙 시스템 프롬프트 (4~12층 단독 점수로 나눔)",
+       "desc": "4~12층 재료(v9nL412_auto), prompt",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b3_l412"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 11 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b3_l412"
+        ],
+        "arm": "prompt",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9NL412_F2",
+         "1.1_V9NL412_F3",
+         "1.1_V9NL412_F4",
+         "1.1_V9NL412_F5",
+         "1.1_V9NL412_F6",
+         "1.1_V9NL412_F7",
+         "1.1_V9NL412_F9"
+        ],
+        "edit_arms": [
+         "v9nL412_auto"
+        ],
+        "note": "만드는 비용 0, 질의마다 접두 추론"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.446",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "test": {
+         "v": "0.409",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "solo": {
+         "v": "0.912",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "gen": {
+         "v": "0.997",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "ndef": {
+         "v": "11",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.148",
+         "src": "1.1_FMERGE_b3_l412 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "규칙 글 12줄, 접두 867토큰. 프롬프트 시험 점수는 두 재료 실행에서 같고 분모만 다르다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "34층 편집 + RegMean",
+       "desc": "34층 재료(v9n_auto), regmean_ridge0.01",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b3_l34"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 11 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b3_l34"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9Fn_cf1",
+         "1.1_V9Fn_cf3",
+         "1.1_V9Fn_cf4",
+         "1.1_V9Fn_cf5",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf8"
+        ],
+        "edit_arms": [
+         "v9n_auto"
+        ],
+        "note": "34층 단독 편집 12개 합 + 합치기 단계(4~12층은 편집 있는 층 9개만)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.827",
+         "src": "1.1_FMERGE_b3_l34 result.json"
+        },
+        "test": {
+         "v": "0.823",
+         "src": "1.1_FMERGE_b3_l34 result.json"
+        },
+        "solo": {
+         "v": "0.899",
+         "src": "1.1_FMERGE_b3_l34 result.json"
+        },
+        "gen": {
+         "v": "1.000",
+         "src": "1.1_FMERGE_b3_l34 result.json"
+        },
+        "ndef": {
+         "v": "11",
+         "src": "1.1_FMERGE_b3_l34 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.338",
+         "src": "1.1_FMERGE_b3_l34 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "ridge 0.01"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "34층 편집 + TIES",
+       "desc": "34층 재료(v9n_auto), ties_k0.2_l1",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b3_l34"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 11 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b3_l34"
+        ],
+        "arm": "ties_k0.2_l1",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9Fn_cf1",
+         "1.1_V9Fn_cf3",
+         "1.1_V9Fn_cf4",
+         "1.1_V9Fn_cf5",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf8"
+        ],
+        "edit_arms": [
+         "v9n_auto"
+        ],
+        "note": "34층 단독 편집 12개 합 + 합치기 단계(4~12층은 편집 있는 층 9개만)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.000",
+         "src": "1.1_FMERGE_b3_l34 result.json"
+        },
+        "test": {
+         "v": "0.000",
+         "src": "1.1_FMERGE_b3_l34 result.json"
+        },
+        "solo": {
+         "v": "0.899",
+         "src": "1.1_FMERGE_b3_l34 result.json"
+        },
+        "gen": {
+         "v": "0.990",
+         "src": "1.1_FMERGE_b3_l34 result.json"
+        },
+        "ndef": {
+         "v": "11",
+         "src": "1.1_FMERGE_b3_l34 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.338",
+         "src": "1.1_FMERGE_b3_l34 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "ties_k0.2_l1",
+         "src": "1.1_FMERGE_b3_l34 result.json",
+         "note": "dev 유지율 0.083"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "34층 편집 + Task arithmetic",
+       "desc": "34층 재료(v9n_auto), ta0.5",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b3_l34"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 11 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b3_l34"
+        ],
+        "arm": "ta0.5",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9Fn_cf1",
+         "1.1_V9Fn_cf3",
+         "1.1_V9Fn_cf4",
+         "1.1_V9Fn_cf5",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf8"
+        ],
+        "edit_arms": [
+         "v9n_auto"
+        ],
+        "note": "34층 단독 편집 12개 합 + 합치기 단계(4~12층은 편집 있는 층 9개만)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.088",
+         "src": "1.1_FMERGE_b3_l34 result.json"
+        },
+        "test": {
+         "v": "0.081",
+         "src": "1.1_FMERGE_b3_l34 result.json"
+        },
+        "solo": {
+         "v": "0.899",
+         "src": "1.1_FMERGE_b3_l34 result.json"
+        },
+        "gen": {
+         "v": "0.969",
+         "src": "1.1_FMERGE_b3_l34 result.json"
+        },
+        "ndef": {
+         "v": "11",
+         "src": "1.1_FMERGE_b3_l34 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.338",
+         "src": "1.1_FMERGE_b3_l34 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "ta0.5",
+         "src": "1.1_FMERGE_b3_l34 result.json",
+         "note": "dev 유지율 0.197 · 격자 끝"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "12규칙 시스템 프롬프트 (34층 단독 점수로 나눔)",
+       "desc": "34층 재료(v9n_auto), prompt",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b3_l34"
+       ],
+       "n": "CounterFact 사실 12 · 유지율 정의 11 · 시험 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b3_l34"
+        ],
+        "arm": "prompt",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9Fn_cf1",
+         "1.1_V9Fn_cf3",
+         "1.1_V9Fn_cf4",
+         "1.1_V9Fn_cf5",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf8"
+        ],
+        "edit_arms": [
+         "v9n_auto"
+        ],
+        "note": "만드는 비용 0, 질의마다 접두 추론"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.364",
+         "src": "1.1_FMERGE_b3_l34 result.json"
+        },
+        "test": {
+         "v": "0.409",
+         "src": "1.1_FMERGE_b3_l34 result.json"
+        },
+        "solo": {
+         "v": "0.899",
+         "src": "1.1_FMERGE_b3_l34 result.json"
+        },
+        "gen": {
+         "v": "0.997",
+         "src": "1.1_FMERGE_b3_l34 result.json"
+        },
+        "ndef": {
+         "v": "11",
+         "src": "1.1_FMERGE_b3_l34 result.json"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "note": "12:2x 등록은 \"일반 능력 평가를 함께 낸다\"고 했으나 합친 모델의 MMLU·WikiText는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.338",
+         "src": "1.1_FMERGE_b3_l34 result.json gpu_hours",
+         "note": "네 방법의 dev·시험 채점 포함"
+        },
+        "sel": {
+         "v": "고르지 않음",
+         "note": "규칙 글 12줄, 접두 867토큰. 프롬프트 시험 점수는 두 재료 실행에서 같고 분모만 다르다"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "등록 판정: 같은 사례끼리 뺀 사실 유지율 차",
+   "caption": "단독 시험 점수가 0인 사례는 그 재료에서 유지율이 없어 짝에서 뺐다(9사례: 4~12층만 실패 3, 34층만 실패 1, 둘 다 실패 5).",
+   "columns": [
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "해당 없음(비교 행)"
+    },
+    {
+     "key": "n",
+     "label": "짝지은 사례",
+     "sub": "두 재료 모두 유지율 정의"
+    },
+    {
+     "key": "r412",
+     "label": "4~12층 유지율",
+     "sub": "짝 평균"
+    },
+    {
+     "key": "r34",
+     "label": "34층 유지율",
+     "sub": "짝 평균"
+    },
+    {
+     "key": "d",
+     "label": "d 평균",
+     "sub": "4~12층 − 34층"
+    },
+    {
+     "key": "wlt",
+     "label": "4~12층 승/패/무",
+     "sub": "한쪽 부호 검정(4~12층 > 34층)"
+    },
+    {
+     "key": "g",
+     "label": "일반 질문 유지",
+     "sub": "4~12층 / 34층, RegMean"
+    }
+   ],
+   "groups": [
+    {
+     "label": "짝 비교",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "묶음 b1",
+       "desc": "RegMean ridge 0.01, 같은 사례끼리 뺌",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b1_l412",
+        "1.1_FMERGE_b1_l34"
+       ],
+       "n": "사례 9",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 행이라 FLOPs가 없다"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "n": {
+         "v": "9",
+         "src": "1.1_FMERGE_b1_l412·l34 result.json per_rule (직접 계산)"
+        },
+        "r412": {
+         "v": "0.320",
+         "src": "1.1_FMERGE_b1_l412·l34 result.json per_rule (직접 계산)"
+        },
+        "r34": {
+         "v": "0.768",
+         "src": "1.1_FMERGE_b1_l412·l34 result.json per_rule (직접 계산)"
+        },
+        "d": {
+         "v": "-0.448",
+         "src": "1.1_FMERGE_b1_l412·l34 result.json per_rule (직접 계산)"
+        },
+        "wlt": {
+         "v": "0/6/3",
+         "src": "1.1_FMERGE_b1_l412·l34 result.json per_rule (직접 계산)",
+         "note": "p 1"
+        },
+        "g": {
+         "v": "0.934 / 0.997",
+         "src": "1.1_FMERGE_b1_l412·l34 result.json per_rule (직접 계산)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "묶음 b2",
+       "desc": "RegMean ridge 0.01, 같은 사례끼리 뺌",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b2_l412",
+        "1.1_FMERGE_b2_l34"
+       ],
+       "n": "사례 8",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 행이라 FLOPs가 없다"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "n": {
+         "v": "8",
+         "src": "1.1_FMERGE_b2_l412·l34 result.json per_rule (직접 계산)"
+        },
+        "r412": {
+         "v": "0.113",
+         "src": "1.1_FMERGE_b2_l412·l34 result.json per_rule (직접 계산)"
+        },
+        "r34": {
+         "v": "0.618",
+         "src": "1.1_FMERGE_b2_l412·l34 result.json per_rule (직접 계산)"
+        },
+        "d": {
+         "v": "-0.506",
+         "src": "1.1_FMERGE_b2_l412·l34 result.json per_rule (직접 계산)"
+        },
+        "wlt": {
+         "v": "0/5/3",
+         "src": "1.1_FMERGE_b2_l412·l34 result.json per_rule (직접 계산)",
+         "note": "p 1"
+        },
+        "g": {
+         "v": "0.953 / 1.000",
+         "src": "1.1_FMERGE_b2_l412·l34 result.json per_rule (직접 계산)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "묶음 b3",
+       "desc": "RegMean ridge 0.01, 같은 사례끼리 뺌",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b3_l412",
+        "1.1_FMERGE_b3_l34"
+       ],
+       "n": "사례 10",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 행이라 FLOPs가 없다"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "n": {
+         "v": "10",
+         "src": "1.1_FMERGE_b3_l412·l34 result.json per_rule (직접 계산)"
+        },
+        "r412": {
+         "v": "0.000",
+         "src": "1.1_FMERGE_b3_l412·l34 result.json per_rule (직접 계산)"
+        },
+        "r34": {
+         "v": "0.809",
+         "src": "1.1_FMERGE_b3_l412·l34 result.json per_rule (직접 계산)"
+        },
+        "d": {
+         "v": "-0.809",
+         "src": "1.1_FMERGE_b3_l412·l34 result.json per_rule (직접 계산)"
+        },
+        "wlt": {
+         "v": "0/8/2",
+         "src": "1.1_FMERGE_b3_l412·l34 result.json per_rule (직접 계산)",
+         "note": "p 1"
+        },
+        "g": {
+         "v": "0.997 / 1.000",
+         "src": "1.1_FMERGE_b3_l412·l34 result.json per_rule (직접 계산)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "세 묶음 전체",
+       "desc": "등록 기준 (1)의 값",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b1_l412",
+        "1.1_FMERGE_b1_l34",
+        "1.1_FMERGE_b2_l412",
+        "1.1_FMERGE_b2_l34",
+        "1.1_FMERGE_b3_l412",
+        "1.1_FMERGE_b3_l34"
+       ],
+       "n": "사례 27",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 행"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "n": {
+         "v": "27",
+         "src": "직접 계산"
+        },
+        "r412": {
+         "v": "0.140",
+         "src": "직접 계산"
+        },
+        "r34": {
+         "v": "0.739",
+         "src": "직접 계산"
+        },
+        "d": {
+         "v": "-0.599",
+         "src": "직접 계산",
+         "note": "기준 ≥ +0.15"
+        },
+        "wlt": {
+         "v": "0/19/8",
+         "src": "직접 계산",
+         "note": "p 1"
+        },
+        "g": {
+         "v": "해당 없음",
+         "note": "묶음별 행 참고"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "title": "묶음별 사실 유지율",
+   "table": 0,
+   "column": "keep",
+   "higher_better": true
+  }
+ ],
+ "verdict": {
+  "registered": "계획 §12-03 12:37 \"5. 다음 수: 4~12층 사실 편집으로 합치기\"(12:2x, 결과 0개), 1.1/prereg/factmerge.json(14:26), §12-03 14:31 독립 검증(결과를 쓸 때 함께 적을 것)",
+  "rule": "짝지은 전체 사례의 d = 유지율(4~12층) − 유지율(34층) 평균 ≥ +0.15이고, 묶음 3개 중 2개 이상에서 한쪽 부호 검정(d > 0, 0 제외) p < 0.05면 \"4~12층 편집이 합치기에서 더 많이 남는다\".",
+  "result": "통과하지 못함",
+  "detail": "d 평균 -0.599(27쌍, 4~12층 0승 19패 8무). p < 0.05인 묶음 0개. 방향도 반대다: RegMean 유지율(실행 전체 평균)은 4~12층 0.320 / 0.113 / 0.000, 34층 0.768 / 0.694 / 0.827이다. 4~12층에서는 RegMean이 Task arithmetic(0.222 / 0.246 / 0.455)보다도, 12규칙 프롬프트(0.667 / 0.801 / 0.446)보다도 낮다. 34층에서는 RegMean이 가장 높다. 합친 4~12층 모델의 일반 질문 유지도 낮다(b1 0.934 대 0.997).",
+  "src": "계획 §12-03 15:08 판정; 1.1_FMERGE_b1~b3_l412·l34 result.json(다시 계산, 기록과 같음)"
+ },
+ "basis_warnings": [
+  "계획 §15:15의 34층 묶음 b2 유지율 0.62는 §15:08 표의 0.618(짝지은 8사례 평균)이고, 실행 전체 평균은 0.694(10사례)다. 이 표는 실행 전체 평균, 판정 표는 짝 평균을 쓴다.",
+  "유지율은 단독으로 성공한 사례 안에서만 정의된다. 그래서 재료마다 정의된 사례 수가 다르다(b2: 4~12층 8, 34층 10)."
+ ],
+ "pending": [],
+ "src": [
+  "계획 §12-03 12:37 5번",
+  "계획 §12-03 14:31",
+  "계획 §12-03 15:08",
+  "1.1/prereg/factmerge.json",
+  "cs103 1.0/runs/1.1_FMERGE_b{1,2,3}_{l412,l34}/result.json",
+  "records/status/2026-12-03_18시_보고.md 1절"
+ ]
+}

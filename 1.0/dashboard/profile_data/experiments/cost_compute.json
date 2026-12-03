@@ -1,0 +1,2608 @@
+{
+ "id": "cost_compute",
+ "version": "1.1-cost",
+ "title": "비용 축: 편집 하나의 계산량 (12-03 00:44)",
+ "order": 70,
+ "question": "걸린 GPU-시간 대신 계산량(FLOPs)으로 재도 우리 편집 절차가 LoRA 문맥 증류·MEMIT·AlphaEdit보다 싼가. '더 싸다'는 계산량과 GPU-시간이 둘 다 낮을 때만 쓴다.",
+ "example": "같은 v9 P39 세션이 카드 혼잡에 따라 451초와 238초로 1.9배 다르게 걸렸다. 그래서 GPU-시간만으로는 '더 싸다'를 판정하지 않는다.",
+ "same": [
+  "대상 Gemma 3 4B IT(파라미터 3,880,263,168)",
+  "cs103 RTX PRO 6000 세션 기록(status ok, 시험 split)",
+  "계산량 식 2 × 파라미터 × 대상 토큰, 학습 토큰은 ×2"
+ ],
+ "varied": [
+  "방법(v9 계열, LoRA, MEMIT·AlphaEdit, 작은 편집자)",
+  "과제 구성(표 0) / 같은 사례(표 1~3)"
+ ],
+ "metric_notes": "계산량은 토큰 수에 상수를 곱한 값이라 실제 연산을 잰 것이 아니다. MEMIT·AlphaEdit의 공분산 통계(약 3.9e15, 모델당 한 번)와 행렬 풀이는 토큰에 잡히지 않는다. 시험은 IWIBench 생성 채점(목표 × 대조 유지)이다.",
+ "tables": [
+  {
+   "title": "방법별 편집 하나의 비용 (12-03 00:44 집계, cs103 세션 기록)",
+   "caption": "같게 둔 것: 대상 Gemma 3 4B IT, cs103, 같은 계산량 식. 다르게 둔 것: 방법과 과제 구성. 행끼리 바로 나누지 않는다(같은 사례 비교는 아래 표).",
+   "columns": [
+    {
+     "key": "sess",
+     "label": "세션",
+     "sub": "끝난 시험 세션"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나(세션), 중앙값"
+    },
+    {
+     "key": "rec",
+     "label": "기록 계산량 (×10^15)",
+     "sub": "토큰 기준, 중앙값"
+    },
+    {
+     "key": "tok",
+     "label": "대상 토큰 입력 / 출력",
+     "sub": "중앙값"
+    },
+    {
+     "key": "gpuh",
+     "label": "GPU-시간",
+     "sub": "중앙값, 보조"
+    },
+    {
+     "key": "test",
+     "label": "시험 평균",
+     "sub": "IWIBench 생성 채점, 높을수록 좋다"
+    }
+   ],
+   "groups": [
+    {
+     "label": "basis가 다른 값",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9",
+       "desc": "우리 기본 버전",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1v9d_devL",
+        "1.1_M1fast_B"
+       ],
+       "n": "세션 50",
+       "status": "끝",
+       "basis_diff": "과제 구성이 방법마다 다르다(실행 1.1_V9E_cf1~cf6, 1.1_M1v9d_devL, 1.1_M1fast_B)",
+       "flops_ref": {
+        "runs": [
+         "1.1_V9E_cf1~cf6",
+         "1.1_M1v9d_devL",
+         "1.1_M1fast_B"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값 1.774 ×10^15"
+       },
+       "cells": {
+        "sess": {
+         "v": "50",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "1.774",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "tok": {
+         "v": "208,533 / 20,083",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gpuh": {
+         "v": "0.129",
+         "note": "걸린 시간 그대로라 같은 카드 혼잡으로 최대 1.9배 흔들린다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.819",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9x",
+       "desc": "v9의 가벼운 버전(질문 16+16, 40단계)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1fast_A",
+        "1.1_M1fast_B"
+       ],
+       "n": "세션 53",
+       "status": "끝",
+       "basis_diff": "과제 구성이 방법마다 다르다(실행 1.1_V9E_cf1~cf6, 1.1_M1fast_A, 1.1_M1fast_B)",
+       "flops_ref": {
+        "runs": [
+         "1.1_V9E_cf1~cf6",
+         "1.1_M1fast_A",
+         "1.1_M1fast_B"
+        ],
+        "arm": "v9x_auto",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값 0.623 ×10^15"
+       },
+       "cells": {
+        "sess": {
+         "v": "53",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "0.623",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "tok": {
+         "v": "67,644 / 12,961",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gpuh": {
+         "v": "0.065",
+         "note": "걸린 시간 그대로라 같은 카드 혼잡으로 최대 1.9배 흔들린다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.783",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9f",
+       "desc": "빠른 버전(80단계, 강도 −1 추가, 풀 구제)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1fast_A",
+        "1.1_M1fast_B"
+       ],
+       "n": "세션 12",
+       "status": "끝",
+       "basis_diff": "과제 구성이 방법마다 다르다(실행 1.1_M1fast_A, 1.1_M1fast_B)",
+       "flops_ref": {
+        "runs": [
+         "1.1_M1fast_A",
+         "1.1_M1fast_B"
+        ],
+        "arm": "v9f_auto",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값 0.925 ×10^15"
+       },
+       "cells": {
+        "sess": {
+         "v": "12",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "0.925",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "tok": {
+         "v": "105,260 / 14,564",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gpuh": {
+         "v": "0.084",
+         "note": "걸린 시간 그대로라 같은 카드 혼잡으로 최대 1.9배 흔들린다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.730",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g",
+       "desc": "닫힌 식 시작 + 16단계",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "세션 4",
+       "status": "끝",
+       "basis_diff": "과제 구성이 방법마다 다르다(실행 1.1_M1v9g_A, 1.1_M1v9g_B)",
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9g_A",
+         "1.1_M1v9g_B"
+        ],
+        "arm": "v9g_auto",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값 0.561 ×10^15"
+       },
+       "cells": {
+        "sess": {
+         "v": "4",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "0.561",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "tok": {
+         "v": "58,368 / 13,972",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gpuh": {
+         "v": "0.073",
+         "note": "걸린 시간 그대로라 같은 카드 혼잡으로 최대 1.9배 흔들린다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.563",
+         "note": "00:44에는 실행이 도는 중이었다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g0",
+       "desc": "닫힌 식만, 학습 0걸음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": "과제 구성이 방법마다 다르다(실행 1.1_M1v9g_A, 1.1_M1v9g_B)",
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9g_A",
+         "1.1_M1v9g_B"
+        ],
+        "arm": "v9g0_auto",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값 0.760 ×10^15"
+       },
+       "cells": {
+        "sess": {
+         "v": "3",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "0.760",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "tok": {
+         "v": "78,821 / 19,158",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gpuh": {
+         "v": "0.084",
+         "note": "걸린 시간 그대로라 같은 카드 혼잡으로 최대 1.9배 흔들린다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.083",
+         "note": "00:44에는 실행이 도는 중이었다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g40",
+       "desc": "닫힌 식 없이 40걸음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A",
+        "1.1_M1v9g_B"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": "과제 구성이 방법마다 다르다(실행 1.1_M1v9g_A, 1.1_M1v9g_B)",
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9g_A",
+         "1.1_M1v9g_B"
+        ],
+        "arm": "v9g40_auto",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값 0.755 ×10^15"
+       },
+       "cells": {
+        "sess": {
+         "v": "3",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "0.755",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "tok": {
+         "v": "83,161 / 14,133",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gpuh": {
+         "v": "0.077",
+         "note": "걸린 시간 그대로라 같은 카드 혼잡으로 최대 1.9배 흔들린다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.755",
+         "note": "00:44에는 실행이 도는 중이었다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9r",
+       "desc": "실패 모아 다시 고침(theo 제안)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9r_A",
+        "1.1_M1v9r_B"
+       ],
+       "n": "세션 6",
+       "status": "끝",
+       "basis_diff": "과제 구성이 방법마다 다르다(실행 1.1_M1v9r_A, 1.1_M1v9r_B)",
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9r_A",
+         "1.1_M1v9r_B"
+        ],
+        "arm": "v9r_auto",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값 2.026 ×10^15"
+       },
+       "cells": {
+        "sess": {
+         "v": "6",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "2.026",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "tok": {
+         "v": "230,783 / 30,666",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gpuh": {
+         "v": "0.187",
+         "note": "걸린 시간 그대로라 같은 카드 혼잡으로 최대 1.9배 흔들린다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.652",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9r0",
+       "desc": "v9r에서 고침만 뺀 것",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9r_A",
+        "1.1_M1v9r_B"
+       ],
+       "n": "세션 5",
+       "status": "끝",
+       "basis_diff": "과제 구성이 방법마다 다르다(실행 1.1_M1v9r_A, 1.1_M1v9r_B)",
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9r_A",
+         "1.1_M1v9r_B"
+        ],
+        "arm": "v9r0_auto",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값 1.249 ×10^15"
+       },
+       "cells": {
+        "sess": {
+         "v": "5",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "1.249",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "tok": {
+         "v": "135,038 / 26,663",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gpuh": {
+         "v": "0.154",
+         "note": "걸린 시간 그대로라 같은 카드 혼잡으로 최대 1.9배 흔들린다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.699",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 문맥 증류 (400걸음 전체)",
+       "desc": "지시문 교사의 출력 분포를 LoRA rank 8에 증류",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORA_lr2e4"
+       ],
+       "n": "세션 4",
+       "status": "끝",
+       "basis_diff": "과제 구성이 방법마다 다르다(실행 1.1_LORA_lr2e4)",
+       "flops_ref": {
+        "runs": [
+         "1.1_LORA_lr2e4"
+        ],
+        "arm": "lora_cd_ref",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값 1.843 ×10^15"
+       },
+       "cells": {
+        "sess": {
+         "v": "4",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "1.843",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "tok": {
+         "v": "222,493 / 15,838",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gpuh": {
+         "v": "0.080",
+         "note": "걸린 시간 그대로라 같은 카드 혼잡으로 최대 1.9배 흔들린다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.650",
+         "note": "12-03 08:45 독립 점검: 같은 구현의 다른 실행(1.1_LORA_design11)에서 사실 편집 7개 중 6개가 'Okay, I understand…'로 시작하는 약한 기준선이었다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "LoRA + 우리 데이터",
+       "desc": "LoRA에 우리 교사 답 자료",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORA_lr2e4"
+       ],
+       "n": "세션 4",
+       "status": "끝",
+       "basis_diff": "과제 구성이 방법마다 다르다(실행 1.1_LORA_lr2e4)",
+       "flops_ref": {
+        "runs": [
+         "1.1_LORA_lr2e4"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값 3.983 ×10^15"
+       },
+       "cells": {
+        "sess": {
+         "v": "4",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "3.983",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "tok": {
+         "v": "444,258 / 53,170",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gpuh": {
+         "v": "0.197",
+         "note": "걸린 시간 그대로라 같은 카드 혼잡으로 최대 1.9배 흔들린다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.584",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "MEMIT (고른 설정)",
+       "desc": "같은 모델로 옮긴 MEMIT",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MEMIT_cfg",
+        "1.1_MEMIT_FC_c051"
+       ],
+       "n": "세션 21",
+       "status": "끝",
+       "basis_diff": "과제 구성이 방법마다 다르다(실행 1.1_MEMIT_cfg, 1.1_MEMIT_FC_c051)",
+       "flops_ref": {
+        "runs": [
+         "1.1_MEMIT_cfg",
+         "1.1_MEMIT_FC_c051"
+        ],
+        "arm": "memit (고른 설정)",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값 0.146 ×10^15"
+       },
+       "cells": {
+        "sess": {
+         "v": "21",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "0.146",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "tok": {
+         "v": "17,655 / 1,180",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gpuh": {
+         "v": "0.010",
+         "note": "걸린 시간 그대로라 같은 카드 혼잡으로 최대 1.9배 흔들린다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.048",
+         "note": "공분산 통계(약 3.9e15, 모델당 한 번)는 토큰에 안 잡힌다. 이 이식은 Gemma 3에 거의 설치되지 않았다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "AlphaEdit (고른 설정)",
+       "desc": "같은 모델로 옮긴 AlphaEdit",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MEMIT_cfg",
+        "1.1_MEMIT_FC_c051"
+       ],
+       "n": "세션 20",
+       "status": "끝",
+       "basis_diff": "과제 구성이 방법마다 다르다(실행 1.1_MEMIT_cfg, 1.1_MEMIT_FC_c051)",
+       "flops_ref": {
+        "runs": [
+         "1.1_MEMIT_cfg",
+         "1.1_MEMIT_FC_c051"
+        ],
+        "arm": "alphaedit (고른 설정)",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값 0.150 ×10^15"
+       },
+       "cells": {
+        "sess": {
+         "v": "20",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "0.150",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "tok": {
+         "v": "18,157 / 1,179",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gpuh": {
+         "v": "0.010",
+         "note": "걸린 시간 그대로라 같은 카드 혼잡으로 최대 1.9배 흔들린다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.150",
+         "note": "공분산 통계와 영공간 투영은 토큰에 안 잡힌다. 이 이식은 거의 설치되지 않았다(12-03 07:23)",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "작은 편집자 M3p8",
+       "desc": "Qwen3.5-2B가 도구로 편집(대상 + 편집자)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M3p8_server_qwen3.5-2b_m3p8",
+        "1.1_M3p8_*"
+       ],
+       "n": "세션 5",
+       "status": "끝",
+       "basis_diff": "과제 구성이 방법마다 다르다(실행 1.1_M3p8_server_qwen3.5-2b_m3p8, 1.1_M3p8_*)",
+       "flops_ref": {
+        "runs": [
+         "1.1_M3p8_server_qwen3.5-2b_m3p8",
+         "1.1_M3p8_*"
+        ],
+        "arm": "m3p8",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값 5.419 (대상 5.205 + 편집자 0.214) ×10^15"
+       },
+       "cells": {
+        "sess": {
+         "v": "5",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "5.419 (대상 5.205 + 편집자 0.214)",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "tok": {
+         "v": "525,637 / 93,992",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gpuh": {
+         "v": "대상 0.237 + 편집자 0.017",
+         "note": "걸린 시간 그대로라 같은 카드 혼잡으로 최대 1.9배 흔들린다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.380",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "작은 편집자 M3p9b",
+       "desc": "같음, 다음 버전",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M3p9b_server_*",
+        "1.1_M3p9b_*"
+       ],
+       "n": "세션 5",
+       "status": "끝",
+       "basis_diff": "과제 구성이 방법마다 다르다(실행 1.1_M3p9b_server_*, 1.1_M3p9b_*)",
+       "flops_ref": {
+        "runs": [
+         "1.1_M3p9b_server_*",
+         "1.1_M3p9b_*"
+        ],
+        "arm": "m3p9b",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값 5.825 (대상 5.658 + 편집자 0.167) ×10^15"
+       },
+       "cells": {
+        "sess": {
+         "v": "5",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "5.825 (대상 5.658 + 편집자 0.167)",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "tok": {
+         "v": "613,983 / 99,013",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gpuh": {
+         "v": "대상 0.354 + 편집자 0.018",
+         "note": "걸린 시간 그대로라 같은 카드 혼잡으로 최대 1.9배 흔들린다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.618",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "(참고) 1.0 도구만",
+       "desc": "학습 질문을 만들지 않는 1.0 도구",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1~cf6"
+       ],
+       "n": "세션 41",
+       "status": "끝",
+       "basis_diff": "과제 구성이 방법마다 다르다(실행 1.1_V9E_cf1~cf6)",
+       "flops_ref": {
+        "runs": [
+         "1.1_V9E_cf1~cf6"
+        ],
+        "arm": "tool_only_ref",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값 1.826 ×10^15"
+       },
+       "cells": {
+        "sess": {
+         "v": "41",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "1.826",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "tok": {
+         "v": "220,812 / 14,413",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gpuh": {
+         "v": "0.069",
+         "note": "걸린 시간 그대로라 같은 카드 혼잡으로 최대 1.9배 흔들린다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.431",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "(참고) v8",
+       "desc": "이전 버전",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1~cf6"
+       ],
+       "n": "세션 41",
+       "status": "끝",
+       "basis_diff": "과제 구성이 방법마다 다르다(실행 1.1_V9E_cf1~cf6)",
+       "flops_ref": {
+        "runs": [
+         "1.1_V9E_cf1~cf6"
+        ],
+        "arm": "v8_auto",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값 3.023 ×10^15"
+       },
+       "cells": {
+        "sess": {
+         "v": "41",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "rec": {
+         "v": "3.023",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "tok": {
+         "v": "365,243 / 24,294",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gpuh": {
+         "v": "0.177",
+         "note": "걸린 시간 그대로라 같은 카드 혼잡으로 최대 1.9배 흔들린다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.692",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "Steer2Edit 꼴 (학습 없는 방법)",
+       "desc": "학습 없는 rank-1 편집",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "없음",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": "steer",
+        "agg": "note",
+        "note": "실행 없음"
+       },
+       "cells": {
+        "sess": {
+         "v": "아직 없음",
+         "note": "00:44에 1.1_STEER_* 실행 폴더가 없었다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "rec": {
+         "v": "아직 없음",
+         "note": "00:44에 1.1_STEER_* 실행 폴더가 없었다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "tok": {
+         "v": "아직 없음",
+         "note": "00:44에 1.1_STEER_* 실행 폴더가 없었다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gpuh": {
+         "v": "아직 없음",
+         "note": "00:44에 1.1_STEER_* 실행 폴더가 없었다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "아직 없음",
+         "note": "00:44에 1.1_STEER_* 실행 폴더가 없었다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "같은 사례 비교: v9 대비",
+   "caption": "같게 둔 것: 과제·에피소드·시드, cs103. 다르게 둔 것: 방법. 사례 목록은 기록의 '사례 이름' 절. '더 싸다'는 계산량과 GPU-시간이 둘 다 낮을 때만 쓴다(12-03 00:39 규칙).",
+   "columns": [
+    {
+     "key": "pairs",
+     "label": "같은 사례"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나, 이 방법"
+    },
+    {
+     "key": "ratio",
+     "label": "기록 계산량 비율",
+     "sub": "방법 ÷ v9, 사례별 중앙값(최소~최대)"
+    },
+    {
+     "key": "gratio",
+     "label": "GPU-시간 비율",
+     "sub": "보조"
+    },
+    {
+     "key": "both",
+     "label": "둘 다 낮은 사례"
+    },
+    {
+     "key": "test",
+     "label": "시험",
+     "sub": "방법 / v9"
+    },
+    {
+     "key": "read",
+     "label": "기록의 읽기"
+    }
+   ],
+   "groups": [
+    {
+     "label": "주 비교",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9x",
+       "desc": "같은 과제·에피소드·시드의 v9 세션과 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1fast_A·B",
+        "v9 사례: 1.1_V9E_cf1~cf6 등"
+       ],
+       "n": "사례 49",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9E_cf1~cf6",
+         "1.1_M1fast_A·B"
+        ],
+        "arm": "v9x_auto",
+        "agg": "per_edit_mean",
+        "note": "사례별 비율의 분자. 분모 v9_auto는 같은 사례 세션"
+       },
+       "cells": {
+        "pairs": {
+         "v": "49",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "ratio": {
+         "v": "0.35 (0.20~0.57)",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gratio": {
+         "v": "0.52 (0.29~0.84)",
+         "note": "서로 다른 실행 사이의 GPU-시간 비는 믿기 어렵다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "both": {
+         "v": "49 / 49",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.788 / 0.815",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "read": {
+         "v": "더 싸다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9f",
+       "desc": "같은 과제·에피소드·시드의 v9 세션과 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1fast_A·B",
+        "v9 사례: 1.1_V9E_cf1~cf6 등"
+       ],
+       "n": "사례 7",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1fast_A·B"
+        ],
+        "arm": "v9f_auto",
+        "agg": "per_edit_mean",
+        "note": "사례별 비율의 분자. 분모 v9_auto는 같은 사례 세션"
+       },
+       "cells": {
+        "pairs": {
+         "v": "7",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "ratio": {
+         "v": "0.49 (0.35~0.66)",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gratio": {
+         "v": "0.66 (0.38~1.11)",
+         "note": "서로 다른 실행 사이의 GPU-시간 비는 믿기 어렵다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "both": {
+         "v": "6 / 7",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.784 / 0.809",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "read": {
+         "v": "더 싸다(한 사례 빼고)",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g",
+       "desc": "같은 과제·에피소드·시드의 v9 세션과 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A·B",
+        "v9 사례: 1.1_V9E_cf1~cf6 등"
+       ],
+       "n": "사례 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9g_A·B"
+        ],
+        "arm": "v9g_auto",
+        "agg": "per_edit_mean",
+        "note": "사례별 비율의 분자. 분모 v9_auto는 같은 사례 세션"
+       },
+       "cells": {
+        "pairs": {
+         "v": "3",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "ratio": {
+         "v": "0.32 (0.30~0.42)",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gratio": {
+         "v": "0.52 (0.29~0.99)",
+         "note": "서로 다른 실행 사이의 GPU-시간 비는 믿기 어렵다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "both": {
+         "v": "3 / 3",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.751 / 0.778",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "read": {
+         "v": "더 싸다(사례 3개뿐)",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g0",
+       "desc": "같은 과제·에피소드·시드의 v9 세션과 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A·B",
+        "v9 사례: 1.1_V9E_cf1~cf6 등"
+       ],
+       "n": "사례 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9g_A·B"
+        ],
+        "arm": "v9g0_auto",
+        "agg": "per_edit_mean",
+        "note": "사례별 비율의 분자. 분모 v9_auto는 같은 사례 세션"
+       },
+       "cells": {
+        "pairs": {
+         "v": "3",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "ratio": {
+         "v": "0.41",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gratio": {
+         "v": "0.46 (0.34~1.13)",
+         "note": "서로 다른 실행 사이의 GPU-시간 비는 믿기 어렵다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "both": {
+         "v": "2 / 3",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.083 / 0.778",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "read": {
+         "v": "싸지만 안 됨",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g40",
+       "desc": "같은 과제·에피소드·시드의 v9 세션과 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A·B",
+        "v9 사례: 1.1_V9E_cf1~cf6 등"
+       ],
+       "n": "사례 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9g_A·B"
+        ],
+        "arm": "v9g40_auto",
+        "agg": "per_edit_mean",
+        "note": "사례별 비율의 분자. 분모 v9_auto는 같은 사례 세션"
+       },
+       "cells": {
+        "pairs": {
+         "v": "3",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "ratio": {
+         "v": "0.41 (0.38~0.48)",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gratio": {
+         "v": "0.61 (0.52~1.03)",
+         "note": "서로 다른 실행 사이의 GPU-시간 비는 믿기 어렵다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "both": {
+         "v": "2 / 3",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.755 / 0.778",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "read": {
+         "v": "같은 비용대~싸다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9r",
+       "desc": "같은 과제·에피소드·시드의 v9 세션과 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9r_A·B",
+        "v9 사례: 1.1_V9E_cf1~cf6 등"
+       ],
+       "n": "사례 4",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9r_A·B"
+        ],
+        "arm": "v9r_auto",
+        "agg": "per_edit_mean",
+        "note": "사례별 비율의 분자. 분모 v9_auto는 같은 사례 세션"
+       },
+       "cells": {
+        "pairs": {
+         "v": "4",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "ratio": {
+         "v": "0.94 (0.69~0.99)",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gratio": {
+         "v": "1.81 (0.79~2.05)",
+         "note": "서로 다른 실행 사이의 GPU-시간 비는 믿기 어렵다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "both": {
+         "v": "1 / 4",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.735 / 0.725",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "read": {
+         "v": "같은 비용대",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9r0",
+       "desc": "같은 과제·에피소드·시드의 v9 세션과 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9r_A·B",
+        "v9 사례: 1.1_V9E_cf1~cf6 등"
+       ],
+       "n": "사례 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9r_A·B"
+        ],
+        "arm": "v9r0_auto",
+        "agg": "per_edit_mean",
+        "note": "사례별 비율의 분자. 분모 v9_auto는 같은 사례 세션"
+       },
+       "cells": {
+        "pairs": {
+         "v": "3",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "ratio": {
+         "v": "0.69 (0.68~0.76)",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gratio": {
+         "v": "1.35 (1.21~2.08)",
+         "note": "서로 다른 실행 사이의 GPU-시간 비는 믿기 어렵다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "both": {
+         "v": "0 / 3",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.840 / 0.778",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "read": {
+         "v": "같은 비용대",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 문맥 증류",
+       "desc": "같은 과제·에피소드·시드의 v9 세션과 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORA_lr2e4",
+        "v9 사례: 1.1_V9E_cf1~cf6 등"
+       ],
+       "n": "사례 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORA_lr2e4"
+        ],
+        "arm": "lora_cd_ref",
+        "agg": "per_edit_mean",
+        "note": "사례별 비율의 분자. 분모 v9_auto는 같은 사례 세션"
+       },
+       "cells": {
+        "pairs": {
+         "v": "3",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "ratio": {
+         "v": "0.55 (0.31~1.11)",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gratio": {
+         "v": "0.54 (0.38~0.55)",
+         "note": "서로 다른 실행 사이의 GPU-시간 비는 믿기 어렵다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "both": {
+         "v": "2 / 3",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.707 / 0.710",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "read": {
+         "v": "LoRA가 v9보다 싸다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "LoRA + 우리 데이터",
+       "desc": "같은 과제·에피소드·시드의 v9 세션과 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORA_lr2e4",
+        "v9 사례: 1.1_V9E_cf1~cf6 등"
+       ],
+       "n": "사례 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORA_lr2e4"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "사례별 비율의 분자. 분모 v9_auto는 같은 사례 세션"
+       },
+       "cells": {
+        "pairs": {
+         "v": "3",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "ratio": {
+         "v": "1.37 (0.82~1.68)",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gratio": {
+         "v": "1.48 (0.83~1.48)",
+         "note": "서로 다른 실행 사이의 GPU-시간 비는 믿기 어렵다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "both": {
+         "v": "1 / 3",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.779 / 0.710",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "read": {
+         "v": "v9보다 비싸다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "MEMIT (고른 설정)",
+       "desc": "같은 과제·에피소드·시드의 v9 세션과 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MEMIT_cfg",
+        "1.1_MEMIT_FC_c051",
+        "v9 사례: 1.1_V9E_cf1~cf6 등"
+       ],
+       "n": "사례 2",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MEMIT_cfg",
+         "1.1_MEMIT_FC_c051"
+        ],
+        "arm": "memit",
+        "agg": "per_edit_mean",
+        "note": "사례별 비율의 분자. 분모 v9_auto는 같은 사례 세션"
+       },
+       "cells": {
+        "pairs": {
+         "v": "2",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "ratio": {
+         "v": "0.075 (0.06~0.09)",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gratio": {
+         "v": "0.11 (0.07~0.15)",
+         "note": "서로 다른 실행 사이의 GPU-시간 비는 믿기 어렵다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "both": {
+         "v": "2 / 2",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.0 / 0.944",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "read": {
+         "v": "싸지만 안 됨",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "AlphaEdit (고른 설정)",
+       "desc": "같은 과제·에피소드·시드의 v9 세션과 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MEMIT_cfg",
+        "1.1_MEMIT_FC_c051",
+        "v9 사례: 1.1_V9E_cf1~cf6 등"
+       ],
+       "n": "사례 2",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MEMIT_cfg",
+         "1.1_MEMIT_FC_c051"
+        ],
+        "arm": "alphaedit",
+        "agg": "per_edit_mean",
+        "note": "사례별 비율의 분자. 분모 v9_auto는 같은 사례 세션"
+       },
+       "cells": {
+        "pairs": {
+         "v": "2",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "ratio": {
+         "v": "0.075 (0.06~0.09)",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gratio": {
+         "v": "0.11 (0.06~0.16)",
+         "note": "서로 다른 실행 사이의 GPU-시간 비는 믿기 어렵다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "both": {
+         "v": "2 / 2",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.0 / 0.944",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "read": {
+         "v": "싸지만 안 됨",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "작은 편집자 첫 버전 M3",
+       "desc": "같은 과제·에피소드·시드의 v9 세션과 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M3_server_qwen3.5-2b_*",
+        "v9 사례: 1.1_V9E_cf1~cf6 등"
+       ],
+       "n": "사례 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M3_server_qwen3.5-2b_*"
+        ],
+        "arm": "m3",
+        "agg": "per_edit_mean",
+        "note": "사례별 비율의 분자. 분모 v9_auto는 같은 사례 세션"
+       },
+       "cells": {
+        "pairs": {
+         "v": "1",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "ratio": {
+         "v": "0.95 (편집자 포함)",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gratio": {
+         "v": "1.64 (편집자 포함)",
+         "note": "서로 다른 실행 사이의 GPU-시간 비는 믿기 어렵다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "both": {
+         "v": "0 / 1",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.914 / 1.000",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "read": {
+         "v": "같은 비용대",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "작은 편집자 M3p8, M3p9b",
+       "desc": "v9·LoRA와 겹치는 사례가 없다",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M3p8_*",
+        "1.1_M3p9b_*"
+       ],
+       "n": "사례 0",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M3p8_*",
+         "1.1_M3p9b_*"
+        ],
+        "arm": "m3p8/m3p9b",
+        "agg": "per_edit_mean"
+       },
+       "cells": {
+        "pairs": {
+         "v": "아직 없음",
+         "note": "독일어·거짓 제안·선택적 보류 사례라 v9와 같은 사례가 없다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "ratio": {
+         "v": "아직 없음",
+         "note": "독일어·거짓 제안·선택적 보류 사례라 v9와 같은 사례가 없다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gratio": {
+         "v": "아직 없음",
+         "note": "독일어·거짓 제안·선택적 보류 사례라 v9와 같은 사례가 없다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "both": {
+         "v": "아직 없음",
+         "note": "독일어·거짓 제안·선택적 보류 사례라 v9와 같은 사례가 없다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "아직 없음",
+         "note": "독일어·거짓 제안·선택적 보류 사례라 v9와 같은 사례가 없다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "read": {
+         "v": "아직 없음",
+         "note": "독일어·거짓 제안·선택적 보류 사례라 v9와 같은 사례가 없다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "같은 사례 비교: LoRA 문맥 증류 대비",
+   "caption": "같게 둔 것: 사례, cs103. 다르게 둔 것: 방법. 사례가 2~4개, 시드 하나라 방향만 보인다. LoRA 쪽은 기록 그대로인 400걸음 전체다.",
+   "columns": [
+    {
+     "key": "pairs",
+     "label": "사례"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나, 이 방법"
+    },
+    {
+     "key": "ratio",
+     "label": "기록 계산량 비율",
+     "sub": "방법 ÷ LoRA 400걸음, 사례별"
+    },
+    {
+     "key": "gratio",
+     "label": "GPU-시간 비율",
+     "sub": "사례별, 보조"
+    },
+    {
+     "key": "both",
+     "label": "둘 다 낮은 사례"
+    },
+    {
+     "key": "test",
+     "label": "시험",
+     "sub": "방법 / LoRA"
+    }
+   ],
+   "groups": [
+    {
+     "label": "주 비교",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9",
+       "desc": "LoRA 문맥 증류(1.1_LORA_lr2e4, 400걸음 전체)와 같은 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORA_lr2e4"
+       ],
+       "n": "P39, 끝 문장, 쉼표 없이",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORA_lr2e4"
+        ],
+        "arm": "v9_auto 대 lora_cd_ref",
+        "agg": "note",
+        "note": "사례별 비율. 같은 사례 세션의 실행은 표 0의 runs"
+       },
+       "cells": {
+        "pairs": {
+         "v": "P39, 끝 문장, 쉼표 없이",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "ratio": {
+         "v": "0.90, 1.82, 3.22",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gratio": {
+         "v": "1.85, 1.82, 2.64",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "both": {
+         "v": "0 / 3",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.710 / 0.707",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9x",
+       "desc": "LoRA 문맥 증류(1.1_LORA_lr2e4, 400걸음 전체)와 같은 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORA_lr2e4"
+       ],
+       "n": "같은 3사례",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORA_lr2e4"
+        ],
+        "arm": "v9x_auto 대 lora_cd_ref",
+        "agg": "note",
+        "note": "사례별 비율. 같은 사례 세션의 실행은 표 0의 runs"
+       },
+       "cells": {
+        "pairs": {
+         "v": "같은 3사례",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "ratio": {
+         "v": "0.34, 1.03, 1.05",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gratio": {
+         "v": "0.96, 0.95, 0.76",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "both": {
+         "v": "1 / 3",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.750 / 0.707",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9f",
+       "desc": "LoRA 문맥 증류(1.1_LORA_lr2e4, 400걸음 전체)와 같은 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORA_lr2e4"
+       ],
+       "n": "같은 3사례",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORA_lr2e4"
+        ],
+        "arm": "v9f_auto 대 lora_cd_ref",
+        "agg": "note",
+        "note": "사례별 비율. 같은 사례 세션의 실행은 표 0의 runs"
+       },
+       "cells": {
+        "pairs": {
+         "v": "같은 3사례",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "ratio": {
+         "v": "0.49, 1.21, 1.69",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gratio": {
+         "v": "1.23, 1.20, 1.46",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "both": {
+         "v": "0 / 3",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.684 / 0.707",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g",
+       "desc": "LoRA 문맥 증류(1.1_LORA_lr2e4, 400걸음 전체)와 같은 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORA_lr2e4"
+       ],
+       "n": "P39, 쉼표 없이",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORA_lr2e4"
+        ],
+        "arm": "v9g_auto 대 lora_cd_ref",
+        "agg": "note",
+        "note": "사례별 비율. 같은 사례 세션의 실행은 표 0의 runs"
+       },
+       "cells": {
+        "pairs": {
+         "v": "P39, 쉼표 없이",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "ratio": {
+         "v": "0.29, 1.34",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gratio": {
+         "v": "0.54, 1.38",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "both": {
+         "v": "1 / 2",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.626 / 0.686",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g40",
+       "desc": "LoRA 문맥 증류(1.1_LORA_lr2e4, 400걸음 전체)와 같은 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORA_lr2e4"
+       ],
+       "n": "P39, 쉼표 없이",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORA_lr2e4"
+        ],
+        "arm": "v9g40_auto 대 lora_cd_ref",
+        "agg": "note",
+        "note": "사례별 비율. 같은 사례 세션의 실행은 표 0의 runs"
+       },
+       "cells": {
+        "pairs": {
+         "v": "P39, 쉼표 없이",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "ratio": {
+         "v": "0.37, 1.55",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gratio": {
+         "v": "1.13, 1.36",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "both": {
+         "v": "0 / 2",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.632 / 0.686",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9r0",
+       "desc": "LoRA 문맥 증류(1.1_LORA_lr2e4, 400걸음 전체)와 같은 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORA_lr2e4"
+       ],
+       "n": "P39, 쉼표 없이",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORA_lr2e4"
+        ],
+        "arm": "v9r0_auto 대 lora_cd_ref",
+        "agg": "note",
+        "note": "사례별 비율. 같은 사례 세션의 실행은 표 0의 runs"
+       },
+       "cells": {
+        "pairs": {
+         "v": "P39, 쉼표 없이",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "ratio": {
+         "v": "0.61, 2.46",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gratio": {
+         "v": "2.23, 3.56",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "both": {
+         "v": "0 / 2",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.760 / 0.686",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9r",
+       "desc": "LoRA 문맥 증류(1.1_LORA_lr2e4, 400걸음 전체)와 같은 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORA_lr2e4"
+       ],
+       "n": "P39, 쉼표 없이",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORA_lr2e4"
+        ],
+        "arm": "v9r_auto 대 lora_cd_ref",
+        "agg": "note",
+        "note": "사례별 비율. 같은 사례 세션의 실행은 표 0의 runs"
+       },
+       "cells": {
+        "pairs": {
+         "v": "P39, 쉼표 없이",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "ratio": {
+         "v": "0.89, 3.17",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gratio": {
+         "v": "1.47, 4.49",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "both": {
+         "v": "0 / 2",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.687 / 0.686",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "LoRA + 우리 데이터",
+       "desc": "LoRA 문맥 증류(1.1_LORA_lr2e4, 400걸음 전체)와 같은 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORA_lr2e4"
+       ],
+       "n": "위 3사례 + 틀린 암시에 버티기",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORA_lr2e4"
+        ],
+        "arm": "lora_ours_ref 대 lora_cd_ref",
+        "agg": "note",
+        "note": "사례별 비율. 같은 사례 세션의 실행은 표 0의 runs"
+       },
+       "cells": {
+        "pairs": {
+         "v": "위 3사례 + 틀린 암시에 버티기",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "ratio": {
+         "v": "1.51, 2.48, 2.65, 2.30",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gratio": {
+         "v": "2.73, 2.70, 2.20, 2.81",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "both": {
+         "v": "0 / 4",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.584 / 0.650",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "MEMIT (고른 설정)",
+       "desc": "LoRA 문맥 증류(1.1_LORA_lr2e4, 400걸음 전체)와 같은 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORA_lr2e4"
+       ],
+       "n": "P39",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORA_lr2e4"
+        ],
+        "arm": "memit 대 lora_cd_ref",
+        "agg": "note",
+        "note": "사례별 비율. 같은 사례 세션의 실행은 표 0의 runs"
+       },
+       "cells": {
+        "pairs": {
+         "v": "P39",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "ratio": {
+         "v": "0.055",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gratio": {
+         "v": "0.13",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "both": {
+         "v": "1 / 1",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.0 / 0.944",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "AlphaEdit (고른 설정)",
+       "desc": "LoRA 문맥 증류(1.1_LORA_lr2e4, 400걸음 전체)와 같은 사례",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORA_lr2e4"
+       ],
+       "n": "P39",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORA_lr2e4"
+        ],
+        "arm": "alphaedit 대 lora_cd_ref",
+        "agg": "note",
+        "note": "사례별 비율. 같은 사례 세션의 실행은 표 0의 runs"
+       },
+       "cells": {
+        "pairs": {
+         "v": "P39",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "ratio": {
+         "v": "0.056",
+         "note": "기록의 계산량 = 2 × 3,880,263,168 × 대상 토큰(학습 토큰은 ×2). 역전파·생성 비용 차이를 반영하지 않는다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "gratio": {
+         "v": "0.12",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "both": {
+         "v": "1 / 1",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.0 / 0.944",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "LoRA를 덜 돌렸다고 칠 때의 계산량",
+   "caption": "같게 둔 것: 실행 1.1_LORA_lr2e4, cs103. 다르게 둔 것: 어디서 멈췄다고 칠지. 공정한 가운데 값은 200걸음 고정이다(기록).",
+   "columns": [
+    {
+     "key": "step",
+     "label": "고른 걸음"
+    },
+    {
+     "key": "share",
+     "label": "학습이 차지한 토큰 비율"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "세션 전체"
+    },
+    {
+     "key": "r400",
+     "label": "기록 계산량 400걸음 전체 (×10^15)"
+    },
+    {
+     "key": "r200",
+     "label": "200걸음 고정 (×10^15)"
+    },
+    {
+     "key": "rch",
+     "label": "고른 걸음까지 (×10^15)",
+     "sub": "LoRA에 유리한 아래쪽 값"
+    },
+    {
+     "key": "test",
+     "label": "시험"
+    }
+   ],
+   "groups": [
+    {
+     "label": "주 비교",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "LoRA 문맥 증류 · 사실 P39 (test/7, 0)",
+       "desc": "400걸음을 다 돌리고 8개 지점 중 개발 점수가 가장 높은 걸음을 고름",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORA_lr2e4"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORA_lr2e4"
+        ],
+        "arm": "lora_cd_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 하나, 400걸음 전체"
+       },
+       "cells": {
+        "step": {
+         "v": "100",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "share": {
+         "v": "88%",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "r400": {
+         "v": "2.031",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "r200": {
+         "v": "1.136",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "rch": {
+         "v": "0.685 (34%)",
+         "note": "detail.cost_parts의 train_tokens_to_chosen_step로 뺀 값. 뒤 지점의 개발 평가 토큰은 빼지 않았다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.944",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 문맥 증류 · 끝 문장 지키기 (test/0, 0)",
+       "desc": "400걸음을 다 돌리고 8개 지점 중 개발 점수가 가장 높은 걸음을 고름",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORA_lr2e4"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORA_lr2e4"
+        ],
+        "arm": "lora_cd_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 하나, 400걸음 전체"
+       },
+       "cells": {
+        "step": {
+         "v": "200",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "share": {
+         "v": "74%",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "r400": {
+         "v": "1.654",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "r200": {
+         "v": "1.045",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "rch": {
+         "v": "1.045 (63%)",
+         "note": "detail.cost_parts의 train_tokens_to_chosen_step로 뺀 값. 뒤 지점의 개발 평가 토큰은 빼지 않았다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.748",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 문맥 증류 · 쉼표 없이 (test/0, 0)",
+       "desc": "400걸음을 다 돌리고 8개 지점 중 개발 점수가 가장 높은 걸음을 고름",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORA_lr2e4"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORA_lr2e4"
+        ],
+        "arm": "lora_cd_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 하나, 400걸음 전체"
+       },
+       "cells": {
+        "step": {
+         "v": "50",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "share": {
+         "v": "73%",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "r400": {
+         "v": "1.458",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "r200": {
+         "v": "0.931",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "rch": {
+         "v": "0.540 (37%)",
+         "note": "detail.cost_parts의 train_tokens_to_chosen_step로 뺀 값. 뒤 지점의 개발 평가 토큰은 빼지 않았다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.428",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 문맥 증류 · 틀린 암시에 버티기 (test/36, 0)",
+       "desc": "400걸음을 다 돌리고 8개 지점 중 개발 점수가 가장 높은 걸음을 고름",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORA_lr2e4"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORA_lr2e4"
+        ],
+        "arm": "lora_cd_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 하나, 400걸음 전체"
+       },
+       "cells": {
+        "step": {
+         "v": "50",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "share": {
+         "v": "76%",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "r400": {
+         "v": "2.457",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "r200": {
+         "v": "1.527",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "rch": {
+         "v": "0.833 (34%)",
+         "note": "detail.cost_parts의 train_tokens_to_chosen_step로 뺀 값. 뒤 지점의 개발 평가 토큰은 빼지 않았다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.482",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "LoRA + 우리 데이터 · 사실 P39",
+       "desc": "400걸음을 다 돌리고 8개 지점 중 개발 점수가 가장 높은 걸음을 고름",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORA_lr2e4"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORA_lr2e4"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 하나, 400걸음 전체"
+       },
+       "cells": {
+        "step": {
+         "v": "100",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "share": {
+         "v": "82%",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "r400": {
+         "v": "3.068",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "r200": {
+         "v": "아직 없음",
+         "note": "기록이 '우리 데이터' LoRA의 200걸음 값을 내지 않았다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "rch": {
+         "v": "1.188 (39%)",
+         "note": "detail.cost_parts의 train_tokens_to_chosen_step로 뺀 값. 뒤 지점의 개발 평가 토큰은 빼지 않았다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "1.000",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "LoRA + 우리 데이터 · 끝 문장 지키기",
+       "desc": "400걸음을 다 돌리고 8개 지점 중 개발 점수가 가장 높은 걸음을 고름",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORA_lr2e4"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORA_lr2e4"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 하나, 400걸음 전체"
+       },
+       "cells": {
+        "step": {
+         "v": "25",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "share": {
+         "v": "57%",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "r400": {
+         "v": "4.105",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "r200": {
+         "v": "아직 없음",
+         "note": "기록이 '우리 데이터' LoRA의 200걸음 값을 내지 않았다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "rch": {
+         "v": "1.924 (47%)",
+         "note": "detail.cost_parts의 train_tokens_to_chosen_step로 뺀 값. 뒤 지점의 개발 평가 토큰은 빼지 않았다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.840",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "LoRA + 우리 데이터 · 쉼표 없이",
+       "desc": "400걸음을 다 돌리고 8개 지점 중 개발 점수가 가장 높은 걸음을 고름",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORA_lr2e4"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORA_lr2e4"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 하나, 400걸음 전체"
+       },
+       "cells": {
+        "step": {
+         "v": "150",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "share": {
+         "v": "55%",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "r400": {
+         "v": "3.861",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "r200": {
+         "v": "아직 없음",
+         "note": "기록이 '우리 데이터' LoRA의 200걸음 값을 내지 않았다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "rch": {
+         "v": "2.537 (66%)",
+         "note": "detail.cost_parts의 train_tokens_to_chosen_step로 뺀 값. 뒤 지점의 개발 평가 토큰은 빼지 않았다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.496",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "LoRA + 우리 데이터 · 틀린 암시에 버티기",
+       "desc": "400걸음을 다 돌리고 8개 지점 중 개발 점수가 가장 높은 걸음을 고름",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORA_lr2e4"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORA_lr2e4"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 하나, 400걸음 전체"
+       },
+       "cells": {
+        "step": {
+         "v": "100 (개발 0)",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "share": {
+         "v": "49%",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "r400": {
+         "v": "5.640",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "r200": {
+         "v": "아직 없음",
+         "note": "기록이 '우리 데이터' LoRA의 200걸음 값을 내지 않았다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "rch": {
+         "v": "3.577 (63%)",
+         "note": "detail.cost_parts의 train_tokens_to_chosen_step로 뺀 값. 뒤 지점의 개발 평가 토큰은 빼지 않았다",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        },
+        "test": {
+         "v": "0.000",
+         "src": "records/results/2026-12-03_비용_계산량_표.md"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "title": "v9 대비 계산량 비율",
+   "table": 1,
+   "column": "ratio",
+   "higher_better": false
+  }
+ ],
+ "verdict": {
+  "registered": "계획 §12-03 00:39(결과 전 등록, 모든 비용 비교에 적용): 비용은 걸린 GPU-시간과 계산량 둘로 낸다. '더 싸다'는 두 값 모두 낮을 때만, 한쪽만 낮으면 '같은 비용대'다.",
+  "rule": "같은 사례(과제·에피소드·시드) 비율",
+  "result": "통과하지 못함",
+  "detail": "LoRA 문맥 증류 대비: 가장 가벼운 버전(v9x, v9g)도 사실 편집 P39 한 사례에서만 두 값이 모두 낮다(계산량 0.29~0.34배). 형식 규칙 두 사례에서는 같거나 더 든다(v9x 1.03~1.05배, v9g 1.34배). MEMIT·AlphaEdit는 편집 하나당 v9의 약 1/12이지만 이 이식은 같은 사례에서 시험 0.0이다. 안에서는 v9x가 v9보다 49사례 모두에서 두 값이 낮다(계산량 0.35배, 시험 −0.027).",
+  "src": "records/results/2026-12-03_비용_계산량_표.md"
+ },
+ "basis_warnings": [
+  "표 0의 행은 과제 구성이 달라 서로 나누지 않는다.",
+  "MEMIT·AlphaEdit 계산량에는 공분산 통계(약 3.9e15)가 빠져 있다. 편집 하나만 보면 실제 계산량은 v9보다 클 수 있다.",
+  "역전파를 앞 방향 한 번과 같게 센다. 학습 비중이 큰 LoRA 쪽이 실제보다 싸게 보일 수 있다.",
+  "LoRA 문맥 증류 구현은 12-03 08:45 독립 점검에서 사실 편집에 대해 약한 기준선으로 판명됐다(다른 실행 1.1_LORA_design11). 이 표의 LoRA 행은 1.1_LORA_lr2e4 4세션이다.",
+  "v9g·v9r 실행은 집계 때 도는 중이었다. 이후 값은 cost_v9g 표를 본다."
+ ],
+ "pending": [
+  {
+   "run": "1.1_STEER_*",
+   "fills": "표 0, 행 'Steer2Edit 꼴', 모든 열",
+   "how": "실행 폴더가 생기면 sessions/*/result.json의 cost.target_flops, cost.gpu_hours_target, test_reward 중앙값"
+  }
+ ],
+ "src": [
+  "records/results/2026-12-03_비용_계산량_표.md",
+  "계획 §12-03 00:39",
+  "계획 §12-03 08:45"
+ ]
+}

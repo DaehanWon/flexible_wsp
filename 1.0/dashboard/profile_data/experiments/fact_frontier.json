@@ -1,0 +1,2354 @@
+{
+ "id": "fact_frontier",
+ "version": "1.1-v9",
+ "title": "같은 48짝 맞대결: 옮긴·고친 AlphaEdit·MEMIT, ICE",
+ "order": 55,
+ "question": "v9 평가 CounterFact 48짝(같은 짝·같은 씨앗)에서 우리 사실 편집(v9, 이웃 대조 판)이 같은 모델에 옮긴 AlphaEdit·MEMIT, 설치를 고친 AlphaEdit·MEMIT, 가장 가까운 선행 연구 ICE보다 논문 지표 조화평균이 높은지 본다.",
+ "example": "옮긴 AlphaEdit(평문)은 이웃을 거의 건드리지 않지만(NS_test 0.90) 바꿔 묻기로 옮겨 가지 않는다(PS 0.36). 우리 데이터셋 이웃 판은 반대다(PS 0.85, NS_test 0.54). 조화평균에서는 앞서기 시작했지만 미리 정한 기준을 넘지 못했다. 출처: 계획 §12-03 07:27 48짝 최종(설계 짝)",
+ "same": [
+  "대상 모델 gemma-3-4b-it",
+  "v9 평가 CounterFact 48짝(V9E·V9NE·V9NDE와 같은 짝·씨앗)",
+  "재채점 code/cfp_ff5736c, 형식 B(채팅 틀) 주, 형식 A(원문) 보조",
+  "cs103 RTX PRO 6000",
+  "통계: 짝마다 ES·PS·NS_test 조화평균, 관계 단위 재표집 1만 번(seed 20261205) 한쪽 95% 하한, 짝별 한쪽 부호 검정, Holm"
+ ],
+ "varied": [
+  "편집 방법(우리 증류 편집 대 닫힌 식 AlphaEdit·MEMIT 대 ICE)",
+  "AlphaEdit·MEMIT의 설치 방식(옛 이식 / 고친 판)과 편집 형식(평문 / 채팅)"
+ ],
+ "metric_notes": "ES 고친 질문, PS 바꿔 묻기, NS_test 시험 반쪽 이웃 유지(모두 확률 비교, 높을수록 좋다). 방법별 표의 조화평균은 평균 ES·PS·NS_test의 조화평균, 비교 표의 차이는 짝별 조화평균의 차이. 생성 시험 보상은 세션이 채팅으로 생성한 답의 채점.",
+ "tables": [
+  {
+   "title": "판정 F: 옮긴 AlphaEdit·MEMIT (평문) 대 우리, 공통 47짝",
+   "caption": "같은 47짝(모든 방법이 재채점된 짝). 기록 07:27 표는 45짝",
+   "columns": [
+    {
+     "key": "esB",
+     "label": "ES (B)"
+    },
+    {
+     "key": "psB",
+     "label": "PS (B)"
+    },
+    {
+     "key": "nstB",
+     "label": "NS_test (B)"
+    },
+    {
+     "key": "hmB",
+     "label": "조화평균 (B)"
+    },
+    {
+     "key": "hmA",
+     "label": "조화평균 (A, 원문)"
+    },
+    {
+     "key": "graded",
+     "label": "생성 시험 보상"
+    },
+    {
+     "key": "gpu_h",
+     "label": "GPU-시간 (보조)",
+     "sub": "편집당 중간값"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 47짝",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "AlphaEdit 평문 (옮김, 설치 고치기 전)",
+       "desc": "원 논문 형식(원문)으로 편집. code/memit-plain c5d76dd",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MEMIT_V9Ep_1",
+        "1.1_MEMIT_V9Ep_2"
+       ],
+       "n": "공통 47짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MEMIT_V9Ep_1",
+         "1.1_MEMIT_V9Ep_2"
+        ],
+        "arm": "alphaedit_plain05_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "esB": {
+         "v": "0.830",
+         "src": "cs103 1.1_CFP_1.1_MEMIT_V9Ep_1, 1.1_CFP_1.1_MEMIT_V9Ep_2 (다시 계산, 공통 47짝)"
+        },
+        "psB": {
+         "v": "0.362",
+         "src": "cs103 1.1_CFP_1.1_MEMIT_V9Ep_1, 1.1_CFP_1.1_MEMIT_V9Ep_2 (다시 계산, 공통 47짝)"
+        },
+        "nstB": {
+         "v": "0.902",
+         "src": "cs103 1.1_CFP_1.1_MEMIT_V9Ep_1, 1.1_CFP_1.1_MEMIT_V9Ep_2 (다시 계산, 공통 47짝)"
+        },
+        "hmB": {
+         "v": "0.591",
+         "src": "cs103 1.1_CFP_1.1_MEMIT_V9Ep_1, 1.1_CFP_1.1_MEMIT_V9Ep_2 (다시 계산, 공통 47짝)",
+         "note": "기록 07:27(45짝) ES/PS/NS_test/조화평균: 0.822 / 0.333 / 0.898 / 0.563"
+        },
+        "hmA": {
+         "v": "0.644",
+         "src": "cs103 1.1_CFP_1.1_MEMIT_V9Ep_1, 1.1_CFP_1.1_MEMIT_V9Ep_2 (다시 계산, 공통 47짝)"
+        },
+        "graded": {
+         "v": "0.167",
+         "src": "cs103 1.1_MEMIT_V9Ep_1, 1.1_MEMIT_V9Ep_2",
+         "note": "48짝 전체(세션 48)의 생성 시험 보상"
+        },
+        "gpu_h": {
+         "v": "0.011",
+         "src": "cs103 1.1_MEMIT_V9Ep_1, 1.1_MEMIT_V9Ep_2"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "MEMIT 평문 (옮김, 설치 안 됨)",
+       "desc": "같음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MEMIT_V9Ep_1",
+        "1.1_MEMIT_V9Ep_2"
+       ],
+       "n": "공통 47짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MEMIT_V9Ep_1",
+         "1.1_MEMIT_V9Ep_2"
+        ],
+        "arm": "memit_plain05_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "esB": {
+         "v": "0.425",
+         "src": "cs103 1.1_CFP_1.1_MEMIT_V9Ep_1, 1.1_CFP_1.1_MEMIT_V9Ep_2 (다시 계산, 공통 47짝)"
+        },
+        "psB": {
+         "v": "0.223",
+         "src": "cs103 1.1_CFP_1.1_MEMIT_V9Ep_1, 1.1_CFP_1.1_MEMIT_V9Ep_2 (다시 계산, 공통 47짝)"
+        },
+        "nstB": {
+         "v": "0.902",
+         "src": "cs103 1.1_CFP_1.1_MEMIT_V9Ep_1, 1.1_CFP_1.1_MEMIT_V9Ep_2 (다시 계산, 공통 47짝)"
+        },
+        "hmB": {
+         "v": "0.378",
+         "src": "cs103 1.1_CFP_1.1_MEMIT_V9Ep_1, 1.1_CFP_1.1_MEMIT_V9Ep_2 (다시 계산, 공통 47짝)",
+         "note": "기록 07:27(45짝) ES/PS/NS_test/조화평균: 0.400 / 0.189 / 0.898 / 0.337"
+        },
+        "hmA": {
+         "v": "0.468",
+         "src": "cs103 1.1_CFP_1.1_MEMIT_V9Ep_1, 1.1_CFP_1.1_MEMIT_V9Ep_2 (다시 계산, 공통 47짝)"
+        },
+        "graded": {
+         "v": "0.124",
+         "src": "cs103 1.1_MEMIT_V9Ep_1, 1.1_MEMIT_V9Ep_2",
+         "note": "48짝 전체(세션 48)의 생성 시험 보상"
+        },
+        "gpu_h": {
+         "v": "0.011",
+         "src": "cs103 1.1_MEMIT_V9Ep_1, 1.1_MEMIT_V9Ep_2"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1",
+        "1.1_V9E_cf2",
+        "1.1_V9E_cf3",
+        "1.1_V9E_cf4",
+        "1.1_V9E_cf5",
+        "1.1_V9E_cf6"
+       ],
+       "n": "공통 47짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "esB": {
+         "v": "1.000",
+         "src": "cs103 1.1_CFP_1.1_V9E_cf1, 1.1_CFP_1.1_V9E_cf2, 1.1_CFP_1.1_V9E_cf3, 1.1_CFP_1.1_V9E_cf4, 1.1_CFP_1.1_V9E_cf5, 1.1_CFP_1.1_V9E_cf6 (다시 계산, 공통 47짝)"
+        },
+        "psB": {
+         "v": "0.862",
+         "src": "cs103 1.1_CFP_1.1_V9E_cf1, 1.1_CFP_1.1_V9E_cf2, 1.1_CFP_1.1_V9E_cf3, 1.1_CFP_1.1_V9E_cf4, 1.1_CFP_1.1_V9E_cf5, 1.1_CFP_1.1_V9E_cf6 (다시 계산, 공통 47짝)"
+        },
+        "nstB": {
+         "v": "0.425",
+         "src": "cs103 1.1_CFP_1.1_V9E_cf1, 1.1_CFP_1.1_V9E_cf2, 1.1_CFP_1.1_V9E_cf3, 1.1_CFP_1.1_V9E_cf4, 1.1_CFP_1.1_V9E_cf5, 1.1_CFP_1.1_V9E_cf6 (다시 계산, 공통 47짝)"
+        },
+        "hmB": {
+         "v": "0.665",
+         "src": "cs103 1.1_CFP_1.1_V9E_cf1, 1.1_CFP_1.1_V9E_cf2, 1.1_CFP_1.1_V9E_cf3, 1.1_CFP_1.1_V9E_cf4, 1.1_CFP_1.1_V9E_cf5, 1.1_CFP_1.1_V9E_cf6 (다시 계산, 공통 47짝)",
+         "note": "기록 07:27(45짝) ES/PS/NS_test/조화평균: 1.000 / 0.867 / 0.409 / 0.652"
+        },
+        "hmA": {
+         "v": "0.704",
+         "src": "cs103 1.1_CFP_1.1_V9E_cf1, 1.1_CFP_1.1_V9E_cf2, 1.1_CFP_1.1_V9E_cf3, 1.1_CFP_1.1_V9E_cf4, 1.1_CFP_1.1_V9E_cf5, 1.1_CFP_1.1_V9E_cf6 (다시 계산, 공통 47짝)"
+        },
+        "graded": {
+         "v": "0.796",
+         "src": "cs103 1.1_V9E_cf1, 1.1_V9E_cf2, 1.1_V9E_cf3, 1.1_V9E_cf4, 1.1_V9E_cf5, 1.1_V9E_cf6",
+         "note": "48짝 전체(세션 48)의 생성 시험 보상"
+        },
+        "gpu_h": {
+         "v": "0.129",
+         "src": "cs103 1.1_V9E_cf1, 1.1_V9E_cf2, 1.1_V9E_cf3, 1.1_V9E_cf4, 1.1_V9E_cf5, 1.1_V9E_cf6"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9nm2 (이름만 쓰는 이웃 대조)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NE_cf1",
+        "1.1_V9NE_cf2",
+        "1.1_V9NE_cf3",
+        "1.1_V9NE_cf4",
+        "1.1_V9NE_cf5",
+        "1.1_V9NE_cf6"
+       ],
+       "n": "공통 47짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9NE_cf1",
+         "1.1_V9NE_cf2",
+         "1.1_V9NE_cf3",
+         "1.1_V9NE_cf4",
+         "1.1_V9NE_cf5",
+         "1.1_V9NE_cf6"
+        ],
+        "arm": "v9nm2_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "esB": {
+         "v": "0.979",
+         "src": "cs103 1.1_CFP_1.1_V9NE_cf1, 1.1_CFP_1.1_V9NE_cf2, 1.1_CFP_1.1_V9NE_cf3, 1.1_CFP_1.1_V9NE_cf4, 1.1_CFP_1.1_V9NE_cf5, 1.1_CFP_1.1_V9NE_cf6 (다시 계산, 공통 47짝)"
+        },
+        "psB": {
+         "v": "0.830",
+         "src": "cs103 1.1_CFP_1.1_V9NE_cf1, 1.1_CFP_1.1_V9NE_cf2, 1.1_CFP_1.1_V9NE_cf3, 1.1_CFP_1.1_V9NE_cf4, 1.1_CFP_1.1_V9NE_cf5, 1.1_CFP_1.1_V9NE_cf6 (다시 계산, 공통 47짝)"
+        },
+        "nstB": {
+         "v": "0.515",
+         "src": "cs103 1.1_CFP_1.1_V9NE_cf1, 1.1_CFP_1.1_V9NE_cf2, 1.1_CFP_1.1_V9NE_cf3, 1.1_CFP_1.1_V9NE_cf4, 1.1_CFP_1.1_V9NE_cf5, 1.1_CFP_1.1_V9NE_cf6 (다시 계산, 공통 47짝)"
+        },
+        "hmB": {
+         "v": "0.720",
+         "src": "cs103 1.1_CFP_1.1_V9NE_cf1, 1.1_CFP_1.1_V9NE_cf2, 1.1_CFP_1.1_V9NE_cf3, 1.1_CFP_1.1_V9NE_cf4, 1.1_CFP_1.1_V9NE_cf5, 1.1_CFP_1.1_V9NE_cf6 (다시 계산, 공통 47짝)",
+         "note": "기록 07:27(45짝) ES/PS/NS_test/조화평균: 0.978 / 0.844 / 0.507 / 0.718"
+        },
+        "hmA": {
+         "v": "0.742",
+         "src": "cs103 1.1_CFP_1.1_V9NE_cf1, 1.1_CFP_1.1_V9NE_cf2, 1.1_CFP_1.1_V9NE_cf3, 1.1_CFP_1.1_V9NE_cf4, 1.1_CFP_1.1_V9NE_cf5, 1.1_CFP_1.1_V9NE_cf6 (다시 계산, 공통 47짝)"
+        },
+        "graded": {
+         "v": "0.841",
+         "src": "cs103 1.1_V9NE_cf1, 1.1_V9NE_cf2, 1.1_V9NE_cf3, 1.1_V9NE_cf4, 1.1_V9NE_cf5, 1.1_V9NE_cf6",
+         "note": "48짝 전체(세션 48)의 생성 시험 보상"
+        },
+        "gpu_h": {
+         "v": "0.138",
+         "src": "cs103 1.1_V9NE_cf1, 1.1_V9NE_cf2, 1.1_V9NE_cf3, 1.1_V9NE_cf4, 1.1_V9NE_cf5, 1.1_V9NE_cf6"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9n (데이터셋 이웃)",
+       "desc": "기준선이 받지 않은 학습 분할 이웃 사용",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NDE_cf1",
+        "1.1_V9NDE_cf2",
+        "1.1_V9NDE_cf3",
+        "1.1_V9NDE_cf4",
+        "1.1_V9NDE_cf5",
+        "1.1_V9NDE_cf6"
+       ],
+       "n": "공통 47짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf2",
+         "1.1_V9NDE_cf3",
+         "1.1_V9NDE_cf4",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NDE_cf6"
+        ],
+        "arm": "v9n_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "esB": {
+         "v": "0.979",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6 (다시 계산, 공통 47짝)"
+        },
+        "psB": {
+         "v": "0.851",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6 (다시 계산, 공통 47짝)"
+        },
+        "nstB": {
+         "v": "0.545",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6 (다시 계산, 공통 47짝)"
+        },
+        "hmB": {
+         "v": "0.744",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6 (다시 계산, 공통 47짝)",
+         "note": "기록 07:27(45짝) ES/PS/NS_test/조화평균: 0.978 / 0.856 / 0.533 / 0.738"
+        },
+        "hmA": {
+         "v": "0.756",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6 (다시 계산, 공통 47짝)"
+        },
+        "graded": {
+         "v": "0.805",
+         "src": "cs103 1.1_V9NDE_cf1, 1.1_V9NDE_cf2, 1.1_V9NDE_cf3, 1.1_V9NDE_cf4, 1.1_V9NDE_cf5, 1.1_V9NDE_cf6",
+         "note": "48짝 전체(세션 48)의 생성 시험 보상"
+        },
+        "gpu_h": {
+         "v": "0.140",
+         "src": "cs103 1.1_V9NDE_cf1, 1.1_V9NDE_cf2, 1.1_V9NDE_cf3, 1.1_V9NDE_cf4, 1.1_V9NDE_cf5, 1.1_V9NDE_cf6"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "판정 F 비교 (최종 48짝, Holm m = 3)",
+   "caption": "상대마다 우리 판 셋의 p를 Holm 보정. 채팅 틀이 주 지표",
+   "columns": [
+    {
+     "key": "hmB",
+     "label": "조화평균 차이 (B)"
+    },
+    {
+     "key": "hmA",
+     "label": "조화평균 차이 (A)"
+    },
+    {
+     "key": "ps",
+     "label": "PS 차이 (B)"
+    },
+    {
+     "key": "nst",
+     "label": "NS_test 차이 (B)"
+    },
+    {
+     "key": "holm",
+     "label": "Holm 문턱"
+    },
+    {
+     "key": "verdict",
+     "label": "판정"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 짝끼리",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9 − AlphaEdit 평문 (옮김)",
+       "desc": "짝별 조화평균 차이(평균 ES·PS·NS_test 아님, 짝마다 조화평균)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1",
+        "1.1_V9E_cf2",
+        "1.1_V9E_cf3",
+        "1.1_V9E_cf4",
+        "1.1_V9E_cf5",
+        "1.1_V9E_cf6",
+        "1.1_MEMIT_V9Ep_1",
+        "1.1_MEMIT_V9Ep_2"
+       ],
+       "n": "47짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "hmB": {
+         "v": "+0.074 (하한 −0.064, 19/15, p 0.30)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "hmA": {
+         "v": "+0.079 (하한 −0.047, 20/14, p 0.20)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "ps": {
+         "v": "+0.500 (31/2)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "nst": {
+         "v": "−0.477 (0/38)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "holm": {
+         "v": "0.0500",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "verdict": {
+         "v": "통과하지 못함",
+         "src": "계획 §12-03 05:59 판정 F",
+         "note": "05:59 판정은 31~47짝 중간값으로 같은 결론(MEMIT 통과, AlphaEdit 못 넘음). 07:27이 데이터셋 판 대 AlphaEdit의 최종값(+0.166, 하한 −0.015, 24승 15패, p 0.0998)을 적었다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9nm2 − AlphaEdit 평문 (옮김)",
+       "desc": "짝별 조화평균 차이(평균 ES·PS·NS_test 아님, 짝마다 조화평균)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NE_cf1",
+        "1.1_V9NE_cf2",
+        "1.1_V9NE_cf3",
+        "1.1_V9NE_cf4",
+        "1.1_V9NE_cf5",
+        "1.1_V9NE_cf6",
+        "1.1_MEMIT_V9Ep_1",
+        "1.1_MEMIT_V9Ep_2"
+       ],
+       "n": "48짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "hmB": {
+         "v": "+0.126 (하한 −0.045, 25/16, p 0.11)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "hmA": {
+         "v": "+0.110 (하한 −0.027, 22/14, p 0.12)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "ps": {
+         "v": "+0.458 (33/5)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "nst": {
+         "v": "−0.379 (0/34)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "holm": {
+         "v": "0.0250",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "verdict": {
+         "v": "통과하지 못함",
+         "src": "계획 §12-03 05:59 판정 F",
+         "note": "05:59 판정은 31~47짝 중간값으로 같은 결론(MEMIT 통과, AlphaEdit 못 넘음). 07:27이 데이터셋 판 대 AlphaEdit의 최종값(+0.166, 하한 −0.015, 24승 15패, p 0.0998)을 적었다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9n − AlphaEdit 평문 (옮김)",
+       "desc": "짝별 조화평균 차이(평균 ES·PS·NS_test 아님, 짝마다 조화평균)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NDE_cf1",
+        "1.1_V9NDE_cf2",
+        "1.1_V9NDE_cf3",
+        "1.1_V9NDE_cf4",
+        "1.1_V9NDE_cf5",
+        "1.1_V9NDE_cf6",
+        "1.1_MEMIT_V9Ep_1",
+        "1.1_MEMIT_V9Ep_2"
+       ],
+       "n": "48짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "hmB": {
+         "v": "+0.166 (하한 −0.015, 24/15, p 0.100)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "hmA": {
+         "v": "+0.138 (하한 −0.008, 22/14, p 0.12)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "ps": {
+         "v": "+0.479 (32/3)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "nst": {
+         "v": "−0.371 (0/32)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "holm": {
+         "v": "0.0167",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "verdict": {
+         "v": "통과하지 못함",
+         "src": "계획 §12-03 07:27 48짝 최종(설계 짝)",
+         "note": "05:59 판정은 31~47짝 중간값으로 같은 결론(MEMIT 통과, AlphaEdit 못 넘음). 07:27이 데이터셋 판 대 AlphaEdit의 최종값(+0.166, 하한 −0.015, 24승 15패, p 0.0998)을 적었다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9 − MEMIT 평문 (옮김)",
+       "desc": "짝별 조화평균 차이(평균 ES·PS·NS_test 아님, 짝마다 조화평균)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1",
+        "1.1_V9E_cf2",
+        "1.1_V9E_cf3",
+        "1.1_V9E_cf4",
+        "1.1_V9E_cf5",
+        "1.1_V9E_cf6",
+        "1.1_MEMIT_V9Ep_1",
+        "1.1_MEMIT_V9Ep_2"
+       ],
+       "n": "47짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "hmB": {
+         "v": "+0.290 (하한 +0.146, 26/10, p 0.006)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "hmA": {
+         "v": "+0.235 (하한 +0.109, 23/10, p 0.018)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "ps": {
+         "v": "+0.638 (36/1)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "nst": {
+         "v": "−0.477 (0/38)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "holm": {
+         "v": "0.0500",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "verdict": {
+         "v": "통과",
+         "src": "계획 §12-03 05:59 판정 F",
+         "note": "05:59 판정은 31~47짝 중간값으로 같은 결론(MEMIT 통과, AlphaEdit 못 넘음). 07:27이 데이터셋 판 대 AlphaEdit의 최종값(+0.166, 하한 −0.015, 24승 15패, p 0.0998)을 적었다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9nm2 − MEMIT 평문 (옮김)",
+       "desc": "짝별 조화평균 차이(평균 ES·PS·NS_test 아님, 짝마다 조화평균)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NE_cf1",
+        "1.1_V9NE_cf2",
+        "1.1_V9NE_cf3",
+        "1.1_V9NE_cf4",
+        "1.1_V9NE_cf5",
+        "1.1_V9NE_cf6",
+        "1.1_MEMIT_V9Ep_1",
+        "1.1_MEMIT_V9Ep_2"
+       ],
+       "n": "48짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "hmB": {
+         "v": "+0.338 (하한 +0.181, 31/9, p 0.0003)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "hmA": {
+         "v": "+0.263 (하한 +0.144, 26/10, p 0.006)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "ps": {
+         "v": "+0.594 (36/3)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "nst": {
+         "v": "−0.379 (0/34)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "holm": {
+         "v": "0.0167",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "verdict": {
+         "v": "통과",
+         "src": "계획 §12-03 05:59 판정 F",
+         "note": "05:59 판정은 31~47짝 중간값으로 같은 결론(MEMIT 통과, AlphaEdit 못 넘음). 07:27이 데이터셋 판 대 AlphaEdit의 최종값(+0.166, 하한 −0.015, 24승 15패, p 0.0998)을 적었다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9n − MEMIT 평문 (옮김)",
+       "desc": "짝별 조화평균 차이(평균 ES·PS·NS_test 아님, 짝마다 조화평균)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NDE_cf1",
+        "1.1_V9NDE_cf2",
+        "1.1_V9NDE_cf3",
+        "1.1_V9NDE_cf4",
+        "1.1_V9NDE_cf5",
+        "1.1_V9NDE_cf6",
+        "1.1_MEMIT_V9Ep_1",
+        "1.1_MEMIT_V9Ep_2"
+       ],
+       "n": "48짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "hmB": {
+         "v": "+0.378 (하한 +0.206, 30/10, p 0.001)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "hmA": {
+         "v": "+0.291 (하한 +0.162, 26/9, p 0.003)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "ps": {
+         "v": "+0.615 (36/2)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "nst": {
+         "v": "−0.371 (0/32)",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "holm": {
+         "v": "0.0250",
+         "src": "cs103 1.1_CFP_* (frontier_paired.py와 같은 계산, 최종 48짝)"
+        },
+        "verdict": {
+         "v": "통과",
+         "src": "계획 §12-03 05:59 판정 F",
+         "note": "05:59 판정은 31~47짝 중간값으로 같은 결론(MEMIT 통과, AlphaEdit 못 넘음). 07:27이 데이터셋 판 대 AlphaEdit의 최종값(+0.166, 하한 −0.015, 24승 15패, p 0.0998)을 적었다"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "고친 AlphaEdit·MEMIT (AEFIX) 대 우리, 평문 편집 24짝",
+   "caption": "같은 24짝",
+   "columns": [
+    {
+     "key": "esB",
+     "label": "ES (B)"
+    },
+    {
+     "key": "psB",
+     "label": "PS (B)"
+    },
+    {
+     "key": "nstB",
+     "label": "NS_test (B)"
+    },
+    {
+     "key": "hmB",
+     "label": "조화평균 (B)"
+    },
+    {
+     "key": "hmA",
+     "label": "조화평균 (A, 원문)"
+    },
+    {
+     "key": "graded",
+     "label": "생성 시험 보상"
+    },
+    {
+     "key": "gpu_h",
+     "label": "GPU-시간 (보조)",
+     "sub": "편집당 중간값"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 24짝",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9n (데이터셋 이웃)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NDE_cf1",
+        "1.1_V9NDE_cf2",
+        "1.1_V9NDE_cf3",
+        "1.1_V9NDE_cf4",
+        "1.1_V9NDE_cf5",
+        "1.1_V9NDE_cf6"
+       ],
+       "n": "평가 48짝 가운데 고친 평문 팔이 돈 24짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf2",
+         "1.1_V9NDE_cf3",
+         "1.1_V9NDE_cf4",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NDE_cf6"
+        ],
+        "arm": "v9n_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "esB": {
+         "v": "1.000",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "psB": {
+         "v": "0.896",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "nstB": {
+         "v": "0.600",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "hmB": {
+         "v": "0.793",
+         "src": "계획 §12-03 08:28 15분 자기 점검 — 사실 편집 프론티어 비교",
+         "note": "08:28 표: 0.793 / 0.802"
+        },
+        "hmA": {
+         "v": "0.794",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "graded": {
+         "v": "0.783",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6",
+         "note": "세션이 매긴 생성 시험 보상"
+        },
+        "gpu_h": {
+         "v": "0.140",
+         "src": "cs103 1.1_V9NDE_cf1, 1.1_V9NDE_cf2, 1.1_V9NDE_cf3, 1.1_V9NDE_cf4, 1.1_V9NDE_cf5, 1.1_V9NDE_cf6",
+         "note": "48짝 세션 전체의 중간값"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "고친 AlphaEdit, 평문 편집",
+       "desc": "각 편집 층의 MLP 출력(정규화 앞)에서 목표 값을 함께 최적화해 각 방법의 풀이로 적음. code/aefix_8c0b7a8",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_AEFIX_F48p_1",
+        "1.1_AEFIX_F48p_2"
+       ],
+       "n": "평가 48짝 가운데 고친 평문 팔이 돈 24짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_AEFIX_F48p_1",
+         "1.1_AEFIX_F48p_2"
+        ],
+        "arm": "alphaedit_mo_plain_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "esB": {
+         "v": "0.958",
+         "src": "cs103 1.1_CFP_1.1_AEFIX_F48p_1, 1.1_CFP_1.1_AEFIX_F48p_2"
+        },
+        "psB": {
+         "v": "0.604",
+         "src": "cs103 1.1_CFP_1.1_AEFIX_F48p_1, 1.1_CFP_1.1_AEFIX_F48p_2"
+        },
+        "nstB": {
+         "v": "0.958",
+         "src": "cs103 1.1_CFP_1.1_AEFIX_F48p_1, 1.1_CFP_1.1_AEFIX_F48p_2"
+        },
+        "hmB": {
+         "v": "0.802",
+         "src": "계획 §12-03 08:28 15분 자기 점검 — 사실 편집 프론티어 비교",
+         "note": "08:28 표: 0.793 / 0.802"
+        },
+        "hmA": {
+         "v": "0.819",
+         "src": "cs103 1.1_CFP_1.1_AEFIX_F48p_1, 1.1_CFP_1.1_AEFIX_F48p_2"
+        },
+        "graded": {
+         "v": "0.332",
+         "src": "cs103 1.1_CFP_1.1_AEFIX_F48p_1, 1.1_CFP_1.1_AEFIX_F48p_2",
+         "note": "세션이 매긴 생성 시험 보상"
+        },
+        "gpu_h": {
+         "v": "0.010",
+         "src": "cs103 1.1_AEFIX_F48p_1, 1.1_AEFIX_F48p_2",
+         "note": "48짝 세션 전체의 중간값"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "고친 MEMIT, 평문 편집",
+       "desc": "같은 고침. 논문 설정 λ 15000에서 Gemma의 쓰기 비율이 낮아 아직 약함",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_AEFIX_F48p_1",
+        "1.1_AEFIX_F48p_2"
+       ],
+       "n": "평가 48짝 가운데 고친 평문 팔이 돈 24짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_AEFIX_F48p_1",
+         "1.1_AEFIX_F48p_2"
+        ],
+        "arm": "memit_mo_plain_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "esB": {
+         "v": "0.833",
+         "src": "cs103 1.1_CFP_1.1_AEFIX_F48p_1, 1.1_CFP_1.1_AEFIX_F48p_2"
+        },
+        "psB": {
+         "v": "0.333",
+         "src": "cs103 1.1_CFP_1.1_AEFIX_F48p_1, 1.1_CFP_1.1_AEFIX_F48p_2"
+        },
+        "nstB": {
+         "v": "0.958",
+         "src": "cs103 1.1_CFP_1.1_AEFIX_F48p_1, 1.1_CFP_1.1_AEFIX_F48p_2"
+        },
+        "hmB": {
+         "v": "0.572",
+         "src": "cs103 1.1_CFP_1.1_AEFIX_F48p_1, 1.1_CFP_1.1_AEFIX_F48p_2",
+         "note": "08:28 표: 0.572"
+        },
+        "hmA": {
+         "v": "0.708",
+         "src": "cs103 1.1_CFP_1.1_AEFIX_F48p_1, 1.1_CFP_1.1_AEFIX_F48p_2"
+        },
+        "graded": {
+         "v": "0.163",
+         "src": "cs103 1.1_CFP_1.1_AEFIX_F48p_1, 1.1_CFP_1.1_AEFIX_F48p_2",
+         "note": "세션이 매긴 생성 시험 보상"
+        },
+        "gpu_h": {
+         "v": "0.012",
+         "src": "cs103 1.1_AEFIX_F48p_1, 1.1_AEFIX_F48p_2",
+         "note": "48짝 세션 전체의 중간값"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9n (같은 12짝)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NDE_cf1",
+        "1.1_V9NDE_cf2",
+        "1.1_V9NDE_cf3",
+        "1.1_V9NDE_cf4",
+        "1.1_V9NDE_cf5",
+        "1.1_V9NDE_cf6"
+       ],
+       "n": "채팅 편집 팔이 돈 12짝(F48c_2·3은 08:20에 내림)",
+       "status": "끝",
+       "basis_diff": "24짝이 아니라 12짝(채팅 편집 실행이 일부만 돎). 08:28 기록은 9짝 시점 값(−0.050·−0.221)",
+       "flops_ref": {
+        "runs": [
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf2",
+         "1.1_V9NDE_cf3",
+         "1.1_V9NDE_cf4",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NDE_cf6"
+        ],
+        "arm": "v9n_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "esB": {
+         "v": "1.000",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "psB": {
+         "v": "0.875",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "nstB": {
+         "v": "0.583",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "hmB": {
+         "v": "0.778",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "hmA": {
+         "v": "0.781",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "graded": {
+         "v": "0.902",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "gpu_h": {
+         "v": "0.140",
+         "src": "cs103 1.1_V9NDE_cf1, 1.1_V9NDE_cf2, 1.1_V9NDE_cf3, 1.1_V9NDE_cf4, 1.1_V9NDE_cf5, 1.1_V9NDE_cf6"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "고친 AlphaEdit, 채팅 편집",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_AEFIX_F48c_1",
+        "1.1_AEFIX_F48c_2"
+       ],
+       "n": "채팅 편집 팔이 돈 12짝(F48c_2·3은 08:20에 내림)",
+       "status": "끝",
+       "basis_diff": "24짝이 아니라 12짝(채팅 편집 실행이 일부만 돎). 08:28 기록은 9짝 시점 값(−0.050·−0.221)",
+       "flops_ref": {
+        "runs": [
+         "1.1_AEFIX_F48c_1",
+         "1.1_AEFIX_F48c_2"
+        ],
+        "arm": "alphaedit_mo_chat_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "esB": {
+         "v": "0.917",
+         "src": "cs103 1.1_CFP_1.1_AEFIX_F48c_1"
+        },
+        "psB": {
+         "v": "0.625",
+         "src": "cs103 1.1_CFP_1.1_AEFIX_F48c_1"
+        },
+        "nstB": {
+         "v": "0.950",
+         "src": "cs103 1.1_CFP_1.1_AEFIX_F48c_1"
+        },
+        "hmB": {
+         "v": "0.801",
+         "src": "cs103 1.1_CFP_1.1_AEFIX_F48c_1"
+        },
+        "hmA": {
+         "v": "0.775",
+         "src": "cs103 1.1_CFP_1.1_AEFIX_F48c_1"
+        },
+        "graded": {
+         "v": "0.498",
+         "src": "cs103 1.1_CFP_1.1_AEFIX_F48c_1"
+        },
+        "gpu_h": {
+         "v": "0.014",
+         "src": "cs103 1.1_AEFIX_F48c_1, 1.1_AEFIX_F48c_2"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "고친 MEMIT, 채팅 편집",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_AEFIX_F48c_1",
+        "1.1_AEFIX_F48c_2"
+       ],
+       "n": "채팅 편집 팔이 돈 12짝(F48c_2·3은 08:20에 내림)",
+       "status": "끝",
+       "basis_diff": "24짝이 아니라 12짝(채팅 편집 실행이 일부만 돎). 08:28 기록은 9짝 시점 값(−0.050·−0.221)",
+       "flops_ref": {
+        "runs": [
+         "1.1_AEFIX_F48c_1",
+         "1.1_AEFIX_F48c_2"
+        ],
+        "arm": "memit_mo_chat_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "esB": {
+         "v": "0.583",
+         "src": "cs103 1.1_CFP_1.1_AEFIX_F48c_1"
+        },
+        "psB": {
+         "v": "0.458",
+         "src": "cs103 1.1_CFP_1.1_AEFIX_F48c_1"
+        },
+        "nstB": {
+         "v": "0.950",
+         "src": "cs103 1.1_CFP_1.1_AEFIX_F48c_1"
+        },
+        "hmB": {
+         "v": "0.606",
+         "src": "cs103 1.1_CFP_1.1_AEFIX_F48c_1"
+        },
+        "hmA": {
+         "v": "0.464",
+         "src": "cs103 1.1_CFP_1.1_AEFIX_F48c_1"
+        },
+        "graded": {
+         "v": "0.250",
+         "src": "cs103 1.1_CFP_1.1_AEFIX_F48c_1"
+        },
+        "gpu_h": {
+         "v": "0.015",
+         "src": "cs103 1.1_AEFIX_F48c_1, 1.1_AEFIX_F48c_2"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "AEFIX 비교 (07:52 등록, Holm은 AlphaEdit 채팅·평문 × B·A 4개)",
+   "caption": "우리 = 데이터셋 이웃 판(v9n)",
+   "columns": [
+    {
+     "key": "hm",
+     "label": "조화평균 차이",
+     "sub": "하한, 승/패, p"
+    },
+    {
+     "key": "ps",
+     "label": "PS 차이 (승/패)"
+    },
+    {
+     "key": "nst",
+     "label": "NS_test 차이 (승/패)"
+    },
+    {
+     "key": "verdict",
+     "label": "판정"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 짝끼리",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9n − 고친 AlphaEdit 평문 (채팅 틀)",
+       "desc": "짝별 조화평균 차이",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NDE_cf1",
+        "1.1_V9NDE_cf2",
+        "1.1_V9NDE_cf3",
+        "1.1_V9NDE_cf4",
+        "1.1_V9NDE_cf5",
+        "1.1_V9NDE_cf6",
+        "1.1_AEFIX_F48p_1",
+        "1.1_AEFIX_F48p_2"
+       ],
+       "n": "24짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "hm": {
+         "v": "+0.024 (하한 −0.132, 7/12, p 0.92)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)",
+         "note": "08:28: +0.024(−0.132, 7/12, 0.92)"
+        },
+        "ps": {
+         "v": "+0.292 (11/1)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)"
+        },
+        "nst": {
+         "v": "−0.358 (0/15)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)"
+        },
+        "verdict": {
+         "v": "Holm 4개 안: 통과하지 못함",
+         "src": "계획 §12-03 07:52 사전 등록(결과 전): 고친 AlphaEdit·MEMIT(8c0b7a8)와의 맞대결"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9n − 고친 AlphaEdit 평문 (원문)",
+       "desc": "짝별 조화평균 차이",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NDE_cf1",
+        "1.1_V9NDE_cf2",
+        "1.1_V9NDE_cf3",
+        "1.1_V9NDE_cf4",
+        "1.1_V9NDE_cf5",
+        "1.1_V9NDE_cf6",
+        "1.1_AEFIX_F48p_1",
+        "1.1_AEFIX_F48p_2"
+       ],
+       "n": "24짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "hm": {
+         "v": "−0.042 (하한 −0.157, 6/11, p 0.93)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)",
+         "note": "08:28: −0.042(−0.157, 6/11, 0.93)"
+        },
+        "ps": {
+         "v": "+0.146 (9/3)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)"
+        },
+        "nst": {
+         "v": "−0.267 (1/13)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)"
+        },
+        "verdict": {
+         "v": "Holm 4개 안: 통과하지 못함",
+         "src": "계획 §12-03 07:52 사전 등록(결과 전): 고친 AlphaEdit·MEMIT(8c0b7a8)와의 맞대결"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9n − 고친 AlphaEdit 채팅 (채팅 틀)",
+       "desc": "짝별 조화평균 차이",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NDE_cf1",
+        "1.1_V9NDE_cf2",
+        "1.1_V9NDE_cf3",
+        "1.1_V9NDE_cf4",
+        "1.1_V9NDE_cf5",
+        "1.1_V9NDE_cf6",
+        "1.1_AEFIX_F48c_1",
+        "1.1_AEFIX_F48c_2"
+       ],
+       "n": "12짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "hm": {
+         "v": "+0.014 (하한 −0.134, 2/6, p 0.96)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)"
+        },
+        "ps": {
+         "v": "+0.250 (4/1)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)"
+        },
+        "nst": {
+         "v": "−0.367 (0/8)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)"
+        },
+        "verdict": {
+         "v": "Holm 4개 안: 통과하지 못함",
+         "src": "계획 §12-03 07:52 사전 등록(결과 전): 고친 AlphaEdit·MEMIT(8c0b7a8)와의 맞대결"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9n − 고친 AlphaEdit 채팅 (원문)",
+       "desc": "짝별 조화평균 차이",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NDE_cf1",
+        "1.1_V9NDE_cf2",
+        "1.1_V9NDE_cf3",
+        "1.1_V9NDE_cf4",
+        "1.1_V9NDE_cf5",
+        "1.1_V9NDE_cf6",
+        "1.1_AEFIX_F48c_1",
+        "1.1_AEFIX_F48c_2"
+       ],
+       "n": "12짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "hm": {
+         "v": "−0.006 (하한 −0.197, 4/4, p 0.64)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)"
+        },
+        "ps": {
+         "v": "+0.083 (4/3)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)"
+        },
+        "nst": {
+         "v": "−0.233 (0/5)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)"
+        },
+        "verdict": {
+         "v": "Holm 4개 안: 통과하지 못함",
+         "src": "계획 §12-03 07:52 사전 등록(결과 전): 고친 AlphaEdit·MEMIT(8c0b7a8)와의 맞대결"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9n − 고친 MEMIT 평문 (채팅 틀)",
+       "desc": "짝별 조화평균 차이",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NDE_cf1",
+        "1.1_V9NDE_cf2",
+        "1.1_V9NDE_cf3",
+        "1.1_V9NDE_cf4",
+        "1.1_V9NDE_cf5",
+        "1.1_V9NDE_cf6",
+        "1.1_AEFIX_F48p_1",
+        "1.1_AEFIX_F48p_2"
+       ],
+       "n": "24짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "hm": {
+         "v": "+0.312 (하한 +0.186, 16/4, p 0.006)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)",
+         "note": "08:28: +0.312(+0.186, 16/4, 0.006)"
+        },
+        "ps": {
+         "v": "+0.562 (18/0)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)"
+        },
+        "nst": {
+         "v": "−0.358 (0/15)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)"
+        },
+        "verdict": {
+         "v": "Holm 밖(참고): 하한 > 0, p < 0.05",
+         "src": "계획 §12-03 07:52 사전 등록(결과 전): 고친 AlphaEdit·MEMIT(8c0b7a8)와의 맞대결"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9n − 고친 MEMIT 평문 (원문)",
+       "desc": "짝별 조화평균 차이",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NDE_cf1",
+        "1.1_V9NDE_cf2",
+        "1.1_V9NDE_cf3",
+        "1.1_V9NDE_cf4",
+        "1.1_V9NDE_cf5",
+        "1.1_V9NDE_cf6",
+        "1.1_AEFIX_F48p_1",
+        "1.1_AEFIX_F48p_2"
+       ],
+       "n": "24짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "hm": {
+         "v": "+0.142 (하한 +0.033, 8/6, p 0.40)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)"
+        },
+        "ps": {
+         "v": "+0.312 (11/1)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)"
+        },
+        "nst": {
+         "v": "−0.275 (0/13)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)"
+        },
+        "verdict": {
+         "v": "Holm 밖(참고): 통과하지 못함",
+         "src": "계획 §12-03 07:52 사전 등록(결과 전): 고친 AlphaEdit·MEMIT(8c0b7a8)와의 맞대결"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9n − 고친 MEMIT 채팅 (채팅 틀)",
+       "desc": "짝별 조화평균 차이",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NDE_cf1",
+        "1.1_V9NDE_cf2",
+        "1.1_V9NDE_cf3",
+        "1.1_V9NDE_cf4",
+        "1.1_V9NDE_cf5",
+        "1.1_V9NDE_cf6",
+        "1.1_AEFIX_F48c_1",
+        "1.1_AEFIX_F48c_2"
+       ],
+       "n": "12짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "hm": {
+         "v": "+0.451 (하한 +0.300, 8/2, p 0.055)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)"
+        },
+        "ps": {
+         "v": "+0.417 (6/0)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)"
+        },
+        "nst": {
+         "v": "−0.367 (0/8)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)"
+        },
+        "verdict": {
+         "v": "Holm 밖(참고): 통과하지 못함",
+         "src": "계획 §12-03 07:52 사전 등록(결과 전): 고친 AlphaEdit·MEMIT(8c0b7a8)와의 맞대결"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9n − 고친 MEMIT 채팅 (원문)",
+       "desc": "짝별 조화평균 차이",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NDE_cf1",
+        "1.1_V9NDE_cf2",
+        "1.1_V9NDE_cf3",
+        "1.1_V9NDE_cf4",
+        "1.1_V9NDE_cf5",
+        "1.1_V9NDE_cf6",
+        "1.1_AEFIX_F48c_1",
+        "1.1_AEFIX_F48c_2"
+       ],
+       "n": "12짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "hm": {
+         "v": "+0.369 (하한 +0.162, 7/1, p 0.035)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)"
+        },
+        "ps": {
+         "v": "+0.292 (5/1)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)"
+        },
+        "nst": {
+         "v": "−0.233 (0/5)",
+         "src": "cs103 1.1_CFP_* (aefix 비교, 다시 계산)"
+        },
+        "verdict": {
+         "v": "Holm 밖(참고): 하한 > 0, p < 0.05",
+         "src": "계획 §12-03 07:52 사전 등록(결과 전): 고친 AlphaEdit·MEMIT(8c0b7a8)와의 맞대결"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "ICE 대 우리 (원 설정 32짝)",
+   "caption": "같은 32짝. 남은 ICE 줄은 08:22 theo 지시로 대기 줄에서 뺐다",
+   "columns": [
+    {
+     "key": "esB",
+     "label": "ES (B)"
+    },
+    {
+     "key": "psB",
+     "label": "PS (B)"
+    },
+    {
+     "key": "nstB",
+     "label": "NS_test (B)"
+    },
+    {
+     "key": "hmB",
+     "label": "조화평균 (B)"
+    },
+    {
+     "key": "hmA",
+     "label": "조화평균 (A, 원문)"
+    },
+    {
+     "key": "graded",
+     "label": "생성 시험 보상"
+    },
+    {
+     "key": "gpu_h",
+     "label": "GPU-시간 (보조)",
+     "sub": "편집당 중간값"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 32짝",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9n (데이터셋 이웃)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NDE_cf1",
+        "1.1_V9NDE_cf2",
+        "1.1_V9NDE_cf3",
+        "1.1_V9NDE_cf4",
+        "1.1_V9NDE_cf5",
+        "1.1_V9NDE_cf6"
+       ],
+       "n": "ICE 원 설정이 돈 32짝(3줄 가운데 2줄)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf2",
+         "1.1_V9NDE_cf3",
+         "1.1_V9NDE_cf4",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NDE_cf6"
+        ],
+        "arm": "v9n_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "esB": {
+         "v": "1.000",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "psB": {
+         "v": "0.844",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "nstB": {
+         "v": "0.631",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "hmB": {
+         "v": "0.796",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "hmA": {
+         "v": "0.783",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "graded": {
+         "v": "0.804",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "gpu_h": {
+         "v": "0.140",
+         "src": "cs103 1.1_V9NDE_cf1, 1.1_V9NDE_cf2, 1.1_V9NDE_cf3, 1.1_V9NDE_cf4, 1.1_V9NDE_cf5, 1.1_V9NDE_cf6"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1",
+        "1.1_V9E_cf2",
+        "1.1_V9E_cf3",
+        "1.1_V9E_cf4",
+        "1.1_V9E_cf5",
+        "1.1_V9E_cf6"
+       ],
+       "n": "ICE 원 설정이 돈 32짝(3줄 가운데 2줄)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "esB": {
+         "v": "1.000",
+         "src": "cs103 1.1_CFP_1.1_V9E_cf1, 1.1_CFP_1.1_V9E_cf2, 1.1_CFP_1.1_V9E_cf3, 1.1_CFP_1.1_V9E_cf4, 1.1_CFP_1.1_V9E_cf5, 1.1_CFP_1.1_V9E_cf6"
+        },
+        "psB": {
+         "v": "0.844",
+         "src": "cs103 1.1_CFP_1.1_V9E_cf1, 1.1_CFP_1.1_V9E_cf2, 1.1_CFP_1.1_V9E_cf3, 1.1_CFP_1.1_V9E_cf4, 1.1_CFP_1.1_V9E_cf5, 1.1_CFP_1.1_V9E_cf6"
+        },
+        "nstB": {
+         "v": "0.475",
+         "src": "cs103 1.1_CFP_1.1_V9E_cf1, 1.1_CFP_1.1_V9E_cf2, 1.1_CFP_1.1_V9E_cf3, 1.1_CFP_1.1_V9E_cf4, 1.1_CFP_1.1_V9E_cf5, 1.1_CFP_1.1_V9E_cf6"
+        },
+        "hmB": {
+         "v": "0.699",
+         "src": "cs103 1.1_CFP_1.1_V9E_cf1, 1.1_CFP_1.1_V9E_cf2, 1.1_CFP_1.1_V9E_cf3, 1.1_CFP_1.1_V9E_cf4, 1.1_CFP_1.1_V9E_cf5, 1.1_CFP_1.1_V9E_cf6"
+        },
+        "hmA": {
+         "v": "0.725",
+         "src": "cs103 1.1_CFP_1.1_V9E_cf1, 1.1_CFP_1.1_V9E_cf2, 1.1_CFP_1.1_V9E_cf3, 1.1_CFP_1.1_V9E_cf4, 1.1_CFP_1.1_V9E_cf5, 1.1_CFP_1.1_V9E_cf6"
+        },
+        "graded": {
+         "v": "0.794",
+         "src": "cs103 1.1_CFP_1.1_V9E_cf1, 1.1_CFP_1.1_V9E_cf2, 1.1_CFP_1.1_V9E_cf3, 1.1_CFP_1.1_V9E_cf4, 1.1_CFP_1.1_V9E_cf5, 1.1_CFP_1.1_V9E_cf6"
+        },
+        "gpu_h": {
+         "v": "0.129",
+         "src": "cs103 1.1_V9E_cf1, 1.1_V9E_cf2, 1.1_V9E_cf3, 1.1_V9E_cf4, 1.1_V9E_cf5, 1.1_V9E_cf6"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "ICE 원 설정",
+       "desc": "in-context editing 손실로 미세조정(가장 가까운 선행 연구). code ice_eac40fd",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_ICE48_1",
+        "1.1_ICE48_2"
+       ],
+       "n": "ICE 원 설정이 돈 32짝(3줄 가운데 2줄)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_ICE48_1",
+         "1.1_ICE48_2"
+        ],
+        "arm": "ice_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "esB": {
+         "v": "0.969",
+         "src": "cs103 1.1_CFP_1.1_ICE48_1, 1.1_CFP_1.1_ICE48_2"
+        },
+        "psB": {
+         "v": "0.828",
+         "src": "cs103 1.1_CFP_1.1_ICE48_1, 1.1_CFP_1.1_ICE48_2"
+        },
+        "nstB": {
+         "v": "0.487",
+         "src": "cs103 1.1_CFP_1.1_ICE48_1, 1.1_CFP_1.1_ICE48_2"
+        },
+        "hmB": {
+         "v": "0.699",
+         "src": "cs103 1.1_CFP_1.1_ICE48_1, 1.1_CFP_1.1_ICE48_2"
+        },
+        "hmA": {
+         "v": "0.781",
+         "src": "cs103 1.1_CFP_1.1_ICE48_1, 1.1_CFP_1.1_ICE48_2"
+        },
+        "graded": {
+         "v": "0.325",
+         "src": "cs103 1.1_CFP_1.1_ICE48_1, 1.1_CFP_1.1_ICE48_2"
+        },
+        "gpu_h": {
+         "v": "0.007",
+         "src": "cs103 1.1_ICE48_1, 1.1_ICE48_2"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9n (같은 16짝)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NDE_cf1",
+        "1.1_V9NDE_cf2",
+        "1.1_V9NDE_cf3",
+        "1.1_V9NDE_cf4",
+        "1.1_V9NDE_cf5",
+        "1.1_V9NDE_cf6"
+       ],
+       "n": "dev 맞춤 ICE가 돈 16짝(6줄 가운데 2줄)",
+       "status": "끝",
+       "basis_diff": "32짝이 아니라 16짝",
+       "flops_ref": {
+        "runs": [
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf2",
+         "1.1_V9NDE_cf3",
+         "1.1_V9NDE_cf4",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NDE_cf6"
+        ],
+        "arm": "v9n_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "esB": {
+         "v": "1.000",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "psB": {
+         "v": "0.875",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "nstB": {
+         "v": "0.550",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "hmB": {
+         "v": "0.757",
+         "src": "계획 §12-03 08:28 15분 자기 점검 — 사실 편집 프론티어 비교",
+         "note": "08:28: 0.757 / 0.749"
+        },
+        "hmA": {
+         "v": "0.739",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "graded": {
+         "v": "0.864",
+         "src": "cs103 1.1_CFP_1.1_V9NDE_cf1, 1.1_CFP_1.1_V9NDE_cf2, 1.1_CFP_1.1_V9NDE_cf3, 1.1_CFP_1.1_V9NDE_cf4, 1.1_CFP_1.1_V9NDE_cf5, 1.1_CFP_1.1_V9NDE_cf6"
+        },
+        "gpu_h": {
+         "v": "0.140",
+         "src": "cs103 1.1_V9NDE_cf1, 1.1_V9NDE_cf2, 1.1_V9NDE_cf3, 1.1_V9NDE_cf4, 1.1_V9NDE_cf5, 1.1_V9NDE_cf6"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9 (같은 16짝)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1",
+        "1.1_V9E_cf2",
+        "1.1_V9E_cf3",
+        "1.1_V9E_cf4",
+        "1.1_V9E_cf5",
+        "1.1_V9E_cf6"
+       ],
+       "n": "dev 맞춤 ICE가 돈 16짝(6줄 가운데 2줄)",
+       "status": "끝",
+       "basis_diff": "32짝이 아니라 16짝",
+       "flops_ref": {
+        "runs": [
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "esB": {
+         "v": "1.000",
+         "src": "cs103 1.1_CFP_1.1_V9E_cf1, 1.1_CFP_1.1_V9E_cf2, 1.1_CFP_1.1_V9E_cf3, 1.1_CFP_1.1_V9E_cf4, 1.1_CFP_1.1_V9E_cf5, 1.1_CFP_1.1_V9E_cf6"
+        },
+        "psB": {
+         "v": "0.781",
+         "src": "cs103 1.1_CFP_1.1_V9E_cf1, 1.1_CFP_1.1_V9E_cf2, 1.1_CFP_1.1_V9E_cf3, 1.1_CFP_1.1_V9E_cf4, 1.1_CFP_1.1_V9E_cf5, 1.1_CFP_1.1_V9E_cf6"
+        },
+        "nstB": {
+         "v": "0.450",
+         "src": "cs103 1.1_CFP_1.1_V9E_cf1, 1.1_CFP_1.1_V9E_cf2, 1.1_CFP_1.1_V9E_cf3, 1.1_CFP_1.1_V9E_cf4, 1.1_CFP_1.1_V9E_cf5, 1.1_CFP_1.1_V9E_cf6"
+        },
+        "hmB": {
+         "v": "0.666",
+         "src": "cs103 1.1_CFP_1.1_V9E_cf1, 1.1_CFP_1.1_V9E_cf2, 1.1_CFP_1.1_V9E_cf3, 1.1_CFP_1.1_V9E_cf4, 1.1_CFP_1.1_V9E_cf5, 1.1_CFP_1.1_V9E_cf6"
+        },
+        "hmA": {
+         "v": "0.667",
+         "src": "cs103 1.1_CFP_1.1_V9E_cf1, 1.1_CFP_1.1_V9E_cf2, 1.1_CFP_1.1_V9E_cf3, 1.1_CFP_1.1_V9E_cf4, 1.1_CFP_1.1_V9E_cf5, 1.1_CFP_1.1_V9E_cf6"
+        },
+        "graded": {
+         "v": "0.857",
+         "src": "cs103 1.1_CFP_1.1_V9E_cf1, 1.1_CFP_1.1_V9E_cf2, 1.1_CFP_1.1_V9E_cf3, 1.1_CFP_1.1_V9E_cf4, 1.1_CFP_1.1_V9E_cf5, 1.1_CFP_1.1_V9E_cf6"
+        },
+        "gpu_h": {
+         "v": "0.129",
+         "src": "cs103 1.1_V9E_cf1, 1.1_V9E_cf2, 1.1_V9E_cf3, 1.1_V9E_cf4, 1.1_V9E_cf5, 1.1_V9E_cf6"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "ICE dev 맞춤",
+       "desc": "ε ∈ {2.5e-4 … 2e-3} × 단계 {10, 25}를 개발 문항으로 고른 판. code ice_85ae260",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_ICEDEV48_1",
+        "1.1_ICEDEV48_2"
+       ],
+       "n": "dev 맞춤 ICE가 돈 16짝(6줄 가운데 2줄)",
+       "status": "끝",
+       "basis_diff": "32짝이 아니라 16짝",
+       "flops_ref": {
+        "runs": [
+         "1.1_ICEDEV48_1",
+         "1.1_ICEDEV48_2"
+        ],
+        "arm": "ice_dev_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균."
+       },
+       "cells": {
+        "esB": {
+         "v": "0.938",
+         "src": "cs103 1.1_CFP_1.1_ICEDEV48_1, 1.1_CFP_1.1_ICEDEV48_2"
+        },
+        "psB": {
+         "v": "0.688",
+         "src": "cs103 1.1_CFP_1.1_ICEDEV48_1, 1.1_CFP_1.1_ICEDEV48_2"
+        },
+        "nstB": {
+         "v": "0.675",
+         "src": "cs103 1.1_CFP_1.1_ICEDEV48_1, 1.1_CFP_1.1_ICEDEV48_2"
+        },
+        "hmB": {
+         "v": "0.750",
+         "src": "계획 §12-03 08:28 15분 자기 점검 — 사실 편집 프론티어 비교",
+         "note": "08:28: 0.757 / 0.749"
+        },
+        "hmA": {
+         "v": "0.751",
+         "src": "cs103 1.1_CFP_1.1_ICEDEV48_1, 1.1_CFP_1.1_ICEDEV48_2"
+        },
+        "graded": {
+         "v": "0.341",
+         "src": "cs103 1.1_CFP_1.1_ICEDEV48_1, 1.1_CFP_1.1_ICEDEV48_2"
+        },
+        "gpu_h": {
+         "v": "0.018",
+         "src": "cs103 1.1_ICEDEV48_1, 1.1_ICEDEV48_2"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "ICE 비교 (07:32 등록, Holm은 ICE 두 판 × 틀 둘 4개)",
+   "caption": "우리 = 데이터셋 이웃 판(v9n), v9는 참고",
+   "columns": [
+    {
+     "key": "hm",
+     "label": "조화평균 차이",
+     "sub": "하한, 승/패, p"
+    },
+    {
+     "key": "ps",
+     "label": "PS 차이 (승/패)"
+    },
+    {
+     "key": "nst",
+     "label": "NS_test 차이 (승/패)"
+    },
+    {
+     "key": "verdict",
+     "label": "판정"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 짝끼리",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9n − ICE 원 설정 (채팅 틀)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NDE_cf1",
+        "1.1_V9NDE_cf2",
+        "1.1_V9NDE_cf3",
+        "1.1_V9NDE_cf4",
+        "1.1_V9NDE_cf5",
+        "1.1_V9NDE_cf6",
+        "1.1_ICE48_1",
+        "1.1_ICE48_2"
+       ],
+       "n": "32짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "hm": {
+         "v": "+0.178 (하한 +0.015, 17/8, p 0.054)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)",
+         "note": "08:28: +0.178(+0.015, 17/8, 0.054)"
+        },
+        "ps": {
+         "v": "+0.016 (5/4)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)"
+        },
+        "nst": {
+         "v": "+0.144 (14/9)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)"
+        },
+        "verdict": {
+         "v": "Holm 4개(우리 = v9n): 통과하지 못함",
+         "src": "계획 §12-03 07:32 15분 자기 점검 + 사전 등록: ICE",
+         "note": "기록에 ICE 맞대결의 판정 줄은 없다. 07:32 규칙(Holm 4개, 하한 > 0, 부호 검정)을 기록 값에 대면 가장 작은 p 0.054 > 0.0125라 통과가 없다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9n − ICE 원 설정 (원문)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NDE_cf1",
+        "1.1_V9NDE_cf2",
+        "1.1_V9NDE_cf3",
+        "1.1_V9NDE_cf4",
+        "1.1_V9NDE_cf5",
+        "1.1_V9NDE_cf6",
+        "1.1_ICE48_1",
+        "1.1_ICE48_2"
+       ],
+       "n": "32짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "hm": {
+         "v": "+0.044 (하한 −0.102, 12/15, p 0.78)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)",
+         "note": "08:28: +0.044(−0.102, 12/15)"
+        },
+        "ps": {
+         "v": "−0.031 (9/11)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)"
+        },
+        "nst": {
+         "v": "+0.000 (9/12)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)"
+        },
+        "verdict": {
+         "v": "Holm 4개(우리 = v9n): 통과하지 못함",
+         "src": "계획 §12-03 07:32 15분 자기 점검 + 사전 등록: ICE"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9 − ICE 원 설정 (채팅 틀)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1",
+        "1.1_V9E_cf2",
+        "1.1_V9E_cf3",
+        "1.1_V9E_cf4",
+        "1.1_V9E_cf5",
+        "1.1_V9E_cf6",
+        "1.1_ICE48_1",
+        "1.1_ICE48_2"
+       ],
+       "n": "32짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "hm": {
+         "v": "+0.011 (하한 −0.115, 15/11, p 0.28)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)"
+        },
+        "ps": {
+         "v": "+0.016 (5/4)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)"
+        },
+        "nst": {
+         "v": "−0.013 (14/14)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)"
+        },
+        "verdict": {
+         "v": "참고: 통과하지 못함",
+         "src": "계획 §12-03 07:32 15분 자기 점검 + 사전 등록: ICE"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9 − ICE 원 설정 (원문)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1",
+        "1.1_V9E_cf2",
+        "1.1_V9E_cf3",
+        "1.1_V9E_cf4",
+        "1.1_V9E_cf5",
+        "1.1_V9E_cf6",
+        "1.1_ICE48_1",
+        "1.1_ICE48_2"
+       ],
+       "n": "32짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "hm": {
+         "v": "−0.063 (하한 −0.186, 9/14, p 0.89)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)"
+        },
+        "ps": {
+         "v": "+0.031 (8/6)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)"
+        },
+        "nst": {
+         "v": "−0.156 (6/15)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)"
+        },
+        "verdict": {
+         "v": "참고: 통과하지 못함",
+         "src": "계획 §12-03 07:32 15분 자기 점검 + 사전 등록: ICE"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9n − ICE dev 맞춤 (채팅 틀)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NDE_cf1",
+        "1.1_V9NDE_cf2",
+        "1.1_V9NDE_cf3",
+        "1.1_V9NDE_cf4",
+        "1.1_V9NDE_cf5",
+        "1.1_V9NDE_cf6",
+        "1.1_ICEDEV48_1",
+        "1.1_ICEDEV48_2"
+       ],
+       "n": "16짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "hm": {
+         "v": "+0.060 (하한 −0.078, 9/5, p 0.21)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)",
+         "note": "08:28: +0.060"
+        },
+        "ps": {
+         "v": "+0.188 (4/0)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)"
+        },
+        "nst": {
+         "v": "−0.125 (6/8)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)"
+        },
+        "verdict": {
+         "v": "Holm 4개(우리 = v9n): 통과하지 못함",
+         "src": "계획 §12-03 07:32 15분 자기 점검 + 사전 등록: ICE"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9n − ICE dev 맞춤 (원문)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NDE_cf1",
+        "1.1_V9NDE_cf2",
+        "1.1_V9NDE_cf3",
+        "1.1_V9NDE_cf4",
+        "1.1_V9NDE_cf5",
+        "1.1_V9NDE_cf6",
+        "1.1_ICEDEV48_1",
+        "1.1_ICEDEV48_2"
+       ],
+       "n": "16짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "hm": {
+         "v": "−0.040 (하한 −0.302, 6/9, p 0.85)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)",
+         "note": "08:28: −0.040"
+        },
+        "ps": {
+         "v": "−0.031 (5/6)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)"
+        },
+        "nst": {
+         "v": "−0.113 (3/8)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)"
+        },
+        "verdict": {
+         "v": "Holm 4개(우리 = v9n): 통과하지 못함",
+         "src": "계획 §12-03 07:32 15분 자기 점검 + 사전 등록: ICE"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9 − ICE dev 맞춤 (채팅 틀)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1",
+        "1.1_V9E_cf2",
+        "1.1_V9E_cf3",
+        "1.1_V9E_cf4",
+        "1.1_V9E_cf5",
+        "1.1_V9E_cf6",
+        "1.1_ICEDEV48_1",
+        "1.1_ICEDEV48_2"
+       ],
+       "n": "16짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "hm": {
+         "v": "−0.138 (하한 −0.322, 6/8, p 0.79)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)"
+        },
+        "ps": {
+         "v": "+0.094 (4/2)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)"
+        },
+        "nst": {
+         "v": "−0.225 (6/10)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)"
+        },
+        "verdict": {
+         "v": "참고: 통과하지 못함",
+         "src": "계획 §12-03 07:32 15분 자기 점검 + 사전 등록: ICE"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9 − ICE dev 맞춤 (원문)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1",
+        "1.1_V9E_cf2",
+        "1.1_V9E_cf3",
+        "1.1_V9E_cf4",
+        "1.1_V9E_cf5",
+        "1.1_V9E_cf6",
+        "1.1_ICEDEV48_1",
+        "1.1_ICEDEV48_2"
+       ],
+       "n": "16짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "hm": {
+         "v": "−0.164 (하한 −0.404, 3/9, p 0.98)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)"
+        },
+        "ps": {
+         "v": "+0.031 (4/3)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)"
+        },
+        "nst": {
+         "v": "−0.287 (2/10)",
+         "src": "cs103 1.1_CFP_* (ice_paired.py와 같은 계산)"
+        },
+        "verdict": {
+         "v": "참고: 통과하지 못함",
+         "src": "계획 §12-03 07:32 15분 자기 점검 + 사전 등록: ICE"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "title": "조화평균 (채팅 틀), 공통 47짝",
+   "table": 0,
+   "column": "hmB",
+   "higher_better": true
+  },
+  {
+   "title": "조화평균 (채팅 틀), 고친 판 24짝",
+   "table": 2,
+   "column": "hmB",
+   "higher_better": true
+  }
+ ],
+ "verdict": {
+  "registered": "계획 §12-03 05:53 사전 등록: 판정 F; 계획 §12-03 07:52 사전 등록(결과 전): 고친 AlphaEdit·MEMIT(8c0b7a8)와의 맞대결; 계획 §12-03 07:32 15분 자기 점검 + 사전 등록: ICE",
+  "rule": "짝별 조화평균 차이(우리 − 상대)의 관계 재표집 한쪽 95% 하한 > 0 그리고 한쪽 부호 검정 p가 Holm 문턱 아래면 '같은 모델·같은 짝에서 상대보다 조화평균이 높다'. 판정 F는 우리 판 셋에 Holm, AEFIX는 고친 AlphaEdit 채팅·평문 × 틀 둘에 Holm, ICE는 ICE 두 판 × 틀 둘에 Holm.",
+  "result": "통과하지 못함",
+  "detail": "옮긴 MEMIT 대비는 세 판 모두 통과(최종 48짝: v9 +0.290, 이름만 +0.338, 데이터셋 +0.378, 하한 모두 > 0). 옮긴 AlphaEdit 대비는 통과하지 못함(데이터셋 판 +0.166, 하한 −0.015, p 0.0998). 고친 AlphaEdit 대비 통과 없음(평문 24짝 채팅 틀 +0.024, 하한 −0.132, 7/12). ICE 대비 통과 없음(원 설정 채팅 틀 +0.178, 하한 +0.015, p 0.054 > 0.0125). 옮긴·고친 AlphaEdit 대비 나뉜 모양이 같다: 데이터셋 판의 PS가 +0.29~+0.48 높고 NS_test가 −0.36~−0.37 낮다(채팅 틀). ICE 원 설정과는 PS가 같은 수준(+0.016)이고 NS_test는 우리가 높다(+0.144). 그래서 '사실 편집 하나에서 AlphaEdit보다 낫다'는 쓰지 않는다.",
+  "src": "계획 §12-03 07:27 48짝 최종(설계 짝); 계획 §12-03 08:28 15분 자기 점검 — 사실 편집 프론티어 비교"
+ },
+ "basis_warnings": [
+  "옮긴 AlphaEdit·MEMIT(V9Ep)은 Gemma에 제대로 설치되지 않은 이식이다(PS 0.36·0.22, 논문 94.22). 그래서 이 표의 어느 칸도 프론티어 문장으로 쓰지 않는다(07:27).",
+  "고친 AlphaEdit의 PS도 이식 검사에서 0.50(논문 94%)으로 낮다. 바꿔 묻기 우위는 이식이 약해서 생겼을 수 있다(12:47).",
+  "데이터셋 이웃 판은 기준선이 받지 않은 학습 분할 이웃을 쓴다.",
+  "각 표는 상대가 실제로 돈 짝만 쓴다(47, 24, 12, 32, 16짝). 표끼리 견주지 않는다.",
+  "평가 48짝은 v9nm2·v9n을 만들 때 중간값을 본 짝이다(05:53 등록: 9짝을 먼저 봄)."
+ ],
+ "pending": [
+  {
+   "run": "1.1_ICE48_3, 1.1_ICEDEV48_3~6, 1.1_AEFIX_F48c_2·3(내림), AEFIX 새 36짝 줄",
+   "fills": "표 2~5의 나머지 짝",
+   "how": "돌리지 않음: 08:22 theo 지시('다른 거 재현 이런 실험 말고 우리 실험을 제대로 해')로 대기 줄에서 뺌"
+  }
+ ],
+ "src": [
+  "계획 §12-03 05:53 사전 등록: 판정 F",
+  "계획 §12-03 05:59 판정 F",
+  "계획 §12-03 07:27 48짝 최종(설계 짝)",
+  "계획 §12-03 07:52 사전 등록(결과 전): 고친 AlphaEdit·MEMIT(8c0b7a8)와의 맞대결",
+  "계획 §12-03 08:28 15분 자기 점검 — 사실 편집 프론티어 비교",
+  "계획 §12-03 07:32 15분 자기 점검 + 사전 등록: ICE",
+  "계획 §12-03 07:55 1시간 확인 + ICE 48짝 중간값",
+  "계획 §12-03 08:22 theo 지시: 카드를 우리 방법 실험으로 돌림",
+  "1.1/variants/1.1-aefix/records/results/2026-12-03_0747_AlphaEdit_MEMIT_설치_고침.md",
+  "records/results/2026-12-03_MEMIT_최종비교_판정.md",
+  "cs103 1.0/runs/1.1_CFP_1.1_V9E_cf*, V9NE_cf*, V9NDE_cf*, MEMIT_V9Ep_*, AEFIX_F48*, ICE48_*, ICEDEV48_*"
+ ]
+}

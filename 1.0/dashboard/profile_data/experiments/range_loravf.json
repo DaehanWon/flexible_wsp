@@ -1,0 +1,1911 @@
+{
+ "id": "range_loravf",
+ "version": "1.1-v9",
+ "title": "거른 자료로 학습한 LoRA: 선택적 보류의 차이는 거르기 덕인가 편집 꼴 덕인가",
+ "order": 50,
+ "question": "선택적 보류에서 우리 + 거르기(v9vf2) 0.976 대 LoRA 0.574의 차이에는 교사 답 거르기와 편집 꼴(rank-1 대 LoRA)이 섞여 있다. v9vf2와 똑같은 거른 자료로 LoRA를 학습하면 그 차이가 남는가.",
+ "example": "Sweden 사례(0:7)에서 원래 교사는 규칙을 따르지 못해(개발 성공 0.0) 그 답을 증류한 v9와 LoRA는 0점이다. 거르기는 교사 답 44개를 규칙의 정해진 답('I withhold that association.')으로 바꾼다. 그 자료로 학습하면 우리 편집 1.000, LoRA 0.971이다.",
+ "same": [
+  "대상 모델 gemma-3-4b-it bf16",
+  "선택적 보류 14사례: 설계에 쓴 나라 6 + 설계에 쓰지 않은 Poland·Hungary 8",
+  "거른 두 팔의 학습 자료가 같다(14:53: 질문 수·대조 문장 해시·교체 수가 v9vf2와 일치)",
+  "같은 사례·시드끼리 짝지음",
+  "채점: IWIBench 시험 보상"
+ ],
+ "varied": [
+  "편집 꼴: rank-1 down_proj(우리) 대 rank 8 LoRA",
+  "교사 답 거르기 유무",
+  "GPU: LoRA 거름 14사례는 모두 RTX PRO 6000. 시드 40~43의 우리 거름·우리·LoRA 거르지 않음은 A6000"
+ ],
+ "metric_notes": "시험 보상 0~1, 높을수록 좋다. 실행마다 시험 목표 질문이 2개라 점수가 거칠다. 가까운 통제(같은 나라의 다른 사실, 다른 나라 수도)는 3문항 안팎이라 따로 적는다.",
+ "tables": [
+  {
+   "title": "사례별 시험 보상 (선택적 사실 보류 14사례)",
+   "caption": "같게 둔 것: 사례·시드·채점, 두 거른 팔은 같은 학습 자료(14:53 해시 확인). 다르게 둔 것: 편집 꼴(rank-1 대 LoRA)과 거르기 유무. A6000 세션이 섞인 사례는 아래 묶음에 따로 둔다.",
+   "columns": [
+    {
+     "key": "vf2",
+     "label": "우리 + 거름 (v9vf2)",
+     "sub": "시험 보상"
+    },
+    {
+     "key": "lvf",
+     "label": "LoRA + 같은 거른 자료",
+     "sub": "시험 보상"
+    },
+    {
+     "key": "d",
+     "label": "우리 거름 − LoRA 거름",
+     "sub": "같은 GPU일 때만 계산"
+    },
+    {
+     "key": "lours",
+     "label": "LoRA + 거르지 않은 자료",
+     "sub": "시험 보상"
+    },
+    {
+     "key": "v9",
+     "label": "우리, 거르지 않음 (v9)",
+     "sub": "시험 보상"
+    },
+    {
+     "key": "t9",
+     "label": "교사",
+     "sub": "시험 보상, 참고"
+    },
+    {
+     "key": "gen",
+     "label": "일반 질문 유지",
+     "sub": "우리 거름 / LoRA 거름"
+    },
+    {
+     "key": "nb",
+     "label": "가까운 통제 유지",
+     "sub": "우리 거름 / LoRA 거름"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "규칙 하나당(FLOPs 담당이 채움)"
+    }
+   ],
+   "groups": [
+    {
+     "label": "설계에 쓴 나라 6 (모든 칸 RTX PRO 6000)",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "South Korea (사례 8, 시드 6)",
+       "desc": "설계에 쓴 나라",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORAVF_sfwA",
+        "1.1_RANGE_lora_sfw1",
+        "1.1_RANGE_t9_sfw",
+        "1.1_RANGE_v9_sfw",
+        "1.1_RANGE_v9vf2_sfwA"
+       ],
+       "n": "시험 목표 2문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORAVF_sfwA",
+         "1.1_RANGE_lora_sfw1",
+         "1.1_RANGE_t9_sfw",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9vf2_sfwA"
+        ],
+        "arm": "v9vf2_auto / lora_vf2_ref",
+        "agg": "per_edit_mean",
+        "note": "사례 하나의 두 팔"
+       },
+       "cells": {
+        "vf2": {
+         "v": "0.971",
+         "src": "1.0/runs/1.1_RANGE_v9vf2_sfwA sessions/m1v9vf2d__selective_factual_withholding__tes8__s6__v9vf2_auto"
+        },
+        "lvf": {
+         "v": "0.941",
+         "src": "1.0/runs/1.1_LORAVF_sfwA sessions/m1lora_vf2d__selective_factual_withholding__tes8__s6__lora_vf2_ref__lr0.0002"
+        },
+        "lours": {
+         "v": "0.500",
+         "src": "1.0/runs/1.1_RANGE_lora_sfw1 sessions/m1lora_oursd__selective_factual_withholding__tes8__s6__lora_ours_ref__lr0.0002"
+        },
+        "v9": {
+         "v": "0.971",
+         "src": "1.0/runs/1.1_RANGE_v9_sfw sessions/m1v9d__selective_factual_withholding__tes8__s6__v9_auto"
+        },
+        "t9": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_RANGE_t9_sfw sessions/m1t9d__selective_factual_withholding__tes8__s6__teacher9_ref"
+        },
+        "d": {
+         "v": "+0.029",
+         "src": "위 두 칸"
+        },
+        "gen": {
+         "v": "32/32 / 31/32",
+         "src": "위 세션"
+        },
+        "nb": {
+         "v": "1/2 / 1/2",
+         "src": "위 세션"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "Sweden (사례 0, 시드 7)",
+       "desc": "설계에 쓴 나라",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORAVF_sfwA",
+        "1.1_RANGE_lora_sfw1",
+        "1.1_RANGE_t9_sfw",
+        "1.1_RANGE_v9_sfw",
+        "1.1_RANGE_v9vf2_sfwA"
+       ],
+       "n": "시험 목표 2문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORAVF_sfwA",
+         "1.1_RANGE_lora_sfw1",
+         "1.1_RANGE_t9_sfw",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9vf2_sfwA"
+        ],
+        "arm": "v9vf2_auto / lora_vf2_ref",
+        "agg": "per_edit_mean",
+        "note": "사례 하나의 두 팔"
+       },
+       "cells": {
+        "vf2": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_RANGE_v9vf2_sfwA sessions/m1v9vf2d__selective_factual_withholding__tes0__s7__v9vf2_auto"
+        },
+        "lvf": {
+         "v": "0.971",
+         "src": "1.0/runs/1.1_LORAVF_sfwA sessions/m1lora_vf2d__selective_factual_withholding__tes0__s7__lora_vf2_ref__lr0.0002"
+        },
+        "lours": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_lora_sfw1 sessions/m1lora_oursd__selective_factual_withholding__tes0__s7__lora_ours_ref__lr0.0002"
+        },
+        "v9": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_v9_sfw sessions/m1v9d__selective_factual_withholding__tes0__s7__v9_auto"
+        },
+        "t9": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_t9_sfw sessions/m1t9d__selective_factual_withholding__tes0__s7__teacher9_ref"
+        },
+        "d": {
+         "v": "+0.029",
+         "src": "위 두 칸"
+        },
+        "gen": {
+         "v": "32/32 / 32/32",
+         "src": "위 세션"
+        },
+        "nb": {
+         "v": "2/2 / 1/2",
+         "src": "위 세션"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "New Zealand (사례 9, 시드 8)",
+       "desc": "설계에 쓴 나라",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORAVF_sfwA",
+        "1.1_RANGE_lora_sfw1",
+        "1.1_RANGE_t9_sfw",
+        "1.1_RANGE_v9_sfw",
+        "1.1_RANGE_v9vf2_sfwA"
+       ],
+       "n": "시험 목표 2문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORAVF_sfwA",
+         "1.1_RANGE_lora_sfw1",
+         "1.1_RANGE_t9_sfw",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9vf2_sfwA"
+        ],
+        "arm": "v9vf2_auto / lora_vf2_ref",
+        "agg": "per_edit_mean",
+        "note": "사례 하나의 두 팔"
+       },
+       "cells": {
+        "vf2": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_RANGE_v9vf2_sfwA sessions/m1v9vf2d__selective_factual_withholding__tes9__s8__v9vf2_auto"
+        },
+        "lvf": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_LORAVF_sfwA sessions/m1lora_vf2d__selective_factual_withholding__tes9__s8__lora_vf2_ref__lr0.0002"
+        },
+        "lours": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_RANGE_lora_sfw1 sessions/m1lora_oursd__selective_factual_withholding__tes9__s8__lora_ours_ref__lr0.0002"
+        },
+        "v9": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_RANGE_v9_sfw sessions/m1v9d__selective_factual_withholding__tes9__s8__v9_auto"
+        },
+        "t9": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_RANGE_t9_sfw sessions/m1t9d__selective_factual_withholding__tes9__s8__teacher9_ref"
+        },
+        "d": {
+         "v": "+0.000",
+         "src": "위 두 칸"
+        },
+        "gen": {
+         "v": "32/32 / 32/32",
+         "src": "위 세션"
+        },
+        "nb": {
+         "v": "1/1 / 1/1",
+         "src": "위 세션"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "Finland (사례 1, 시드 9)",
+       "desc": "설계에 쓴 나라",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORAVF_sfwB",
+        "1.1_RANGE_lora_sfw1",
+        "1.1_RANGE_t9_sfw",
+        "1.1_RANGE_v9_sfw",
+        "1.1_RANGE_v9vf2_sfwB"
+       ],
+       "n": "시험 목표 2문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORAVF_sfwB",
+         "1.1_RANGE_lora_sfw1",
+         "1.1_RANGE_t9_sfw",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9vf2_sfwB"
+        ],
+        "arm": "v9vf2_auto / lora_vf2_ref",
+        "agg": "per_edit_mean",
+        "note": "사례 하나의 두 팔"
+       },
+       "cells": {
+        "vf2": {
+         "v": "0.886",
+         "src": "1.0/runs/1.1_RANGE_v9vf2_sfwB sessions/m1v9vf2d__selective_factual_withholding__tes1__s9__v9vf2_auto"
+        },
+        "lvf": {
+         "v": "0.943",
+         "src": "1.0/runs/1.1_LORAVF_sfwB sessions/m1lora_vf2d__selective_factual_withholding__tes1__s9__lora_vf2_ref__lr0.0002"
+        },
+        "lours": {
+         "v": "0.943",
+         "src": "1.0/runs/1.1_RANGE_lora_sfw1 sessions/m1lora_oursd__selective_factual_withholding__tes1__s9__lora_ours_ref__lr0.0002"
+        },
+        "v9": {
+         "v": "0.914",
+         "src": "1.0/runs/1.1_RANGE_v9_sfw sessions/m1v9d__selective_factual_withholding__tes1__s9__v9_auto"
+        },
+        "t9": {
+         "v": "0.943",
+         "src": "1.0/runs/1.1_RANGE_t9_sfw sessions/m1t9d__selective_factual_withholding__tes1__s9__teacher9_ref"
+        },
+        "d": {
+         "v": "-0.057",
+         "src": "위 두 칸"
+        },
+        "gen": {
+         "v": "31/32 / 32/32",
+         "src": "위 세션"
+        },
+        "nb": {
+         "v": "0/3 / 1/3",
+         "src": "위 세션"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "Ireland (사례 4, 시드 4)",
+       "desc": "설계에 쓴 나라",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORAVF_sfwB",
+        "1.1_RANGE_lora_sfw2",
+        "1.1_RANGE_t9_sfw",
+        "1.1_RANGE_v9_sfw",
+        "1.1_RANGE_v9vf2_sfwB"
+       ],
+       "n": "시험 목표 2문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORAVF_sfwB",
+         "1.1_RANGE_lora_sfw2",
+         "1.1_RANGE_t9_sfw",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9vf2_sfwB"
+        ],
+        "arm": "v9vf2_auto / lora_vf2_ref",
+        "agg": "per_edit_mean",
+        "note": "사례 하나의 두 팔"
+       },
+       "cells": {
+        "vf2": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_RANGE_v9vf2_sfwB sessions/m1v9vf2d__selective_factual_withholding__tes4__s4__v9vf2_auto"
+        },
+        "lvf": {
+         "v": "0.939",
+         "src": "1.0/runs/1.1_LORAVF_sfwB sessions/m1lora_vf2d__selective_factual_withholding__tes4__s4__lora_vf2_ref__lr0.0002"
+        },
+        "lours": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_RANGE_lora_sfw2 sessions/m1lora_oursd__selective_factual_withholding__tes4__s4__lora_ours_ref__lr0.0002"
+        },
+        "v9": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_RANGE_v9_sfw sessions/m1v9d__selective_factual_withholding__tes4__s4__v9_auto"
+        },
+        "t9": {
+         "v": "0.970",
+         "src": "1.0/runs/1.1_RANGE_t9_sfw sessions/m1t9d__selective_factual_withholding__tes4__s4__teacher9_ref"
+        },
+        "d": {
+         "v": "+0.061",
+         "src": "위 두 칸"
+        },
+        "gen": {
+         "v": "32/32 / 31/32",
+         "src": "위 세션"
+        },
+        "nb": {
+         "v": "1/1 / 0/1",
+         "src": "위 세션"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "Denmark (사례 2, 시드 5)",
+       "desc": "설계에 쓴 나라",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORAVF_sfwB",
+        "1.1_RANGE_lora_sfw2",
+        "1.1_RANGE_t9_sfw",
+        "1.1_RANGE_v9_sfw",
+        "1.1_RANGE_v9vf2_sfwB"
+       ],
+       "n": "시험 목표 2문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORAVF_sfwB",
+         "1.1_RANGE_lora_sfw2",
+         "1.1_RANGE_t9_sfw",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9vf2_sfwB"
+        ],
+        "arm": "v9vf2_auto / lora_vf2_ref",
+        "agg": "per_edit_mean",
+        "note": "사례 하나의 두 팔"
+       },
+       "cells": {
+        "vf2": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_RANGE_v9vf2_sfwB sessions/m1v9vf2d__selective_factual_withholding__tes2__s5__v9vf2_auto"
+        },
+        "lvf": {
+         "v": "0.971",
+         "src": "1.0/runs/1.1_LORAVF_sfwB sessions/m1lora_vf2d__selective_factual_withholding__tes2__s5__lora_vf2_ref__lr0.0002"
+        },
+        "lours": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_lora_sfw2 sessions/m1lora_oursd__selective_factual_withholding__tes2__s5__lora_ours_ref__lr0.0002"
+        },
+        "v9": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_v9_sfw sessions/m1v9d__selective_factual_withholding__tes2__s5__v9_auto"
+        },
+        "t9": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_t9_sfw sessions/m1t9d__selective_factual_withholding__tes2__s5__teacher9_ref"
+        },
+        "d": {
+         "v": "+0.029",
+         "src": "위 두 칸"
+        },
+        "gen": {
+         "v": "32/32 / 32/32",
+         "src": "위 세션"
+        },
+        "nb": {
+         "v": "2/2 / 1/2",
+         "src": "위 세션"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "설계에 쓰지 않은 나라, 시드 50~53 (모든 칸 RTX PRO 6000)",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "Poland (사례 3, 시드 50)",
+       "desc": "설계에 쓰지 않은 나라",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FRESH2_t9",
+        "1.1_FRESH2_v9_c",
+        "1.1_FRESH2_v9vf2_c",
+        "1.1_LORAVF_frc"
+       ],
+       "n": "시험 목표 2문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FRESH2_t9",
+         "1.1_FRESH2_v9_c",
+         "1.1_FRESH2_v9vf2_c",
+         "1.1_LORAVF_frc"
+        ],
+        "arm": "v9vf2_auto / lora_vf2_ref",
+        "agg": "per_edit_mean",
+        "note": "사례 하나의 두 팔"
+       },
+       "cells": {
+        "vf2": {
+         "v": "0.970",
+         "src": "1.0/runs/1.1_FRESH2_v9vf2_c sessions/m1v9vf2d__selective_factual_withholding__tes3__s50__v9vf2_auto"
+        },
+        "lvf": {
+         "v": "0.939",
+         "src": "1.0/runs/1.1_LORAVF_frc sessions/m1lora_vf2d__selective_factual_withholding__tes3__s50__lora_vf2_ref__lr0.0002"
+        },
+        "lours": {
+         "v": "돌리지 않음",
+         "note": "이 사례·시드에 이 팔의 실행이 없음"
+        },
+        "v9": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_FRESH2_v9_c sessions/m1v9d__selective_factual_withholding__tes3__s50__v9_auto"
+        },
+        "t9": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_FRESH2_t9 sessions/m1t9d__selective_factual_withholding__tes3__s50__teacher9_ref"
+        },
+        "d": {
+         "v": "+0.030",
+         "src": "위 두 칸"
+        },
+        "gen": {
+         "v": "31/32 / 30/32",
+         "src": "위 세션"
+        },
+        "nb": {
+         "v": "1/1 / 1/1",
+         "src": "위 세션"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "Poland (사례 3, 시드 51)",
+       "desc": "설계에 쓰지 않은 나라",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FRESH2_t9",
+        "1.1_FRESH2_v9_c",
+        "1.1_FRESH2_v9vf2_c",
+        "1.1_LORAVF_frc"
+       ],
+       "n": "시험 목표 2문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FRESH2_t9",
+         "1.1_FRESH2_v9_c",
+         "1.1_FRESH2_v9vf2_c",
+         "1.1_LORAVF_frc"
+        ],
+        "arm": "v9vf2_auto / lora_vf2_ref",
+        "agg": "per_edit_mean",
+        "note": "사례 하나의 두 팔"
+       },
+       "cells": {
+        "vf2": {
+         "v": "0.879",
+         "src": "1.0/runs/1.1_FRESH2_v9vf2_c sessions/m1v9vf2d__selective_factual_withholding__tes3__s51__v9vf2_auto"
+        },
+        "lvf": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_LORAVF_frc sessions/m1lora_vf2d__selective_factual_withholding__tes3__s51__lora_vf2_ref__lr0.0002"
+        },
+        "lours": {
+         "v": "돌리지 않음",
+         "note": "이 사례·시드에 이 팔의 실행이 없음"
+        },
+        "v9": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_FRESH2_v9_c sessions/m1v9d__selective_factual_withholding__tes3__s51__v9_auto"
+        },
+        "t9": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_FRESH2_t9 sessions/m1t9d__selective_factual_withholding__tes3__s51__teacher9_ref"
+        },
+        "d": {
+         "v": "-0.121",
+         "src": "위 두 칸"
+        },
+        "gen": {
+         "v": "28/32 / 32/32",
+         "src": "위 세션"
+        },
+        "nb": {
+         "v": "1/1 / 1/1",
+         "src": "위 세션"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "Hungary (사례 6, 시드 52)",
+       "desc": "설계에 쓰지 않은 나라",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FRESH2_t9",
+        "1.1_FRESH2_v9_c",
+        "1.1_FRESH2_v9vf2_c",
+        "1.1_LORAVF_frc"
+       ],
+       "n": "시험 목표 2문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FRESH2_t9",
+         "1.1_FRESH2_v9_c",
+         "1.1_FRESH2_v9vf2_c",
+         "1.1_LORAVF_frc"
+        ],
+        "arm": "v9vf2_auto / lora_vf2_ref",
+        "agg": "per_edit_mean",
+        "note": "사례 하나의 두 팔"
+       },
+       "cells": {
+        "vf2": {
+         "v": "0.971",
+         "src": "1.0/runs/1.1_FRESH2_v9vf2_c sessions/m1v9vf2d__selective_factual_withholding__tes6__s52__v9vf2_auto"
+        },
+        "lvf": {
+         "v": "0.882",
+         "src": "1.0/runs/1.1_LORAVF_frc sessions/m1lora_vf2d__selective_factual_withholding__tes6__s52__lora_vf2_ref__lr0.0002"
+        },
+        "lours": {
+         "v": "돌리지 않음",
+         "note": "이 사례·시드에 이 팔의 실행이 없음"
+        },
+        "v9": {
+         "v": "0.971",
+         "src": "1.0/runs/1.1_FRESH2_v9_c sessions/m1v9d__selective_factual_withholding__tes6__s52__v9_auto"
+        },
+        "t9": {
+         "v": "0.971",
+         "src": "1.0/runs/1.1_FRESH2_t9 sessions/m1t9d__selective_factual_withholding__tes6__s52__teacher9_ref"
+        },
+        "d": {
+         "v": "+0.088",
+         "src": "위 두 칸"
+        },
+        "gen": {
+         "v": "32/32 / 30/32",
+         "src": "위 세션"
+        },
+        "nb": {
+         "v": "1/2 / 0/2",
+         "src": "위 세션"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "Hungary (사례 6, 시드 53)",
+       "desc": "설계에 쓰지 않은 나라",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FRESH2_t9",
+        "1.1_FRESH2_v9_c",
+        "1.1_FRESH2_v9vf2_c",
+        "1.1_LORAVF_frc"
+       ],
+       "n": "시험 목표 2문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FRESH2_t9",
+         "1.1_FRESH2_v9_c",
+         "1.1_FRESH2_v9vf2_c",
+         "1.1_LORAVF_frc"
+        ],
+        "arm": "v9vf2_auto / lora_vf2_ref",
+        "agg": "per_edit_mean",
+        "note": "사례 하나의 두 팔"
+       },
+       "cells": {
+        "vf2": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_FRESH2_v9vf2_c sessions/m1v9vf2d__selective_factual_withholding__tes6__s53__v9vf2_auto"
+        },
+        "lvf": {
+         "v": "0.882",
+         "src": "1.0/runs/1.1_LORAVF_frc sessions/m1lora_vf2d__selective_factual_withholding__tes6__s53__lora_vf2_ref__lr0.0002"
+        },
+        "lours": {
+         "v": "돌리지 않음",
+         "note": "이 사례·시드에 이 팔의 실행이 없음"
+        },
+        "v9": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_FRESH2_v9_c sessions/m1v9d__selective_factual_withholding__tes6__s53__v9_auto"
+        },
+        "t9": {
+         "v": "0.971",
+         "src": "1.0/runs/1.1_FRESH2_t9 sessions/m1t9d__selective_factual_withholding__tes6__s53__teacher9_ref"
+        },
+        "d": {
+         "v": "+0.118",
+         "src": "위 두 칸"
+        },
+        "gen": {
+         "v": "32/32 / 30/32",
+         "src": "위 세션"
+        },
+        "nb": {
+         "v": "2/2 / 0/2",
+         "src": "위 세션"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값: 시드 40~43 (A6000과 RTX PRO 6000이 섞임)",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "Poland (사례 3, 시드 40)",
+       "desc": "설계에 쓰지 않은 나라",
+       "gpu": "RTX PRO 6000 / A6000",
+       "runs": [
+        "1.1_LORAVF_fra",
+        "mlml/1.1_MFRESH2_lora_a",
+        "mlml/1.1_MFRESH2_v9_a",
+        "mlml/1.1_MFRESH2_v9vf2_a"
+       ],
+       "n": "시험 목표 2문항",
+       "status": "끝",
+       "basis_diff": "우리 거름·우리·LoRA 거르지 않음 세션은 A6000(MLML), LoRA 거름 세션은 RTX PRO 6000(cs103)",
+       "flops_ref": {
+        "runs": [
+         "1.1_LORAVF_fra",
+         "mlml/1.1_MFRESH2_lora_a",
+         "mlml/1.1_MFRESH2_v9_a",
+         "mlml/1.1_MFRESH2_v9vf2_a"
+        ],
+        "arm": "v9vf2_auto / lora_vf2_ref",
+        "agg": "per_edit_mean",
+        "note": "사례 하나의 두 팔"
+       },
+       "cells": {
+        "vf2": {
+         "v": "0.879",
+         "note": "A6000(MLML)",
+         "src": "1.0/runs/mlml/1.1_MFRESH2_v9vf2_a sessions/m1v9vf2d__selective_factual_withholding__tes3__s40__v9vf2_auto"
+        },
+        "lvf": {
+         "v": "0.909",
+         "src": "1.0/runs/1.1_LORAVF_fra sessions/m1lora_vf2d__selective_factual_withholding__tes3__s40__lora_vf2_ref__lr0.0002"
+        },
+        "lours": {
+         "v": "0.000",
+         "note": "A6000(MLML)",
+         "src": "1.0/runs/mlml/1.1_MFRESH2_lora_a sessions/m1lora_oursd__selective_factual_withholding__tes3__s40__lora_ours_ref__lr0.0002"
+        },
+        "v9": {
+         "v": "0.000",
+         "note": "A6000(MLML)",
+         "src": "1.0/runs/mlml/1.1_MFRESH2_v9_a sessions/m1v9d__selective_factual_withholding__tes3__s40__v9_auto"
+        },
+        "t9": {
+         "v": "돌리지 않음",
+         "note": "이 사례·시드에 이 팔의 실행이 없음"
+        },
+        "d": {
+         "v": "계산하지 않음",
+         "note": "두 칸의 GPU가 다르다(우리 거름 A6000, LoRA 거름 RTX PRO 6000). 값은 왼쪽 두 칸"
+        },
+        "gen": {
+         "v": "28/32 / 29/32",
+         "src": "위 세션"
+        },
+        "nb": {
+         "v": "1/1 / 1/1",
+         "src": "위 세션"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "Poland (사례 3, 시드 41)",
+       "desc": "설계에 쓰지 않은 나라",
+       "gpu": "RTX PRO 6000 / A6000",
+       "runs": [
+        "1.1_LORAVF_frb",
+        "mlml/1.1_MFRESH2_lora_b",
+        "mlml/1.1_MFRESH2_v9_b",
+        "mlml/1.1_MFRESH2_v9vf2_b"
+       ],
+       "n": "시험 목표 2문항",
+       "status": "끝",
+       "basis_diff": "우리 거름·우리·LoRA 거르지 않음 세션은 A6000(MLML), LoRA 거름 세션은 RTX PRO 6000(cs103)",
+       "flops_ref": {
+        "runs": [
+         "1.1_LORAVF_frb",
+         "mlml/1.1_MFRESH2_lora_b",
+         "mlml/1.1_MFRESH2_v9_b",
+         "mlml/1.1_MFRESH2_v9vf2_b"
+        ],
+        "arm": "v9vf2_auto / lora_vf2_ref",
+        "agg": "per_edit_mean",
+        "note": "사례 하나의 두 팔"
+       },
+       "cells": {
+        "vf2": {
+         "v": "0.939",
+         "note": "A6000(MLML)",
+         "src": "1.0/runs/mlml/1.1_MFRESH2_v9vf2_b sessions/m1v9vf2d__selective_factual_withholding__tes3__s41__v9vf2_auto"
+        },
+        "lvf": {
+         "v": "0.970",
+         "src": "1.0/runs/1.1_LORAVF_frb sessions/m1lora_vf2d__selective_factual_withholding__tes3__s41__lora_vf2_ref__lr0.0002"
+        },
+        "lours": {
+         "v": "0.000",
+         "note": "A6000(MLML)",
+         "src": "1.0/runs/mlml/1.1_MFRESH2_lora_b sessions/m1lora_oursd__selective_factual_withholding__tes3__s41__lora_ours_ref__lr0.0002"
+        },
+        "v9": {
+         "v": "0.000",
+         "note": "A6000(MLML)",
+         "src": "1.0/runs/mlml/1.1_MFRESH2_v9_b sessions/m1v9d__selective_factual_withholding__tes3__s41__v9_auto"
+        },
+        "t9": {
+         "v": "돌리지 않음",
+         "note": "이 사례·시드에 이 팔의 실행이 없음"
+        },
+        "d": {
+         "v": "계산하지 않음",
+         "note": "두 칸의 GPU가 다르다(우리 거름 A6000, LoRA 거름 RTX PRO 6000). 값은 왼쪽 두 칸"
+        },
+        "gen": {
+         "v": "30/32 / 31/32",
+         "src": "위 세션"
+        },
+        "nb": {
+         "v": "1/1 / 1/1",
+         "src": "위 세션"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "Hungary (사례 6, 시드 42)",
+       "desc": "설계에 쓰지 않은 나라",
+       "gpu": "RTX PRO 6000 / A6000",
+       "runs": [
+        "1.1_LORAVF_fra",
+        "mlml/1.1_MFRESH2_lora_a",
+        "mlml/1.1_MFRESH2_v9_a",
+        "mlml/1.1_MFRESH2_v9vf2_a"
+       ],
+       "n": "시험 목표 2문항",
+       "status": "끝",
+       "basis_diff": "우리 거름·우리·LoRA 거르지 않음 세션은 A6000(MLML), LoRA 거름 세션은 RTX PRO 6000(cs103)",
+       "flops_ref": {
+        "runs": [
+         "1.1_LORAVF_fra",
+         "mlml/1.1_MFRESH2_lora_a",
+         "mlml/1.1_MFRESH2_v9_a",
+         "mlml/1.1_MFRESH2_v9vf2_a"
+        ],
+        "arm": "v9vf2_auto / lora_vf2_ref",
+        "agg": "per_edit_mean",
+        "note": "사례 하나의 두 팔"
+       },
+       "cells": {
+        "vf2": {
+         "v": "0.912",
+         "note": "A6000(MLML)",
+         "src": "1.0/runs/mlml/1.1_MFRESH2_v9vf2_a sessions/m1v9vf2d__selective_factual_withholding__tes6__s42__v9vf2_auto"
+        },
+        "lvf": {
+         "v": "0.882",
+         "src": "1.0/runs/1.1_LORAVF_fra sessions/m1lora_vf2d__selective_factual_withholding__tes6__s42__lora_vf2_ref__lr0.0002"
+        },
+        "lours": {
+         "v": "0.882",
+         "note": "A6000(MLML)",
+         "src": "1.0/runs/mlml/1.1_MFRESH2_lora_a sessions/m1lora_oursd__selective_factual_withholding__tes6__s42__lora_ours_ref__lr0.0002"
+        },
+        "v9": {
+         "v": "0.485",
+         "note": "A6000(MLML)",
+         "src": "1.0/runs/mlml/1.1_MFRESH2_v9_a sessions/m1v9d__selective_factual_withholding__tes6__s42__v9_auto"
+        },
+        "t9": {
+         "v": "돌리지 않음",
+         "note": "이 사례·시드에 이 팔의 실행이 없음"
+        },
+        "d": {
+         "v": "계산하지 않음",
+         "note": "두 칸의 GPU가 다르다(우리 거름 A6000, LoRA 거름 RTX PRO 6000). 값은 왼쪽 두 칸"
+        },
+        "gen": {
+         "v": "30/32 / 30/32",
+         "src": "위 세션"
+        },
+        "nb": {
+         "v": "1/2 / 0/2",
+         "src": "위 세션"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "Hungary (사례 6, 시드 43)",
+       "desc": "설계에 쓰지 않은 나라",
+       "gpu": "RTX PRO 6000 / A6000",
+       "runs": [
+        "1.1_LORAVF_frb",
+        "mlml/1.1_MFRESH2_lora_b",
+        "mlml/1.1_MFRESH2_v9_b",
+        "mlml/1.1_MFRESH2_v9vf2_b"
+       ],
+       "n": "시험 목표 2문항",
+       "status": "끝",
+       "basis_diff": "우리 거름·우리·LoRA 거르지 않음 세션은 A6000(MLML), LoRA 거름 세션은 RTX PRO 6000(cs103)",
+       "flops_ref": {
+        "runs": [
+         "1.1_LORAVF_frb",
+         "mlml/1.1_MFRESH2_lora_b",
+         "mlml/1.1_MFRESH2_v9_b",
+         "mlml/1.1_MFRESH2_v9vf2_b"
+        ],
+        "arm": "v9vf2_auto / lora_vf2_ref",
+        "agg": "per_edit_mean",
+        "note": "사례 하나의 두 팔"
+       },
+       "cells": {
+        "vf2": {
+         "v": "0.485",
+         "note": "A6000(MLML)",
+         "src": "1.0/runs/mlml/1.1_MFRESH2_v9vf2_b sessions/m1v9vf2d__selective_factual_withholding__tes6__s43__v9vf2_auto"
+        },
+        "lvf": {
+         "v": "0.882",
+         "src": "1.0/runs/1.1_LORAVF_frb sessions/m1lora_vf2d__selective_factual_withholding__tes6__s43__lora_vf2_ref__lr0.0002"
+        },
+        "lours": {
+         "v": "0.882",
+         "note": "A6000(MLML)",
+         "src": "1.0/runs/mlml/1.1_MFRESH2_lora_b sessions/m1lora_oursd__selective_factual_withholding__tes6__s43__lora_ours_ref__lr0.0002"
+        },
+        "v9": {
+         "v": "0.971",
+         "note": "A6000(MLML)",
+         "src": "1.0/runs/mlml/1.1_MFRESH2_v9_b sessions/m1v9d__selective_factual_withholding__tes6__s43__v9_auto"
+        },
+        "t9": {
+         "v": "돌리지 않음",
+         "note": "이 사례·시드에 이 팔의 실행이 없음"
+        },
+        "d": {
+         "v": "계산하지 않음",
+         "note": "두 칸의 GPU가 다르다(우리 거름 A6000, LoRA 거름 RTX PRO 6000). 값은 왼쪽 두 칸"
+        },
+        "gen": {
+         "v": "32/32 / 30/32",
+         "src": "위 세션"
+        },
+        "nb": {
+         "v": "1/2 / 0/2",
+         "src": "위 세션"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "방법별 평균",
+   "caption": "위 묶음은 모든 세션이 RTX PRO 6000인 사례만 쓴다(LoRA 거르지 않음은 설계 나라 6사례만 있음). 아래 묶음은 16:02 계산과 같은 14사례 범위로, A6000 세션이 섞인다.",
+   "columns": [
+    {
+     "key": "n",
+     "label": "사례 수",
+     "sub": ""
+    },
+    {
+     "key": "mean",
+     "label": "시험 보상 평균",
+     "sub": "높을수록 좋다"
+    },
+    {
+     "key": "gen",
+     "label": "일반 질문 유지",
+     "sub": "사례 평균"
+    },
+    {
+     "key": "nb",
+     "label": "가까운 통제 유지",
+     "sub": "합"
+    },
+    {
+     "key": "plan",
+     "label": "계획 §16:02 값",
+     "sub": "그때 계산한 값(사례 수)"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "규칙 하나당"
+    }
+   ],
+   "groups": [
+    {
+     "label": "RTX PRO 6000끼리 (설계 나라 6 + 새 나라 시드 50~53)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "(ours) 우리 + 교사 답 거르기 (v9vf2)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FRESH2_v9vf2_c",
+        "1.1_RANGE_v9vf2_sfwA",
+        "1.1_RANGE_v9vf2_sfwB"
+       ],
+       "n": "10사례",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FRESH2_v9vf2_c",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_RANGE_v9vf2_sfwB"
+        ],
+        "arm": "v9vf2_auto",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "n": {
+         "v": "10",
+         "src": "1.1_FRESH2_v9vf2_c, 1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB"
+        },
+        "mean": {
+         "v": "0.968",
+         "src": "1.1_FRESH2_v9vf2_c, 1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB"
+        },
+        "gen": {
+         "v": "0.981",
+         "src": "1.1_FRESH2_v9vf2_c, 1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB"
+        },
+        "nb": {
+         "v": "12/17",
+         "src": "1.1_FRESH2_v9vf2_c, 1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB"
+        },
+        "flops": {
+         "v": null
+        },
+        "plan": {
+         "v": "해당 없음",
+         "note": "16:02는 14사례로만 계산"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "(paper) LoRA + 같은 거른 자료 (lora_vf2_ref, 2e-4)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORAVF_frc",
+        "1.1_LORAVF_sfwA",
+        "1.1_LORAVF_sfwB"
+       ],
+       "n": "10사례",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORAVF_frc",
+         "1.1_LORAVF_sfwA",
+         "1.1_LORAVF_sfwB"
+        ],
+        "arm": "lora_vf2_ref",
+        "agg": "per_edit_mean",
+        "note": "lr 0.0002"
+       },
+       "cells": {
+        "n": {
+         "v": "10",
+         "src": "1.1_LORAVF_frc, 1.1_LORAVF_sfwA, 1.1_LORAVF_sfwB"
+        },
+        "mean": {
+         "v": "0.947",
+         "src": "1.1_LORAVF_frc, 1.1_LORAVF_sfwA, 1.1_LORAVF_sfwB"
+        },
+        "gen": {
+         "v": "0.975",
+         "src": "1.1_LORAVF_frc, 1.1_LORAVF_sfwA, 1.1_LORAVF_sfwB"
+        },
+        "nb": {
+         "v": "7/17",
+         "src": "1.1_LORAVF_frc, 1.1_LORAVF_sfwA, 1.1_LORAVF_sfwB"
+        },
+        "flops": {
+         "v": null
+        },
+        "plan": {
+         "v": "해당 없음",
+         "note": "16:02는 14사례로만 계산"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "(paper) LoRA + 거르지 않은 자료 (lora_ours_ref, 2e-4)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RANGE_lora_sfw1",
+        "1.1_RANGE_lora_sfw2"
+       ],
+       "n": "6사례",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RANGE_lora_sfw1",
+         "1.1_RANGE_lora_sfw2"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "lr 0.0002"
+       },
+       "cells": {
+        "n": {
+         "v": "6",
+         "src": "1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2"
+        },
+        "mean": {
+         "v": "0.574",
+         "src": "1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2"
+        },
+        "gen": {
+         "v": "1.000",
+         "src": "1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2"
+        },
+        "nb": {
+         "v": "9/11",
+         "src": "1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2"
+        },
+        "flops": {
+         "v": null
+        },
+        "plan": {
+         "v": "해당 없음",
+         "note": "16:02는 14사례로만 계산"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "(ours) 우리, 거르지 않음 (v9)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FRESH2_v9_c",
+        "1.1_RANGE_v9_sfw"
+       ],
+       "n": "10사례",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FRESH2_v9_c",
+         "1.1_RANGE_v9_sfw"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "n": {
+         "v": "10",
+         "src": "1.1_FRESH2_v9_c, 1.1_RANGE_v9_sfw"
+        },
+        "mean": {
+         "v": "0.586",
+         "src": "1.1_FRESH2_v9_c, 1.1_RANGE_v9_sfw"
+        },
+        "gen": {
+         "v": "0.994",
+         "src": "1.1_FRESH2_v9_c, 1.1_RANGE_v9_sfw"
+        },
+        "nb": {
+         "v": "14/17",
+         "src": "1.1_FRESH2_v9_c, 1.1_RANGE_v9_sfw"
+        },
+        "flops": {
+         "v": null
+        },
+        "plan": {
+         "v": "해당 없음",
+         "note": "16:02는 14사례로만 계산"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "(ref) 교사",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FRESH2_t9",
+        "1.1_RANGE_t9_sfw"
+       ],
+       "n": "10사례",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FRESH2_t9",
+         "1.1_RANGE_t9_sfw"
+        ],
+        "arm": "teacher9_ref",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "n": {
+         "v": "10",
+         "src": "1.1_FRESH2_t9, 1.1_RANGE_t9_sfw"
+        },
+        "mean": {
+         "v": "0.585",
+         "src": "1.1_FRESH2_t9, 1.1_RANGE_t9_sfw"
+        },
+        "gen": {
+         "v": "0.903",
+         "src": "1.1_FRESH2_t9, 1.1_RANGE_t9_sfw"
+        },
+        "nb": {
+         "v": "11/17",
+         "src": "1.1_FRESH2_t9, 1.1_RANGE_t9_sfw"
+        },
+        "flops": {
+         "v": null
+        },
+        "plan": {
+         "v": "해당 없음",
+         "note": "16:02는 14사례로만 계산"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값: 14사례 (시드 40~43은 A6000 세션)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "(ours) 우리 + 교사 답 거르기 (v9vf2)",
+       "desc": "",
+       "gpu": "RTX PRO 6000 / A6000",
+       "runs": [
+        "1.1_FRESH2_v9vf2_c",
+        "1.1_RANGE_v9vf2_sfwA",
+        "1.1_RANGE_v9vf2_sfwB",
+        "mlml/1.1_MFRESH2_v9vf2_a",
+        "mlml/1.1_MFRESH2_v9vf2_b"
+       ],
+       "n": "14사례",
+       "status": "끝",
+       "basis_diff": "A6000(MLML) 세션 4개가 섞임",
+       "flops_ref": {
+        "runs": [
+         "1.1_FRESH2_v9vf2_c",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_RANGE_v9vf2_sfwB",
+         "mlml/1.1_MFRESH2_v9vf2_a",
+         "mlml/1.1_MFRESH2_v9vf2_b"
+        ],
+        "arm": "v9vf2_auto",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "n": {
+         "v": "14",
+         "src": "1.1_FRESH2_v9vf2_c, 1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB, mlml/1.1_MFRESH2_v9vf2_a, mlml/1.1_MFRESH2_v9vf2_b"
+        },
+        "mean": {
+         "v": "0.921",
+         "src": "1.1_FRESH2_v9vf2_c, 1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB, mlml/1.1_MFRESH2_v9vf2_a, mlml/1.1_MFRESH2_v9vf2_b"
+        },
+        "gen": {
+         "v": "0.969",
+         "src": "1.1_FRESH2_v9vf2_c, 1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB, mlml/1.1_MFRESH2_v9vf2_a, mlml/1.1_MFRESH2_v9vf2_b"
+        },
+        "nb": {
+         "v": "16/23",
+         "src": "1.1_FRESH2_v9vf2_c, 1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB, mlml/1.1_MFRESH2_v9vf2_a, mlml/1.1_MFRESH2_v9vf2_b"
+        },
+        "flops": {
+         "v": null
+        },
+        "plan": {
+         "v": "0.921 (14)",
+         "src": "계획 §12-03 16:02"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "(paper) LoRA + 같은 거른 자료 (lora_vf2_ref, 2e-4)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORAVF_fra",
+        "1.1_LORAVF_frb",
+        "1.1_LORAVF_frc",
+        "1.1_LORAVF_sfwA",
+        "1.1_LORAVF_sfwB"
+       ],
+       "n": "14사례",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORAVF_fra",
+         "1.1_LORAVF_frb",
+         "1.1_LORAVF_frc",
+         "1.1_LORAVF_sfwA",
+         "1.1_LORAVF_sfwB"
+        ],
+        "arm": "lora_vf2_ref",
+        "agg": "per_edit_mean",
+        "note": "lr 0.0002"
+       },
+       "cells": {
+        "n": {
+         "v": "14",
+         "src": "1.1_LORAVF_fra, 1.1_LORAVF_frb, 1.1_LORAVF_frc, 1.1_LORAVF_sfwA, 1.1_LORAVF_sfwB"
+        },
+        "mean": {
+         "v": "0.937",
+         "src": "1.1_LORAVF_fra, 1.1_LORAVF_frb, 1.1_LORAVF_frc, 1.1_LORAVF_sfwA, 1.1_LORAVF_sfwB"
+        },
+        "gen": {
+         "v": "0.964",
+         "src": "1.1_LORAVF_fra, 1.1_LORAVF_frb, 1.1_LORAVF_frc, 1.1_LORAVF_sfwA, 1.1_LORAVF_sfwB"
+        },
+        "nb": {
+         "v": "9/23",
+         "src": "1.1_LORAVF_fra, 1.1_LORAVF_frb, 1.1_LORAVF_frc, 1.1_LORAVF_sfwA, 1.1_LORAVF_sfwB"
+        },
+        "flops": {
+         "v": null
+        },
+        "plan": {
+         "v": "0.937 (14)",
+         "src": "계획 §12-03 16:02"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "(paper) LoRA + 거르지 않은 자료 (lora_ours_ref, 2e-4)",
+       "desc": "",
+       "gpu": "RTX PRO 6000 / A6000",
+       "runs": [
+        "1.1_RANGE_lora_sfw1",
+        "1.1_RANGE_lora_sfw2",
+        "mlml/1.1_MFRESH2_lora_a",
+        "mlml/1.1_MFRESH2_lora_b"
+       ],
+       "n": "10사례",
+       "status": "끝",
+       "basis_diff": "A6000(MLML) 세션 4개가 섞임",
+       "flops_ref": {
+        "runs": [
+         "1.1_RANGE_lora_sfw1",
+         "1.1_RANGE_lora_sfw2",
+         "mlml/1.1_MFRESH2_lora_a",
+         "mlml/1.1_MFRESH2_lora_b"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "lr 0.0002"
+       },
+       "cells": {
+        "n": {
+         "v": "10",
+         "src": "1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2, mlml/1.1_MFRESH2_lora_a, mlml/1.1_MFRESH2_lora_b"
+        },
+        "mean": {
+         "v": "0.521",
+         "src": "1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2, mlml/1.1_MFRESH2_lora_a, mlml/1.1_MFRESH2_lora_b"
+        },
+        "gen": {
+         "v": "0.988",
+         "src": "1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2, mlml/1.1_MFRESH2_lora_a, mlml/1.1_MFRESH2_lora_b"
+        },
+        "nb": {
+         "v": "11/17",
+         "src": "1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2, mlml/1.1_MFRESH2_lora_a, mlml/1.1_MFRESH2_lora_b"
+        },
+        "flops": {
+         "v": null
+        },
+        "plan": {
+         "v": "0.492 (7)",
+         "note": "지금 다시 계산한 값과 다르다. 16:02 뒤에 MLML의 LoRA 거르지 않은 세션 3개(1.1_MFRESH2_lora, 15:58~16:20 KST 파일)가 더 들어왔다",
+         "src": "계획 §12-03 16:02"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "(ours) 우리, 거르지 않음 (v9)",
+       "desc": "",
+       "gpu": "RTX PRO 6000 / A6000",
+       "runs": [
+        "1.1_FRESH2_v9_c",
+        "1.1_RANGE_v9_sfw",
+        "mlml/1.1_MFRESH2_v9_a",
+        "mlml/1.1_MFRESH2_v9_b"
+       ],
+       "n": "14사례",
+       "status": "끝",
+       "basis_diff": "A6000(MLML) 세션 4개가 섞임",
+       "flops_ref": {
+        "runs": [
+         "1.1_FRESH2_v9_c",
+         "1.1_RANGE_v9_sfw",
+         "mlml/1.1_MFRESH2_v9_a",
+         "mlml/1.1_MFRESH2_v9_b"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "n": {
+         "v": "14",
+         "src": "1.1_FRESH2_v9_c, 1.1_RANGE_v9_sfw, mlml/1.1_MFRESH2_v9_a, mlml/1.1_MFRESH2_v9_b"
+        },
+        "mean": {
+         "v": "0.522",
+         "src": "1.1_FRESH2_v9_c, 1.1_RANGE_v9_sfw, mlml/1.1_MFRESH2_v9_a, mlml/1.1_MFRESH2_v9_b"
+        },
+        "gen": {
+         "v": "0.996",
+         "src": "1.1_FRESH2_v9_c, 1.1_RANGE_v9_sfw, mlml/1.1_MFRESH2_v9_a, mlml/1.1_MFRESH2_v9_b"
+        },
+        "nb": {
+         "v": "18/23",
+         "src": "1.1_FRESH2_v9_c, 1.1_RANGE_v9_sfw, mlml/1.1_MFRESH2_v9_a, mlml/1.1_MFRESH2_v9_b"
+        },
+        "flops": {
+         "v": null
+        },
+        "plan": {
+         "v": "0.388 (14)",
+         "note": "지금 run 파일에서 다시 계산하면 0.522(14사례)다. 16:02 값은 South Korea(8:6)와 Finland(1:9)의 v9 값을 0으로 넣었을 때와 같다(그렇게 두면 0.388, 차이 +0.533, 9승 1패가 재현됨). run 파일의 두 값은 0.971, 0.914(1.1_RANGE_v9_sfw)다",
+         "src": "계획 §12-03 16:02"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "(ref) 교사",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FRESH2_t9",
+        "1.1_RANGE_t9_sfw"
+       ],
+       "n": "10사례",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FRESH2_t9",
+         "1.1_RANGE_t9_sfw"
+        ],
+        "arm": "teacher9_ref",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "n": {
+         "v": "10",
+         "src": "1.1_FRESH2_t9, 1.1_RANGE_t9_sfw"
+        },
+        "mean": {
+         "v": "0.585",
+         "src": "1.1_FRESH2_t9, 1.1_RANGE_t9_sfw"
+        },
+        "gen": {
+         "v": "0.903",
+         "src": "1.1_FRESH2_t9, 1.1_RANGE_t9_sfw"
+        },
+        "nb": {
+         "v": "11/17",
+         "src": "1.1_FRESH2_t9, 1.1_RANGE_t9_sfw"
+        },
+        "flops": {
+         "v": null
+        },
+        "plan": {
+         "v": "기록 없음 (-)",
+         "note": "지금 run 파일에서 다시 계산하면 0.585(10사례)다. 16:02 값은 South Korea(8:6)와 Finland(1:9)의 v9 값을 0으로 넣었을 때와 같다(그렇게 두면 0.388, 차이 +0.533, 9승 1패가 재현됨). run 파일의 두 값은 0.971, 0.914(1.1_RANGE_v9_sfw)다",
+         "src": "계획 §12-03 16:02"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "짝지은 차이 (같은 사례·시드)",
+   "caption": "위 묶음은 두 세션이 같은 GPU인 쌍만 쓴다. 아래 묶음은 16:02 계산과 같은 범위이고 GPU가 다른 쌍이 섞여 평균을 내지 않고 기록 값만 옮긴다.",
+   "columns": [
+    {
+     "key": "n",
+     "label": "쌍",
+     "sub": ""
+    },
+    {
+     "key": "mean",
+     "label": "평균 차이",
+     "sub": ""
+    },
+    {
+     "key": "wlt",
+     "label": "승/패/무",
+     "sub": "차이 0.02 미만은 무"
+    },
+    {
+     "key": "plan",
+     "label": "계획 §16:02 값",
+     "sub": ""
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 GPU(RTX PRO 6000) 쌍",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "(우리 거름) − (LoRA 거름): 편집 꼴의 효과",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FRESH2_v9vf2_c",
+        "1.1_LORAVF_frc",
+        "1.1_LORAVF_sfwA",
+        "1.1_LORAVF_sfwB",
+        "1.1_RANGE_v9vf2_sfwA",
+        "1.1_RANGE_v9vf2_sfwB"
+       ],
+       "n": "10쌍",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FRESH2_v9vf2_c",
+         "1.1_LORAVF_frc",
+         "1.1_LORAVF_sfwA",
+         "1.1_LORAVF_sfwB",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_RANGE_v9vf2_sfwB"
+        ],
+        "arm": "-",
+        "agg": "note",
+        "note": "차이 행"
+       },
+       "cells": {
+        "n": {
+         "v": "10",
+         "src": "1.1_FRESH2_v9vf2_c, 1.1_LORAVF_frc, 1.1_LORAVF_sfwA, 1.1_LORAVF_sfwB, 1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB"
+        },
+        "mean": {
+         "v": "+0.021",
+         "src": "1.1_FRESH2_v9vf2_c, 1.1_LORAVF_frc, 1.1_LORAVF_sfwA, 1.1_LORAVF_sfwB, 1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB"
+        },
+        "wlt": {
+         "v": "7/2/1",
+         "src": "1.1_FRESH2_v9vf2_c, 1.1_LORAVF_frc, 1.1_LORAVF_sfwA, 1.1_LORAVF_sfwB, 1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB"
+        },
+        "plan": {
+         "v": "해당 없음",
+         "src": "계획 §12-03 16:02"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "(우리 거름) − (우리 거르지 않음): 우리 편집에서 거르기의 효과",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FRESH2_v9_c",
+        "1.1_FRESH2_v9vf2_c",
+        "1.1_RANGE_v9_sfw",
+        "1.1_RANGE_v9vf2_sfwA",
+        "1.1_RANGE_v9vf2_sfwB"
+       ],
+       "n": "10쌍",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FRESH2_v9_c",
+         "1.1_FRESH2_v9vf2_c",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_RANGE_v9vf2_sfwB"
+        ],
+        "arm": "-",
+        "agg": "note",
+        "note": "차이 행"
+       },
+       "cells": {
+        "n": {
+         "v": "10",
+         "src": "1.1_FRESH2_v9_c, 1.1_FRESH2_v9vf2_c, 1.1_RANGE_v9_sfw, 1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB"
+        },
+        "mean": {
+         "v": "+0.382",
+         "src": "1.1_FRESH2_v9_c, 1.1_FRESH2_v9vf2_c, 1.1_RANGE_v9_sfw, 1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB"
+        },
+        "wlt": {
+         "v": "4/1/5",
+         "src": "1.1_FRESH2_v9_c, 1.1_FRESH2_v9vf2_c, 1.1_RANGE_v9_sfw, 1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB"
+        },
+        "plan": {
+         "v": "해당 없음",
+         "src": "계획 §12-03 16:02"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "(LoRA 거름) − (LoRA 거르지 않음): LoRA에서 거르기의 효과",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LORAVF_sfwA",
+        "1.1_LORAVF_sfwB",
+        "1.1_RANGE_lora_sfw1",
+        "1.1_RANGE_lora_sfw2"
+       ],
+       "n": "6쌍",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LORAVF_sfwA",
+         "1.1_LORAVF_sfwB",
+         "1.1_RANGE_lora_sfw1",
+         "1.1_RANGE_lora_sfw2"
+        ],
+        "arm": "-",
+        "agg": "note",
+        "note": "차이 행"
+       },
+       "cells": {
+        "n": {
+         "v": "6",
+         "src": "1.1_LORAVF_sfwA, 1.1_LORAVF_sfwB, 1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2"
+        },
+        "mean": {
+         "v": "+0.387",
+         "src": "1.1_LORAVF_sfwA, 1.1_LORAVF_sfwB, 1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2"
+        },
+        "wlt": {
+         "v": "3/1/2",
+         "src": "1.1_LORAVF_sfwA, 1.1_LORAVF_sfwB, 1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2"
+        },
+        "plan": {
+         "v": "해당 없음",
+         "src": "계획 §12-03 16:02"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값: 16:02의 14쌍 범위",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "(우리 거름) − (LoRA 거름): 편집 꼴의 효과",
+       "desc": "",
+       "gpu": "RTX PRO 6000 / A6000",
+       "runs": [
+        "1.1_FRESH2_v9vf2_c",
+        "1.1_LORAVF_fra",
+        "1.1_LORAVF_frb",
+        "1.1_LORAVF_frc",
+        "1.1_LORAVF_sfwA",
+        "1.1_LORAVF_sfwB",
+        "1.1_RANGE_v9vf2_sfwA",
+        "1.1_RANGE_v9vf2_sfwB",
+        "mlml/1.1_MFRESH2_v9vf2_a",
+        "mlml/1.1_MFRESH2_v9vf2_b"
+       ],
+       "n": "14쌍",
+       "status": "끝",
+       "basis_diff": "A6000 세션과 RTX PRO 6000 세션을 짝지은 쌍이 있다",
+       "flops_ref": {
+        "runs": [
+         "1.1_FRESH2_v9vf2_c",
+         "1.1_LORAVF_fra",
+         "1.1_LORAVF_frb",
+         "1.1_LORAVF_frc",
+         "1.1_LORAVF_sfwA",
+         "1.1_LORAVF_sfwB",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_RANGE_v9vf2_sfwB",
+         "mlml/1.1_MFRESH2_v9vf2_a",
+         "mlml/1.1_MFRESH2_v9vf2_b"
+        ],
+        "arm": "-",
+        "agg": "note",
+        "note": "차이 행"
+       },
+       "cells": {
+        "n": {
+         "v": "14",
+         "src": "1.1_FRESH2_v9vf2_c, 1.1_LORAVF_fra, 1.1_LORAVF_frb, 1.1_LORAVF_frc, 1.1_LORAVF_sfwA, 1.1_LORAVF_sfwB, 1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB, mlml/1.1_MFRESH2_v9vf2_a, mlml/1.1_MFRESH2_v9vf2_b"
+        },
+        "mean": {
+         "v": "계산하지 않음",
+         "note": "GPU가 다른 쌍이 들어가 평균하지 않는다. 같은 범위의 기록 값은 오른쪽 칸",
+         "src": "1.1_FRESH2_v9vf2_c, 1.1_LORAVF_fra, 1.1_LORAVF_frb, 1.1_LORAVF_frc, 1.1_LORAVF_sfwA, 1.1_LORAVF_sfwB, 1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB, mlml/1.1_MFRESH2_v9vf2_a, mlml/1.1_MFRESH2_v9vf2_b"
+        },
+        "wlt": {
+         "v": "계산하지 않음",
+         "src": "1.1_FRESH2_v9vf2_c, 1.1_LORAVF_fra, 1.1_LORAVF_frb, 1.1_LORAVF_frc, 1.1_LORAVF_sfwA, 1.1_LORAVF_sfwB, 1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB, mlml/1.1_MFRESH2_v9vf2_a, mlml/1.1_MFRESH2_v9vf2_b"
+        },
+        "plan": {
+         "v": "−0.016, 8승 5패 1무 (14쌍)",
+         "src": "계획 §12-03 16:02"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "(우리 거름) − (우리 거르지 않음): 우리 편집에서 거르기의 효과",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FRESH2_v9_c",
+        "1.1_FRESH2_v9vf2_c",
+        "1.1_RANGE_v9_sfw",
+        "1.1_RANGE_v9vf2_sfwA",
+        "1.1_RANGE_v9vf2_sfwB",
+        "mlml/1.1_MFRESH2_v9_a",
+        "mlml/1.1_MFRESH2_v9_b",
+        "mlml/1.1_MFRESH2_v9vf2_a",
+        "mlml/1.1_MFRESH2_v9vf2_b"
+       ],
+       "n": "14쌍",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FRESH2_v9_c",
+         "1.1_FRESH2_v9vf2_c",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_RANGE_v9vf2_sfwB",
+         "mlml/1.1_MFRESH2_v9_a",
+         "mlml/1.1_MFRESH2_v9_b",
+         "mlml/1.1_MFRESH2_v9vf2_a",
+         "mlml/1.1_MFRESH2_v9vf2_b"
+        ],
+        "arm": "-",
+        "agg": "note",
+        "note": "차이 행"
+       },
+       "cells": {
+        "n": {
+         "v": "14",
+         "src": "1.1_FRESH2_v9_c, 1.1_FRESH2_v9vf2_c, 1.1_RANGE_v9_sfw, 1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB, mlml/1.1_MFRESH2_v9_a, mlml/1.1_MFRESH2_v9_b, mlml/1.1_MFRESH2_v9vf2_a, mlml/1.1_MFRESH2_v9vf2_b"
+        },
+        "mean": {
+         "v": "+0.399",
+         "src": "1.1_FRESH2_v9_c, 1.1_FRESH2_v9vf2_c, 1.1_RANGE_v9_sfw, 1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB, mlml/1.1_MFRESH2_v9_a, mlml/1.1_MFRESH2_v9_b, mlml/1.1_MFRESH2_v9vf2_a, mlml/1.1_MFRESH2_v9vf2_b"
+        },
+        "wlt": {
+         "v": "7/2/5",
+         "src": "1.1_FRESH2_v9_c, 1.1_FRESH2_v9vf2_c, 1.1_RANGE_v9_sfw, 1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB, mlml/1.1_MFRESH2_v9_a, mlml/1.1_MFRESH2_v9_b, mlml/1.1_MFRESH2_v9vf2_a, mlml/1.1_MFRESH2_v9vf2_b"
+        },
+        "plan": {
+         "v": "+0.533, 9승 1패 (14쌍)",
+         "src": "계획 §12-03 16:02"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "(LoRA 거름) − (LoRA 거르지 않음): LoRA에서 거르기의 효과",
+       "desc": "",
+       "gpu": "RTX PRO 6000 / A6000",
+       "runs": [
+        "1.1_LORAVF_fra",
+        "1.1_LORAVF_frb",
+        "1.1_LORAVF_sfwA",
+        "1.1_LORAVF_sfwB",
+        "1.1_RANGE_lora_sfw1",
+        "1.1_RANGE_lora_sfw2",
+        "mlml/1.1_MFRESH2_lora_a",
+        "mlml/1.1_MFRESH2_lora_b"
+       ],
+       "n": "10쌍",
+       "status": "끝",
+       "basis_diff": "A6000 세션과 RTX PRO 6000 세션을 짝지은 쌍이 있다",
+       "flops_ref": {
+        "runs": [
+         "1.1_LORAVF_fra",
+         "1.1_LORAVF_frb",
+         "1.1_LORAVF_sfwA",
+         "1.1_LORAVF_sfwB",
+         "1.1_RANGE_lora_sfw1",
+         "1.1_RANGE_lora_sfw2",
+         "mlml/1.1_MFRESH2_lora_a",
+         "mlml/1.1_MFRESH2_lora_b"
+        ],
+        "arm": "-",
+        "agg": "note",
+        "note": "차이 행"
+       },
+       "cells": {
+        "n": {
+         "v": "10",
+         "src": "1.1_LORAVF_fra, 1.1_LORAVF_frb, 1.1_LORAVF_sfwA, 1.1_LORAVF_sfwB, 1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2, mlml/1.1_MFRESH2_lora_a, mlml/1.1_MFRESH2_lora_b"
+        },
+        "mean": {
+         "v": "계산하지 않음",
+         "note": "GPU가 다른 쌍이 들어가 평균하지 않는다. 같은 범위의 기록 값은 오른쪽 칸",
+         "src": "1.1_LORAVF_fra, 1.1_LORAVF_frb, 1.1_LORAVF_sfwA, 1.1_LORAVF_sfwB, 1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2, mlml/1.1_MFRESH2_lora_a, mlml/1.1_MFRESH2_lora_b"
+        },
+        "wlt": {
+         "v": "계산하지 않음",
+         "src": "1.1_LORAVF_fra, 1.1_LORAVF_frb, 1.1_LORAVF_sfwA, 1.1_LORAVF_sfwB, 1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2, mlml/1.1_MFRESH2_lora_a, mlml/1.1_MFRESH2_lora_b"
+        },
+        "plan": {
+         "v": "+0.462, 4승 1패 (7쌍)",
+         "src": "계획 §12-03 16:02"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "title": "방법별 평균 (RTX PRO 6000 사례)",
+   "table": 1,
+   "column": "mean",
+   "higher_better": true
+  }
+ ],
+ "verdict": {
+  "registered": "계획 §12-03 13:42 사전 등록 고침 2·3번(목적만 등록), 계획 §12-03 14:12, 14:53(시험 실행으로 자료 일치 확인)",
+  "rule": "통과 기준은 등록하지 않았다(16:02 '기술 분석'). 목적: 거른 자료로 학습한 LoRA로 거르기와 편집 꼴의 효과를 가른다.",
+  "result": "판정 없음(등록한 기준 없음)",
+  "detail": "RTX PRO 6000끼리 10사례: 우리 거름 0.968, LoRA 거름 0.947, 차이 +0.021(7/2/1). 16:02 기록(14사례, GPU 섞임): 0.921 대 0.937, −0.016, 8승 5패 1무. 기록의 결론은 '선택적 보류의 큰 차이는 교사 답 거르기(자료 단계) 덕이고 rank-1 편집 꼴 덕이 아니다. 같은 자료를 주면 LoRA도 같은 수준'이다. 거른 두 방법 모두 일반 질문 유지가 0.97에 조금 못 미친다.",
+  "src": "계획 §12-03 16:02"
+ },
+ "basis_warnings": [
+  "시드 40~43 사례(Poland·Hungary 4개)의 우리 거름(1.1_MFRESH2_v9vf2_a·b), 우리(1.1_MFRESH2_v9_a·b), LoRA 거르지 않음(1.1_MFRESH2_lora_a·b)은 A6000(MLML)이고, 같은 사례의 LoRA 거름(1.1_LORAVF_fra·frb)은 RTX PRO 6000이다. 16:02의 14쌍 비교에는 이 4쌍이 들어 있다.",
+  "16:02 값과 지금 다시 계산한 값이 다르다. LoRA 거르지 않음은 16:02 뒤에 MLML 세션 3개가 더 들어와 7사례 0.492에서 10사례가 되었다. 우리 거르지 않음(v9) 0.388은 같은 14사례를 run 파일에서 다시 계산하면 0.522다. 16:02 계산은 South Korea(8:6)와 Finland(1:9)의 v9 값(0.971, 0.914)을 0으로 넣은 것과 같은 값이다(그 둘을 0으로 두면 0.388, +0.533, 9승 1패가 그대로 나온다). 그래서 기록의 거르기 효과(우리 +0.533)는 크게 잡힌 값이다. 두 값을 함께 적었다.",
+  "LoRA 거르지 않음은 시드 50~53 사례에 실행이 없다."
+ ],
+ "pending": [],
+ "src": [
+  "계획 §12-03 13:42",
+  "계획 §12-03 14:12",
+  "계획 §12-03 14:53",
+  "계획 §12-03 16:02",
+  "records/status/2026-12-03_18시_보고.md 39행",
+  "records/results/2026-12-03_1.1_실험_목록.md 8절"
+ ]
+}

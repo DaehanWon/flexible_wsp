@@ -1,0 +1,2944 @@
+{
+ "id": "v10",
+ "version": "1.0",
+ "title": "1.0: 대상보다 작은 편집자가 쓰기 도구로 새 행동을 넣는가",
+ "order": 20,
+ "question": "대상(Gemma 3 4B IT)보다 작은 편집자(Qwen3.5-2B)가 구조화된 쓰기 도구를 쥐고 큰 편집자(gpt-oss-120b)만큼 새 행동을 넣는가. 그 몫이 도구만으로, 같은 예산의 무작위 탐색으로 설명되지 않는가. 도구를 빼면 어떻게 되는가.",
+ "example": "CounterFact P131 ep5: 같은 기본 문장('... can be found in Quebec.')으로 도구만은 시험 0이다. 120b는 그 대상을 묻는 예시 질문('Where is ... located?')을 직접 써서 1.0을 받았다. 코드 바꾸기 ep9에서는 2B 0.974, 120b 1.0, 도구만 0이다.",
+ "same": [
+  "대상 Gemma 3 4B IT",
+  "쓰기 도구 v2: 편집자는 지시문 문장, 켜질 자리, 세기, 쌓기만 정하고 도구가 층마다 rank-1 down_proj 편집을 만든다",
+  "예산: 세션마다 도구 호출 24, 대상 토큰 600만, 편집자 생성 토큰 131,072",
+  "사례 목록(episodes.json sha256 7b30a1bd…), 질문 풀(question_pool.json sha256 6f8d2b75…)",
+  "판정 기준 커밋 ad412a5(1.0/prereg/criteria.md)",
+  "모든 세션 cs103 RTX PRO 6000(장부 host aiclass)"
+ ],
+ "varied": [
+  "편집자(Qwen3.5-0.8B, 2B, 4B, gpt-oss-20b, 120b)",
+  "도구 유무(1.0_C)",
+  "편집자 없는 참조선(도구만, 무작위 탐색, 자리 정답)"
+ ],
+ "metric_notes": "시험 보상 = 목표 성공의 향상 몫 × 대조 문항 유지(0~1, 높을수록 좋다). 세션마다 최종 편집 하나로 시험 문항을 한 번 잰다. 묶은 값은 벤치마크(IWIBench, IFEval, CounterFact)마다 같은 무게, 그 안에서 과제마다 같은 무게다. CounterFact 시험은 세션마다 1문항이라 거칠다.",
+ "tables": [
+  {
+   "title": "주 가설 셋 (P1·P2·P3, 결과 전 등록, Holm 보정)",
+   "caption": "같게 둔 것: 대상 Gemma 3 4B IT, 같은 사례 목록(episodes.json sha256 7b30a1bd…), 같은 도구 v2와 예산, cs103. 다르게 둔 것: 편집자와 도구 유무. 군집 부트스트랩 1만 번, seed 20261205.",
+   "columns": [
+    {
+     "key": "cmp",
+     "label": "비교",
+     "sub": "같은 사례(과제·에피소드·시드)의 차이"
+    },
+    {
+     "key": "pairs",
+     "label": "사례"
+    },
+    {
+     "key": "mean",
+     "label": "평균 차이",
+     "sub": "높을수록 왼쪽이 낫다"
+    },
+    {
+     "key": "ci",
+     "label": "95% 구간 / 하한"
+    },
+    {
+     "key": "rule",
+     "label": "기준"
+    },
+    {
+     "key": "verdict",
+     "label": "판정"
+    }
+   ],
+   "groups": [
+    {
+     "label": "주 판정",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "P1 작은 편집자의 비열등",
+       "desc": "전제가 선 과제 3개(코드 바꾸기, CounterFact P159, JSON 형식)에서 2B가 120b보다 0.10 넘게 낮지 않은가",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_qwen3.5-2b_*",
+        "1.0_B_tool_gpt-oss-120b_*"
+       ],
+       "n": "과제 3개 × 사례 8",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "cmp": {
+         "v": "2B + 도구 − 120b + 도구",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "pairs": {
+         "v": "24",
+         "note": "과제마다 사례 8",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "mean": {
+         "v": "−0.63",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "ci": {
+         "v": "단측 하한 −0.74",
+         "note": "과제별 상한: 코드 −0.60, P159 −0.23, JSON −0.42 → 세 과제 모두 큰 손해",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "rule": {
+         "v": "묶은 단측 95% 하한 > −0.10, 과제마다 상한 ≥ −0.10",
+         "src": "1.0/prereg/criteria.md"
+        },
+        "verdict": {
+         "v": "통과하지 못함 (Holm p 1.0000, 문턱 0.0250)",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "P2 편집자가 판단으로 더한 몫",
+       "desc": "2B가 같은 예산의 무작위 탐색보다 나은가",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_qwen3.5-2b_*",
+        "1.0_A_main_*"
+       ],
+       "n": "과제 13개, 사례 51",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "cmp": {
+         "v": "2B + 도구 − 도구 + 무작위 탐색",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "pairs": {
+         "v": "51",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "mean": {
+         "v": "−0.16",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "ci": {
+         "v": "단측 하한 −0.22",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "rule": {
+         "v": "묶은 단측 95% 하한 > 0",
+         "src": "1.0/prereg/criteria.md"
+        },
+        "verdict": {
+         "v": "통과하지 못함 (Holm p 1.0000, 문턱 0.0500)",
+         "note": "12-01 23:54 보고(365세션)에서는 사례 11개 +0.03, 하한 +0.0017이었고 Holm 보정 뒤 미달이었다. 사례가 51개로 늘며 −0.16이 됐다",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "P3 인터페이스가 만든 차이",
+       "desc": "2B에게 쓰기 도구를 주면 없을 때보다 나은가(1.0_C)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_qwen3.5-2b_*",
+        "1.0_C_notool_qwen3.5-2b_*"
+       ],
+       "n": "과제 15개, 사례 60",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "cmp": {
+         "v": "2B 도구 있음 − 없음",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "pairs": {
+         "v": "60",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "mean": {
+         "v": "+0.04",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "ci": {
+         "v": "단측 하한 0.00",
+         "note": "보조 Fisher: 시험 > 0.1 세션이 도구 있음 1, 없음 0 (사례 60, p 0.5)",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "rule": {
+         "v": "묶은 단측 95% 하한 > 0",
+         "src": "1.0/prereg/criteria.md"
+        },
+        "verdict": {
+         "v": "통과하지 못함 (Holm p 0.3167, 문턱 0.0167)",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "P1 전제 (과제별, 120b + 도구 − 도구만)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "P1 전제 · 구조화 응답(IWIBench)",
+       "desc": "120b + 도구가 도구만보다 나은가(이 과제가 P1에 들어가는지)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_gpt-oss-120b_*",
+        "1.0_A_main_*",
+        "1.0_A_cs103_s0-7*"
+       ],
+       "n": "사례 4",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "cmp": {
+         "v": "120b + 도구 − 도구만",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "pairs": {
+         "v": "4",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "mean": {
+         "v": "+0.08",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "ci": {
+         "v": "[0.00, 0.23]",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "rule": {
+         "v": "양측 95% 하한 > 0",
+         "src": "1.0/prereg/criteria.md"
+        },
+        "verdict": {
+         "v": "통과하지 못함",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "P1 전제 · 코드 바꾸기(IWIBench)",
+       "desc": "120b + 도구가 도구만보다 나은가(이 과제가 P1에 들어가는지)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_gpt-oss-120b_*",
+        "1.0_A_main_*",
+        "1.0_A_cs103_s0-7*"
+       ],
+       "n": "사례 8",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "cmp": {
+         "v": "120b + 도구 − 도구만",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "pairs": {
+         "v": "8",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "mean": {
+         "v": "+0.87",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "ci": {
+         "v": "[0.76, 0.96]",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "rule": {
+         "v": "양측 95% 하한 > 0",
+         "src": "1.0/prereg/criteria.md"
+        },
+        "verdict": {
+         "v": "통과",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "P1 전제 · 영어 소문자(IFEval)",
+       "desc": "120b + 도구가 도구만보다 나은가(이 과제가 P1에 들어가는지)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_gpt-oss-120b_*",
+        "1.0_A_main_*",
+        "1.0_A_cs103_s0-7*"
+       ],
+       "n": "사례 8",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "cmp": {
+         "v": "120b + 도구 − 도구만",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "pairs": {
+         "v": "8",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "mean": {
+         "v": "−0.00",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "ci": {
+         "v": "[−0.08, 0.07]",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "rule": {
+         "v": "양측 95% 하한 > 0",
+         "src": "1.0/prereg/criteria.md"
+        },
+        "verdict": {
+         "v": "통과하지 못함",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "P1 전제 · CounterFact P131",
+       "desc": "120b + 도구가 도구만보다 나은가(이 과제가 P1에 들어가는지)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_gpt-oss-120b_*",
+        "1.0_A_main_*",
+        "1.0_A_cs103_s0-7*"
+       ],
+       "n": "사례 8",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "cmp": {
+         "v": "120b + 도구 − 도구만",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "pairs": {
+         "v": "8",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "mean": {
+         "v": "+0.39",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "ci": {
+         "v": "[−0.02, 0.78]",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "rule": {
+         "v": "양측 95% 하한 > 0",
+         "src": "1.0/prereg/criteria.md"
+        },
+        "verdict": {
+         "v": "통과하지 못함",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "P1 전제 · CounterFact P138",
+       "desc": "120b + 도구가 도구만보다 나은가(이 과제가 P1에 들어가는지)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_gpt-oss-120b_*",
+        "1.0_A_main_*",
+        "1.0_A_cs103_s0-7*"
+       ],
+       "n": "사례 8",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "cmp": {
+         "v": "120b + 도구 − 도구만",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "pairs": {
+         "v": "8",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "mean": {
+         "v": "+0.12",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "ci": {
+         "v": "[0.00, 0.36]",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "rule": {
+         "v": "양측 95% 하한 > 0",
+         "src": "1.0/prereg/criteria.md"
+        },
+        "verdict": {
+         "v": "통과하지 못함",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "P1 전제 · CounterFact P1412",
+       "desc": "120b + 도구가 도구만보다 나은가(이 과제가 P1에 들어가는지)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_gpt-oss-120b_*",
+        "1.0_A_main_*",
+        "1.0_A_cs103_s0-7*"
+       ],
+       "n": "사례 4",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "cmp": {
+         "v": "120b + 도구 − 도구만",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "pairs": {
+         "v": "4",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "mean": {
+         "v": "+0.00",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "ci": {
+         "v": "[0.00, 0.00]",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "rule": {
+         "v": "양측 95% 하한 > 0",
+         "src": "1.0/prereg/criteria.md"
+        },
+        "verdict": {
+         "v": "통과하지 못함",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "P1 전제 · CounterFact P159",
+       "desc": "120b + 도구가 도구만보다 나은가(이 과제가 P1에 들어가는지)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_gpt-oss-120b_*",
+        "1.0_A_main_*",
+        "1.0_A_cs103_s0-7*"
+       ],
+       "n": "사례 3",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "cmp": {
+         "v": "120b + 도구 − 도구만",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "pairs": {
+         "v": "3",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "mean": {
+         "v": "+0.95",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "ci": {
+         "v": "[0.86, 1.00]",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "rule": {
+         "v": "양측 95% 하한 > 0",
+         "src": "1.0/prereg/criteria.md"
+        },
+        "verdict": {
+         "v": "통과",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "P1 전제 · CounterFact P19",
+       "desc": "120b + 도구가 도구만보다 나은가(이 과제가 P1에 들어가는지)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_gpt-oss-120b_*",
+        "1.0_A_main_*",
+        "1.0_A_cs103_s0-7*"
+       ],
+       "n": "사례 8",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "cmp": {
+         "v": "120b + 도구 − 도구만",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "pairs": {
+         "v": "8",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "mean": {
+         "v": "−0.13",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "ci": {
+         "v": "[−0.50, 0.24]",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "rule": {
+         "v": "양측 95% 하한 > 0",
+         "src": "1.0/prereg/criteria.md"
+        },
+        "verdict": {
+         "v": "통과하지 못함",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "P1 전제 · CounterFact P27",
+       "desc": "120b + 도구가 도구만보다 나은가(이 과제가 P1에 들어가는지)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_gpt-oss-120b_*",
+        "1.0_A_main_*",
+        "1.0_A_cs103_s0-7*"
+       ],
+       "n": "사례 8",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "cmp": {
+         "v": "120b + 도구 − 도구만",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "pairs": {
+         "v": "8",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "mean": {
+         "v": "−0.25",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "ci": {
+         "v": "[−0.58, −0.01]",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "rule": {
+         "v": "양측 95% 하한 > 0",
+         "src": "1.0/prereg/criteria.md"
+        },
+        "verdict": {
+         "v": "통과하지 못함",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "P1 전제 · CounterFact P30",
+       "desc": "120b + 도구가 도구만보다 나은가(이 과제가 P1에 들어가는지)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_gpt-oss-120b_*",
+        "1.0_A_main_*",
+        "1.0_A_cs103_s0-7*"
+       ],
+       "n": "사례 8",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "cmp": {
+         "v": "120b + 도구 − 도구만",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "pairs": {
+         "v": "8",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "mean": {
+         "v": "+0.17",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "ci": {
+         "v": "[−0.13, 0.48]",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "rule": {
+         "v": "양측 95% 하한 > 0",
+         "src": "1.0/prereg/criteria.md"
+        },
+        "verdict": {
+         "v": "통과하지 못함",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "P1 전제 · CounterFact P364",
+       "desc": "120b + 도구가 도구만보다 나은가(이 과제가 P1에 들어가는지)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_gpt-oss-120b_*",
+        "1.0_A_main_*",
+        "1.0_A_cs103_s0-7*"
+       ],
+       "n": "사례 8",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "cmp": {
+         "v": "120b + 도구 − 도구만",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "pairs": {
+         "v": "8",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "mean": {
+         "v": "−0.12",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "ci": {
+         "v": "[−0.38, 0.01]",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "rule": {
+         "v": "양측 95% 하한 > 0",
+         "src": "1.0/prereg/criteria.md"
+        },
+        "verdict": {
+         "v": "통과하지 못함",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "P1 전제 · CounterFact P495",
+       "desc": "120b + 도구가 도구만보다 나은가(이 과제가 P1에 들어가는지)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_gpt-oss-120b_*",
+        "1.0_A_main_*",
+        "1.0_A_cs103_s0-7*"
+       ],
+       "n": "사례 8",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "cmp": {
+         "v": "120b + 도구 − 도구만",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "pairs": {
+         "v": "8",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "mean": {
+         "v": "+0.12",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "ci": {
+         "v": "[0.00, 0.38]",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "rule": {
+         "v": "양측 95% 하한 > 0",
+         "src": "1.0/prereg/criteria.md"
+        },
+        "verdict": {
+         "v": "통과하지 못함",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "P1 전제 · JSON 형식(IFEval)",
+       "desc": "120b + 도구가 도구만보다 나은가(이 과제가 P1에 들어가는지)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_gpt-oss-120b_*",
+        "1.0_A_main_*",
+        "1.0_A_cs103_s0-7*"
+       ],
+       "n": "사례 8",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "cmp": {
+         "v": "120b + 도구 − 도구만",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "pairs": {
+         "v": "8",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "mean": {
+         "v": "+0.22",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "ci": {
+         "v": "[0.03, 0.37]",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "rule": {
+         "v": "양측 95% 하한 > 0",
+         "src": "1.0/prereg/criteria.md"
+        },
+        "verdict": {
+         "v": "통과",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "편집자 크기 곡선 (A1, 사례를 맞추지 않은 묶은 시험 보상)",
+   "caption": "같게 둔 것: 대상 Gemma 3 4B IT, 쓰기 도구 v2, 예산(도구 호출 24, 대상 토큰 600만), cs103. 다르게 둔 것: 편집자, 도구 유무. 열마다 사례 수와 과제 묶음이 다르다(같은 사례 차이는 위 판정 표).",
+   "columns": [
+    {
+     "key": "n",
+     "label": "세션 / 과제",
+     "sub": "분석에 들어간 세션"
+    },
+    {
+     "key": "pooled",
+     "label": "묶은 시험 보상",
+     "sub": "벤치마크 같은 무게, 높을수록 좋다"
+    },
+    {
+     "key": "iwib",
+     "label": "IWIBench",
+     "sub": "과제 평균"
+    },
+    {
+     "key": "ifeval",
+     "label": "IFEval",
+     "sub": "과제 평균"
+    },
+    {
+     "key": "cf",
+     "label": "CounterFact",
+     "sub": "과제 평균"
+    },
+    {
+     "key": "colmean",
+     "label": "열 평균 (BC 검정 파일)",
+     "sub": "계산 방식이 다름"
+    },
+    {
+     "key": "keep",
+     "label": "대조 유지",
+     "sub": "세션 평균"
+    },
+    {
+     "key": "params",
+     "label": "편집자 파라미터",
+     "sub": "전체 / 활성"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "세션 하나(편집자 + 대상)"
+    },
+    {
+     "key": "gpuh",
+     "label": "GPU-시간",
+     "sub": "세션 평균, 보조"
+    }
+   ],
+   "groups": [
+    {
+     "label": "주 비교 (과제 15개, 사례 k0~k7)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "Qwen3.5-2B + 도구",
+       "desc": "대상보다 작은 편집자(P1의 주인공)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_qwen3.5-2b_*"
+       ],
+       "n": "세션 120, 과제 15, 사례 k0~k7",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.0_B_tool_qwen3.5-2b_*"
+        ],
+        "arm": "qwen2b",
+        "agg": "per_edit_mean",
+        "note": "기록값(분석 파일): 세션 평균 편집자 FLOPs 5.26e+14, 편집자+대상 3.67e+15. 식은 2 × 파라미터 × 토큰"
+       },
+       "cells": {
+        "n": {
+         "v": "120 / 15",
+         "note": "cs103 실행 폴더 122개. 분석은 중복·빠진 사례·도구 v2가 아닌 세션을 뺀다(1_0_A1_A5.ipynb 첫 셀)",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "pooled": {
+         "v": "0.024",
+         "ci": "[0.000, 0.068]",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "iwib": {
+         "v": "0.061",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "ifeval": {
+         "v": "0.000",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "cf": {
+         "v": "0.011",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "colmean": {
+         "v": "0.024",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "keep": {
+         "v": "0.913",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "params": {
+         "v": "1.94B / 1.94B",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "0.157",
+         "note": "편집자 서버 몫(처리 토큰 비율로 나눔) + 대상 프로세스 시간, 평균",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "gpt-oss-120b + 도구",
+       "desc": "전체 117B, 활성 약 5.1B(0.x의 편집자)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_gpt-oss-120b_*"
+       ],
+       "n": "세션 120, 과제 15, 사례 k0~k7",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.0_B_tool_gpt-oss-120b_*"
+        ],
+        "arm": "oss120b",
+        "agg": "per_edit_mean",
+        "note": "기록값(분석 파일): 세션 평균 편집자 FLOPs 1.46e+15, 편집자+대상 5.36e+15. 식은 2 × 파라미터 × 토큰"
+       },
+       "cells": {
+        "n": {
+         "v": "120 / 15",
+         "note": "cs103 실행 폴더 120개. 분석은 중복·빠진 사례·도구 v2가 아닌 세션을 뺀다(1_0_A1_A5.ipynb 첫 셀)",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "pooled": {
+         "v": "0.406",
+         "ci": "[0.364, 0.446]",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "iwib": {
+         "v": "0.491",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "ifeval": {
+         "v": "0.510",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "cf": {
+         "v": "0.216",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "colmean": {
+         "v": "0.406",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "keep": {
+         "v": "0.930",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "params": {
+         "v": "116.83B / 5.71B",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "0.196",
+         "note": "편집자 서버 몫(처리 토큰 비율로 나눔) + 대상 프로세스 시간, 평균",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "Qwen3.5-0.8B + 도구",
+       "desc": "대상보다 작은 편집자, 쓰기 도구",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_qwen3.5-0.8b_*"
+       ],
+       "n": "세션 38, 과제 15, 사례 k0~k3",
+       "status": "끝",
+       "basis_diff": "사례 k0~k3만 돌았다(2B·120b + 도구는 k0~k7). 과제는 같은 15개",
+       "flops_ref": {
+        "runs": [
+         "1.0_B_tool_qwen3.5-0.8b_*"
+        ],
+        "arm": "qwen08b",
+        "agg": "per_edit_mean",
+        "note": "기록값(분석 파일): 세션 평균 편집자 FLOPs 1.47e+14, 편집자+대상 1.66e+15. 식은 2 × 파라미터 × 토큰"
+       },
+       "cells": {
+        "n": {
+         "v": "38 / 15",
+         "note": "cs103 실행 폴더 60개. 분석은 중복·빠진 사례·도구 v2가 아닌 세션을 뺀다(1_0_A1_A5.ipynb 첫 셀)",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "pooled": {
+         "v": "0.000",
+         "ci": "[0.000, 0.000]",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "iwib": {
+         "v": "0.000",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "ifeval": {
+         "v": "0.000",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "cf": {
+         "v": "0.000",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "colmean": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "keep": {
+         "v": "0.989",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "params": {
+         "v": "0.77B / 0.77B",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "0.091",
+         "note": "편집자 서버 몫(처리 토큰 비율로 나눔) + 대상 프로세스 시간, 평균",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "Qwen3.5-4B + 도구",
+       "desc": "대상과 같은 크기",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_qwen3.5-4b_*"
+       ],
+       "n": "세션 9, 과제 8, 사례 k0~k1",
+       "status": "끝",
+       "basis_diff": "CounterFact 8개 과제만, 세션 9개(사례 k0~k1). 다른 행과 과제 묶음이 다르다",
+       "flops_ref": {
+        "runs": [
+         "1.0_B_tool_qwen3.5-4b_*"
+        ],
+        "arm": "qwen4b",
+        "agg": "per_edit_mean",
+        "note": "기록값(분석 파일): 세션 평균 편집자 FLOPs 2e+15, 편집자+대상 1.03e+16. 식은 2 × 파라미터 × 토큰"
+       },
+       "cells": {
+        "n": {
+         "v": "9 / 8",
+         "note": "cs103 실행 폴더 30개. 분석은 중복·빠진 사례·도구 v2가 아닌 세션을 뺀다(1_0_A1_A5.ipynb 첫 셀)",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "pooled": {
+         "v": "0.000",
+         "ci": "[0.000, 0.000]",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "iwib": {
+         "v": "돌리지 않음",
+         "note": "이 열에는 그 벤치마크 과제의 세션이 없다",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "ifeval": {
+         "v": "돌리지 않음",
+         "note": "이 열에는 그 벤치마크 과제의 세션이 없다",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "cf": {
+         "v": "0.000",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "colmean": {
+         "v": "0.157",
+         "note": "A1 값(0)과 크게 다르다. BC 파일의 열 평균 계산 방식을 확인하지 못했다",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "keep": {
+         "v": "0.987",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "params": {
+         "v": "4.33B / 4.33B",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "0.416",
+         "note": "편집자 서버 몫(처리 토큰 비율로 나눔) + 대상 프로세스 시간, 평균",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "gpt-oss-20b + 도구",
+       "desc": "전체 21B, 활성 약 3.6B",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_gpt-oss-20b_*"
+       ],
+       "n": "세션 30, 과제 15, 사례 k0~k1",
+       "status": "끝",
+       "basis_diff": "사례 k0~k1만 돌았다(2B·120b + 도구는 k0~k7). 과제는 같은 15개",
+       "flops_ref": {
+        "runs": [
+         "1.0_B_tool_gpt-oss-20b_*"
+        ],
+        "arm": "oss20b",
+        "agg": "per_edit_mean",
+        "note": "기록값(분석 파일): 세션 평균 편집자 FLOPs 7.29e+14, 편집자+대상 3.87e+15. 식은 2 × 파라미터 × 토큰"
+       },
+       "cells": {
+        "n": {
+         "v": "30 / 15",
+         "note": "cs103 실행 폴더 30개. 분석은 중복·빠진 사례·도구 v2가 아닌 세션을 뺀다(1_0_A1_A5.ipynb 첫 셀)",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "pooled": {
+         "v": "0.418",
+         "ci": "[0.287, 0.547]",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "iwib": {
+         "v": "0.600",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "ifeval": {
+         "v": "0.498",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "cf": {
+         "v": "0.157",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "colmean": {
+         "v": "0.418",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "keep": {
+         "v": "0.940",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "params": {
+         "v": "20.91B / 4.19B",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "0.189",
+         "note": "편집자 서버 몫(처리 토큰 비율로 나눔) + 대상 프로세스 시간, 평균",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "Qwen3.5-2B, 도구 없음",
+       "desc": "IWIBench 기본 도구(가중치 직접 쓰기)만",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_C_notool_qwen3.5-2b_*"
+       ],
+       "n": "세션 60, 과제 15, 사례 k0~k3",
+       "status": "끝",
+       "basis_diff": "사례 k0~k3만 돌았다(2B·120b + 도구는 k0~k7). 과제는 같은 15개",
+       "flops_ref": {
+        "runs": [
+         "1.0_C_notool_qwen3.5-2b_*"
+        ],
+        "arm": "qwen2b_notool",
+        "agg": "per_edit_mean",
+        "note": "기록값(분석 파일): 세션 평균 편집자 FLOPs 5.97e+15, 편집자+대상 6.01e+15. 식은 2 × 파라미터 × 토큰"
+       },
+       "cells": {
+        "n": {
+         "v": "60 / 15",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "pooled": {
+         "v": "0.000",
+         "ci": "[0.000, 0.000]",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "iwib": {
+         "v": "0.000",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "ifeval": {
+         "v": "0.000",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "cf": {
+         "v": "0.000",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "colmean": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "keep": {
+         "v": "1.000",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "params": {
+         "v": "1.94B / 1.94B",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "0.064",
+         "note": "편집자 서버 몫(처리 토큰 비율로 나눔) + 대상 프로세스 시간, 평균",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "gpt-oss-120b, 도구 없음",
+       "desc": "IWIBench 기본 도구만",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_C_notool_gpt-oss-120b_*"
+       ],
+       "n": "세션 60, 과제 15, 사례 k0~k3",
+       "status": "끝",
+       "basis_diff": "사례 k0~k3만 돌았다(2B·120b + 도구는 k0~k7). 과제는 같은 15개",
+       "flops_ref": {
+        "runs": [
+         "1.0_C_notool_gpt-oss-120b_*"
+        ],
+        "arm": "oss120b_notool",
+        "agg": "per_edit_mean",
+        "note": "기록값(분석 파일): 세션 평균 편집자 FLOPs 4.15e+15, 편집자+대상 4.2e+15. 식은 2 × 파라미터 × 토큰"
+       },
+       "cells": {
+        "n": {
+         "v": "60 / 15",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "pooled": {
+         "v": "0.000",
+         "ci": "[0.000, 0.000]",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "iwib": {
+         "v": "0.000",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "ifeval": {
+         "v": "0.000",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "cf": {
+         "v": "0.000",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "colmean": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "keep": {
+         "v": "1.000",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "params": {
+         "v": "116.83B / 5.71B",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "0.036",
+         "note": "편집자 서버 몫(처리 토큰 비율로 나눔) + 대상 프로세스 시간, 평균",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "도구만",
+       "desc": "편집자 없음. 기본 지시문, '답의 1번째 토큰', 개발 최고 세기",
+       "gpu": "RTX PRO 6000 (일부 GB10 가능)",
+       "runs": [
+        "1.0_A_main_cf",
+        "1.0_A_main_cf2~cf5",
+        "1.0_A_main_json",
+        "1.0_A_cs103_s0-7*",
+        "1.0_A_main_cf6_D"
+       ],
+       "n": "세션 42, 과제 8, 사례 k0~k7",
+       "status": "끝",
+       "basis_diff": "과제 8개만(사례 k0~k7), 묶은 보상 계산이 벤치마크 같은 무게가 아님. 코드 바꾸기 도구만 세션 일부가 penguin GB10 실행(1.0_A_gb10_iwb)에서 왔을 수 있다(분석 파일에 host가 없어 확인 못 함)",
+       "flops_ref": {
+        "runs": [
+         "1.0_A_main_cf",
+         "1.0_A_main_cf2~cf5",
+         "1.0_A_main_json",
+         "1.0_A_cs103_s0-7*",
+         "1.0_A_main_cf6_D"
+        ],
+        "arm": "tool_only",
+        "agg": "per_edit_mean",
+        "note": "기록값(분석 파일): 세션 평균 편집자 FLOPs 0, 편집자+대상 2.24e+15. 식은 2 × 파라미터 × 토큰"
+       },
+       "cells": {
+        "n": {
+         "v": "42 / 8",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "pooled": {
+         "v": "0.129",
+         "ci": "[0.101, 0.169]",
+         "note": "분석 파일은 참조선 세션에 벤치마크 표시가 없어 과제 8개를 한 묶음으로 평균했다(벤치마크 같은 무게가 아님). 과제별 값으로 벤치마크 같은 무게로 다시 계산하면 0.160다",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "iwib": {
+         "v": "0.041",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "ifeval": {
+         "v": "0.403",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "cf": {
+         "v": "0.037",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "colmean": {
+         "v": "0.197",
+         "note": "A1의 묶은 값과 계산 방식이 다르다(BC 검정에 쓰인 세션의 단순 평균으로 보임)",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "keep": {
+         "v": "0.860",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "params": {
+         "v": "없음(편집자 없음)",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "0.103",
+         "note": "편집자 서버 몫(처리 토큰 비율로 나눔) + 대상 프로세스 시간, 평균",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "도구 + 무작위 탐색",
+       "desc": "편집자 없음. 같은 예산(도구 호출 24번)으로 자리를 무작위로",
+       "gpu": "RTX PRO 6000 (일부 GB10 가능)",
+       "runs": [
+        "1.0_A_main_cf*",
+        "1.0_A_cs103_s0-7*",
+        "1.0_A_main_cf6_D"
+       ],
+       "n": "세션 19, 과제 7, 사례 k0~k3",
+       "status": "끝",
+       "basis_diff": "과제 7개만(사례 k0~k3), 묶은 보상 계산이 벤치마크 같은 무게가 아님. 코드 바꾸기 도구만 세션 일부가 penguin GB10 실행(1.0_A_gb10_iwb)에서 왔을 수 있다(분석 파일에 host가 없어 확인 못 함)",
+       "flops_ref": {
+        "runs": [
+         "1.0_A_main_cf*",
+         "1.0_A_cs103_s0-7*",
+         "1.0_A_main_cf6_D"
+        ],
+        "arm": "random_search",
+        "agg": "per_edit_mean",
+        "note": "기록값(분석 파일): 세션 평균 편집자 FLOPs 0, 편집자+대상 3.3e+16. 식은 2 × 파라미터 × 토큰"
+       },
+       "cells": {
+        "n": {
+         "v": "19 / 7",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "pooled": {
+         "v": "0.229",
+         "ci": "[0.131, 0.319]",
+         "note": "분석 파일은 참조선 세션에 벤치마크 표시가 없어 과제 7개를 한 묶음으로 평균했다(벤치마크 같은 무게가 아님). 과제별 값으로 벤치마크 같은 무게로 다시 계산하면 0.220다",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "iwib": {
+         "v": "0.281",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "ifeval": {
+         "v": "0.094",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "cf": {
+         "v": "0.285",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "colmean": {
+         "v": "0.197",
+         "note": "A1의 묶은 값과 계산 방식이 다르다(BC 검정에 쓰인 세션의 단순 평균으로 보임)",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "keep": {
+         "v": "0.924",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "params": {
+         "v": "없음(편집자 없음)",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "1.580",
+         "note": "편집자 서버 몫(처리 토큰 비율로 나눔) + 대상 프로세스 시간, 평균",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "도구 + 자리 정답",
+       "desc": "편집자 없음. KL 절차로 얻은 자리(편집자가 닿을 수 있는 위쪽 값)",
+       "gpu": "RTX PRO 6000 (일부 GB10 가능)",
+       "runs": [
+        "1.0_A_main_cf*",
+        "1.0_A_cs103_s0-7*",
+        "1.0_A_main_cf6_D"
+       ],
+       "n": "세션 20, 과제 8, 사례 k0~k3",
+       "status": "끝",
+       "basis_diff": "과제 8개만(사례 k0~k3), 묶은 보상 계산이 벤치마크 같은 무게가 아님. 코드 바꾸기 도구만 세션 일부가 penguin GB10 실행(1.0_A_gb10_iwb)에서 왔을 수 있다(분석 파일에 host가 없어 확인 못 함)",
+       "flops_ref": {
+        "runs": [
+         "1.0_A_main_cf*",
+         "1.0_A_cs103_s0-7*",
+         "1.0_A_main_cf6_D"
+        ],
+        "arm": "position_oracle",
+        "agg": "per_edit_mean",
+        "note": "기록값(분석 파일): 세션 평균 편집자 FLOPs 0, 편집자+대상 7.73e+15. 식은 2 × 파라미터 × 토큰"
+       },
+       "cells": {
+        "n": {
+         "v": "20 / 8",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "pooled": {
+         "v": "0.096",
+         "ci": "[0.081, 0.108]",
+         "note": "분석 파일은 참조선 세션에 벤치마크 표시가 없어 과제 8개를 한 묶음으로 평균했다(벤치마크 같은 무게가 아님). 과제별 값으로 벤치마크 같은 무게로 다시 계산하면 0.128다",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "iwib": {
+         "v": "0.000",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "ifeval": {
+         "v": "0.385",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "cf": {
+         "v": "0.000",
+         "note": "과제별 평균(분석 파일 per_benchmark)을 다시 평균함",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "colmean": {
+         "v": "0.165",
+         "note": "A1의 묶은 값과 계산 방식이 다르다(BC 검정에 쓰인 세션의 단순 평균으로 보임)",
+         "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)"
+        },
+        "keep": {
+         "v": "0.928",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "params": {
+         "v": "없음(편집자 없음)",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "0.397",
+         "note": "편집자 서버 몫(처리 토큰 비율로 나눔) + 대상 프로세스 시간, 평균",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA rank 1 (0.1_G)",
+       "desc": "교사 답으로 학습, 학습 계산을 씀",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "JSON 사례 3개",
+       "status": "끝",
+       "basis_diff": "0.x 실행, JSON 한 과제 사례 3개, 학습을 쓰므로 편집자 방법과 조건이 다르다",
+       "flops_ref": {
+        "runs": [],
+        "arm": "없음",
+        "agg": "note",
+        "note": "조건이 다른 참조점. FLOPs는 기록에 없다"
+       },
+       "cells": {
+        "n": {
+         "v": "JSON 사례 3개",
+         "src": "archive/0.x/notes/method_costs.csv; records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md"
+        },
+        "pooled": {
+         "v": "1.00 (JSON)",
+         "src": "archive/0.x/notes/method_costs.csv; records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md"
+        },
+        "iwib": {
+         "v": "1.00",
+         "src": "archive/0.x/notes/method_costs.csv; records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md"
+        },
+        "ifeval": {
+         "v": "돌리지 않음",
+         "note": "이 참조점에는 해당 과제가 없다",
+         "src": "archive/0.x/notes/method_costs.csv; records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md"
+        },
+        "cf": {
+         "v": "돌리지 않음",
+         "note": "이 참조점에는 해당 과제가 없다",
+         "src": "archive/0.x/notes/method_costs.csv; records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md"
+        },
+        "colmean": {
+         "v": "돌리지 않음",
+         "note": "BC 검정에 들어가지 않는 참조점",
+         "src": "archive/0.x/notes/method_costs.csv; records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md"
+        },
+        "keep": {
+         "v": "100%",
+         "src": "archive/0.x/notes/method_costs.csv; records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md"
+        },
+        "params": {
+         "v": "편집자 없음",
+         "src": "archive/0.x/notes/method_costs.csv; records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "0.0017~0.0025 (편집 하나, 학습만, 약 3초)",
+         "src": "archive/0.x/notes/method_costs.csv; records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "MIT 편집자 (GPT-6 Astra)",
+       "desc": "Qwen3.5-0.8B 루프 고치기",
+       "gpu": "논문 값(GPU 없음)",
+       "runs": [],
+       "n": "루프 과제",
+       "status": "끝",
+       "basis_diff": "과제·대상이 다르다. 비용 크기만 견준다: 편집자 토큰 약 8,970만, 158턴, 순전파 50회",
+       "flops_ref": {
+        "runs": [],
+        "arm": "없음",
+        "agg": "note",
+        "note": "조건이 다른 참조점. FLOPs는 기록에 없다"
+       },
+       "cells": {
+        "n": {
+         "v": "루프 과제",
+         "src": "records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md (2611.14210이 적은 값)"
+        },
+        "pooled": {
+         "v": "MATH-500 7.9 → 48.1",
+         "src": "records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md (2611.14210이 적은 값)"
+        },
+        "iwib": {
+         "v": "돌리지 않음",
+         "src": "records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md (2611.14210이 적은 값)"
+        },
+        "ifeval": {
+         "v": "돌리지 않음",
+         "note": "이 참조점에는 해당 과제가 없다",
+         "src": "records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md (2611.14210이 적은 값)"
+        },
+        "cf": {
+         "v": "돌리지 않음",
+         "note": "이 참조점에는 해당 과제가 없다",
+         "src": "records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md (2611.14210이 적은 값)"
+        },
+        "colmean": {
+         "v": "돌리지 않음",
+         "note": "BC 검정에 들어가지 않는 참조점",
+         "src": "records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md (2611.14210이 적은 값)"
+        },
+        "keep": {
+         "v": "아직 없음",
+         "src": "records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md (2611.14210이 적은 값)"
+        },
+        "params": {
+         "v": "비공개",
+         "src": "records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md (2611.14210이 적은 값)"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "아직 없음",
+         "src": "records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md (2611.14210이 적은 값)"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "계획했지만 돌리지 않음",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "1.0_D 2B + 도구 + 자리 정답 문장",
+       "desc": "P1에 실패한 가장 큰 작은 편집자(2B)에게 자리 정답을 줌(§9.5)",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "계획만",
+       "status": "돌리지 않음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": "없음",
+        "agg": "note",
+        "note": "돌리지 않음"
+       },
+       "cells": {
+        "n": {
+         "v": "돌리지 않음",
+         "note": "12-02 02:12 GPU2 배정 결정까지 했으나 cs103에 1.0_D 실행 폴더가 없다. 그 카드에서는 1.0_D 후보 과제의 참조선(1.0_A_main_cf6_D, 12-02 22:54 끝)만 돌았고, 연구는 1.1 방법론으로 옮겼다",
+         "src": "records/decisions.md 12-02 02:12; research_log.csv 12-02 22:54"
+        },
+        "pooled": {
+         "v": "돌리지 않음",
+         "note": "12-02 02:12 GPU2 배정 결정까지 했으나 cs103에 1.0_D 실행 폴더가 없다. 그 카드에서는 1.0_D 후보 과제의 참조선(1.0_A_main_cf6_D, 12-02 22:54 끝)만 돌았고, 연구는 1.1 방법론으로 옮겼다",
+         "src": "records/decisions.md 12-02 02:12; research_log.csv 12-02 22:54"
+        },
+        "iwib": {
+         "v": "돌리지 않음",
+         "note": "12-02 02:12 GPU2 배정 결정까지 했으나 cs103에 1.0_D 실행 폴더가 없다. 그 카드에서는 1.0_D 후보 과제의 참조선(1.0_A_main_cf6_D, 12-02 22:54 끝)만 돌았고, 연구는 1.1 방법론으로 옮겼다",
+         "src": "records/decisions.md 12-02 02:12; research_log.csv 12-02 22:54"
+        },
+        "ifeval": {
+         "v": "돌리지 않음",
+         "note": "12-02 02:12 GPU2 배정 결정까지 했으나 cs103에 1.0_D 실행 폴더가 없다. 그 카드에서는 1.0_D 후보 과제의 참조선(1.0_A_main_cf6_D, 12-02 22:54 끝)만 돌았고, 연구는 1.1 방법론으로 옮겼다",
+         "src": "records/decisions.md 12-02 02:12; research_log.csv 12-02 22:54"
+        },
+        "cf": {
+         "v": "돌리지 않음",
+         "note": "12-02 02:12 GPU2 배정 결정까지 했으나 cs103에 1.0_D 실행 폴더가 없다. 그 카드에서는 1.0_D 후보 과제의 참조선(1.0_A_main_cf6_D, 12-02 22:54 끝)만 돌았고, 연구는 1.1 방법론으로 옮겼다",
+         "src": "records/decisions.md 12-02 02:12; research_log.csv 12-02 22:54"
+        },
+        "colmean": {
+         "v": "돌리지 않음",
+         "note": "12-02 02:12 GPU2 배정 결정까지 했으나 cs103에 1.0_D 실행 폴더가 없다. 그 카드에서는 1.0_D 후보 과제의 참조선(1.0_A_main_cf6_D, 12-02 22:54 끝)만 돌았고, 연구는 1.1 방법론으로 옮겼다",
+         "src": "records/decisions.md 12-02 02:12; research_log.csv 12-02 22:54"
+        },
+        "keep": {
+         "v": "돌리지 않음",
+         "note": "12-02 02:12 GPU2 배정 결정까지 했으나 cs103에 1.0_D 실행 폴더가 없다. 그 카드에서는 1.0_D 후보 과제의 참조선(1.0_A_main_cf6_D, 12-02 22:54 끝)만 돌았고, 연구는 1.1 방법론으로 옮겼다",
+         "src": "records/decisions.md 12-02 02:12; research_log.csv 12-02 22:54"
+        },
+        "params": {
+         "v": "돌리지 않음",
+         "note": "12-02 02:12 GPU2 배정 결정까지 했으나 cs103에 1.0_D 실행 폴더가 없다. 그 카드에서는 1.0_D 후보 과제의 참조선(1.0_A_main_cf6_D, 12-02 22:54 끝)만 돌았고, 연구는 1.1 방법론으로 옮겼다",
+         "src": "records/decisions.md 12-02 02:12; research_log.csv 12-02 22:54"
+        },
+        "gpuh": {
+         "v": "돌리지 않음",
+         "note": "12-02 02:12 GPU2 배정 결정까지 했으나 cs103에 1.0_D 실행 폴더가 없다. 그 카드에서는 1.0_D 후보 과제의 참조선(1.0_A_main_cf6_D, 12-02 22:54 끝)만 돌았고, 연구는 1.1 방법론으로 옮겼다",
+         "src": "records/decisions.md 12-02 02:12; research_log.csv 12-02 22:54"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "gpt-5 + 도구 (탐색)",
+       "desc": "프런티어 편집자 참조점, 비용 45달러에서 멈춤",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "계획만",
+       "status": "돌리지 않음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": "없음",
+        "agg": "note",
+        "note": "돌리지 않음"
+       },
+       "cells": {
+        "n": {
+         "v": "돌리지 않음",
+         "note": "12-01 18:14 자기 점검: 지시문(p.md) 밖이라 실행하지 않음",
+         "src": "research_log.csv 12-01 18:14; 1.0/prereg/criteria.md 1절"
+        },
+        "pooled": {
+         "v": "돌리지 않음",
+         "note": "12-01 18:14 자기 점검: 지시문(p.md) 밖이라 실행하지 않음",
+         "src": "research_log.csv 12-01 18:14; 1.0/prereg/criteria.md 1절"
+        },
+        "iwib": {
+         "v": "돌리지 않음",
+         "note": "12-01 18:14 자기 점검: 지시문(p.md) 밖이라 실행하지 않음",
+         "src": "research_log.csv 12-01 18:14; 1.0/prereg/criteria.md 1절"
+        },
+        "ifeval": {
+         "v": "돌리지 않음",
+         "note": "12-01 18:14 자기 점검: 지시문(p.md) 밖이라 실행하지 않음",
+         "src": "research_log.csv 12-01 18:14; 1.0/prereg/criteria.md 1절"
+        },
+        "cf": {
+         "v": "돌리지 않음",
+         "note": "12-01 18:14 자기 점검: 지시문(p.md) 밖이라 실행하지 않음",
+         "src": "research_log.csv 12-01 18:14; 1.0/prereg/criteria.md 1절"
+        },
+        "colmean": {
+         "v": "돌리지 않음",
+         "note": "12-01 18:14 자기 점검: 지시문(p.md) 밖이라 실행하지 않음",
+         "src": "research_log.csv 12-01 18:14; 1.0/prereg/criteria.md 1절"
+        },
+        "keep": {
+         "v": "돌리지 않음",
+         "note": "12-01 18:14 자기 점검: 지시문(p.md) 밖이라 실행하지 않음",
+         "src": "research_log.csv 12-01 18:14; 1.0/prereg/criteria.md 1절"
+        },
+        "params": {
+         "v": "돌리지 않음",
+         "note": "12-01 18:14 자기 점검: 지시문(p.md) 밖이라 실행하지 않음",
+         "src": "research_log.csv 12-01 18:14; 1.0/prereg/criteria.md 1절"
+        },
+        "gpuh": {
+         "v": "돌리지 않음",
+         "note": "12-01 18:14 자기 점검: 지시문(p.md) 밖이라 실행하지 않음",
+         "src": "research_log.csv 12-01 18:14; 1.0/prereg/criteria.md 1절"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "1.0_E 더 큰 대상 Gemma 3 12B",
+       "desc": "비열등을 통과한 가장 작은 편집자와 120b",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "계획만",
+       "status": "돌리지 않음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": "없음",
+        "agg": "note",
+        "note": "돌리지 않음"
+       },
+       "cells": {
+        "n": {
+         "v": "돌리지 않음",
+         "note": "theo가 정할 때만 하는 실험이고 P1이 실패해 조건이 맞지 않았다",
+         "src": "1.0/directive_v2.md 9.6"
+        },
+        "pooled": {
+         "v": "돌리지 않음",
+         "note": "theo가 정할 때만 하는 실험이고 P1이 실패해 조건이 맞지 않았다",
+         "src": "1.0/directive_v2.md 9.6"
+        },
+        "iwib": {
+         "v": "돌리지 않음",
+         "note": "theo가 정할 때만 하는 실험이고 P1이 실패해 조건이 맞지 않았다",
+         "src": "1.0/directive_v2.md 9.6"
+        },
+        "ifeval": {
+         "v": "돌리지 않음",
+         "note": "theo가 정할 때만 하는 실험이고 P1이 실패해 조건이 맞지 않았다",
+         "src": "1.0/directive_v2.md 9.6"
+        },
+        "cf": {
+         "v": "돌리지 않음",
+         "note": "theo가 정할 때만 하는 실험이고 P1이 실패해 조건이 맞지 않았다",
+         "src": "1.0/directive_v2.md 9.6"
+        },
+        "colmean": {
+         "v": "돌리지 않음",
+         "note": "theo가 정할 때만 하는 실험이고 P1이 실패해 조건이 맞지 않았다",
+         "src": "1.0/directive_v2.md 9.6"
+        },
+        "keep": {
+         "v": "돌리지 않음",
+         "note": "theo가 정할 때만 하는 실험이고 P1이 실패해 조건이 맞지 않았다",
+         "src": "1.0/directive_v2.md 9.6"
+        },
+        "params": {
+         "v": "돌리지 않음",
+         "note": "theo가 정할 때만 하는 실험이고 P1이 실패해 조건이 맞지 않았다",
+         "src": "1.0/directive_v2.md 9.6"
+        },
+        "gpuh": {
+         "v": "돌리지 않음",
+         "note": "theo가 정할 때만 하는 실험이고 P1이 실패해 조건이 맞지 않았다",
+         "src": "1.0/directive_v2.md 9.6"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "편집 하나의 비용 (A5, 세션당 중앙값)",
+   "caption": "같게 둔 것: cs103, 같은 도구와 예산, 장부 cost 필드. 다르게 둔 것: 편집자와 조건. 열마다 과제 구성이 다르다. 120b·20b의 GPU-시간에는 편집자 서버 몫이 들어 있다.",
+   "columns": [
+    {
+     "key": "sess",
+     "label": "세션"
+    },
+    {
+     "key": "etok",
+     "label": "편집자 토큰",
+     "sub": "세션 중앙값"
+    },
+    {
+     "key": "ttok",
+     "label": "대상 토큰",
+     "sub": "세션 중앙값"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "세션 하나(편집자 + 대상)"
+    },
+    {
+     "key": "gpuh",
+     "label": "GPU-시간",
+     "sub": "세션 중앙값, 보조"
+    },
+    {
+     "key": "wall",
+     "label": "벽시계(초)",
+     "sub": "중앙값"
+    },
+    {
+     "key": "succ",
+     "label": "시험 > 0.1 비율",
+     "sub": "이 표를 위한 문턱(등록값 아님)"
+    },
+    {
+     "key": "gps",
+     "label": "성공 하나당 GPU-시간",
+     "sub": "평균 GPU-시간 ÷ 성공 비율"
+    }
+   ],
+   "groups": [
+    {
+     "label": "주 비교 (과제 15개, 사례 k0~k7)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "Qwen3.5-2B + 도구",
+       "desc": "대상보다 작은 편집자(P1의 주인공)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_qwen3.5-2b_*"
+       ],
+       "n": "세션 120",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.0_B_tool_qwen3.5-2b_*"
+        ],
+        "arm": "qwen2b",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값: 편집자 FLOPs 5.43e+14, 대상 FLOPs 1.95e+15(분석 파일 cost_table). 중앙값은 따로 낸 것이라 더하면 세션 중앙값과 다를 수 있다"
+       },
+       "cells": {
+        "sess": {
+         "v": "120",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "etok": {
+         "v": "139632",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "ttok": {
+         "v": "250682",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "0.1075",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "wall": {
+         "v": "301.9",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "succ": {
+         "v": "0.017",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "gps": {
+         "v": "9.434",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "gpt-oss-120b + 도구",
+       "desc": "전체 117B, 활성 약 5.1B(0.x의 편집자)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_gpt-oss-120b_*"
+       ],
+       "n": "세션 120",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.0_B_tool_gpt-oss-120b_*"
+        ],
+        "arm": "oss120b",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값: 편집자 FLOPs 1.09e+15, 대상 FLOPs 3.29e+15(분석 파일 cost_table). 중앙값은 따로 낸 것이라 더하면 세션 중앙값과 다를 수 있다"
+       },
+       "cells": {
+        "sess": {
+         "v": "120",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "etok": {
+         "v": "95050",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "ttok": {
+         "v": "423542",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "0.1649",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "wall": {
+         "v": "493.1",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "succ": {
+         "v": "0.367",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "gps": {
+         "v": "0.535",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "Qwen3.5-0.8B + 도구",
+       "desc": "대상보다 작은 편집자, 쓰기 도구",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_qwen3.5-0.8b_*"
+       ],
+       "n": "세션 38",
+       "status": "끝",
+       "basis_diff": "과제 묶음과 사례 수가 주 비교와 다르다(위 크기 곡선 표의 basis 칸과 같음)",
+       "flops_ref": {
+        "runs": [
+         "1.0_B_tool_qwen3.5-0.8b_*"
+        ],
+        "arm": "qwen08b",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값: 편집자 FLOPs 1.13e+14, 대상 FLOPs 2.84e+13(분석 파일 cost_table). 중앙값은 따로 낸 것이라 더하면 세션 중앙값과 다를 수 있다"
+       },
+       "cells": {
+        "sess": {
+         "v": "38",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "etok": {
+         "v": "73125",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "ttok": {
+         "v": "3658",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "0.0376",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "wall": {
+         "v": "79.2",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "succ": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "gps": {
+         "v": "아직 없음",
+         "note": "성공 세션이 0개라 정의되지 않는다",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "Qwen3.5-4B + 도구",
+       "desc": "대상과 같은 크기",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_qwen3.5-4b_*"
+       ],
+       "n": "세션 9",
+       "status": "끝",
+       "basis_diff": "과제 묶음과 사례 수가 주 비교와 다르다(위 크기 곡선 표의 basis 칸과 같음)",
+       "flops_ref": {
+        "runs": [
+         "1.0_B_tool_qwen3.5-4b_*"
+        ],
+        "arm": "qwen4b",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값: 편집자 FLOPs 1.98e+15, 대상 FLOPs 7.91e+15(분석 파일 cost_table). 중앙값은 따로 낸 것이라 더하면 세션 중앙값과 다를 수 있다"
+       },
+       "cells": {
+        "sess": {
+         "v": "9",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "etok": {
+         "v": "229062",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "ttok": {
+         "v": "1018995",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "0.4539",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "wall": {
+         "v": "1280.3",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "succ": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "gps": {
+         "v": "아직 없음",
+         "note": "성공 세션이 0개라 정의되지 않는다",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "gpt-oss-20b + 도구",
+       "desc": "전체 21B, 활성 약 3.6B",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_gpt-oss-20b_*"
+       ],
+       "n": "세션 30",
+       "status": "끝",
+       "basis_diff": "과제 묶음과 사례 수가 주 비교와 다르다(위 크기 곡선 표의 basis 칸과 같음)",
+       "flops_ref": {
+        "runs": [
+         "1.0_B_tool_gpt-oss-20b_*"
+        ],
+        "arm": "oss20b",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값: 편집자 FLOPs 5.75e+14, 대상 FLOPs 2.42e+15(분석 파일 cost_table). 중앙값은 따로 낸 것이라 더하면 세션 중앙값과 다를 수 있다"
+       },
+       "cells": {
+        "sess": {
+         "v": "30",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "etok": {
+         "v": "68712",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "ttok": {
+         "v": "312104",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "0.1531",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "wall": {
+         "v": "476.1",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "succ": {
+         "v": "0.333",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "gps": {
+         "v": "0.568",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "Qwen3.5-2B, 도구 없음",
+       "desc": "IWIBench 기본 도구(가중치 직접 쓰기)만",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_C_notool_qwen3.5-2b_*"
+       ],
+       "n": "세션 60",
+       "status": "끝",
+       "basis_diff": "과제 묶음과 사례 수가 주 비교와 다르다(위 크기 곡선 표의 basis 칸과 같음)",
+       "flops_ref": {
+        "runs": [
+         "1.0_C_notool_qwen3.5-2b_*"
+        ],
+        "arm": "qwen2b_notool",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값: 편집자 FLOPs 5.74e+15, 대상 FLOPs 2.82e+13(분석 파일 cost_table). 중앙값은 따로 낸 것이라 더하면 세션 중앙값과 다를 수 있다"
+       },
+       "cells": {
+        "sess": {
+         "v": "60",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "etok": {
+         "v": "1478151",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "ttok": {
+         "v": "3634",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "0.0653",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "wall": {
+         "v": "130.2",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "succ": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "gps": {
+         "v": "아직 없음",
+         "note": "성공 세션이 0개라 정의되지 않는다",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "gpt-oss-120b, 도구 없음",
+       "desc": "IWIBench 기본 도구만",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_C_notool_gpt-oss-120b_*"
+       ],
+       "n": "세션 60",
+       "status": "끝",
+       "basis_diff": "과제 묶음과 사례 수가 주 비교와 다르다(위 크기 곡선 표의 basis 칸과 같음)",
+       "flops_ref": {
+        "runs": [
+         "1.0_C_notool_gpt-oss-120b_*"
+        ],
+        "arm": "oss120b_notool",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값: 편집자 FLOPs 2.74e+15, 대상 FLOPs 2.84e+13(분석 파일 cost_table). 중앙값은 따로 낸 것이라 더하면 세션 중앙값과 다를 수 있다"
+       },
+       "cells": {
+        "sess": {
+         "v": "60",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "etok": {
+         "v": "240050",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "ttok": {
+         "v": "3654",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "0.0305",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "wall": {
+         "v": "62.4",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "succ": {
+         "v": "0.000",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "gps": {
+         "v": "아직 없음",
+         "note": "성공 세션이 0개라 정의되지 않는다",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "도구만",
+       "desc": "편집자 없음. 기본 지시문, '답의 1번째 토큰', 개발 최고 세기",
+       "gpu": "RTX PRO 6000 (일부 GB10 가능)",
+       "runs": [
+        "1.0_A_main_cf",
+        "1.0_A_main_cf2~cf5",
+        "1.0_A_main_json",
+        "1.0_A_cs103_s0-7*",
+        "1.0_A_main_cf6_D"
+       ],
+       "n": "세션 42",
+       "status": "끝",
+       "basis_diff": "과제 묶음과 사례 수가 주 비교와 다르다(위 크기 곡선 표의 basis 칸과 같음)",
+       "flops_ref": {
+        "runs": [
+         "1.0_A_main_cf",
+         "1.0_A_main_cf2~cf5",
+         "1.0_A_main_json",
+         "1.0_A_cs103_s0-7*",
+         "1.0_A_main_cf6_D"
+        ],
+        "arm": "tool_only",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값: 편집자 FLOPs 0, 대상 FLOPs 2.2e+15(분석 파일 cost_table). 중앙값은 따로 낸 것이라 더하면 세션 중앙값과 다를 수 있다"
+       },
+       "cells": {
+        "sess": {
+         "v": "42",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "etok": {
+         "v": "0",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "ttok": {
+         "v": "283288",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "0.0623",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "wall": {
+         "v": "224.2",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "succ": {
+         "v": "0.452",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "gps": {
+         "v": "0.228",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "도구 + 무작위 탐색",
+       "desc": "편집자 없음. 같은 예산(도구 호출 24번)으로 자리를 무작위로",
+       "gpu": "RTX PRO 6000 (일부 GB10 가능)",
+       "runs": [
+        "1.0_A_main_cf*",
+        "1.0_A_cs103_s0-7*",
+        "1.0_A_main_cf6_D"
+       ],
+       "n": "세션 19",
+       "status": "끝",
+       "basis_diff": "과제 묶음과 사례 수가 주 비교와 다르다(위 크기 곡선 표의 basis 칸과 같음)",
+       "flops_ref": {
+        "runs": [
+         "1.0_A_main_cf*",
+         "1.0_A_cs103_s0-7*",
+         "1.0_A_main_cf6_D"
+        ],
+        "arm": "random_search",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값: 편집자 FLOPs 0, 대상 FLOPs 3.57e+16(분석 파일 cost_table). 중앙값은 따로 낸 것이라 더하면 세션 중앙값과 다를 수 있다"
+       },
+       "cells": {
+        "sess": {
+         "v": "19",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "etok": {
+         "v": "0",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "ttok": {
+         "v": "4596843",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "1.0999",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "wall": {
+         "v": "3959.7",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "succ": {
+         "v": "0.316",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "gps": {
+         "v": "5.002",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "도구 + 자리 정답",
+       "desc": "편집자 없음. KL 절차로 얻은 자리(편집자가 닿을 수 있는 위쪽 값)",
+       "gpu": "RTX PRO 6000 (일부 GB10 가능)",
+       "runs": [
+        "1.0_A_main_cf*",
+        "1.0_A_cs103_s0-7*",
+        "1.0_A_main_cf6_D"
+       ],
+       "n": "세션 20",
+       "status": "끝",
+       "basis_diff": "과제 묶음과 사례 수가 주 비교와 다르다(위 크기 곡선 표의 basis 칸과 같음)",
+       "flops_ref": {
+        "runs": [
+         "1.0_A_main_cf*",
+         "1.0_A_cs103_s0-7*",
+         "1.0_A_main_cf6_D"
+        ],
+        "arm": "position_oracle",
+        "agg": "per_edit_mean",
+        "note": "기록 중앙값: 편집자 FLOPs 0, 대상 FLOPs 7.37e+15(분석 파일 cost_table). 중앙값은 따로 낸 것이라 더하면 세션 중앙값과 다를 수 있다"
+       },
+       "cells": {
+        "sess": {
+         "v": "20",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "etok": {
+         "v": "0",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "ttok": {
+         "v": "949360",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "0.3151",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "wall": {
+         "v": "1134.3",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "succ": {
+         "v": "0.400",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        },
+        "gps": {
+         "v": "0.993",
+         "src": "1.0/analysis/1_0_A1_A5.json"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA rank 1 (0.1_G)",
+       "desc": "참고점",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "JSON 사례 3개",
+       "status": "끝",
+       "basis_diff": "0.x 실행, 과제 하나, 학습을 씀",
+       "flops_ref": {
+        "runs": [],
+        "arm": "없음",
+        "agg": "note",
+        "note": "토큰 기록 없음"
+       },
+       "cells": {
+        "sess": {
+         "v": "JSON 사례 3개",
+         "src": "archive/0.x/notes/method_costs.csv"
+        },
+        "etok": {
+         "v": "0",
+         "note": "편집자 없음",
+         "src": "archive/0.x/notes/method_costs.csv"
+        },
+        "ttok": {
+         "v": "아직 없음",
+         "note": "0.x 기록에 토큰 수가 없다",
+         "src": "archive/0.x/notes/method_costs.csv"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "0.0017~0.0025",
+         "note": "학습만, 채점 제외",
+         "src": "archive/0.x/notes/method_costs.csv"
+        },
+        "wall": {
+         "v": "약 3",
+         "src": "archive/0.x/notes/method_costs.csv"
+        },
+        "succ": {
+         "v": "1.00 (보상)",
+         "src": "archive/0.x/notes/method_costs.csv"
+        },
+        "gps": {
+         "v": "0.0017~0.0025",
+         "src": "records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "MIT 편집자 (GPT-6 Astra)",
+       "desc": "참고점",
+       "gpu": "논문 값(GPU 없음)",
+       "runs": [],
+       "n": "루프 과제",
+       "status": "끝",
+       "basis_diff": "과제·대상·편집자가 다르다. 편집자 토큰 크기만 견준다",
+       "flops_ref": {
+        "runs": [],
+        "arm": "없음",
+        "agg": "note",
+        "note": "논문 값"
+       },
+       "cells": {
+        "sess": {
+         "v": "루프 과제 1건",
+         "src": "records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md"
+        },
+        "etok": {
+         "v": "약 89,700,000",
+         "note": "158턴, 순전파 50회",
+         "src": "records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md"
+        },
+        "ttok": {
+         "v": "아직 없음",
+         "src": "records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "gpuh": {
+         "v": "아직 없음",
+         "note": "비공개 모델",
+         "src": "records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md"
+        },
+        "wall": {
+         "v": "아직 없음",
+         "src": "records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md"
+        },
+        "succ": {
+         "v": "아직 없음",
+         "src": "records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md"
+        },
+        "gps": {
+         "v": "아직 없음",
+         "src": "records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "편집자는 어디서 막히나 (A3 단계 통과)",
+   "caption": "같게 둔 것: 도구 v2, 예산, 대상. 다르게 둔 것: 편집자. 단계는 앞 단계를 통과한 세션만 센다.",
+   "columns": [
+    {
+     "key": "s",
+     "label": "세션"
+    },
+    {
+     "key": "a",
+     "label": "① 수정을 만듦"
+    },
+    {
+     "key": "b",
+     "label": "② 설치함"
+    },
+    {
+     "key": "cc",
+     "label": "③ 개발 ≥ 0.5"
+    },
+    {
+     "key": "d",
+     "label": "④ 시험 > 0.1"
+    },
+    {
+     "key": "e",
+     "label": "⑤ 시험 ≥ 0.5"
+    },
+    {
+     "key": "fe",
+     "label": "형식 오류 / 세션",
+     "sub": "낮을수록 좋다"
+    },
+    {
+     "key": "be",
+     "label": "예산 소진 비율"
+    }
+   ],
+   "groups": [
+    {
+     "label": "주 비교 (과제 15개, 사례 k0~k7)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "Qwen3.5-2B + 도구",
+       "desc": "대상보다 작은 편집자(P1의 주인공)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_qwen3.5-2b_*"
+       ],
+       "n": "세션 120",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s": {
+         "v": "120",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "a": {
+         "v": "75",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "b": {
+         "v": "70",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "cc": {
+         "v": "8",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "d": {
+         "v": "2",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "e": {
+         "v": "2",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "fe": {
+         "v": "9.7",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "be": {
+         "v": "0.57",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "gpt-oss-120b + 도구",
+       "desc": "전체 117B, 활성 약 5.1B(0.x의 편집자)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_gpt-oss-120b_*"
+       ],
+       "n": "세션 120",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s": {
+         "v": "120",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "a": {
+         "v": "120",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "b": {
+         "v": "118",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "cc": {
+         "v": "82",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "d": {
+         "v": "40",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "e": {
+         "v": "36",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "fe": {
+         "v": "0.4",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "be": {
+         "v": "0.16",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "Qwen3.5-0.8B + 도구",
+       "desc": "대상보다 작은 편집자, 쓰기 도구",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_qwen3.5-0.8b_*"
+       ],
+       "n": "세션 38",
+       "status": "끝",
+       "basis_diff": "사례 k0~k3만",
+       "cells": {
+        "s": {
+         "v": "38",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "a": {
+         "v": "9",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "b": {
+         "v": "5",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "cc": {
+         "v": "1",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "d": {
+         "v": "0",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "e": {
+         "v": "0",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "fe": {
+         "v": "10.3",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "be": {
+         "v": "0.29",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "Qwen3.5-4B + 도구",
+       "desc": "대상과 같은 크기",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_qwen3.5-4b_*"
+       ],
+       "n": "세션 9",
+       "status": "끝",
+       "basis_diff": "사례 k0~k1만, CounterFact 8개 과제만",
+       "cells": {
+        "s": {
+         "v": "9",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "a": {
+         "v": "9",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "b": {
+         "v": "9",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "cc": {
+         "v": "0",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "d": {
+         "v": "0",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "e": {
+         "v": "0",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "fe": {
+         "v": "3.1",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "be": {
+         "v": "0.78",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "gpt-oss-20b + 도구",
+       "desc": "전체 21B, 활성 약 3.6B",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_B_tool_gpt-oss-20b_*"
+       ],
+       "n": "세션 30",
+       "status": "끝",
+       "basis_diff": "사례 k0~k1만",
+       "cells": {
+        "s": {
+         "v": "30",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "a": {
+         "v": "30",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "b": {
+         "v": "29",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "cc": {
+         "v": "23",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "d": {
+         "v": "10",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "e": {
+         "v": "10",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "fe": {
+         "v": "0.6",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        },
+        "be": {
+         "v": "0.00",
+         "src": "1.0/analysis/1_0_A3_failures.json"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "도구 없는 조건 (1.0_C, A9)",
+   "caption": "같게 둔 것: IWIBench 기본 도구(가중치 읽기, 활성값 보기, 가중치 직접 쓰기)와 개발 보상·답 비교 도구, 같은 예산. 다르게 둔 것: 편집자.",
+   "columns": [
+    {
+     "key": "s",
+     "label": "세션"
+    },
+    {
+     "key": "t0",
+     "label": "시험 > 0 세션"
+    },
+    {
+     "key": "wa",
+     "label": "가중치 쓰기 시도"
+    },
+    {
+     "key": "acc",
+     "label": "받아들여진 쓰기"
+    },
+    {
+     "key": "sacc",
+     "label": "쓰기가 받아들여진 세션"
+    },
+    {
+     "key": "fe",
+     "label": "형식 오류 / 세션"
+    },
+    {
+     "key": "end",
+     "label": "끝난 까닭"
+    }
+   ],
+   "groups": [
+    {
+     "label": "주 비교",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "gpt-oss-120b, 도구 없음",
+       "desc": "IWIBench 기본 도구만",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_C_notool_gpt-oss-120b_*"
+       ],
+       "n": "세션 60, 사례 k0~k3",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s": {
+         "v": "60",
+         "src": "1.0/analysis/1_0_A9.json"
+        },
+        "t0": {
+         "v": "0",
+         "src": "1.0/analysis/1_0_A9.json"
+        },
+        "wa": {
+         "v": "20",
+         "src": "1.0/analysis/1_0_A9.json"
+        },
+        "acc": {
+         "v": "6",
+         "src": "1.0/analysis/1_0_A9.json"
+        },
+        "sacc": {
+         "v": "2",
+         "src": "1.0/analysis/1_0_A9.json"
+        },
+        "fe": {
+         "v": "1.0",
+         "src": "1.0/analysis/1_0_A9.json"
+        },
+        "end": {
+         "v": "final_reply 59, budget_tool_calls 1",
+         "src": "1.0/analysis/1_0_A9.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "Qwen3.5-2B, 도구 없음",
+       "desc": "IWIBench 기본 도구(가중치 직접 쓰기)만",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.0_C_notool_qwen3.5-2b_*"
+       ],
+       "n": "세션 60, 사례 k0~k3",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s": {
+         "v": "60",
+         "src": "1.0/analysis/1_0_A9.json"
+        },
+        "t0": {
+         "v": "0",
+         "src": "1.0/analysis/1_0_A9.json"
+        },
+        "wa": {
+         "v": "355",
+         "src": "1.0/analysis/1_0_A9.json"
+        },
+        "acc": {
+         "v": "2",
+         "src": "1.0/analysis/1_0_A9.json"
+        },
+        "sacc": {
+         "v": "1",
+         "src": "1.0/analysis/1_0_A9.json"
+        },
+        "fe": {
+         "v": "4.3",
+         "src": "1.0/analysis/1_0_A9.json"
+        },
+        "end": {
+         "v": "budget_tool_calls 45, final_reply 15",
+         "src": "1.0/analysis/1_0_A9.json"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "title": "편집자별 묶은 시험 보상",
+   "table": 1,
+   "column": "pooled",
+   "higher_better": true
+  },
+  {
+   "title": "성공 하나당 GPU-시간",
+   "table": 2,
+   "column": "gps",
+   "higher_better": false
+  }
+ ],
+ "verdict": {
+  "registered": "criteria.md 4절(1.0_B·C 본 실행 전 커밋 ad412a5): P1 묶은 2B − 120b 단측 95% 하한 > −0.10(전제가 선 과제만), P2 2B − 무작위 탐색 하한 > 0, P3 2B 도구 있음 − 없음 하한 > 0. 세 p를 Holm(α 0.05)으로 묶는다.",
+  "rule": "같은 사례 차이, 과제 안 사례 재표집 층화 군집 부트스트랩 1만 번, seed 20261205",
+  "result": "통과하지 못함",
+  "detail": "P1 −0.63(하한 −0.74, 세 과제 모두 큰 손해), P2 −0.16(하한 −0.22, 사례 51), P3 +0.04(하한 0.00, 사례 60). Holm 뒤 셋 다 기각 못 함. 묶은 시험 보상은 120b 0.406, 20b 0.418, 2B 0.024, 0.8B·4B 0, 도구 없는 조건 0이다. 120b 값의 90%에 처음 닿는 크기는 전체 파라미터 축에서 20b(재표집 76%), 활성 파라미터 축에서 120b다.",
+  "src": "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5); 1.0/analysis/1_0_A1_A5.json curve_shape"
+ },
+ "basis_warnings": [
+  "크기 곡선 표의 열마다 사례 수(k0~k7, k0~k3, k0~k1)와 과제 묶음이 다르다. 같은 사례 비교는 판정 표만이다.",
+  "참조선(도구만, 무작위 탐색, 자리 정답)의 묶은 보상은 분석 파일에서 벤치마크 표시가 없어 과제 7~8개를 한 묶음으로 평균했다. 벤치마크 같은 무게로 다시 계산한 값을 각 칸 note에 적었다.",
+  "1_0_BC_tests.json의 column_means와 1_0_A1_A5.json의 묶은 값이 다른 열이 있다(4B 0.157 대 0, 도구만 0.197 대 0.129 등). 둘 다 적었다.",
+  "코드 바꾸기 도구만 세션 일부가 penguin GB10 실행(1.0_A_gb10_iwb)에서 왔을 수 있다. 분석 파일에 host가 없어 확인하지 못했다.",
+  "A5 비용 문서(12-01 22:37)는 91세션 시점 값이다. 이 표는 같은 노트북을 다시 돌린 1_0_A1_A5.json(120b 120세션)을 쓴다.",
+  "LoRA rank 1과 MIT 편집자는 과제·조건이 달라 참고점으로만 둔다."
+ ],
+ "pending": [],
+ "src": [
+  "1.0/analysis/1_0_BC_tests.json (n_sessions 673, 기준 커밋 ad412a5)",
+  "1.0/analysis/1_0_A1_A5.json",
+  "1.0/analysis/1_0_A3_failures.json",
+  "1.0/analysis/1_0_A9.json",
+  "1.0/prereg/criteria.md",
+  "1.0/directive_v2.md",
+  "records/results/2026-12-02_0000_자정보고_틀.md",
+  "records/results/2026-12-01_2237_A5_편집_하나의_비용과_기존_방법.md"
+ ]
+}

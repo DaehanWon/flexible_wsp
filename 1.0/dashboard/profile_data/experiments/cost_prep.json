@@ -1,0 +1,1032 @@
+{
+ "id": "cost_prep",
+ "version": "1.1-cost",
+ "title": "비용 축: 준비 단계 줄이기 설계 (12-03 00:52)",
+ "order": 72,
+ "question": "편집 하나의 비용에서 가장 큰 덩어리인 준비 단계(교사 지시문 고르기, 질문 만들기, 가려내기)를 줄이면 걸린 시간과 계산량이 둘 다 내려가는가.",
+ "example": "사실 편집 v9x 세션은 234초 가운데 첫 편집 호출 전에 131초를 쓴다. 그런데 '같은 꼴 질문' 묶음은 학습 질문을 0개 낸다(대상 이름이 든 질문 중앙값 0개). P39 세션 29개 중 0개, P103 64개 중 0개다.",
+ "same": [
+  "v9 계열 끝난 시험 세션 150개(사실 132, 형식 18)",
+  "cs103 RTX PRO 6000",
+  "계산량 = 2 × 3,880,263,168 × 대상 토큰"
+ ],
+ "varied": [
+  "판(v9, v9x, v9f, v9g)과 질문 요청 수",
+  "과제군(사실 편집, 형식 규칙)"
+ ],
+ "metric_notes": "시간은 질문 만들기(한 줄씩 길게 생성)에, 계산량은 교사 지시문 고르기(후보마다 개발 목표 전부에 긴 답 생성)에 몰린다. 준비 단계 토큰은 따로 기록되지 않아 '세션 전체 − 편집 호출 안' 뺄셈으로 구했다.",
+ "tables": [
+  {
+   "title": "준비 단계가 쓰는 양 (v9 계열, 12-03 00:52)",
+   "caption": "같게 둔 것: cs103 세션 기록, 대상 Gemma 3 4B IT. 다르게 둔 것: 버전과 과제군. 사실 편집과 형식 규칙은 과제가 달라 서로 견주지 않는다.",
+   "columns": [
+    {
+     "key": "sess",
+     "label": "세션"
+    },
+    {
+     "key": "time",
+     "label": "세션 시간(초)",
+     "sub": "중앙값"
+    },
+    {
+     "key": "pre",
+     "label": "첫 편집 호출 전(초)",
+     "sub": "교사 고르기·질문 만들기·가려내기"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "세션 하나"
+    },
+    {
+     "key": "tok",
+     "label": "세션 토큰",
+     "sub": "중앙값"
+    },
+    {
+     "key": "out",
+     "label": "호출 밖 토큰 (몫)",
+     "sub": "세션 토큰 − 편집 호출 안 토큰"
+    },
+    {
+     "key": "nq",
+     "label": "학습 질문 수"
+    },
+    {
+     "key": "test",
+     "label": "시험 평균"
+    }
+   ],
+   "groups": [
+    {
+     "label": "사실 편집 (CounterFact)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9 (질문 요청 64) · 사실",
+       "desc": "로컬에 받아 둔 끝난 시험 세션(사실 132, 형식 18)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1v9d_devL",
+        "1.1_M1fast_B"
+       ],
+       "n": "세션 55",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9E_cf1~cf6",
+         "1.1_M1v9d_devL",
+         "1.1_M1fast_B"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "과제군 사실만"
+       },
+       "cells": {
+        "sess": {
+         "v": "55",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "time": {
+         "v": "459",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "pre": {
+         "v": "205",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "tok": {
+         "v": "229,000",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "out": {
+         "v": "41,000 (18%)",
+         "note": "세션 시작 때의 원래 답 생성과 시험 채점이 섞인 뺄셈 값",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "nq": {
+         "v": "76",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "test": {
+         "v": "0.834",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9x (16) · 사실",
+       "desc": "로컬에 받아 둔 끝난 시험 세션(사실 132, 형식 18)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1fast_A·B"
+       ],
+       "n": "세션 51",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9E_cf1~cf6",
+         "1.1_M1fast_A·B"
+        ],
+        "arm": "v9x_auto",
+        "agg": "per_edit_mean",
+        "note": "과제군 사실만"
+       },
+       "cells": {
+        "sess": {
+         "v": "51",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "time": {
+         "v": "234",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "pre": {
+         "v": "131",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "tok": {
+         "v": "80,000",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "out": {
+         "v": "25,000 (31%)",
+         "note": "세션 시작 때의 원래 답 생성과 시험 채점이 섞인 뺄셈 값",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "nq": {
+         "v": "40",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "test": {
+         "v": "0.796",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g (32) · 사실",
+       "desc": "로컬에 받아 둔 끝난 시험 세션(사실 132, 형식 18)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A·B"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9g_A·B"
+        ],
+        "arm": "v9g_auto",
+        "agg": "per_edit_mean",
+        "note": "과제군 사실만"
+       },
+       "cells": {
+        "sess": {
+         "v": "3",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "time": {
+         "v": "264",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "pre": {
+         "v": "167",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "tok": {
+         "v": "70,000",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "out": {
+         "v": "27,000 (40%)",
+         "note": "세션 시작 때의 원래 답 생성과 시험 채점이 섞인 뺄셈 값",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "nq": {
+         "v": "42",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "test": {
+         "v": "0.657",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "형식 규칙 (IFEval)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9 (64) · 형식",
+       "desc": "로컬에 받아 둔 끝난 시험 세션(사실 132, 형식 18)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1v9d_devL",
+        "1.1_M1fast_B"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9E_cf1~cf6",
+         "1.1_M1v9d_devL",
+         "1.1_M1fast_B"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "과제군 형식만"
+       },
+       "cells": {
+        "sess": {
+         "v": "3",
+         "note": "형식 규칙 근거는 네 과제 18세션뿐이다",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "time": {
+         "v": "809",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "pre": {
+         "v": "180",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "tok": {
+         "v": "605,000",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "out": {
+         "v": "179,000 (29%)",
+         "note": "세션 시작 때의 원래 답 생성과 시험 채점이 섞인 뺄셈 값",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "nq": {
+         "v": "55",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "test": {
+         "v": "0.602",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9x (16) · 형식",
+       "desc": "로컬에 받아 둔 끝난 시험 세션(사실 132, 형식 18)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1fast_A·B"
+       ],
+       "n": "세션 4",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9E_cf1~cf6",
+         "1.1_M1fast_A·B"
+        ],
+        "arm": "v9x_auto",
+        "agg": "per_edit_mean",
+        "note": "과제군 형식만"
+       },
+       "cells": {
+        "sess": {
+         "v": "4",
+         "note": "형식 규칙 근거는 네 과제 18세션뿐이다",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "time": {
+         "v": "286",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "pre": {
+         "v": "150",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "tok": {
+         "v": "239,000",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "out": {
+         "v": "169,000 (72%)",
+         "note": "세션 시작 때의 원래 답 생성과 시험 채점이 섞인 뺄셈 값",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "nq": {
+         "v": "14",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "test": {
+         "v": "0.546",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9f (32) · 형식",
+       "desc": "로컬에 받아 둔 끝난 시험 세션(사실 132, 형식 18)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1fast_A·B"
+       ],
+       "n": "세션 4",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1fast_A·B"
+        ],
+        "arm": "v9f_auto",
+        "agg": "per_edit_mean",
+        "note": "과제군 형식만"
+       },
+       "cells": {
+        "sess": {
+         "v": "4",
+         "note": "형식 규칙 근거는 네 과제 18세션뿐이다",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "time": {
+         "v": "418",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "pre": {
+         "v": "176",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "tok": {
+         "v": "311,000",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "out": {
+         "v": "171,000 (54%)",
+         "note": "세션 시작 때의 원래 답 생성과 시험 채점이 섞인 뺄셈 값",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "nq": {
+         "v": "28",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "test": {
+         "v": "0.505",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9g (32) · 형식",
+       "desc": "로컬에 받아 둔 끝난 시험 세션(사실 132, 형식 18)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_M1v9g_A·B"
+       ],
+       "n": "세션 2",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_M1v9g_A·B"
+        ],
+        "arm": "v9g_auto",
+        "agg": "per_edit_mean",
+        "note": "과제군 형식만"
+       },
+       "cells": {
+        "sess": {
+         "v": "2",
+         "note": "형식 규칙 근거는 네 과제 18세션뿐이다",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "time": {
+         "v": "508",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "pre": {
+         "v": "187",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "flops": {
+         "v": null
+        },
+        "tok": {
+         "v": "311,000",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "out": {
+         "v": "170,000 (55%)",
+         "note": "세션 시작 때의 원래 답 생성과 시험 채점이 섞인 뺄셈 값",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "nq": {
+         "v": "28",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "test": {
+         "v": "0.257",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "관찰 1: 형식 규칙에서는 교사 고르기 일찍 멈추기가 한 번도 켜지지 않는다",
+   "caption": "값은 detail.teacher_instruction.dev_instructed_success의 앞 네 후보. 형식 규칙 네 과제의 앞 네 후보 최고는 0.62~0.88이다.",
+   "columns": [
+    {
+     "key": "sess",
+     "label": "세션"
+    },
+    {
+     "key": "early",
+     "label": "앞 네 후보의 최고가 0.9 이상"
+    },
+    {
+     "key": "other",
+     "label": "다른 교사 방식까지 채점한 세션"
+    }
+   ],
+   "groups": [
+    {
+     "label": "주 비교",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "사실 (v9, v9x)",
+       "desc": "v9p의 '교사 고르기 일찍 멈추기'가 켜지는가",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1v9d_devL",
+        "1.1_M1fast_B",
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1fast_A·B"
+       ],
+       "n": "세션 106",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "sess": {
+         "v": "106",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "early": {
+         "v": "96%",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "other": {
+         "v": "4%",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "형식 (모든 버전)",
+       "desc": "같음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1v9d_devL",
+        "1.1_M1fast_B",
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1fast_A·B",
+        "1.1_M1fast_A·B",
+        "1.1_M1v9g_A·B"
+       ],
+       "n": "세션 18",
+       "status": "끝",
+       "basis_diff": "과제군이 다르다(IFEval 4과제)",
+       "cells": {
+        "sess": {
+         "v": "18",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "early": {
+         "v": "0%",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "other": {
+         "v": "94%",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "다시 쓴 교사 후보가 실제로 보탠 것",
+   "caption": "같게 둔 것: 개발 목표 34문항, 같은 채점. 다르게 둔 것: 과제. 후보 하나를 34문항에 채점하는 데 6,000~15,000토큰이 든다(v9와 v9x의 차이에서 나온 값, 질문 수 차이가 섞임).",
+   "columns": [
+    {
+     "key": "top4",
+     "label": "앞 네 후보의 최고"
+    },
+    {
+     "key": "all",
+     "label": "다시 쓴 후보까지의 최고"
+    },
+    {
+     "key": "diff",
+     "label": "차이 (34문항 중)"
+    }
+   ],
+   "groups": [
+    {
+     "label": "주 비교",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "쉼표 없이",
+       "desc": "형식 규칙 교사 후보 채점",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1v9d_devL",
+        "1.1_M1fast_B",
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1fast_A·B"
+       ],
+       "n": "개발 목표 34문항",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "top4": {
+         "v": "0.882",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "all": {
+         "v": "0.882",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "diff": {
+         "v": "0",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "독일어로 답하기",
+       "desc": "형식 규칙 교사 후보 채점",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1v9d_devL",
+        "1.1_M1fast_B",
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1fast_A·B"
+       ],
+       "n": "개발 목표 34문항",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "top4": {
+         "v": "0.618",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "all": {
+         "v": "0.618",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "diff": {
+         "v": "0",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "낱말 넣기",
+       "desc": "형식 규칙 교사 후보 채점",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1v9d_devL",
+        "1.1_M1fast_B",
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1fast_A·B"
+       ],
+       "n": "개발 목표 34문항",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "top4": {
+         "v": "0.765",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "all": {
+         "v": "0.794",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "diff": {
+         "v": "+1문항",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "끝 문구",
+       "desc": "형식 규칙 교사 후보 채점",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1v9d_devL",
+        "1.1_M1fast_B",
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1fast_A·B"
+       ],
+       "n": "개발 목표 34문항",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "top4": {
+         "v": "0.853",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "all": {
+         "v": "0.882 (후보 3개) / 0.912 (후보 6개)",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "diff": {
+         "v": "+1 / +2문항",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "관찰 3: 학습 질문은 14~30개면 충분해 보인다",
+   "caption": "v9와 v9x는 학습 걸음 수(200 대 40)도 달라 질문 수만의 효과가 아니다.",
+   "columns": [
+    {
+     "key": "pairs",
+     "label": "사례 수"
+    },
+    {
+     "key": "nq",
+     "label": "학습 질문 수"
+    },
+    {
+     "key": "test",
+     "label": "시험 평균"
+    }
+   ],
+   "groups": [
+    {
+     "label": "주 비교",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "사실, v9 대 v9x (같은 사례)",
+       "desc": "학습 질문 수와 시험",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1v9d_devL",
+        "1.1_M1fast_B",
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1fast_A·B"
+       ],
+       "n": "사례 51",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "pairs": {
+         "v": "51",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "nq": {
+         "v": "74 대 40",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "test": {
+         "v": "0.824 대 0.796",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "형식, v9 대 v9x (같은 사례)",
+       "desc": "학습 질문 수와 시험",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1v9d_devL",
+        "1.1_M1fast_B",
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1fast_A·B"
+       ],
+       "n": "사례 3",
+       "status": "끝",
+       "basis_diff": "사례 3개뿐",
+       "cells": {
+        "pairs": {
+         "v": "3",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "nq": {
+         "v": "55 대 14",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "test": {
+         "v": "0.602 대 0.628",
+         "note": "사례 3개뿐",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "사실 v9x 안에서 질문 16~31개 / 32~63개",
+       "desc": "학습 질문 수와 시험",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1v9d_devL",
+        "1.1_M1fast_B",
+        "1.1_V9E_cf1~cf6",
+        "1.1_M1fast_A·B"
+       ],
+       "n": "사례 9 / 41",
+       "status": "끝",
+       "basis_diff": "같은 사례 비교가 아니다",
+       "cells": {
+        "pairs": {
+         "v": "9 / 41",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "nq": {
+         "v": "아직 없음",
+         "note": "기록에 개수 대신 구간만 있다",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "test": {
+         "v": "0.851 / 0.803",
+         "note": "같은 사례 비교가 아니다",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "준비 줄이기 후보와 판단 (v9gq 설계)",
+   "caption": "채택한 둘((나), (바))이 v9gq(코드 f5a9c24)다. 결과는 cost_v9g 표 3.",
+   "columns": [
+    {
+     "key": "what",
+     "label": "후보"
+    },
+    {
+     "key": "est",
+     "label": "절감 어림",
+     "sub": "기록의 어림, 측정값 아님"
+    },
+    {
+     "key": "dec",
+     "label": "판단"
+    }
+   ],
+   "groups": [
+    {
+     "label": "주 비교",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "(가) 질문 수 줄이기 (32 → 16)",
+       "desc": "v9gp 위에 더할 후보",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "설계",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "what": {
+         "v": "(가) 질문 수 줄이기 (32 → 16)",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "est": {
+         "v": "아직 없음",
+         "note": "기록의 절감 값은 '긴 생성 한 줄기 1초에 30~40토큰' 가정에서 나온 어림이라 싣지 않는다(SCHEMA 1)",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "dec": {
+         "v": "덤으로 넣는다. 혼자서는 계산량이 안 줄어 '둘 다 낮다'가 안 된다",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "(나) 틀로 만든 사실 질문",
+       "desc": "v9gp 위에 더할 후보",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "설계",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "what": {
+         "v": "(나) 틀로 만든 사실 질문",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "est": {
+         "v": "아직 없음",
+         "note": "기록의 절감 값은 '긴 생성 한 줄기 1초에 30~40토큰' 가정에서 나온 어림이라 싣지 않는다(SCHEMA 1)",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "dec": {
+         "v": "채택(같은 꼴 묶음 빼기 + 개발 문항의 문장 틀 더하기)",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "(다) 형식 규칙에 공용 질문 풀",
+       "desc": "v9gp 위에 더할 후보",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "설계",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "what": {
+         "v": "(다) 형식 규칙에 공용 질문 풀",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "est": {
+         "v": "아직 없음",
+         "note": "기록의 절감 값은 '긴 생성 한 줄기 1초에 30~40토큰' 가정에서 나온 어림이라 싣지 않는다(SCHEMA 1)",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "dec": {
+         "v": "기각. 풀 편집 개발 보상이 넷 중 셋에서 낮고 계산량이 오히려 는다",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "(라) 2B 편집자가 질문 만들기",
+       "desc": "v9gp 위에 더할 후보",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "설계",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "what": {
+         "v": "(라) 2B 편집자가 질문 만들기",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "est": {
+         "v": "아직 없음",
+         "note": "기록의 절감 값은 '긴 생성 한 줄기 1초에 30~40토큰' 가정에서 나온 어림이라 싣지 않는다(SCHEMA 1)",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "dec": {
+         "v": "기각. 질문 만들기 토큰이 세션의 약 2%라 이득의 위쪽 한계가 작다",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "(마) 교사 답 짧게",
+       "desc": "v9gp 위에 더할 후보",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "설계",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "what": {
+         "v": "(마) 교사 답 짧게",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "est": {
+         "v": "아직 없음",
+         "note": "기록의 절감 값은 '긴 생성 한 줄기 1초에 30~40토큰' 가정에서 나온 어림이라 싣지 않는다(SCHEMA 1)",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "dec": {
+         "v": "보류. 교사 답의 86~100%가 이미 상한 전에 끝난다",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "(바) 교사 고르기를 개발 문항 앞 12개로",
+       "desc": "v9gp 위에 더할 후보",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "설계",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "what": {
+         "v": "(바) 교사 고르기를 개발 문항 앞 12개로",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "est": {
+         "v": "아직 없음",
+         "note": "기록의 절감 값은 '긴 생성 한 줄기 1초에 30~40토큰' 가정에서 나온 어림이라 싣지 않는다(SCHEMA 1)",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        },
+        "dec": {
+         "v": "채택",
+         "src": "records/results/2026-12-03_준비_절감_설계.md"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "title": "첫 편집 호출 전 시간",
+   "table": 0,
+   "column": "pre",
+   "higher_better": false
+  }
+ ],
+ "verdict": {
+  "registered": "설계 문서 4절(결과 전): v9gq가 v9gp보다 한 과제군 이상에서 '더 싸다'(시간과 계산량 둘 다 낮음, 과반 사례와 중앙값)이고 다른 과제군에서 두 값 모두 v9gp의 1.05배 이하, 시험 보상 ≥ v9 − 0.03(과제군별), v9gp − 0.03 이상. LoRA보다 싸다는 '고른 걸음까지' 값보다 낮을 때만.",
+  "rule": "설계 15사례, 같은 카드에서 v9p·v9gp·v9gq를 번갈아(1.1_M1v9pq_A·B)",
+  "result": "아직 없음",
+  "detail": "등록한 비교로 판정을 내지 않았다. 사실 편집 7사례 기록에서 v9gq 계산량 5.26e14는 v9gp 4.97e14보다 높고 GPU-시간 0.043은 0.047보다 낮다(실행 파일 8사례 재계산은 4.71e14 대 4.92e14, 0.046 대 0.046). 07:45에 논문 지표로 이웃 유지가 무너진 것(NS_test 0.125)이 드러나 '더 싸고 더 낫다'를 철회했고, 형식 규칙 쪽 B 실행은 10/21에서 내렸다.",
+  "src": "records/results/2026-12-03_준비_절감_설계.md; 계획 §12-03 01:13; 계획 §12-03 07:35; 계획 §12-03 07:45"
+ },
+ "basis_warnings": [
+  "준비 안의 단계별 시간(detail.timing_prepare)은 v9p부터 남는다. 이 문서의 단계별 시간 절감은 어림이라 표에 싣지 않았다.",
+  "형식 규칙 근거는 네 과제 18세션뿐이고, IWIBench 행동 규칙은 v9 계열 기록이 로컬에 없어 평가하지 못했다.",
+  "호출 밖 토큰에는 세션 시작 때의 원래 답 생성과 시험 채점이 섞여 있다."
+ ],
+ "pending": [],
+ "src": [
+  "records/results/2026-12-03_준비_절감_설계.md",
+  "계획 §12-03 01:13",
+  "계획 §12-03 07:35",
+  "계획 §12-03 07:45"
+ ]
+}

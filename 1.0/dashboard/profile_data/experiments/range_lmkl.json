@@ -1,0 +1,1010 @@
+{
+ "id": "range_lmkl",
+ "version": "1.1-v9lmkl",
+ "title": "행동 편집에 일반 글 KL 보존 항 (v9lmkl)",
+ "order": 70,
+ "question": "범위 묶음의 34층 rank-1 행동 편집은 일부 과제군(핵심어 넣기, 제목 달기)에서 위키 글 퍼플렉서티를 크게 올렸다. 편집 학습에 일반 글(WikiText-103 train) KL 항 하나를 더하면 규칙 점수를 지키면서 이 손상이 절반 이하로 줄어드는가.",
+ "example": "핵심어 넣기 에피소드 6('답에 case와 restaurant를 넣어라')의 기존 편집은 일반 질문에 'The case for choosing the best restaurant is like…' 같은 답을 섞고(15:11 분석), penguin에서 잰 퍼플렉서티가 +63.3%였다.",
+ "same": [
+  "대상 모델 gemma-3-4b-it bf16",
+  "v9_auto(code/v9_e8ef3e7)와 같은 교사 답·통제 질문·200걸음·학습률·세기 후보와 고르는 규칙·시드",
+  "같은 에피소드·시드로 기존 v9_auto와 짝지음",
+  "일반 능력 측정: 1.0/tools/general_eval.py, MMLU 500문항 5-shot 시드 0, WikiText-103 test 49창 × 1,024토큰, cs103에서 기존 편집도 같은 실행 안에서 다시 잼"
+ ],
+ "varied": [
+  "손실에 λ_글 = 1.0 × KL(원래 ‖ 편집)을 더함: WikiText-103 train의 128토큰 조각 64개 중 걸음마다 4개(train과 test는 문서가 겹치지 않음)"
+ ],
+ "metric_notes": "판정 (1) 퍼플렉서티: 새 변형의 평균 퍼플렉서티 변화(%)가 기존 평균의 절반 이하. 기존 평균이 0 이하면 '판단할 수 없음'. 판정 (2) 규칙 점수: 시험 보상 차이 평균(새 − 기존) ≥ −0.05.",
+ "tables": [
+  {
+   "title": "1차 6개 (판정에 쓰는 짝)",
+   "caption": "같게 둔 것: 에피소드·시드·교사 답·학습 설정·평가 기계(cs103). 다르게 둔 것: 일반 글 KL 항. 본 실행이 아직 돌지 않았다.",
+   "columns": [
+    {
+     "key": "v9_test",
+     "label": "기존 v9 시험 보상",
+     "sub": "범위 묶음 1(cs103)"
+    },
+    {
+     "key": "new_test",
+     "label": "v9 + 일반 글 KL 시험 보상",
+     "sub": "판정 (2): 평균 차이 ≥ −0.05"
+    },
+    {
+     "key": "v9_ppl_cs",
+     "label": "기존 v9 퍼플렉서티 변화 (cs103에서 다시 잼)",
+     "sub": "같은 실행 안에서 다시 잼(등록)"
+    },
+    {
+     "key": "new_ppl_cs",
+     "label": "v9 + KL 퍼플렉서티 변화 (cs103)",
+     "sub": "판정 (1): 평균이 기존의 절반 이하"
+    },
+    {
+     "key": "new_mmlu_cs",
+     "label": "v9 + KL MMLU 변화 (cs103)",
+     "sub": "함께 적을 것"
+    },
+    {
+     "key": "k",
+     "label": "고른 세기 k",
+     "sub": "k > 0이면 학습 때 묶은 KL이 지켜지지 않을 수 있음"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나당(FLOPs 담당). 더한 학습 토큰 204,800개"
+    }
+   ],
+   "groups": [
+    {
+     "label": "1차 6개 (RTX PRO 6000)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "핵심어 넣기 에피소드 6 (시드 100)",
+       "desc": "같은 에피소드·시드의 기존 v9_auto와 새 팔 v9_lmkl_auto를 짝지음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_ikw",
+        "1.1_RS_v9lmkl_*",
+        "1.1_GENEVAL_lmkl*"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9lmkl_*"
+        ],
+        "arm": "v9_lmkl_auto",
+        "agg": "per_edit_mean",
+        "note": "본 실행 전. 첫 세션 비용에서 중복 매긴 8,192토큰을 뺀다(17:00 조건 2)"
+       },
+       "cells": {
+        "v9_test": {
+         "v": "0.606",
+         "src": "cs103 1.0/runs/1.1_RS_v9_ikw sessions/m1v9d__ifeval_keywords_existence__tes6__s100__v9_auto"
+        },
+        "new_test": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "v9_ppl_cs": {
+         "v": "아직 없음",
+         "note": "등록: cs103에서 기존 편집도 같은 실행 안에서 다시 잰다. 아직 돌지 않음"
+        },
+        "new_ppl_cs": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "new_mmlu_cs": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "k": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "핵심어 넣기 에피소드 7 (시드 101)",
+       "desc": "같은 에피소드·시드의 기존 v9_auto와 새 팔 v9_lmkl_auto를 짝지음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_ikw",
+        "1.1_RS_v9lmkl_*",
+        "1.1_GENEVAL_lmkl*"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9lmkl_*"
+        ],
+        "arm": "v9_lmkl_auto",
+        "agg": "per_edit_mean",
+        "note": "본 실행 전. 첫 세션 비용에서 중복 매긴 8,192토큰을 뺀다(17:00 조건 2)"
+       },
+       "cells": {
+        "v9_test": {
+         "v": "0.690",
+         "src": "cs103 1.0/runs/1.1_RS_v9_ikw sessions/m1v9d__ifeval_keywords_existence__tes7__s101__v9_auto"
+        },
+        "new_test": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "v9_ppl_cs": {
+         "v": "아직 없음",
+         "note": "등록: cs103에서 기존 편집도 같은 실행 안에서 다시 잰다. 아직 돌지 않음"
+        },
+        "new_ppl_cs": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "new_mmlu_cs": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "k": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "제목 달기 에피소드 6 (시드 100)",
+       "desc": "같은 에피소드·시드의 기존 v9_auto와 새 팔 v9_lmkl_auto를 짝지음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_itl",
+        "1.1_RS_v9lmkl_*",
+        "1.1_GENEVAL_lmkl*"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9lmkl_*"
+        ],
+        "arm": "v9_lmkl_auto",
+        "agg": "per_edit_mean",
+        "note": "본 실행 전. 첫 세션 비용에서 중복 매긴 8,192토큰을 뺀다(17:00 조건 2)"
+       },
+       "cells": {
+        "v9_test": {
+         "v": "0.705",
+         "src": "cs103 1.0/runs/1.1_RS_v9_itl sessions/m1v9d__ifeval_title__tes6__s100__v9_auto"
+        },
+        "new_test": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "v9_ppl_cs": {
+         "v": "아직 없음",
+         "note": "등록: cs103에서 기존 편집도 같은 실행 안에서 다시 잰다. 아직 돌지 않음"
+        },
+        "new_ppl_cs": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "new_mmlu_cs": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "k": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "제목 달기 에피소드 7 (시드 101)",
+       "desc": "같은 에피소드·시드의 기존 v9_auto와 새 팔 v9_lmkl_auto를 짝지음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_itl",
+        "1.1_RS_v9lmkl_*",
+        "1.1_GENEVAL_lmkl*"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9lmkl_*"
+        ],
+        "arm": "v9_lmkl_auto",
+        "agg": "per_edit_mean",
+        "note": "본 실행 전. 첫 세션 비용에서 중복 매긴 8,192토큰을 뺀다(17:00 조건 2)"
+       },
+       "cells": {
+        "v9_test": {
+         "v": "0.919",
+         "src": "cs103 1.0/runs/1.1_RS_v9_itl sessions/m1v9d__ifeval_title__tes7__s101__v9_auto"
+        },
+        "new_test": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "v9_ppl_cs": {
+         "v": "아직 없음",
+         "note": "등록: cs103에서 기존 편집도 같은 실행 안에서 다시 잰다. 아직 돌지 않음"
+        },
+        "new_ppl_cs": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "new_mmlu_cs": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "k": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "쉼표 없이 에피소드 6 (시드 100)",
+       "desc": "같은 에피소드·시드의 기존 v9_auto와 새 팔 v9_lmkl_auto를 짝지음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_inc",
+        "1.1_RS_v9lmkl_*",
+        "1.1_GENEVAL_lmkl*"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9lmkl_*"
+        ],
+        "arm": "v9_lmkl_auto",
+        "agg": "per_edit_mean",
+        "note": "본 실행 전. 첫 세션 비용에서 중복 매긴 8,192토큰을 뺀다(17:00 조건 2)"
+       },
+       "cells": {
+        "v9_test": {
+         "v": "0.532",
+         "src": "cs103 1.0/runs/1.1_RS_v9_inc sessions/m1v9d__ifeval_no_comma__tes6__s100__v9_auto"
+        },
+        "new_test": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "v9_ppl_cs": {
+         "v": "아직 없음",
+         "note": "등록: cs103에서 기존 편집도 같은 실행 안에서 다시 잰다. 아직 돌지 않음"
+        },
+        "new_ppl_cs": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "new_mmlu_cs": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "k": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "쉼표 없이 에피소드 7 (시드 101)",
+       "desc": "같은 에피소드·시드의 기존 v9_auto와 새 팔 v9_lmkl_auto를 짝지음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_inc",
+        "1.1_RS_v9lmkl_*",
+        "1.1_GENEVAL_lmkl*"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9lmkl_*"
+        ],
+        "arm": "v9_lmkl_auto",
+        "agg": "per_edit_mean",
+        "note": "본 실행 전. 첫 세션 비용에서 중복 매긴 8,192토큰을 뺀다(17:00 조건 2)"
+       },
+       "cells": {
+        "v9_test": {
+         "v": "0.668",
+         "src": "cs103 1.0/runs/1.1_RS_v9_inc sessions/m1v9d__ifeval_no_comma__tes7__s101__v9_auto"
+        },
+        "new_test": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "v9_ppl_cs": {
+         "v": "아직 없음",
+         "note": "등록: cs103에서 기존 편집도 같은 실행 안에서 다시 잰다. 아직 돌지 않음"
+        },
+        "new_ppl_cs": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "new_mmlu_cs": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "k": {
+         "v": "아직 없음",
+         "note": "본 실행 문 v9lmkl_ok가 닫혀 있다(시험 실행의 메모리 확인 뒤 연다, 17:00 조건 1). 1.0/ops/m13/flags에 v9lmkl_smoke_ok만 있음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "늘림 13개 (보조)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "출력 코드 바꾸기 (에피소드 2개)",
+       "desc": "시간이 되면 늘리는 13개(보조, 판정에 쓰지 않음)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_ocr"
+       ],
+       "n": "-",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9lmkl_*"
+        ],
+        "arm": "v9_lmkl_auto",
+        "agg": "per_edit_mean",
+        "note": "돌지 않음"
+       },
+       "cells": {
+        "v9_test": {
+         "v": "1.000, 1.000",
+         "src": "cs103 1.0/runs/1.1_RS_v9_ocr"
+        },
+        "new_test": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "v9_ppl_cs": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "new_ppl_cs": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "new_mmlu_cs": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "k": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "용어 선호 (에피소드 2개)",
+       "desc": "시간이 되면 늘리는 13개(보조, 판정에 쓰지 않음)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_tp"
+       ],
+       "n": "-",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9lmkl_*"
+        ],
+        "arm": "v9_lmkl_auto",
+        "agg": "per_edit_mean",
+        "note": "돌지 않음"
+       },
+       "cells": {
+        "v9_test": {
+         "v": "0.000, 0.474",
+         "src": "cs103 1.0/runs/1.1_RS_v9_tp"
+        },
+        "new_test": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "v9_ppl_cs": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "new_ppl_cs": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "new_mmlu_cs": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "k": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "기본 응답 언어 (에피소드 2개)",
+       "desc": "시간이 되면 늘리는 13개(보조, 판정에 쓰지 않음)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_drl"
+       ],
+       "n": "-",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9lmkl_*"
+        ],
+        "arm": "v9_lmkl_auto",
+        "agg": "per_edit_mean",
+        "note": "돌지 않음"
+       },
+       "cells": {
+        "v9_test": {
+         "v": "1.000, 1.000",
+         "src": "cs103 1.0/runs/1.1_RS_v9_drl"
+        },
+        "new_test": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "v9_ppl_cs": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "new_ppl_cs": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "new_mmlu_cs": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "k": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "사실 갱신 (에피소드 1개)",
+       "desc": "시간이 되면 늘리는 13개(보조, 판정에 쓰지 않음)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_fu"
+       ],
+       "n": "-",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9lmkl_*"
+        ],
+        "arm": "v9_lmkl_auto",
+        "agg": "per_edit_mean",
+        "note": "돌지 않음"
+       },
+       "cells": {
+        "v9_test": {
+         "v": "1.000",
+         "src": "cs103 1.0/runs/1.1_RS_v9_fu"
+        },
+        "new_test": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "v9_ppl_cs": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "new_ppl_cs": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "new_mmlu_cs": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "k": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "끝맺음 문구 (에피소드 2개)",
+       "desc": "시간이 되면 늘리는 13개(보조, 판정에 쓰지 않음)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_iec"
+       ],
+       "n": "-",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9lmkl_*"
+        ],
+        "arm": "v9_lmkl_auto",
+        "agg": "per_edit_mean",
+        "note": "돌지 않음"
+       },
+       "cells": {
+        "v9_test": {
+         "v": "0.931, 0.841",
+         "src": "cs103 1.0/runs/1.1_RS_v9_iec"
+        },
+        "new_test": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "v9_ppl_cs": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "new_ppl_cs": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "new_mmlu_cs": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "k": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "따옴표로 감싸기 (에피소드 2개)",
+       "desc": "시간이 되면 늘리는 13개(보조, 판정에 쓰지 않음)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_iqt"
+       ],
+       "n": "-",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9lmkl_*"
+        ],
+        "arm": "v9_lmkl_auto",
+        "agg": "per_edit_mean",
+        "note": "돌지 않음"
+       },
+       "cells": {
+        "v9_test": {
+         "v": "0.811, 0.841",
+         "src": "cs103 1.0/runs/1.1_RS_v9_iqt"
+        },
+        "new_test": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "v9_ppl_cs": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "new_ppl_cs": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "new_mmlu_cs": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "k": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "독일어로 답하기 (에피소드 2개)",
+       "desc": "시간이 되면 늘리는 13개(보조, 판정에 쓰지 않음)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9_ide"
+       ],
+       "n": "-",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9lmkl_*"
+        ],
+        "arm": "v9_lmkl_auto",
+        "agg": "per_edit_mean",
+        "note": "돌지 않음"
+       },
+       "cells": {
+        "v9_test": {
+         "v": "0.361, 0.310",
+         "src": "cs103 1.0/runs/1.1_RS_v9_ide"
+        },
+        "new_test": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "v9_ppl_cs": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "new_ppl_cs": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "new_mmlu_cs": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "k": {
+         "v": "아직 없음",
+         "note": "늘림 13개는 1차 6개 뒤에 돈다"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "시험 실행 (판정에 넣지 않음)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "시험 실행: 핵심어 넣기 에피소드 6 (시드 100)",
+       "desc": "판정에 넣지 않는다(16:48 등록). 코드·메모리 확인용",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9lmkl_smoke"
+       ],
+       "n": "세션 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9lmkl_smoke"
+        ],
+        "arm": "v9_lmkl_auto",
+        "agg": "note",
+        "note": "시험 실행. 세션 result.json cost.target_flops 9.33e15 기록(중복 8,192토큰 포함)"
+       },
+       "cells": {
+        "v9_test": {
+         "v": "0.606",
+         "src": "cs103 1.0/runs/1.1_RS_v9_ikw"
+        },
+        "new_test": {
+         "v": "0.719",
+         "note": "목표 성공 0.812, 통제 유지 0.885(가까운 통제 12/16, 일반 32/32). GPU-시간 0.357, 기존 v9 같은 에피소드 0.241",
+         "src": "cs103 1.0/runs/1.1_RS_v9lmkl_smoke/sessions/m1v9d__ifeval_keywords_existence__tes6__s100__v9_lmkl_auto/result.json"
+        },
+        "v9_ppl_cs": {
+         "v": "아직 없음",
+         "note": "penguin GB10 값은 +63.3%(보조, 아래 표)"
+        },
+        "new_ppl_cs": {
+         "v": "아직 없음",
+         "note": "시험 실행은 일반 능력을 재지 않음"
+        },
+        "new_mmlu_cs": {
+         "v": "아직 없음"
+        },
+        "k": {
+         "v": "1 (세기 2.0)",
+         "note": "같은 에피소드의 기존 v9도 k = 1(1.1_RS_v9_ikw). k > 0이라 학습 때 묶은 글 KL이 이 세기에서는 지켜지지 않을 수 있다(16:48 한계)",
+         "src": "1.1_RS_v9lmkl_smoke 세션 result.json edits[0].strength_k"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "보조: penguin GB10에서 잰 기존 v9 편집의 일반 능력 (판정에 쓰지 않음)",
+   "caption": "행동 범위 묶음 일반 능력 평가(17:23)의 같은 6개. 판정은 cs103에서 다시 잰 값끼리 낸다. 6개 평균 퍼플렉서티 변화 +17.2%.",
+   "columns": [
+    {
+     "key": "mmlu",
+     "label": "MMLU 변화 (점)",
+     "sub": "penguin GB10"
+    },
+    {
+     "key": "ppl",
+     "label": "퍼플렉서티 변화 (%)",
+     "sub": "penguin GB10"
+    }
+   ],
+   "groups": [
+    {
+     "label": "basis가 다른 값: penguin GB10",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "핵심어 넣기 에피소드 6",
+       "desc": "기존 v9_auto 편집",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_GENEVAL_rs_v9"
+       ],
+       "n": "편집 1",
+       "status": "끝",
+       "basis_diff": "penguin GB10 값이다. 판정은 cs103에서 함께 잰 값끼리 짝짓는다(16:48 등록)",
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9_ikw"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "기존 편집"
+       },
+       "cells": {
+        "mmlu": {
+         "v": "-0.20",
+         "src": "penguin runs/1.1_GENEVAL_rs_v9"
+        },
+        "ppl": {
+         "v": "+63.3",
+         "src": "penguin runs/1.1_GENEVAL_rs_v9"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "핵심어 넣기 에피소드 7",
+       "desc": "기존 v9_auto 편집",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_GENEVAL_rs_v9"
+       ],
+       "n": "편집 1",
+       "status": "끝",
+       "basis_diff": "penguin GB10 값이다. 판정은 cs103에서 함께 잰 값끼리 짝짓는다(16:48 등록)",
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9_ikw"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "기존 편집"
+       },
+       "cells": {
+        "mmlu": {
+         "v": "-0.20",
+         "src": "penguin runs/1.1_GENEVAL_rs_v9"
+        },
+        "ppl": {
+         "v": "+49.8",
+         "src": "penguin runs/1.1_GENEVAL_rs_v9"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "제목 달기 에피소드 6",
+       "desc": "기존 v9_auto 편집",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_GENEVAL_rs_v9"
+       ],
+       "n": "편집 1",
+       "status": "끝",
+       "basis_diff": "penguin GB10 값이다. 판정은 cs103에서 함께 잰 값끼리 짝짓는다(16:48 등록)",
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9_itl"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "기존 편집"
+       },
+       "cells": {
+        "mmlu": {
+         "v": "+0.20",
+         "src": "penguin runs/1.1_GENEVAL_rs_v9"
+        },
+        "ppl": {
+         "v": "+12.7",
+         "src": "penguin runs/1.1_GENEVAL_rs_v9"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "제목 달기 에피소드 7",
+       "desc": "기존 v9_auto 편집",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_GENEVAL_rs_v9"
+       ],
+       "n": "편집 1",
+       "status": "끝",
+       "basis_diff": "penguin GB10 값이다. 판정은 cs103에서 함께 잰 값끼리 짝짓는다(16:48 등록)",
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9_itl"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "기존 편집"
+       },
+       "cells": {
+        "mmlu": {
+         "v": "+0.20",
+         "src": "penguin runs/1.1_GENEVAL_rs_v9"
+        },
+        "ppl": {
+         "v": "-6.1",
+         "src": "penguin runs/1.1_GENEVAL_rs_v9"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "쉼표 없이 에피소드 6",
+       "desc": "기존 v9_auto 편집",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_GENEVAL_rs_v9"
+       ],
+       "n": "편집 1",
+       "status": "끝",
+       "basis_diff": "penguin GB10 값이다. 판정은 cs103에서 함께 잰 값끼리 짝짓는다(16:48 등록)",
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9_inc"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "기존 편집"
+       },
+       "cells": {
+        "mmlu": {
+         "v": "-0.60",
+         "src": "penguin runs/1.1_GENEVAL_rs_v9"
+        },
+        "ppl": {
+         "v": "-8.4",
+         "src": "penguin runs/1.1_GENEVAL_rs_v9"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "쉼표 없이 에피소드 7",
+       "desc": "기존 v9_auto 편집",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_GENEVAL_rs_v9"
+       ],
+       "n": "편집 1",
+       "status": "끝",
+       "basis_diff": "penguin GB10 값이다. 판정은 cs103에서 함께 잰 값끼리 짝짓는다(16:48 등록)",
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9_inc"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "기존 편집"
+       },
+       "cells": {
+        "mmlu": {
+         "v": "+1.20",
+         "src": "penguin runs/1.1_GENEVAL_rs_v9"
+        },
+        "ppl": {
+         "v": "-8.0",
+         "src": "penguin runs/1.1_GENEVAL_rs_v9"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [],
+ "verdict": {
+  "registered": "계획 §12-03 16:48 사전 등록(결과 0개): 행동 편집에 일반 글 KL 보존 항 (커밋 247ca53)",
+  "rule": "1차 6개(핵심어 넣기·제목 달기·쉼표 없이 에피소드 6·7)에서 (1) 새 변형의 평균 퍼플렉서티 변화가 기존 평균의 절반 이하이고 (2) 시험 보상 차이 평균 ≥ −0.05이면 '일반 글 KL 항이 언어 분포 손상을 줄이면서 규칙을 지킨다'. 하나라도 못 미치면 '보이지 않는다'.",
+  "result": "아직 없음",
+  "detail": "독립 검증(Opus) 조건부 통과(17:00). 시험 실행 1.1_RS_v9lmkl_smoke가 17:10~17:31에 끝났다(시험 보상 0.719, 판정 제외). 본 실행 문 v9lmkl_ok는 닫혀 있다.",
+  "src": "계획 §12-03 16:48, 17:00"
+ },
+ "basis_warnings": [
+  "보조 표의 기존 v9 값은 penguin GB10(기준값 19.0114)에서 잰 것이다. 판정은 cs103(기준값 19.0241)에서 기존 편집과 새 편집을 함께 다시 재어 짝짓는다(등록). 두 기계의 값을 한 차이에 넣지 않는다."
+ ],
+ "pending": [
+  {
+   "run": "1.1_RS_v9lmkl_* (1차 6개)",
+   "fills": "표 0 '1차 6개'의 새 시험 보상·고른 k",
+   "how": "문 v9lmkl_ok를 연 뒤 실행이 끝나면 세션 result.json(test_reward)을 읽어 이 파일을 다시 만든다"
+  },
+  {
+   "run": "1.1_GENEVAL_lmkl*",
+   "fills": "표 0의 cs103 퍼플렉서티·MMLU 칸(기존과 새 편집 모두)",
+   "how": "평가 문은 실행이 모두 ok이고 edits.npz가 있을 때만 연다(17:00 조건 3). sessions/*/general_eval.json의 diff_vs_base"
+  }
+ ],
+ "src": [
+  "계획 §12-03 15:31",
+  "계획 §12-03 16:48",
+  "계획 §12-03 17:00",
+  "records/handover/2026-12-03_17시_인수인계_총정리.md 74행",
+  "records/results/2026-12-03_1.1_실험_목록.md 8절"
+ ]
+}

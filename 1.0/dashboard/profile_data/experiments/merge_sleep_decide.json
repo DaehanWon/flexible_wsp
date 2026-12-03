@@ -1,0 +1,379 @@
+{
+ "id": "merge_sleep_decide",
+ "version": "1.1-v9",
+ "title": "잠 통합 2: 무엇을 넣고 얼마나 세게 할지 누가 정하나 (기본, 알고리즘, 2B)",
+ "tab": "잠 통합 2: 결정자",
+ "order": 31,
+ "question": "잠 통합에서 규칙마다 넣기·미루기와 무게, rank를 정하는 일을 정해진 문턱(알고리즘)이 할 때와 작은 언어 모델(Qwen3.5-2B)이 할 때, 전부 넣는 기본보다 나은가.",
+ "example": "증거 표에서 규칙 R2(P27)와 R7(P39)이 다른 규칙을 가장 많이 망가뜨린다(해를 끼침 2.00, 1.56). 알고리즘은 이 둘을 미뤘다. 2B는 둘 다 넣고 R1(P176)을 미뤘다. 이유는 \"solo 0.97 below 0.70\"처럼 숫자를 거꾸로 읽었다.",
+ "same": [
+  "대상 모델 gemma-3-4b-it bf16",
+  "규칙 8개: 순서 0의 앞 8개(사실 P176, P27, P138, P276, P159, P39, P103; 형식 ifeval_no_comma), v9_auto 34층 rank-1",
+  "증거 표: 1.1_SLEEP_decide(단독, 전부 쌓기, 하나 빼고 쌓기 56번)",
+  "통합: 300단계, 학습 씨앗 0, code/sleep_3baeb68",
+  "채점: dev 문항",
+  "기계: cs103 RTX PRO 6000"
+ ],
+ "varied": [
+  "결정 주체(없음, 알고리즘 문턱, Qwen3.5-2B)",
+  "rank(기본·알고리즘 4, 2B 8)",
+  "미룬 규칙과 무게"
+ ],
+ "metric_notes": "dev 유지율(8규칙 전부) = 미룬 규칙도 통합된 모델이 내는 값(거의 0)으로 넣은 평균. 미루기에 값을 매기지 않으면 어려운 규칙을 다 미루는 쪽이 이기기 때문이다(설계 4절). 높을수록 좋다. 학습한 규칙만의 값은 참고다.",
+ "tables": [
+  {
+   "title": "무엇을 넣을지 누가 정하나: 기본, 알고리즘, 2B (dev 문항)",
+   "caption": "같게 둔 것: 순서 0의 8규칙, 학습 씨앗 0, 통합 300단계, 증거 표. 다르게 둔 것: 넣기·미루기·무게·rank를 정한 주체.",
+   "columns": [
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "합친 모델 하나"
+    },
+    {
+     "key": "keep",
+     "label": "dev 유지율, 8규칙 전부",
+     "sub": "미룬 규칙도 넣음, 높을수록 좋다"
+    },
+    {
+     "key": "keept",
+     "label": "dev 유지율, 학습한 규칙만",
+     "sub": "참고"
+    },
+    {
+     "key": "target",
+     "label": "목표 성공",
+     "sub": "8규칙"
+    },
+    {
+     "key": "gen",
+     "label": "일반 대조 유지",
+     "sub": "높을수록 좋다"
+    },
+    {
+     "key": "works",
+     "label": "일하는 규칙",
+     "sub": "dev ≥ 0.5 / 8"
+    },
+    {
+     "key": "dec",
+     "label": "결정",
+     "sub": "미룬 규칙, 무게, rank"
+    },
+    {
+     "key": "test",
+     "label": "8규칙 시험 보상",
+     "sub": "등록한 주 지표"
+    },
+    {
+     "key": "gpuh",
+     "label": "GPU-시간",
+     "sub": "통합 실행 / 증거 표·2B"
+    }
+   ],
+   "groups": [
+    {
+     "label": "통합 세 팔",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "그냥 쌓기",
+       "desc": "편집 8개를 그대로 더함(순서 0)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CONS_default8"
+       ],
+       "n": "규칙 8 · 순서 0 · dev 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_CONS_default8"
+        ],
+        "arm": "stacked",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_M1fast_B"
+        ],
+        "note": "단독 편집 8개 합"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.320",
+         "src": "1.1_CONS_default8 summary_by_variant"
+        },
+        "keept": {
+         "v": "해당 없음",
+         "note": "모두 넣음"
+        },
+        "target": {
+         "v": "0.379",
+         "src": "1.1_CONS_default8"
+        },
+        "gen": {
+         "v": "0.906",
+         "src": "1.1_CONS_default8"
+        },
+        "works": {
+         "v": "1/8",
+         "src": "1.1_CONS_default8"
+        },
+        "dec": {
+         "v": "해당 없음",
+         "note": "결정 없음"
+        },
+        "test": {
+         "v": "아직 없음",
+         "note": "시험 문항을 채점하지 않음"
+        },
+        "gpuh": {
+         "v": "해당 없음",
+         "note": "통합 실행 안에서 같이 잼"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "통합 (기본)",
+       "desc": "전부 넣기, 무게 1, rank 4",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CONS_default8",
+        "1.1_SLEEP_decide"
+       ],
+       "n": "규칙 8(사실 7, 형식 1) · 순서 0 · 학습 씨앗 0 · dev 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_CONS_default8"
+        ],
+        "arm": "consolidated",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_M1fast_B"
+        ],
+        "edit_arms": [
+         "v9_auto"
+        ],
+        "decide_run": "1.1_SLEEP_decide",
+        "note": "단독 편집 8개 합 + 통합 학습 300단계"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.773",
+         "src": "1.1_CONS_default8 consolidate_check.json summary_by_variant"
+        },
+        "keept": {
+         "v": "0.773",
+         "src": "1.1_CONS_default8 consolidate_check.json summary_trained_rules"
+        },
+        "target": {
+         "v": "0.761",
+         "src": "1.1_CONS_default8 consolidate_check.json"
+        },
+        "gen": {
+         "v": "0.992",
+         "src": "1.1_CONS_default8 consolidate_check.json"
+        },
+        "works": {
+         "v": "6/8",
+         "src": "1.1_CONS_default8 consolidate_check.json"
+        },
+        "dec": {
+         "v": "미룸 없음, 무게 1, rank 4",
+         "src": "1.1_CONS_default8 consolidate_check.json decisions"
+        },
+        "test": {
+         "v": "아직 없음",
+         "note": "통합 도구가 dev만 채점한다. 설계 4절의 주 지표(8규칙 시험 보상 평균)는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.156 / 없음",
+         "src": "1.1_CONS_default8 consolidate_check.json gpu_hours; 1.1_SLEEP_decide sleep_decide.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "통합 + 알고리즘 결정자",
+       "desc": "같은 증거 표에 정해진 문턱(설계 4절)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CONS_algo8b",
+        "1.1_SLEEP_decide"
+       ],
+       "n": "규칙 8(사실 7, 형식 1) · 순서 0 · 학습 씨앗 0 · dev 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_CONS_algo8b"
+        ],
+        "arm": "consolidated",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_M1fast_B"
+        ],
+        "edit_arms": [
+         "v9_auto"
+        ],
+        "decide_run": "1.1_SLEEP_decide",
+        "note": "단독 편집 8개 합 + 통합 학습 300단계 + 증거 표(1.1_SLEEP_decide phase 1)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.645",
+         "src": "1.1_CONS_algo8b consolidate_check.json summary_by_variant"
+        },
+        "keept": {
+         "v": "0.860",
+         "src": "1.1_CONS_algo8b consolidate_check.json summary_trained_rules"
+        },
+        "target": {
+         "v": "0.640",
+         "src": "1.1_CONS_algo8b consolidate_check.json"
+        },
+        "gen": {
+         "v": "0.996",
+         "src": "1.1_CONS_algo8b consolidate_check.json"
+        },
+        "works": {
+         "v": "5/8",
+         "src": "1.1_CONS_algo8b consolidate_check.json"
+        },
+        "dec": {
+         "v": "미룸 R2(P27)·R7(P39), 나머지 무게 2, rank 4",
+         "src": "1.1_CONS_algo8b consolidate_check.json decisions"
+        },
+        "test": {
+         "v": "아직 없음",
+         "note": "통합 도구가 dev만 채점한다. 설계 4절의 주 지표(8규칙 시험 보상 평균)는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.154 / 0.117",
+         "src": "1.1_CONS_algo8b consolidate_check.json gpu_hours; 1.1_SLEEP_decide sleep_decide.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "통합 + 2B 결정자",
+       "desc": "같은 증거 표를 Qwen3.5-2B가 읽고 결정",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CONS_llm8",
+        "1.1_SLEEP_decide"
+       ],
+       "n": "규칙 8(사실 7, 형식 1) · 순서 0 · 학습 씨앗 0 · dev 문항",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_CONS_llm8"
+        ],
+        "arm": "consolidated",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1v9d_devL",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v10d_cfB",
+         "1.1_M1fast_B"
+        ],
+        "edit_arms": [
+         "v9_auto"
+        ],
+        "decide_run": "1.1_SLEEP_decide",
+        "note": "단독 편집 8개 합 + 통합 학습 300단계 + 증거 표(1.1_SLEEP_decide phase 1) + 2B 결정자(Qwen3.5-2B 서버) 토큰"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.366",
+         "src": "1.1_CONS_llm8 consolidate_check.json summary_by_variant"
+        },
+        "keept": {
+         "v": "0.419",
+         "src": "1.1_CONS_llm8 consolidate_check.json summary_trained_rules"
+        },
+        "target": {
+         "v": "0.695",
+         "src": "1.1_CONS_llm8 consolidate_check.json"
+        },
+        "gen": {
+         "v": "0.482",
+         "src": "1.1_CONS_llm8 consolidate_check.json"
+        },
+        "works": {
+         "v": "1/8",
+         "src": "1.1_CONS_llm8 consolidate_check.json"
+        },
+        "dec": {
+         "v": "미룸 R1(P176), R4 무게 1·나머지 무게 2, rank 8",
+         "src": "1.1_CONS_llm8 consolidate_check.json decisions"
+        },
+        "test": {
+         "v": "아직 없음",
+         "note": "통합 도구가 dev만 채점한다. 설계 4절의 주 지표(8규칙 시험 보상 평균)는 재지 않았다"
+        },
+        "gpuh": {
+         "v": "0.155 / 0.117 + 2B 0.057",
+         "src": "1.1_CONS_llm8 consolidate_check.json gpu_hours; 1.1_SLEEP_decide sleep_decide.json gpu_hours"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "title": "결정 주체별 dev 유지율(8규칙 전부)",
+   "table": 0,
+   "column": "keep",
+   "higher_better": true
+  }
+ ],
+ "verdict": {
+  "registered": "records/results/2026-12-03_잠_2B_결정_설계.md 4절(00:23, 결과 전), 계획 §12-03 00:59(읽는 법), §12-03 01:17(2B 결정 유효성)",
+  "rule": "주 지표 = 8규칙 시험 보상 평균. (1) 통합 팔 유지율 ≥ 0.70이고 일반 대조 ≥ 0.97이면 통합이 선다. (2) 알고리즘 − 통합 ≥ +0.10이면 \"고르는 일에 값이 있다\". (3) 2B − 알고리즘: ≥ +0.10이고 됨 규칙 수가 적지 않고 일반 대조가 0.02 넘게 낮지 않고 2B GPU-시간 ≤ 팔 합계의 20%면 \"보탠다\", ±0.10 안이면 \"같다\", ≤ −0.10이면 \"해친다\". 세 팔 모두 통합 두 번 중 dev가 높은 쪽을 쓴다(예산 맞춤).",
+  "result": "판정하지 않음 (dev 기술 통계)",
+  "detail": "등록한 주 지표(시험 보상)와 예산 맞춤(팔마다 통합 두 번)을 하지 않아 판정하지 않았다(계획 03:19 \"판정은 16규칙 본 실험에서\"). 같은 규칙을 dev 유지율로 읽으면: 통합 0.773 ≥ 0.70, 일반 0.992 ≥ 0.97로 선다. 알고리즘 − 기본 = −0.128로 고르는 일의 값이 보이지 않는다. 2B − 알고리즘 = −0.279로 \"해친다\"에 해당한다. 2B 팔은 rank 8과 무게 2를 골라 일반 대조 유지가 0.482로 무너졌다. 2B 결정은 9/9 유효(대체값 0)였고 알고리즘과 다른 결정이 5개였다.",
+  "src": "계획 §12-03 01:17, §12-03 03:19; 1.1_CONS_default8·algo8b·llm8 consolidate_check.json; 1.1_SLEEP_decide sleep_decide.json"
+ },
+ "basis_warnings": [
+  "순서 0 하나, 학습 씨앗 하나의 값이다. 잠 통합 1의 두 순서 평균(쌓기 0.376, 통합 0.859)과 basis가 다르다(순서 집합, rank 8 대 4).",
+  "1.1_CONS_algo8은 시작 직후 실패해(장부 failed, 0.0008 GPU-시간) 1.1_CONS_algo8b로 다시 돌렸다.",
+  "설계 4절의 \"16규칙에서 다시 잰다\"(2B 선택지를 rank 4 고정, 무게 {0.5, 1}로 묶은 판)는 돌리지 않았다."
+ ],
+ "pending": [],
+ "src": [
+  "records/results/2026-12-03_잠_2B_결정_설계.md",
+  "계획 §12-03 00:59",
+  "계획 §12-03 01:17",
+  "계획 §12-03 01:32",
+  "계획 §12-03 03:19",
+  "cs103 1.0/runs/1.1_SLEEP_decide, 1.1_CONS_default8, 1.1_CONS_algo8b, 1.1_CONS_llm8"
+ ]
+}

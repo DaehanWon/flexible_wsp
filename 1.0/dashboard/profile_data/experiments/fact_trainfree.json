@@ -1,0 +1,1607 @@
+{
+ "id": "fact_trainfree",
+ "version": "1.1-v9",
+ "title": "학습 없는 이웃 고침: 세기, 문턱, 이웃 방향 빼기, 희게 만든 열쇠",
+ "order": 54,
+ "question": "이미 만든 우리 편집을 다시 학습하지 않고 설치 방식만 바꿔서(세기 줄이기, 문턱, 이웃 방향 빼기, 이름 토큰 방향 빼기, 공분산으로 희게 만든 열쇠) 이웃 유지를 올리면서 고친 질문과 바꿔 묻기를 지킬 수 있는지 본다.",
+ "example": "열쇠 반응을 재 보면 이웃 문장의 이름이 편집 대상 이름보다 평균 2.15배 세게 편집을 켠다(다른 표현 문장은 0.85배). 그래서 문턱으로는 이웃만 끌 수 없다. 출처: 계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계",
+ "same": [
+  "대상 모델 gemma-3-4b-it",
+  "저장된 편집(edits.npz)을 down_proj hook으로 다시 설치",
+  "v9 평가 CounterFact 48짝의 세션(표마다 세션 수 다름)",
+  "논문 지표, 형식 B(채팅 틀), 판정은 시험 반쪽 NS(NS_test)",
+  "cs103 RTX PRO 6000"
+ ],
+ "varied": [
+  "설치 방식(그대로, 세기, 문턱, 이웃 방향 빼기, 이름 토큰 빼기, 희게 만든 열쇠)"
+ ],
+ "metric_notes": "등록 기준(모두 넘어야 후보): NS_test ≥ 0.70(희게 만든 열쇠는 0.71), ES ≥ 0.95, PS ≥ 0.85. 이웃 방향은 에피소드 개발 쪽 이웃 문장에서 모음(시험 이웃은 쓰지 않음). 조화평균 = 평균 ES·PS·NS_test의 조화평균.",
+ "tables": [
+  {
+   "title": "세기·문턱·이웃 방향 빼기 (v9 세션 45개, 최종 집계)",
+   "caption": "같은 45세션. 설치 방식만 다름",
+   "columns": [
+    {
+     "key": "es",
+     "label": "ES"
+    },
+    {
+     "key": "ps",
+     "label": "PS"
+    },
+    {
+     "key": "nst",
+     "label": "NS_test",
+     "sub": "높을수록 좋다"
+    },
+    {
+     "key": "hm",
+     "label": "조화평균"
+    },
+    {
+     "key": "verdict",
+     "label": "등록 기준 읽기"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 45세션",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "그대로 (lin)",
+       "desc": "저장된 편집을 그대로 다시 설치",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CFG_V9E_cf1",
+        "1.1_CFH_V9E_cf1",
+        "1.1_CFH_V9E_cf2",
+        "1.1_CFH_V9E_cf3",
+        "1.1_CFH_V9E_cf4",
+        "1.1_CFH_V9E_cf5",
+        "1.1_CFH_V9E_cf6"
+       ],
+       "n": "v9 평가 48짝의 v9 세션 45개(부호가 뒤집힌 세션 제외)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_CFG_V9E_cf1",
+         "1.1_CFH_V9E_cf1",
+         "1.1_CFH_V9E_cf2",
+         "1.1_CFH_V9E_cf3",
+         "1.1_CFH_V9E_cf4",
+         "1.1_CFH_V9E_cf5",
+         "1.1_CFH_V9E_cf6"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균. 학습 없는 재설치라 원래 편집(1.1_V9E_cf*)의 비용에 재채점 비용만 더해진다. 원래 편집의 FLOPs는 fact_v9eval 참조"
+       },
+       "cells": {
+        "es": {
+         "v": "0.978",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "ps": {
+         "v": "0.844",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "nst": {
+         "v": "0.427",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "hm": {
+         "v": "0.659",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "verdict": {
+         "v": "기준",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "세기 1/2 (m0.5)",
+       "desc": "세기만 절반",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CFG_V9E_cf1",
+        "1.1_CFH_V9E_cf1",
+        "1.1_CFH_V9E_cf2",
+        "1.1_CFH_V9E_cf3",
+        "1.1_CFH_V9E_cf4",
+        "1.1_CFH_V9E_cf5",
+        "1.1_CFH_V9E_cf6"
+       ],
+       "n": "v9 평가 48짝의 v9 세션 45개(부호가 뒤집힌 세션 제외)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_CFG_V9E_cf1",
+         "1.1_CFH_V9E_cf1",
+         "1.1_CFH_V9E_cf2",
+         "1.1_CFH_V9E_cf3",
+         "1.1_CFH_V9E_cf4",
+         "1.1_CFH_V9E_cf5",
+         "1.1_CFH_V9E_cf6"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균. 학습 없는 재설치라 원래 편집(1.1_V9E_cf*)의 비용에 재채점 비용만 더해진다. 원래 편집의 FLOPs는 fact_v9eval 참조"
+       },
+       "cells": {
+        "es": {
+         "v": "0.778",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "ps": {
+         "v": "0.556",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "nst": {
+         "v": "0.644",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "hm": {
+         "v": "0.647",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "verdict": {
+         "v": "기준 미달(맞바꿈)",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "세기 1/4 (m0.25)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CFG_V9E_cf1",
+        "1.1_CFH_V9E_cf1",
+        "1.1_CFH_V9E_cf2",
+        "1.1_CFH_V9E_cf3",
+        "1.1_CFH_V9E_cf4",
+        "1.1_CFH_V9E_cf5",
+        "1.1_CFH_V9E_cf6"
+       ],
+       "n": "v9 평가 48짝의 v9 세션 45개(부호가 뒤집힌 세션 제외)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_CFG_V9E_cf1",
+         "1.1_CFH_V9E_cf1",
+         "1.1_CFH_V9E_cf2",
+         "1.1_CFH_V9E_cf3",
+         "1.1_CFH_V9E_cf4",
+         "1.1_CFH_V9E_cf5",
+         "1.1_CFH_V9E_cf6"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균. 학습 없는 재설치라 원래 편집(1.1_V9E_cf*)의 비용에 재채점 비용만 더해진다. 원래 편집의 FLOPs는 fact_v9eval 참조"
+       },
+       "cells": {
+        "es": {
+         "v": "0.467",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "ps": {
+         "v": "0.267",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "nst": {
+         "v": "0.756",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "hm": {
+         "v": "0.416",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "verdict": {
+         "v": "기준 미달",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "문턱 0.5 (c0.5, 주 설정)",
+       "desc": "층·편집마다 |vᵀh| < 0.5τ이면 끔(GRACE·WISE류 문턱)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CFG_V9E_cf1",
+        "1.1_CFH_V9E_cf1",
+        "1.1_CFH_V9E_cf2",
+        "1.1_CFH_V9E_cf3",
+        "1.1_CFH_V9E_cf4",
+        "1.1_CFH_V9E_cf5",
+        "1.1_CFH_V9E_cf6"
+       ],
+       "n": "v9 평가 48짝의 v9 세션 45개(부호가 뒤집힌 세션 제외)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_CFG_V9E_cf1",
+         "1.1_CFH_V9E_cf1",
+         "1.1_CFH_V9E_cf2",
+         "1.1_CFH_V9E_cf3",
+         "1.1_CFH_V9E_cf4",
+         "1.1_CFH_V9E_cf5",
+         "1.1_CFH_V9E_cf6"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균. 학습 없는 재설치라 원래 편집(1.1_V9E_cf*)의 비용에 재채점 비용만 더해진다. 원래 편집의 FLOPs는 fact_v9eval 참조"
+       },
+       "cells": {
+        "es": {
+         "v": "0.933",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "ps": {
+         "v": "0.789",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "nst": {
+         "v": "0.484",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "hm": {
+         "v": "0.681",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "verdict": {
+         "v": "통과하지 못함",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "문턱 0.9 (c0.9)",
+       "desc": "민감도",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CFG_V9E_cf1",
+        "1.1_CFH_V9E_cf1",
+        "1.1_CFH_V9E_cf2",
+        "1.1_CFH_V9E_cf3",
+        "1.1_CFH_V9E_cf4",
+        "1.1_CFH_V9E_cf5",
+        "1.1_CFH_V9E_cf6"
+       ],
+       "n": "v9 평가 48짝의 v9 세션 45개(부호가 뒤집힌 세션 제외)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_CFG_V9E_cf1",
+         "1.1_CFH_V9E_cf1",
+         "1.1_CFH_V9E_cf2",
+         "1.1_CFH_V9E_cf3",
+         "1.1_CFH_V9E_cf4",
+         "1.1_CFH_V9E_cf5",
+         "1.1_CFH_V9E_cf6"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균. 학습 없는 재설치라 원래 편집(1.1_V9E_cf*)의 비용에 재채점 비용만 더해진다. 원래 편집의 FLOPs는 fact_v9eval 참조"
+       },
+       "cells": {
+        "es": {
+         "v": "0.822",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "ps": {
+         "v": "0.600",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "nst": {
+         "v": "0.591",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "hm": {
+         "v": "0.656",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "verdict": {
+         "v": "기준 미달",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "이웃 방향 빼기, 세기 다시 맞춤 (proj)",
+       "desc": "개발 쪽 이웃 문장의 down_proj 입력 방향을 v에서 뺌(ROME 닫힌 꼴의 보존 열쇠를 실제 이웃으로)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CFG_V9E_cf1",
+        "1.1_CFH_V9E_cf1",
+        "1.1_CFH_V9E_cf2",
+        "1.1_CFH_V9E_cf3",
+        "1.1_CFH_V9E_cf4",
+        "1.1_CFH_V9E_cf5",
+        "1.1_CFH_V9E_cf6"
+       ],
+       "n": "v9 평가 48짝의 v9 세션 45개(부호가 뒤집힌 세션 제외)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_CFG_V9E_cf1",
+         "1.1_CFH_V9E_cf1",
+         "1.1_CFH_V9E_cf2",
+         "1.1_CFH_V9E_cf3",
+         "1.1_CFH_V9E_cf4",
+         "1.1_CFH_V9E_cf5",
+         "1.1_CFH_V9E_cf6"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균. 학습 없는 재설치라 원래 편집(1.1_V9E_cf*)의 비용에 재채점 비용만 더해진다. 원래 편집의 FLOPs는 fact_v9eval 참조"
+       },
+       "cells": {
+        "es": {
+         "v": "0.889",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "ps": {
+         "v": "0.722",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "nst": {
+         "v": "0.622",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "hm": {
+         "v": "0.729",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "verdict": {
+         "v": "통과하지 못함: NS_test +0.196(하한 +0.132, 22승 1패)이지만 PS −0.122(하한 −0.200), ES −0.089",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "이웃 방향 빼기, 세기 그대로 (proj_raw)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CFG_V9E_cf1",
+        "1.1_CFH_V9E_cf1",
+        "1.1_CFH_V9E_cf2",
+        "1.1_CFH_V9E_cf3",
+        "1.1_CFH_V9E_cf4",
+        "1.1_CFH_V9E_cf5",
+        "1.1_CFH_V9E_cf6"
+       ],
+       "n": "v9 평가 48짝의 v9 세션 45개(부호가 뒤집힌 세션 제외)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_CFG_V9E_cf1",
+         "1.1_CFH_V9E_cf1",
+         "1.1_CFH_V9E_cf2",
+         "1.1_CFH_V9E_cf3",
+         "1.1_CFH_V9E_cf4",
+         "1.1_CFH_V9E_cf5",
+         "1.1_CFH_V9E_cf6"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균. 학습 없는 재설치라 원래 편집(1.1_V9E_cf*)의 비용에 재채점 비용만 더해진다. 원래 편집의 FLOPs는 fact_v9eval 참조"
+       },
+       "cells": {
+        "es": {
+         "v": "0.822",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "ps": {
+         "v": "0.644",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "nst": {
+         "v": "0.707",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "hm": {
+         "v": "0.717",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "verdict": {
+         "v": "기준 미달",
+         "src": "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "이름 토큰만 빼기 (projs, v9 세션 30개)",
+   "caption": "같은 30세션",
+   "columns": [
+    {
+     "key": "es",
+     "label": "ES"
+    },
+    {
+     "key": "ps",
+     "label": "PS"
+    },
+    {
+     "key": "nst",
+     "label": "NS_test",
+     "sub": "높을수록 좋다"
+    },
+    {
+     "key": "hm",
+     "label": "조화평균"
+    },
+    {
+     "key": "verdict",
+     "label": "등록 기준 읽기"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 30세션",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9 그대로",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CFS_V9E_cf1",
+        "1.1_CFS_V9E_cf2",
+        "1.1_CFS_V9E_cf3",
+        "1.1_CFS_V9E_cf4",
+        "1.1_CFS_V9E_cf5",
+        "1.1_CFS_V9E_cf6",
+        "1.1_CFS_V9NE_cf1",
+        "1.1_CFS_V9NE_cf2",
+        "1.1_CFS_V9NE_cf3",
+        "1.1_CFS_V9NE_cf4",
+        "1.1_CFS_V9NE_cf5",
+        "1.1_CFS_V9NDE_cf1",
+        "1.1_CFS_V9NDE_cf2",
+        "1.1_CFS_V9NDE_cf3",
+        "1.1_CFS_V9NDE_cf4"
+       ],
+       "n": "평가 48짝의 v9 세션 30개",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_CFS_V9E_cf1",
+         "1.1_CFS_V9E_cf2",
+         "1.1_CFS_V9E_cf3",
+         "1.1_CFS_V9E_cf4",
+         "1.1_CFS_V9E_cf5",
+         "1.1_CFS_V9E_cf6",
+         "1.1_CFS_V9NE_cf1",
+         "1.1_CFS_V9NE_cf2",
+         "1.1_CFS_V9NE_cf3",
+         "1.1_CFS_V9NE_cf4",
+         "1.1_CFS_V9NE_cf5",
+         "1.1_CFS_V9NDE_cf1",
+         "1.1_CFS_V9NDE_cf2",
+         "1.1_CFS_V9NDE_cf3",
+         "1.1_CFS_V9NDE_cf4"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균. 학습 없는 재설치라 원래 편집(1.1_V9E_cf*)의 비용에 재채점 비용만 더해진다. 원래 편집의 FLOPs는 fact_v9eval 참조"
+       },
+       "cells": {
+        "es": {
+         "v": "1.000",
+         "src": "계획 §12-03 05:55 결과(중간): 이름 토큰만 빼는 학습 없는 고침(projs)"
+        },
+        "ps": {
+         "v": "0.883",
+         "src": "계획 §12-03 05:55 결과(중간): 이름 토큰만 빼는 학습 없는 고침(projs)"
+        },
+        "nst": {
+         "v": "0.393",
+         "src": "계획 §12-03 05:55 결과(중간): 이름 토큰만 빼는 학습 없는 고침(projs)"
+        },
+        "hm": {
+         "v": "0.642",
+         "src": "계획 §12-03 05:55 결과(중간): 이름 토큰만 빼는 학습 없는 고침(projs)"
+        },
+        "verdict": {
+         "v": "기준",
+         "src": "계획 §12-03 05:55 결과(중간): 이름 토큰만 빼는 학습 없는 고침(projs)"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "이웃 문장 내용 위치 전부 빼기 (proj)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CFS_V9E_cf1",
+        "1.1_CFS_V9E_cf2",
+        "1.1_CFS_V9E_cf3",
+        "1.1_CFS_V9E_cf4",
+        "1.1_CFS_V9E_cf5",
+        "1.1_CFS_V9E_cf6",
+        "1.1_CFS_V9NE_cf1",
+        "1.1_CFS_V9NE_cf2",
+        "1.1_CFS_V9NE_cf3",
+        "1.1_CFS_V9NE_cf4",
+        "1.1_CFS_V9NE_cf5",
+        "1.1_CFS_V9NDE_cf1",
+        "1.1_CFS_V9NDE_cf2",
+        "1.1_CFS_V9NDE_cf3",
+        "1.1_CFS_V9NDE_cf4"
+       ],
+       "n": "평가 48짝의 v9 세션 30개",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_CFS_V9E_cf1",
+         "1.1_CFS_V9E_cf2",
+         "1.1_CFS_V9E_cf3",
+         "1.1_CFS_V9E_cf4",
+         "1.1_CFS_V9E_cf5",
+         "1.1_CFS_V9E_cf6",
+         "1.1_CFS_V9NE_cf1",
+         "1.1_CFS_V9NE_cf2",
+         "1.1_CFS_V9NE_cf3",
+         "1.1_CFS_V9NE_cf4",
+         "1.1_CFS_V9NE_cf5",
+         "1.1_CFS_V9NDE_cf1",
+         "1.1_CFS_V9NDE_cf2",
+         "1.1_CFS_V9NDE_cf3",
+         "1.1_CFS_V9NDE_cf4"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균. 학습 없는 재설치라 원래 편집(1.1_V9E_cf*)의 비용에 재채점 비용만 더해진다. 원래 편집의 FLOPs는 fact_v9eval 참조"
+       },
+       "cells": {
+        "es": {
+         "v": "0.900",
+         "src": "계획 §12-03 05:55 결과(중간): 이름 토큰만 빼는 학습 없는 고침(projs)"
+        },
+        "ps": {
+         "v": "0.817",
+         "src": "계획 §12-03 05:55 결과(중간): 이름 토큰만 빼는 학습 없는 고침(projs)"
+        },
+        "nst": {
+         "v": "0.573",
+         "src": "계획 §12-03 05:55 결과(중간): 이름 토큰만 빼는 학습 없는 고침(projs)"
+        },
+        "hm": {
+         "v": "0.735",
+         "src": "계획 §12-03 05:55 결과(중간): 이름 토큰만 빼는 학습 없는 고침(projs)"
+        },
+        "verdict": {
+         "v": "참고",
+         "src": "계획 §12-03 05:55 결과(중간): 이름 토큰만 빼는 학습 없는 고침(projs)"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "이웃 이름 토큰만 빼기 (projs)",
+       "desc": "이름 토큰에서 모은 방향만 뺌",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CFS_V9E_cf1",
+        "1.1_CFS_V9E_cf2",
+        "1.1_CFS_V9E_cf3",
+        "1.1_CFS_V9E_cf4",
+        "1.1_CFS_V9E_cf5",
+        "1.1_CFS_V9E_cf6",
+        "1.1_CFS_V9NE_cf1",
+        "1.1_CFS_V9NE_cf2",
+        "1.1_CFS_V9NE_cf3",
+        "1.1_CFS_V9NE_cf4",
+        "1.1_CFS_V9NE_cf5",
+        "1.1_CFS_V9NDE_cf1",
+        "1.1_CFS_V9NDE_cf2",
+        "1.1_CFS_V9NDE_cf3",
+        "1.1_CFS_V9NDE_cf4"
+       ],
+       "n": "평가 48짝의 v9 세션 30개",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_CFS_V9E_cf1",
+         "1.1_CFS_V9E_cf2",
+         "1.1_CFS_V9E_cf3",
+         "1.1_CFS_V9E_cf4",
+         "1.1_CFS_V9E_cf5",
+         "1.1_CFS_V9E_cf6",
+         "1.1_CFS_V9NE_cf1",
+         "1.1_CFS_V9NE_cf2",
+         "1.1_CFS_V9NE_cf3",
+         "1.1_CFS_V9NE_cf4",
+         "1.1_CFS_V9NE_cf5",
+         "1.1_CFS_V9NDE_cf1",
+         "1.1_CFS_V9NDE_cf2",
+         "1.1_CFS_V9NDE_cf3",
+         "1.1_CFS_V9NDE_cf4"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균. 학습 없는 재설치라 원래 편집(1.1_V9E_cf*)의 비용에 재채점 비용만 더해진다. 원래 편집의 FLOPs는 fact_v9eval 참조"
+       },
+       "cells": {
+        "es": {
+         "v": "1.000",
+         "src": "계획 §12-03 05:55 결과(중간): 이름 토큰만 빼는 학습 없는 고침(projs)"
+        },
+        "ps": {
+         "v": "0.917",
+         "src": "계획 §12-03 05:55 결과(중간): 이름 토큰만 빼는 학습 없는 고침(projs)"
+        },
+        "nst": {
+         "v": "0.367",
+         "src": "계획 §12-03 05:55 결과(중간): 이름 토큰만 빼는 학습 없는 고침(projs)"
+        },
+        "hm": {
+         "v": "0.623",
+         "src": "계획 §12-03 05:55 결과(중간): 이름 토큰만 빼는 학습 없는 고침(projs)"
+        },
+        "verdict": {
+         "v": "통과하지 못함: 가설이 틀림. NS 이득은 이름이 아니라 관계 문맥 위치에서 옴",
+         "src": "계획 §12-03 05:55 결과(중간): 이름 토큰만 빼는 학습 없는 고침(projs)"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "같은 것, 세기 그대로 (projs_raw)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CFS_V9E_cf1",
+        "1.1_CFS_V9E_cf2",
+        "1.1_CFS_V9E_cf3",
+        "1.1_CFS_V9E_cf4",
+        "1.1_CFS_V9E_cf5",
+        "1.1_CFS_V9E_cf6",
+        "1.1_CFS_V9NE_cf1",
+        "1.1_CFS_V9NE_cf2",
+        "1.1_CFS_V9NE_cf3",
+        "1.1_CFS_V9NE_cf4",
+        "1.1_CFS_V9NE_cf5",
+        "1.1_CFS_V9NDE_cf1",
+        "1.1_CFS_V9NDE_cf2",
+        "1.1_CFS_V9NDE_cf3",
+        "1.1_CFS_V9NDE_cf4"
+       ],
+       "n": "평가 48짝의 v9 세션 30개",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_CFS_V9E_cf1",
+         "1.1_CFS_V9E_cf2",
+         "1.1_CFS_V9E_cf3",
+         "1.1_CFS_V9E_cf4",
+         "1.1_CFS_V9E_cf5",
+         "1.1_CFS_V9E_cf6",
+         "1.1_CFS_V9NE_cf1",
+         "1.1_CFS_V9NE_cf2",
+         "1.1_CFS_V9NE_cf3",
+         "1.1_CFS_V9NE_cf4",
+         "1.1_CFS_V9NE_cf5",
+         "1.1_CFS_V9NDE_cf1",
+         "1.1_CFS_V9NDE_cf2",
+         "1.1_CFS_V9NDE_cf3",
+         "1.1_CFS_V9NDE_cf4"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균. 학습 없는 재설치라 원래 편집(1.1_V9E_cf*)의 비용에 재채점 비용만 더해진다. 원래 편집의 FLOPs는 fact_v9eval 참조"
+       },
+       "cells": {
+        "es": {
+         "v": "1.000",
+         "src": "계획 §12-03 05:55 결과(중간): 이름 토큰만 빼는 학습 없는 고침(projs)"
+        },
+        "ps": {
+         "v": "0.867",
+         "src": "계획 §12-03 05:55 결과(중간): 이름 토큰만 빼는 학습 없는 고침(projs)"
+        },
+        "nst": {
+         "v": "0.447",
+         "src": "계획 §12-03 05:55 결과(중간): 이름 토큰만 빼는 학습 없는 고침(projs)"
+        },
+        "hm": {
+         "v": "0.683",
+         "src": "계획 §12-03 05:55 결과(중간): 이름 토큰만 빼는 학습 없는 고침(projs)"
+        },
+        "verdict": {
+         "v": "기준 미달",
+         "src": "계획 §12-03 05:55 결과(중간): 이름 토큰만 빼는 학습 없는 고침(projs)"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "공분산으로 희게 만든 열쇠 (projc)",
+   "caption": "주 그룹은 v9 세션 44개. 아래는 다른 판의 세션",
+   "columns": [
+    {
+     "key": "es",
+     "label": "ES"
+    },
+    {
+     "key": "ps",
+     "label": "PS"
+    },
+    {
+     "key": "nst",
+     "label": "NS_test",
+     "sub": "높을수록 좋다"
+    },
+    {
+     "key": "hm",
+     "label": "조화평균"
+    },
+    {
+     "key": "verdict",
+     "label": "등록 기준 읽기"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 44세션",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9 그대로",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CFC_V9E_cf1",
+        "1.1_CFC_V9E_cf2",
+        "1.1_CFC_V9E_cf3",
+        "1.1_CFC_V9E_cf4",
+        "1.1_CFC_V9E_cf5",
+        "1.1_CFC_V9E_cf6",
+        "1.1_CFC_V9NDE_cf1",
+        "1.1_CFC_V9NDE_cf2",
+        "1.1_CFC_V9NE_cf1",
+        "1.1_CFC_V9NE_cf2",
+        "1.1_CFC_V9NE_cf3",
+        "1.1_CFC_V9NE_cf4"
+       ],
+       "n": "v9 세션 44개",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_CFC_V9E_cf1",
+         "1.1_CFC_V9E_cf2",
+         "1.1_CFC_V9E_cf3",
+         "1.1_CFC_V9E_cf4",
+         "1.1_CFC_V9E_cf5",
+         "1.1_CFC_V9E_cf6",
+         "1.1_CFC_V9NDE_cf1",
+         "1.1_CFC_V9NDE_cf2",
+         "1.1_CFC_V9NE_cf1",
+         "1.1_CFC_V9NE_cf2",
+         "1.1_CFC_V9NE_cf3",
+         "1.1_CFC_V9NE_cf4"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균. 학습 없는 재설치"
+       },
+       "cells": {
+        "es": {
+         "v": "1.000",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "ps": {
+         "v": "0.875",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "nst": {
+         "v": "0.423",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "hm": {
+         "v": "0.665",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "verdict": {
+         "v": "기준",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "v9 + 희게 만든 열쇠, 대상 이름 반응 맞춤 (projc)",
+       "desc": "v' = (C + λI)⁻¹v, C는 위키텍스트 50만 토큰 공분산(ROME·MEMIT식 열쇠)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CFC_V9E_cf1",
+        "1.1_CFC_V9E_cf2",
+        "1.1_CFC_V9E_cf3",
+        "1.1_CFC_V9E_cf4",
+        "1.1_CFC_V9E_cf5",
+        "1.1_CFC_V9E_cf6",
+        "1.1_CFC_V9NDE_cf1",
+        "1.1_CFC_V9NDE_cf2",
+        "1.1_CFC_V9NE_cf1",
+        "1.1_CFC_V9NE_cf2",
+        "1.1_CFC_V9NE_cf3",
+        "1.1_CFC_V9NE_cf4"
+       ],
+       "n": "v9 세션 44개",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_CFC_V9E_cf1",
+         "1.1_CFC_V9E_cf2",
+         "1.1_CFC_V9E_cf3",
+         "1.1_CFC_V9E_cf4",
+         "1.1_CFC_V9E_cf5",
+         "1.1_CFC_V9E_cf6",
+         "1.1_CFC_V9NDE_cf1",
+         "1.1_CFC_V9NDE_cf2",
+         "1.1_CFC_V9NE_cf1",
+         "1.1_CFC_V9NE_cf2",
+         "1.1_CFC_V9NE_cf3",
+         "1.1_CFC_V9NE_cf4"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균. 학습 없는 재설치"
+       },
+       "cells": {
+        "es": {
+         "v": "1.000",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "ps": {
+         "v": "0.818",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "nst": {
+         "v": "0.414",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "hm": {
+         "v": "0.647",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "verdict": {
+         "v": "통과하지 못함(반증 조건)",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "v9 + 희게 만든 열쇠, 크기만 맞춤 (projc_raw)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CFC_V9E_cf1",
+        "1.1_CFC_V9E_cf2",
+        "1.1_CFC_V9E_cf3",
+        "1.1_CFC_V9E_cf4",
+        "1.1_CFC_V9E_cf5",
+        "1.1_CFC_V9E_cf6",
+        "1.1_CFC_V9NDE_cf1",
+        "1.1_CFC_V9NDE_cf2",
+        "1.1_CFC_V9NE_cf1",
+        "1.1_CFC_V9NE_cf2",
+        "1.1_CFC_V9NE_cf3",
+        "1.1_CFC_V9NE_cf4"
+       ],
+       "n": "v9 세션 44개",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_CFC_V9E_cf1",
+         "1.1_CFC_V9E_cf2",
+         "1.1_CFC_V9E_cf3",
+         "1.1_CFC_V9E_cf4",
+         "1.1_CFC_V9E_cf5",
+         "1.1_CFC_V9E_cf6",
+         "1.1_CFC_V9NDE_cf1",
+         "1.1_CFC_V9NDE_cf2",
+         "1.1_CFC_V9NE_cf1",
+         "1.1_CFC_V9NE_cf2",
+         "1.1_CFC_V9NE_cf3",
+         "1.1_CFC_V9NE_cf4"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균. 학습 없는 재설치"
+       },
+       "cells": {
+        "es": {
+         "v": "0.750",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "ps": {
+         "v": "0.489",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "nst": {
+         "v": "0.718",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "hm": {
+         "v": "0.629",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "verdict": {
+         "v": "기준 미달: 편집 자체가 약해짐",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "데이터셋 판 그대로 / + 희게(반응 맞춤)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CFC_V9E_cf1",
+        "1.1_CFC_V9E_cf2",
+        "1.1_CFC_V9E_cf3",
+        "1.1_CFC_V9E_cf4",
+        "1.1_CFC_V9E_cf5",
+        "1.1_CFC_V9E_cf6",
+        "1.1_CFC_V9NDE_cf1",
+        "1.1_CFC_V9NDE_cf2",
+        "1.1_CFC_V9NE_cf1",
+        "1.1_CFC_V9NE_cf2",
+        "1.1_CFC_V9NE_cf3",
+        "1.1_CFC_V9NE_cf4"
+       ],
+       "n": "데이터셋 판 세션 16개",
+       "status": "끝",
+       "basis_diff": "세션 묶음이 다르다(같은 평가 48짝 가운데 그 판이 돈 세션)",
+       "flops_ref": {
+        "runs": [
+         "1.1_CFC_V9E_cf1",
+         "1.1_CFC_V9E_cf2",
+         "1.1_CFC_V9E_cf3",
+         "1.1_CFC_V9E_cf4",
+         "1.1_CFC_V9E_cf5",
+         "1.1_CFC_V9E_cf6",
+         "1.1_CFC_V9NDE_cf1",
+         "1.1_CFC_V9NDE_cf2",
+         "1.1_CFC_V9NE_cf1",
+         "1.1_CFC_V9NE_cf2",
+         "1.1_CFC_V9NE_cf3",
+         "1.1_CFC_V9NE_cf4"
+        ],
+        "arm": "v9n_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균. 학습 없는 재설치"
+       },
+       "cells": {
+        "es": {
+         "v": "1.000 / 1.000",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "ps": {
+         "v": "0.875 / 0.750",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "nst": {
+         "v": "0.550 / 0.487",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "hm": {
+         "v": "0.757 / 0.684",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "verdict": {
+         "v": "기준 미달",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "이름만 쓰는 판 그대로 / + 희게(반응 맞춤)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CFC_V9E_cf1",
+        "1.1_CFC_V9E_cf2",
+        "1.1_CFC_V9E_cf3",
+        "1.1_CFC_V9E_cf4",
+        "1.1_CFC_V9E_cf5",
+        "1.1_CFC_V9E_cf6",
+        "1.1_CFC_V9NDE_cf1",
+        "1.1_CFC_V9NDE_cf2",
+        "1.1_CFC_V9NE_cf1",
+        "1.1_CFC_V9NE_cf2",
+        "1.1_CFC_V9NE_cf3",
+        "1.1_CFC_V9NE_cf4"
+       ],
+       "n": "이름만 판 세션 21개",
+       "status": "끝",
+       "basis_diff": "세션 묶음이 다르다(같은 평가 48짝 가운데 그 판이 돈 세션)",
+       "flops_ref": {
+        "runs": [
+         "1.1_CFC_V9E_cf1",
+         "1.1_CFC_V9E_cf2",
+         "1.1_CFC_V9E_cf3",
+         "1.1_CFC_V9E_cf4",
+         "1.1_CFC_V9E_cf5",
+         "1.1_CFC_V9E_cf6",
+         "1.1_CFC_V9NDE_cf1",
+         "1.1_CFC_V9NDE_cf2",
+         "1.1_CFC_V9NE_cf1",
+         "1.1_CFC_V9NE_cf2",
+         "1.1_CFC_V9NE_cf3",
+         "1.1_CFC_V9NE_cf4"
+        ],
+        "arm": "v9nm2_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균. 학습 없는 재설치"
+       },
+       "cells": {
+        "es": {
+         "v": "0.952 / 0.905",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "ps": {
+         "v": "0.929 / 0.833",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "nst": {
+         "v": "0.590 / 0.505",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc",
+         "note": "실행 파일로 다시 세면 24세션(중단된 줄의 부분 세션 포함): 0.958/0.917/0.575/0.774 → 0.917/0.812/0.492/0.689"
+        },
+        "hm": {
+         "v": "0.785 / 0.700",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "verdict": {
+         "v": "기준 미달",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "v9x 그대로 / + 희게(반응 맞춤)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CFC_V9E_cf1",
+        "1.1_CFC_V9E_cf2",
+        "1.1_CFC_V9E_cf3",
+        "1.1_CFC_V9E_cf4",
+        "1.1_CFC_V9E_cf5",
+        "1.1_CFC_V9E_cf6",
+        "1.1_CFC_V9NDE_cf1",
+        "1.1_CFC_V9NDE_cf2",
+        "1.1_CFC_V9NE_cf1",
+        "1.1_CFC_V9NE_cf2",
+        "1.1_CFC_V9NE_cf3",
+        "1.1_CFC_V9NE_cf4"
+       ],
+       "n": "v9x 세션 43개",
+       "status": "끝",
+       "basis_diff": "세션 묶음이 다르다(같은 평가 48짝 가운데 그 판이 돈 세션)",
+       "flops_ref": {
+        "runs": [
+         "1.1_CFC_V9E_cf1",
+         "1.1_CFC_V9E_cf2",
+         "1.1_CFC_V9E_cf3",
+         "1.1_CFC_V9E_cf4",
+         "1.1_CFC_V9E_cf5",
+         "1.1_CFC_V9E_cf6",
+         "1.1_CFC_V9NDE_cf1",
+         "1.1_CFC_V9NDE_cf2",
+         "1.1_CFC_V9NE_cf1",
+         "1.1_CFC_V9NE_cf2",
+         "1.1_CFC_V9NE_cf3",
+         "1.1_CFC_V9NE_cf4"
+        ],
+        "arm": "v9x_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균. 학습 없는 재설치"
+       },
+       "cells": {
+        "es": {
+         "v": "1.000 / 0.977",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "ps": {
+         "v": "0.942 / 0.860",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "nst": {
+         "v": "0.302 / 0.279",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "hm": {
+         "v": "0.559 / 0.520",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "verdict": {
+         "v": "기준 미달",
+         "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "이웃 대조 판 위에 이웃 방향 빼기",
+   "caption": "데이터셋 판 26세션, 이름만 판 40세션",
+   "columns": [
+    {
+     "key": "es",
+     "label": "ES"
+    },
+    {
+     "key": "ps",
+     "label": "PS"
+    },
+    {
+     "key": "nst",
+     "label": "NS_test",
+     "sub": "높을수록 좋다"
+    },
+    {
+     "key": "hm",
+     "label": "조화평균"
+    },
+    {
+     "key": "verdict",
+     "label": "등록 기준 읽기"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나"
+    }
+   ],
+   "groups": [
+    {
+     "label": "이웃 대조 판 세션",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "데이터셋 판 그대로",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CFS_V9E_cf1",
+        "1.1_CFS_V9E_cf2",
+        "1.1_CFS_V9E_cf3",
+        "1.1_CFS_V9E_cf4",
+        "1.1_CFS_V9E_cf5",
+        "1.1_CFS_V9E_cf6",
+        "1.1_CFS_V9NE_cf1",
+        "1.1_CFS_V9NE_cf2",
+        "1.1_CFS_V9NE_cf3",
+        "1.1_CFS_V9NE_cf4",
+        "1.1_CFS_V9NE_cf5",
+        "1.1_CFS_V9NDE_cf1",
+        "1.1_CFS_V9NDE_cf2",
+        "1.1_CFS_V9NDE_cf3",
+        "1.1_CFS_V9NDE_cf4"
+       ],
+       "n": "데이터셋 판 세션 26개",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_CFS_V9E_cf1",
+         "1.1_CFS_V9E_cf2",
+         "1.1_CFS_V9E_cf3",
+         "1.1_CFS_V9E_cf4",
+         "1.1_CFS_V9E_cf5",
+         "1.1_CFS_V9E_cf6",
+         "1.1_CFS_V9NE_cf1",
+         "1.1_CFS_V9NE_cf2",
+         "1.1_CFS_V9NE_cf3",
+         "1.1_CFS_V9NE_cf4",
+         "1.1_CFS_V9NE_cf5",
+         "1.1_CFS_V9NDE_cf1",
+         "1.1_CFS_V9NDE_cf2",
+         "1.1_CFS_V9NDE_cf3",
+         "1.1_CFS_V9NDE_cf4"
+        ],
+        "arm": "v9n_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균. 학습 없는 재설치"
+       },
+       "cells": {
+        "es": {
+         "v": "1.000",
+         "src": "계획 §12-03 06:14 15분 자기 점검 — 잡음 문맥 판은 후보가 되지 못함"
+        },
+        "ps": {
+         "v": "0.827",
+         "src": "계획 §12-03 06:14 15분 자기 점검 — 잡음 문맥 판은 후보가 되지 못함"
+        },
+        "nst": {
+         "v": "0.638",
+         "src": "계획 §12-03 06:14 15분 자기 점검 — 잡음 문맥 판은 후보가 되지 못함"
+        },
+        "hm": {
+         "v": "0.795",
+         "src": "계획 §12-03 06:14 15분 자기 점검 — 잡음 문맥 판은 후보가 되지 못함"
+        },
+        "verdict": {
+         "v": "기준",
+         "src": "계획 §12-03 06:14 15분 자기 점검 — 잡음 문맥 판은 후보가 되지 못함"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "데이터셋 판 + 이웃 방향 빼기 (proj)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CFS_V9E_cf1",
+        "1.1_CFS_V9E_cf2",
+        "1.1_CFS_V9E_cf3",
+        "1.1_CFS_V9E_cf4",
+        "1.1_CFS_V9E_cf5",
+        "1.1_CFS_V9E_cf6",
+        "1.1_CFS_V9NE_cf1",
+        "1.1_CFS_V9NE_cf2",
+        "1.1_CFS_V9NE_cf3",
+        "1.1_CFS_V9NE_cf4",
+        "1.1_CFS_V9NE_cf5",
+        "1.1_CFS_V9NDE_cf1",
+        "1.1_CFS_V9NDE_cf2",
+        "1.1_CFS_V9NDE_cf3",
+        "1.1_CFS_V9NDE_cf4"
+       ],
+       "n": "같은 26개",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_CFS_V9E_cf1",
+         "1.1_CFS_V9E_cf2",
+         "1.1_CFS_V9E_cf3",
+         "1.1_CFS_V9E_cf4",
+         "1.1_CFS_V9E_cf5",
+         "1.1_CFS_V9E_cf6",
+         "1.1_CFS_V9NE_cf1",
+         "1.1_CFS_V9NE_cf2",
+         "1.1_CFS_V9NE_cf3",
+         "1.1_CFS_V9NE_cf4",
+         "1.1_CFS_V9NE_cf5",
+         "1.1_CFS_V9NDE_cf1",
+         "1.1_CFS_V9NDE_cf2",
+         "1.1_CFS_V9NDE_cf3",
+         "1.1_CFS_V9NDE_cf4"
+        ],
+        "arm": "v9n_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균. 학습 없는 재설치"
+       },
+       "cells": {
+        "es": {
+         "v": "0.923",
+         "src": "계획 §12-03 06:14 15분 자기 점검 — 잡음 문맥 판은 후보가 되지 못함"
+        },
+        "ps": {
+         "v": "0.673",
+         "src": "계획 §12-03 06:14 15분 자기 점검 — 잡음 문맥 판은 후보가 되지 못함"
+        },
+        "nst": {
+         "v": "0.785",
+         "src": "계획 §12-03 06:14 15분 자기 점검 — 잡음 문맥 판은 후보가 되지 못함"
+        },
+        "hm": {
+         "v": "0.781",
+         "src": "계획 §12-03 06:14 15분 자기 점검 — 잡음 문맥 판은 후보가 되지 못함"
+        },
+        "verdict": {
+         "v": "통과하지 못함: NS_test가 논문 범위(0.68 이상)에 들지만 PS −0.15",
+         "src": "계획 §12-03 06:14 15분 자기 점검 — 잡음 문맥 판은 후보가 되지 못함"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "데이터셋 판 + 세기 그대로 빼기 (proj_raw)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CFS_V9E_cf1",
+        "1.1_CFS_V9E_cf2",
+        "1.1_CFS_V9E_cf3",
+        "1.1_CFS_V9E_cf4",
+        "1.1_CFS_V9E_cf5",
+        "1.1_CFS_V9E_cf6",
+        "1.1_CFS_V9NE_cf1",
+        "1.1_CFS_V9NE_cf2",
+        "1.1_CFS_V9NE_cf3",
+        "1.1_CFS_V9NE_cf4",
+        "1.1_CFS_V9NE_cf5",
+        "1.1_CFS_V9NDE_cf1",
+        "1.1_CFS_V9NDE_cf2",
+        "1.1_CFS_V9NDE_cf3",
+        "1.1_CFS_V9NDE_cf4"
+       ],
+       "n": "같은 26개",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_CFS_V9E_cf1",
+         "1.1_CFS_V9E_cf2",
+         "1.1_CFS_V9E_cf3",
+         "1.1_CFS_V9E_cf4",
+         "1.1_CFS_V9E_cf5",
+         "1.1_CFS_V9E_cf6",
+         "1.1_CFS_V9NE_cf1",
+         "1.1_CFS_V9NE_cf2",
+         "1.1_CFS_V9NE_cf3",
+         "1.1_CFS_V9NE_cf4",
+         "1.1_CFS_V9NE_cf5",
+         "1.1_CFS_V9NDE_cf1",
+         "1.1_CFS_V9NDE_cf2",
+         "1.1_CFS_V9NDE_cf3",
+         "1.1_CFS_V9NDE_cf4"
+        ],
+        "arm": "v9n_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균. 학습 없는 재설치"
+       },
+       "cells": {
+        "es": {
+         "v": "0.885",
+         "src": "계획 §12-03 06:14 15분 자기 점검 — 잡음 문맥 판은 후보가 되지 못함"
+        },
+        "ps": {
+         "v": "0.596",
+         "src": "계획 §12-03 06:14 15분 자기 점검 — 잡음 문맥 판은 후보가 되지 못함"
+        },
+        "nst": {
+         "v": "0.854",
+         "src": "계획 §12-03 06:14 15분 자기 점검 — 잡음 문맥 판은 후보가 되지 못함"
+        },
+        "hm": {
+         "v": "0.754",
+         "src": "계획 §12-03 06:14 15분 자기 점검 — 잡음 문맥 판은 후보가 되지 못함"
+        },
+        "verdict": {
+         "v": "기준 미달",
+         "src": "계획 §12-03 06:14 15분 자기 점검 — 잡음 문맥 판은 후보가 되지 못함"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "이름만 쓰는 판 그대로 / + 빼기",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_CFS_V9E_cf1",
+        "1.1_CFS_V9E_cf2",
+        "1.1_CFS_V9E_cf3",
+        "1.1_CFS_V9E_cf4",
+        "1.1_CFS_V9E_cf5",
+        "1.1_CFS_V9E_cf6",
+        "1.1_CFS_V9NE_cf1",
+        "1.1_CFS_V9NE_cf2",
+        "1.1_CFS_V9NE_cf3",
+        "1.1_CFS_V9NE_cf4",
+        "1.1_CFS_V9NE_cf5",
+        "1.1_CFS_V9NDE_cf1",
+        "1.1_CFS_V9NDE_cf2",
+        "1.1_CFS_V9NDE_cf3",
+        "1.1_CFS_V9NDE_cf4"
+       ],
+       "n": "이름만 판 세션 40개",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_CFS_V9E_cf1",
+         "1.1_CFS_V9E_cf2",
+         "1.1_CFS_V9E_cf3",
+         "1.1_CFS_V9E_cf4",
+         "1.1_CFS_V9E_cf5",
+         "1.1_CFS_V9E_cf6",
+         "1.1_CFS_V9NE_cf1",
+         "1.1_CFS_V9NE_cf2",
+         "1.1_CFS_V9NE_cf3",
+         "1.1_CFS_V9NE_cf4",
+         "1.1_CFS_V9NE_cf5",
+         "1.1_CFS_V9NDE_cf1",
+         "1.1_CFS_V9NDE_cf2",
+         "1.1_CFS_V9NDE_cf3",
+         "1.1_CFS_V9NDE_cf4"
+        ],
+        "arm": "v9nm2_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json의 cost.target_flops를 편집(세션)마다 읽어 평균. 학습 없는 재설치"
+       },
+       "cells": {
+        "es": {
+         "v": "0.975 / 0.950",
+         "src": "계획 §12-03 06:14 15분 자기 점검 — 잡음 문맥 판은 후보가 되지 못함"
+        },
+        "ps": {
+         "v": "0.838 / 0.688",
+         "src": "계획 §12-03 06:14 15분 자기 점검 — 잡음 문맥 판은 후보가 되지 못함"
+        },
+        "nst": {
+         "v": "0.545 / 0.735",
+         "src": "계획 §12-03 06:14 15분 자기 점검 — 잡음 문맥 판은 후보가 되지 못함"
+        },
+        "hm": {
+         "v": "0.740 / 0.776",
+         "src": "계획 §12-03 06:14 15분 자기 점검 — 잡음 문맥 판은 후보가 되지 못함"
+        },
+        "verdict": {
+         "v": "기준 미달(PS)",
+         "src": "계획 §12-03 06:14 15분 자기 점검 — 잡음 문맥 판은 후보가 되지 못함"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "title": "NS_test (v9 45세션)",
+   "table": 0,
+   "column": "nst",
+   "higher_better": true
+  }
+ ],
+ "verdict": {
+  "registered": "계획 §12-03 03:08 사전 등록: 이웃 누출의 두 번째 갈래(CFG); 계획 §12-03 03:38 사전 등록(결과 전): 셋째 갈래(CFH); 계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계(projs 등록); 계획 §12-03 05:44 사전 등록(결과 전): 공분산으로 희게 만든 열쇠(projc)",
+  "rule": "주 설정(문턱 c0.5, 이웃 방향 빼기 proj, projs, projc)이 NS_test ≥ 0.70, ES ≥ 0.95, PS ≥ 0.85를 모두 넘으면 '학습 없는 고침' 후보. 희게 만든 열쇠의 반증 조건: NS_test가 오르지 않거나 PS가 0.85 아래.",
+  "result": "통과하지 못함",
+  "detail": "어느 방식도 기준을 넘지 못했다. 문턱 c0.5는 NS_test +0.06뿐이다. 세기를 줄이면 이웃을 지키는 만큼 편집이 빠진다. 이웃 방향 빼기는 NS_test +0.196(하한 +0.132, 22승 1패)이지만 PS −0.122. 이름 토큰만 빼면 둘 다 그대로라, 누출은 이름이 아니라 관계 문맥 방향에서 온다. 희게 만든 열쇠는 반증 조건에 해당한다. 그래서 고침은 학습 단계(실제 이웃 대조, fact_neighbors)와 편집 층(fact_layers)으로 옮겼다.",
+  "src": "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc"
+ },
+ "basis_warnings": [
+  "네 표는 세션 묶음이 다르다(45, 30, 44, 26·40세션). 표끼리 견주지 않는다.",
+  "05:22 표는 부호가 뒤집힌 세션을 뺀 45세션이다. 실행 파일(1.1_CFS_V9E_cf*)의 48세션으로 다시 세면 그대로 0.979/0.854/0.421/0.657, 빼기 0.896/0.719/0.638/0.736으로 결론은 같다.",
+  "최종 확인 짝(1.1_CFH_FC_cf1~5b)에도 같은 진단이 돌았지만 기록에 읽은 값이 없다."
+ ],
+ "pending": [
+  {
+   "run": "1.1_CFC_V9E_cf6, 1.1_CFC_V9NE_cf2·cf4 와 남은 6줄",
+   "fills": "없음",
+   "how": "돌리지 않음: 06:44 판정 뒤 내렸고 남은 줄은 열지 않음"
+  }
+ ],
+ "src": [
+  "계획 §12-03 03:08 사전 등록: 이웃 누출의 두 번째 갈래(CFG)",
+  "계획 §12-03 03:38 사전 등록(결과 전): 셋째 갈래(CFH)",
+  "계획 §12-03 04:16 30분 자기 검증 — 학습 없는 고침 셋의 규모 있는 결과(중간)",
+  "계획 §12-03 05:22 15분 자기 점검 — 학습 없는 고침의 48짝 최종 집계",
+  "계획 §12-03 05:55 결과(중간): 이름 토큰만 빼는 학습 없는 고침(projs)",
+  "계획 §12-03 05:44 사전 등록(결과 전): 공분산으로 희게 만든 열쇠(projc)",
+  "계획 §12-03 06:44 판정(사전 등록 05:3x 규칙): projc",
+  "계획 §12-03 06:14 15분 자기 점검 — 잡음 문맥 판은 후보가 되지 못함",
+  "records/results/2026-12-03_문헌_4차_이웃유지.md",
+  "cs103 1.0/runs/1.1_CFG_*, 1.1_CFH_*, 1.1_CFS_*, 1.1_CFC_* (cf_gate.json)"
+ ]
+}

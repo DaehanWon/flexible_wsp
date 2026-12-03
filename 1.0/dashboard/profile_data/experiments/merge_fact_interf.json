@@ -1,0 +1,991 @@
+{
+ "id": "merge_fact_interf",
+ "version": "1.1-v9",
+ "title": "사실 간섭을 줄이는 합치기: 대조 공분산 무게 키우기(나)와 주어 키 자리 공분산(가)",
+ "tab": "사실 간섭 줄이기",
+ "order": 39,
+ "question": "RegMean으로 합칠 때 잃는 것은 사실 편집이다. 보존할 입력(대조)의 공분산 무게를 규칙 수만큼 키우면(나), 또는 공분산을 편집이 실제로 걸리는 자리로만 잡으면(가) 사실 유지율이 오르는가.",
+ "example": "4~12층 사실 편집 12개 묶음 b2에서 기존 RegMean은 사실 유지율 0.113이다. 대조 질문(규칙들의 대조 + 공용 질문 64개)의 공분산 무게를 1에서 12로 올려 다시 푼다.",
+ "same": [
+  "대상 모델 gemma-3-4b-it bf16",
+  "묶음과 단독 편집: 1.1/prereg/factmerge_b{1,2,3}_l412.json(4~12층), 1.0/prereg/mergescale_pool.json의 N64a(34층)",
+  "RegMean ridge 0.01, 전문가 답, 자료 뽑기, 시험 문항, 채점",
+  "(나)는 기존 도구 mergescale_04533e6과 기존 인자 --ctrl-weight만 씀(새 코드 없음)",
+  "기계: cs103 RTX PRO 6000"
+ ],
+ "varied": [
+  "공분산을 만드는 방법(기존, 대조 무게 N, 주어 키 자리)"
+ ],
+ "metric_notes": "사실 유지율 = 합친 시험 점수 ÷ 단독 시험 점수(단독 0은 뺌). \"새 − 기존\"은 같은 규칙의 유지율 차이고 0인 차는 부호 검정에서 뺀다. 판정은 세 사실 묶음의 사실 사례를 모아 낸다.",
+ "tables": [
+  {
+   "title": "4~12층 사실 묶음 3개: 기존 RegMean 대 간섭 줄이기 두 수 (시험 문항)",
+   "caption": "같게 둔 것: 묶음, 규칙, 단독 편집, 시험 문항, 도구 인자. 다르게 둔 것: RegMean의 공분산을 만드는 방법. 새 실행의 단독·TIES·Task arithmetic·프롬프트 행은 기존 실행과 같았다(재현 확인).",
+   "columns": [
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "합친 모델 하나: 단독 편집 12개 + 합치기"
+    },
+    {
+     "key": "keep",
+     "label": "사실 유지율",
+     "sub": "시험, 높을수록 좋다"
+    },
+    {
+     "key": "test",
+     "label": "시험 점수",
+     "sub": "평균(절대값)"
+    },
+    {
+     "key": "gen",
+     "label": "일반 질문 유지",
+     "sub": "≥ 0.97이어야 함"
+    },
+    {
+     "key": "ndef",
+     "label": "유지율 정의 사례",
+     "sub": ""
+    },
+    {
+     "key": "d",
+     "label": "새 − 기존",
+     "sub": "같은 규칙끼리 유지율 차, 승/패/무"
+    },
+    {
+     "key": "gpuh",
+     "label": "GPU-시간",
+     "sub": "그 실행 전체"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음 b1: 4~12층 사실 12개, 규칙 집합 f97d50290825",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "기존 RegMean (대조 무게 1)",
+       "desc": "1.1_FMERGE의 RegMean ridge 0.01 행",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b1_l412"
+       ],
+       "n": "사실 12 · 유지율 정의 9",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b1_l412"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9NL412_F1",
+         "1.1_V9NL412_F2",
+         "1.1_V9NL412_F5",
+         "1.1_V9NL412_F6",
+         "1.1_V9NL412_F8",
+         "1.1_V9NL412_F9"
+        ],
+        "edit_arms": [
+         "v9nL412_auto"
+        ],
+        "note": "4~12층 단독 편집 12개 합 + RegMean 단계"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.320",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "test": {
+         "v": "0.240",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "gen": {
+         "v": "0.934",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "ndef": {
+         "v": "9",
+         "src": "1.1_FMERGE_b1_l412 result.json"
+        },
+        "d": {
+         "v": "해당 없음",
+         "note": "기준 행"
+        },
+        "gpuh": {
+         "v": "0.176",
+         "src": "1.1_FMERGE_b1_l412 result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "(나) 대조 공분산 무게 12",
+       "desc": "--ctrl-weight 12(status.json job_argv로 확인), 나머지 인자는 기존과 같음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMC0_b1_l412"
+       ],
+       "n": "사실 12 · 유지율 정의 9",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMC0_b1_l412"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9NL412_F1",
+         "1.1_V9NL412_F2",
+         "1.1_V9NL412_F5",
+         "1.1_V9NL412_F6",
+         "1.1_V9NL412_F8",
+         "1.1_V9NL412_F9"
+        ],
+        "edit_arms": [
+         "v9nL412_auto"
+        ],
+        "note": "4~12층 단독 편집 12개 합 + RegMean 단계(대조 무게만 다름)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.333",
+         "src": "1.1_FMC0_b1_l412 result.json"
+        },
+        "test": {
+         "v": "0.331",
+         "src": "1.1_FMC0_b1_l412 result.json"
+        },
+        "gen": {
+         "v": "0.995",
+         "src": "1.1_FMC0_b1_l412 result.json"
+        },
+        "ndef": {
+         "v": "9",
+         "src": "1.1_FMC0_b1_l412 result.json"
+        },
+        "d": {
+         "v": "+0.013",
+         "src": "1.1_FMC0_b1_l412·1.1_FMERGE_b1_l412 per_rule (직접 계산)",
+         "note": "2승 0패 7무, p 0.25"
+        },
+        "gpuh": {
+         "v": "0.227",
+         "src": "1.1_FMC0_b1_l412 result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "(가) 주어 키 자리 공분산",
+       "desc": "--key-rows-q 0.99, 변형 1.1-regmeankey 07073f4",
+       "gpu": "RTX PRO 6000(예정)",
+       "runs": [
+        "1.1_FMKEY_b1_l412"
+       ],
+       "n": "사실 12",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMKEY_b1_l412"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9NL412_F1",
+         "1.1_V9NL412_F2",
+         "1.1_V9NL412_F5",
+         "1.1_V9NL412_F6",
+         "1.1_V9NL412_F8",
+         "1.1_V9NL412_F9"
+        ],
+        "note": "아직 돌지 않음"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "아직 없음",
+         "note": "대기 줄 v9_cs103.jobs에 있고 문 mergekey_ok가 닫혀 있다(시험 실행 1.1_FMKEY_smoke·1.1_MKEY_smoke만 끝남)"
+        },
+        "test": {
+         "v": "아직 없음",
+         "note": "대기 줄 v9_cs103.jobs에 있고 문 mergekey_ok가 닫혀 있다(시험 실행 1.1_FMKEY_smoke·1.1_MKEY_smoke만 끝남)"
+        },
+        "gen": {
+         "v": "아직 없음",
+         "note": "대기 줄 v9_cs103.jobs에 있고 문 mergekey_ok가 닫혀 있다(시험 실행 1.1_FMKEY_smoke·1.1_MKEY_smoke만 끝남)"
+        },
+        "ndef": {
+         "v": "아직 없음",
+         "note": "대기 줄 v9_cs103.jobs에 있고 문 mergekey_ok가 닫혀 있다(시험 실행 1.1_FMKEY_smoke·1.1_MKEY_smoke만 끝남)"
+        },
+        "d": {
+         "v": "아직 없음",
+         "note": "대기 줄 v9_cs103.jobs에 있고 문 mergekey_ok가 닫혀 있다(시험 실행 1.1_FMKEY_smoke·1.1_MKEY_smoke만 끝남)"
+        },
+        "gpuh": {
+         "v": "아직 없음",
+         "note": "대기 줄 v9_cs103.jobs에 있고 문 mergekey_ok가 닫혀 있다(시험 실행 1.1_FMKEY_smoke·1.1_MKEY_smoke만 끝남)"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "묶음 b2: 4~12층 사실 12개, 규칙 집합 3e548bd6d0e7",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "기존 RegMean (대조 무게 1)",
+       "desc": "1.1_FMERGE의 RegMean ridge 0.01 행",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b2_l412"
+       ],
+       "n": "사실 12 · 유지율 정의 8",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b2_l412"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9NL412_F1",
+         "1.1_V9NL412_F3",
+         "1.1_V9NL412_F4",
+         "1.1_V9NL412_F5",
+         "1.1_V9NL412_F6",
+         "1.1_V9NL412_F7",
+         "1.1_V9NL412_F8"
+        ],
+        "edit_arms": [
+         "v9nL412_auto"
+        ],
+        "note": "4~12층 단독 편집 12개 합 + RegMean 단계"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.113",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "test": {
+         "v": "0.070",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "gen": {
+         "v": "0.953",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "ndef": {
+         "v": "8",
+         "src": "1.1_FMERGE_b2_l412 result.json"
+        },
+        "d": {
+         "v": "해당 없음",
+         "note": "기준 행"
+        },
+        "gpuh": {
+         "v": "0.151",
+         "src": "1.1_FMERGE_b2_l412 result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "(나) 대조 공분산 무게 12",
+       "desc": "--ctrl-weight 12(status.json job_argv로 확인), 나머지 인자는 기존과 같음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMC0_b2_l412"
+       ],
+       "n": "사실 12 · 유지율 정의 8",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMC0_b2_l412"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9NL412_F1",
+         "1.1_V9NL412_F3",
+         "1.1_V9NL412_F4",
+         "1.1_V9NL412_F5",
+         "1.1_V9NL412_F6",
+         "1.1_V9NL412_F7",
+         "1.1_V9NL412_F8"
+        ],
+        "edit_arms": [
+         "v9nL412_auto"
+        ],
+        "note": "4~12층 단독 편집 12개 합 + RegMean 단계(대조 무게만 다름)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.258",
+         "src": "1.1_FMC0_b2_l412 result.json"
+        },
+        "test": {
+         "v": "0.167",
+         "src": "1.1_FMC0_b2_l412 result.json"
+        },
+        "gen": {
+         "v": "1.000",
+         "src": "1.1_FMC0_b2_l412 result.json"
+        },
+        "ndef": {
+         "v": "8",
+         "src": "1.1_FMC0_b2_l412 result.json"
+        },
+        "d": {
+         "v": "+0.146",
+         "src": "1.1_FMC0_b2_l412·1.1_FMERGE_b2_l412 per_rule (직접 계산)",
+         "note": "2승 0패 6무, p 0.25"
+        },
+        "gpuh": {
+         "v": "0.215",
+         "src": "1.1_FMC0_b2_l412 result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "(가) 주어 키 자리 공분산",
+       "desc": "--key-rows-q 0.99, 변형 1.1-regmeankey 07073f4",
+       "gpu": "RTX PRO 6000(예정)",
+       "runs": [
+        "1.1_FMKEY_b2_l412"
+       ],
+       "n": "사실 12",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMKEY_b2_l412"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9NL412_F1",
+         "1.1_V9NL412_F3",
+         "1.1_V9NL412_F4",
+         "1.1_V9NL412_F5",
+         "1.1_V9NL412_F6",
+         "1.1_V9NL412_F7",
+         "1.1_V9NL412_F8"
+        ],
+        "note": "아직 돌지 않음"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "아직 없음",
+         "note": "대기 줄 v9_cs103.jobs에 있고 문 mergekey_ok가 닫혀 있다(시험 실행 1.1_FMKEY_smoke·1.1_MKEY_smoke만 끝남)"
+        },
+        "test": {
+         "v": "아직 없음",
+         "note": "대기 줄 v9_cs103.jobs에 있고 문 mergekey_ok가 닫혀 있다(시험 실행 1.1_FMKEY_smoke·1.1_MKEY_smoke만 끝남)"
+        },
+        "gen": {
+         "v": "아직 없음",
+         "note": "대기 줄 v9_cs103.jobs에 있고 문 mergekey_ok가 닫혀 있다(시험 실행 1.1_FMKEY_smoke·1.1_MKEY_smoke만 끝남)"
+        },
+        "ndef": {
+         "v": "아직 없음",
+         "note": "대기 줄 v9_cs103.jobs에 있고 문 mergekey_ok가 닫혀 있다(시험 실행 1.1_FMKEY_smoke·1.1_MKEY_smoke만 끝남)"
+        },
+        "d": {
+         "v": "아직 없음",
+         "note": "대기 줄 v9_cs103.jobs에 있고 문 mergekey_ok가 닫혀 있다(시험 실행 1.1_FMKEY_smoke·1.1_MKEY_smoke만 끝남)"
+        },
+        "gpuh": {
+         "v": "아직 없음",
+         "note": "대기 줄 v9_cs103.jobs에 있고 문 mergekey_ok가 닫혀 있다(시험 실행 1.1_FMKEY_smoke·1.1_MKEY_smoke만 끝남)"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "묶음 b3: 4~12층 사실 12개, 규칙 집합 d8a582820e50",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "기존 RegMean (대조 무게 1)",
+       "desc": "1.1_FMERGE의 RegMean ridge 0.01 행",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMERGE_b3_l412"
+       ],
+       "n": "사실 12 · 유지율 정의 11",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMERGE_b3_l412"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9NL412_F2",
+         "1.1_V9NL412_F3",
+         "1.1_V9NL412_F4",
+         "1.1_V9NL412_F5",
+         "1.1_V9NL412_F6",
+         "1.1_V9NL412_F7",
+         "1.1_V9NL412_F9"
+        ],
+        "edit_arms": [
+         "v9nL412_auto"
+        ],
+        "note": "4~12층 단독 편집 12개 합 + RegMean 단계"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.000",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "test": {
+         "v": "0.000",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "gen": {
+         "v": "0.997",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "ndef": {
+         "v": "11",
+         "src": "1.1_FMERGE_b3_l412 result.json"
+        },
+        "d": {
+         "v": "해당 없음",
+         "note": "기준 행"
+        },
+        "gpuh": {
+         "v": "0.148",
+         "src": "1.1_FMERGE_b3_l412 result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "(나) 대조 공분산 무게 12",
+       "desc": "--ctrl-weight 12(status.json job_argv로 확인), 나머지 인자는 기존과 같음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FMC0_b3_l412"
+       ],
+       "n": "사실 12 · 유지율 정의 11",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMC0_b3_l412"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9NL412_F2",
+         "1.1_V9NL412_F3",
+         "1.1_V9NL412_F4",
+         "1.1_V9NL412_F5",
+         "1.1_V9NL412_F6",
+         "1.1_V9NL412_F7",
+         "1.1_V9NL412_F9"
+        ],
+        "edit_arms": [
+         "v9nL412_auto"
+        ],
+        "note": "4~12층 단독 편집 12개 합 + RegMean 단계(대조 무게만 다름)"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.000",
+         "src": "1.1_FMC0_b3_l412 result.json"
+        },
+        "test": {
+         "v": "0.000",
+         "src": "1.1_FMC0_b3_l412 result.json"
+        },
+        "gen": {
+         "v": "0.997",
+         "src": "1.1_FMC0_b3_l412 result.json"
+        },
+        "ndef": {
+         "v": "11",
+         "src": "1.1_FMC0_b3_l412 result.json"
+        },
+        "d": {
+         "v": "+0.000",
+         "src": "1.1_FMC0_b3_l412·1.1_FMERGE_b3_l412 per_rule (직접 계산)",
+         "note": "0승 0패 11무, p 없음"
+        },
+        "gpuh": {
+         "v": "0.265",
+         "src": "1.1_FMC0_b3_l412 result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "(가) 주어 키 자리 공분산",
+       "desc": "--key-rows-q 0.99, 변형 1.1-regmeankey 07073f4",
+       "gpu": "RTX PRO 6000(예정)",
+       "runs": [
+        "1.1_FMKEY_b3_l412"
+       ],
+       "n": "사실 12",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMKEY_b3_l412"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_V9NL412_F2",
+         "1.1_V9NL412_F3",
+         "1.1_V9NL412_F4",
+         "1.1_V9NL412_F5",
+         "1.1_V9NL412_F6",
+         "1.1_V9NL412_F7",
+         "1.1_V9NL412_F9"
+        ],
+        "note": "아직 돌지 않음"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "아직 없음",
+         "note": "대기 줄 v9_cs103.jobs에 있고 문 mergekey_ok가 닫혀 있다(시험 실행 1.1_FMKEY_smoke·1.1_MKEY_smoke만 끝남)"
+        },
+        "test": {
+         "v": "아직 없음",
+         "note": "대기 줄 v9_cs103.jobs에 있고 문 mergekey_ok가 닫혀 있다(시험 실행 1.1_FMKEY_smoke·1.1_MKEY_smoke만 끝남)"
+        },
+        "gen": {
+         "v": "아직 없음",
+         "note": "대기 줄 v9_cs103.jobs에 있고 문 mergekey_ok가 닫혀 있다(시험 실행 1.1_FMKEY_smoke·1.1_MKEY_smoke만 끝남)"
+        },
+        "ndef": {
+         "v": "아직 없음",
+         "note": "대기 줄 v9_cs103.jobs에 있고 문 mergekey_ok가 닫혀 있다(시험 실행 1.1_FMKEY_smoke·1.1_MKEY_smoke만 끝남)"
+        },
+        "d": {
+         "v": "아직 없음",
+         "note": "대기 줄 v9_cs103.jobs에 있고 문 mergekey_ok가 닫혀 있다(시험 실행 1.1_FMKEY_smoke·1.1_MKEY_smoke만 끝남)"
+        },
+        "gpuh": {
+         "v": "아직 없음",
+         "note": "대기 줄 v9_cs103.jobs에 있고 문 mergekey_ok가 닫혀 있다(시험 실행 1.1_FMKEY_smoke·1.1_MKEY_smoke만 끝남)"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "64규칙 묶음 N64a: 기존 RegMean 대 간섭 줄이기 두 수 (시험 문항)",
+   "caption": "같게 둔 것: 묶음 N64a(순서 씨앗 0), 규칙, 시험 문항. 다르게 둔 것: 공분산을 만드는 방법. 단독 시험 점수는 두 실행이 64/64 같다.",
+   "columns": [
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "합친 모델 하나: 단독 편집 64개 + 합치기"
+    },
+    {
+     "key": "keep",
+     "label": "전체 유지율",
+     "sub": "시험"
+    },
+    {
+     "key": "fact",
+     "label": "사실 유지율",
+     "sub": "47개"
+    },
+    {
+     "key": "beh",
+     "label": "행동 규칙 유지율",
+     "sub": "사실 아닌 8개(정의된 것)"
+    },
+    {
+     "key": "gen",
+     "label": "일반 질문 유지",
+     "sub": "≥ 0.97이어야 함"
+    },
+    {
+     "key": "d",
+     "label": "사실: 새 − 기존",
+     "sub": "같은 규칙끼리, 승/패/무"
+    },
+    {
+     "key": "gpuh",
+     "label": "GPU-시간",
+     "sub": "그 실행 전체"
+    }
+   ],
+   "groups": [
+    {
+     "label": "주 비교",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "기존 RegMean (대조 무게 1)",
+       "desc": "1.1_MSCALE_N64a의 RegMean 행",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64a"
+       ],
+       "n": "규칙 64(사실 55, 행동 9) · 유지율 정의 55",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64a"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1fast_A",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf7",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf1",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf3",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NDE_cf6",
+         "1.1_V9NE_cf3"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9f_auto",
+         "v9g40_auto",
+         "v9gq_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto"
+        ],
+        "note": "단독 편집 64개 합 + RegMean 단계"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.487",
+         "src": "1.1_MSCALE_N64a test_rows.jsonl"
+        },
+        "fact": {
+         "v": "0.422",
+         "src": "1.1_MSCALE_N64a test_rows.jsonl"
+        },
+        "beh": {
+         "v": "0.871",
+         "src": "1.1_MSCALE_N64a test_rows.jsonl"
+        },
+        "gen": {
+         "v": "0.999",
+         "src": "1.1_MSCALE_N64a test_rows.jsonl"
+        },
+        "d": {
+         "v": "해당 없음",
+         "note": "기준 행"
+        },
+        "gpuh": {
+         "v": "2.704",
+         "src": "1.1_MSCALE_N64a result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "(나) 대조 공분산 무게 64",
+       "desc": "--ctrl-weight 64. TIES·Task arithmetic 격자와 비용 측정만 줄임(판정에 쓰지 않음)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MC0_N64a"
+       ],
+       "n": "규칙 64 · 유지율 정의 55",
+       "status": "도는 중",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MC0_N64a"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1fast_A",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf7",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf1",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf3",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NDE_cf6",
+         "1.1_V9NE_cf3"
+        ],
+        "edit_arms": [
+         "v9_auto",
+         "v9f_auto",
+         "v9g40_auto",
+         "v9gq_auto",
+         "v9n_auto",
+         "v9nd5_auto",
+         "v9nm2_auto",
+         "v9r_auto",
+         "v9vf2_auto"
+        ],
+        "note": "단독 편집 64개 합 + RegMean 단계(대조 무게만 다름). 실행이 끝나면 merges에 들어감"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "0.364",
+         "src": "1.1_MC0_N64a test_rows.jsonl(regmean 행 64개, 17:55 log.txt)",
+         "note": "실행은 도는 중(TIES·프롬프트 채점). RegMean 행 64개는 모두 기록됨"
+        },
+        "fact": {
+         "v": "0.275",
+         "src": "1.1_MC0_N64a test_rows.jsonl(regmean 행 64개, 17:55 log.txt)"
+        },
+        "beh": {
+         "v": "0.888",
+         "src": "1.1_MC0_N64a test_rows.jsonl(regmean 행 64개, 17:55 log.txt)"
+        },
+        "gen": {
+         "v": "1.000",
+         "src": "1.1_MC0_N64a test_rows.jsonl(regmean 행 64개, 17:55 log.txt)"
+        },
+        "d": {
+         "v": "-0.146",
+         "src": "1.1_MC0_N64a test_rows.jsonl(regmean 행 64개, 17:55 log.txt)와 1.1_MSCALE_N64a test_rows.jsonl (직접 계산)",
+         "note": "4승 8패 35무, 한쪽 p(새 > 기존) 0.927"
+        },
+        "gpuh": {
+         "v": "도는 중",
+         "note": "18:0x에 status.json gpu_hours_target 약 1.0, 실행이 끝나면 result.json gpu_hours로 채운다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "(가) 주어 키 자리 공분산",
+       "desc": "--key-rows-q 0.99",
+       "gpu": "RTX PRO 6000(예정)",
+       "runs": [
+        "1.1_MKEY_N64a"
+       ],
+       "n": "규칙 64",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MKEY_N64a"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "edit_runs": [
+         "1.1_M1fast_A",
+         "1.1_M1v10d_cfA",
+         "1.1_M1v9g_B",
+         "1.1_M1v9n_B",
+         "1.1_M1v9pq_A",
+         "1.1_M1v9r_B",
+         "1.1_RANGE_v9_rfs",
+         "1.1_RANGE_v9_sfw",
+         "1.1_RANGE_v9_srd",
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_V9E_cf1",
+         "1.1_V9E_cf2",
+         "1.1_V9E_cf3",
+         "1.1_V9E_cf4",
+         "1.1_V9E_cf5",
+         "1.1_V9E_cf6",
+         "1.1_V9F_cf1",
+         "1.1_V9F_cf2",
+         "1.1_V9F_cf3",
+         "1.1_V9F_cf4",
+         "1.1_V9F_cf7",
+         "1.1_V9Fd5_cf3",
+         "1.1_V9Fn_cf1",
+         "1.1_V9Fn_cf2",
+         "1.1_V9Fn_cf6",
+         "1.1_V9Fn_cf7",
+         "1.1_V9Fn_cf8",
+         "1.1_V9Fn_cf9",
+         "1.1_V9NDE_cf1",
+         "1.1_V9NDE_cf3",
+         "1.1_V9NDE_cf5",
+         "1.1_V9NDE_cf6",
+         "1.1_V9NE_cf3"
+        ],
+        "note": "아직 돌지 않음"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "keep": {
+         "v": "아직 없음",
+         "note": "문 mergekey_ok 닫힘(대기 줄 v9_cs103.jobs)"
+        },
+        "fact": {
+         "v": "아직 없음",
+         "note": "문 mergekey_ok 닫힘(대기 줄 v9_cs103.jobs)"
+        },
+        "beh": {
+         "v": "아직 없음",
+         "note": "문 mergekey_ok 닫힘(대기 줄 v9_cs103.jobs)"
+        },
+        "gen": {
+         "v": "아직 없음",
+         "note": "문 mergekey_ok 닫힘(대기 줄 v9_cs103.jobs)"
+        },
+        "d": {
+         "v": "아직 없음",
+         "note": "문 mergekey_ok 닫힘(대기 줄 v9_cs103.jobs)"
+        },
+        "gpuh": {
+         "v": "아직 없음",
+         "note": "문 mergekey_ok 닫힘(대기 줄 v9_cs103.jobs)"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "title": "4~12층 사실 묶음의 사실 유지율",
+   "table": 0,
+   "column": "keep",
+   "higher_better": true
+  }
+ ],
+ "verdict": {
+  "registered": "계획 §12-03 16:49 사전 등록(결과 0개), §12-03 16:53(나는 바로, 가는 검증 뒤), §12-03 16:55(가의 한계를 결과 전에 덧붙임)",
+  "rule": "사실 묶음(대상 1·2): 세 묶음의 사실 사례를 모아 (새 − 기존) 평균 ≥ +0.15이고 한쪽 부호 검정 p가 Holm 기준보다 작으면 \"사실 간섭을 줄였다\"(두 p 중 작은 쪽 0.025, 큰 쪽 0.05). 일반 질문 유지 평균이 묶음마다 ≥ 0.97. 64규칙(대상 3): 사실 규칙에 같은 기준(평균 ≥ +0.15, p < 0.05), 행동 규칙 유지율이 기존보다 0.05 넘게 떨어지면 통과로 보지 않음, 일반 ≥ 0.97.",
+  "result": "(나) 통과하지 못함 · (가) 아직 없음",
+  "detail": "(나) 사실 묶음: 28사례 모아 평균 +0.046, 4승 0패 24무, p 0.062. 기준 +0.15에 못 미치고 p도 0.05보다 크다. 묶음별 기존 → 새 0.320 → 0.333, 0.113 → 0.258, 0.000 → 0.000. 일반 질문 유지는 0.995 / 1.000 / 0.997로 기준을 지킨다. (나) 64규칙(N64a): RegMean 행 64개 기준 사실 -0.146(4승 8패 35무), 전체 유지율 0.487 → 0.364, 사실 유지율 0.422 → 0.275로 오히려 내려간다. 행동 규칙은 0.871 → 0.888이고 일반 질문 유지는 1.000이다. 실행이 아직 TIES·프롬프트를 채점 중이라 최종 판정은 result.json으로 다시 확인한다. (가)는 독립 검증 조건부 통과 뒤 시험 실행 둘만 끝났고 본 실행 문 mergekey_ok가 닫혀 있다.",
+  "src": "1.1_FMC0_b{1,2,3}_l412·1.1_FMERGE_b{1,2,3}_l412 result.json per_rule(직접 계산); 1.1_MC0_N64a·1.1_MSCALE_N64a test_rows.jsonl(직접 계산)"
+ },
+ "basis_warnings": [
+  "(나)의 결과는 아직 계획 문서에 적히지 않았다. 숫자는 실행 파일에서 직접 계산했다.",
+  "1.1_MC0_N64a는 18:0x에도 돈다. RegMean 행은 모두 끝났지만 실행 전체의 result.json은 아직 없다.",
+  "(가)는 λ 계수가 같아도 tr(G)를 키 행으로 다시 계산해 실제 λ가 달라진다. 효과에 키 행 고르기, 첫 토큰 제외, λ 변화가 섞인다(16:55에 결과 전 적음).",
+  "(가)의 시험 실행(1.1_FMKEY_smoke 규칙 3개, 1.1_MKEY_smoke 규칙 8개)은 질문·대조 수를 줄인 시험이라 표에 넣지 않았다."
+ ],
+ "pending": [
+  {
+   "run": "1.1_MC0_N64a",
+   "fills": "표 1, 행 \"(나) 대조 공분산 무게 64\"의 GPU-시간과 판정 확인",
+   "how": "끝나면 ssh cs103 'python3 -c \"import json;d=json.load(open(\\\"/data/daehan/Flexible_WSP/1.0/runs/1.1_MC0_N64a/result.json\\\"));b=d[\\\"bundles\\\"][0];print(d[\\\"gpu_hours\\\"],b[\\\"test_summary\\\"][\\\"regmean\\\"][\\\"retention_test_mean\\\"],b[\\\"test_summary\\\"][\\\"regmean\\\"][\\\"retention_by_kind\\\"],b[\\\"test_summary\\\"][\\\"regmean\\\"][\\\"general_kept_mean\\\"])\"'. 사실 차는 per_rule의 retention_test.regmean을 1.1_MSCALE_N64a와 session_id로 짝지어 sign test"
+  },
+  {
+   "run": "1.1_FMKEY_b1_l412",
+   "fills": "표 0, 묶음 b1·b2·b3의 \"(가) 주어 키 자리 공분산\" 행",
+   "how": "문 mergekey_ok가 열리고 1.1_FMKEY_b{1,2,3}_l412가 끝나면 result.json bundles[0].per_rule의 retention_test.regmean을 1.1_FMERGE_b{1,2,3}_l412와 session_id로 짝지어 평균 차와 sign test, test_summary.regmean.general_kept_mean"
+  },
+  {
+   "run": "1.1_MKEY_N64a",
+   "fills": "표 1, 행 \"(가) 주어 키 자리 공분산\"",
+   "how": "같은 방법으로 1.1_MSCALE_N64a와 짝지음. 행동 규칙 유지율 하락이 0.05 넘는지도 본다. 두 수의 p에 Holm 보정(작은 p 0.025, 큰 p 0.05)"
+  }
+ ],
+ "src": [
+  "계획 §12-03 16:41",
+  "계획 §12-03 16:49 사실 간섭",
+  "계획 §12-03 16:53",
+  "계획 §12-03 16:55",
+  "records/handover/2026-12-03_17시_인수인계_총정리.md 4절",
+  "cs103 1.0/runs/1.1_FMC0_b*_l412, 1.1_MC0_N64a",
+  "1.0/ops/m13/v9_cs103.jobs(FMKEY·MKEY 줄)"
+ ]
+}

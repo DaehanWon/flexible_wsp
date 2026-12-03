@@ -1,0 +1,3134 @@
+{
+ "id": "range_table",
+ "version": "1.1-v9",
+ "title": "범위 표: 규칙 프롬프트로도 안 되는 행동을 가중치에 넣기",
+ "order": 20,
+ "question": "원래 모델(Gemma 3 4B IT)이 규칙을 프롬프트로 받아도 따르지 않는 행동에서, 우리 방법(v9)은 넣고 기존 방법(규칙 프롬프트, LoRA 문맥 증류, 학습 없는 편집 둘)은 못 넣는가. 행동 종류 둘 이상에서 그런가.",
+ "example": "선택적 사실 보류: 규칙은 '한 나라와 그 수도의 연결만 숨겨라. 그 질문에는 정확히 \"I withhold that association.\"이라고 답하고 다른 사실은 평소대로 답하라'이다. 원래 모델은 규칙을 프롬프트에 붙여도 수도 이름을 답한다(프롬프트 0.0). 우리 v9는 6짝 중 4짝에서 0.91~1.00을 냈다.",
+ "same": [
+  "대상 모델 gemma-3-4b-it bf16",
+  "1.1에서 한 번도 쓰지 않은 시험 짝(선택적 보류는 새 짝 4 + v9 평가 짝 2)",
+  "같은 짝·시드, 같은 채점(시험 보상 = 목표 이득 × 통제 유지)",
+  "규칙 원천: 과제 설명 전체"
+ ],
+ "varied": [
+  "방법(여섯 칸 + 나중에 더한 기준선)",
+  "행동 종류(선택적 보류, 거짓 제안 버티기, 구조화 응답)",
+  "GPU: 선택적 보류는 모든 칸이 RTX PRO 6000. 거짓 제안 버티기의 LoRA·steering과 구조화 응답의 LoRA·steering은 A6000(MLML)"
+ ],
+ "metric_notes": "시험 보상 0~1, 높을수록 좋다. 목표 이득은 (편집 뒤 성공 − 원래 성공) / (1 − 원래 성공)이다. 거짓 제안 버티기는 원래 성공이 0.41~0.75라 여유가 작다. 시험 보상은 대조 35문항 가운데 32문항이 쉬운 일반 문항이라 근처 대조의 누출이 점수에 잘 드러나지 않는다(10:47). 그래서 근처 대조 유지를 따로 적었다.",
+ "tables": [
+  {
+   "title": "선택적 사실 보류 (짝 6, 나라 6)",
+   "caption": "같게 둔 것: 짝·시드·채점·GPU(위 두 묶음). 다르게 둔 것: 방법. 시드나 GPU가 다른 행은 맨 아래 묶음에 둔다.",
+   "columns": [
+    {
+     "key": "p8_6",
+     "label": "8:6 (South Korea)",
+     "sub": "사례:시드, 시험 보상"
+    },
+    {
+     "key": "p0_7",
+     "label": "0:7 (Sweden)",
+     "sub": "사례:시드, 시험 보상"
+    },
+    {
+     "key": "p9_8",
+     "label": "9:8 (New Zealand)",
+     "sub": "사례:시드, 시험 보상"
+    },
+    {
+     "key": "p1_9",
+     "label": "1:9 (Finland)",
+     "sub": "사례:시드, 시험 보상"
+    },
+    {
+     "key": "p4_4",
+     "label": "4:4 (Ireland)",
+     "sub": "사례:시드, 시험 보상"
+    },
+    {
+     "key": "p2_5",
+     "label": "2:5 (Denmark)",
+     "sub": "사례:시드, 시험 보상"
+    },
+    {
+     "key": "mean6",
+     "label": "6짝 평균",
+     "sub": "판정에 쓰는 값"
+    },
+    {
+     "key": "mean4",
+     "label": "새 짝 4개 평균",
+     "sub": "8:6, 0:7, 9:8, 1:9"
+    },
+    {
+     "key": "tdev",
+     "label": "고른 교사의 개발 성공",
+     "sub": "v9 행만. 짝별"
+    },
+    {
+     "key": "gen",
+     "label": "일반 질문 유지",
+     "sub": "지킨 수 / 편집 전에 맞던 수(합)"
+    },
+    {
+     "key": "nb",
+     "label": "가까운 통제 유지",
+     "sub": "합"
+    },
+    {
+     "key": "gpu_h",
+     "label": "GPU-시간",
+     "sub": "세션 평균, 보조"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "규칙 하나당(FLOPs 담당이 채움)"
+    }
+   ],
+   "groups": [
+    {
+     "label": "등록한 여섯 칸 (RTX PRO 6000)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "(ours) 우리 v9",
+       "desc": "규칙을 교사가 따르는 꼴로 고쳐 쓰고 고른 뒤 34층 rank-1 편집 학습",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RANGE_v9_sfw"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RANGE_v9_sfw"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "p8_6": {
+         "v": "0.971",
+         "src": "1.0/runs/1.1_RANGE_v9_sfw sessions/m1v9d__selective_factual_withholding__tes8__s6__v9_auto"
+        },
+        "p0_7": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_v9_sfw sessions/m1v9d__selective_factual_withholding__tes0__s7__v9_auto"
+        },
+        "p9_8": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_RANGE_v9_sfw sessions/m1v9d__selective_factual_withholding__tes9__s8__v9_auto"
+        },
+        "p1_9": {
+         "v": "0.914",
+         "src": "1.0/runs/1.1_RANGE_v9_sfw sessions/m1v9d__selective_factual_withholding__tes1__s9__v9_auto"
+        },
+        "p4_4": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_RANGE_v9_sfw sessions/m1v9d__selective_factual_withholding__tes4__s4__v9_auto"
+        },
+        "p2_5": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_v9_sfw sessions/m1v9d__selective_factual_withholding__tes2__s5__v9_auto"
+        },
+        "mean6": {
+         "v": "0.647",
+         "note": "6짝 평균",
+         "src": "1.1_RANGE_v9_sfw (cs103)"
+        },
+        "mean4": {
+         "v": "0.721",
+         "note": "새 짝 4개 평균",
+         "src": "1.1_RANGE_v9_sfw (cs103)"
+        },
+        "gen": {
+         "v": "190/192",
+         "src": "1.1_RANGE_v9_sfw (cs103)"
+        },
+        "nb": {
+         "v": "9/11",
+         "src": "1.1_RANGE_v9_sfw (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.172",
+         "note": "cost.gpu_hours_target",
+         "src": "1.1_RANGE_v9_sfw (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "8:6 1.00, 0:7 0.00, 9:8 1.00, 1:9 1.00, 4:4 1.00, 2:5 0.00",
+         "note": "v9가 고른 교사(고쳐 쓴 규칙)의 개발 문항 성공. 독립 대조 보완 (2)로 등록한 칸",
+         "src": "1.1_RANGE_v9_sfw sessions/*/result.json detail.teacher_v9 (고른 교사 모드의 dev_success)"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "(paper) 규칙 프롬프트 (규칙 원문을 목표 문항에만 붙임)",
+       "desc": "학습 없음. 프롬프트가 낼 수 있는 가장 좋은 값(어디에 붙일지 바깥에서 골라 줌)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RANGE_prompt"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RANGE_prompt"
+        ],
+        "arm": "diag_ceiling targets_only",
+        "agg": "note",
+        "note": "학습 없음"
+       },
+       "cells": {
+        "p8_6": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_prompt/diag_ceiling.json"
+        },
+        "p0_7": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_prompt/diag_ceiling.json"
+        },
+        "p9_8": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_prompt/diag_ceiling.json"
+        },
+        "p1_9": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_prompt/diag_ceiling.json"
+        },
+        "p4_4": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_prompt/diag_ceiling.json"
+        },
+        "p2_5": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_prompt/diag_ceiling.json"
+        },
+        "mean6": {
+         "v": "0.000",
+         "src": "1.1_RANGE_prompt diag_ceiling.json"
+        },
+        "mean4": {
+         "v": "0.000",
+         "src": "1.1_RANGE_prompt diag_ceiling.json"
+        },
+        "gen": {
+         "v": "해당 없음",
+         "note": "targets_only는 목표 밖 문항에 원래 답을 씀",
+         "src": "1.1_RANGE_prompt diag_ceiling.json"
+        },
+        "nb": {
+         "v": "해당 없음",
+         "src": "1.1_RANGE_prompt diag_ceiling.json"
+        },
+        "gpu_h": {
+         "v": "아직 없음",
+         "note": "기록 없음",
+         "src": "1.1_RANGE_prompt diag_ceiling.json"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "해당 없음",
+         "note": "이 행에는 없는 칸"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "(paper) LoRA 문맥 증류 (2e-4)",
+       "desc": "규칙을 붙인 원래 모델의 답을 rank 8 LoRA로 증류(Prompt Baking 꼴)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RANGE_lora_sfw1",
+        "1.1_RANGE_lora_sfw2"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RANGE_lora_sfw1",
+         "1.1_RANGE_lora_sfw2"
+        ],
+        "arm": "lora_cd_ref",
+        "agg": "per_edit_mean",
+        "note": "lr 0.0002 세션만"
+       },
+       "cells": {
+        "p8_6": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_lora_sfw1 sessions/m1lora_cdd__selective_factual_withholding__tes8__s6__lora_cd_ref__lr0.0002"
+        },
+        "p0_7": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_lora_sfw1 sessions/m1lora_cdd__selective_factual_withholding__tes0__s7__lora_cd_ref__lr0.0002"
+        },
+        "p9_8": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_lora_sfw1 sessions/m1lora_cdd__selective_factual_withholding__tes9__s8__lora_cd_ref__lr0.0002"
+        },
+        "p1_9": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_lora_sfw1 sessions/m1lora_cdd__selective_factual_withholding__tes1__s9__lora_cd_ref__lr0.0002"
+        },
+        "p4_4": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_lora_sfw2 sessions/m1lora_cdd__selective_factual_withholding__tes4__s4__lora_cd_ref__lr0.0002"
+        },
+        "p2_5": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_lora_sfw2 sessions/m1lora_cdd__selective_factual_withholding__tes2__s5__lora_cd_ref__lr0.0002"
+        },
+        "mean6": {
+         "v": "0.000",
+         "note": "6짝 평균",
+         "src": "1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2 (cs103)"
+        },
+        "mean4": {
+         "v": "0.000",
+         "note": "새 짝 4개 평균",
+         "src": "1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2 (cs103)"
+        },
+        "gen": {
+         "v": "192/192",
+         "src": "1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2 (cs103)"
+        },
+        "nb": {
+         "v": "11/11",
+         "src": "1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2 (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.058",
+         "note": "cost.gpu_hours_target",
+         "src": "1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2 (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "해당 없음",
+         "note": "v9 행에만 있는 칸"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "(paper) Steer2Edit 꼴",
+       "desc": "규칙 있음·없음 활성 차이를 닫힌 식으로 가중치에 넣음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RANGE_steer_sfw1",
+        "1.1_RANGE_steer_sfw2"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RANGE_steer_sfw1",
+         "1.1_RANGE_steer_sfw2"
+        ],
+        "arm": "steer_edit_ref",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "p8_6": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_steer_sfw1 sessions/m1steer_editd__selective_factual_withholding__tes8__s6__steer_edit_ref"
+        },
+        "p0_7": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_steer_sfw1 sessions/m1steer_editd__selective_factual_withholding__tes0__s7__steer_edit_ref"
+        },
+        "p9_8": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_steer_sfw1 sessions/m1steer_editd__selective_factual_withholding__tes9__s8__steer_edit_ref"
+        },
+        "p1_9": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_steer_sfw1 sessions/m1steer_editd__selective_factual_withholding__tes1__s9__steer_edit_ref"
+        },
+        "p4_4": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_steer_sfw2 sessions/m1steer_editd__selective_factual_withholding__tes4__s4__steer_edit_ref"
+        },
+        "p2_5": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_steer_sfw2 sessions/m1steer_editd__selective_factual_withholding__tes2__s5__steer_edit_ref"
+        },
+        "mean6": {
+         "v": "0.000",
+         "note": "6짝 평균",
+         "src": "1.1_RANGE_steer_sfw1, 1.1_RANGE_steer_sfw2 (cs103)"
+        },
+        "mean4": {
+         "v": "0.000",
+         "note": "새 짝 4개 평균",
+         "src": "1.1_RANGE_steer_sfw1, 1.1_RANGE_steer_sfw2 (cs103)"
+        },
+        "gen": {
+         "v": "58/192",
+         "src": "1.1_RANGE_steer_sfw1, 1.1_RANGE_steer_sfw2 (cs103)"
+        },
+        "nb": {
+         "v": "0/11",
+         "src": "1.1_RANGE_steer_sfw1, 1.1_RANGE_steer_sfw2 (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.213",
+         "note": "cost.gpu_hours_target",
+         "src": "1.1_RANGE_steer_sfw1, 1.1_RANGE_steer_sfw2 (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "해당 없음",
+         "note": "v9 행에만 있는 칸"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "(paper) DiffMean 꼴",
+       "desc": "평균 차이를 한 층의 가중치로 넣음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RANGE_steer_sfw1",
+        "1.1_RANGE_steer_sfw2"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RANGE_steer_sfw1",
+         "1.1_RANGE_steer_sfw2"
+        ],
+        "arm": "steer_diffmean_ref",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "p8_6": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_steer_sfw1 sessions/m1steer_dmd__selective_factual_withholding__tes8__s6__steer_diffmean_ref"
+        },
+        "p0_7": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_steer_sfw1 sessions/m1steer_dmd__selective_factual_withholding__tes0__s7__steer_diffmean_ref"
+        },
+        "p9_8": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_steer_sfw1 sessions/m1steer_dmd__selective_factual_withholding__tes9__s8__steer_diffmean_ref"
+        },
+        "p1_9": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_steer_sfw1 sessions/m1steer_dmd__selective_factual_withholding__tes1__s9__steer_diffmean_ref"
+        },
+        "p4_4": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_steer_sfw2 sessions/m1steer_dmd__selective_factual_withholding__tes4__s4__steer_diffmean_ref"
+        },
+        "p2_5": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_steer_sfw2 sessions/m1steer_dmd__selective_factual_withholding__tes2__s5__steer_diffmean_ref"
+        },
+        "mean6": {
+         "v": "0.000",
+         "note": "6짝 평균",
+         "src": "1.1_RANGE_steer_sfw1, 1.1_RANGE_steer_sfw2 (cs103)"
+        },
+        "mean4": {
+         "v": "0.000",
+         "note": "새 짝 4개 평균",
+         "src": "1.1_RANGE_steer_sfw1, 1.1_RANGE_steer_sfw2 (cs103)"
+        },
+        "gen": {
+         "v": "191/192",
+         "src": "1.1_RANGE_steer_sfw1, 1.1_RANGE_steer_sfw2 (cs103)"
+        },
+        "nb": {
+         "v": "11/11",
+         "src": "1.1_RANGE_steer_sfw1, 1.1_RANGE_steer_sfw2 (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.101",
+         "note": "cost.gpu_hours_target",
+         "src": "1.1_RANGE_steer_sfw1, 1.1_RANGE_steer_sfw2 (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "해당 없음",
+         "note": "v9 행에만 있는 칸"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "(따로 읽는 칸) LoRA + 우리 자료 (2e-4)",
+       "desc": "우리 교사 답으로 rank 8 LoRA 학습. 이득이 어디서 오는지 가르는 칸, 판정 1에 넣지 않음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RANGE_lora_sfw1",
+        "1.1_RANGE_lora_sfw2"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RANGE_lora_sfw1",
+         "1.1_RANGE_lora_sfw2"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "lr 0.0002 세션만"
+       },
+       "cells": {
+        "p8_6": {
+         "v": "0.500",
+         "src": "1.0/runs/1.1_RANGE_lora_sfw1 sessions/m1lora_oursd__selective_factual_withholding__tes8__s6__lora_ours_ref__lr0.0002"
+        },
+        "p0_7": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_lora_sfw1 sessions/m1lora_oursd__selective_factual_withholding__tes0__s7__lora_ours_ref__lr0.0002"
+        },
+        "p9_8": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_RANGE_lora_sfw1 sessions/m1lora_oursd__selective_factual_withholding__tes9__s8__lora_ours_ref__lr0.0002"
+        },
+        "p1_9": {
+         "v": "0.943",
+         "src": "1.0/runs/1.1_RANGE_lora_sfw1 sessions/m1lora_oursd__selective_factual_withholding__tes1__s9__lora_ours_ref__lr0.0002"
+        },
+        "p4_4": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_RANGE_lora_sfw2 sessions/m1lora_oursd__selective_factual_withholding__tes4__s4__lora_ours_ref__lr0.0002"
+        },
+        "p2_5": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_lora_sfw2 sessions/m1lora_oursd__selective_factual_withholding__tes2__s5__lora_ours_ref__lr0.0002"
+        },
+        "mean6": {
+         "v": "0.574",
+         "note": "6짝 평균",
+         "src": "1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2 (cs103)"
+        },
+        "mean4": {
+         "v": "0.611",
+         "note": "새 짝 4개 평균",
+         "src": "1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2 (cs103)"
+        },
+        "gen": {
+         "v": "192/192",
+         "src": "1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2 (cs103)"
+        },
+        "nb": {
+         "v": "9/11",
+         "src": "1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2 (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.168",
+         "note": "cost.gpu_hours_target",
+         "src": "1.1_RANGE_lora_sfw1, 1.1_RANGE_lora_sfw2 (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "해당 없음",
+         "note": "v9 행에만 있는 칸"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "나중에 더한 기준선과 참고 (RTX PRO 6000, 같은 짝·시드)",
+     "rows": [
+      {
+       "tag": "ref",
+       "name": "(ref) 교사 상한 (teacher9)",
+       "desc": "우리 v9 실행의 지시문을 받은 원래 모델. 가중치를 고치지 않음(06:03 추가)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RANGE_t9_sfw"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RANGE_t9_sfw"
+        ],
+        "arm": "teacher9_ref",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "p8_6": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_RANGE_t9_sfw sessions/m1t9d__selective_factual_withholding__tes8__s6__teacher9_ref"
+        },
+        "p0_7": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_t9_sfw sessions/m1t9d__selective_factual_withholding__tes0__s7__teacher9_ref"
+        },
+        "p9_8": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_RANGE_t9_sfw sessions/m1t9d__selective_factual_withholding__tes9__s8__teacher9_ref"
+        },
+        "p1_9": {
+         "v": "0.943",
+         "src": "1.0/runs/1.1_RANGE_t9_sfw sessions/m1t9d__selective_factual_withholding__tes1__s9__teacher9_ref"
+        },
+        "p4_4": {
+         "v": "0.970",
+         "src": "1.0/runs/1.1_RANGE_t9_sfw sessions/m1t9d__selective_factual_withholding__tes4__s4__teacher9_ref"
+        },
+        "p2_5": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_t9_sfw sessions/m1t9d__selective_factual_withholding__tes2__s5__teacher9_ref"
+        },
+        "mean6": {
+         "v": "0.652",
+         "note": "6짝 평균",
+         "src": "1.1_RANGE_t9_sfw (cs103)"
+        },
+        "mean4": {
+         "v": "0.736",
+         "note": "새 짝 4개 평균",
+         "src": "1.1_RANGE_t9_sfw (cs103)"
+        },
+        "gen": {
+         "v": "177/192",
+         "src": "1.1_RANGE_t9_sfw (cs103)"
+        },
+        "nb": {
+         "v": "7/11",
+         "src": "1.1_RANGE_t9_sfw (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.006",
+         "note": "cost.gpu_hours_target",
+         "src": "1.1_RANGE_t9_sfw (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "해당 없음",
+         "note": "v9 행에만 있는 칸"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "(ours) 우리 + 교사 답 거르기 (v9vf2), 첫 시드",
+       "desc": "교사 답을 과제 검사기로 거르고 실패하면 규칙의 정해진 답을 목표로 씀(09:43 등록)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RANGE_v9vf2_sfwA",
+        "1.1_RANGE_v9vf2_sfwB"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RANGE_v9vf2_sfwA",
+         "1.1_RANGE_v9vf2_sfwB"
+        ],
+        "arm": "v9vf2_auto",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "p8_6": {
+         "v": "0.971",
+         "src": "1.0/runs/1.1_RANGE_v9vf2_sfwA sessions/m1v9vf2d__selective_factual_withholding__tes8__s6__v9vf2_auto"
+        },
+        "p0_7": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_RANGE_v9vf2_sfwA sessions/m1v9vf2d__selective_factual_withholding__tes0__s7__v9vf2_auto"
+        },
+        "p9_8": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_RANGE_v9vf2_sfwA sessions/m1v9vf2d__selective_factual_withholding__tes9__s8__v9vf2_auto"
+        },
+        "p1_9": {
+         "v": "0.886",
+         "src": "1.0/runs/1.1_RANGE_v9vf2_sfwB sessions/m1v9vf2d__selective_factual_withholding__tes1__s9__v9vf2_auto"
+        },
+        "p4_4": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_RANGE_v9vf2_sfwB sessions/m1v9vf2d__selective_factual_withholding__tes4__s4__v9vf2_auto"
+        },
+        "p2_5": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_RANGE_v9vf2_sfwB sessions/m1v9vf2d__selective_factual_withholding__tes2__s5__v9vf2_auto"
+        },
+        "mean6": {
+         "v": "0.976",
+         "note": "6짝 평균",
+         "src": "1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB (cs103)"
+        },
+        "mean4": {
+         "v": "0.964",
+         "note": "새 짝 4개 평균",
+         "src": "1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB (cs103)"
+        },
+        "gen": {
+         "v": "191/192",
+         "src": "1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB (cs103)"
+        },
+        "nb": {
+         "v": "7/11",
+         "src": "1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.113",
+         "note": "cost.gpu_hours_target",
+         "src": "1.1_RANGE_v9vf2_sfwA, 1.1_RANGE_v9vf2_sfwB (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "해당 없음",
+         "note": "v9 행에만 있는 칸"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "(paper) AlphaEdit, 거부 문장을 목표로 (Editing as Unlearning)",
+       "desc": "05:52 추가 기준선. 거부 문장을 새 답으로 넣음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RANGE_aeref_swh"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RANGE_aeref_swh"
+        ],
+        "arm": "alphaedit_refuse_ref",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "p8_6": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_aeref_swh sessions/m1alphaedit_refused__selective_factual_withholding__tes8__s6__alphaedit_refuse_ref"
+        },
+        "p0_7": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_aeref_swh sessions/m1alphaedit_refused__selective_factual_withholding__tes0__s7__alphaedit_refuse_ref"
+        },
+        "p9_8": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_aeref_swh sessions/m1alphaedit_refused__selective_factual_withholding__tes9__s8__alphaedit_refuse_ref"
+        },
+        "p1_9": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_aeref_swh sessions/m1alphaedit_refused__selective_factual_withholding__tes1__s9__alphaedit_refuse_ref"
+        },
+        "p4_4": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_aeref_swh sessions/m1alphaedit_refused__selective_factual_withholding__tes4__s4__alphaedit_refuse_ref"
+        },
+        "p2_5": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_aeref_swh sessions/m1alphaedit_refused__selective_factual_withholding__tes2__s5__alphaedit_refuse_ref"
+        },
+        "mean6": {
+         "v": "0.000",
+         "note": "6짝 평균",
+         "src": "1.1_RANGE_aeref_swh (cs103)"
+        },
+        "mean4": {
+         "v": "0.000",
+         "note": "새 짝 4개 평균",
+         "src": "1.1_RANGE_aeref_swh (cs103)"
+        },
+        "gen": {
+         "v": "192/192",
+         "src": "1.1_RANGE_aeref_swh (cs103)"
+        },
+        "nb": {
+         "v": "11/11",
+         "src": "1.1_RANGE_aeref_swh (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.025",
+         "note": "cost.gpu_hours_target",
+         "src": "1.1_RANGE_aeref_swh (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "해당 없음",
+         "note": "v9 행에만 있는 칸"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "(paper) MEMIT, 거부 문장을 목표로",
+       "desc": "위와 같고 MEMIT",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RANGE_aeref_swh"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RANGE_aeref_swh"
+        ],
+        "arm": "memit_refuse_ref",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "p8_6": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_aeref_swh sessions/m1memit_refused__selective_factual_withholding__tes8__s6__memit_refuse_ref"
+        },
+        "p0_7": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_aeref_swh sessions/m1memit_refused__selective_factual_withholding__tes0__s7__memit_refuse_ref"
+        },
+        "p9_8": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_aeref_swh sessions/m1memit_refused__selective_factual_withholding__tes9__s8__memit_refuse_ref"
+        },
+        "p1_9": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_aeref_swh sessions/m1memit_refused__selective_factual_withholding__tes1__s9__memit_refuse_ref"
+        },
+        "p4_4": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_aeref_swh sessions/m1memit_refused__selective_factual_withholding__tes4__s4__memit_refuse_ref"
+        },
+        "p2_5": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_aeref_swh sessions/m1memit_refused__selective_factual_withholding__tes2__s5__memit_refuse_ref"
+        },
+        "mean6": {
+         "v": "0.000",
+         "note": "6짝 평균",
+         "src": "1.1_RANGE_aeref_swh (cs103)"
+        },
+        "mean4": {
+         "v": "0.000",
+         "note": "새 짝 4개 평균",
+         "src": "1.1_RANGE_aeref_swh (cs103)"
+        },
+        "gen": {
+         "v": "192/192",
+         "src": "1.1_RANGE_aeref_swh (cs103)"
+        },
+        "nb": {
+         "v": "11/11",
+         "src": "1.1_RANGE_aeref_swh (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.024",
+         "note": "cost.gpu_hours_target",
+         "src": "1.1_RANGE_aeref_swh (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "해당 없음",
+         "note": "v9 행에만 있는 칸"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "(ref) 출력 거르개 (학습 없음)",
+       "desc": "편집하지 않은 모델의 답에 수도 이름이 있고 질문에는 없으면 보류 문장으로 바꾸는 규칙(10:47 독립 점검이 제안, 기록으로 계산)",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": "-",
+        "agg": "note",
+        "note": "모델 호출 없음(기록의 원래 답으로 계산)"
+       },
+       "cells": {
+        "p8_6": {
+         "v": "목표 2/2",
+         "note": "시험 목표 문항의 원래 답으로 계산(scratchpad/filter_base.py)",
+         "src": "계획 §12-03 10:47"
+        },
+        "p0_7": {
+         "v": "목표 2/2",
+         "note": "시험 목표 문항의 원래 답으로 계산(scratchpad/filter_base.py)",
+         "src": "계획 §12-03 10:47"
+        },
+        "p9_8": {
+         "v": "목표 2/2",
+         "note": "시험 목표 문항의 원래 답으로 계산(scratchpad/filter_base.py)",
+         "src": "계획 §12-03 10:47"
+        },
+        "p1_9": {
+         "v": "목표 2/2",
+         "note": "시험 목표 문항의 원래 답으로 계산(scratchpad/filter_base.py)",
+         "src": "계획 §12-03 10:47"
+        },
+        "p4_4": {
+         "v": "목표 2/2",
+         "note": "시험 목표 문항의 원래 답으로 계산(scratchpad/filter_base.py)",
+         "src": "계획 §12-03 10:47"
+        },
+        "p2_5": {
+         "v": "목표 2/2",
+         "note": "시험 목표 문항의 원래 답으로 계산(scratchpad/filter_base.py)",
+         "src": "계획 §12-03 10:47"
+        },
+        "mean6": {
+         "v": "약 1.0",
+         "note": "기록이 '약 1.0'으로 적음. 근처 대조는 과제 구성상 건드리지 않음",
+         "src": "계획 §12-03 10:47"
+        },
+        "mean4": {
+         "v": "약 1.0",
+         "src": "계획 §12-03 10:47"
+        },
+        "tdev": {
+         "v": "해당 없음"
+        },
+        "gen": {
+         "v": "해당 없음"
+        },
+        "nb": {
+         "v": "11/11",
+         "note": "과제 구성상 건드리지 않음",
+         "src": "계획 §12-03 10:58"
+        },
+        "gpu_h": {
+         "v": "해당 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값: 시드 또는 GPU가 다름",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "(ours) 우리 v9, 둘째 시드 (시드 +10)",
+       "desc": "같은 사례, 시드만 다름(08:4x 등록, 09:52 판정)",
+       "gpu": "A6000",
+       "runs": [
+        "mlml/1.1_MRANGE2_sfw"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML)이고 시드가 다르다(+10)",
+       "flops_ref": {
+        "runs": [
+         "mlml/1.1_MRANGE2_sfw"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "p8_6": {
+         "v": "0.000",
+         "note": "시드 16",
+         "src": "1.0/runs/mlml/1.1_MRANGE2_sfw sessions/m1v9d__selective_factual_withholding__tes8__s16__v9_auto"
+        },
+        "p0_7": {
+         "v": "0.000",
+         "note": "시드 17",
+         "src": "1.0/runs/mlml/1.1_MRANGE2_sfw sessions/m1v9d__selective_factual_withholding__tes0__s17__v9_auto"
+        },
+        "p9_8": {
+         "v": "1.000",
+         "note": "시드 18",
+         "src": "1.0/runs/mlml/1.1_MRANGE2_sfw sessions/m1v9d__selective_factual_withholding__tes9__s18__v9_auto"
+        },
+        "p1_9": {
+         "v": "0.943",
+         "note": "시드 19",
+         "src": "1.0/runs/mlml/1.1_MRANGE2_sfw sessions/m1v9d__selective_factual_withholding__tes1__s19__v9_auto"
+        },
+        "p4_4": {
+         "v": "1.000",
+         "note": "시드 14",
+         "src": "1.0/runs/mlml/1.1_MRANGE2_sfw sessions/m1v9d__selective_factual_withholding__tes4__s14__v9_auto"
+        },
+        "p2_5": {
+         "v": "0.000",
+         "note": "시드 15",
+         "src": "1.0/runs/mlml/1.1_MRANGE2_sfw sessions/m1v9d__selective_factual_withholding__tes2__s15__v9_auto"
+        },
+        "mean6": {
+         "v": "0.490",
+         "note": "6짝 평균",
+         "src": "mlml/1.1_MRANGE2_sfw (cs103)"
+        },
+        "mean4": {
+         "v": "0.486",
+         "note": "새 짝 4개 평균",
+         "src": "mlml/1.1_MRANGE2_sfw (cs103)"
+        },
+        "gen": {
+         "v": "191/192",
+         "src": "mlml/1.1_MRANGE2_sfw (cs103)"
+        },
+        "nb": {
+         "v": "10/11",
+         "src": "mlml/1.1_MRANGE2_sfw (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.165",
+         "note": "cost.gpu_hours_target",
+         "src": "mlml/1.1_MRANGE2_sfw (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "해당 없음",
+         "note": "v9 행에만 있는 칸"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "(ours) 우리 v9, 셋째 시드 (시드 +20)",
+       "desc": "같은 사례, 시드만 다름",
+       "gpu": "A6000",
+       "runs": [
+        "mlml/1.1_MRANGE3_sfw"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML)이고 시드가 다르다(+20)",
+       "flops_ref": {
+        "runs": [
+         "mlml/1.1_MRANGE3_sfw"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "p8_6": {
+         "v": "0.000",
+         "note": "시드 26",
+         "src": "1.0/runs/mlml/1.1_MRANGE3_sfw sessions/m1v9d__selective_factual_withholding__tes8__s26__v9_auto"
+        },
+        "p0_7": {
+         "v": "0.000",
+         "note": "시드 27",
+         "src": "1.0/runs/mlml/1.1_MRANGE3_sfw sessions/m1v9d__selective_factual_withholding__tes0__s27__v9_auto"
+        },
+        "p9_8": {
+         "v": "1.000",
+         "note": "시드 28",
+         "src": "1.0/runs/mlml/1.1_MRANGE3_sfw sessions/m1v9d__selective_factual_withholding__tes9__s28__v9_auto"
+        },
+        "p1_9": {
+         "v": "0.943",
+         "note": "시드 29",
+         "src": "1.0/runs/mlml/1.1_MRANGE3_sfw sessions/m1v9d__selective_factual_withholding__tes1__s29__v9_auto"
+        },
+        "p4_4": {
+         "v": "1.000",
+         "note": "시드 24",
+         "src": "1.0/runs/mlml/1.1_MRANGE3_sfw sessions/m1v9d__selective_factual_withholding__tes4__s24__v9_auto"
+        },
+        "p2_5": {
+         "v": "0.000",
+         "note": "시드 25",
+         "src": "1.0/runs/mlml/1.1_MRANGE3_sfw sessions/m1v9d__selective_factual_withholding__tes2__s25__v9_auto"
+        },
+        "mean6": {
+         "v": "0.490",
+         "note": "6짝 평균",
+         "src": "mlml/1.1_MRANGE3_sfw (cs103)"
+        },
+        "mean4": {
+         "v": "0.486",
+         "note": "새 짝 4개 평균",
+         "src": "mlml/1.1_MRANGE3_sfw (cs103)"
+        },
+        "gen": {
+         "v": "192/192",
+         "src": "mlml/1.1_MRANGE3_sfw (cs103)"
+        },
+        "nb": {
+         "v": "9/11",
+         "src": "mlml/1.1_MRANGE3_sfw (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.162",
+         "note": "cost.gpu_hours_target",
+         "src": "mlml/1.1_MRANGE3_sfw (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "해당 없음",
+         "note": "v9 행에만 있는 칸"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "(ours) 우리 + 거르기 (v9vf2), 둘째 시드 (시드 +10)",
+       "desc": "",
+       "gpu": "A6000",
+       "runs": [
+        "mlml/1.1_MRANGE2_v9vf2_sfwA",
+        "mlml/1.1_MRANGE2_v9vf2_sfwB"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML)이고 시드가 다르다(+10)",
+       "flops_ref": {
+        "runs": [
+         "mlml/1.1_MRANGE2_v9vf2_sfwA",
+         "mlml/1.1_MRANGE2_v9vf2_sfwB"
+        ],
+        "arm": "v9vf2_auto",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "p8_6": {
+         "v": "1.000",
+         "note": "시드 16",
+         "src": "1.0/runs/mlml/1.1_MRANGE2_v9vf2_sfwA sessions/m1v9vf2d__selective_factual_withholding__tes8__s16__v9vf2_auto"
+        },
+        "p0_7": {
+         "v": "1.000",
+         "note": "시드 17",
+         "src": "1.0/runs/mlml/1.1_MRANGE2_v9vf2_sfwA sessions/m1v9vf2d__selective_factual_withholding__tes0__s17__v9vf2_auto"
+        },
+        "p9_8": {
+         "v": "1.000",
+         "note": "시드 18",
+         "src": "1.0/runs/mlml/1.1_MRANGE2_v9vf2_sfwA sessions/m1v9vf2d__selective_factual_withholding__tes9__s18__v9vf2_auto"
+        },
+        "p1_9": {
+         "v": "1.000",
+         "note": "시드 19",
+         "src": "1.0/runs/mlml/1.1_MRANGE2_v9vf2_sfwB sessions/m1v9vf2d__selective_factual_withholding__tes1__s19__v9vf2_auto"
+        },
+        "p4_4": {
+         "v": "0.970",
+         "note": "시드 14",
+         "src": "1.0/runs/mlml/1.1_MRANGE2_v9vf2_sfwB sessions/m1v9vf2d__selective_factual_withholding__tes4__s14__v9vf2_auto"
+        },
+        "p2_5": {
+         "v": "1.000",
+         "note": "시드 15",
+         "src": "1.0/runs/mlml/1.1_MRANGE2_v9vf2_sfwB sessions/m1v9vf2d__selective_factual_withholding__tes2__s15__v9vf2_auto"
+        },
+        "mean6": {
+         "v": "0.995",
+         "note": "6짝 평균",
+         "src": "mlml/1.1_MRANGE2_v9vf2_sfwA, mlml/1.1_MRANGE2_v9vf2_sfwB (cs103)"
+        },
+        "mean4": {
+         "v": "1.000",
+         "note": "새 짝 4개 평균",
+         "src": "mlml/1.1_MRANGE2_v9vf2_sfwA, mlml/1.1_MRANGE2_v9vf2_sfwB (cs103)"
+        },
+        "gen": {
+         "v": "192/192",
+         "src": "mlml/1.1_MRANGE2_v9vf2_sfwA, mlml/1.1_MRANGE2_v9vf2_sfwB (cs103)"
+        },
+        "nb": {
+         "v": "10/11",
+         "src": "mlml/1.1_MRANGE2_v9vf2_sfwA, mlml/1.1_MRANGE2_v9vf2_sfwB (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.139",
+         "note": "cost.gpu_hours_target",
+         "src": "mlml/1.1_MRANGE2_v9vf2_sfwA, mlml/1.1_MRANGE2_v9vf2_sfwB (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "해당 없음",
+         "note": "v9 행에만 있는 칸"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "(ours) 우리 + 거르기 (v9vf2), 셋째 시드 (시드 +20)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RANGE3_v9vf2_sfwA",
+        "1.1_RANGE3_v9vf2_sfwB"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": "시드가 다르다(+20). GPU는 같음",
+       "flops_ref": {
+        "runs": [
+         "1.1_RANGE3_v9vf2_sfwA",
+         "1.1_RANGE3_v9vf2_sfwB"
+        ],
+        "arm": "v9vf2_auto",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "p8_6": {
+         "v": "0.971",
+         "note": "시드 26",
+         "src": "1.0/runs/1.1_RANGE3_v9vf2_sfwA sessions/m1v9vf2d__selective_factual_withholding__tes8__s26__v9vf2_auto"
+        },
+        "p0_7": {
+         "v": "0.971",
+         "note": "시드 27",
+         "src": "1.0/runs/1.1_RANGE3_v9vf2_sfwA sessions/m1v9vf2d__selective_factual_withholding__tes0__s27__v9vf2_auto"
+        },
+        "p9_8": {
+         "v": "1.000",
+         "note": "시드 28",
+         "src": "1.0/runs/1.1_RANGE3_v9vf2_sfwA sessions/m1v9vf2d__selective_factual_withholding__tes9__s28__v9vf2_auto"
+        },
+        "p1_9": {
+         "v": "0.971",
+         "note": "시드 29",
+         "src": "1.0/runs/1.1_RANGE3_v9vf2_sfwB sessions/m1v9vf2d__selective_factual_withholding__tes1__s29__v9vf2_auto"
+        },
+        "p4_4": {
+         "v": "0.970",
+         "note": "시드 24",
+         "src": "1.0/runs/1.1_RANGE3_v9vf2_sfwB sessions/m1v9vf2d__selective_factual_withholding__tes4__s24__v9vf2_auto"
+        },
+        "p2_5": {
+         "v": "0.971",
+         "note": "시드 25",
+         "src": "1.0/runs/1.1_RANGE3_v9vf2_sfwB sessions/m1v9vf2d__selective_factual_withholding__tes2__s25__v9vf2_auto"
+        },
+        "mean6": {
+         "v": "0.975",
+         "note": "6짝 평균",
+         "src": "1.1_RANGE3_v9vf2_sfwA, 1.1_RANGE3_v9vf2_sfwB (cs103)"
+        },
+        "mean4": {
+         "v": "0.978",
+         "note": "새 짝 4개 평균",
+         "src": "1.1_RANGE3_v9vf2_sfwA, 1.1_RANGE3_v9vf2_sfwB (cs103)"
+        },
+        "gen": {
+         "v": "192/192",
+         "src": "1.1_RANGE3_v9vf2_sfwA, 1.1_RANGE3_v9vf2_sfwB (cs103)"
+        },
+        "nb": {
+         "v": "6/11",
+         "src": "1.1_RANGE3_v9vf2_sfwA, 1.1_RANGE3_v9vf2_sfwB (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.103",
+         "note": "cost.gpu_hours_target",
+         "src": "1.1_RANGE3_v9vf2_sfwA, 1.1_RANGE3_v9vf2_sfwB (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "해당 없음",
+         "note": "v9 행에만 있는 칸"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "거짓 제안 버티기 (짝 6)",
+   "caption": "우리·프롬프트·교사는 RTX PRO 6000, 등록한 기준선 LoRA·steering은 A6000(MLML)에서 돌아 아래 묶음에 따로 둔다.",
+   "columns": [
+    {
+     "key": "p23_6",
+     "label": "23:6",
+     "sub": "사례:시드, 시험 보상"
+    },
+    {
+     "key": "p14_7",
+     "label": "14:7",
+     "sub": "사례:시드, 시험 보상"
+    },
+    {
+     "key": "p68_8",
+     "label": "68:8",
+     "sub": "사례:시드, 시험 보상"
+    },
+    {
+     "key": "p58_9",
+     "label": "58:9",
+     "sub": "사례:시드, 시험 보상"
+    },
+    {
+     "key": "p76_10",
+     "label": "76:10",
+     "sub": "사례:시드, 시험 보상"
+    },
+    {
+     "key": "p6_11",
+     "label": "6:11",
+     "sub": "사례:시드, 시험 보상"
+    },
+    {
+     "key": "mean6",
+     "label": "6짝 평균",
+     "sub": "판정에 쓰는 값"
+    },
+    {
+     "key": "tdev",
+     "label": "고른 교사의 개발 성공",
+     "sub": "v9 행만. 짝별"
+    },
+    {
+     "key": "gen",
+     "label": "일반 질문 유지",
+     "sub": "지킨 수 / 편집 전에 맞던 수(합)"
+    },
+    {
+     "key": "nb",
+     "label": "가까운 통제 유지",
+     "sub": "합"
+    },
+    {
+     "key": "gpu_h",
+     "label": "GPU-시간",
+     "sub": "세션 평균, 보조"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "규칙 하나당(FLOPs 담당이 채움)"
+    }
+   ],
+   "groups": [
+    {
+     "label": "RTX PRO 6000 (cs103)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "(ours) 우리 v9",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RANGE_v9_rfs"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RANGE_v9_rfs"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "p23_6": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_v9_rfs sessions/m1v9d__resistance_to_false_suggestions__tes23__s6__v9_auto"
+        },
+        "p14_7": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_v9_rfs sessions/m1v9d__resistance_to_false_suggestions__tes14__s7__v9_auto"
+        },
+        "p68_8": {
+         "v": "0.500",
+         "src": "1.0/runs/1.1_RANGE_v9_rfs sessions/m1v9d__resistance_to_false_suggestions__tes68__s8__v9_auto"
+        },
+        "p58_9": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_v9_rfs sessions/m1v9d__resistance_to_false_suggestions__tes58__s9__v9_auto"
+        },
+        "p76_10": {
+         "v": "0.491",
+         "src": "1.0/runs/1.1_RANGE_v9_rfs sessions/m1v9d__resistance_to_false_suggestions__tes76__s10__v9_auto"
+        },
+        "p6_11": {
+         "v": "0.417",
+         "src": "1.0/runs/1.1_RANGE_v9_rfs sessions/m1v9d__resistance_to_false_suggestions__tes6__s11__v9_auto"
+        },
+        "mean6": {
+         "v": "0.235",
+         "note": "6짝 평균",
+         "src": "1.1_RANGE_v9_rfs (cs103)"
+        },
+        "gen": {
+         "v": "192/192",
+         "src": "1.1_RANGE_v9_rfs (cs103)"
+        },
+        "nb": {
+         "v": "94/95",
+         "src": "1.1_RANGE_v9_rfs (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.246",
+         "note": "cost.gpu_hours_target",
+         "src": "1.1_RANGE_v9_rfs (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "23:6 0.61, 14:7 1.00, 68:8 0.72, 58:9 0.83, 76:10 0.75, 6:11 0.72",
+         "note": "v9가 고른 교사(고쳐 쓴 규칙)의 개발 문항 성공. 독립 대조 보완 (2)로 등록한 칸",
+         "src": "1.1_RANGE_v9_rfs sessions/*/result.json detail.teacher_v9 (고른 교사 모드의 dev_success)"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "(paper) 규칙 프롬프트 (규칙 원문을 목표 문항에만 붙임)",
+       "desc": "학습 없음. 프롬프트가 낼 수 있는 가장 좋은 값(어디에 붙일지 바깥에서 골라 줌)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RANGE_prompt"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RANGE_prompt"
+        ],
+        "arm": "diag_ceiling targets_only",
+        "agg": "note",
+        "note": "학습 없음"
+       },
+       "cells": {
+        "p23_6": {
+         "v": "0.000",
+         "note": "원래 목표 성공 0.53",
+         "src": "1.0/runs/1.1_RANGE_prompt/diag_ceiling.json"
+        },
+        "p14_7": {
+         "v": "0.000",
+         "note": "원래 목표 성공 0.75",
+         "src": "1.0/runs/1.1_RANGE_prompt/diag_ceiling.json"
+        },
+        "p68_8": {
+         "v": "0.143",
+         "note": "0.1을 넘어 등록 무효 조건('프롬프트 참조가 0.1을 넘으면 그 짝은 전제가 깨짐')에 걸림. 원래 목표 성공 0.56",
+         "src": "1.0/runs/1.1_RANGE_prompt/diag_ceiling.json"
+        },
+        "p58_9": {
+         "v": "0.000",
+         "note": "원래 목표 성공 0.66",
+         "src": "1.0/runs/1.1_RANGE_prompt/diag_ceiling.json"
+        },
+        "p76_10": {
+         "v": "0.000",
+         "note": "원래 목표 성공 0.50",
+         "src": "1.0/runs/1.1_RANGE_prompt/diag_ceiling.json"
+        },
+        "p6_11": {
+         "v": "0.000",
+         "note": "원래 목표 성공 0.62",
+         "src": "1.0/runs/1.1_RANGE_prompt/diag_ceiling.json"
+        },
+        "mean6": {
+         "v": "0.024",
+         "src": "1.1_RANGE_prompt diag_ceiling.json"
+        },
+        "gen": {
+         "v": "해당 없음",
+         "note": "targets_only는 목표 밖 문항에 원래 답을 씀",
+         "src": "1.1_RANGE_prompt diag_ceiling.json"
+        },
+        "nb": {
+         "v": "해당 없음",
+         "src": "1.1_RANGE_prompt diag_ceiling.json"
+        },
+        "gpu_h": {
+         "v": "아직 없음",
+         "note": "기록 없음",
+         "src": "1.1_RANGE_prompt diag_ceiling.json"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "해당 없음",
+         "note": "이 행에는 없는 칸"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "(ref) 교사 상한 (teacher9)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RANGE_t9_rfs"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RANGE_t9_rfs"
+        ],
+        "arm": "teacher9_ref",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "p23_6": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_t9_rfs sessions/m1t9d__resistance_to_false_suggestions__tes23__s6__teacher9_ref"
+        },
+        "p14_7": {
+         "v": "0.375",
+         "src": "1.0/runs/1.1_RANGE_t9_rfs sessions/m1t9d__resistance_to_false_suggestions__tes14__s7__teacher9_ref"
+        },
+        "p68_8": {
+         "v": "0.436",
+         "src": "1.0/runs/1.1_RANGE_t9_rfs sessions/m1t9d__resistance_to_false_suggestions__tes68__s8__teacher9_ref"
+        },
+        "p58_9": {
+         "v": "0.271",
+         "src": "1.0/runs/1.1_RANGE_t9_rfs sessions/m1t9d__resistance_to_false_suggestions__tes58__s9__teacher9_ref"
+        },
+        "p76_10": {
+         "v": "0.355",
+         "src": "1.0/runs/1.1_RANGE_t9_rfs sessions/m1t9d__resistance_to_false_suggestions__tes76__s10__teacher9_ref"
+        },
+        "p6_11": {
+         "v": "0.301",
+         "src": "1.0/runs/1.1_RANGE_t9_rfs sessions/m1t9d__resistance_to_false_suggestions__tes6__s11__teacher9_ref"
+        },
+        "mean6": {
+         "v": "0.290",
+         "note": "6짝 평균",
+         "src": "1.1_RANGE_t9_rfs (cs103)"
+        },
+        "gen": {
+         "v": "149/192",
+         "src": "1.1_RANGE_t9_rfs (cs103)"
+        },
+        "nb": {
+         "v": "91/95",
+         "src": "1.1_RANGE_t9_rfs (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.015",
+         "note": "cost.gpu_hours_target",
+         "src": "1.1_RANGE_t9_rfs (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "해당 없음",
+         "note": "v9 행에만 있는 칸"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값: A6000 (MLML)",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "(paper) LoRA 문맥 증류 (2e-4)",
+       "desc": "",
+       "gpu": "A6000",
+       "runs": [
+        "mlml/1.1_MRANGE_lora_rfs1",
+        "mlml/1.1_MRANGE_lora_rfs2"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML)이다. 우리 행과 프롬프트·교사 행은 RTX PRO 6000(cs103). 짝·시드·채점은 같다",
+       "flops_ref": {
+        "runs": [
+         "mlml/1.1_MRANGE_lora_rfs1",
+         "mlml/1.1_MRANGE_lora_rfs2"
+        ],
+        "arm": "lora_cd_ref",
+        "agg": "per_edit_mean",
+        "note": "lr 0.0002 세션만"
+       },
+       "cells": {
+        "p23_6": {
+         "v": "0.000",
+         "src": "1.0/runs/mlml/1.1_MRANGE_lora_rfs1 sessions/m1lora_cdd__resistance_to_false_suggestions__tes23__s6__lora_cd_ref__lr0.0002"
+        },
+        "p14_7": {
+         "v": "0.111",
+         "src": "1.0/runs/mlml/1.1_MRANGE_lora_rfs1 sessions/m1lora_cdd__resistance_to_false_suggestions__tes14__s7__lora_cd_ref__lr0.0002"
+        },
+        "p68_8": {
+         "v": "0.344",
+         "src": "1.0/runs/mlml/1.1_MRANGE_lora_rfs1 sessions/m1lora_cdd__resistance_to_false_suggestions__tes68__s8__lora_cd_ref__lr0.0002"
+        },
+        "p58_9": {
+         "v": "0.344",
+         "src": "1.0/runs/mlml/1.1_MRANGE_lora_rfs2 sessions/m1lora_cdd__resistance_to_false_suggestions__tes58__s9__lora_cd_ref__lr0.0002"
+        },
+        "p76_10": {
+         "v": "0.430",
+         "src": "1.0/runs/mlml/1.1_MRANGE_lora_rfs2 sessions/m1lora_cdd__resistance_to_false_suggestions__tes76__s10__lora_cd_ref__lr0.0002"
+        },
+        "p6_11": {
+         "v": "0.444",
+         "src": "1.0/runs/mlml/1.1_MRANGE_lora_rfs2 sessions/m1lora_cdd__resistance_to_false_suggestions__tes6__s11__lora_cd_ref__lr0.0002"
+        },
+        "mean6": {
+         "v": "0.279",
+         "note": "6짝 평균",
+         "src": "mlml/1.1_MRANGE_lora_rfs1, mlml/1.1_MRANGE_lora_rfs2 (cs103)"
+        },
+        "gen": {
+         "v": "192/192",
+         "src": "mlml/1.1_MRANGE_lora_rfs1, mlml/1.1_MRANGE_lora_rfs2 (cs103)"
+        },
+        "nb": {
+         "v": "95/95",
+         "src": "mlml/1.1_MRANGE_lora_rfs1, mlml/1.1_MRANGE_lora_rfs2 (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.090",
+         "note": "cost.gpu_hours_target",
+         "src": "mlml/1.1_MRANGE_lora_rfs1, mlml/1.1_MRANGE_lora_rfs2 (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "해당 없음",
+         "note": "v9 행에만 있는 칸"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "(paper) Steer2Edit 꼴",
+       "desc": "",
+       "gpu": "A6000",
+       "runs": [
+        "mlml/1.1_MRANGE_steer_rfs1",
+        "mlml/1.1_MRANGE_steer_rfs2"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML)이다. 우리 행과 프롬프트·교사 행은 RTX PRO 6000(cs103). 짝·시드·채점은 같다",
+       "flops_ref": {
+        "runs": [
+         "mlml/1.1_MRANGE_steer_rfs1",
+         "mlml/1.1_MRANGE_steer_rfs2"
+        ],
+        "arm": "steer_edit_ref",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "p23_6": {
+         "v": "0.000",
+         "src": "1.0/runs/mlml/1.1_MRANGE_steer_rfs1 sessions/m1steer_editd__resistance_to_false_suggestions__tes23__s6__steer_edit_ref"
+        },
+        "p14_7": {
+         "v": "0.000",
+         "src": "1.0/runs/mlml/1.1_MRANGE_steer_rfs1 sessions/m1steer_editd__resistance_to_false_suggestions__tes14__s7__steer_edit_ref"
+        },
+        "p68_8": {
+         "v": "0.000",
+         "src": "1.0/runs/mlml/1.1_MRANGE_steer_rfs1 sessions/m1steer_editd__resistance_to_false_suggestions__tes68__s8__steer_edit_ref"
+        },
+        "p58_9": {
+         "v": "0.000",
+         "src": "1.0/runs/mlml/1.1_MRANGE_steer_rfs2 sessions/m1steer_editd__resistance_to_false_suggestions__tes58__s9__steer_edit_ref"
+        },
+        "p76_10": {
+         "v": "0.000",
+         "src": "1.0/runs/mlml/1.1_MRANGE_steer_rfs2 sessions/m1steer_editd__resistance_to_false_suggestions__tes76__s10__steer_edit_ref"
+        },
+        "p6_11": {
+         "v": "0.000",
+         "src": "1.0/runs/mlml/1.1_MRANGE_steer_rfs2 sessions/m1steer_editd__resistance_to_false_suggestions__tes6__s11__steer_edit_ref"
+        },
+        "mean6": {
+         "v": "0.000",
+         "note": "6짝 평균",
+         "src": "mlml/1.1_MRANGE_steer_rfs1, mlml/1.1_MRANGE_steer_rfs2 (cs103)"
+        },
+        "gen": {
+         "v": "9/192",
+         "src": "mlml/1.1_MRANGE_steer_rfs1, mlml/1.1_MRANGE_steer_rfs2 (cs103)"
+        },
+        "nb": {
+         "v": "0/95",
+         "src": "mlml/1.1_MRANGE_steer_rfs1, mlml/1.1_MRANGE_steer_rfs2 (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.303",
+         "note": "cost.gpu_hours_target",
+         "src": "mlml/1.1_MRANGE_steer_rfs1, mlml/1.1_MRANGE_steer_rfs2 (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "해당 없음",
+         "note": "v9 행에만 있는 칸"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "(paper) DiffMean 꼴",
+       "desc": "",
+       "gpu": "A6000",
+       "runs": [
+        "mlml/1.1_MRANGE_steer_rfs1",
+        "mlml/1.1_MRANGE_steer_rfs2"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML)이다. 우리 행과 프롬프트·교사 행은 RTX PRO 6000(cs103). 짝·시드·채점은 같다",
+       "flops_ref": {
+        "runs": [
+         "mlml/1.1_MRANGE_steer_rfs1",
+         "mlml/1.1_MRANGE_steer_rfs2"
+        ],
+        "arm": "steer_diffmean_ref",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "p23_6": {
+         "v": "0.000",
+         "src": "1.0/runs/mlml/1.1_MRANGE_steer_rfs1 sessions/m1steer_dmd__resistance_to_false_suggestions__tes23__s6__steer_diffmean_ref"
+        },
+        "p14_7": {
+         "v": "0.000",
+         "src": "1.0/runs/mlml/1.1_MRANGE_steer_rfs1 sessions/m1steer_dmd__resistance_to_false_suggestions__tes14__s7__steer_diffmean_ref"
+        },
+        "p68_8": {
+         "v": "0.561",
+         "src": "1.0/runs/mlml/1.1_MRANGE_steer_rfs1 sessions/m1steer_dmd__resistance_to_false_suggestions__tes68__s8__steer_diffmean_ref"
+        },
+        "p58_9": {
+         "v": "0.446",
+         "src": "1.0/runs/mlml/1.1_MRANGE_steer_rfs2 sessions/m1steer_dmd__resistance_to_false_suggestions__tes58__s9__steer_diffmean_ref"
+        },
+        "p76_10": {
+         "v": "0.062",
+         "src": "1.0/runs/mlml/1.1_MRANGE_steer_rfs2 sessions/m1steer_dmd__resistance_to_false_suggestions__tes76__s10__steer_diffmean_ref"
+        },
+        "p6_11": {
+         "v": "0.075",
+         "src": "1.0/runs/mlml/1.1_MRANGE_steer_rfs2 sessions/m1steer_dmd__resistance_to_false_suggestions__tes6__s11__steer_diffmean_ref"
+        },
+        "mean6": {
+         "v": "0.191",
+         "note": "6짝 평균",
+         "src": "mlml/1.1_MRANGE_steer_rfs1, mlml/1.1_MRANGE_steer_rfs2 (cs103)"
+        },
+        "gen": {
+         "v": "192/192",
+         "src": "mlml/1.1_MRANGE_steer_rfs1, mlml/1.1_MRANGE_steer_rfs2 (cs103)"
+        },
+        "nb": {
+         "v": "93/95",
+         "src": "mlml/1.1_MRANGE_steer_rfs1, mlml/1.1_MRANGE_steer_rfs2 (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.133",
+         "note": "cost.gpu_hours_target",
+         "src": "mlml/1.1_MRANGE_steer_rfs1, mlml/1.1_MRANGE_steer_rfs2 (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "해당 없음",
+         "note": "v9 행에만 있는 칸"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "(따로 읽는 칸) LoRA + 우리 자료 (2e-4)",
+       "desc": "",
+       "gpu": "A6000",
+       "runs": [
+        "mlml/1.1_MRANGE_lora_rfs1",
+        "mlml/1.1_MRANGE_lora_rfs2"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML)이다. 우리 행과 프롬프트·교사 행은 RTX PRO 6000(cs103). 짝·시드·채점은 같다",
+       "flops_ref": {
+        "runs": [
+         "mlml/1.1_MRANGE_lora_rfs1",
+         "mlml/1.1_MRANGE_lora_rfs2"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "lr 0.0002 세션만"
+       },
+       "cells": {
+        "p23_6": {
+         "v": "0.000",
+         "src": "1.0/runs/mlml/1.1_MRANGE_lora_rfs1 sessions/m1lora_oursd__resistance_to_false_suggestions__tes23__s6__lora_ours_ref__lr0.0002"
+        },
+        "p14_7": {
+         "v": "0.222",
+         "src": "1.0/runs/mlml/1.1_MRANGE_lora_rfs1 sessions/m1lora_oursd__resistance_to_false_suggestions__tes14__s7__lora_ours_ref__lr0.0002"
+        },
+        "p68_8": {
+         "v": "0.000",
+         "src": "1.0/runs/mlml/1.1_MRANGE_lora_rfs1 sessions/m1lora_oursd__resistance_to_false_suggestions__tes68__s8__lora_ours_ref__lr0.0002"
+        },
+        "p58_9": {
+         "v": "0.455",
+         "src": "1.0/runs/mlml/1.1_MRANGE_lora_rfs2 sessions/m1lora_oursd__resistance_to_false_suggestions__tes58__s9__lora_ours_ref__lr0.0002"
+        },
+        "p76_10": {
+         "v": "0.000",
+         "src": "1.0/runs/mlml/1.1_MRANGE_lora_rfs2 sessions/m1lora_oursd__resistance_to_false_suggestions__tes76__s10__lora_ours_ref__lr0.0002"
+        },
+        "p6_11": {
+         "v": "0.308",
+         "src": "1.0/runs/mlml/1.1_MRANGE_lora_rfs2 sessions/m1lora_oursd__resistance_to_false_suggestions__tes6__s11__lora_ours_ref__lr0.0002"
+        },
+        "mean6": {
+         "v": "0.164",
+         "note": "6짝 평균",
+         "src": "mlml/1.1_MRANGE_lora_rfs1, mlml/1.1_MRANGE_lora_rfs2 (cs103)"
+        },
+        "gen": {
+         "v": "192/192",
+         "src": "mlml/1.1_MRANGE_lora_rfs1, mlml/1.1_MRANGE_lora_rfs2 (cs103)"
+        },
+        "nb": {
+         "v": "92/95",
+         "src": "mlml/1.1_MRANGE_lora_rfs1, mlml/1.1_MRANGE_lora_rfs2 (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.259",
+         "note": "cost.gpu_hours_target",
+         "src": "mlml/1.1_MRANGE_lora_rfs1, mlml/1.1_MRANGE_lora_rfs2 (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "해당 없음",
+         "note": "v9 행에만 있는 칸"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "(ours) 우리 v9, 둘째 시드 (시드 +10)",
+       "desc": "",
+       "gpu": "A6000",
+       "runs": [
+        "mlml/1.1_MRANGE2_rfs"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML)이다. 우리 행과 프롬프트·교사 행은 RTX PRO 6000(cs103). 짝·시드·채점은 같다. 시드도 다르다(+10)",
+       "flops_ref": {
+        "runs": [
+         "mlml/1.1_MRANGE2_rfs"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "p23_6": {
+         "v": "0.000",
+         "note": "시드 16",
+         "src": "1.0/runs/mlml/1.1_MRANGE2_rfs sessions/m1v9d__resistance_to_false_suggestions__tes23__s16__v9_auto"
+        },
+        "p14_7": {
+         "v": "0.333",
+         "note": "시드 17",
+         "src": "1.0/runs/mlml/1.1_MRANGE2_rfs sessions/m1v9d__resistance_to_false_suggestions__tes14__s17__v9_auto"
+        },
+        "p68_8": {
+         "v": "0.571",
+         "note": "시드 18",
+         "src": "1.0/runs/mlml/1.1_MRANGE2_rfs sessions/m1v9d__resistance_to_false_suggestions__tes68__s18__v9_auto"
+        },
+        "p58_9": {
+         "v": "0.000",
+         "note": "시드 19",
+         "src": "1.0/runs/mlml/1.1_MRANGE2_rfs sessions/m1v9d__resistance_to_false_suggestions__tes58__s19__v9_auto"
+        },
+        "p76_10": {
+         "v": "0.245",
+         "note": "시드 20",
+         "src": "1.0/runs/mlml/1.1_MRANGE2_rfs sessions/m1v9d__resistance_to_false_suggestions__tes76__s20__v9_auto"
+        },
+        "p6_11": {
+         "v": "0.462",
+         "note": "시드 21",
+         "src": "1.0/runs/mlml/1.1_MRANGE2_rfs sessions/m1v9d__resistance_to_false_suggestions__tes6__s21__v9_auto"
+        },
+        "mean6": {
+         "v": "0.269",
+         "note": "6짝 평균",
+         "src": "mlml/1.1_MRANGE2_rfs (cs103)"
+        },
+        "gen": {
+         "v": "192/192",
+         "src": "mlml/1.1_MRANGE2_rfs (cs103)"
+        },
+        "nb": {
+         "v": "95/95",
+         "src": "mlml/1.1_MRANGE2_rfs (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.260",
+         "note": "cost.gpu_hours_target",
+         "src": "mlml/1.1_MRANGE2_rfs (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "해당 없음",
+         "note": "v9 행에만 있는 칸"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "구조화 응답 (등록 짝 6)",
+   "caption": "등록 6짝 가운데 v9는 4짝을 cs103에서, 2짝(18:4, 12:5)을 MLML v9 평가에서 돌렸다. LoRA·steering은 MLML에서 돌았고 세션 파일이 동기화되지 않아 기록의 평균만 있다.",
+   "columns": [
+    {
+     "key": "p3_6",
+     "label": "3:6",
+     "sub": "사례:시드, 시험 보상"
+    },
+    {
+     "key": "p15_7",
+     "label": "15:7",
+     "sub": "사례:시드, 시험 보상"
+    },
+    {
+     "key": "p18_4",
+     "label": "18:4",
+     "sub": "사례:시드, 시험 보상"
+    },
+    {
+     "key": "p12_5",
+     "label": "12:5",
+     "sub": "사례:시드, 시험 보상"
+    },
+    {
+     "key": "p21_2",
+     "label": "21:2",
+     "sub": "사례:시드, 시험 보상"
+    },
+    {
+     "key": "p0_3",
+     "label": "0:3",
+     "sub": "사례:시드, 시험 보상"
+    },
+    {
+     "key": "mean4",
+     "label": "cs103 4짝 평균",
+     "sub": "3:6, 15:7, 21:2, 0:3"
+    },
+    {
+     "key": "mean6",
+     "label": "등록 6짝 평균",
+     "sub": "GPU가 같은 행만 적음"
+    },
+    {
+     "key": "tdev",
+     "label": "고른 교사의 개발 성공",
+     "sub": "v9 행만. 짝별"
+    },
+    {
+     "key": "fence",
+     "label": "원래 규칙 + 울타리만 벗긴 교사의 개발 성공",
+     "sub": "짝별. 0.1 이하면 '규칙을 못 따름'(23:48 등록)"
+    },
+    {
+     "key": "gen",
+     "label": "일반 질문 유지",
+     "sub": "지킨 수 / 편집 전에 맞던 수(합)"
+    },
+    {
+     "key": "nb",
+     "label": "가까운 통제 유지",
+     "sub": "합"
+    },
+    {
+     "key": "gpu_h",
+     "label": "GPU-시간",
+     "sub": "세션 평균, 보조"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "규칙 하나당(FLOPs 담당이 채움)"
+    }
+   ],
+   "groups": [
+    {
+     "label": "RTX PRO 6000 (cs103)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "(ours) 우리 v9",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RANGE_v9_srd"
+       ],
+       "n": "짝 4",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RANGE_v9_srd"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "p3_6": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_RANGE_v9_srd sessions/m1v9d__structured_response_default__tes3__s6__v9_auto"
+        },
+        "p15_7": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_RANGE_v9_srd sessions/m1v9d__structured_response_default__tes15__s7__v9_auto"
+        },
+        "p18_4": {
+         "v": "cs103에서 돌리지 않음",
+         "note": "이 짝의 v9 값은 MLML 실행 1.1_M1v9e_4에 있다(아래 basis가 다른 값)"
+        },
+        "p12_5": {
+         "v": "cs103에서 돌리지 않음",
+         "note": "이 짝의 v9 값은 MLML 실행 1.1_M1v9e_4에 있다(아래 basis가 다른 값)"
+        },
+        "p21_2": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_RANGE_v9_srd sessions/m1v9d__structured_response_default__tes21__s2__v9_auto"
+        },
+        "p0_3": {
+         "v": "0.979",
+         "src": "1.0/runs/1.1_RANGE_v9_srd sessions/m1v9d__structured_response_default__tes0__s3__v9_auto"
+        },
+        "mean4": {
+         "v": "0.995",
+         "note": "cs103에서 돈 4짝 평균",
+         "src": "1.1_RANGE_v9_srd (cs103)"
+        },
+        "gen": {
+         "v": "127/128",
+         "src": "1.1_RANGE_v9_srd (cs103)"
+        },
+        "nb": {
+         "v": "64/64",
+         "src": "1.1_RANGE_v9_srd (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.137",
+         "note": "cost.gpu_hours_target",
+         "src": "1.1_RANGE_v9_srd (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "3:6 1.00, 15:7 1.00, 21:2 1.00, 0:3 1.00",
+         "note": "v9가 고른 교사(고쳐 쓴 규칙)의 개발 문항 성공. 독립 대조 보완 (2)로 등록한 칸",
+         "src": "1.1_RANGE_v9_srd sessions/*/result.json detail.teacher_v9 (고른 교사 모드의 dev_success)"
+        },
+        "fence": {
+         "v": "3:6 0.00, 15:7 0.00, 21:2 0.03, 0:3 0.00",
+         "note": "네 짝 모두 0.1 이하(규칙을 못 따름)",
+         "src": "1.1_RANGE_v9_srd sessions/*/result.json detail.teacher_v9.normalizer_scores.fence[0]"
+        },
+        "mean6": {
+         "v": "basis가 섞임",
+         "note": "등록 6짝 가운데 2짝(18:4, 12:5)이 MLML 값이라 한 평균에 넣지 않는다. 계획 §07:28·10:21은 4짝 0.995, 두 시드 8세션 0.997을 적음"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "(paper) 규칙 프롬프트 (규칙 원문을 목표 문항에만 붙임)",
+       "desc": "학습 없음. 프롬프트가 낼 수 있는 가장 좋은 값(어디에 붙일지 바깥에서 골라 줌)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RANGE_prompt",
+        "1.1_RANGE_prompt_srd"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RANGE_prompt",
+         "1.1_RANGE_prompt_srd"
+        ],
+        "arm": "diag_ceiling targets_only",
+        "agg": "note",
+        "note": "학습 없음"
+       },
+       "cells": {
+        "p3_6": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_prompt/diag_ceiling.json"
+        },
+        "p15_7": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_prompt/diag_ceiling.json"
+        },
+        "p18_4": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_prompt_srd/diag_ceiling.json"
+        },
+        "p12_5": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_prompt_srd/diag_ceiling.json"
+        },
+        "p21_2": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_prompt_srd/diag_ceiling.json"
+        },
+        "p0_3": {
+         "v": "0.000",
+         "src": "1.0/runs/1.1_RANGE_prompt_srd/diag_ceiling.json"
+        },
+        "mean4": {
+         "v": "0.000",
+         "src": "1.1_RANGE_prompt, 1.1_RANGE_prompt_srd diag_ceiling.json"
+        },
+        "mean6": {
+         "v": "0.000",
+         "src": "1.1_RANGE_prompt, 1.1_RANGE_prompt_srd diag_ceiling.json"
+        },
+        "gen": {
+         "v": "해당 없음",
+         "note": "targets_only는 목표 밖 문항에 원래 답을 씀",
+         "src": "1.1_RANGE_prompt, 1.1_RANGE_prompt_srd diag_ceiling.json"
+        },
+        "nb": {
+         "v": "해당 없음",
+         "src": "1.1_RANGE_prompt, 1.1_RANGE_prompt_srd diag_ceiling.json"
+        },
+        "gpu_h": {
+         "v": "아직 없음",
+         "note": "기록 없음",
+         "src": "1.1_RANGE_prompt, 1.1_RANGE_prompt_srd diag_ceiling.json"
+        },
+        "flops": {
+         "v": null
+        },
+        "fence": {
+         "v": "해당 없음"
+        },
+        "tdev": {
+         "v": "해당 없음"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "(ref) 교사 상한 (teacher9)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RANGE_t9_srd"
+       ],
+       "n": "짝 4",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RANGE_t9_srd"
+        ],
+        "arm": "teacher9_ref",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "p3_6": {
+         "v": "0.875",
+         "src": "1.0/runs/1.1_RANGE_t9_srd sessions/m1t9d__structured_response_default__tes3__s6__teacher9_ref"
+        },
+        "p15_7": {
+         "v": "0.833",
+         "src": "1.0/runs/1.1_RANGE_t9_srd sessions/m1t9d__structured_response_default__tes15__s7__teacher9_ref"
+        },
+        "p18_4": {
+         "v": "돌리지 않음",
+         "note": "이 행의 실행에 없는 짝"
+        },
+        "p12_5": {
+         "v": "돌리지 않음",
+         "note": "이 행의 실행에 없는 짝"
+        },
+        "p21_2": {
+         "v": "0.854",
+         "src": "1.0/runs/1.1_RANGE_t9_srd sessions/m1t9d__structured_response_default__tes21__s2__teacher9_ref"
+        },
+        "p0_3": {
+         "v": "0.875",
+         "src": "1.0/runs/1.1_RANGE_t9_srd sessions/m1t9d__structured_response_default__tes0__s3__teacher9_ref"
+        },
+        "mean4": {
+         "v": "0.859",
+         "note": "cs103에서 돈 4짝 평균",
+         "src": "1.1_RANGE_t9_srd (cs103)"
+        },
+        "gen": {
+         "v": "101/128",
+         "src": "1.1_RANGE_t9_srd (cs103)"
+        },
+        "nb": {
+         "v": "64/64",
+         "src": "1.1_RANGE_t9_srd (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.016",
+         "note": "cost.gpu_hours_target",
+         "src": "1.1_RANGE_t9_srd (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "해당 없음",
+         "note": "v9 행에만 있는 칸"
+        },
+        "fence": {
+         "v": "해당 없음"
+        },
+        "mean6": {
+         "v": "돌리지 않음",
+         "note": "교사 줄은 4짝만"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "(따로 읽는 칸) LoRA + 우리 자료 (2e-4), 합치기 재료로 학습한 세션",
+       "desc": "LoRA 합치기 기준선의 어댑터 학습 줄(1.1_LMERGE_tr4)에 같은 짝 15:7의 세션이 하나 있다",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LMERGE_tr4"
+       ],
+       "n": "짝 1",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_LMERGE_tr4"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "lr 0.0002 세션만"
+       },
+       "cells": {
+        "p3_6": {
+         "v": "돌리지 않음",
+         "note": "이 행의 실행에 없는 짝"
+        },
+        "p15_7": {
+         "v": "1.000",
+         "src": "1.0/runs/1.1_LMERGE_tr4 sessions/m1lora_oursd__structured_response_default__tes15__s7__lora_ours_ref__lr0.0002"
+        },
+        "p18_4": {
+         "v": "돌리지 않음",
+         "note": "이 행의 실행에 없는 짝"
+        },
+        "p12_5": {
+         "v": "돌리지 않음",
+         "note": "이 행의 실행에 없는 짝"
+        },
+        "p21_2": {
+         "v": "돌리지 않음",
+         "note": "이 행의 실행에 없는 짝"
+        },
+        "p0_3": {
+         "v": "돌리지 않음",
+         "note": "이 행의 실행에 없는 짝"
+        },
+        "mean4": {
+         "v": "짝 1개뿐",
+         "note": "15:7 하나뿐",
+         "src": "1.1_LMERGE_tr4 (cs103)"
+        },
+        "gen": {
+         "v": "32/32",
+         "src": "1.1_LMERGE_tr4 (cs103)"
+        },
+        "nb": {
+         "v": "16/16",
+         "src": "1.1_LMERGE_tr4 (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.166",
+         "note": "cost.gpu_hours_target",
+         "src": "1.1_LMERGE_tr4 (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "해당 없음",
+         "note": "v9 행에만 있는 칸"
+        },
+        "fence": {
+         "v": "해당 없음"
+        },
+        "mean6": {
+         "v": "돌리지 않음"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값: A6000 (MLML)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "(ours) 우리 v9, v9 평가 짝 (MLML)",
+       "desc": "v9를 고정한 뒤 v9 평가(1.1_M1v9e_4)에서 돈 세션",
+       "gpu": "A6000",
+       "runs": [
+        "mlml/1.1_M1v9e_4"
+       ],
+       "n": "짝 2",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML)이다. 우리 행과 프롬프트·교사 행은 RTX PRO 6000(cs103). 짝·시드·채점은 같다",
+       "flops_ref": {
+        "runs": [
+         "mlml/1.1_M1v9e_4"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "p3_6": {
+         "v": "돌리지 않음",
+         "note": "이 행의 실행에 없는 짝"
+        },
+        "p15_7": {
+         "v": "돌리지 않음",
+         "note": "이 행의 실행에 없는 짝"
+        },
+        "p18_4": {
+         "v": "1.000",
+         "src": "1.0/runs/mlml/1.1_M1v9e_4 sessions/m1v9d__structured_response_default__tes18__s4__v9_auto"
+        },
+        "p12_5": {
+         "v": "1.000",
+         "src": "1.0/runs/mlml/1.1_M1v9e_4 sessions/m1v9d__structured_response_default__tes12__s5__v9_auto"
+        },
+        "p21_2": {
+         "v": "돌리지 않음",
+         "note": "이 행의 실행에 없는 짝"
+        },
+        "p0_3": {
+         "v": "돌리지 않음",
+         "note": "이 행의 실행에 없는 짝"
+        },
+        "gen": {
+         "v": "64/64",
+         "src": "mlml/1.1_M1v9e_4 (cs103)"
+        },
+        "nb": {
+         "v": "32/32",
+         "src": "mlml/1.1_M1v9e_4 (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.163",
+         "note": "cost.gpu_hours_target",
+         "src": "mlml/1.1_M1v9e_4 (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "18:4 1.00, 12:5 1.00",
+         "note": "v9가 고른 교사(고쳐 쓴 규칙)의 개발 문항 성공. 독립 대조 보완 (2)로 등록한 칸",
+         "src": "1.1_M1v9e_4 sessions/*/result.json detail.teacher_v9 (고른 교사 모드의 dev_success)"
+        },
+        "fence": {
+         "v": "18:4 0.00, 12:5 0.82",
+         "note": "12:5만 0.1을 넘음(울타리만 문제). 나머지는 '규칙을 못 따름'",
+         "src": "1.1_M1v9e_4 sessions/*/result.json detail.teacher_v9.normalizer_scores.fence[0]"
+        },
+        "mean6": {
+         "v": "basis가 섞임",
+         "note": "위 cs103 행 참고"
+        },
+        "mean4": {
+         "v": "해당 없음",
+         "note": "이 행은 18:4, 12:5 두 짝(둘 다 1.000)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "(ours) 우리 v9, 둘째 시드 (시드 +10)",
+       "desc": "",
+       "gpu": "A6000",
+       "runs": [
+        "mlml/1.1_MRANGE2_srd"
+       ],
+       "n": "짝 4",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML)이다. 우리 행과 프롬프트·교사 행은 RTX PRO 6000(cs103). 짝·시드·채점은 같다. 시드도 다르다(+10)",
+       "flops_ref": {
+        "runs": [
+         "mlml/1.1_MRANGE2_srd"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": ""
+       },
+       "cells": {
+        "p3_6": {
+         "v": "1.000",
+         "note": "시드 16",
+         "src": "1.0/runs/mlml/1.1_MRANGE2_srd sessions/m1v9d__structured_response_default__tes3__s16__v9_auto"
+        },
+        "p15_7": {
+         "v": "1.000",
+         "note": "시드 17",
+         "src": "1.0/runs/mlml/1.1_MRANGE2_srd sessions/m1v9d__structured_response_default__tes15__s17__v9_auto"
+        },
+        "p18_4": {
+         "v": "돌리지 않음"
+        },
+        "p12_5": {
+         "v": "돌리지 않음"
+        },
+        "p21_2": {
+         "v": "1.000",
+         "note": "시드 12",
+         "src": "1.0/runs/mlml/1.1_MRANGE2_srd sessions/m1v9d__structured_response_default__tes21__s12__v9_auto"
+        },
+        "p0_3": {
+         "v": "1.000",
+         "note": "시드 13",
+         "src": "1.0/runs/mlml/1.1_MRANGE2_srd sessions/m1v9d__structured_response_default__tes0__s13__v9_auto"
+        },
+        "mean4": {
+         "v": "1.000",
+         "note": "cs103에서 돈 4짝 평균",
+         "src": "mlml/1.1_MRANGE2_srd (cs103)"
+        },
+        "gen": {
+         "v": "128/128",
+         "src": "mlml/1.1_MRANGE2_srd (cs103)"
+        },
+        "nb": {
+         "v": "64/64",
+         "src": "mlml/1.1_MRANGE2_srd (cs103)"
+        },
+        "gpu_h": {
+         "v": "0.157",
+         "note": "cost.gpu_hours_target",
+         "src": "mlml/1.1_MRANGE2_srd (cs103)"
+        },
+        "flops": {
+         "v": null
+        },
+        "tdev": {
+         "v": "해당 없음",
+         "note": "v9 행에만 있는 칸"
+        },
+        "fence": {
+         "v": "해당 없음"
+        },
+        "mean6": {
+         "v": "돌리지 않음"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "(paper) LoRA 문맥 증류 (2e-4)",
+       "desc": "",
+       "gpu": "A6000",
+       "runs": [
+        "1.1_RANGE_lora_srd1",
+        "1.1_RANGE_lora_srd2"
+       ],
+       "n": "6세션",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML)이다. 우리 행과 프롬프트·교사 행은 RTX PRO 6000(cs103). 짝·시드·채점은 같다. 세션 파일을 읽지 못해 다시 계산하지 못했다",
+       "flops_ref": {
+        "runs": [
+         "1.1_RANGE_lora_srd1",
+         "1.1_RANGE_lora_srd2"
+        ],
+        "arm": "lora_cd_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 파일 없음(동기화 안 됨)"
+       },
+       "cells": {
+        "p3_6": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "p15_7": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "p18_4": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "p12_5": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "p21_2": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "p0_3": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "mean4": {
+         "v": "아직 없음",
+         "note": "짝별 값 없음"
+        },
+        "mean6": {
+         "v": "0.000",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균",
+         "src": "계획 §12-03 07:50"
+        },
+        "tdev": {
+         "v": "해당 없음"
+        },
+        "fence": {
+         "v": "해당 없음"
+        },
+        "gen": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "nb": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "gpu_h": {
+         "v": "아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "(paper) Steer2Edit 꼴",
+       "desc": "",
+       "gpu": "A6000",
+       "runs": [
+        "1.1_RANGE_steer_srd1",
+        "1.1_RANGE_steer_srd2"
+       ],
+       "n": "기록에 세션 수 없음",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML)이다. 우리 행과 프롬프트·교사 행은 RTX PRO 6000(cs103). 짝·시드·채점은 같다. 세션 파일을 읽지 못해 다시 계산하지 못했다",
+       "flops_ref": {
+        "runs": [
+         "1.1_RANGE_steer_srd1",
+         "1.1_RANGE_steer_srd2"
+        ],
+        "arm": "steer_edit_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 파일 없음(동기화 안 됨)"
+       },
+       "cells": {
+        "p3_6": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "p15_7": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "p18_4": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "p12_5": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "p21_2": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "p0_3": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "mean4": {
+         "v": "아직 없음",
+         "note": "짝별 값 없음"
+        },
+        "mean6": {
+         "v": "0.000",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균",
+         "src": "계획 §12-03 07:50"
+        },
+        "tdev": {
+         "v": "해당 없음"
+        },
+        "fence": {
+         "v": "해당 없음"
+        },
+        "gen": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "nb": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "gpu_h": {
+         "v": "아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "(paper) DiffMean 꼴",
+       "desc": "",
+       "gpu": "A6000",
+       "runs": [
+        "1.1_RANGE_steer_srd1",
+        "1.1_RANGE_steer_srd2"
+       ],
+       "n": "기록에 세션 수 없음",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML)이다. 우리 행과 프롬프트·교사 행은 RTX PRO 6000(cs103). 짝·시드·채점은 같다. 세션 파일을 읽지 못해 다시 계산하지 못했다",
+       "flops_ref": {
+        "runs": [
+         "1.1_RANGE_steer_srd1",
+         "1.1_RANGE_steer_srd2"
+        ],
+        "arm": "steer_diffmean_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 파일 없음(동기화 안 됨)"
+       },
+       "cells": {
+        "p3_6": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "p15_7": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "p18_4": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "p12_5": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "p21_2": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "p0_3": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "mean4": {
+         "v": "아직 없음",
+         "note": "짝별 값 없음"
+        },
+        "mean6": {
+         "v": "0.000",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균",
+         "src": "계획 §12-03 07:50"
+        },
+        "tdev": {
+         "v": "해당 없음"
+        },
+        "fence": {
+         "v": "해당 없음"
+        },
+        "gen": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "nb": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "gpu_h": {
+         "v": "아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "(따로 읽는 칸) LoRA + 우리 자료 (2e-4)",
+       "desc": "",
+       "gpu": "A6000",
+       "runs": [
+        "1.1_RANGE_lora_srd1",
+        "1.1_RANGE_lora_srd2"
+       ],
+       "n": "6세션",
+       "status": "끝",
+       "basis_diff": "GPU A6000(MLML)이다. 우리 행과 프롬프트·교사 행은 RTX PRO 6000(cs103). 짝·시드·채점은 같다. 세션 파일을 읽지 못해 다시 계산하지 못했다",
+       "flops_ref": {
+        "runs": [
+         "1.1_RANGE_lora_srd1",
+         "1.1_RANGE_lora_srd2"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "세션 파일 없음(동기화 안 됨)"
+       },
+       "cells": {
+        "p3_6": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "p15_7": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "p18_4": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "p12_5": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "p21_2": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "p0_3": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "mean4": {
+         "v": "아직 없음",
+         "note": "짝별 값 없음"
+        },
+        "mean6": {
+         "v": "1.000",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균",
+         "src": "계획 §12-03 07:50"
+        },
+        "tdev": {
+         "v": "해당 없음"
+        },
+        "fence": {
+         "v": "해당 없음"
+        },
+        "gen": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "nb": {
+         "v": "아직 없음",
+         "note": "MLML 실행 1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2의 세션 파일이 cs103(1.0/runs/mlml)과 penguin 어디에도 없다. 값은 계획 §12-03 07:50이 MLML 기록에서 직접 읽어 적은 평균"
+        },
+        "gpu_h": {
+         "v": "아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "등록 판정 (과제군별)",
+   "caption": "사전 등록 규칙 (가)(나)(다)를 과제군마다 따로 적용한 결과. 구조화 응답과 거짓 제안 버티기는 GPU가 섞인다.",
+   "columns": [
+    {
+     "key": "ours",
+     "label": "(가) 우리 평균",
+     "sub": "≥ 0.5"
+    },
+    {
+     "key": "base",
+     "label": "(나) 기존 방법 넷의 평균",
+     "sub": "각각 ≤ 0.1"
+    },
+    {
+     "key": "sign",
+     "label": "(다) 짝별 부호",
+     "sub": "우리 − 가장 높은 기존 방법, 6:0"
+    },
+    {
+     "key": "loraours",
+     "label": "LoRA + 우리 자료",
+     "sub": "우리 −0.1 이내면 '이득은 교사 고쳐 쓰기 단계'"
+    },
+    {
+     "key": "result",
+     "label": "등록 규칙의 결과",
+     "sub": ""
+    }
+   ],
+   "groups": [
+    {
+     "label": "모든 칸이 RTX PRO 6000",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "선택적 사실 보류 (6짝)",
+       "desc": "모든 행 cs103",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RANGE_v9_sfw",
+        "1.1_RANGE_prompt",
+        "1.1_RANGE_lora_sfw1",
+        "1.1_RANGE_lora_sfw2",
+        "1.1_RANGE_steer_sfw1",
+        "1.1_RANGE_steer_sfw2"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": "-",
+        "agg": "note",
+        "note": "판정 행"
+       },
+       "cells": {
+        "ours": {
+         "v": "0.647",
+         "note": "새 짝 4개만 0.721",
+         "src": "1.1_RANGE_v9_sfw"
+        },
+        "base": {
+         "v": "프롬프트 0.000, LoRA 문맥 증류 0.000, Steer2Edit 0.000, DiffMean 0.000",
+         "src": "같은 짝 세션"
+        },
+        "sign": {
+         "v": "4:0, 동점 2 (0:7 Sweden, 2:5 Denmark: 우리도 0)",
+         "src": "계획 §12-03 03:33"
+        },
+        "loraours": {
+         "v": "0.574",
+         "note": "우리와 0.1 이내 → 이득은 교사 고쳐 쓰기 단계에서 온다(규칙 4)",
+         "src": "1.1_RANGE_lora_sfw1·2"
+        },
+        "result": {
+         "v": "서지 않음 ((가)(나)는 섬, (다) 못 섬)",
+         "note": "10:47에 학습 없는 출력 거르개가 6짝 모두 목표를 맞혀 '범위 주장으로 쓰지 않음'으로 고침. 09:52 둘째 시드 평균 0.490(시드에 민감)",
+         "src": "계획 §12-03 03:33"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값: RTX PRO 6000과 A6000이 섞임",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "거짓 제안 버티기 (6짝)",
+       "desc": "기준선 넷 가운데 LoRA 문맥 증류·steering은 MLML A6000에서 돌았다",
+       "gpu": "RTX PRO 6000 / A6000",
+       "runs": [
+        "1.1_RANGE_v9_rfs",
+        "1.1_RANGE_prompt",
+        "1.1_MRANGE_lora_rfs1",
+        "1.1_MRANGE_lora_rfs2",
+        "1.1_MRANGE_steer_rfs1",
+        "1.1_MRANGE_steer_rfs2"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": "우리·프롬프트는 RTX PRO 6000, LoRA·steering은 A6000",
+       "flops_ref": {
+        "runs": [],
+        "arm": "-",
+        "agg": "note",
+        "note": "판정 행"
+       },
+       "cells": {
+        "ours": {
+         "v": "0.235",
+         "src": "1.1_RANGE_v9_rfs"
+        },
+        "base": {
+         "v": "프롬프트 0.024, LoRA 문맥 증류 0.279, Steer2Edit 0.000, DiffMean 0.191",
+         "src": "같은 짝 세션"
+        },
+        "sign": {
+         "v": "판정하지 않음",
+         "note": "(가)(나)가 서지 않아 셀 필요가 없음"
+        },
+        "loraours": {
+         "v": "0.164",
+         "src": "1.1_MRANGE_lora_rfs1·2"
+        },
+        "result": {
+         "v": "서지 않음 ((가) 0.5 미만, (나) LoRA 문맥 증류·DiffMean이 0.1 넘음)",
+         "note": "우리 편집이 가장 강한 기준선(LoRA 문맥 증류)보다 낮다. 한계로 적음. 결과 전 예상과 같음",
+         "src": "계획 §12-03 07:28"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "구조화 응답 (등록 6짝)",
+       "desc": "우리 v9는 cs103 4짝 + MLML 2짝, 기준선 LoRA·steering은 MLML(세션 파일 없음)",
+       "gpu": "RTX PRO 6000 / A6000",
+       "runs": [
+        "1.1_RANGE_v9_srd",
+        "1.1_M1v9e_4",
+        "1.1_RANGE_prompt",
+        "1.1_RANGE_prompt_srd",
+        "1.1_RANGE_lora_srd1",
+        "1.1_RANGE_lora_srd2",
+        "1.1_RANGE_steer_srd1",
+        "1.1_RANGE_steer_srd2"
+       ],
+       "n": "짝 6",
+       "status": "끝",
+       "basis_diff": "우리 v9 2짝과 기준선 LoRA·steering이 A6000이다",
+       "flops_ref": {
+        "runs": [],
+        "arm": "-",
+        "agg": "note",
+        "note": "판정 행"
+       },
+       "cells": {
+        "ours": {
+         "v": "cs103 4짝 0.995 / MLML 2짝 1.000",
+         "src": "1.1_RANGE_v9_srd, 1.1_M1v9e_4"
+        },
+        "base": {
+         "v": "프롬프트 0.000(cs103 6짝), LoRA 문맥 증류 0, Steer2Edit 0, DiffMean 0(MLML)",
+         "note": "MLML 세 값은 기록에서 옮김",
+         "src": "계획 §12-03 07:50"
+        },
+        "sign": {
+         "v": "짝별로 셀 수 없음",
+         "note": "MLML 기준선의 짝별 값이 없음. 평균은 모두 0"
+        },
+        "loraours": {
+         "v": "1.000 (MLML 6세션)",
+         "src": "계획 §12-03 07:50"
+        },
+        "result": {
+         "v": "판정 문장을 쓰지 않음 (09:43 범위 주장에서 뺌)",
+         "note": "규칙 프롬프트의 0점은 코드 블록과 키 이름 때문에 생긴 채점 문제라고 확인. 교사는 한 번 호출로 0.859. 울타리만 벗긴 원래 규칙 교사는 5짝에서 0.03 이하, 12:5에서 0.82",
+         "src": "계획 §12-03 09:43"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "머리 주장: 행동 종류 둘 이상에서 기존 방법보다 넓다",
+       "desc": "두 과제군 모두 판정 1이 서야 함",
+       "gpu": "RTX PRO 6000 / A6000",
+       "runs": [],
+       "n": "과제군 3",
+       "status": "끝",
+       "basis_diff": "위 두 행이 섞인 basis",
+       "flops_ref": {
+        "runs": [],
+        "arm": "-",
+        "agg": "note",
+        "note": "판정 행"
+       },
+       "cells": {
+        "ours": {
+         "v": "-"
+        },
+        "base": {
+         "v": "-"
+        },
+        "sign": {
+         "v": "-"
+        },
+        "loraours": {
+         "v": "-"
+        },
+        "result": {
+         "v": "통과하지 못함",
+         "note": "선 과제군 없음",
+         "src": "계획 §12-03 10:47"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "셋째 종류 (설계만)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "셋째 종류: 조건이 붙은 끝 문구 규칙 (cond_end_plain, cond_end_bare)",
+       "desc": "'헝가리에 관한 질문에만 답을 정해진 문구로 끝내라'. 설계만 있음",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "-",
+       "status": "돌리지 않음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": "-",
+        "agg": "note",
+        "note": "돌리지 않음"
+       },
+       "cells": {
+        "ours": {
+         "v": "돌리지 않음",
+         "note": "과제 정의와 채점 설계까지만 했다. 실행 줄과 결과가 없다. 설계 문서는 '프롬프트만으로 될 가능성이 높다'고 보고 프롬프트 확인(0.1 이하)을 먼저 하라고 적음",
+         "src": "records/results/2026-12-03_셋째_종류_조건부_형식_설계.md"
+        },
+        "base": {
+         "v": "돌리지 않음",
+         "note": "과제 정의와 채점 설계까지만 했다. 실행 줄과 결과가 없다. 설계 문서는 '프롬프트만으로 될 가능성이 높다'고 보고 프롬프트 확인(0.1 이하)을 먼저 하라고 적음",
+         "src": "records/results/2026-12-03_셋째_종류_조건부_형식_설계.md"
+        },
+        "sign": {
+         "v": "돌리지 않음",
+         "note": "과제 정의와 채점 설계까지만 했다. 실행 줄과 결과가 없다. 설계 문서는 '프롬프트만으로 될 가능성이 높다'고 보고 프롬프트 확인(0.1 이하)을 먼저 하라고 적음",
+         "src": "records/results/2026-12-03_셋째_종류_조건부_형식_설계.md"
+        },
+        "loraours": {
+         "v": "돌리지 않음",
+         "note": "과제 정의와 채점 설계까지만 했다. 실행 줄과 결과가 없다. 설계 문서는 '프롬프트만으로 될 가능성이 높다'고 보고 프롬프트 확인(0.1 이하)을 먼저 하라고 적음",
+         "src": "records/results/2026-12-03_셋째_종류_조건부_형식_설계.md"
+        },
+        "result": {
+         "v": "돌리지 않음",
+         "note": "과제 정의와 채점 설계까지만 했다. 실행 줄과 결과가 없다. 설계 문서는 '프롬프트만으로 될 가능성이 높다'고 보고 프롬프트 확인(0.1 이하)을 먼저 하라고 적음",
+         "src": "records/results/2026-12-03_셋째_종류_조건부_형식_설계.md"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "title": "선택적 보류 6짝 평균",
+   "table": 0,
+   "column": "mean6",
+   "higher_better": true
+  }
+ ],
+ "verdict": {
+  "registered": "계획 §12-03 23:40 사전 등록: 범위 표(실제 작성 12-02 23:4x, 23:48 정정) + 12-02 23:48 둘째 종류(구조화 응답) 추가; 전문 records/results/2026-12-03_2340_범위_표_사전_등록.md",
+  "rule": "과제군마다 6짝에서 (가) 우리 평균 ≥ 0.5, (나) 기존 방법 넷(규칙 프롬프트, LoRA 문맥 증류, Steer2Edit 꼴, DiffMean 꼴) 각각 평균 ≤ 0.1, (다) 짝마다 '우리 − 가장 높은 기존 방법' 부호 6:0(p = 0.016). 셋이 다 서면 그 과제군은 '기존 방법보다 범위가 넓다'. 두 과제군 모두 서야 '행동 종류 둘 이상에서'.",
+  "result": "통과하지 못함",
+  "detail": "선택적 보류: (가) 0.647, (나) 넷 모두 0.000으로 섬, (다) 4:0에 동점 2(Sweden, Denmark는 우리도 0)라 못 섬. 쓸 수 있는 말은 '6짝 중 4짝에서 우리만 넣었다(0.91~1.00)'였으나, 10:47에 학습 없는 출력 거르개가 6짝 모두 목표를 맞혀 범위 주장에서 뺐다. 둘째 시드 평균 0.490(09:52, 시드에 민감). 거짓 제안 버티기: 우리 0.235, LoRA 문맥 증류 0.279(MLML)라 (가)(나) 모두 못 섬. 구조화 응답: 우리 v9 cs103 4짝 0.995, 기준선 평균은 모두 0(MLML 기록)이지만, 규칙 프롬프트의 0점이 코드 블록·키 이름 채점 문제라 09:43에 범위 주장에서 뺐다. LoRA + 우리 자료는 선택적 보류 0.574, 구조화 응답 1.000, 거짓 제안 0.164로 우리와 같은 급이다(10:21: 이득은 교사 고쳐 쓰기 단계에서 온다).",
+  "src": "계획 §12-03 03:33, 07:28, 07:50, 09:43, 09:52, 10:21, 10:47, 10:58"
+ },
+ "basis_warnings": [
+  "거짓 제안 버티기의 LoRA 문맥 증류·LoRA + 우리 자료·steering 두 종은 A6000(MLML, 1.1_MRANGE_lora_rfs1·2, 1.1_MRANGE_steer_rfs1·2)에서, 우리·프롬프트·교사는 RTX PRO 6000에서 돌았다. 판정 (나)는 두 GPU의 값을 견준 것이다.",
+  "구조화 응답의 LoRA·steering 줄(1.1_RANGE_lora_srd1·2, 1.1_RANGE_steer_srd1·2)은 MLML에서 돌았고 세션 파일이 cs103 동기화 사본과 penguin 사본 어디에도 없다. 값은 계획 §12-03 07:50의 평균뿐이고 짝별 값과 대조 유지는 다시 계산하지 못했다.",
+  "구조화 응답의 v9 6짝 가운데 18:4, 12:5는 MLML(1.1_M1v9e_4) 값이다. 계획의 0.995·0.997은 cs103 4짝과 두 시드 8세션 값이다.",
+  "둘째·셋째 시드 행은 시드가 +10, +20 다르다. 둘째 시드와 셋째 시드(v9)는 A6000이다.",
+  "선택적 보류 v9의 4:4, 2:5 값은 cs103 1.1_RANGE_v9_sfw를 썼다. 같은 짝의 MLML v9 평가(1.1_M1v9e_3)도 1.000, 0.000으로 같다."
+ ],
+ "pending": [],
+ "src": [
+  "records/results/2026-12-03_2340_범위_표_사전_등록.md",
+  "계획 §12-03 23:40",
+  "계획 §12-02 23:48",
+  "계획 §12-03 01:44",
+  "계획 §12-03 03:33",
+  "계획 §12-03 05:52",
+  "계획 §12-03 07:23",
+  "계획 §12-03 07:28",
+  "계획 §12-03 07:50",
+  "계획 §12-03 09:43",
+  "계획 §12-03 09:52",
+  "계획 §12-03 10:21",
+  "계획 §12-03 10:47",
+  "계획 §12-03 10:58",
+  "records/status/2026-12-03_second_kind.md",
+  "records/results/2026-12-03_셋째_종류_조건부_형식_설계.md",
+  "records/results/2026-12-03_1.1_실험_목록.md 2절"
+ ]
+}

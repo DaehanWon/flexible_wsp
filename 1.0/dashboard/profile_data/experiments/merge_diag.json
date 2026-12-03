@@ -1,0 +1,1124 @@
+{
+ "id": "merge_diag",
+ "version": "1.1-v9nL412",
+ "title": "4~12층 사실 합치기가 무너지는 까닭 진단 (FMDIAG)",
+ "tab": "4~12층 합치기 진단",
+ "order": 38,
+ "question": "4~12층 사실 편집은 RegMean으로 합치면 거의 남지 않고(유지율 0.32 / 0.11 / 0.00) 같은 사례의 34층 편집은 남는다(짝지은 사례 평균 0.77 / 0.62 / 0.81, 15:08 판정). 까닭이 입력 공분산 겹침(H1)인지, 합친 뒤 편집이 줄어드는 것(H2)인지, 그 줄어듦이 유지율을 예측하는지(H3) 숫자로 확인한다.",
+ "example": "층 하나에서 편집 i는 W에 s·u·vᵀ를 더한다. RegMean은 v를 vt_i = (Σ G_j + G_통제 + λI)⁻¹ G_i v_i로 다시 푼다. 사례 12개의 G가 모두 같다면 vt_i ≈ v_i / 13이 되어 편집이 1/13로 줄어든다. ρ는 이 줄어듦을 사례 입력에서 잰 값이다.",
+ "same": [
+  "대상 모델 gemma-3-4b-it bf16",
+  "재료: 등록 36사례와 묶음 셋(1.1/prereg/factmerge.json), 세션의 단독 편집(edits.npz, 해시가 묶음 파일 값과 같음), FMERGE가 저장한 합친 편집 regmean_seed0_N12.npz, FMERGE test_rows의 시험 유지율",
+  "RegMean 입력 규칙: regmean_check --scale의 함수를 고치지 않고 불러 씀(code/mergescale_04533e6), 사례당 학습 질문 24개 + 전문가 탐욕 답 48토큰, 통제 32개 + 공용 64개",
+  "코드: 변형 1.1-fmergediag 커밋 42e7150(penguin code/fmdiag_42e7150)",
+  "기계: penguin GB10, 작업마다 한도 30 GiB, 최대 12.7 GiB"
+ ],
+ "varied": [
+  "편집 재료(4~12층 대 34층)",
+  "층 묶음(4~12층, 13~33층, 0~3층은 보고만)",
+  "묶음 b1·b2·b3"
+ ],
+ "metric_notes": "M1 겹침 = 사례 짝 66개의 tr(G_i G_j)/(‖G_i‖‖G_j‖) 평균. M2 키 교차 발화 = (v_iᵀ G_j v_i)/(v_iᵀ G_i v_i)의 i, j ≠ i 평균. M3 ρ = Σ_x ⟨ΔW* x, ΔW_i x⟩ / Σ_x ‖ΔW_i x‖², x는 사례 i의 입력(에너지 가중). ρ가 1이면 합친 뒤에도 그 편집의 출력이 그대로 남는다. ρ_self는 j = i 항(자기 키가 줄어든 몫)이다.",
+ "tables": [
+  {
+   "title": "H1 입력 공분산 겹침 (층 묶음별)",
+   "caption": "같게 둔 것: 사례, 묶음, RegMean 입력 규칙. 다르게 둔 것: 층 묶음, 재료. 겹침 M1은 층 묶음 평균이 0.86~0.98로 1에 가까워 변별력이 낮다(15:37에 적은 한계).",
+   "columns": [
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "진단이라 해당 없음"
+    },
+    {
+     "key": "o412",
+     "label": "겹침 M1, 4~12층",
+     "sub": "사례 짝 66개 평균 cos_F(G_i, G_j)"
+    },
+    {
+     "key": "o1333",
+     "label": "겹침 M1, 13~33층",
+     "sub": "같음"
+    },
+    {
+     "key": "diff",
+     "label": "4~12층 − 13~33층",
+     "sub": "H1은 > 0이어야 통과"
+    },
+    {
+     "key": "diff0",
+     "label": "<bos> 뺀 차",
+     "sub": "보조"
+    },
+    {
+     "key": "kc412",
+     "label": "키 교차 발화 M2, 4~12층",
+     "sub": "다른 사례 입력에서 켜지는 정도"
+    },
+    {
+     "key": "kc1333",
+     "label": "키 교차 발화 M2, 13~33층",
+     "sub": "34층 재료만 있음"
+    },
+    {
+     "key": "gpuh",
+     "label": "GPU-시간",
+     "sub": "그 실행"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음 × 재료",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "묶음 b1, 4~12층 재료",
+       "desc": "사례 12개, RegMean 입력을 다시 만들어 잼",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_FMDIAG_b1_l412"
+       ],
+       "n": "사례 12 · 층 34개 입력",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMDIAG_b1_l412"
+        ],
+        "arm": null,
+        "agg": "note",
+        "note": "진단 실행이다. 방법의 비용이 아니다"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "o412": {
+         "v": "0.9173",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "o1333": {
+         "v": "0.9698",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "diff": {
+         "v": "-0.0526",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "diff0": {
+         "v": "-0.0526",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "kc412": {
+         "v": "0.4979",
+         "src": "1.1_FMDIAG_b1_l412 result.json by_set"
+        },
+        "kc1333": {
+         "v": "해당 없음",
+         "note": "4~12층 재료는 13~33층에 편집이 없다"
+        },
+        "gpuh": {
+         "v": "0.239",
+         "src": "1.1_FMDIAG_b1_l412 result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "묶음 b1, 34층 재료",
+       "desc": "사례 12개, RegMean 입력을 다시 만들어 잼",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_FMDIAG_b1_l34"
+       ],
+       "n": "사례 12 · 층 34개 입력",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMDIAG_b1_l34"
+        ],
+        "arm": null,
+        "agg": "note",
+        "note": "진단 실행이다. 방법의 비용이 아니다"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "o412": {
+         "v": "0.9170",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "o1333": {
+         "v": "0.9691",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "diff": {
+         "v": "-0.0522",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "diff0": {
+         "v": "-0.0522",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "kc412": {
+         "v": "0.5001",
+         "src": "1.1_FMDIAG_b1_l34 result.json by_set"
+        },
+        "kc1333": {
+         "v": "0.4942",
+         "src": "1.1_FMDIAG_b1_l34 result.json by_set"
+        },
+        "gpuh": {
+         "v": "0.276",
+         "src": "1.1_FMDIAG_b1_l34 result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "묶음 b2, 4~12층 재료",
+       "desc": "사례 12개, RegMean 입력을 다시 만들어 잼",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_FMDIAG_b2_l412"
+       ],
+       "n": "사례 12 · 층 34개 입력",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMDIAG_b2_l412"
+        ],
+        "arm": null,
+        "agg": "note",
+        "note": "진단 실행이다. 방법의 비용이 아니다"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "o412": {
+         "v": "0.9325",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "o1333": {
+         "v": "0.9756",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "diff": {
+         "v": "-0.0430",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "diff0": {
+         "v": "-0.0430",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "kc412": {
+         "v": "0.5158",
+         "src": "1.1_FMDIAG_b2_l412 result.json by_set"
+        },
+        "kc1333": {
+         "v": "해당 없음",
+         "note": "4~12층 재료는 13~33층에 편집이 없다"
+        },
+        "gpuh": {
+         "v": "0.237",
+         "src": "1.1_FMDIAG_b2_l412 result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "묶음 b2, 34층 재료",
+       "desc": "사례 12개, RegMean 입력을 다시 만들어 잼",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_FMDIAG_b2_l34"
+       ],
+       "n": "사례 12 · 층 34개 입력",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMDIAG_b2_l34"
+        ],
+        "arm": null,
+        "agg": "note",
+        "note": "진단 실행이다. 방법의 비용이 아니다"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "o412": {
+         "v": "0.9286",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "o1333": {
+         "v": "0.9748",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "diff": {
+         "v": "-0.0462",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "diff0": {
+         "v": "-0.0462",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "kc412": {
+         "v": "0.4783",
+         "src": "1.1_FMDIAG_b2_l34 result.json by_set"
+        },
+        "kc1333": {
+         "v": "0.5748",
+         "src": "1.1_FMDIAG_b2_l34 result.json by_set"
+        },
+        "gpuh": {
+         "v": "0.270",
+         "src": "1.1_FMDIAG_b2_l34 result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "묶음 b3, 4~12층 재료",
+       "desc": "사례 12개, RegMean 입력을 다시 만들어 잼",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_FMDIAG_b3_l412"
+       ],
+       "n": "사례 12 · 층 34개 입력",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMDIAG_b3_l412"
+        ],
+        "arm": null,
+        "agg": "note",
+        "note": "진단 실행이다. 방법의 비용이 아니다"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "o412": {
+         "v": "0.9301",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "o1333": {
+         "v": "0.9724",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "diff": {
+         "v": "-0.0423",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "diff0": {
+         "v": "-0.0423",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "kc412": {
+         "v": "0.5264",
+         "src": "1.1_FMDIAG_b3_l412 result.json by_set"
+        },
+        "kc1333": {
+         "v": "해당 없음",
+         "note": "4~12층 재료는 13~33층에 편집이 없다"
+        },
+        "gpuh": {
+         "v": "0.247",
+         "src": "1.1_FMDIAG_b3_l412 result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "묶음 b3, 34층 재료",
+       "desc": "사례 12개, RegMean 입력을 다시 만들어 잼",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_FMDIAG_b3_l34"
+       ],
+       "n": "사례 12 · 층 34개 입력",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_FMDIAG_b3_l34"
+        ],
+        "arm": null,
+        "agg": "note",
+        "note": "진단 실행이다. 방법의 비용이 아니다"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "o412": {
+         "v": "0.9247",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "o1333": {
+         "v": "0.9699",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "diff": {
+         "v": "-0.0452",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "diff0": {
+         "v": "-0.0452",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "kc412": {
+         "v": "0.5238",
+         "src": "1.1_FMDIAG_b3_l34 result.json by_set"
+        },
+        "kc1333": {
+         "v": "0.5455",
+         "src": "1.1_FMDIAG_b3_l34 result.json by_set"
+        },
+        "gpuh": {
+         "v": "0.300",
+         "src": "1.1_FMDIAG_b3_l34 result.json gpu_hours"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "H2 합친 뒤 편집이 보존되는 몫 ρ",
+   "caption": "같게 둔 것: 사례, 저장된 합친 편집(FMERGE의 regmean_seed0_N12.npz). 다르게 둔 것: 재료와 층 묶음.",
+   "columns": [
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "진단이라 해당 없음"
+    },
+    {
+     "key": "r412",
+     "label": "ρ 4~12층 재료, 4~12층",
+     "sub": "사례 평균, 보존 몫"
+    },
+    {
+     "key": "r34",
+     "label": "ρ 34층 재료, 13~33층",
+     "sub": "사례 평균"
+    },
+    {
+     "key": "r34e",
+     "label": "ρ 34층 재료, 4~12층",
+     "sub": "층 효과와 재료 효과 가르기(보조)"
+    },
+    {
+     "key": "rs412",
+     "label": "자기 항 ρ_self",
+     "sub": "4~12층 재료 4~12층 / 34층 재료 13~33층"
+    },
+    {
+     "key": "lower",
+     "label": "4~12층 재료가 낮음",
+     "sub": "H2 조건 (1)"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음별과 짝",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "묶음 b1",
+       "desc": "ρ = 합친 ΔW*가 그 사례 입력에서 단독 ΔW 출력을 보존하는 몫(에너지 가중)",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_FMDIAG_b1_l412",
+        "1.1_FMDIAG_b1_l34"
+       ],
+       "n": "사례 12",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "진단 실행"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "r412": {
+         "v": "0.1605",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "r34": {
+         "v": "0.8549",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "r34e": {
+         "v": "0.1190",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "rs412": {
+         "v": "0.0997 / 0.8455",
+         "src": "1.1_FMDIAG_b1_l412·l34 result.json cases rho_self (직접 평균)"
+        },
+        "lower": {
+         "v": "예",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "묶음 b2",
+       "desc": "ρ = 합친 ΔW*가 그 사례 입력에서 단독 ΔW 출력을 보존하는 몫(에너지 가중)",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_FMDIAG_b2_l412",
+        "1.1_FMDIAG_b2_l34"
+       ],
+       "n": "사례 12",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "진단 실행"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "r412": {
+         "v": "0.2847",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "r34": {
+         "v": "0.8050",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "r34e": {
+         "v": "0.1836",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "rs412": {
+         "v": "0.1191 / 0.7860",
+         "src": "1.1_FMDIAG_b2_l412·l34 result.json cases rho_self (직접 평균)"
+        },
+        "lower": {
+         "v": "예",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "묶음 b3",
+       "desc": "ρ = 합친 ΔW*가 그 사례 입력에서 단독 ΔW 출력을 보존하는 몫(에너지 가중)",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_FMDIAG_b3_l412",
+        "1.1_FMDIAG_b3_l34"
+       ],
+       "n": "사례 12",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "진단 실행"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "r412": {
+         "v": "0.1826",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "r34": {
+         "v": "0.8160",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "r34e": {
+         "v": "0.1869",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "rs412": {
+         "v": "0.1626 / 0.8014",
+         "src": "1.1_FMDIAG_b3_l412·l34 result.json cases rho_self (직접 평균)"
+        },
+        "lower": {
+         "v": "예",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "같은 사례 36개 짝",
+       "desc": "d_i = ρ(4~12층 재료, 4~12층) − ρ(34층 재료, 13~33층)",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_FMDIAG_b1_l412",
+        "1.1_FMDIAG_b1_l34",
+        "1.1_FMDIAG_b2_l412",
+        "1.1_FMDIAG_b2_l34",
+        "1.1_FMDIAG_b3_l412",
+        "1.1_FMDIAG_b3_l34"
+       ],
+       "n": "사례 36",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "진단 실행"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "r412": {
+         "v": "해당 없음",
+         "note": "짝 행"
+        },
+        "r34": {
+         "v": "해당 없음",
+         "note": "짝 행"
+        },
+        "r34e": {
+         "v": "-0.662",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)",
+         "note": "34층 재료 안에서 4~12층 − 13~33층, 사례 36개 평균(중앙값 -0.677, 범위 -0.864 ~ -0.302)"
+        },
+        "rs412": {
+         "v": "해당 없음",
+         "note": "짝 행"
+        },
+        "lower": {
+         "v": "d 평균 -0.616, 음수 35/36",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)",
+         "note": "한쪽 부호 검정 p 5.4e-10(직접 계산, 도구 출력은 0.0으로 반올림)"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "H3 ρ가 시험 유지율을 예측하는가",
+   "caption": "같게 둔 것: 사례, 유지율은 FMERGE의 test_rows(RegMean ridge 0.01). 다르게 둔 것: 재료.",
+   "columns": [
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "진단이라 해당 없음"
+    },
+    {
+     "key": "n",
+     "label": "사례",
+     "sub": "유지율이 정의된 것"
+    },
+    {
+     "key": "rho",
+     "label": "Spearman(ρ, 시험 유지율)",
+     "sub": "재료 안에서"
+    },
+    {
+     "key": "p",
+     "label": "층화 순열 p",
+     "sub": "10000번, seed 20261205, 한쪽"
+    }
+   ],
+   "groups": [
+    {
+     "label": "재료별",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "4~12층 재료 (ρ는 4~12층)",
+       "desc": "사례별 ρ가 합친 뒤 시험 유지율을 예측하는지",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_FMDIAG_b1_l412",
+        "1.1_FMDIAG_b2_l412",
+        "1.1_FMDIAG_b3_l412"
+       ],
+       "n": "사례 28",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "진단 실행"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "n": {
+         "v": "28",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "rho": {
+         "v": "-0.194",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "p": {
+         "v": "해당 없음",
+         "note": "검정은 두 재료 평균에 한 번"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "34층 재료 (ρ는 0~33층)",
+       "desc": "사례별 ρ가 합친 뒤 시험 유지율을 예측하는지",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_FMDIAG_b1_l34",
+        "1.1_FMDIAG_b2_l34",
+        "1.1_FMDIAG_b3_l34"
+       ],
+       "n": "사례 30",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "진단 실행"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "n": {
+         "v": "30",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "rho": {
+         "v": "-0.110",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "p": {
+         "v": "해당 없음",
+         "note": "검정은 두 재료 평균에 한 번"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "두 재료 평균 (판정 값)",
+       "desc": "재료 안 상관 두 개의 평균",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_FMDIAG_b1_l412",
+        "1.1_FMDIAG_b1_l34",
+        "1.1_FMDIAG_b2_l412",
+        "1.1_FMDIAG_b2_l34",
+        "1.1_FMDIAG_b3_l412",
+        "1.1_FMDIAG_b3_l34"
+       ],
+       "n": "사례 58",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "진단 실행"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "n": {
+         "v": "58",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "rho": {
+         "v": "-0.152",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)",
+         "note": "재료를 그냥 합친 상관 -0.048(판정 아님)"
+        },
+        "p": {
+         "v": "0.865",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "재현 확인 (판정 아님)",
+   "caption": "등록대로 코사인 중앙값 < 0.99이면 \"입력 재현 안 됨\"으로 적고, ρ는 저장된 vt로 계산한다. 이 표의 모든 행이 basis가 다르다(기계가 다름).",
+   "columns": [
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "진단이라 해당 없음"
+    },
+    {
+     "key": "cosmed",
+     "label": "vt 재현 코사인 중앙값",
+     "sub": "등록 기대 ≥ 0.99"
+    },
+    {
+     "key": "cosmin",
+     "label": "코사인 최소",
+     "sub": ""
+    },
+    {
+     "key": "exp",
+     "label": "전문가 답 같음",
+     "sub": "FMERGE answers.jsonl 대비"
+    },
+    {
+     "key": "ctl",
+     "label": "통제 답 같음",
+     "sub": "같음"
+    },
+    {
+     "key": "rep",
+     "label": "입력 재현",
+     "sub": ""
+    }
+   ],
+   "groups": [
+    {
+     "label": "basis가 다른 값",
+     "rows": [
+      {
+       "tag": "ref",
+       "name": "묶음 b1, 4~12층",
+       "desc": "penguin(GB10)에서 다시 만든 RegMean 입력과 cs103(RTX PRO 6000) 기록의 대조",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_FMDIAG_b1_l412"
+       ],
+       "n": "항목 108",
+       "status": "끝",
+       "basis_diff": "penguin GB10에서 다시 만든 탐욕 답이 cs103 FMERGE의 답과 다르다",
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "진단 실행"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "cosmed": {
+         "v": "0.976",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "cosmin": {
+         "v": "0.047",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "exp": {
+         "v": "275/288",
+         "src": "1.1_FMDIAG_b1_l412 result.json answers_vs_fmerge",
+         "note": "0.955"
+        },
+        "ctl": {
+         "v": "317/445",
+         "src": "1.1_FMDIAG_b1_l412 result.json answers_vs_fmerge",
+         "note": "0.712"
+        },
+        "rep": {
+         "v": "안 됨",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)",
+         "note": "ρ는 등록대로 저장된 vt로 계산함"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "묶음 b1, 34층",
+       "desc": "penguin(GB10)에서 다시 만든 RegMean 입력과 cs103(RTX PRO 6000) 기록의 대조",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_FMDIAG_b1_l34"
+       ],
+       "n": "항목 408",
+       "status": "끝",
+       "basis_diff": "penguin GB10에서 다시 만든 탐욕 답이 cs103 FMERGE의 답과 다르다",
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "진단 실행"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "cosmed": {
+         "v": "0.981",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "cosmin": {
+         "v": "-0.096",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "exp": {
+         "v": "277/288",
+         "src": "1.1_FMDIAG_b1_l34 result.json answers_vs_fmerge",
+         "note": "0.962"
+        },
+        "ctl": {
+         "v": "317/445",
+         "src": "1.1_FMDIAG_b1_l34 result.json answers_vs_fmerge",
+         "note": "0.712"
+        },
+        "rep": {
+         "v": "안 됨",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)",
+         "note": "ρ는 등록대로 저장된 vt로 계산함"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "묶음 b2, 4~12층",
+       "desc": "penguin(GB10)에서 다시 만든 RegMean 입력과 cs103(RTX PRO 6000) 기록의 대조",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_FMDIAG_b2_l412"
+       ],
+       "n": "항목 108",
+       "status": "끝",
+       "basis_diff": "penguin GB10에서 다시 만든 탐욕 답이 cs103 FMERGE의 답과 다르다",
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "진단 실행"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "cosmed": {
+         "v": "0.975",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "cosmin": {
+         "v": "-0.150",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "exp": {
+         "v": "272/288",
+         "src": "1.1_FMDIAG_b2_l412 result.json answers_vs_fmerge",
+         "note": "0.944"
+        },
+        "ctl": {
+         "v": "297/448",
+         "src": "1.1_FMDIAG_b2_l412 result.json answers_vs_fmerge",
+         "note": "0.663"
+        },
+        "rep": {
+         "v": "안 됨",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)",
+         "note": "ρ는 등록대로 저장된 vt로 계산함"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "묶음 b2, 34층",
+       "desc": "penguin(GB10)에서 다시 만든 RegMean 입력과 cs103(RTX PRO 6000) 기록의 대조",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_FMDIAG_b2_l34"
+       ],
+       "n": "항목 408",
+       "status": "끝",
+       "basis_diff": "penguin GB10에서 다시 만든 탐욕 답이 cs103 FMERGE의 답과 다르다",
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "진단 실행"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "cosmed": {
+         "v": "0.983",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "cosmin": {
+         "v": "-0.019",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "exp": {
+         "v": "286/288",
+         "src": "1.1_FMDIAG_b2_l34 result.json answers_vs_fmerge",
+         "note": "0.993"
+        },
+        "ctl": {
+         "v": "300/448",
+         "src": "1.1_FMDIAG_b2_l34 result.json answers_vs_fmerge",
+         "note": "0.670"
+        },
+        "rep": {
+         "v": "안 됨",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)",
+         "note": "ρ는 등록대로 저장된 vt로 계산함"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "묶음 b3, 4~12층",
+       "desc": "penguin(GB10)에서 다시 만든 RegMean 입력과 cs103(RTX PRO 6000) 기록의 대조",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_FMDIAG_b3_l412"
+       ],
+       "n": "항목 108",
+       "status": "끝",
+       "basis_diff": "penguin GB10에서 다시 만든 탐욕 답이 cs103 FMERGE의 답과 다르다",
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "진단 실행"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "cosmed": {
+         "v": "0.966",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "cosmin": {
+         "v": "-0.110",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "exp": {
+         "v": "262/288",
+         "src": "1.1_FMDIAG_b3_l412 result.json answers_vs_fmerge",
+         "note": "0.910"
+        },
+        "ctl": {
+         "v": "283/448",
+         "src": "1.1_FMDIAG_b3_l412 result.json answers_vs_fmerge",
+         "note": "0.632"
+        },
+        "rep": {
+         "v": "안 됨",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)",
+         "note": "ρ는 등록대로 저장된 vt로 계산함"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "묶음 b3, 34층",
+       "desc": "penguin(GB10)에서 다시 만든 RegMean 입력과 cs103(RTX PRO 6000) 기록의 대조",
+       "gpu": "GB10",
+       "runs": [
+        "1.1_FMDIAG_b3_l34"
+       ],
+       "n": "항목 408",
+       "status": "끝",
+       "basis_diff": "penguin GB10에서 다시 만든 탐욕 답이 cs103 FMERGE의 답과 다르다",
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "진단 실행"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "cosmed": {
+         "v": "0.980",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "cosmin": {
+         "v": "0.023",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)"
+        },
+        "exp": {
+         "v": "275/288",
+         "src": "1.1_FMDIAG_b3_l34 result.json answers_vs_fmerge",
+         "note": "0.955"
+        },
+        "ctl": {
+         "v": "294/448",
+         "src": "1.1_FMDIAG_b3_l34 result.json answers_vs_fmerge",
+         "note": "0.656"
+        },
+        "rep": {
+         "v": "안 됨",
+         "src": "penguin code/fmdiag_42e7150: python 1.0/tools/fmerge_diag.py --read-runs (CPU, 18:0x 직접 실행)",
+         "note": "ρ는 등록대로 저장된 vt로 계산함"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "title": "ρ: 4~12층 재료(4~12층) 대 34층 재료(13~33층)",
+   "table": 1,
+   "column": "r412",
+   "higher_better": true
+  }
+ ],
+ "verdict": {
+  "registered": "계획 §12-03 15:15 사전 등록(진단 숫자 0개), 1.1/prereg/fmerge_diag.json, §12-03 15:37 결정(penguin에서 그대로 돌리고 재현 안 됨을 적음), §12-03 15:41 독립 검증 조건",
+  "rule": "H1: 두 재료, 세 묶음 모두(6/6)에서 4~12층 평균 겹침 − 13~33층 평균 겹침 > 0이면 통과. H2: (1) 세 묶음 모두 ρ(4~12층 재료, 4~12층) 사례 평균 < ρ(34층 재료, 13~33층) 사례 평균이고 (2) 같은 사례 36개 d_i의 한쪽 부호 검정(d < 0) p < 0.05면 통과. H3: 재료 안 Spearman(ρ, 시험 유지율) 두 값의 평균 > 0이고 층화 순열 p < 0.05면 통과.",
+  "result": "H2만 통과",
+  "detail": "H1 통과하지 못함: 6/6 모두 차가 음수다(−0.042 ~ −0.053). 4~12층의 겹침이 13~33층보다 오히려 낮다. H2 통과: ρ 4~12층 재료 0.160 / 0.285 / 0.183 대 34층 재료 13~33층 0.855 / 0.805 / 0.816, 36사례 중 35개가 음수(p 5.4e-10). 34층 재료 안에서도 4~12층의 ρ가 낮다(0.119 / 0.184 / 0.187, 같은 사례의 13~33층보다 평균 0.662 낮음). 줄어듦이 재료보다 층과 함께 간다고 읽는다(보조 값, 판정 아님). 4~12층 재료의 자기 항 ρ_self는 0.100 / 0.119 / 0.163이다. H3 통과하지 못함: 재료 안 상관 평균 -0.152, p 0.865. 모든 실행이 '입력 재현 안 됨'(코사인 중앙값 0.966~0.983)이다. ρ는 등록대로 저장된 vt로 계산했다.",
+  "src": "penguin 1.0/runs/1.1_FMDIAG_b{1,2,3}_{l412,l34}/result.json, fmerge_diag.py --read-runs(18:0x 직접 실행, CPU)"
+ },
+ "basis_warnings": [
+  "진단 입력은 penguin GB10에서 다시 만들었다. cs103 FMERGE와 전문가 답 91~99%, 통제 답 63~71%만 글자까지 같다. 그래서 겹침 M1·M2는 cs103 입력과 정확히 같지 않다. ρ는 저장된 합친 편집(cs103)으로 계산했다.",
+  "15:41 조건 1: 시험 실행 2가 본 데이터 일부(b1, 4~12층, 층 4·12·20)를 먼저 계산했고, 메인이 본 값은 ρ 평균 0.86(이 부분)과 M1 범위뿐이었다. 규칙은 바꾸지 않았다.",
+  "15:41 조건 2(사례별 전문가 답 일치)는 실행별 비율만 있다(표 4). 사례별 대조는 아직 없음. 조건 3(규칙별·통제 문장 수를 FMERGE mscale.json과 대조)도 아직 없음."
+ ],
+ "pending": [
+  {
+   "run": "1.1_FMDIAG_b1_l412",
+   "fills": "표 3·4 옆 \"사례별 전문가 답 일치\"와 \"문장 수 대조\"(15:41 조건 2·3)",
+   "how": "각 FMDIAG answers.jsonl과 cs103 1.1_FMERGE_<묶음>_<재료>/answers.jsonl을 사례마다 대조하고, result.json sequences.by_group의 n을 FMERGE mscale.json의 규칙별·통제 수와 맞춘다(CPU)"
+  }
+ ],
+ "src": [
+  "계획 §12-03 15:08",
+  "계획 §12-03 15:15 사전 등록",
+  "계획 §12-03 15:35",
+  "계획 §12-03 15:37",
+  "계획 §12-03 15:41",
+  "1.1/prereg/fmerge_diag.json",
+  "records/handover/2026-12-03_17시_인수인계_총정리.md 4절 \"진단 결과 읽는 법\"",
+  "penguin /home/penguin/Flexible_WSP/1.0/runs/1.1_FMDIAG_*/result.json"
+ ]
+}

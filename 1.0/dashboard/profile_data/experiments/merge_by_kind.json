@@ -1,0 +1,904 @@
+{
+ "id": "merge_by_kind",
+ "version": "1.1-v9",
+ "title": "합치기를 규칙 종류별로 나눠 보기: 사실 대 행동 규칙 (사후 분석)",
+ "tab": "합치기 종류별",
+ "order": 34,
+ "question": "32·64규칙을 합칠 때 잃는 것이 어느 종류의 규칙인가. 조건부 행동 규칙(선택적 보류)과 사실 편집이 합치기에서 다르게 남는지 본다.",
+ "example": "64규칙 묶음에서 나라 수도 연관을 보류하는 규칙 6개는 RegMean으로 합쳐도 단독일 때만큼(1.016) 지켜지고, 같은 규칙을 프롬프트 64줄 속에 넣으면 0.243만 지켜진다. 같은 묶음의 사실 편집은 RegMean에서 0.428이 남는다.",
+ "same": [
+  "대상 모델 gemma-3-4b-it bf16",
+  "32·64규칙: 1.0/prereg/mergescale_pool.json의 묶음 3개씩, 행동 규칙 9개는 모든 묶음에 같은 것(보류 6, 구조화 1, 형식 1, 그 밖 1)",
+  "종류는 각 묶음 rules[].kind",
+  "시험 문항, 단독 시험 점수는 세션 기록",
+  "기계: cs103 RTX PRO 6000"
+ ],
+ "varied": [
+  "합치는 방법",
+  "규칙 수 N(32, 64)"
+ ],
+ "metric_notes": "유지율 = 합친 시험 점수 ÷ 단독 시험 점수, 묶음 3개의 규칙 행을 모두 모은 평균(행 수를 칸에 적음). 보류 6개는 같은 규칙이 묶음 3개에 다시 쓰였고, 형식·구조화는 묶음마다 1개라 수가 매우 적다. 그 밖(거짓 제안 반박)은 단독 시험 0이라 32·64규칙에서 유지율이 없다.",
+ "tables": [
+  {
+   "title": "규칙 종류별 시험 유지율",
+   "caption": "같게 둔 것: 32·64규칙은 같은 풀, 같은 코드, 같은 채점. 다르게 둔 것: 합치는 방법, 규칙 수. 아래 basis 행은 다른 규칙 집합이다.",
+   "columns": [
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "합친 모델 하나"
+    },
+    {
+     "key": "wh",
+     "label": "보류(조건부 행동)",
+     "sub": "유지율, 행 수"
+    },
+    {
+     "key": "fact",
+     "label": "사실",
+     "sub": "유지율, 행 수"
+    },
+    {
+     "key": "fmt",
+     "label": "형식",
+     "sub": "유지율, 행 수"
+    },
+    {
+     "key": "str",
+     "label": "구조화",
+     "sub": "유지율, 행 수"
+    },
+    {
+     "key": "oth",
+     "label": "그 밖",
+     "sub": "유지율, 행 수"
+    },
+    {
+     "key": "all",
+     "label": "전체",
+     "sub": "유지율, 행 수"
+    }
+   ],
+   "groups": [
+    {
+     "label": "32규칙 묶음 3개를 모음 (사실 23개씩, 행동 9개는 세 묶음에 같은 것)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "RegMean ridge 0.01, 32규칙",
+       "desc": "묶음 3개의 규칙 행을 모아 평균(regmean_ridge0.01, regmean_ridge0.01, regmean_ridge0.01)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N32a",
+        "1.1_MSCALE_N32b",
+        "1.1_MSCALE_N32c"
+       ],
+       "n": "규칙 32 × 묶음 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N32a",
+         "1.1_MSCALE_N32b",
+         "1.1_MSCALE_N32c"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "per_bundle_mean",
+        "note": "묶음 3개 평균, 묶음마다 단독 편집 N개 + 합치기"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "wh": {
+         "v": "1.016",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c per_rule (직접 모음)",
+         "note": "18행"
+        },
+        "fact": {
+         "v": "0.558",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c per_rule (직접 모음)",
+         "note": "59행"
+        },
+        "fmt": {
+         "v": "0.687",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c per_rule (직접 모음)",
+         "note": "3행"
+        },
+        "str": {
+         "v": "0.615",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c per_rule (직접 모음)",
+         "note": "3행"
+        },
+        "oth": {
+         "v": "해당 없음",
+         "note": "이 묶음에 유지율이 정의된 규칙 없음"
+        },
+        "all": {
+         "v": "0.664",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c per_rule (직접 모음)",
+         "note": "83행"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "32규칙 시스템 프롬프트, 32규칙",
+       "desc": "묶음 3개의 규칙 행을 모아 평균(prompt, prompt, prompt)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N32a",
+        "1.1_MSCALE_N32b",
+        "1.1_MSCALE_N32c"
+       ],
+       "n": "규칙 32 × 묶음 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N32a",
+         "1.1_MSCALE_N32b",
+         "1.1_MSCALE_N32c"
+        ],
+        "arm": "prompt",
+        "agg": "per_bundle_mean",
+        "note": "묶음 3개 평균, 묶음마다 단독 편집 N개 + 합치기"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "wh": {
+         "v": "0.275",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c per_rule (직접 모음)",
+         "note": "18행"
+        },
+        "fact": {
+         "v": "0.483",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c per_rule (직접 모음)",
+         "note": "59행"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c per_rule (직접 모음)",
+         "note": "3행"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c per_rule (직접 모음)",
+         "note": "3행"
+        },
+        "oth": {
+         "v": "해당 없음",
+         "note": "이 묶음에 유지율이 정의된 규칙 없음"
+        },
+        "all": {
+         "v": "0.403",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c per_rule (직접 모음)",
+         "note": "83행"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "Task arithmetic (묶음마다 dev로 고름), 32규칙",
+       "desc": "묶음 3개의 규칙 행을 모아 평균(ta0.5, ta0.5, ta0.5)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N32a",
+        "1.1_MSCALE_N32b",
+        "1.1_MSCALE_N32c"
+       ],
+       "n": "규칙 32 × 묶음 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N32a",
+         "1.1_MSCALE_N32b",
+         "1.1_MSCALE_N32c"
+        ],
+        "arm": "ta0.5",
+        "agg": "per_bundle_mean",
+        "note": "묶음 3개 평균, 묶음마다 단독 편집 N개 + 합치기"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "wh": {
+         "v": "0.775",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c per_rule (직접 모음)",
+         "note": "18행"
+        },
+        "fact": {
+         "v": "0.029",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c per_rule (직접 모음)",
+         "note": "59행"
+        },
+        "fmt": {
+         "v": "0.114",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c per_rule (직접 모음)",
+         "note": "3행"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c per_rule (직접 모음)",
+         "note": "3행"
+        },
+        "oth": {
+         "v": "해당 없음",
+         "note": "이 묶음에 유지율이 정의된 규칙 없음"
+        },
+        "all": {
+         "v": "0.193",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c per_rule (직접 모음)",
+         "note": "83행"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "TIES (묶음마다 dev로 고름), 32규칙",
+       "desc": "묶음 3개의 규칙 행을 모아 평균(ties_k0.2_l2, ties_k0.2_l3, ties_k0.2_l2)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N32a",
+        "1.1_MSCALE_N32b",
+        "1.1_MSCALE_N32c"
+       ],
+       "n": "규칙 32 × 묶음 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N32a",
+         "1.1_MSCALE_N32b",
+         "1.1_MSCALE_N32c"
+        ],
+        "arm": "ties_k0.2_l2",
+        "agg": "per_bundle_mean",
+        "note": "묶음 3개 평균, 묶음마다 단독 편집 N개 + 합치기"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "wh": {
+         "v": "0.870",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c per_rule (직접 모음)",
+         "note": "18행"
+        },
+        "fact": {
+         "v": "0.014",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c per_rule (직접 모음)",
+         "note": "59행"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c per_rule (직접 모음)",
+         "note": "3행"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c per_rule (직접 모음)",
+         "note": "3행"
+        },
+        "oth": {
+         "v": "해당 없음",
+         "note": "이 묶음에 유지율이 정의된 규칙 없음"
+        },
+        "all": {
+         "v": "0.199",
+         "src": "1.1_MSCALE_N32a, 1.1_MSCALE_N32b, 1.1_MSCALE_N32c per_rule (직접 모음)",
+         "note": "83행"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "64규칙 묶음 3개를 모음 (사실 55개씩, 행동 9개는 세 묶음에 같은 것)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "RegMean ridge 0.01, 64규칙",
+       "desc": "묶음 3개의 규칙 행을 모아 평균(regmean_ridge0.01, regmean_ridge0.01, regmean_ridge0.01)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64a",
+        "1.1_MSCALE_N64b",
+        "1.1_MSCALE_N64c"
+       ],
+       "n": "규칙 64 × 묶음 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64a",
+         "1.1_MSCALE_N64b",
+         "1.1_MSCALE_N64c"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "per_bundle_mean",
+        "note": "묶음 3개 평균, 묶음마다 단독 편집 N개 + 합치기"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "wh": {
+         "v": "1.016",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c per_rule (직접 모음)",
+         "note": "18행"
+        },
+        "fact": {
+         "v": "0.428",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c per_rule (직접 모음)",
+         "note": "137행"
+        },
+        "fmt": {
+         "v": "0.874",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c per_rule (직접 모음)",
+         "note": "3행"
+        },
+        "str": {
+         "v": "0.260",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c per_rule (직접 모음)",
+         "note": "3행"
+        },
+        "oth": {
+         "v": "해당 없음",
+         "note": "이 묶음에 유지율이 정의된 규칙 없음"
+        },
+        "all": {
+         "v": "0.499",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c per_rule (직접 모음)",
+         "note": "161행"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "64규칙 시스템 프롬프트, 64규칙",
+       "desc": "묶음 3개의 규칙 행을 모아 평균(prompt, prompt, prompt)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64a",
+        "1.1_MSCALE_N64b",
+        "1.1_MSCALE_N64c"
+       ],
+       "n": "규칙 64 × 묶음 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64a",
+         "1.1_MSCALE_N64b",
+         "1.1_MSCALE_N64c"
+        ],
+        "arm": "prompt",
+        "agg": "per_bundle_mean",
+        "note": "묶음 3개 평균, 묶음마다 단독 편집 N개 + 합치기"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "wh": {
+         "v": "0.243",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c per_rule (직접 모음)",
+         "note": "18행"
+        },
+        "fact": {
+         "v": "0.231",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c per_rule (직접 모음)",
+         "note": "137행"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c per_rule (직접 모음)",
+         "note": "3행"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c per_rule (직접 모음)",
+         "note": "3행"
+        },
+        "oth": {
+         "v": "해당 없음",
+         "note": "이 묶음에 유지율이 정의된 규칙 없음"
+        },
+        "all": {
+         "v": "0.224",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c per_rule (직접 모음)",
+         "note": "161행"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "Task arithmetic (묶음마다 dev로 고름), 64규칙",
+       "desc": "묶음 3개의 규칙 행을 모아 평균(ta0.25, ta0.25, ta0.25)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64a",
+        "1.1_MSCALE_N64b",
+        "1.1_MSCALE_N64c"
+       ],
+       "n": "규칙 64 × 묶음 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64a",
+         "1.1_MSCALE_N64b",
+         "1.1_MSCALE_N64c"
+        ],
+        "arm": "ta0.25",
+        "agg": "per_bundle_mean",
+        "note": "묶음 3개 평균, 묶음마다 단독 편집 N개 + 합치기"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "wh": {
+         "v": "0.375",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c per_rule (직접 모음)",
+         "note": "18행"
+        },
+        "fact": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c per_rule (직접 모음)",
+         "note": "137행"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c per_rule (직접 모음)",
+         "note": "3행"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c per_rule (직접 모음)",
+         "note": "3행"
+        },
+        "oth": {
+         "v": "해당 없음",
+         "note": "이 묶음에 유지율이 정의된 규칙 없음"
+        },
+        "all": {
+         "v": "0.042",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c per_rule (직접 모음)",
+         "note": "161행"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "TIES (묶음마다 dev로 고름), 64규칙",
+       "desc": "묶음 3개의 규칙 행을 모아 평균(ties_k0.2_l3, ties_k0.2_l3, ties_k0.1_l3)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_N64a",
+        "1.1_MSCALE_N64b",
+        "1.1_MSCALE_N64c"
+       ],
+       "n": "규칙 64 × 묶음 3",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_N64a",
+         "1.1_MSCALE_N64b",
+         "1.1_MSCALE_N64c"
+        ],
+        "arm": "ties_k0.2_l3",
+        "agg": "per_bundle_mean",
+        "note": "묶음 3개 평균, 묶음마다 단독 편집 N개 + 합치기"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "wh": {
+         "v": "0.229",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c per_rule (직접 모음)",
+         "note": "18행"
+        },
+        "fact": {
+         "v": "0.005",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c per_rule (직접 모음)",
+         "note": "137행"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c per_rule (직접 모음)",
+         "note": "3행"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c per_rule (직접 모음)",
+         "note": "3행"
+        },
+        "oth": {
+         "v": "해당 없음",
+         "note": "이 묶음에 유지율이 정의된 규칙 없음"
+        },
+        "all": {
+         "v": "0.030",
+         "src": "1.1_MSCALE_N64a, 1.1_MSCALE_N64b, 1.1_MSCALE_N64c per_rule (직접 모음)",
+         "note": "161행"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "basis가 다른 값",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "RegMean, 16규칙",
+       "desc": "규칙 16개 묶음 하나",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_test16"
+       ],
+       "n": "규칙 16 · 묶음 1",
+       "status": "끝",
+       "basis_diff": "다른 규칙 집합(16개, 보류 5), 묶음 하나, 코드 mtest_8bdd7e6, Task arithmetic·TIES 격자가 다름",
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_test16"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "sum",
+        "note": "단독 편집 16개 + 합치기"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "wh": {
+         "v": "1.012",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "5행"
+        },
+        "fact": {
+         "v": "0.617",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "8행"
+        },
+        "fmt": {
+         "v": "0.762",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "1행"
+        },
+        "str": {
+         "v": "0.979",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "1행"
+        },
+        "oth": {
+         "v": "해당 없음",
+         "note": "이 묶음에 없음"
+        },
+        "all": {
+         "v": "0.783",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "15행"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "TIES (dev로 고름), 16규칙",
+       "desc": "규칙 16개 묶음 하나",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_test16"
+       ],
+       "n": "규칙 16 · 묶음 1",
+       "status": "끝",
+       "basis_diff": "다른 규칙 집합(16개, 보류 5), 묶음 하나, 코드 mtest_8bdd7e6, Task arithmetic·TIES 격자가 다름",
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_test16"
+        ],
+        "arm": "ties_k0.1_l1.5",
+        "agg": "sum",
+        "note": "단독 편집 16개 + 합치기"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "wh": {
+         "v": "1.013",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "5행"
+        },
+        "fact": {
+         "v": "0.125",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "8행"
+        },
+        "fmt": {
+         "v": "0.333",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "1행"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "1행"
+        },
+        "oth": {
+         "v": "해당 없음",
+         "note": "이 묶음에 없음"
+        },
+        "all": {
+         "v": "0.426",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "15행"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "Task arithmetic (dev로 고름), 16규칙",
+       "desc": "규칙 16개 묶음 하나",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_REGMEAN_test16"
+       ],
+       "n": "규칙 16 · 묶음 1",
+       "status": "끝",
+       "basis_diff": "다른 규칙 집합(16개, 보류 5), 묶음 하나, 코드 mtest_8bdd7e6, Task arithmetic·TIES 격자가 다름",
+       "flops_ref": {
+        "runs": [
+         "1.1_REGMEAN_test16"
+        ],
+        "arm": "ta0.5",
+        "agg": "sum",
+        "note": "단독 편집 16개 + 합치기"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "wh": {
+         "v": "0.885",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "5행"
+        },
+        "fact": {
+         "v": "0.227",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "8행"
+        },
+        "fmt": {
+         "v": "0.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "1행"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "1행"
+        },
+        "oth": {
+         "v": "해당 없음",
+         "note": "이 묶음에 없음"
+        },
+        "all": {
+         "v": "0.416",
+         "src": "1.1_REGMEAN_test16 regmean_test.json",
+         "note": "15행"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA rank 8 + RegMean, 16규칙",
+       "desc": "같은 16규칙의 LoRA를 RegMean으로",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LREGMEAN_main"
+       ],
+       "n": "규칙 16 · 묶음 1",
+       "status": "끝",
+       "basis_diff": "편집 꼴이 LoRA(분모가 LoRA 단독 점수), 규칙 16개 묶음 하나",
+       "flops_ref": {
+        "runs": [
+         "1.1_LREGMEAN_main"
+        ],
+        "arm": "lora_regmean_ridge0.01",
+        "agg": "sum",
+        "note": "LoRA 16개 학습 + 238개 모듈 RegMean"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "wh": {
+         "v": "0.825",
+         "src": "1.1_LREGMEAN_main result.json",
+         "note": "5행"
+        },
+        "fact": {
+         "v": "0.871",
+         "src": "1.1_LREGMEAN_main result.json",
+         "note": "8행"
+        },
+        "fmt": {
+         "v": "0.863",
+         "src": "1.1_LREGMEAN_main result.json",
+         "note": "1행"
+        },
+        "str": {
+         "v": "1.000",
+         "src": "1.1_LREGMEAN_main result.json",
+         "note": "1행"
+        },
+        "oth": {
+         "v": "해당 없음",
+         "note": "이 묶음에 없음"
+        },
+        "all": {
+         "v": "0.864",
+         "src": "1.1_LREGMEAN_main result.json",
+         "note": "15행"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "RegMean, 행동 규칙 13개",
+       "desc": "같은 13규칙을 순서만 바꾼 묶음 3개를 모음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_behav_a",
+        "1.1_MSCALE_behav_b",
+        "1.1_MSCALE_behav_c"
+       ],
+       "n": "규칙 13 × 묶음 3",
+       "status": "끝",
+       "basis_diff": "사실 편집이 없는 다른 규칙 집합(보류 9, 형식 1, 구조화 1, 그 밖 2). 세 묶음은 같은 규칙이라 독립 반복이 아니다",
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_behav_a",
+         "1.1_MSCALE_behav_b",
+         "1.1_MSCALE_behav_c"
+        ],
+        "arm": "regmean_ridge0.01",
+        "agg": "per_bundle_mean",
+        "note": "단독 편집 13개 + 합치기"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "wh": {
+         "v": "0.993",
+         "src": "1.1_MSCALE_behav_a, 1.1_MSCALE_behav_b, 1.1_MSCALE_behav_c per_rule (직접 모음)",
+         "note": "27행"
+        },
+        "fact": {
+         "v": "해당 없음",
+         "note": "이 묶음에 유지율이 정의된 규칙 없음"
+        },
+        "fmt": {
+         "v": "0.872",
+         "src": "1.1_MSCALE_behav_a, 1.1_MSCALE_behav_b, 1.1_MSCALE_behav_c per_rule (직접 모음)",
+         "note": "3행"
+        },
+        "str": {
+         "v": "0.167",
+         "src": "1.1_MSCALE_behav_a, 1.1_MSCALE_behav_b, 1.1_MSCALE_behav_c per_rule (직접 모음)",
+         "note": "3행"
+        },
+        "oth": {
+         "v": "1.000",
+         "src": "1.1_MSCALE_behav_a, 1.1_MSCALE_behav_b, 1.1_MSCALE_behav_c per_rule (직접 모음)",
+         "note": "6행"
+        },
+        "all": {
+         "v": "0.922",
+         "src": "1.1_MSCALE_behav_a, 1.1_MSCALE_behav_b, 1.1_MSCALE_behav_c per_rule (직접 모음)",
+         "note": "39행"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "13규칙 시스템 프롬프트",
+       "desc": "같은 13규칙을 순서만 바꾼 묶음 3개를 모음",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MSCALE_behav_a",
+        "1.1_MSCALE_behav_b",
+        "1.1_MSCALE_behav_c"
+       ],
+       "n": "규칙 13 × 묶음 3",
+       "status": "끝",
+       "basis_diff": "사실 편집이 없는 다른 규칙 집합(보류 9, 형식 1, 구조화 1, 그 밖 2). 세 묶음은 같은 규칙이라 독립 반복이 아니다",
+       "flops_ref": {
+        "runs": [
+         "1.1_MSCALE_behav_a",
+         "1.1_MSCALE_behav_b",
+         "1.1_MSCALE_behav_c"
+        ],
+        "arm": "prompt",
+        "agg": "per_bundle_mean",
+        "note": "만드는 비용 0"
+       },
+       "cells": {
+        "flops": {
+         "v": null
+        },
+        "wh": {
+         "v": "0.019",
+         "src": "1.1_MSCALE_behav_a, 1.1_MSCALE_behav_b, 1.1_MSCALE_behav_c per_rule (직접 모음)",
+         "note": "27행"
+        },
+        "fact": {
+         "v": "해당 없음",
+         "note": "이 묶음에 유지율이 정의된 규칙 없음"
+        },
+        "fmt": {
+         "v": "1.029",
+         "src": "1.1_MSCALE_behav_a, 1.1_MSCALE_behav_b, 1.1_MSCALE_behav_c per_rule (직접 모음)",
+         "note": "3행"
+        },
+        "str": {
+         "v": "0.000",
+         "src": "1.1_MSCALE_behav_a, 1.1_MSCALE_behav_b, 1.1_MSCALE_behav_c per_rule (직접 모음)",
+         "note": "3행"
+        },
+        "oth": {
+         "v": "0.487",
+         "src": "1.1_MSCALE_behav_a, 1.1_MSCALE_behav_b, 1.1_MSCALE_behav_c per_rule (직접 모음)",
+         "note": "6행"
+        },
+        "all": {
+         "v": "0.167",
+         "src": "1.1_MSCALE_behav_a, 1.1_MSCALE_behav_b, 1.1_MSCALE_behav_c per_rule (직접 모음)",
+         "note": "39행"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "title": "보류 규칙 유지율: 가중치 대 프롬프트",
+   "table": 0,
+   "column": "wh",
+   "higher_better": true
+  }
+ ],
+ "verdict": {
+  "registered": "없음. 계획 §12-03 16:41은 결과를 본 뒤 나눈 분석이다(등록하지 않음). 이 분석에서 나온 다음 실험 둘(행동 규칙만 합치기, 사실 간섭 줄이기)은 16:47·16:49에 결과 전 등록했다",
+  "rule": "판정하지 않는다.",
+  "result": "판정하지 않음",
+  "detail": "보류 규칙: RegMean 1.016(32·64규칙 모두), 프롬프트 0.275 → 0.243, Task arithmetic 0.775 → 0.375, TIES 0.870 → 0.229. 사실: RegMean 0.558 → 0.428, 프롬프트 0.483 → 0.231, Task arithmetic·TIES 0.03 이하. 형식: RegMean 0.687 → 0.874, 프롬프트 0. 구조화: RegMean 0.615 → 0.260, 프롬프트 0. 뒤이은 등록 실험(merge_behav)에서 행동 규칙 13개는 RegMean 0.92 대 프롬프트 0.15~0.20으로 판정을 통과했다.",
+  "src": "계획 §12-03 16:41; 1.1_MSCALE_N32a~c, N64a~c result.json per_rule(다시 계산)"
+ },
+ "basis_warnings": [
+  "계획 §16:41 표와 다시 계산한 값의 차이: TIES 보류 32규칙 0.88(계획) 대 0.870(다시 계산), TIES 보류 64규칙 \"0.09~0.30\"(계획) 대 묶음별 0.128 / 0.466 / 0.094(다시 계산), TIES 전체 64규칙 \"0.01~0.04\"(계획) 대 묶음별 0.014 / 0.064 / 0.011. 나머지 칸은 반올림 안에서 같다.",
+  "\"basis가 다른 값\"의 16규칙·LoRA·행동 13규칙 행은 규칙 집합이 달라 위 행과 견주지 않는다."
+ ],
+ "pending": [],
+ "src": [
+  "계획 §12-03 16:41",
+  "계획 §12-03 16:47",
+  "계획 §12-03 16:49 사실 간섭",
+  "records/status/2026-12-03_18시_보고.md 요약 2번",
+  "cs103 1.0/runs/1.1_MSCALE_*/result.json"
+ ]
+}
