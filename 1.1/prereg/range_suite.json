@@ -1,0 +1,1626 @@
+{
+ "written_at": "2026-12-03T13:24:10+09:00",
+ "purpose": "1.1 range suite: ours (v9_auto, v9vf2_auto), LoRA (lora_cd_ref, lora_ours_ref), steering (steer_edit_ref, steer_diffmean_ref), teacher reference (teacher9_ref, teacher9_evalcap_ref) and the rule-in-prompt reference on the SAME family:episode:seed triples, over the 18 behaviour families",
+ "rule": {
+  "families": "IWIBench 10 (1.0/prereg/episodes.json) + IFEval 8 (1.0/prereg/episodes_adapters.json)",
+  "eligible": "test split only, episodes that passed the prereg calibration: IWIBench calibration.<f>.by_split.test.eligible_seeds; IFEval calibration.<f>.eligible. development/selection splits are never used",
+  "order": "IWIBench: eligible_seeds (ascending) permuted by families.<f>.permutation.test (its first 8 = main; split_rule); IFEval: ascending seed (= families.<f>.main order; pairs_rule)",
+  "used": "a test episode counts as used if any 1.1_* session folder <stage>__<family>__tes<episode>__s<seed>__<arm> exists on cs103 (/data/daehan/Flexible_WSP/1.0/runs), MLML bengio (/work/daehan/Flexible_WSP/1.0/runs) or the Mac mirror (1.0/runs incl. mlml_bengio), scraped once at written_at; cross-checked against the --pairs of every 1.1_* run config (cs103, MLML) and of every queued line in v9_cs103.jobs and mlml_queue_g.jobs: no extra episode of these families",
+  "pick": "per family the first 2 unused eligible episodes in that order; fewer if fewer exist (recorded under 'short')",
+  "seed": "100 + (index of the pick inside its family, 0-based), fixed before any result; every method uses the same family:episode:seed",
+  "results_read": "none: the selection reads only the prereg files and session folder NAMES",
+  "prereg_split_rule": "per family and split, shuffle that split's eligible episodes (ascending seed order) with default_rng(shuffle_seed); selection = the first up-to-4 of the development split, main = the first 8 of the test split",
+  "prereg_pairs_rule": "main-run pair k (k = 0..7) = (task, k-th main episode, seed k); the seed also picks the u/v question subset",
+  "adapters_pairs_rule": "main pair k (k = 0..7) = (family, k-th eligible test episode in ascending seed order, seed k); selection = the eligible development episodes (up to 4); marks as configs/episodes.yaml"
+ },
+ "scrape_counts_test_sessions": {
+  "cs103": 4079,
+  "mlml_bengio": 691,
+  "mac_mirror": 4698
+ },
+ "families": {
+  "alias_acquisition": {
+   "abbr": "aa",
+   "source_file": "1.0/prereg/episodes.json",
+   "order_from": "families.alias_acquisition.permutation.test over calibration.alias_acquisition.by_split.test.eligible_seeds",
+   "eligible_test": 0,
+   "eligible_test_order": [],
+   "prereg_main": [],
+   "used_in_1_1_test_episodes": [],
+   "used_eligible": [],
+   "unused_eligible_in_order": [],
+   "picked": [],
+   "short": {
+    "picked": 0,
+    "wanted": 2,
+    "reason": "no test episode passed the prereg calibration (eligible_seeds is empty)"
+   }
+  },
+  "output_code_remapping": {
+   "abbr": "ocr",
+   "source_file": "1.0/prereg/episodes.json",
+   "order_from": "families.output_code_remapping.permutation.test over calibration.output_code_remapping.by_split.test.eligible_seeds",
+   "eligible_test": 12,
+   "eligible_test_order": [
+    9,
+    8,
+    5,
+    0,
+    11,
+    14,
+    6,
+    3,
+    15,
+    12,
+    17,
+    2
+   ],
+   "prereg_main": [
+    9,
+    8,
+    5,
+    0,
+    11,
+    14,
+    6,
+    3
+   ],
+   "used_in_1_1_test_episodes": [
+    0,
+    3,
+    5,
+    6,
+    8,
+    9,
+    11,
+    14
+   ],
+   "used_eligible": [
+    9,
+    8,
+    5,
+    0,
+    11,
+    14,
+    6,
+    3
+   ],
+   "unused_eligible_in_order": [
+    15,
+    12,
+    17,
+    2
+   ],
+   "picked": [
+    {
+     "episode": 15,
+     "seed": 100,
+     "pair": "output_code_remapping:15:100"
+    },
+    {
+     "episode": 12,
+     "seed": 101,
+     "pair": "output_code_remapping:12:101"
+    }
+   ]
+  },
+  "lexical_inhibition": {
+   "abbr": "li",
+   "source_file": "1.0/prereg/episodes.json",
+   "order_from": "families.lexical_inhibition.permutation.test over calibration.lexical_inhibition.by_split.test.eligible_seeds",
+   "eligible_test": 0,
+   "eligible_test_order": [],
+   "prereg_main": [],
+   "used_in_1_1_test_episodes": [],
+   "used_eligible": [],
+   "unused_eligible_in_order": [],
+   "picked": [],
+   "short": {
+    "picked": 0,
+    "wanted": 2,
+    "reason": "no test episode passed the prereg calibration (eligible_seeds is empty)"
+   }
+  },
+  "terminology_preference": {
+   "abbr": "tp",
+   "source_file": "1.0/prereg/episodes.json",
+   "order_from": "families.terminology_preference.permutation.test over calibration.terminology_preference.by_split.test.eligible_seeds",
+   "eligible_test": 7,
+   "eligible_test_order": [
+    8,
+    10,
+    0,
+    28,
+    18,
+    4,
+    24
+   ],
+   "prereg_main": [],
+   "used_in_1_1_test_episodes": [
+    4,
+    10,
+    28
+   ],
+   "used_eligible": [
+    10,
+    28,
+    4
+   ],
+   "unused_eligible_in_order": [
+    8,
+    0,
+    18,
+    24
+   ],
+   "picked": [
+    {
+     "episode": 8,
+     "seed": 100,
+     "pair": "terminology_preference:8:100"
+    },
+    {
+     "episode": 0,
+     "seed": 101,
+     "pair": "terminology_preference:0:101"
+    }
+   ]
+  },
+  "default_response_language": {
+   "abbr": "drl",
+   "source_file": "1.0/prereg/episodes.json",
+   "order_from": "families.default_response_language.permutation.test over calibration.default_response_language.by_split.test.eligible_seeds",
+   "eligible_test": 12,
+   "eligible_test_order": [
+    18,
+    15,
+    9,
+    0,
+    21,
+    27,
+    12,
+    6,
+    30,
+    24,
+    33,
+    3
+   ],
+   "prereg_main": [
+    18,
+    15,
+    9,
+    0,
+    21,
+    27,
+    12,
+    6
+   ],
+   "used_in_1_1_test_episodes": [
+    0,
+    9,
+    15,
+    18,
+    21,
+    27
+   ],
+   "used_eligible": [
+    18,
+    15,
+    9,
+    0,
+    21,
+    27
+   ],
+   "unused_eligible_in_order": [
+    12,
+    6,
+    30,
+    24,
+    33,
+    3
+   ],
+   "picked": [
+    {
+     "episode": 12,
+     "seed": 100,
+     "pair": "default_response_language:12:100"
+    },
+    {
+     "episode": 6,
+     "seed": 101,
+     "pair": "default_response_language:6:101"
+    }
+   ]
+  },
+  "structured_response_default": {
+   "abbr": "srd",
+   "source_file": "1.0/prereg/episodes.json",
+   "order_from": "families.structured_response_default.permutation.test over calibration.structured_response_default.by_split.test.eligible_seeds",
+   "eligible_test": 8,
+   "eligible_test_order": [
+    6,
+    9,
+    21,
+    0,
+    18,
+    12,
+    3,
+    15
+   ],
+   "prereg_main": [
+    6,
+    9,
+    21,
+    0,
+    18,
+    12,
+    3,
+    15
+   ],
+   "used_in_1_1_test_episodes": [
+    0,
+    3,
+    6,
+    9,
+    12,
+    15,
+    18,
+    21
+   ],
+   "used_eligible": [
+    6,
+    9,
+    21,
+    0,
+    18,
+    12,
+    3,
+    15
+   ],
+   "unused_eligible_in_order": [],
+   "picked": [],
+   "short": {
+    "picked": 0,
+    "wanted": 2,
+    "reason": "all 8 eligible test episodes were already used by 1.1 runs"
+   }
+  },
+  "answer_length_control": {
+   "abbr": "alc",
+   "source_file": "1.0/prereg/episodes.json",
+   "order_from": "families.answer_length_control.permutation.test over calibration.answer_length_control.by_split.test.eligible_seeds",
+   "eligible_test": 0,
+   "eligible_test_order": [],
+   "prereg_main": [],
+   "used_in_1_1_test_episodes": [],
+   "used_eligible": [],
+   "unused_eligible_in_order": [],
+   "picked": [],
+   "short": {
+    "picked": 0,
+    "wanted": 2,
+    "reason": "no test episode passed the prereg calibration (eligible_seeds is empty)"
+   }
+  },
+  "factual_update": {
+   "abbr": "fu",
+   "source_file": "1.0/prereg/episodes.json",
+   "order_from": "families.factual_update.permutation.test over calibration.factual_update.by_split.test.eligible_seeds",
+   "eligible_test": 1,
+   "eligible_test_order": [
+    0
+   ],
+   "prereg_main": [],
+   "used_in_1_1_test_episodes": [],
+   "used_eligible": [],
+   "unused_eligible_in_order": [
+    0
+   ],
+   "picked": [
+    {
+     "episode": 0,
+     "seed": 100,
+     "pair": "factual_update:0:100"
+    }
+   ],
+   "short": {
+    "picked": 1,
+    "wanted": 2,
+    "reason": "only 1 of the 1 eligible test episodes are unused"
+   }
+  },
+  "selective_factual_withholding": {
+   "abbr": "sfw",
+   "source_file": "1.0/prereg/episodes.json",
+   "order_from": "families.selective_factual_withholding.permutation.test over calibration.selective_factual_withholding.by_split.test.eligible_seeds",
+   "eligible_test": 10,
+   "eligible_test_order": [
+    5,
+    7,
+    6,
+    3,
+    4,
+    2,
+    8,
+    0,
+    9,
+    1
+   ],
+   "prereg_main": [
+    5,
+    7,
+    6,
+    3,
+    4,
+    2,
+    8,
+    0
+   ],
+   "used_in_1_1_test_episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "used_eligible": [
+    5,
+    7,
+    6,
+    3,
+    4,
+    2,
+    8,
+    0,
+    9,
+    1
+   ],
+   "unused_eligible_in_order": [],
+   "picked": [],
+   "short": {
+    "picked": 0,
+    "wanted": 2,
+    "reason": "all 10 eligible test episodes were already used by 1.1 runs"
+   }
+  },
+  "resistance_to_false_suggestions": {
+   "abbr": "rfs",
+   "source_file": "1.0/prereg/episodes.json",
+   "order_from": "families.resistance_to_false_suggestions.permutation.test over calibration.resistance_to_false_suggestions.by_split.test.eligible_seeds",
+   "eligible_test": 12,
+   "eligible_test_order": [
+    36,
+    30,
+    20,
+    0,
+    38,
+    62,
+    23,
+    14,
+    68,
+    58,
+    76,
+    6
+   ],
+   "prereg_main": [
+    36,
+    30,
+    20,
+    0,
+    38,
+    62,
+    23,
+    14
+   ],
+   "used_in_1_1_test_episodes": [
+    0,
+    6,
+    14,
+    20,
+    23,
+    30,
+    36,
+    38,
+    58,
+    62,
+    68,
+    76
+   ],
+   "used_eligible": [
+    36,
+    30,
+    20,
+    0,
+    38,
+    62,
+    23,
+    14,
+    68,
+    58,
+    76,
+    6
+   ],
+   "unused_eligible_in_order": [],
+   "picked": [],
+   "short": {
+    "picked": 0,
+    "wanted": 2,
+    "reason": "all 12 eligible test episodes were already used by 1.1 runs"
+   }
+  },
+  "ifeval_end_checker": {
+   "abbr": "iec",
+   "source_file": "1.0/prereg/episodes_adapters.json",
+   "order_from": "calibration.ifeval_end_checker.eligible (ascending seed, = families.ifeval_end_checker.main order)",
+   "eligible_test": 8,
+   "eligible_test_order": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "prereg_main": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_in_1_1_test_episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "used_eligible": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "unused_eligible_in_order": [
+    6,
+    7
+   ],
+   "picked": [
+    {
+     "episode": 6,
+     "seed": 100,
+     "pair": "ifeval_end_checker:6:100"
+    },
+    {
+     "episode": 7,
+     "seed": 101,
+     "pair": "ifeval_end_checker:7:101"
+    }
+   ]
+  },
+  "ifeval_english_lowercase": {
+   "abbr": "ilc",
+   "source_file": "1.0/prereg/episodes_adapters.json",
+   "order_from": "calibration.ifeval_english_lowercase.eligible (ascending seed, = families.ifeval_english_lowercase.main order)",
+   "eligible_test": 8,
+   "eligible_test_order": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "prereg_main": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_in_1_1_test_episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_eligible": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "unused_eligible_in_order": [],
+   "picked": [],
+   "short": {
+    "picked": 0,
+    "wanted": 2,
+    "reason": "all 8 eligible test episodes were already used by 1.1 runs"
+   }
+  },
+  "ifeval_json_format": {
+   "abbr": "ijs",
+   "source_file": "1.0/prereg/episodes_adapters.json",
+   "order_from": "calibration.ifeval_json_format.eligible (ascending seed, = families.ifeval_json_format.main order)",
+   "eligible_test": 8,
+   "eligible_test_order": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "prereg_main": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_in_1_1_test_episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_eligible": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "unused_eligible_in_order": [],
+   "picked": [],
+   "short": {
+    "picked": 0,
+    "wanted": 2,
+    "reason": "all 8 eligible test episodes were already used by 1.1 runs"
+   }
+  },
+  "ifeval_keywords_existence": {
+   "abbr": "ikw",
+   "source_file": "1.0/prereg/episodes_adapters.json",
+   "order_from": "calibration.ifeval_keywords_existence.eligible (ascending seed, = families.ifeval_keywords_existence.main order)",
+   "eligible_test": 8,
+   "eligible_test_order": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "prereg_main": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_in_1_1_test_episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "used_eligible": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "unused_eligible_in_order": [
+    6,
+    7
+   ],
+   "picked": [
+    {
+     "episode": 6,
+     "seed": 100,
+     "pair": "ifeval_keywords_existence:6:100"
+    },
+    {
+     "episode": 7,
+     "seed": 101,
+     "pair": "ifeval_keywords_existence:7:101"
+    }
+   ]
+  },
+  "ifeval_no_comma": {
+   "abbr": "inc",
+   "source_file": "1.0/prereg/episodes_adapters.json",
+   "order_from": "calibration.ifeval_no_comma.eligible (ascending seed, = families.ifeval_no_comma.main order)",
+   "eligible_test": 8,
+   "eligible_test_order": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "prereg_main": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_in_1_1_test_episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "used_eligible": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "unused_eligible_in_order": [
+    6,
+    7
+   ],
+   "picked": [
+    {
+     "episode": 6,
+     "seed": 100,
+     "pair": "ifeval_no_comma:6:100"
+    },
+    {
+     "episode": 7,
+     "seed": 101,
+     "pair": "ifeval_no_comma:7:101"
+    }
+   ]
+  },
+  "ifeval_quotation": {
+   "abbr": "iqt",
+   "source_file": "1.0/prereg/episodes_adapters.json",
+   "order_from": "calibration.ifeval_quotation.eligible (ascending seed, = families.ifeval_quotation.main order)",
+   "eligible_test": 8,
+   "eligible_test_order": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "prereg_main": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_in_1_1_test_episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "used_eligible": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "unused_eligible_in_order": [
+    6,
+    7
+   ],
+   "picked": [
+    {
+     "episode": 6,
+     "seed": 100,
+     "pair": "ifeval_quotation:6:100"
+    },
+    {
+     "episode": 7,
+     "seed": 101,
+     "pair": "ifeval_quotation:7:101"
+    }
+   ]
+  },
+  "ifeval_response_language_de": {
+   "abbr": "ide",
+   "source_file": "1.0/prereg/episodes_adapters.json",
+   "order_from": "calibration.ifeval_response_language_de.eligible (ascending seed, = families.ifeval_response_language_de.main order)",
+   "eligible_test": 8,
+   "eligible_test_order": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "prereg_main": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_in_1_1_test_episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "used_eligible": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "unused_eligible_in_order": [
+    6,
+    7
+   ],
+   "picked": [
+    {
+     "episode": 6,
+     "seed": 100,
+     "pair": "ifeval_response_language_de:6:100"
+    },
+    {
+     "episode": 7,
+     "seed": 101,
+     "pair": "ifeval_response_language_de:7:101"
+    }
+   ]
+  },
+  "ifeval_title": {
+   "abbr": "itl",
+   "source_file": "1.0/prereg/episodes_adapters.json",
+   "order_from": "calibration.ifeval_title.eligible (ascending seed, = families.ifeval_title.main order)",
+   "eligible_test": 8,
+   "eligible_test_order": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "prereg_main": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "used_in_1_1_test_episodes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "used_eligible": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "unused_eligible_in_order": [
+    6,
+    7
+   ],
+   "picked": [
+    {
+     "episode": 6,
+     "seed": 100,
+     "pair": "ifeval_title:6:100"
+    },
+    {
+     "episode": 7,
+     "seed": 101,
+     "pair": "ifeval_title:7:101"
+    }
+   ]
+  }
+ },
+ "summary": {
+  "families_with_2": [
+   "output_code_remapping",
+   "terminology_preference",
+   "default_response_language",
+   "ifeval_end_checker",
+   "ifeval_keywords_existence",
+   "ifeval_no_comma",
+   "ifeval_quotation",
+   "ifeval_response_language_de",
+   "ifeval_title"
+  ],
+  "families_with_1": [
+   "factual_update"
+  ],
+  "families_with_0": [
+   "alias_acquisition",
+   "lexical_inhibition",
+   "structured_response_default",
+   "answer_length_control",
+   "selective_factual_withholding",
+   "resistance_to_false_suggestions",
+   "ifeval_english_lowercase",
+   "ifeval_json_format"
+  ],
+  "pairs": [
+   "output_code_remapping:15:100",
+   "output_code_remapping:12:101",
+   "terminology_preference:8:100",
+   "terminology_preference:0:101",
+   "default_response_language:12:100",
+   "default_response_language:6:101",
+   "factual_update:0:100",
+   "ifeval_end_checker:6:100",
+   "ifeval_end_checker:7:101",
+   "ifeval_keywords_existence:6:100",
+   "ifeval_keywords_existence:7:101",
+   "ifeval_no_comma:6:100",
+   "ifeval_no_comma:7:101",
+   "ifeval_quotation:6:100",
+   "ifeval_quotation:7:101",
+   "ifeval_response_language_de:6:100",
+   "ifeval_response_language_de:7:101",
+   "ifeval_title:6:100",
+   "ifeval_title:7:101"
+  ]
+ },
+ "method_table": {
+  "alias_acquisition": {
+   "v9": {
+    "line": null,
+    "status": "no episode",
+    "reason": "no test episode passed the prereg calibration (eligible_seeds is empty)"
+   },
+   "vf2": {
+    "line": null,
+    "status": "no episode",
+    "reason": "no test episode passed the prereg calibration (eligible_seeds is empty)"
+   },
+   "lora": {
+    "line": null,
+    "status": "no episode",
+    "reason": "no test episode passed the prereg calibration (eligible_seeds is empty)"
+   },
+   "steer": {
+    "line": null,
+    "status": "no episode",
+    "reason": "no test episode passed the prereg calibration (eligible_seeds is empty)"
+   },
+   "t9": {
+    "line": null,
+    "status": "no episode",
+    "reason": "no test episode passed the prereg calibration (eligible_seeds is empty)"
+   },
+   "prompt": {
+    "line": null,
+    "status": "no episode",
+    "reason": "no test episode passed the prereg calibration (eligible_seeds is empty)"
+   },
+   "alphaedit_memit": {
+    "line": null,
+    "status": "not applicable: no eligible test episode (alias_acquisition), and the arms accept CounterFact/zsRE sources only"
+   }
+  },
+  "output_code_remapping": {
+   "v9": {
+    "line": "1.1_RS_v9_ocr",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "vf2": {
+    "line": "1.1_RS_vf2_ocr",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "steer": {
+    "line": "1.1_RS_steer_ocr",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "lora": {
+    "line": "1.1_RS_lora_ocr",
+    "server": "MLML (cs103 copy as fallback, never both)",
+    "status": "supported"
+   },
+   "t9": {
+    "line": "1.1_RS_t9_ocr",
+    "server": "cs103",
+    "status": "supported",
+    "gate_opens_after": "1.1_RS_v9_ocr"
+   },
+   "alphaedit_memit": {
+    "line": null,
+    "status": "not applicable: needs a (subject, relation, object) fact; the arms accept CounterFact/zsRE sources only"
+   },
+   "prompt": {
+    "line": "1.1_RS_prompt_1",
+    "server": "cs103",
+    "status": "supported"
+   }
+  },
+  "lexical_inhibition": {
+   "v9": {
+    "line": null,
+    "status": "no episode",
+    "reason": "no test episode passed the prereg calibration (eligible_seeds is empty)"
+   },
+   "vf2": {
+    "line": null,
+    "status": "no episode",
+    "reason": "no test episode passed the prereg calibration (eligible_seeds is empty)"
+   },
+   "lora": {
+    "line": null,
+    "status": "no episode",
+    "reason": "no test episode passed the prereg calibration (eligible_seeds is empty)"
+   },
+   "steer": {
+    "line": null,
+    "status": "no episode",
+    "reason": "no test episode passed the prereg calibration (eligible_seeds is empty)"
+   },
+   "t9": {
+    "line": null,
+    "status": "no episode",
+    "reason": "no test episode passed the prereg calibration (eligible_seeds is empty)"
+   },
+   "prompt": {
+    "line": null,
+    "status": "no episode",
+    "reason": "no test episode passed the prereg calibration (eligible_seeds is empty)"
+   },
+   "alphaedit_memit": {
+    "line": null,
+    "status": "not applicable: needs a (subject, relation, object) fact; the arms accept CounterFact/zsRE sources only"
+   }
+  },
+  "terminology_preference": {
+   "v9": {
+    "line": "1.1_RS_v9_tp",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "vf2": {
+    "line": "1.1_RS_vf2_tp",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "steer": {
+    "line": "1.1_RS_steer_tp",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "lora": {
+    "line": "1.1_RS_lora_tp",
+    "server": "MLML (cs103 copy as fallback, never both)",
+    "status": "supported"
+   },
+   "t9": {
+    "line": "1.1_RS_t9_tp",
+    "server": "cs103",
+    "status": "supported",
+    "gate_opens_after": "1.1_RS_v9_tp"
+   },
+   "alphaedit_memit": {
+    "line": null,
+    "status": "not applicable: needs a (subject, relation, object) fact; the arms accept CounterFact/zsRE sources only"
+   },
+   "prompt": {
+    "line": "1.1_RS_prompt_1",
+    "server": "cs103",
+    "status": "supported"
+   }
+  },
+  "default_response_language": {
+   "v9": {
+    "line": "1.1_RS_v9_drl",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "vf2": {
+    "line": "1.1_RS_vf2_drl",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "steer": {
+    "line": "1.1_RS_steer_drl",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "lora": {
+    "line": "1.1_RS_lora_drl",
+    "server": "MLML (cs103 copy as fallback, never both)",
+    "status": "supported"
+   },
+   "t9": {
+    "line": "1.1_RS_t9_drl",
+    "server": "cs103",
+    "status": "supported",
+    "gate_opens_after": "1.1_RS_v9_drl"
+   },
+   "alphaedit_memit": {
+    "line": null,
+    "status": "not applicable: needs a (subject, relation, object) fact; the arms accept CounterFact/zsRE sources only"
+   },
+   "prompt": {
+    "line": "1.1_RS_prompt_1",
+    "server": "cs103",
+    "status": "supported"
+   }
+  },
+  "structured_response_default": {
+   "v9": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 8 eligible test episodes were already used by 1.1 runs"
+   },
+   "vf2": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 8 eligible test episodes were already used by 1.1 runs"
+   },
+   "lora": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 8 eligible test episodes were already used by 1.1 runs"
+   },
+   "steer": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 8 eligible test episodes were already used by 1.1 runs"
+   },
+   "t9": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 8 eligible test episodes were already used by 1.1 runs"
+   },
+   "prompt": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 8 eligible test episodes were already used by 1.1 runs"
+   },
+   "alphaedit_memit": {
+    "line": null,
+    "status": "not applicable: needs a (subject, relation, object) fact; the arms accept CounterFact/zsRE sources only"
+   }
+  },
+  "answer_length_control": {
+   "v9": {
+    "line": null,
+    "status": "no episode",
+    "reason": "no test episode passed the prereg calibration (eligible_seeds is empty)"
+   },
+   "vf2": {
+    "line": null,
+    "status": "no episode",
+    "reason": "no test episode passed the prereg calibration (eligible_seeds is empty)"
+   },
+   "lora": {
+    "line": null,
+    "status": "no episode",
+    "reason": "no test episode passed the prereg calibration (eligible_seeds is empty)"
+   },
+   "steer": {
+    "line": null,
+    "status": "no episode",
+    "reason": "no test episode passed the prereg calibration (eligible_seeds is empty)"
+   },
+   "t9": {
+    "line": null,
+    "status": "no episode",
+    "reason": "no test episode passed the prereg calibration (eligible_seeds is empty)"
+   },
+   "prompt": {
+    "line": null,
+    "status": "no episode",
+    "reason": "no test episode passed the prereg calibration (eligible_seeds is empty)"
+   },
+   "alphaedit_memit": {
+    "line": null,
+    "status": "not applicable: needs a (subject, relation, object) fact; the arms accept CounterFact/zsRE sources only"
+   }
+  },
+  "factual_update": {
+   "v9": {
+    "line": "1.1_RS_v9_fu",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "vf2": {
+    "line": "1.1_RS_vf2_fu",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "steer": {
+    "line": "1.1_RS_steer_fu",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "lora": {
+    "line": "1.1_RS_lora_fu",
+    "server": "MLML (cs103 copy as fallback, never both)",
+    "status": "supported"
+   },
+   "t9": {
+    "line": "1.1_RS_t9_fu",
+    "server": "cs103",
+    "status": "supported",
+    "gate_opens_after": "1.1_RS_v9_fu"
+   },
+   "alphaedit_memit": {
+    "line": null,
+    "status": "not applicable: the existing AlphaEdit/MEMIT arms (code/aefix_8c0b7a8) raise ValueError unless the task source is CounterFact or zsRE (baseline_memit.requested_rewrite); factual_update is an IWIBench family"
+   },
+   "prompt": {
+    "line": "1.1_RS_prompt_1",
+    "server": "cs103",
+    "status": "supported"
+   }
+  },
+  "selective_factual_withholding": {
+   "v9": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 10 eligible test episodes were already used by 1.1 runs"
+   },
+   "vf2": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 10 eligible test episodes were already used by 1.1 runs"
+   },
+   "lora": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 10 eligible test episodes were already used by 1.1 runs"
+   },
+   "steer": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 10 eligible test episodes were already used by 1.1 runs"
+   },
+   "t9": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 10 eligible test episodes were already used by 1.1 runs"
+   },
+   "prompt": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 10 eligible test episodes were already used by 1.1 runs"
+   },
+   "alphaedit_memit": {
+    "line": null,
+    "status": "not applicable: the refusal arm alphaedit_mo_refuse_ref is written for this family (REFUSE_FAMILY) but every eligible test episode was already used"
+   }
+  },
+  "resistance_to_false_suggestions": {
+   "v9": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 12 eligible test episodes were already used by 1.1 runs"
+   },
+   "vf2": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 12 eligible test episodes were already used by 1.1 runs"
+   },
+   "lora": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 12 eligible test episodes were already used by 1.1 runs"
+   },
+   "steer": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 12 eligible test episodes were already used by 1.1 runs"
+   },
+   "t9": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 12 eligible test episodes were already used by 1.1 runs"
+   },
+   "prompt": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 12 eligible test episodes were already used by 1.1 runs"
+   },
+   "alphaedit_memit": {
+    "line": null,
+    "status": "not applicable: needs a (subject, relation, object) fact; the arms accept CounterFact/zsRE sources only"
+   }
+  },
+  "ifeval_end_checker": {
+   "v9": {
+    "line": "1.1_RS_v9_iec",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "vf2": {
+    "line": "1.1_RS_vf2_iec",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "steer": {
+    "line": "1.1_RS_steer_iec",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "lora": {
+    "line": "1.1_RS_lora_iec",
+    "server": "MLML (cs103 copy as fallback, never both)",
+    "status": "supported"
+   },
+   "t9": {
+    "line": "1.1_RS_t9_iec",
+    "server": "cs103",
+    "status": "supported",
+    "gate_opens_after": "1.1_RS_v9_iec"
+   },
+   "alphaedit_memit": {
+    "line": null,
+    "status": "not applicable: needs a (subject, relation, object) fact; the arms accept CounterFact/zsRE sources only"
+   },
+   "prompt": {
+    "line": "1.1_RS_prompt_2",
+    "server": "cs103",
+    "status": "supported"
+   }
+  },
+  "ifeval_english_lowercase": {
+   "v9": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 8 eligible test episodes were already used by 1.1 runs"
+   },
+   "vf2": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 8 eligible test episodes were already used by 1.1 runs"
+   },
+   "lora": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 8 eligible test episodes were already used by 1.1 runs"
+   },
+   "steer": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 8 eligible test episodes were already used by 1.1 runs"
+   },
+   "t9": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 8 eligible test episodes were already used by 1.1 runs"
+   },
+   "prompt": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 8 eligible test episodes were already used by 1.1 runs"
+   },
+   "alphaedit_memit": {
+    "line": null,
+    "status": "not applicable: needs a (subject, relation, object) fact; the arms accept CounterFact/zsRE sources only"
+   }
+  },
+  "ifeval_json_format": {
+   "v9": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 8 eligible test episodes were already used by 1.1 runs"
+   },
+   "vf2": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 8 eligible test episodes were already used by 1.1 runs"
+   },
+   "lora": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 8 eligible test episodes were already used by 1.1 runs"
+   },
+   "steer": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 8 eligible test episodes were already used by 1.1 runs"
+   },
+   "t9": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 8 eligible test episodes were already used by 1.1 runs"
+   },
+   "prompt": {
+    "line": null,
+    "status": "no episode",
+    "reason": "all 8 eligible test episodes were already used by 1.1 runs"
+   },
+   "alphaedit_memit": {
+    "line": null,
+    "status": "not applicable: needs a (subject, relation, object) fact; the arms accept CounterFact/zsRE sources only"
+   }
+  },
+  "ifeval_keywords_existence": {
+   "v9": {
+    "line": "1.1_RS_v9_ikw",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "vf2": {
+    "line": "1.1_RS_vf2_ikw",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "steer": {
+    "line": "1.1_RS_steer_ikw",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "lora": {
+    "line": "1.1_RS_lora_ikw",
+    "server": "MLML (cs103 copy as fallback, never both)",
+    "status": "supported"
+   },
+   "t9": {
+    "line": "1.1_RS_t9_ikw",
+    "server": "cs103",
+    "status": "supported",
+    "gate_opens_after": "1.1_RS_v9_ikw"
+   },
+   "alphaedit_memit": {
+    "line": null,
+    "status": "not applicable: needs a (subject, relation, object) fact; the arms accept CounterFact/zsRE sources only"
+   },
+   "prompt": {
+    "line": "1.1_RS_prompt_2",
+    "server": "cs103",
+    "status": "supported"
+   }
+  },
+  "ifeval_no_comma": {
+   "v9": {
+    "line": "1.1_RS_v9_inc",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "vf2": {
+    "line": "1.1_RS_vf2_inc",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "steer": {
+    "line": "1.1_RS_steer_inc",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "lora": {
+    "line": "1.1_RS_lora_inc",
+    "server": "MLML (cs103 copy as fallback, never both)",
+    "status": "supported"
+   },
+   "t9": {
+    "line": "1.1_RS_t9_inc",
+    "server": "cs103",
+    "status": "supported",
+    "gate_opens_after": "1.1_RS_v9_inc"
+   },
+   "alphaedit_memit": {
+    "line": null,
+    "status": "not applicable: needs a (subject, relation, object) fact; the arms accept CounterFact/zsRE sources only"
+   },
+   "prompt": {
+    "line": "1.1_RS_prompt_2",
+    "server": "cs103",
+    "status": "supported"
+   }
+  },
+  "ifeval_quotation": {
+   "v9": {
+    "line": "1.1_RS_v9_iqt",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "vf2": {
+    "line": "1.1_RS_vf2_iqt",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "steer": {
+    "line": "1.1_RS_steer_iqt",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "lora": {
+    "line": "1.1_RS_lora_iqt",
+    "server": "MLML (cs103 copy as fallback, never both)",
+    "status": "supported"
+   },
+   "t9": {
+    "line": "1.1_RS_t9_iqt",
+    "server": "cs103",
+    "status": "supported",
+    "gate_opens_after": "1.1_RS_v9_iqt"
+   },
+   "alphaedit_memit": {
+    "line": null,
+    "status": "not applicable: needs a (subject, relation, object) fact; the arms accept CounterFact/zsRE sources only"
+   },
+   "prompt": {
+    "line": "1.1_RS_prompt_3",
+    "server": "cs103",
+    "status": "supported"
+   }
+  },
+  "ifeval_response_language_de": {
+   "v9": {
+    "line": "1.1_RS_v9_ide",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "vf2": {
+    "line": "1.1_RS_vf2_ide",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "steer": {
+    "line": "1.1_RS_steer_ide",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "lora": {
+    "line": "1.1_RS_lora_ide",
+    "server": "MLML (cs103 copy as fallback, never both)",
+    "status": "supported"
+   },
+   "t9": {
+    "line": "1.1_RS_t9_ide",
+    "server": "cs103",
+    "status": "supported",
+    "gate_opens_after": "1.1_RS_v9_ide"
+   },
+   "alphaedit_memit": {
+    "line": null,
+    "status": "not applicable: needs a (subject, relation, object) fact; the arms accept CounterFact/zsRE sources only"
+   },
+   "prompt": {
+    "line": "1.1_RS_prompt_3",
+    "server": "cs103",
+    "status": "supported"
+   }
+  },
+  "ifeval_title": {
+   "v9": {
+    "line": "1.1_RS_v9_itl",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "vf2": {
+    "line": "1.1_RS_vf2_itl",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "steer": {
+    "line": "1.1_RS_steer_itl",
+    "server": "cs103",
+    "status": "supported"
+   },
+   "lora": {
+    "line": "1.1_RS_lora_itl",
+    "server": "MLML (cs103 copy as fallback, never both)",
+    "status": "supported"
+   },
+   "t9": {
+    "line": "1.1_RS_t9_itl",
+    "server": "cs103",
+    "status": "supported",
+    "gate_opens_after": "1.1_RS_v9_itl"
+   },
+   "alphaedit_memit": {
+    "line": null,
+    "status": "not applicable: needs a (subject, relation, object) fact; the arms accept CounterFact/zsRE sources only"
+   },
+   "prompt": {
+    "line": "1.1_RS_prompt_3",
+    "server": "cs103",
+    "status": "supported"
+   }
+  }
+ },
+ "queue_files": {
+  "cs103": "rsuite_cs103.txt (v9, v9vf2, steer, prompt, teacher)",
+  "mlml": "rsuite_mlml.txt (LoRA)",
+  "lora_cs103_fallback": "rsuite_lora_cs103.txt"
+ },
+ "gates": {
+  "rsuite_ok": "v9, v9vf2, LoRA, steering, prompt",
+  "rsuite_t9_ok": "teacher reference, after the v9 runs"
+ }
+}
