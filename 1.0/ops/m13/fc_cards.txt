@@ -255,3 +255,11 @@
 1.1_RS_v9_drl 4
 1.1_RS_v9_fu 2
 1.1_RS_v9_iec 2
+1.1_RS_v9_ikw 4
+1.1_RS_v9_inc 5
+1.1_CFP_1.1_V9NL412_F8 5
+1.1_RS_v9_iqt 1
+1.1_RS_v9_ide 2
+1.1_RS_v9_itl 4
+1.1_LMERGE_tr1 3
+1.1_LMERGE_tr2 1
