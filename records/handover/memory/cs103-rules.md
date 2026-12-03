@@ -1,0 +1,32 @@
+---
+name: cs103-rules
+description: "Square_Attention on cs103: since 2026-11-30 15:10 only GPUs 1-4 (5,6,7 handed over by the user; never use or query them); only via scripts/cs103.sh; never use, query or mention any other GPU"
+metadata:
+  node_type: memory
+  type: project
+  originSessionId: d84b88b2-1b7f-4bf6-8733-6e36468acbb1
+  modified: 2026-12-02T17:31:43.684Z
+---
+
+**NEWEST (theo 2026-12-03 02:2x, Flexible_WSP): "gpu cs103 5번도 써도돼. process 다 없어지면 사용 바로시작" — GPU5 (GPU-446f0d79-347a-62cb-f394-be4a9f8b410e) may be used, but only once its current processes are gone (memory ~0, util 0 on two reads; 1.0/ops/m13/gpu5_watch.sh writes flags/gpu5_free; launcher v9_cs103d.sh adds GPU5 only while the flag exists). scripts/cs103.sh allowlist now GPU1–5 (theo's file, not committed). GPU0, 6, 7 still forbidden; never list other users' processes.**
+
+**NOW (2026-11-30 15:10 on): use only cs103 GPUs 1–4; GPUs 5, 6, 7 are handed over — never use or query them; do not run `scripts/cs103.sh gpus` (it lists processes on 6/7); always pass CS103_DEVICES. The older text below ("GPUs 6 and 7 by UUID only", "check `gpus` before launching") is superseded — see the dated updates at the end.**
+
+Experiments for Square_Attention run on cs103 (rules: Introduction_LLM/CREDENTIAL/CANREAD/CS103.md; never read CREDENTIAL/DONOTREAD). GPUs 6 and 7 by UUID only; never touch MIG. Other GPUs only when the user grants a time window (written to gpu_grant.txt at the repo root, one line per UUID with expiry; scripts/cs103.sh kills a command on a granted device at the expiry, so jobs must checkpoint). No OOM. Everything under /data/daehan (home disk is tiny; keep only best/last/few milestones). Never run anything on the local Mac, not even tiny CPU checks of model code; that applies to subagents too, so briefs say "static reading and ast.parse only".
+
+**Grant of 2026-11-28 21:50 KST:** the user allowed GPUs 1, 2, 3 until "내일 자정" (recorded as 2026-11-29 23:59 KST, my reading, stated to the user). Two minutes later the user said: "GPU 0번부터 시작해서 … 딱 1번, 2번, 3번만 허용해준 거잖아. 왜 0번이랑 4번, 5번이 왜 나오는 건데? 걔네는 건들지 말라니까?" and "GPU 관련해서는 서버 관련해서 정말로 진짜 불미스러운 일이 절대로 있었으면 안 된다". I had run nvidia-smi over all GPUs and `ps` on another user's PIDs to find the UUIDs, and named GPUs 0, 4, 5 in my reply.
+
+**How to apply:**
+- On cs103 only our GPUs exist for us: 6, 7, and granted ones while the grant lasts. Every nvidia-smi query is filtered to those UUIDs (as `scripts/cs103.sh gpus` does); never list or `ps` processes that are not ours; never mention other GPUs or other users' jobs in replies, notes, dashboards or handovers.
+- To learn a granted GPU's UUID, query only that index's line, or ask the user.
+- Use scripts/cs103.sh run|bg|sync|pull|gpus; check `gpus` before launching. Related: [[background-by-default]], [[oom-zero-tolerance]].
+
+**Per-GPU memory rule raised, 2026-11-29 ~01:20 (user, verbatim): "GPU 1, 2, 3,6,7은 실행 상한 합 90 GiB까지 써도 된다."** Before this the operator rule was sum of launcher budgets ≤ 74.5 GiB (= 80 GB) per card. Now, on our five GPUs (1, 2, 3, 6, 7; 95.6 GiB cards), the sum of hard per-run caps (+0.65 GiB each) may go up to 90 GiB. Unchanged: every run has a hard in-process cap tested before its first GPU tensor; OOM is never acceptable; if actual memory on a card passes 88 GiB stop the newest run. The user wants the cards crammed by memory, not judged by utilisation ("메모리로 따져 … 다 들어갈 수 있잖아"); an idle-looking memory bar is a failure. The 0.6 notebooks hard-code 74.5 for a single launcher's budget, so use several launchers per card; new notebooks read NB_GPU_LIMIT_GB (default 74.5, max 90). GPUs 1–3 are only granted until 2026-11-29 23:59. (My first attempt to send this change was blocked by the permission classifier until the user confirmed in their own words: for a change to a safety limit, get the user's explicit sentence first.)
+
+- **Update 2026-11-29 20:2x:** the user granted **cs103 GPUs 4 and 5** ("Cs103 4,5도 써도돼 바로진행해"; supersedes the earlier "4번이랑 5번 절대 안 된다"). GPU4 = GPU-6c3df329-6760-6320-4613-e6a25973be69, GPU5 = GPU-446f0d79-347a-62cb-f394-be4a9f8b410e (learned by querying only those index lines; both were empty, 0 MiB). In gpu_grant.txt with a 2026-12-31 placeholder. GPU 0 stays forbidden; still never list other users' processes.
+- **Update 2026-11-29 19:5x:** the user continued the GPU 1–3 grant past 2026-11-29 23:59 ("GPU 1, 2, 3번 그거는 계속 살아나는데, 그거 계속 사용해도 된다고"; no end given). gpu_grant.txt now says 2026-12-31 23:59 as a placeholder; ask before relying on it past the Friday 12-04 deadline. The 24 `timeout` wrappers that would have stopped runs at 23:59 were removed by SIGKILL to the wrapper only (children keep running; reparented to init).
+- **Update 2026-11-29 19:2x:** the user raised the per-card operator limit (sum of run caps + 2 GiB each) from 90 to 93 GiB ("93 GiB로 올림", physical 95.6 GiB); the 88 GiB actual-use TERM guard stays.
+
+- **Memory limits redefined (user, 2026-11-30 10:5x KST):** "CS103은 최대 94기가까지 실어. 너가 알아서 안전 조절 이런 거 하지 말고 최대 사용 메모리 기준으로 다 합했을 때 94기가 이내로… 펭귄도 마찬가지야. 115기가는 그냥 모든 것들 다 통틀어서… 다 채워져도 문제가 없어… MLML GPU도 마찬가지야." Per cs103 card: sum of measured peak memory of its runs ≤ 94 GiB, no extra margin of my own; penguin: 115 GiB total, filling it is fine; MLML: fill fully within the cluster guide. Idle = a card under 80 GiB actual memory (never judge by utilisation). memwatch4.sh now TERMs the newest run only above 94 GiB. Existing notebooks' launchers still apply cap ≥ 1.1× peak and Σ(cap+2) ≤ 93; new notebooks should use the user's rule (Σ peak ≤ 94).
+- **Ops belongs to agents (user, same time):** "실무적인 거 이런 것들은 다 애들한테 넘기고 너는 제대로 연구나… 99%가 연구해야 돼." Launches, probes, filling and monitoring go to the ops-owner agent; main only decides priorities and does research.
+- **GPUs 5, 6, 7 handed over (user, 2026-11-30 15:0x KST):** "5,6,7번만 다 비워줘" / "다른쪽으로 몰아넣어주고". At 15:10 every run of ours there was stopped and moved to GPUs 1–4. Until the user gives them back: use only GPUs 1–4 (GPU-50776127…, GPU-37da427c…, GPU-a7b392fa…, GPU-6c3df329…); do not query 5–7 at all (no --query-gpu, no --query-compute-apps). Traps that still point at 5–7: gpu_grant.txt (GPU5 line), scripts/cs103.sh default devices GPU6,7 (run/bg/nb — always pass CS103_DEVICES), notebooks' GPU_ALWAYS, `cs103.sh gpus`, l09 room.py, the dashboard collector's card list. memwatch4 was cut to GPUs 1–4 at 19:24. Full list: notes/인수인계/2026-11-30 시스템 운영 인계 (GPU·서버·대시보드).md.

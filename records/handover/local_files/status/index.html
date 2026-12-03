@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>서버 현황</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='3' width='14' height='10' rx='2' fill='%23257de0'/%3E%3Crect x='4' y='6' width='3' height='4' fill='white'/%3E%3Crect x='9' y='6' width='3' height='4' fill='white'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666; --grid: #e7e7e7; --axis: #c2c2c2;
+  --border: rgba(11,11,11,0.10); --track: #ededed; --cell-used: #c9c9c9; --cell-off: #f1f1f1;
+  --s1: #257de0; --s2: #f47230;
+  --good: #0aac23; --good-ink: #006c10; --warn: #fbb315; --warn-ink: #8a5a00; --crit: #dc3c3d; --crit-ink: #b42324;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c; --grid: #303030; --axis: #474747;
+    --border: rgba(255,255,255,0.10); --track: #2b2b2b; --cell-used: #555555; --cell-off: #222222;
+    --s1: #338ced; --s2: #e76624;
+    --good-ink: #53c556; --warn-ink: #fbb315; --crit-ink: #eb6263;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c; --grid: #303030; --axis: #474747;
+  --border: rgba(255,255,255,0.10); --track: #2b2b2b; --cell-used: #555555; --cell-off: #222222;
+  --s1: #338ced; --s2: #e76624;
+  --good-ink: #53c556; --warn-ink: #fbb315; --crit-ink: #eb6263;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--page); color: var(--ink);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+}
+.wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 40px; }
+.top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 18px; }
+h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+.top .meta { color: var(--ink2); font-size: 13px; }
+.banner { display: none; margin: 0 0 16px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--crit); color: var(--crit-ink); background: var(--surface); }
+section.srv { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+.srvhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 4px; }
+.srvhead h2 { font-size: 18px; margin: 0; }
+.sub { color: var(--ink2); font-size: 13px; margin: 0 0 14px; }
+.pill { font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; }
+.pill.good { color: var(--good-ink); } .pill.warn { color: var(--warn-ink); border-color: var(--warn); } .pill.crit { color: var(--crit-ink); border-color: var(--crit); }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1000px) { .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .grid4 { grid-template-columns: minmax(0, 1fr); } }
+.card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; min-width: 0; }
+.card header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.card h3 { margin: 0; font-size: 16px; }
+.st { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.st.good { color: var(--good-ink); } .st.warn { color: var(--warn-ink); } .st.crit { color: var(--crit-ink); }
+.metric { margin: 8px 0; }
+.mrow { display: flex; align-items: baseline; gap: 6px; }
+.mrow .lab { color: var(--ink2); font-size: 12px; min-width: 42px; }
+.mrow .val { font-weight: 600; font-variant-numeric: tabular-nums; }
+.mrow .val small, .kv small { color: var(--ink2); font-weight: 400; }
+.mrow .pct { margin-left: auto; color: var(--ink2); font-variant-numeric: tabular-nums; font-size: 12px; }
+.bar { position: relative; height: 8px; border-radius: 4px; background: var(--track); margin-top: 4px; overflow: visible; }
+.bar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
+.bar > b { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--crit); border-radius: 1px; }
+.cap { display: flex; justify-content: flex-end; font-size: 11px; color: var(--crit-ink); margin-top: 3px; }
+.kv { display: flex; gap: 6px; align-items: baseline; font-size: 13px; margin: 4px 0; }
+.kv > span:first-child { color: var(--ink2); font-size: 12px; min-width: 42px; }
+.kv b { font-variant-numeric: tabular-nums; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.chip { font-size: 12px; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--border); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.none { color: var(--ink2); font-size: 12px; }
+.tag { font-size: 11px; font-weight: 400; color: var(--ink2); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; margin-left: 6px; vertical-align: 2px; }
+.hostline { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13px; color: var(--ink2); }
+.hostline b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.chart { position: relative; margin-top: 10px; }
+.chart .ctitle { font-size: 12px; color: var(--ink2); display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: center; margin-bottom: 2px; }
+.chart .ctitle .name { color: var(--ink); font-weight: 600; }
+.sw { display: inline-block; width: 10px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart svg text { font-size: 10px; fill: var(--ink2); font-variant-numeric: tabular-nums; }
+.tip { position: absolute; pointer-events: none; display: none; background: var(--surface); color: var(--ink); border: 1px solid var(--border);
+       box-shadow: 0 2px 10px rgba(0,0,0,.12); border-radius: 6px; padding: 5px 8px; font-size: 12px; white-space: nowrap; z-index: 2; }
+.tip .tt { color: var(--ink2); margin-bottom: 2px; }
+.peng { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+@media (max-width: 760px) { .peng { grid-template-columns: minmax(0, 1fr); } }
+.hero { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.hero .big { font-size: 40px; font-weight: 650; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.hero .big.good { color: var(--good-ink); } .hero .big.warn { color: var(--warn-ink); } .hero .big.crit { color: var(--crit-ink); }
+.hero .lbl { color: var(--ink2); font-size: 13px; }
+.zones { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin-top: 10px; }
+.zone { border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; font-size: 12px; }
+.zone span { color: var(--ink2); display: block; font-size: 11px; }
+.zone b { font-variant-numeric: tabular-nums; }
+.node { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); }
+.node:first-of-type { border-top: 0; }
+@media (max-width: 640px) { .node { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
+.node .nm { font-weight: 600; } .node .nm small { display: block; color: var(--ink2); font-weight: 400; font-size: 12px; }
+.cells { display: flex; flex-wrap: wrap; gap: 4px; }
+.cell { width: 34px; height: 28px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-variant-numeric: tabular-nums; }
+.cell.used { background: var(--cell-used); color: var(--ink); }
+.cell.free { border: 2px solid var(--good); color: var(--good-ink); font-weight: 600; }
+.node.off .cell.used { background: var(--cell-off); color: var(--ink2); }
+.node.off .cell.free { border-color: var(--axis); color: var(--ink2); }
+.ninfo { font-size: 12px; color: var(--ink2); margin-top: 4px; }
+.ninfo b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink2); margin: 4px 0 6px; }
+.legend i { display: inline-block; width: 14px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
+.mine { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.mine .big { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.tbl { overflow-x: auto; margin-top: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { color: var(--ink2); font-weight: 500; font-size: 12px; }
+td.num { font-variant-numeric: tabular-nums; }
+.foot { color: var(--ink2); font-size: 12px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>서버 현황</h1>
+    <div class="meta" id="meta">불러오는 중…</div>
+  </div>
+  <div class="banner" id="banner"></div>
+  <div id="root"></div>
+  <p class="foot">숫자는 서버에서 직접 읽은 값이다. cs103 GPU와 penguin(메모리, 온도, 부하)은 3초마다, 서버 RAM·디스크·작업 목록은 1분마다, MLML은 3분마다 읽는다(MLML 큐 조회는 1분에 한 번 이하라는 서버 규칙이고, 그 차례를 연구 세션과 나눠 쓴다). 페이지는 3초마다 새 값을 받는다. 이 페이지는 읽기만 하고 서버에서 아무것도 바꾸지 않는다. 그래프는 최근 3시간, 1분 간격이며 맨 오른쪽 점은 지금 값을 따라간다. 선 위에 마우스를 올리면 그 시각의 값이 보인다.</p>
+</div>
+<script>
+"use strict";
+let DATA = null, LAST = null, CHARTS = [], PAGE_REV = null;
+const WINDOW = 3 * 3600, POLL_MS = 3000, HOVER = {};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const fmt = (x, d = 1) => x == null || isNaN(x) ? "–" : Number(x).toLocaleString("ko-KR", {minimumFractionDigits: d, maximumFractionDigits: d});
+const gib = m => m == null ? null : m / 1024;
+const clock = t => new Date(t * 1000).toLocaleTimeString("en-GB", {timeZone: "Asia/Seoul", hour12: false});
+const hm = t => new Date(t * 1000).toLocaleTimeString("en-GB", {timeZone: "Asia/Seoul", hour12: false, hour: "2-digit", minute: "2-digit"});
+const now = () => Date.now() / 1000;
+function ago(t) {
+  const s = Math.max(0, Math.round(now() - t));
+  return s < 60 ? `${s}초 전` : s < 3600 ? `${Math.floor(s / 60)}분 전` : `${Math.floor(s / 3600)}시간 ${Math.floor(s % 3600 / 60)}분 전`;
+}
+function level(t, warnAt, critAt) {
+  if (t == null) return ["", ""];
+  return t >= critAt ? ["crit", "✕"] : t >= warnAt ? ["warn", "▲"] : ["good", "●"];
+}
+function bar(pct, color, capPct) {
+  const p = Math.max(0, Math.min(100, pct || 0));
+  return `<div class="bar"><i style="width:${p}%;background:${color}"></i>${capPct != null ? `<b style="left:calc(${capPct}% - 1px)"></b>` : ""}</div>`;
+}
+function pill(name) {
+  const srv = DATA?.servers?.[name], every = DATA?.live?.[name] || DATA?.every?.[name] || 60;
+  if (!srv || !srv.at) {
+    return srv?.error ? `<span class="pill crit">✕ 읽기 실패 · ${esc(srv.error)}</span>` : `<span class="pill warn">▲ 아직 읽지 못함</span>`;
+  }
+  const age = now() - srv.at;
+  if (age > Math.max(3 * every, 20)) return `<span class="pill crit">✕ 연결 끊김 · 마지막 값 ${clock(srv.at)} (${ago(srv.at)})</span>`;
+  if (srv.error && srv.error_at > srv.at) return `<span class="pill warn" title="${esc(srv.error)}">▲ 방금 읽기 실패 · ${ago(srv.at)} 값</span>`;
+  return `<span class="pill good">● 정상 · ${ago(srv.at)} 확인</span>`;
+}
+
+/* ---------- small line/area chart with a hover crosshair (one y scale per chart) ---------- */
+function chart(el, cfg) {
+  const W = Math.max(160, el.clientWidth), H = cfg.h || 64, L = 30, R = 8, T = 6, B = 16;
+  const tMax = cfg.tEnd, tMin = tMax - WINDOW;
+  const x = t => L + (t - tMin) / (tMax - tMin) * (W - L - R);
+  const y = v => T + (1 - (v - cfg.ymin) / (cfg.ymax - cfg.ymin)) * (H - T - B);
+  const gap = (cfg.every || 60) * 3;
+  const pts = cfg.times.map((t, i) => ({t, i})).filter(p => p.t >= tMin);
+  let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(cfg.label)}">`;
+  svg += `<line x1="${L}" x2="${W - R}" y1="${y(cfg.ymax)}" y2="${y(cfg.ymax)}" stroke="var(--grid)" stroke-width="1"/>`;
+  svg += `<line x1="${L}" x2="${W - R}" y1="${y(cfg.ymin)}" y2="${y(cfg.ymin)}" stroke="var(--axis)" stroke-width="1"/>`;
+  svg += `<text x="${L - 4}" y="${y(cfg.ymax) + 3}" text-anchor="end">${cfg.tick(cfg.ymax)}</text>`;
+  svg += `<text x="${L - 4}" y="${y(cfg.ymin) + 3}" text-anchor="end">${cfg.tick(cfg.ymin)}</text>`;
+  svg += `<text x="${L}" y="${H - 3}">3시간 전</text><text x="${W - R}" y="${H - 3}" text-anchor="end">${hm(tMax)}</text>`;
+  if (cfg.ref) {
+    svg += `<line x1="${L}" x2="${W - R}" y1="${y(cfg.ref.y)}" y2="${y(cfg.ref.y)}" stroke="var(--crit)" stroke-width="1" stroke-dasharray="4 3"/>`;
+    svg += `<text x="${W - R}" y="${y(cfg.ref.y) - 3}" text-anchor="end" style="fill:var(--crit-ink)">${esc(cfg.ref.label)}</text>`;
+  }
+  for (const s of cfg.series) {
+    const segs = []; let cur = [], prevT = null;
+    for (const p of pts) {
+      const v = s.vals[p.i];
+      if (v == null || (prevT != null && p.t - prevT > gap)) { if (cur.length) segs.push(cur); cur = []; }
+      if (v != null) cur.push([x(p.t), y(Math.max(cfg.ymin, Math.min(cfg.ymax, v)))]);
+      prevT = p.t;
+    }
+    if (cur.length) segs.push(cur);
+    for (const seg of segs) {
+      const d = seg.map((q, k) => `${k ? "L" : "M"}${q[0].toFixed(1)},${q[1].toFixed(1)}`).join("");
+      if (s.area && seg.length > 1) svg += `<path d="${d}L${seg[seg.length - 1][0].toFixed(1)},${y(cfg.ymin)}L${seg[0][0].toFixed(1)},${y(cfg.ymin)}Z" fill="${s.color}" opacity="0.14"/>`;
+      svg += seg.length > 1 ? `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`
+                            : `<circle cx="${seg[0][0]}" cy="${seg[0][1]}" r="2.5" fill="${s.color}"/>`;
+    }
+  }
+  svg += `<g class="hover" style="display:none"><line y1="${T}" y2="${H - B}" stroke="var(--axis)" stroke-width="1"/>` +
+         cfg.series.map(s => `<circle r="4" fill="${s.color}" stroke="var(--surface)" stroke-width="2"/>`).join("") + `</g>`;
+  svg += `<rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent"/></svg>`;
+  const legend = cfg.series.length > 1
+    ? cfg.series.map(s => `<span><i class="sw" style="background:${s.color}"></i>${esc(s.name)}</span>`).join("")
+    : "";
+  el.innerHTML = `<div class="ctitle"><span class="name">${esc(cfg.label)}</span>${legend}</div>${svg}<div class="tip"></div>`;
+  const sv = el.querySelector("svg"), hov = sv.querySelector(".hover"), tip = el.querySelector(".tip");
+  const show = ev => {
+    if (!pts.length) return;
+    const r = sv.getBoundingClientRect(), mx = (ev.clientX - r.left) * (W / r.width);
+    let best = pts[0];
+    for (const p of pts) if (Math.abs(x(p.t) - mx) < Math.abs(x(best.t) - mx)) best = p;
+    const bx = x(best.t);
+    hov.style.display = "";
+    hov.querySelector("line").setAttribute("x1", bx); hov.querySelector("line").setAttribute("x2", bx);
+    hov.querySelectorAll("circle").forEach((c, k) => {
+      const v = cfg.series[k].vals[best.i];
+      c.style.display = v == null ? "none" : "";
+      if (v != null) { c.setAttribute("cx", bx); c.setAttribute("cy", y(Math.max(cfg.ymin, Math.min(cfg.ymax, v)))); }
+    });
+    tip.innerHTML = `<div class="tt">${clock(best.t)}</div>` + cfg.series.map(s =>
+      `<div><i class="sw" style="background:${s.color}"></i>${esc(s.name)} <b>${s.vals[best.i] == null ? "–" : cfg.val(s.vals[best.i])}</b></div>`).join("");
+    tip.style.display = "block";
+    const px = bx * (r.width / W), tw = tip.offsetWidth;
+    tip.style.left = Math.max(0, Math.min(el.clientWidth - tw, px - tw / 2)) + "px";
+    tip.style.top = (el.querySelector(".ctitle").offsetHeight - tip.offsetHeight - 4) + "px";
+    HOVER[cfg.key] = ev.clientX;
+  };
+  sv.addEventListener("pointermove", show);
+  sv.addEventListener("pointerdown", show);
+  sv.addEventListener("pointerleave", () => { hov.style.display = "none"; tip.style.display = "none"; delete HOVER[cfg.key]; });
+  if (HOVER[cfg.key] != null) show({clientX: HOVER[cfg.key]});      // the page redraws every 3 s: keep the hover where it was
+}
+
+/* ---------- cs103 ---------- */
+function cs103() {
+  const s = DATA.servers.cs103;
+  if (!s || !s.gpus) return `<section class="srv"><div class="srvhead"><h2>cs103</h2><span id="pill-cs103">${pill("cs103")}</span></div></section>`;
+  const name = (s.gpus[0]?.name || "").replace(/^NVIDIA\s+/, "").replace(/\s+Server Edition$/, "");
+  const ours = s.gpus.filter(g => g.ours !== false), lo = s.gpus[0].n, hi = s.gpus[s.gpus.length - 1].n;
+  const tot = ours.reduce((a, g) => a + g.mem_total, 0), used = ours.reduce((a, g) => a + g.mem_used, 0);
+  const util = ours.reduce((a, g) => a + (g.util || 0), 0) / ours.length;
+  let h = `<section class="srv"><div class="srvhead"><h2>cs103</h2><span id="pill-cs103">${pill("cs103")}</span></div>
+    <p class="sub">${esc(name)} ${fmt(gib(s.gpus[0].mem_total))} GiB × ${s.gpus.length} (GPU${lo}–${hi}) · 이 프로젝트가 쓰는 GPU${ours[0].n}–${ours[ours.length - 1].n}: 메모리 합계 <b>${fmt(gib(used))} / ${fmt(gib(tot))} GiB</b> (${fmt(used / tot * 100, 0)}%) · 평균 사용률 <b>${fmt(util, 0)}%</b></p><div class="grid4">`;
+  for (const g of s.gpus) {
+    const mp = g.mem_used / g.mem_total * 100, [tc, ti] = level(g.temp, 80, 90);
+    h += `<article class="card"><header><h3>GPU${g.n}${g.ours === false ? `<span class="tag">보기만</span>` : ""}</h3><span class="st ${tc}" title="GPU 온도">${ti} ${fmt(g.temp, 0)}°C</span></header>
+      <div class="metric"><div class="mrow"><span class="lab">메모리</span><span class="val">${fmt(gib(g.mem_used))} <small>/ ${fmt(gib(g.mem_total))} GiB</small></span><span class="pct">${fmt(mp, 0)}%</span></div>${bar(mp, "var(--s1)")}</div>
+      <div class="metric"><div class="mrow"><span class="lab">사용률</span><span class="val">${fmt(g.util, 0)}%</span></div>${bar(g.util, "var(--s2)")}</div>
+      <div class="kv"><span>전력</span><b>${fmt(g.power, 0)} W</b><small>/ ${fmt(g.power_limit, 0)} W</small></div>
+      <div class="kv"><span>작업</span>${g.jobs.length ? `<div class="chips">${g.jobs.map(j => `<span class="chip" title="${esc(j)}">${esc(j)}</span>`).join("")}</div>` : `<span class="none">${g.ours === false ? "이 프로젝트는 쓰지 않는 카드" : "이 카드에 띄운 Flexible_WSP 작업 없음"}</span>`}</div>
+      <div class="chart" data-chart="cs103/${g.n}"></div></article>`;
+  }
+  h += `</div><div class="hostline">`;
+  if (s.host) h += `<span>서버 RAM <b>${fmt(gib(s.host.ram_used), 0)} / ${fmt(gib(s.host.ram_total), 0)} GiB</b></span><span>CPU <b>${s.host.cpus}</b>코어 · 부하 <b>${fmt(s.host.load1, 0)}</b></span>`;
+  if (s.disk) h += `<span>/data 여유 <b>${fmt(s.disk.avail_gb, 0)} / ${fmt(s.disk.size_gb, 0)} GB</b></span>`;
+  if (s.slow_error && s.slow_error_at > (s.slow_at || 0)) h += `<span style="color:var(--warn-ink)">▲ 서버 RAM·디스크·작업 목록 읽기 실패 (${esc(s.slow_error)})</span>`;
+  h += `<span>GPU 칸의 작업은 Flexible_WSP가 띄운 것만 표시한다. 메모리와 사용률은 카드 전체 값이다. GPU5–7은 보기만 하고 쓰지 않는다.</span></div></section>`;
+  return h;
+}
+
+/* ---------- penguin ---------- */
+function penguin() {
+  const s = DATA.servers.penguin;
+  if (!s || s.mem_total == null) return `<section class="srv"><div class="srvhead"><h2>penguin</h2><span id="pill-penguin">${pill("penguin")}</span></div></section>`;
+  const g = s.gpu || {}, zmax = Math.max(...s.zones.map(z => z.temp));
+  const hot = Math.max(g.temp ?? -1, isFinite(zmax) ? zmax : -1);
+  const [tc, ti] = level(hot, 80, s.hot_c), tot = gib(s.mem_total), used = gib(s.mem_used);
+  const capPct = s.cap_gib / tot * 100, [mc] = level(used, s.cap_gib * 0.9, s.cap_gib);
+  let h = `<section class="srv"><div class="srvhead"><h2>penguin</h2><span id="pill-penguin">${pill("penguin")}</span></div>
+    <p class="sub">${esc(g.name || "GPU")} · CPU와 GPU가 메모리 ${fmt(tot)} GiB를 함께 씀 · 규칙: 전체 ${s.cap_gib} GiB 이하, ${s.hot_c}°C 이상이면 새 작업을 띄우지 않음</p>
+    <div class="peng"><article class="card"><header><h3>온도</h3><span class="st ${tc}">${ti} ${tc === "crit" ? `${s.hot_c}°C 이상` : tc === "warn" ? "높음" : "정상"}</span></header>
+      <div class="hero"><span class="big ${level(g.temp, 80, s.hot_c)[0]}">${fmt(g.temp, 0)}°C</span><span class="lbl">GPU</span>
+        <span class="big ${level(zmax, 80, s.hot_c)[0]}" style="font-size:28px">${fmt(zmax, 1)}°C</span><span class="lbl">보드 센서 최고</span></div>
+      <div class="zones">${s.zones.map((z, i) => `<div class="zone"><span>보드 센서 ${i + 1}</span><b>${fmt(z.temp, 1)}°C</b></div>`).join("")}</div>
+      <div class="chart" data-chart="penguin/temp"></div></article>
+    <article class="card"><header><h3>메모리와 부하</h3><span class="st ${mc}">${level(used, s.cap_gib * 0.9, s.cap_gib)[1]} ${fmt(used / tot * 100, 0)}%</span></header>
+      <div class="metric"><div class="mrow"><span class="lab">메모리</span><span class="val">${fmt(used)} <small>/ ${fmt(tot)} GiB</small></span><span class="pct">남은 ${fmt(gib(s.mem_avail))} GiB</span></div>${bar(used / tot * 100, "var(--s1)", capPct)}<div class="cap">빨간 선 = 상한 ${s.cap_gib} GiB</div></div>
+      <div class="metric"><div class="mrow"><span class="lab">GPU 사용률</span><span class="val">${fmt(g.util, 0)}%</span></div>${bar(g.util, "var(--s2)")}</div>
+      <div class="kv"><span>GPU 전력</span><b>${fmt(g.power, 1)} W</b></div>
+      <div class="kv"><span>CPU</span><b>${s.cpus ?? "–"}</b>코어 · 부하 <b>${fmt(s.load1, 2)}</b></div>
+      <div class="kv"><span>디스크</span>여유 <b>${fmt(s.disk?.avail_gb, 0)} / ${fmt(s.disk?.size_gb, 0)} GB</b></div>
+      <div class="kv"><span>작업</span>${s.jobs.length ? `<div class="chips">${s.jobs.map(j => `<span class="chip">${esc(j.name)} · 상한 ${fmt(j.limit_gib, 0)} GiB</span>`).join("")}</div>` : `<span class="none">도는 Flexible_WSP 작업 없음</span>`}</div>
+      <div class="chart" data-chart="penguin/mem"></div></article></div></section>`;
+  return h;
+}
+
+/* ---------- MLML ---------- */
+const NODE_STATE = {mixed: "일부 사용 중", allocated: "모두 할당", idle: "비어 있음", drained: "점검 중(drain)", draining: "점검 들어가는 중", drain: "점검 중(drain)", down: "꺼짐", reserved: "예약됨"};
+const JOB_STATE = {RUNNING: "실행 중", PENDING: "대기", COMPLETING: "끝나는 중", REQUEUED: "다시 대기", SUSPENDED: "멈춤"};
+function mlml() {
+  const s = DATA.servers.mlml;
+  if (!s || !s.nodes) return `<section class="srv"><div class="srvhead"><h2>MLML</h2><span id="pill-mlml">${pill("mlml")}</span></div></section>`;
+  let h = `<section class="srv"><div class="srvhead"><h2>MLML</h2><span id="pill-mlml">${pill("mlml")}</span></div>
+    <p class="sub">Slurm 클러스터 · GPU는 Slurm job으로만 받음 · 세 서버 합쳐 동시에 4장 이하 · lecun은 쓰지 않음</p>
+    <div class="mine"><span class="big">${s.mine_running} / ${s.cap}장</span><span class="lbl" style="color:var(--ink2)">지금 우리(daehan) job이 쓰는 GPU${s.mine_pending ? ` · 대기 중 ${s.mine_pending}장` : ""}</span></div>
+    <div class="legend"><span><i style="background:var(--cell-used)"></i>누군가 쓰는 중</span><span><i style="border:2px solid var(--good)"></i>빈 GPU (바로 받을 수 있음)</span></div>`;
+  for (const n of s.nodes) {
+    const used = new Set(n.used_idx), free = [];
+    let cells = "";
+    for (let i = 0; i < n.total; i++) {
+      const u = used.has(i); if (!u) free.push(i);
+      cells += `<div class="cell ${u ? "used" : "free"}" title="GPU ${i} · ${u ? "사용 중" : "비어 있음"}">${i}</div>`;
+    }
+    const st = NODE_STATE[(n.state || "").replace(/[*~#!%$@^-]+$/, "")] || n.state;
+    h += `<div class="node ${n.allowed ? "" : "off"}"><div class="nm">${esc(n.name)}<small>${esc((n.type || "").toUpperCase())} × ${n.total}${n.allowed ? "" : " · 사용 안 함"}</small></div>
+      <div><div class="cells">${cells}</div><div class="ninfo">${esc(st)} · 사용 <b>${n.used} / ${n.total}</b> · 빈 GPU <b>${free.length ? free.join(", ") : "없음"}</b>${n.allowed ? ` · 우리 job <b>${n.mine}</b>장` : ""}</div></div></div>`;
+  }
+  if (s.jobs.length) {
+    h += `<div class="tbl"><table><thead><tr><th>job</th><th>이름</th><th>서버</th><th>상태</th><th>경과 / 제한</th><th>GPU</th><th>GPU 메모리</th><th>호스트 메모리</th></tr></thead><tbody>`;
+    for (const j of s.jobs) {
+      const m = j.mem;
+      h += `<tr><td class="num">${esc(j.id)}</td><td>${esc(j.name)}</td><td>${esc(j.node && j.node !== "(null)" ? j.node : j.server)}</td><td>${esc(JOB_STATE[j.state] || j.state)}</td>
+        <td class="num">${esc(j.elapsed)} / ${esc(j.limit)}</td><td class="num">${j.gpus}</td>
+        <td class="num">${m && m.gpu_used != null ? `${fmt(gib(m.gpu_used))} / ${fmt(gib(m.gpu_total))} GiB <small style="color:var(--ink2)">(${esc(m.mem_clock)} 기록)</small>` : "–"}</td>
+        <td class="num">${m && m.rss_gib != null ? `${fmt(m.rss_gib)} GiB` : "–"}</td></tr>`;
+    }
+    h += `</tbody></table></div>`;
+  } else {
+    h += `<p class="none" style="margin-top:10px">지금 MLML 큐에 우리(daehan) job이 없다.</p>`;
+  }
+  if (s.disk_bengio) h += `<div class="hostline"><span>bengio /work 여유 <b>${fmt(s.disk_bengio.avail_gb, 0)} / ${fmt(s.disk_bengio.size_gb, 0)} GB</b></span><span>GPU 메모리는 Flexible_WSP job이 1분마다 남기는 기록에서 읽는다.</span></div>`;
+  return h + `</section>`;
+}
+
+/* ---------- charts from history ---------- */
+function charts() {
+  const H = DATA.history || {}, out = [];
+  const cs = DATA.servers.cs103;
+  if (cs && cs.gpus) for (const g of cs.gpus) {
+    const rows = H[`cs103/${g.n}`] || [];
+    out.push([`cs103/${g.n}`, {key: `cs103/${g.n}`, label: "최근 3시간", h: 64, every: DATA.every.hist || 60, times: rows.map(r => r[0]), tEnd: rows.length ? rows[rows.length - 1][0] : now(),
+      ymin: 0, ymax: 100, tick: v => `${v}%`, val: v => `${fmt(v, 0)}%`,
+      series: [{name: "메모리 %", color: "var(--s1)", area: true, vals: rows.map(r => r[1] == null ? null : r[1] / g.mem_total * 100)},
+               {name: "사용률 %", color: "var(--s2)", vals: rows.map(r => r[2])}]}]);
+  }
+  const pg = DATA.servers.penguin, rows = H.penguin || [];
+  if (pg && pg.mem_total != null) {
+    const tEnd = rows.length ? rows[rows.length - 1][0] : now();
+    const temps = rows.flatMap(r => [r[2], r[3]]).filter(v => v != null);
+    out.push(["penguin/temp", {key: "penguin/temp", label: "온도, 최근 3시간", h: 96, every: DATA.every.hist || 60, times: rows.map(r => r[0]), tEnd,
+      ymin: Math.min(20, ...temps.map(v => Math.floor(v / 10) * 10)), ymax: 100, tick: v => `${v}°`, val: v => `${fmt(v, 1)}°C`,
+      ref: {y: pg.hot_c, label: `${pg.hot_c}°C 띄우기 멈춤`},
+      series: [{name: "GPU", color: "var(--s1)", vals: rows.map(r => r[2])}, {name: "보드 센서 최고", color: "var(--s2)", vals: rows.map(r => r[3])}]}]);
+    const tot = Math.ceil(gib(pg.mem_total));
+    out.push(["penguin/mem", {key: "penguin/mem", label: "메모리 사용량 (GiB), 최근 3시간", h: 96, every: DATA.every.hist || 60, times: rows.map(r => r[0]), tEnd,
+      ymin: 0, ymax: tot, tick: v => `${v}`, val: v => `${fmt(v)} GiB`, ref: {y: pg.cap_gib, label: `상한 ${pg.cap_gib} GiB`},
+      series: [{name: "사용 중", color: "var(--s1)", area: true, vals: rows.map(r => gib(r[1]))}]}]);
+  }
+  CHARTS = out;
+  drawCharts();
+}
+function drawCharts() {
+  for (const [key, cfg] of CHARTS) {
+    const el = document.querySelector(`[data-chart="${key}"]`);
+    if (el) chart(el, cfg);
+  }
+}
+
+function render() {
+  document.getElementById("root").innerHTML = cs103() + penguin() + mlml();
+  charts();
+  tick();
+}
+function tick() {
+  if (!DATA) return;
+  for (const n of ["cs103", "penguin", "mlml"]) { const el = document.getElementById(`pill-${n}`); if (el) el.innerHTML = pill(n); }
+  document.getElementById("meta").textContent = `마지막 갱신 ${clock(DATA.written)} KST (${ago(DATA.written)}) · 3초마다 다시 읽음`;
+}
+async function load() {
+  if (document.hidden) return;                               // background tab: no polling; reload on return
+  const banner = document.getElementById("banner");
+  try {
+    const r = await fetch(`status.json?t=${Date.now()}`, {cache: "no-store", credentials: "same-origin"});
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = await r.json();
+    if (d.page_rev) {                                        // the page itself changed on the server: load the new one
+      if (PAGE_REV && d.page_rev !== PAGE_REV) { location.reload(); return; }
+      PAGE_REV = d.page_rev;
+    }
+    banner.style.display = "none";
+    if (d.written !== LAST) { DATA = d; LAST = d.written; render(); }
+  } catch (e) {
+    banner.textContent = `페이지 서버에서 값을 받지 못했다 (${e.message}). 화면의 값은 마지막으로 받은 것이다.`;
+    banner.style.display = "block";
+  }
+}
+let rz;
+window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(drawCharts, 150); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+load();
+setInterval(load, POLL_MS);
+setInterval(tick, 1000);
+</script>
+</body>
+</html>

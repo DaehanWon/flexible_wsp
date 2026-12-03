@@ -1,0 +1,77 @@
+- [Records, not dashboard (WSP)](records-not-dashboard-wsp.md) — FIRST: research/ops never touch the dashboard; always tidy records in Flexible_WSP/records/ (theo 12-01 18:0x)
+- [WSP frontier standard](wsp-frontier-standard.md) — FIRST: judge every WSP result against frontier methods+models and the latest frontier WSP papers; gains over our own earlier versions are not the achievement (theo 12-03 05:2x)
+- [One repo, NO new branches](one-repo-branches.md) — HARD (theo 12-03 12:4x, said twice): never create git branches; everything committed to main (variants in 1.0/tools/branches/<name>/ + INDEX.txt); pull --rebase before and verify after every push; one line per launch in records 실험 목록
+- [Agent limit](agent-limit.md) — HARD (theo 12-03 05:3x): non-verification agents ≤3 incl. me; ALL agents incl. independent verifiers ≤5 incl. me
+- [Objective/direction check (WSP)](objective-direction-check-wsp.md) — FIRST: every self-val + on request: map ALL running/planned work to cost↓ / range↑ / small-editor-only-where-needed; no new variants for work serving neither (theo 12-02 21:2x)
+- [WSP dashboard owner](wsp-dashboard-owner.md) — one dedicated session owns 1.0/dashboard + dash-wsp URL since 12-01 19:5x; keep it live; easy, intuitive, uncluttered, clean, abstract
+- [Never stop unless perfect (WSP)](never-stop-unless-perfect-wsp.md) — FIRST: never end a turn/idle unless everything objectively runs perfectly (GPUs in band, runs healthy, dashboard exact, analyses current) (theo 12-01 17:4x)
+- [Flexible_WSP now](flexible-wsp.md) — FIRST: WSP follows ONLY 1.0/directive_v2.md (theo 12-01 03:1x; overrides all older WSP rules/memories incl. notebook-only, SA dashboard, review loops); read it fully, do exactly as written; cs103 GPU1–4 + penguin + MLML ≤4; deadline Sat 12-05
+- [Self-val+refine cadence (WSP)](self-refine-30min-wsp.md) — FIRST: 15 min by me + 30 min by an independent agent, HARD timers (sleep timers re-armed + crons); every check reviews 방향성·전부 도는지(직접 읽은 값)·연구 품질·문제 분석·현황 분석·ideation·실험 설계·진행 and everything else (theo 12-03 12:1x–12:2x)
+- [GPU busy standard (WSP)](gpu-busy-standard-wsp.md) — cs103 card <= 70 GiB counts as idle; utilization >= 90%; cap 86 GiB, zero OOM (theo 12-01 17:0x)
+- [Never ask theo](requests-on-dashboard.md) — FIRST: no requests/questions to theo (no red box), always decide myself and proceed; log the reason (theo 12-01 15:0x)
+- [Explain for a reader without context](explain-for-reader.md) — ALL writing: stands alone, no internal labels, define on the spot, worked example; reader reaches "why this design?" not "what does this mean?"
+- [ComplexiT_WoT](complexit-wot.md) — ALL STOPPED 12-01 02:45 by the user; server folders deleted after verified archive in server_archive/; resume only on their word
+- [CORE LOOP](core-loop.md) — Square_Attention RESEARCH STOPPED by the user 2026-11-30 15:1x (resume only on their word); when running: performance first, GPUs full, verify, dashboard, direction checks
+- [Research loop 90%](research-loop-90.md) — FIRST: main thinks research 90%: limits→problems→fix→notebook→launch→kill hopeless→repeat till GPUs scarce; ops only via agents
+- [Background by default](background-by-default.md) — long commands always in background, never block
+- [No .py sprawl](no-script-sprawl.md) — ALL projects: notebook is the unit; .py sprawl absolutely forbidden; no shared modules
+- [Server folders tidy](server-folders-tidy.md) — one folder per project on every server; everything inside it, organized; never scatter into shared tmp
+- [cs103 rules](cs103-rules.md) — GPUs 1–4 only since 2026-11-30 15:10 (5·6·7 handed over: never use or query); via scripts/cs103.sh with CS103_DEVICES; ledger cap+2 ≤ 93; never use, query or mention GPU 0 or other users' jobs
+- [Research log always](research-log-always.md) — log every idea/result/decision in docs/research_log.csv; periodic checkpoints
+- [Korean primary](korean-primary.md) — reply in Korean; self-contained fluent writing, no cross-references
+- [Research continuous](research-continuous.md) — read frontier papers steadily (theo 12-02 18:2x): Fable literature task whenever the 2nd slot frees, every few hours, and before each new version
+- [Independent verification](independent-verification.md) — Flexible_WSP: build notebook → ONE fresh agent screens ~1 min → fix → launch at once; deliverables: loop until PASS
+- [See the forest](see-the-forest.md) — diverse method families per period, re-check direction each turn, keep 5 agents busy
+- [Forest, not local](forest-not-local.md) — every limitation ≥2 diverse approaches; self-review map (notes/연구 지도.md) each turn
+- [No browser tabs](no-browser-tabs.md) — never open tabs/windows; dashboard already open and auto-refreshes
+- [GPU full every turn](gpu-full-every-turn.md) — while research runs: check GPUs 1–4 + penguin each turn; paused while research is stopped
+- [No local runtime](no-local-runtime.md) — never execute code on the Mac, not even smoke tests; static checks only
+- [OOM zero tolerance](oom-zero-tolerance.md) — measure real-scale + peak memory and headroom before every launch; feedback breach = incident
+- [Dashboard first](dashboard-first.md) — note+dashboard entry before notebook; lifecycle status; check status.json freshness each turn
+- [Strict workflow](workflow-strict.md) — note→notebook→verify loop (re-verify after ANY edit)→smoke+mem→bg launch→confirm; per-turn direction review
+- [Direction verification](direction-verification.md) — each period bump: fresh agent audits forest vs local optimization, new ideas
+- [Fix, don't abandon](fix-dont-abandon.md) — failed/flawed experiment → fix + re-verify + rerun, never just stop
+- [Error callback](error-callback.md) — keep an error Monitor armed; on error: fix→re-verify→relaunch immediately
+- [Seeds for combos](seeds-combos.md) — setting×seed grids: 2 seeds each, all parallel, pick after
+- [Decide, don't ask](decide-dont-ask.md) — obvious fixes: act then report; no obvious questions; never pause
+- [Period discipline](period-discipline.md) — plan at period start; no mid-period candidates; ideas → drafts/ for next period
+- [Agent models](agent-models.md) — FIRST: ALL agents on Opus (theo 12-03 05:3x "모든에이전트 opus"); replaces the 05:1x Fable/Opus split
+- [Stop when decided](stop-when-decided.md) — verdict clear → kill its running runs at once and write the verdict
+- [No jumping ahead](no-jumping-ahead.md) — 340M training allowed after check+verify (not a ban); keep ≥2 approaches per unsolved limit
+- [Project direction](project-direction.md) — architecture-fixing phase now; real multi-hop QA benchmarks in 0.6; 340M is a moderate check; save everything for a paper
+- [No messages to workflow agents](no-message-to-workflow-agents.md) — SendMessage to a workflow agent spawns a duplicate; stop and relaunch instead
+- [Figures and docs mandatory](figures-and-docs-mandatory.md) — ALL projects: structure diagram per idea/candidate + result figures from records immediately, in the dashboard detail view; clear encyclopedia-style explanations
+- [Dashboard verified, single source](dashboard-verified-single-source.md) — all panels from one per-candidate state; deploy after own test, then independent verification and fix loop; screenshot-check on every new kind
+- [Dashboard main abstract](dashboard-main-abstract.md) — main screen glanceable, no prose, add nothing unasked (no clutter); UI frozen since 2026-11-28 20:55 (fix only wrong numbers); explanations in detail view rendered from the note's markdown
+- [MLML servers](mlml-servers.md) — hinton/bengio/lecun extra GPUs: Slurm only, 4 GPUs total, wait for the user's go before connecting
+- [Limit panel standard record](limit-panel-standard-record.md) — from 0.7 every notebook writes one standard result record; the per-limit panel reads only that
+- [Main does analysis](main-does-analysis.md) — superseded in part 12-02 18:0x: analysis/design/ideation by Fable agents; main checks their conclusions against records, decides, stops decided runs
+- [Audit every 15 min](audit-every-15min.md) — independent audit of main every 15 min + a dedicated fixer agent per report (checks then fixes); main launches it itself when due
+- [GPU 80 hard rule](gpu-80-hard-rule.md) — while research runs: GPUs 1–4 ≥ 80 GiB actual memory; suspended while research is stopped
+- [No execution lead](no-execution-lead.md) — since 2026-11-29 15:1x practical work (notebooks, data, docs) goes to narrow builder agents in parallel; main answers, checks, verifies, ideates
+- [Answer first](answer-first.md) — user's question → answer in text first, short, before any tool call; relaunch agents an interrupt killed
+- [Plain words, no jargon](plain-words-no-jargon.md) — never "처방", "AR 적중", "섬/선다/서지 않는다", "짝", "~판" (say 통과했다/통과하지 못했다; name what is counted: 나라 6개, 사례 36개; theo 12-03 05:1x, 12:0x); plain Korean, short
+- [No restart of running runs](no-restart-running.md) — never TERM/resume or restart running cs103 training (critical action), not even to lower caps
+- [Test data always](test-data-always.md) — every performance number on held-out test data, never training data; all 5 limits beyond target by 10:00 2026-11-29
+- [Figure style approved](figure-style-approved.md) — kit-drawn exact-notation diagrams are the approved standard; reuse scratchpad/diag07/src/kit.py
+- [Times from date](times-from-date.md) — never write a clock time unless read from `date` in the same command
+- [Limits redefined 11-29](limits-redefined-1129.md) — LM gain top priority; large run FIXED 1.2B × 24B tokens per model (2 models, other server, Fri 12-04 24:00 KST, eval on 4090s, Transformer++ = public checkpoint on same benchmarks); depth on real benchmarks; cost ≤1.2x; period 0.9
+- [Performance only criterion](performance-only-criterion.md) — only criterion: CLEAR gain vs GDN only (≥2% PPL every seed; <1% = nothing); performance over cost; research-direction check repeated
+- [Root problem first](root-problem-first.md) — no more small tweaks: one root problem → 3-lens council + debate + fresh judge → launch; Gemini+internal critique every even period (prompt on dashboard); 0.18 restarted 2026-11-30 10:31
+- [Open-weight insertion](open-weight-insertion.md) — CORE since 2026-11-30 12:0x: no pretraining; Square attention into some layers of Qwen3.5 etc.; method + ablations; clearly better at small AND large scale vs same-training original
+- [toy-neo GPUs](toy-neo-gpus.md) — toy-neo: cs103 GPU1·GPU2 only (0-based) since 11-30 20:2x; SA venv read-only + toy-neo/pylib
+- [Research objective-first](research-objective-first.md) — 99% research: objective analysis → root problem → solve → implement → loop; ops flawless
+- [Research 99%](research-99.md) — toy-neo: effort on objective analysis→root problem→fix→notebook→screen→launch; ops flawless; commands in background
+- [Compare vs existing](compare-vs-existing.md) — judge every result vs the strongest existing one; show 기존 대비 ×N / +X%p; dashboard abstract & intuitive
+- [Never idle](never-idle.md) — HARD: never stop/wait; me + 1 subagent work nonstop; user message → delegate current work, do the user's request first
+- [Idea abstract first](idea-abstract-first.md) — every idea/card starts with one plain abstract sentence (problem → idea → why); details below
+- [Audit every 10 min (WSP)](audit-every-10min-wsp.md) — Flexible_WSP: cron audit each 10 min: GPU idle → launch next reviewed notebook; liveness; dashboard vs reality; results→notes; our method on GPUs, not baselines
+- [Dashboard auto from records](dashboard-auto-from-records.md) — ALL: status/verdict/numbers flow from run state + record.json automatically; never hand-sync; verdicts adopted/partial/rejected only, fixed method = new candidate
+- [Dashboard auto-sync](dashboard-auto-sync.md) — HARD: nothing reaches the dashboard by hand; notebooks write record+figs per stage, collector pulls all servers, analyses are notebooks; 10-min audit agent; ≥3 research lines always moving
+- [Self-refine always](self-refine-always.md) — HARD: after every fix/build look at the real result myself (screenshot, log, number), refine, then report; leaderboard = ranked candidates with green/red 기존 대비 chips
+- [Read papers before launch](read-papers-before-launch.md) — before a main experiment: full-text read of papers that could refute the direction (esp. evidence against); record read level; 문헌 조사 per period
+- [Explain like the reference page](explain-like-reference-page.md) — status/summaries follow the user reference page: example-first walk-through, findings 된→한계→약한→못, one core table with directions + 읽는 법/한계, glossary, next
+- [Launch then hourly](launch-then-hourly.md) — after a verified launch: watch minutes, check at ~1 h, then hourly only; wake on completion (theo 12-02 02:3x)
+- [Verify feedback: check first](verify-feedback-check-first.md) — FIRST: 검증 지적은 직접 확인 후 고쳐야 할 것만 반영; 검증 범위에 새 실험을 얹지 않는다 (theo 12-02 03:2x)
+- [Verify: quick overall](verify-quick-overall.md) — FIRST: 독립 검증 = 3분 전반 판단(전수 아님); 첫째 기준 = 전체 목표 부합·방향성, 그다음 핵심 실험·GPU 최대·분석 근거 설계 (theo 12-02 05:1x)
+- [WSP objective: cost and range](wsp-objective-cost-range.md) — FIRST: WSP는 모델이 꼭 할 필요 없음; 축 둘 = 비용 확실히 낮춤, 가능한 프로그래밍 범위 확실히 넓힘; 편집자가 필요하면 작은 모델로 (theo 12-02 05:3x)

@@ -1,0 +1,16 @@
+---
+name: figures-and-docs-mandatory
+description: ALL projects (Square_Attention, Flexible_WSP, …) — every candidate must get its structure diagram, result figures and written results automatically as part of generating it; a missing one is a defect I must catch before the user does
+metadata:
+  type: feedback
+---
+
+For every candidate of Square_Attention, figures and documents are part of the deliverable, not an extra: a structure diagram of what changed (`dashboard/figs/<version>.svg`, embedded in the note), result graphs drawn automatically from the run records as soon as runs finish, and the note's results/analysis sections filled when the verdict is written. The user said this more than once and on 2026-11-28 evening was angry that 0.6_A had finished with none of it visible ("실행 완료된 거 문서나 이런 것들 싹 다 나오면 … 피규어나 이런 것까지 다 잘 나오게 하라고 했잖아 … 제너레이트 할 때 알아서 그거를 계속 필수적으로 계속 넣게 해야지").
+
+**Why:** I had treated figures as a clean-up step done for 0.4/0.5 by a separate agent and did not carry it into the 0.6 build briefs, so nine new candidates had no diagram and the finished one showed no results on the dashboard.
+
+**How to apply:** Put it in every build brief (note + notebook + structure diagram, verified together) and in every verdict step (results text + figure visible on the dashboard before reporting the verdict). Keep the automatic check that lists candidates missing a diagram or results text, and read it each turn. More generally the user expects every piece of feedback to be applied from then on without being repeated: when a new period or a new kind of experiment starts, go through the feedback memories as a checklist against the first candidate before building the rest ([[dashboard-first]], [[workflow-strict]], [[dashboard-verified-single-source]]).
+
+**Breach again, 2026-11-29 ~01:05.** 0.6_J (judged 22:53) and 0.6_N (judged 00:24) sat for hours with a detail view that had no result figure: J's 결과 was one dense paragraph, N showed one task of five. The user: "끝났으면 피규어랑 그래프 바로 상세보기에 넣도록 내가 지시했잖아. 왜 똑같은 말 다시 하게 만들어?" and that repeating the same feedback without it being kept is what hurts most. **Trigger to apply every time, no exceptions:** in the same turn in which a verdict is recorded (decide.sh) or a notebook's runs end, (1) open that candidate's detail view headless (http://127.0.0.1:8765/#tab=<period>&open=<version>), (2) look at the PNG myself, (3) if there is no result figure/graph built from its records, get it added before reporting the verdict to the user, and (4) say in the report that the figure is in the detail view. A judged candidate without a result figure must fail the dashboard self-test. Before answering any user feedback, check MEMORY.md for an existing rule about it and say plainly when I broke one.
+
+- **Breach again in Flexible_WSP, 2026-11-30 22:2x:** I set up the new project without figures (text-only notes, no structure diagrams, no result graphs); the user: "아이디어가 생기면 바로 이거를 피규어로 만들라고. 다이아그램 제대로 … 내가 앞서서 예시 줬잖아 … 분석 그래프든 피규어든 바로 넣어 … HTML 줬잖아. 텍스트만 넣으면 어쩌자는 거야." This rule is part of the WORKING FRAME carried to every project. Also: explanations must read like a good encyclopedia article (Namuwiki-level clarity: what, why, result, meaning — for a reader with no context), not token dumps.

@@ -1,0 +1,101 @@
+# Flexible_WSP: only code, notes and small results go to GitHub.
+# Heavy or machine-local files never do. scripts/hooks/pre-commit also refuses any staged file over 1 MB.
+
+# OS / editor
+.DS_Store
+*.swp
+.vscode/
+.idea/
+
+# python / jupyter environments and caches
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+.env.*
+
+# secrets: never
+*.pem
+*.key
+CREDENTIAL/
+dashboard/.auth
+
+# weights, checkpoints, tensors, datasets, archives
+*.pt
+*.pth
+*.bin
+*.ckpt
+*.safetensors
+*.gguf
+*.onnx
+*.npy
+*.npz
+*.h5
+*.hdf5
+*.pkl
+*.pickle
+*.parquet
+*.arrow
+*.jsonl
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.7z
+models/
+ckpt/
+data/
+ext/
+tmp/
+logs/
+
+# runs/<A.B_C>/: only the standard record, small figures and the executed notebook
+runs/**
+!runs/*/
+!runs/*/record.json
+!runs/*/*.ipynb
+!runs/*/figs/
+!runs/*/figs/*.svg
+!runs/*/figs/*.png
+
+# dashboard: generated state and local process files
+dashboard/www/data/
+dashboard/status.json
+dashboard/.*
+!dashboard/.gitkeep
+
+# logs and process files anywhere
+*.log
+*.out
+*.pid
+
+# downloaded papers (PDF/HTML): local only, never pushed
+papers/
+*.pdf
+dashboard/www/status.json
+
+# 1.0 (directive v2 §4.1): run outputs, ledger, generated dashboard never go to git; snapshots keep only their hash list
+1.0/runs/
+1.0/cost/
+1.0/dashboard/data.json
+1.0/dashboard/out/
+1.0/dashboard/last_good.html
+1.0/dashboard/check_fail.txt
+1.0/ops/stalls/
+1.0/ops/watch_heartbeat.json
+1.0/snapshots/*.tar.gz
+1.0/ops/alerts.txt
+1.0/ops/.watch.lock
+1.0/ops/.watch_loop.pid
+1.0/dashboard/publish/
+1.0/dashboard/shots/
+1.0/ops/requests_events.jsonl
+1.0/ops/dash_server.log
+1.0/ops/.dashboard_http.pid
+
+# server status page (scripts/status_page.sh): generated numbers, its own password hash, process ids
+1.0/status/out/
+1.0/status/.auth
+1.0/status/.pids
