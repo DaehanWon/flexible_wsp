@@ -522,3 +522,4 @@ time,kind,title,content,version
 2026-12-04 04:00,result,"방법 G 판정 통과(Qwen 0.5B 6과제)","게이트 rank-1 대 rank-1: Δppl 6/6 낮음(p 0.0156), 정확도 +0.014, 문구 0.93배. 대 일반 글 KL은 5/6(add_7 예외)로 우위 불확실. 학습 FLOPs 57배(일반 글 4,096토큰/걸음). 계획 §12-04 04:0x",1.1-mech
 2026-12-04 04:56,result,"실험 B 같은 basis 편집자 대 참조선 Δppl","도구만: 둘 다 성공한 짝 6개(모두 CounterFact) d>0 5/6, 중앙값 +29.8점, Wilcoxon p 0.078 Holm 0.156 → 통과하지 못함. 무작위 탐색 미실행 → 판정 불가. v9 cs103 재측정은 GENEVAL과 같음(ρ −0.12). 계획 §12-04 05:0x",1.1-mech
 2026-12-04 05:00,decision,"v9gate·v9lmkl 7과제 13짝으로 넓힘","6짝 판정의 한계, GPU 1·2·5 빔. RS v9gate 7줄 + GENEVAL 셋(v9·v9lmkl·v9gate 13짝). 보조 판정 19짝. 계획 §12-04 05:1x",1.1-v9gate
+2026-12-04 05:11,decision,"LoRA 1e-3 일반 능력을 cs103에서 잼","남은 일(12-03 17:2x). v9·v9lmkl·v9gate와 같은 기계·같은 19짝으로 다섯 방법 표. 변형 genevallora d82d398 그대로 옮김(해시 같음). 시험 뒤 본 실행 넷. 계획 §12-04 05:3x",1.1-v9gate
