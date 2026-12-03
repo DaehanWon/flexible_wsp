@@ -13,7 +13,7 @@
 # (The 0.8B filler of 05:0x is no longer started by this script: the 120b run takes both cards. It stays pre-registered as an
 # exploratory run for a card that is idle later.)
 #   nohup bash 1.0/ops/m13/m3_fill.sh >> 1.0/ops/m13/m3_fill.log 2>&1 &
-cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
+cd "$(dirname "$0")/../../.." || exit 1   # 12-03 handover: repo-relative (was the Mac path)
 G1=GPU-50776127-27b1-9aa1-3419-85b292da4f04
 G4=GPU-6c3df329-6760-6320-4613-e6a25973be69
 G3=GPU-a7b392fa-70f7-934d-38c5-898360e57d31

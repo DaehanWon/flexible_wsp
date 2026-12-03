@@ -9,7 +9,7 @@
 # jobs go first; since 23:5x one job per free card). Stops without submitting if a pool job ended not ok. Every 2 min,
 # at most 12 h. Restartable: the copy never overwrites, and run.py refuses a run id that already exists.
 # usage: nohup bash 1.0/ops/m13/ife_merge.sh >> 1.0/ops/m13/ife_merge.log 2>&1 &
-cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
+cd "$(dirname "$0")/../../.." || exit 1   # 12-03 handover: repo-relative (was the Mac path)
 SPEC=$(mktemp "${TMPDIR:?}/ife_val_spec.XXXXXX")
 cat > "$SPEC" <<'S'
 --mem 64G --time 10:00:00 --cpus 8 -- --run-id 1.0_A_main_ife_all_low_m --job 1.0/tools/run_1_0_A.py --config 1.0/configs/1_0_A.yaml -- --stages all --sources ifeval_short --only-tasks ifeval_english_lowercase --sessions-dir /work/daehan/Flexible_WSP/1.0/merge/ife_all/sessions

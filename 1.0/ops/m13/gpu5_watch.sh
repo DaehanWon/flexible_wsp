@@ -4,7 +4,7 @@
 # a row (memory.used < 1024 MiB and utilization 0 %), it writes 1.0/ops/m13/flags/gpu5_free and ends. The launcher
 # (v9_cs103d.sh) adds GPU5 to its cards only while that flag exists. It never starts or stops anything on the server.
 #   nohup bash 1.0/ops/m13/gpu5_watch.sh >> 1.0/ops/m13/gpu5_watch.log 2>&1 &
-cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
+cd "$(dirname "$0")/../../.." || exit 1   # 12-03 handover: repo-relative (was the Mac path)
 G5=GPU-446f0d79-347a-62cb-f394-be4a9f8b410e
 FLAG=1.0/ops/m13/flags/gpu5_free
 ts() { TZ=Asia/Seoul date +%T; }

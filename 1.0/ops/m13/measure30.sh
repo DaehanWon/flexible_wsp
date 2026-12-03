@@ -3,7 +3,7 @@
 # round.sh (cs103 10 x 30 s, main_12 counts, host-sync block, watcher line -> records/ops + audit) and one more records
 # line with MLML (each job's newest [mem] line, no queue access) and GB10 (GPU use, temperature, memory).
 # usage: nohup bash 1.0/ops/m13/measure30.sh >> 1.0/ops/m13/measure30.log 2>&1 &
-cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
+cd "$(dirname "$0")/../../.." || exit 1   # 12-03 handover: repo-relative (was the Mac path)
 while :; do
   h=$(TZ=Asia/Seoul date +%H%M); [ "$h" -ge 0900 ] && [ "$h" -lt 1200 ] && break
   bash 1.0/ops/m13/round.sh 0

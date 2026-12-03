@@ -3,7 +3,7 @@
 # prompt, wider parser), same two disjoint halves as m1v4_launch3.sh, run ids 1.1_M1v4_a2 / 1.1_M1v4_b2. The cancelled
 # 1.1_M1v4_a / _b are left out of every analysis (1_1_M1.ipynb EXCLUDED_RUNS). Submissions through scripts/mlml.sh pyn.
 # usage: nohup bash 1.0/ops/m13/m1v4_launch4.sh >> 1.0/ops/m13/m1v4_launch.log 2>&1 &
-cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
+cd "$(dirname "$0")/../../.." || exit 1   # 12-03 handover: repo-relative (was the Mac path)
 A="ifeval_json_format:4:4,output_code_remapping:5:2,output_code_remapping:8:1,ifeval_english_lowercase:0:0,output_code_remapping:9:0,output_code_remapping:11:4,ifeval_json_format:3:3,structured_response_default:9:1,ifeval_english_lowercase:1:1,ifeval_english_lowercase:3:3"
 B="output_code_remapping:14:5,ifeval_json_format:1:1,output_code_remapping:3:7,structured_response_default:6:0,output_code_remapping:0:3,ifeval_json_format:2:2,ifeval_json_format:7:7,structured_response_default:21:2,ifeval_english_lowercase:2:2"
 submit() {

@@ -30,7 +30,7 @@
 # 12-03 02:3x: v9_cs103d.sh = c + GPU5 (theo "gpu cs103 5번도 써도돼. process 다 없어지면 사용 바로시작"): GPU5 joins the
 # cards only while 1.0/ops/m13/flags/gpu5_free exists (written by gpu5_watch.sh after two idle reads: < 1 GiB, 0 %); the card
 # list is rebuilt every round; same admission rules; own stop flag v9_cs103d_stop; refuses to start while c runs.
-cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
+cd "$(dirname "$0")/../../.." || exit 1   # 12-03 handover: repo-relative (was the Mac path)
 G1=GPU-50776127-27b1-9aa1-3419-85b292da4f04
 G2=GPU-37da427c-e23c-7d0f-9283-075083ce9ac9
 G3=GPU-a7b392fa-70f7-934d-38c5-898360e57d31

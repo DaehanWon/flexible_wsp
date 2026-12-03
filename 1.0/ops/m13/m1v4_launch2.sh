@@ -7,7 +7,7 @@
 #   3. 1.1_M1v4_a (all 19 pairs) on the next free card; 4. starts the IFEval merge loop again (the 1.0 validation job
 #      that waited for v4). Retries every 2 min; at most 10 h per step.
 # usage: nohup bash 1.0/ops/m13/m1v4_launch2.sh >> 1.0/ops/m13/m1v4_launch.log 2>&1 &
-cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
+cd "$(dirname "$0")/../../.." || exit 1   # 12-03 handover: repo-relative (was the Mac path)
 PAIRS="ifeval_json_format:4:4,output_code_remapping:14:5,output_code_remapping:5:2,ifeval_json_format:1:1,output_code_remapping:8:1,output_code_remapping:3:7,ifeval_english_lowercase:0:0,structured_response_default:6:0,output_code_remapping:9:0,output_code_remapping:0:3,output_code_remapping:11:4,ifeval_json_format:2:2,ifeval_json_format:3:3,ifeval_json_format:7:7,structured_response_default:9:1,structured_response_default:21:2,ifeval_english_lowercase:1:1,ifeval_english_lowercase:2:2,ifeval_english_lowercase:3:3"
 submit() {   # $1 run id, $2 extra run.py flag ("" or --smoke)
   local spec out t

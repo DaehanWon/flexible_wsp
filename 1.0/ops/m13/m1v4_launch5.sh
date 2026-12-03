@@ -4,7 +4,7 @@
 # pairs. One MLML job 1.1_M1v4_c on the first free MLML card (pyn refuses over 4 of our cards; no 1.0 job is taken down).
 # The 8 CounterFact P131 pairs (E3-나) run on cs103 only (source_hosts), launched separately after the boundary.
 # usage: nohup bash 1.0/ops/m13/m1v4_launch5.sh >> 1.0/ops/m13/m1v4_launch.log 2>&1 &
-cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
+cd "$(dirname "$0")/../../.." || exit 1   # 12-03 handover: repo-relative (was the Mac path)
 C="ifeval_json_format:5:5,ifeval_json_format:0:0,ifeval_json_format:6:6,ifeval_english_lowercase:6:6,ifeval_english_lowercase:7:7,ifeval_english_lowercase:4:4,ifeval_english_lowercase:5:5,output_code_remapping:6:6"
 spec=$(mktemp "${TMPDIR:?}/m1v4_spec.XXXXXX")
 echo "--mem 64G --time 12:00:00 --cpus 8 -- --run-id 1.1_M1v4_c --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep -- --arms v4_form_ctrl --pairs $C" > "$spec"

@@ -15,7 +15,7 @@
 # name@resume = a run that was stopped and is continued with --resume. A job whose run folder already has a manifest is
 # never started twice. Stop this loop: touch 1.0/ops/m13/flags/v9_cs103_stop
 #   nohup bash 1.0/ops/m13/v9_cs103.sh >> 1.0/ops/m13/v9_cs103.log 2>&1 &
-cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
+cd "$(dirname "$0")/../../.." || exit 1   # 12-03 handover: repo-relative (was the Mac path)
 G1=GPU-50776127-27b1-9aa1-3419-85b292da4f04
 G2=GPU-37da427c-e23c-7d0f-9283-075083ce9ac9
 G3=GPU-a7b392fa-70f7-934d-38c5-898360e57d31

@@ -94,3 +94,5 @@ dashboard/www/status.json
 1.0/ops/requests_events.jsonl
 1.0/ops/dash_server.log
 1.0/ops/.dashboard_http.pid
+records/handover/local_files/status/.auth
+records/handover/local_files/status/.pids

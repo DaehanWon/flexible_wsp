@@ -6,7 +6,7 @@
 # One job per pyn call (a call asking for two cards is refused while only one is free); a job whose gate flag is missing is
 # skipped until the flag exists; a run whose manifest already exists on MLML counts as done. Every 120 s; at most 24 h.
 #   nohup bash 1.0/ops/m13/mlml_queue_e.sh >> 1.0/ops/m13/mlml_queue_e.log 2>&1 &
-cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
+cd "$(dirname "$0")/../../.." || exit 1   # 12-03 handover: repo-relative (was the Mac path)
 WT=/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP_e6e7
 FLAGS=1.0/ops/m13/flags          # main writes e7_smoke_ok / e6_smoke_ok here after reading the smoke records (§4.4, §4.6)
 mkdir -p "$FLAGS"
