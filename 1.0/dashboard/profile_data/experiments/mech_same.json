@@ -1,0 +1,518 @@
+{
+ "id": "mech_same",
+ "version": "1.1-mech",
+ "title": "실험 S: 같은 모델·같은 과제에서 원시 패치 대 rank-1 증류 대 LoRA",
+ "tab": "실험 S (같은 과제)",
+ "order": 20,
+ "question": "원시 가중치 패치와 학습한 편집의 차이(선택성, 문구 바꾸기)가 편집 방식 때문인지, 모델·과제 때문인지 가른다.",
+ "same": [
+  "Qwen2.5-0.5B fp32",
+  "원문 과제 6개, 원문 split·채점·프롬프트 꼴",
+  "해부 조작과 S_gen_roles 정의",
+  "cs103 RTX PRO 6000"
+ ],
+ "varied": [
+  "편집 방식: 공개 원시 패치 / rank-1 증류(16-shot 교사) / LoRA rank 8(16개 예시)"
+ ],
+ "metric_notes": "판정은 과제 6개 모두(한쪽 부호 검정 p = 1/64), rank-1과 LoRA 각각, Holm m = 2.",
+ "tables": [
+  {
+   "title": "과제별",
+   "caption": "같게 둔 것: 모델·과제·채점·해부. 다르게 둔 것: 편집 방식.",
+   "columns": [
+    {
+     "key": "sr",
+     "label": "S_gen_roles",
+     "sub": "높을수록 선택적"
+    },
+    {
+     "key": "wr",
+     "label": "문구 바꾸기 비율",
+     "sub": "질문-답 꼴 정확도 ÷ 원래 꼴"
+    },
+    {
+     "key": "ppl",
+     "label": "퍼플렉서티 변화",
+     "sub": "WikiText-2"
+    }
+   ],
+   "groups": [
+    {
+     "label": "원시 가중치 패치 (2611.26841 공개)",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "add_7",
+       "desc": "원시 가중치 패치 (2611.26841 공개)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_add_7_raw"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "sr": {
+         "v": "0.157",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "wr": {
+         "v": "0",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "ppl": {
+         "v": "≈0 (갈래 P)",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "times_2",
+       "desc": "원시 가중치 패치 (2611.26841 공개)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_times_2_raw"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "sr": {
+         "v": "72.4",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "wr": {
+         "v": "0",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "ppl": {
+         "v": "≈0 (갈래 P)",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "antonym",
+       "desc": "원시 가중치 패치 (2611.26841 공개)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_antonym_raw"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "sr": {
+         "v": "25.0",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "wr": {
+         "v": "0",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "ppl": {
+         "v": "≈0 (갈래 P)",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "capital",
+       "desc": "원시 가중치 패치 (2611.26841 공개)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_capital_raw"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "sr": {
+         "v": "13.4",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "wr": {
+         "v": "0.214",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "ppl": {
+         "v": "≈0 (갈래 P)",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "past_tense",
+       "desc": "원시 가중치 패치 (2611.26841 공개)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_past_tense_raw"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "sr": {
+         "v": "7.45",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "wr": {
+         "v": "0.039",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "ppl": {
+         "v": "≈0 (갈래 P)",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "en_fr",
+       "desc": "원시 가중치 패치 (2611.26841 공개)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_en_fr_raw"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "sr": {
+         "v": "+∞",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "wr": {
+         "v": "0.009",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "ppl": {
+         "v": "≈0 (갈래 P)",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "rank-1 증류 (16-shot 교사)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "add_7",
+       "desc": "rank-1 증류 (16-shot 교사)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_add_7_rank1"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "sr": {
+         "v": "3.29",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "wr": {
+         "v": "0.59",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "ppl": {
+         "v": "+20.8%",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "times_2",
+       "desc": "rank-1 증류 (16-shot 교사)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_times_2_rank1"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "sr": {
+         "v": "3.45",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "wr": {
+         "v": "0.035",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "ppl": {
+         "v": "+5.3%",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "antonym",
+       "desc": "rank-1 증류 (16-shot 교사)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_antonym_rank1"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "sr": {
+         "v": "2.67",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "wr": {
+         "v": "1.01",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "ppl": {
+         "v": "+15.7%",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "capital",
+       "desc": "rank-1 증류 (16-shot 교사)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_capital_rank1"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "sr": {
+         "v": "3.03",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "wr": {
+         "v": "0.92",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "ppl": {
+         "v": "+1.2%",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "past_tense",
+       "desc": "rank-1 증류 (16-shot 교사)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_past_tense_rank1"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "sr": {
+         "v": "3.43",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "wr": {
+         "v": "1.01",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "ppl": {
+         "v": "+1.5%",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "en_fr",
+       "desc": "rank-1 증류 (16-shot 교사)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_en_fr_rank1"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "sr": {
+         "v": "3.41",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "wr": {
+         "v": "0.82",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "ppl": {
+         "v": "+2.1%",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "LoRA rank 8 (16개 예시)",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "add_7",
+       "desc": "LoRA rank 8 (16개 예시)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_add_7_lora"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "sr": {
+         "v": "2.22",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "wr": {
+         "v": "0.89",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "ppl": {
+         "v": "+102.6%",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "times_2",
+       "desc": "LoRA rank 8 (16개 예시)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_times_2_lora"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "sr": {
+         "v": "2.89",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "wr": {
+         "v": "1.0",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "ppl": {
+         "v": "+8.1%",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "antonym",
+       "desc": "LoRA rank 8 (16개 예시)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_antonym_lora"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "sr": {
+         "v": "2.82",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "wr": {
+         "v": "1.01",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "ppl": {
+         "v": "+6.5%",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "capital",
+       "desc": "LoRA rank 8 (16개 예시)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_capital_lora"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "sr": {
+         "v": "2.80",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "wr": {
+         "v": "0.985",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "ppl": {
+         "v": "+3.8%",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "past_tense",
+       "desc": "LoRA rank 8 (16개 예시)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_past_tense_lora"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "sr": {
+         "v": "3.22",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "wr": {
+         "v": "1.0",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "ppl": {
+         "v": "+6.1%",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "en_fr",
+       "desc": "LoRA rank 8 (16개 예시)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_en_fr_lora"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "sr": {
+         "v": "3.15",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "wr": {
+         "v": "1.02",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        },
+        "ppl": {
+         "v": "+10.0%",
+         "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "verdict": {
+  "registered": "계획 §12-04 00:0x, 고침 §00:5x·§01:xx",
+  "rule": "주 1: S_gen_roles 원시 > 학습 6/6. 주 2: 문구 바꾸기 비율 원시 < 학습 6/6.",
+  "result": "주 2만 통과",
+  "detail": "주 1 rank-1·LoRA 5/6(p 0.109, add_7 예외). 주 2 rank-1·LoRA 6/6(p 0.0156, Holm 0.031). 학습 편집 12개 중 11개가 원시 패치와 같은 '고정 벡터' 작동이고, 차이는 쓰는 자리(선택성)와 문구 일반화다.",
+  "src": "cs103 1.0/runs/1.1_MECHS_agg/result.json"
+ },
+ "src": [
+  "계획 §12-04 02:4x"
+ ]
+}
