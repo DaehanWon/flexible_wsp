@@ -1,0 +1,813 @@
+{
+ "id": "range_gstack",
+ "version": "1.1-v9gate",
+ "title": "행동 편집 쌓기: v9·v9lmkl·v9gate 합과 v9 RegMean (Gemma, 묶음 A 7·B 6)",
+ "tab": "쌓기",
+ "order": 76,
+ "question": "규칙 편집 여러 개를 한 모델에 함께 넣으면 각 규칙이 얼마나 남고 일반 글이 얼마나 바뀌는가. 게이트 편집은 덜 부딪치는가.",
+ "same": [
+  "19짝에서 고른 서로 부딪치지 않는 규칙 묶음(A: ocr15·tp8·fu0·iec6·ikw6·inc6·itl6, B: ocr12·tp0·fu0·iec7·ikw7·inc7), 네 팔이 같은 묶음·순서·문항",
+  "채점: 그 규칙 세션의 grade_test, 단독도 같은 실행에서 다시 채점",
+  "일반 능력: MMLU 500, WikiText-103 49창, 원래 값 확인",
+  "cs103 RTX PRO 6000, 도구 1.1-gatestack b304c5c"
+ ],
+ "varied": [
+  "편집 학습(v9 / KL / 게이트)과 쌓는 법(합 / RegMean)"
+ ],
+ "metric_notes": "판정 1: 규칙 사례마다 d = 유지율(v9gate 합) − 유지율(v9 합), 평균 ≥ +0.05이고 이긴 사례가 많으면 '더 잘 유지'. 판정 2: 두 묶음 모두 |Δppl|(v9gate 합) ≤ 절반 × |Δppl|(v9 합).",
+ "basis_warnings": [
+  "묶음 A와 B에서 판정 1의 방향이 갈린다(A 0.711 대 0.183, B 0.331 대 0.569).",
+  "규칙 사례 12개, 시드 하나.",
+  "FLOPs는 기록된 토큰 × 2 × 3,880,263,168로 다시 셈했다(도구 flops.total은 비전 탑 포함이라 쓰지 않음)."
+ ],
+ "tables": [
+  {
+   "title": "묶음별",
+   "caption": "같게 둔 것: 묶음·문항·채점·측정. 다르게 둔 것: 편집 학습과 쌓는 법.",
+   "columns": [
+    {
+     "key": "ret",
+     "label": "유지율 평균",
+     "sub": "쌓은 ÷ 단독"
+    },
+    {
+     "key": "gk",
+     "label": "general_kept"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU 점"
+    },
+    {
+     "key": "ppl",
+     "label": "Δppl%"
+    },
+    {
+     "key": "merge",
+     "label": "쌓는 FLOPs"
+    },
+    {
+     "key": "eval",
+     "label": "평가 FLOPs"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음 A (7규칙)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9 합",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK_v9_A"
+       ],
+       "n": "규칙 7",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ret": {
+         "v": "0.183",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "gk": {
+         "v": "0.938",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "mmlu": {
+         "v": "-2.8",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "ppl": {
+         "v": "+50.80",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "merge": {
+         "v": "0 (더하기만)",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "eval": {
+         "v": "6.43e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py",
+         "note": "채점 + 일반 능력, 기록 토큰 × 2N"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9lmkl 합",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK_v9lmkl_A"
+       ],
+       "n": "규칙 7",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ret": {
+         "v": "0.340",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "gk": {
+         "v": "0.987",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "mmlu": {
+         "v": "-0.2",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "ppl": {
+         "v": "-5.04",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "merge": {
+         "v": "0 (더하기만)",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "eval": {
+         "v": "6.39e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py",
+         "note": "채점 + 일반 능력, 기록 토큰 × 2N"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gate 합 (게이트 훅)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK_v9gate_A"
+       ],
+       "n": "규칙 7",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ret": {
+         "v": "0.711",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "gk": {
+         "v": "1.000",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "mmlu": {
+         "v": "+0.2",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "ppl": {
+         "v": "+1.33",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "merge": {
+         "v": "0 (더하기만)",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "eval": {
+         "v": "6.42e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py",
+         "note": "채점 + 일반 능력, 기록 토큰 × 2N"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9 RegMean (참고)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK_v9rm_A"
+       ],
+       "n": "규칙 7",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ret": {
+         "v": "0.486",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "gk": {
+         "v": "1.000",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "mmlu": {
+         "v": "-2.4",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "ppl": {
+         "v": "+21.23",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "merge": {
+         "v": "2.97e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py",
+         "note": "RegMean: 추가 토큰 × 2N + Gram + 풀이"
+        },
+        "eval": {
+         "v": "9.24e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py",
+         "note": "채점 + 일반 능력, 기록 토큰 × 2N"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "묶음 B (6규칙, 유지율은 5규칙)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9 합",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK_v9_B"
+       ],
+       "n": "규칙 5",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ret": {
+         "v": "0.569",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "gk": {
+         "v": "1.000",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "mmlu": {
+         "v": "-0.6",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "ppl": {
+         "v": "+14.93",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "merge": {
+         "v": "0 (더하기만)",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "eval": {
+         "v": "6.29e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py",
+         "note": "채점 + 일반 능력, 기록 토큰 × 2N"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9lmkl 합",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK_v9lmkl_B"
+       ],
+       "n": "규칙 5",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ret": {
+         "v": "0.595",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "gk": {
+         "v": "0.995",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "mmlu": {
+         "v": "-1.4",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "ppl": {
+         "v": "-6.82",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "merge": {
+         "v": "0 (더하기만)",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "eval": {
+         "v": "6.28e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py",
+         "note": "채점 + 일반 능력, 기록 토큰 × 2N"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gate 합 (게이트 훅)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK_v9gate_B"
+       ],
+       "n": "규칙 5",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ret": {
+         "v": "0.331",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "gk": {
+         "v": "0.885",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "mmlu": {
+         "v": "-0.6",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "ppl": {
+         "v": "+2.77",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "merge": {
+         "v": "0 (더하기만)",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "eval": {
+         "v": "6.32e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py",
+         "note": "채점 + 일반 능력, 기록 토큰 × 2N"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9 RegMean (참고)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK_v9rm_B"
+       ],
+       "n": "규칙 5",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ret": {
+         "v": "0.429",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "gk": {
+         "v": "1.000",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "mmlu": {
+         "v": "-1.8",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "ppl": {
+         "v": "+17.93",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "merge": {
+         "v": "2.67e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py",
+         "note": "RegMean: 추가 토큰 × 2N + Gram + 풀이"
+        },
+        "eval": {
+         "v": "8.82e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py",
+         "note": "채점 + 일반 능력, 기록 토큰 × 2N"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "규칙별 유지율",
+   "caption": "유지율은 1에서 자르지 않는다. 마지막 열은 단독 다시 채점 점수(v9 / v9lmkl / v9gate).",
+   "columns": [
+    {
+     "key": "v9",
+     "label": "v9 합"
+    },
+    {
+     "key": "v9lmkl",
+     "label": "v9lmkl 합"
+    },
+    {
+     "key": "v9gate",
+     "label": "v9gate 합"
+    },
+    {
+     "key": "v9rm",
+     "label": "v9 RegMean"
+    },
+    {
+     "key": "solo",
+     "label": "단독 시험 점수"
+    }
+   ],
+   "groups": [
+    {
+     "label": "규칙 사례 12개",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "A · output_code_remapping:15:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "규칙 1",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "v9": {
+         "v": "0.42",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9lmkl": {
+         "v": "0.41",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9gate": {
+         "v": "1.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9rm": {
+         "v": "1.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "solo": {
+         "v": "1.000 / 1.000 / 1.000",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "A · terminology_preference:8:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "규칙 1",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "v9": {
+         "v": "0.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9lmkl": {
+         "v": "0.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9gate": {
+         "v": "0.97",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9rm": {
+         "v": "1.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "solo": {
+         "v": "0.474 / 0.474 / 0.474",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "A · factual_update:0:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "규칙 1",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "v9": {
+         "v": "0.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9lmkl": {
+         "v": "1.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9gate": {
+         "v": "1.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9rm": {
+         "v": "1.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "solo": {
+         "v": "1.000 / 1.000 / 1.000",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "A · ifeval_end_checker:6:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "규칙 1",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "v9": {
+         "v": "0.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9lmkl": {
+         "v": "0.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9gate": {
+         "v": "0.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9rm": {
+         "v": "0.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "solo": {
+         "v": "0.931 / 0.906 / 0.906",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "A · ifeval_keywords_existence:6:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "규칙 1",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "v9": {
+         "v": "0.79",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9lmkl": {
+         "v": "0.94",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9gate": {
+         "v": "0.96",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9rm": {
+         "v": "0.23",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "solo": {
+         "v": "0.606 / 0.719 / 0.648",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "A · ifeval_no_comma:6:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "규칙 1",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "v9": {
+         "v": "0.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9lmkl": {
+         "v": "0.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9gate": {
+         "v": "0.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9rm": {
+         "v": "0.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "solo": {
+         "v": "0.532 / 0.671 / 0.514",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "A · ifeval_title:6:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "규칙 1",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "v9": {
+         "v": "0.07",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9lmkl": {
+         "v": "0.04",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9gate": {
+         "v": "1.04",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9rm": {
+         "v": "0.17",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "solo": {
+         "v": "0.705 / 0.781 / 0.676",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "B · output_code_remapping:12:101",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "규칙 1",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "v9": {
+         "v": "0.97",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9lmkl": {
+         "v": "0.97",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9gate": {
+         "v": "0.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9rm": {
+         "v": "1.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "solo": {
+         "v": "1.000 / 1.000 / 1.000",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "B · factual_update:0:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "규칙 1",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "v9": {
+         "v": "1.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9lmkl": {
+         "v": "1.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9gate": {
+         "v": "0.85",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9rm": {
+         "v": "1.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "solo": {
+         "v": "1.000 / 1.000 / 1.000",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "B · ifeval_end_checker:7:101",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "규칙 1",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "v9": {
+         "v": "0.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9lmkl": {
+         "v": "0.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9gate": {
+         "v": "0.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9rm": {
+         "v": "0.03",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "solo": {
+         "v": "0.841 / 0.797 / 0.841",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "B · ifeval_keywords_existence:7:101",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "규칙 1",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "v9": {
+         "v": "0.87",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9lmkl": {
+         "v": "1.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9gate": {
+         "v": "0.80",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9rm": {
+         "v": "0.11",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "solo": {
+         "v": "0.690 / 0.591 / 0.632",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "B · ifeval_no_comma:7:101",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "규칙 1",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "v9": {
+         "v": "0.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9lmkl": {
+         "v": "0.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9gate": {
+         "v": "0.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "v9rm": {
+         "v": "0.00",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        },
+        "solo": {
+         "v": "0.668 / 0.777 / 0.737",
+         "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [],
+ "verdict": {
+  "registered": "계획 06:22 판정 등록, 06:26 시험 기준",
+  "rule": "판정 1 유지(평균 d ≥ +0.05 & 이긴 사례 많음), 판정 2 분포(두 묶음 모두 절반 이하)",
+  "result": "판정 1 더 잘 유지(묶음 B는 반대), 판정 2 분포를 덜 바꿈",
+  "detail": "판정 1: 평균 d +0.209, 5승 3패 4같음. 판정 2: Δppl A +50.80 → +1.33, B +14.93 → +2.77.",
+  "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
+ },
+ "src": [
+  "계획 06:21 설계 메모",
+  "계획 06:22 판정 등록",
+  "계획 06:26 검증",
+  "계획 06:49 결과"
+ ]
+}
