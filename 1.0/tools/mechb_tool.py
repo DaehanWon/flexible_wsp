@@ -180,14 +180,14 @@ def aggregate(args):
                          "ref_S_gen": (m1.get("selectivity") or {}).get("S_gen_sum"),
                          "ref_gate": (m1.get("gate") or {}).get("passed"),
                          "editor_class": e["class"] if e else None, "editor_S_gen": e["S_gen"] if e else None})
-    arms = sorted({x["arm"] for x in refs})
+    arms = sorted(set(PRIMARY_ARMS) | {x["arm"] for x in refs})    # both primary arms always reported (partial or no runs)
     prim, sec = {}, {}
     for a in arms:
         xs = [x for x in refs if x["arm"] == a and x["status"] in ("ok", "smoke")]
         both = [x for x in xs if (x["ref_test"] or 0) >= 0.5 and (x["editor_test"] or 0) >= 0.5]
         if a in PRIMARY_ARMS:
             prim[a] = dict(wilcoxon_greater([x["d"] for x in both]), pairs=[x["pair"] for x in both])
-        sec[a] = {"all_pairs": wilcoxon_greater([x["d"] for x in xs]),
+        sec[a] = {"n_runs_with_sessions": len({x["run"] for x in xs}), "all_pairs": wilcoxon_greater([x["d"] for x in xs]),
                   "both_success": wilcoxon_greater([x["d"] for x in both]) if a not in PRIMARY_ARMS else "see primary",
                   "n_pairs": len(xs), "n_ref_success": sum((x["ref_test"] or 0) >= 0.5 for x in xs),
                   "test_reward_diff_median": rnd(float(np.median([x["ref_test"] - x["editor_test"] for x in xs
