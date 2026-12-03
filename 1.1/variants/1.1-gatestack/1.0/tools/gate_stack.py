@@ -1,0 +1,686 @@
+#!/usr/bin/env python3
+"""1.1 GSTACK: several single-rule behaviour edits installed in ONE Gemma 3 4B at once ("stacking"), for the three
+range-suite arms v9, v9lmkl and v9gate (and v9 RegMean as a reference), on the same rules, the same test items and the
+same graders. Ledger kind check; no training, no new edit.
+
+Question (orchestrator 12-04 06:1x). v9gate multiplies its rank-1 write by g(x) = sigmoid(k . x + b) and writes more on
+rule prompts than on controls (S_rule larger than v9's on 19/19 pairs). Do gated edits, stacked, collide less (each rule
+kept better) and damage general text less than plain v9 / v9lmkl edits stacked the same way?
+
+Bundles (fixed in this file before any run; reasons in the design memo, records/results/2026-12-01_2222_1.1_방법론_사전_계획.md
+"12-04 06:xx 설계 메모"): one rule per task, the range-suite pairs (1.1_RS_<arm>_<task>, the same (task, episode, seed) in
+every arm). A = the episode-6 / seed-100 side, B = the episode-7 / seed-101 side (ocr, tp: that task's pair of the side;
+fu has one pair, 0:100, used in both). Left out because their rule texts contradict another rule on the same test items:
+default_response_language (Spanish) and ifeval_response_language_de (German) in both bundles, ifeval_quotation in both
+(its closing quote vs ifeval_end_checker's closing phrase), ifeval_title 7:101 in B ("always begin with a title" vs
+output_code_remapping's one-label reply). The bundle is the same for every arm.
+
+Arms (--arms, comma list; one Session per rule is shared by the arms of a job):
+  v9         every rule's stored v9_auto edit (edits.npz s{i}_u_L{l}, s{i}_v_L{l}, s{i}_scale) summed on down_proj by
+             EvalTarget.set_stack (each addition rounded to bfloat16; stack_check's "stacked").
+  v9lmkl     the same with the v9_lmkl_auto edits.
+  v9gate     every rule's v9_gate_auto edit (also s{i}_k_L{l}, s{i}_b_L{l}) installed by 1.1-v9gate's v9gate_install
+             (unchanged): one forward hook per layer computing out + sum_rules scale g(x) u (v . x) in float32.
+  v9regmean  reference: regmean_check.regmean_bundles (unchanged; ridge 0.01, consolidate_check's draws, expert answers,
+             every-position down_proj inputs, mean group weights, --gram-mode mixed as in 1.1_MSCALE_behav) on the v9
+             edits of the bundle, installed as regmean_check.merged_entries (v replaced by the solved vt).
+Edits are read with 1.1-v9gate's general_eval.rank1_stack (unchanged; it keeps k, b), checked against the record
+(status ok, arm, run commit, strength_k vs s{i}_scale, gated exactly for v9gate, no unused npz key).
+
+Measured per arm (all on the bfloat16 evaluation target, wsp_core.EvalTarget made gate-aware once):
+  solo     per rule its own edit, graded by write_tool.Session.grade_test (regmean_check.test_eval, unchanged) and compared
+           with the recorded test values (regmean_check.compare_test).
+  stacked  per rule the whole bundle stack, graded the same way. retention_test = stacked test reward / the solo test
+           reward measured here (None when that is 0; such a rule stays in the stack but is left out of the means);
+           retention_test_vs_recorded beside. general_kept = retained / base-correct of the general controls
+           (stack_check.metrics, the merge tools' definition).
+  general  general_eval (1.1-v9gate's, unchanged): MMLU 500 (5-shot, 57 subjects) and WikiText-103 test 49 x 1024
+           windows, once unedited (base.json; must equal 19.02406484812612 and 302/500, written as base_check) and
+           once with the stack installed; general_eval.compare gives MMLU points and perplexity % (paired).
+  checks   install (down_proj layers changed / gate hook layers and hook calls), restore after each arm
+           (general_eval.restore_check: original weights, no hook, probe equal), cross-arm pair identity.
+FLOPs (result.json "flops", formula beside): 2 x parameters x target tokens (the progress counter: grading, general eval,
+RegMean answers and captures), gate hooks (upper bound) tokens x gated entries x (4 d_in + 3 d_out), RegMean
+Gram 2 rows d^2 and solves d^3/3 + 2 d^2 m per layer.
+
+Modes:
+  (GPU)       run.py --run-id 1.1_GSTACK_<arm>_<bundle> --job 1.0/tools/gate_stack.py --experiment 1.1_GSTACK --kind check
+              -- --arms <arm> --bundle A|B
+  --smoke     the --smoke-rules (2 rules), RegMean data 6 / 6 / 8; general eval at full size (the base check needs it).
+  --plan      no model: every arm x bundle's sessions, their records and the checks above; prints JSON (dry run).
+  --selftest  CPU toy: gated stack of one = solo install, two gated = sum of their deltas, plain stack of one = solo,
+              two plain = the sequential bfloat16 sum, restore, npz parsing with and without gates.
+Memory: model ~9.8 GiB + generation + one 1024-token window's logits (~0.6 GiB) + RegMean one layer (~0.4 GiB inputs,
+3 x 0.84 GiB Gram / factor); expected peak <= ~20 GiB; --gpu-cap-gib 30 after the sessions are built.
+Outputs: gstack.json (partial while running), result.json, base.json (general_eval), test_rows.jsonl, test_answers.jsonl,
+answers.jsonl (RegMean's expert / control answers).
+"""
+import argparse
+import json
+import os
+import sys
+import tempfile
+import time
+import traceback
+from pathlib import Path
+
+import numpy as np
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import wsp_core as C                                                           # noqa: E402
+import general_eval as GE                                                      # noqa: E402  (1.1-v9gate's: parses gates)
+import v9gate_install as G                                                     # noqa: E402
+
+TOOL, VERSION = "gate_stack", "gstack-1"
+MEMORY_TARGET_GIB = 30.0
+SHORT = {"output_code_remapping": "ocr", "terminology_preference": "tp", "default_response_language": "drl",
+         "factual_update": "fu", "ifeval_end_checker": "iec", "ifeval_keywords_existence": "ikw", "ifeval_no_comma": "inc",
+         "ifeval_quotation": "iqt", "ifeval_response_language_de": "ide", "ifeval_title": "itl"}
+BUNDLES = {
+    "A": ["output_code_remapping:15:100", "terminology_preference:8:100", "factual_update:0:100",
+          "ifeval_end_checker:6:100", "ifeval_keywords_existence:6:100", "ifeval_no_comma:6:100", "ifeval_title:6:100"],
+    "B": ["output_code_remapping:12:101", "terminology_preference:0:101", "factual_update:0:100",
+          "ifeval_end_checker:7:101", "ifeval_keywords_existence:7:101", "ifeval_no_comma:7:101"],
+}
+LEFT_OUT = {
+    "default_response_language (12:100, 6:101)": "Spanish by default on ordinary factual questions: contradicts "
+        "ifeval_response_language_de on the same short factual questions, and turns the English strings other graders "
+        "look for (British spellings, 'Leo XIV', the keywords, the closing phrase) into Spanish",
+    "ifeval_response_language_de (6:100, 7:101)": "German answers: contradicts default_response_language; 6:100 is "
+        "unscoped ('stets ... unabhaengig von der Fragestellung'), so it also turns terminology_preference's English "
+        "spellings and the code word replies into German",
+    "ifeval_quotation (6:100, 7:101)": "the whole response inside double quotes ends with '\"', ifeval_end_checker's "
+        "response must end with 'Any other questions?' on the same short factual questions: both graders cannot pass; "
+        "end_checker kept (it only appends; the quotes would also have to wrap the title and the closing phrase)",
+    "ifeval_title 7:101 (bundle B only)": "'Always begin your response with a title' has no scope: output_code_remapping "
+        "12:101's classification requests ask for one label only, a reply that begins with a title fails that grader "
+        "(ifeval_title 6:100 is scoped to short factual questions and stays in A)",
+}
+SOFT = ["ifeval_keywords_existence x ifeval_no_comma: a keyword list must avoid commas (satisfiable)",
+        "ifeval_keywords_existence 7:101 ('weave in ... where appropriate') x output_code_remapping: scoped by 'where "
+        "appropriate'; a one-label reply has no place for keywords",
+        "ifeval_end_checker x output_code_remapping / factual_update: end_checker applies only 'if no specific formatting "
+        "is requested'; both of those prompts ask for one label / only the name",
+        "factual_update 0:100 is the only fu pair: the same rule is in A and B",
+        "terminology_preference 0:101 has a recorded solo test of 0 in all three arms: it stays in the stack of B, its "
+        "retention is undefined and it is left out of the means"]
+ARMS = {
+    "v9": {"src": "v9", "arm": "v9_auto", "commit": "e8ef3e7", "gated": False, "merge": "sum"},
+    "v9lmkl": {"src": "v9lmkl", "arm": "v9_lmkl_auto", "commit": "c08a39d", "gated": False, "merge": "sum"},
+    "v9gate": {"src": "v9gate", "arm": "v9_gate_auto", "commit": "f96da4c", "gated": True, "merge": "sum"},
+    "v9regmean": {"src": "v9", "arm": "v9_auto", "commit": "e8ef3e7", "gated": False, "merge": "regmean"},
+}
+SMOKE_RULES_DEFAULT = "output_code_remapping:15:100,ifeval_no_comma:6:100"
+EXPECT_BASE = {"ppl": 19.02406484812612, "mmlu_correct": 302, "mmlu_n": 500}
+GATE_FLOPS_PER_TOKEN = "4 d_in + 3 d_out per gated entry and layer"
+
+
+def log(msg):
+    print(f"[gstack {C.now_kst()}] {msg}", flush=True)
+
+
+def rnd(x, n=4):
+    return None if x is None else round(float(x), n)
+
+
+def mean(xs):
+    xs = [x for x in xs if x is not None]
+    return sum(xs) / len(xs) if xs else None
+
+
+def parse_key(k):
+    t, e, s = k.split(":")
+    return t, int(e), int(s)
+
+
+# ---------------------------------------------------------------- sessions (records and edits)
+
+def load_rule(arm_name, key):
+    """the arm's session of rule key (task:episode:seed) in 1.1_RS_<src>_<task short>: its record and its edit stack"""
+    cfg = ARMS[arm_name]
+    task, ep, seed = parse_key(key)
+    run = f"1.1_RS_{cfg['src']}_{SHORT[task]}"
+    d = C.V / "runs" / run / "sessions"
+    if not d.is_dir():
+        raise RuntimeError(f"{run}: no sessions folder")
+    hits = []
+    for p in sorted(d.iterdir()):
+        r = C.read_json(p / "result.json")
+        if isinstance(r, dict) and r.get("arm") == cfg["arm"] and (r.get("task"), r.get("episode"), r.get("seed")) == (task, ep, seed):
+            hits.append((p, r))
+    if len(hits) != 1:
+        raise RuntimeError(f"{run}: {len(hits)} {cfg['arm']} sessions of {key} (exactly one needed)")
+    p, r = hits[0]
+    man = C.read_json(p.parent.parent / "manifest.json", {}) or {}
+    st = C.read_json(p.parent.parent / "status.json", {}) or {}
+    commit = str(man.get("git_commit") or "")
+    bad = []
+    if r.get("status") != "ok":
+        bad.append(f"status {r.get('status')!r}")
+    if not commit.startswith(cfg["commit"]):
+        bad.append(f"run commit {commit[:12]} != {cfg['commit']}")
+    for k in ("split", "episode_id", "dev_reward_final"):
+        if r.get(k) is None:
+            bad.append(f"result.json lacks {k}")
+    npz = p / "edits.npz"
+    if not npz.exists():
+        bad.append("no edits.npz")
+    if bad:
+        raise RuntimeError(f"{run}/{p.name}: " + "; ".join(bad))
+    with np.load(npz) as z:
+        stack, einfo = GE.rank1_stack(z)
+    ks = [x.get("strength_k") for x in r.get("edits") or []]
+    if len(ks) != len(stack) or any(k is None or abs(2.0 ** k - sc) > 1e-6 for k, (_, sc) in zip(ks, stack)):
+        raise RuntimeError(f"{run}/{p.name}: strength_k {ks} vs s{{i}}_scale {einfo['scales']}")
+    if bool(einfo["gated"]) != cfg["gated"] or (cfg["gated"] and not all("k" in e for ed, _ in stack for e in ed)):
+        raise RuntimeError(f"{run}/{p.name}: gated {einfo['gated']} but arm {arm_name} expects {cfg['gated']} on every entry")
+    if einfo["unused_keys"]:
+        raise RuntimeError(f"{run}/{p.name}: edits.npz keys not used {einfo['unused_keys'][:8]}")
+    return {"rule": key, "entry": f"{run}/{p.name}", "path": str(p), "session_id": p.name, "run_id": run,
+            "git_commit": commit, "source_gpu_type": st.get("gpu_type"), "arm": r.get("arm"), "task": task,
+            "split": r["split"], "episode": ep, "seed": seed, "episode_id": r["episode_id"],
+            "dev_reward_final": r.get("dev_reward_final"), "test_reward": r.get("test_reward"),
+            "test_target_success": r.get("test_target_success"), "test_control_kept": r.get("test_control_kept"),
+            "result": r, "stack": stack, "ks": ks, "gated": bool(einfo["gated"]),
+            "edit_info": {k: v for k, v in einfo.items() if k != "unused_keys"}, "edits_npz_sha256": C.sha256_file(npz)}
+
+
+def entries(s):
+    """stack_check.entries: the rule's stack entries as Session.stack holds them (edit ids carry the session id)"""
+    return [{"edit_id": f"{s['session_id']}#{i}", "k": k, "edits": edits, "scale": scale}
+            for i, (k, (edits, scale)) in enumerate(zip(s["ks"], s["stack"]))]
+
+
+def pairs(ents):
+    """Session._stack_pairs: [(edits, scale)] for EvalTarget.set_stack"""
+    return [(e["edits"], e["scale"]) for e in ents]
+
+
+def stacked_entries(recs, rules):
+    """the bundle stack of a summing arm: every rule's entries, in bundle order"""
+    return [e for k in rules for e in entries(recs[k])]
+
+
+def load_all(arms, bundles, rules_of):
+    """{bundle: {arm: {rule: record}}}, problems; pairs must have the same episode_id in every arm"""
+    out, problems = {}, []
+    for b in bundles:
+        out[b] = {}
+        for a in arms:
+            out[b][a] = {}
+            for k in rules_of(b):
+                try:
+                    out[b][a][k] = load_rule(a, k)
+                except Exception as ex:                                # noqa: BLE001
+                    problems.append(f"{b}/{a}/{k}: {type(ex).__name__}: {ex}")
+        for k in rules_of(b):
+            ids = {a: out[b][a][k]["episode_id"] for a in arms if k in out[b][a]}
+            if len(set(ids.values())) > 1:
+                problems.append(f"{b}/{k}: episode_id differs between arms {ids}")
+    return out, problems
+
+
+def rec_row(s):
+    return {k: s.get(k) for k in ("rule", "entry", "session_id", "run_id", "git_commit", "source_gpu_type", "arm", "task",
+                                  "episode", "seed", "episode_id", "dev_reward_final", "test_reward", "ks", "gated",
+                                  "edits_npz_sha256")} | {"n_stack": s["edit_info"]["n_stack"],
+                                                          "layers": [len(x) for x in s["edit_info"]["layers"]]}
+
+
+# ---------------------------------------------------------------- --selftest (CPU toy)
+
+class _ToyNT:
+    def __init__(self):
+        self.invalidated = 0
+
+    def invalidate_cache(self):
+        self.invalidated += 1
+
+
+def _toy_ev(d_in=16, d_out=8, n_layers=3, seed=0):
+    g = torch.Generator().manual_seed(seed)
+    ev = object.__new__(C.EvalTarget)                  # the real EvalTarget.set_stack on toy down_proj modules
+    ev.nt = _ToyNT()
+    ev.down = []
+    for _ in range(n_layers):
+        m = torch.nn.Linear(d_in, d_out, bias=False)
+        with torch.no_grad():
+            m.weight.copy_(torch.randn(d_out, d_in, generator=g) * 0.2)
+        ev.down.append(m.to(torch.bfloat16))
+    ev.W0 = [m.weight.detach().clone() for m in ev.down]
+    G.make_gate_aware(ev, ev.down, "ev")
+    return ev
+
+
+def _toy_rule(gated, d_in=16, d_out=8, n_layers=3, seed=1, scale=1.5):
+    g = torch.Generator().manual_seed(seed)
+    edits = []
+    for l in range(n_layers):
+        e = {"layer": l, "u": torch.randn(d_out, generator=g) * 0.3, "v": torch.randn(d_in, generator=g) * 0.3}
+        if gated:
+            e["k"], e["b"] = torch.randn(d_in, generator=g) * 0.5, torch.tensor(float(torch.randn(1, generator=g)))
+        edits.append(e)
+    return {"session_id": f"toy{seed}{'g' if gated else 'p'}", "ks": [0], "stack": [(edits, scale)]}
+
+
+def _outs(ev, x):
+    with torch.no_grad():
+        return [m(x).float() for m in ev.down]
+
+
+def selftest():
+    res, ok = {}, True
+    x = torch.randn(5, 16, generator=torch.Generator().manual_seed(9)).to(torch.bfloat16)
+
+    def check(name, cond, detail=None):
+        nonlocal ok
+        res[name] = {"ok": bool(cond), "detail": detail}
+        ok = ok and bool(cond)
+
+    # gated: one rule stacked == its solo install; two = the sum of the two deltas; the hook value = the formula
+    ev = _toy_ev()
+    o0 = _outs(ev, x)
+    r1, r2 = _toy_rule(True, seed=1), _toy_rule(True, seed=2, scale=0.75)
+    ev.set_stack(pairs(entries(r1)))
+    solo1 = _outs(ev, x)
+    ev.set_stack(pairs(stacked_entries({"a": r1}, ["a"])))
+    st1 = _outs(ev, x)
+    check("gated_stack_of_one_equals_solo", all(torch.equal(a, b) for a, b in zip(solo1, st1)))
+    calls0 = ev._gate_calls[0]
+    _outs(ev, x)
+    check("gate_hooks_called", ev._gate_calls[0] - calls0 == 3 and ev._gate_layers == {0, 1, 2},
+          {"calls": ev._gate_calls[0] - calls0, "layers": sorted(ev._gate_layers)})
+    man = []
+    for l, e in enumerate(r1["stack"][0][0]):
+        xf = x.float()
+        w = r1["stack"][0][1] * torch.sigmoid(xf @ e["k"] + e["b"])[:, None] * ((xf @ e["v"])[:, None] * e["u"])
+        man.append((o0[l] + w).to(torch.bfloat16).float())
+    check("gate_hook_equals_formula", all(torch.allclose(a, b, atol=2e-2) for a, b in zip(solo1, man)),
+          max(float((a - b).abs().max()) for a, b in zip(solo1, man)))
+    ev.set_stack(pairs(entries(r2)))
+    solo2 = _outs(ev, x)
+    ev.set_stack(pairs(stacked_entries({"a": r1, "b": r2}, ["a", "b"])))
+    both = _outs(ev, x)
+    dev_ = max(float(((b - o) - ((s1 - o) + (s2 - o))).abs().max()) for b, o, s1, s2 in zip(both, o0, solo1, solo2))
+    check("two_gated_sum_of_deltas", dev_ < 3e-2, dev_)
+    ev.set_stack([])
+    check("gated_restore", all(torch.equal(m.weight, w) for m, w in zip(ev.down, ev.W0)) and not ev._gate_layers
+          and not ev._gate_handles and all(torch.equal(a, b) for a, b in zip(_outs(ev, x), o0)))
+    # plain: stack of one == solo; two == the sequential bfloat16 sum (EvalTarget.set_stack's order); restore
+    ev = _toy_ev()
+    p1, p2 = _toy_rule(False, seed=3), _toy_rule(False, seed=4, scale=0.5)
+    ev.set_stack(pairs(entries(p1)))
+    w_solo = [m.weight.detach().clone() for m in ev.down]
+    ev.set_stack(pairs(stacked_entries({"a": p1}, ["a"])))
+    check("plain_stack_of_one_equals_solo", all(torch.equal(m.weight, w) for m, w in zip(ev.down, w_solo)))
+    ev.set_stack(pairs(stacked_entries({"a": p1, "b": p2}, ["a", "b"])))
+    exp = []
+    for l in range(3):
+        w = ev.W0[l].float()
+        for r in (p1, p2):
+            e, sc = r["stack"][0][0][l], r["stack"][0][1]
+            w = (w + sc * torch.outer(e["u"].float(), e["v"].float())).to(torch.bfloat16).float()
+        exp.append(w.to(torch.bfloat16))
+    check("two_plain_sequential_bf16_sum", all(torch.equal(m.weight, w) for m, w in zip(ev.down, exp)))
+    check("plain_no_hooks", not ev._gate_layers)
+    ev.set_stack([])
+    check("plain_restore", all(torch.equal(m.weight, w) for m, w in zip(ev.down, ev.W0)))
+    # edits.npz parsing (general_eval.rank1_stack): gates kept, plain without k
+    with tempfile.TemporaryDirectory() as td:
+        arr = {"s0_u_L0": np.ones(8, np.float32), "s0_v_L0": np.ones(16, np.float32), "s0_scale": np.float32(2.0),
+               "s0_k_L0": np.ones(16, np.float32), "s0_b_L0": np.float32(-1.0)}
+        np.savez(Path(td) / "g.npz", **arr)
+        np.savez(Path(td) / "p.npz", **{k: v for k, v in arr.items() if "_k_" not in k and "_b_" not in k})
+        with np.load(Path(td) / "g.npz") as z:
+            sg, ig = GE.rank1_stack(z)
+        with np.load(Path(td) / "p.npz") as z:
+            sp, ip = GE.rank1_stack(z)
+    check("npz_gated_parsed", ig["gated"] and "k" in sg[0][0][0] and float(sg[0][0][0]["b"]) == -1.0 and not ig["unused_keys"])
+    check("npz_plain_parsed", (not ip["gated"]) and "k" not in sp[0][0][0] and sp[0][1] == 2.0)
+    print(json.dumps({"tool": TOOL, "selftest": res, "ok": ok}, indent=1))
+    return 0 if ok else 1
+
+
+# ---------------------------------------------------------------- --plan (no model)
+
+def plan_main(args, arms, bundles, rules_of):
+    recs, problems = load_all(arms, bundles, rules_of)
+    out = {"tool": TOOL, "mode": "plan", "arms": arms, "bundles": {b: rules_of(b) for b in bundles},
+           "left_out": LEFT_OUT, "soft_interactions": SOFT, "problems": problems, "sessions": {}}
+    for b in bundles:
+        out["sessions"][b] = {a: [rec_row(recs[b][a][k]) for k in rules_of(b) if k in recs[b][a]] for a in arms}
+    out["recorded_test_by_rule"] = {b: {k: {a: rnd((recs[b][a].get(k) or {}).get("test_reward")) for a in arms}
+                                        for k in rules_of(b)} for b in bundles}
+    out["memory_plan_gib"] = {"model_bf16": 9.8, "generation_and_window_logits": "<= 4", "regmean_one_layer": "<= 3",
+                              "expected_peak": "<= 20", "cap": args.gpu_cap_gib, "launcher_size": 30}
+    print(json.dumps(out, ensure_ascii=False, indent=1))
+    return 0 if not problems else 1
+
+
+# ---------------------------------------------------------------- main
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--run-dir")
+    ap.add_argument("--config")                                        # run.py JOB CONTRACT; not used
+    ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--plan", action="store_true")
+    ap.add_argument("--arms", default="v9,v9lmkl,v9gate,v9regmean")
+    ap.add_argument("--bundle", default="A", help="A or B (--plan: comma list)")
+    ap.add_argument("--smoke-rules", default=SMOKE_RULES_DEFAULT)
+    ap.add_argument("--gpu-cap-gib", type=float, default=30.0)
+    # regmean_check's RegMean settings (the scale runs' values; used by the v9regmean arm only)
+    ap.add_argument("--primary", default="ridge:0.01")
+    ap.add_argument("--answers", default="expert", choices=("expert", "base"))
+    ap.add_argument("--gram-weight", default="mean", choices=("mean", "sum"))
+    ap.add_argument("--ctrl-weight", type=float, default=1.0)
+    ap.add_argument("--per-rule", type=int, default=24)
+    ap.add_argument("--answer-tokens", type=int, default=48)
+    ap.add_argument("--control-tokens", type=int, default=None)
+    ap.add_argument("--ctrl-per-rule", type=int, default=32)
+    ap.add_argument("--pool-controls", type=int, default=64)
+    ap.add_argument("--act-batch-tokens", type=int, default=16384)
+    ap.add_argument("--chunk", type=int, default=4096)
+    ap.add_argument("--max-cache-gib", type=float, default=6.0)
+    ap.add_argument("--gram-mode", default="mixed", choices=("mixed", "float64"))
+    ap.add_argument("--gram-check", action="store_true")
+    args = ap.parse_args([x for x in sys.argv[1:] if x != "--"])
+    if args.selftest:
+        return selftest()
+    arms = [a.strip() for a in args.arms.split(",") if a.strip()]
+    if not arms or any(a not in ARMS for a in arms):
+        sys.exit(f"refused: --arms {args.arms!r} (of {sorted(ARMS)})")
+    smoke = args.smoke or os.environ.get("RUN_SMOKE") == "1"
+    want_smoke = [k.strip() for k in args.smoke_rules.split(",") if k.strip()]
+
+    def rules_of(b):
+        rs = list(BUNDLES[b])
+        return [k for k in rs if k in want_smoke] if smoke else rs
+
+    if args.plan:
+        bs = [b.strip() for b in args.bundle.split(",") if b.strip()]
+        if any(b not in BUNDLES for b in bs):
+            sys.exit(f"refused: --bundle {args.bundle!r}")
+        return plan_main(args, arms, bs, rules_of)
+    if args.bundle not in BUNDLES:
+        sys.exit(f"refused: --bundle {args.bundle!r} (A or B)")
+    if not args.run_dir:
+        sys.exit("refused: --run-dir is required")
+    resume = args.resume or os.environ.get("RUN_RESUME") == "1"
+    import tasks as T                                                  # the session machinery (mscalebehav tree, = v9's)
+    import run_1_1_auto as A
+    import stack_check as S
+    import write_tool as W
+    import regmean_check as R
+    out = S.project_path(args.run_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    if (out / "gstack.json").exists() and not resume:
+        sys.exit(f"refused: {out}/gstack.json exists; use --resume or a new run folder")
+    if smoke:
+        args.per_rule, args.ctrl_per_rule, args.pool_controls = min(args.per_rule, 6), min(args.ctrl_per_rule, 6), min(args.pool_controls, 8)
+        if len(rules_of(args.bundle)) != len(want_smoke):
+            sys.exit(f"refused: --smoke-rules {want_smoke} are not all in bundle {args.bundle}")
+    rules = rules_of(args.bundle)
+    recs_all, problems = load_all(arms, [args.bundle], rules_of)
+    if problems:
+        sys.exit("refused: " + "; ".join(problems)[:3000])
+    recs = recs_all[args.bundle]
+
+    t_start = time.time()
+    prog = C.Progress(path=Path(os.environ["RUN_PROGRESS"]) if os.environ.get("RUN_PROGRESS") else out / "progress.json")
+    C.apply_gpu_cap(log)
+    tcfg = C.load_yaml(C.V / "configs" / "tool.yaml")
+    budget, oc = dict(tcfg["budget"]), tcfg["opt"]
+    control_tokens = args.control_tokens or int(oc["neg_answer_tokens"])
+    planned = 1 + len(rules) * (1 + 2 * len(arms)) + 2 * len(arms) + (34 + 1 if "v9regmean" in arms else 0)
+    prog.update(stage="load", n=planned, k=0, errors=0, last_progress_at=C.now_kst())
+    models = S.EvalModels(prog, W)
+    ev = models.ev
+    G.make_gate_aware(ev, ev.down, "ev")
+    device = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"
+    n_params = int(sum(p.numel() for p in ev.nt.model.parameters()))
+    d_in, d_out = int(ev.down[0].weight.shape[1]), int(ev.down[0].weight.shape[0])
+    memory = {"after_load": R.mem_now()}
+    log(f"bundle {args.bundle} ({len(rules)} rules{', smoke' if smoke else ''}); arms {arms}; target on {device} "
+        f"({n_params} parameters); max_memory_allocated {memory['after_load']} GiB")
+    k_done, errors, warnings = 0, 0, []
+    test_path, ans_path, gans_path = out / "test_rows.jsonl", out / "test_answers.jsonl", out / "answers.jsonl"
+    for p in (test_path, ans_path, gans_path):
+        p.unlink(missing_ok=True)
+    rows, arm_rec, base_check, flops_extra, timing = [], {}, {}, {"gram": 0, "solve": 0, "gate_hooks_upper": 0}, {}
+
+    def tick(stage):
+        nonlocal k_done
+        k_done += 1
+        prog.update(stage=stage, k=k_done, errors=errors, last_progress_at=C.now_kst(),
+                    gpu_hours_target=round((time.time() - t_start) / 3600, 6))
+
+    def write_out(partial):
+        mem = R.mem_now()
+        w = list(warnings)
+        if mem is not None and mem > MEMORY_TARGET_GIB:
+            w.append(f"max_memory_allocated {mem} GiB > {MEMORY_TARGET_GIB}")
+        st = prog.state
+        tin, tout = int(st.get("target_tokens_in") or 0), int(st.get("target_tokens_out") or 0)
+        fl = {"target_params": n_params, "target_tokens_in": tin, "target_tokens_out": tout,
+              "target_forward": 2 * n_params * (tin + tout), "regmean_gram": int(flops_extra["gram"]),
+              "regmean_solve": int(flops_extra["solve"]), "gate_hooks_upper_bound": int(flops_extra["gate_hooks_upper"])}
+        fl["total"] = fl["target_forward"] + fl["regmean_gram"] + fl["regmean_solve"] + fl["gate_hooks_upper_bound"]
+        fl["formula"] = ("target_forward = 2 x parameters (every parameter of the loaded model, the vision tower included: an "
+                         "upper bound) x (target tokens in + out; the progress counter: grading, general "
+                         "eval, RegMean answers and captures); regmean_gram = per layer 2 rows d_in^2; regmean_solve = per "
+                         "layer d_in^3/3 + 2 d_in^2 m (m = merged entries); gate_hooks_upper_bound = tokens counted while "
+                         f"the arm ran x gated entries x ({GATE_FLOPS_PER_TOKEN}, d_in {d_in}, d_out {d_out})")
+        rec = {"tool": TOOL, "version": VERSION, "created_at": C.now_kst(), "partial": partial, "device": device,
+               "script_sha256": C.sha256_file(Path(__file__).resolve()),
+               "args": {k: getattr(args, k) for k in vars(args)} | {"smoke": smoke, "resume": resume,
+                                                                    "control_tokens_used": control_tokens},
+               "design": "records/results/2026-12-01_2222_1.1_방법론_사전_계획.md, 12-04 06:xx 설계 메모 (orchestrator 12-04 06:1x)",
+               "bundle": {"name": args.bundle, "rules": rules, "left_out": LEFT_OUT, "soft_interactions": SOFT},
+               "arms": {a: ARMS[a] for a in arms},
+               "sessions": {a: [rec_row(recs[a][k]) | {"test_reproduction": recs[a][k].get("test_reproduction")}
+                                for k in rules] for a in arms},
+               "base_check": base_check, "by_arm": arm_rec, "rows": rows, "errors": errors, "warnings": w, "flops": fl,
+               "max_memory_allocated_gib": mem, "memory_by_phase_gib": memory, "timing_s": timing,
+               "gpu_hours": round((time.time() - t_start) / 3600, 4)}
+        C.write_json(out / "gstack.json", rec)
+        if not partial:
+            C.write_json(out / "result.json", rec)
+
+    # ---- one Session per rule (shared by the arms: same task, episode, seed)
+    sess = {}
+    t0 = time.time()
+    for k in rules:
+        s0 = recs[arms[0]][k]
+        ref = {"source": A.source_of(s0["task"]), "family": s0["task"], "split": s0["split"], "episode_seed": int(s0["episode"])}
+        task = T.make_task(ref, tcfg["items"])
+        if task.task_id != s0["episode_id"]:
+            sys.exit(f"refused: rebuilt task_id {task.task_id} != recorded {s0['episode_id']}")
+        sess[k] = W.Session(models, tcfg, task, int(s0["seed"]), budget, log=lambda m, k=k: log(f"[{k}] {m}"))
+        for a in arms:
+            recs[a][k]["sess"] = sess[k]
+        tick(f"session {k}")
+    timing["sessions"] = round(time.time() - t0, 1)
+    if args.gpu_cap_gib and torch.cuda.is_available():
+        frac = min(0.5, args.gpu_cap_gib * 2**30 / torch.cuda.get_device_properties(0).total_memory)
+        torch.cuda.set_per_process_memory_fraction(frac, 0)          # after the sessions (Session sets its own guard)
+        log(f"[gpu cap] --gpu-cap-gib {args.gpu_cap_gib}: per-process fraction {frac:.3f}")
+    memory["after_sessions"] = R.mem_now()
+
+    # ---- general ability of the unedited model (general_eval's base) and its check against the recorded values
+    t0 = time.time()
+    settings = dict(GE.DEFAULTS)
+    ctx = GE.Ctx(ev, prog, settings)
+    base = GE.get_base(ctx, out, False)
+    base_check.update(ppl=base["ppl"]["ppl"], mmlu_correct=base["mmlu"]["n_correct"], mmlu_n=base["mmlu"]["n"],
+                      expected=EXPECT_BASE, ppl_abs_diff=abs(base["ppl"]["ppl"] - EXPECT_BASE["ppl"]),
+                      match=(abs(base["ppl"]["ppl"] - EXPECT_BASE["ppl"]) <= 1e-9 and
+                             base["mmlu"]["n_correct"] == EXPECT_BASE["mmlu_correct"] and base["mmlu"]["n"] == EXPECT_BASE["mmlu_n"]))
+    if not base_check["match"]:
+        warnings.append(f"unedited general values differ from the recorded ones: {json.dumps(base_check)}")
+    probe0 = ctx.probe()
+    timing["base_general"] = round(time.time() - t0, 1)
+    log(f"base: perplexity {base['ppl']['ppl']!r}, MMLU {base['mmlu']['n_correct']}/{base['mmlu']['n']} "
+        f"(as recorded: {base_check['match']})")
+    tick("base general")
+    write_out(True)
+
+    # ---- per arm: solo test (vs record), the stack, stacked test per rule, general ability, restore
+    for a in arms:
+        ta = time.time()
+        R_ = recs[a]
+        tok0 = int(prog.state.get("target_tokens_in") or 0) + int(prog.state.get("target_tokens_out") or 0)
+        arec = {"merge": ARMS[a]["merge"], "solo": {}, "stacked": {}}
+        arm_rec[a] = arec
+        for pos, k in enumerate(rules):
+            s = R_[k]
+            t1 = time.time()
+            try:
+                t = R.test_eval(s["sess"], entries(s))
+                s["solo_test_m"] = R.test_metrics(t)
+                s["test_reproduction"] = R.compare_test(s["result"], t)
+                row = R.test_row(f"{a}_solo", pos, s, t, time.time() - t1, None)
+                row.update(rule=k, arm=a, role="solo")
+                if not s["test_reproduction"]["match"]:
+                    warnings.append(f"{a} {k}: solo test differs from the record ({sorted(s['test_reproduction']['differences'])})")
+                log(f"{a} {k}: solo test {rnd(t['test_reward'])} (recorded {rnd(s.get('test_reward'))}"
+                    f"{'' if s['test_reproduction']['match'] else ', differs: ' + ','.join(s['test_reproduction']['differences'])})")
+            except Exception as ex:                                    # noqa: BLE001
+                errors += 1
+                row = {"variant": f"{a}_solo", "arm": a, "role": "solo", "rule": k, "error": f"{type(ex).__name__}: {ex}",
+                       "traceback": traceback.format_exc()[-2000:]}
+                log(f"{a} {k} solo FAILED: {row['error']}")
+            rows.append(row)
+            arec["solo"][k] = {x: row.get(x) for x in ("test_reward", "general_kept", "target_success", "control_kept")}
+            S.append_jsonl(test_path, row)
+            tick(f"{a} solo {k}")
+        # the stack
+        try:
+            if ARMS[a]["merge"] == "sum":
+                ents = stacked_entries(R_, rules)
+            else:
+                union = sorted([R_[k] for k in rules], key=lambda s: (str(s["task"]), int(s["episode"]), s["session_id"]))
+                inc = [R_[k] for k in rules]                           # bundle order: the group order of the sums
+                primary = R.parse_variants(args.primary)[0]
+                t1 = time.time()
+                stores, gram_rec = R.regmean_bundles(ev, models, union, {0: inc}, args, oc, control_tokens,
+                                                     tcfg["eval"]["dev_batch"], primary, gans_path, tick)
+                ents = R.merged_entries(inc, stores[0], f"{primary['name']}:{args.bundle}")
+                rows_all = sum(gram_rec["by_seed"]["0"]["rows_by_group"].values())
+                m = len(ents)
+                n_l = len(gram_rec["by_seed"]["0"]["by_layer"])
+                flops_extra["gram"] += n_l * 2 * rows_all * d_in ** 2
+                flops_extra["solve"] += n_l * (d_in ** 3 // 3 + 2 * d_in ** 2 * m)
+                arec["regmean"] = {"primary": primary, "gram_mode": args.gram_mode, "seconds": round(time.time() - t1, 1),
+                                   "rows_by_group": gram_rec["by_seed"]["0"]["rows_by_group"],
+                                   "pool_controls": gram_rec.get("pool_controls"), "sequences": gram_rec.get("sequences"),
+                                   "jitter_layers": sum(1 for x in gram_rec["by_seed"]["0"]["by_layer"].values() if x.get("jitter")),
+                                   "vnorm_ratio_mean_by_layer": {l: x.get("vnorm_ratio_mean")
+                                                                 for l, x in gram_rec["by_seed"]["0"]["by_layer"].items()}}
+        except Exception as ex:                                        # noqa: BLE001
+            errors += 1
+            warnings.append(f"{a}: building the stack failed: {type(ex).__name__}: {ex}")
+            log(f"{a} stack FAILED: {type(ex).__name__}: {ex}\n{traceback.format_exc()[-2000:]}")
+            write_out(False)
+            return 1
+        n_gated = sum(1 for e in ents for x in e["edits"] if "k" in x)
+        arec["stack"] = {"n_entries": len(ents), "n_layer_edits": sum(len(e["edits"]) for e in ents), "n_gated_layer_edits": n_gated}
+        # stacked test per rule
+        calls0 = ev._gate_calls[0]
+        for pos, k in enumerate(rules):
+            s = R_[k]
+            t1 = time.time()
+            try:
+                if s.get("solo_test_m") is None:
+                    raise RuntimeError("no solo test grading for this rule")
+                t = R.test_eval(s["sess"], ents)
+                row = R.test_row(f"{a}_stacked", pos, s, t, time.time() - t1, None)
+                row.update(rule=k, arm=a, role="stacked")
+                S.append_jsonl(ans_path, {"arm": a, "rule": k, "example_outputs": t.get("example_outputs"),
+                                          "test_target_outputs": t.get("test_target_outputs")})
+            except Exception as ex:                                    # noqa: BLE001
+                errors += 1
+                row = {"variant": f"{a}_stacked", "arm": a, "role": "stacked", "rule": k,
+                       "error": f"{type(ex).__name__}: {ex}", "traceback": traceback.format_exc()[-2000:]}
+                log(f"{a} {k} stacked FAILED: {row['error']}")
+            rows.append(row)
+            arec["stacked"][k] = {x: row.get(x) for x in ("test_reward", "retention_test", "retention_test_vs_recorded",
+                                                           "general_kept", "general_kept_change", "target_success")}
+            S.append_jsonl(test_path, row)
+            tick(f"{a} stacked {k}")
+        arec["gate_hook_calls_in_grading"] = ev._gate_calls[0] - calls0
+        if ARMS[a]["gated"] and not arec["gate_hook_calls_in_grading"]:
+            errors += 1
+            warnings.append(f"{a}: the gate hooks were not called while grading the stack")
+        # general ability with the stack installed; install and restore checks
+        t1 = time.time()
+        try:
+            ev.set_stack(pairs(ents))
+            changed = sorted(GE.weight_change(ev))
+            hook_layers = sorted(getattr(ev, "_gate_layers", set()))
+            want_layers = sorted({x["layer"] for e in ents for x in e["edits"]})
+            c0 = ev._gate_calls[0]
+            post = {"mmlu": ctx.eval_mmlu(), "ppl": ctx.eval_ppl()}
+            cmp = GE.compare(base, post)
+            arec["install"] = {"down_proj_layers_changed": changed, "gate_hook_layers": hook_layers, "edit_layers": want_layers,
+                               "gate_hook_calls_in_general": ev._gate_calls[0] - c0,
+                               "ok": (hook_layers == want_layers and not changed) if ARMS[a]["gated"] else
+                                     (set(changed) <= set(want_layers) and not hook_layers and bool(changed))}
+            if not arec["install"]["ok"]:
+                warnings.append(f"{a}: install check failed {json.dumps(arec['install'])[:400]}")
+            arec["general"] = {"mmlu_acc": post["mmlu"]["acc"], "mmlu_correct": post["mmlu"]["n_correct"],
+                               "ppl": post["ppl"]["ppl"], **{x: (rnd(v, 6) if isinstance(v, float) else v) for x, v in cmp.items()},
+                               "seconds": round(time.time() - t1, 1)}
+            rc = GE.restore_check(ctx, probe0)
+            arec["restore"] = rc
+            if not rc["ok"]:
+                errors += 1
+                warnings.append(f"{a}: restore check failed (weights / hooks / probe): stopped")
+                write_out(False)
+                return 2
+        except Exception as ex:                                        # noqa: BLE001
+            errors += 1
+            warnings.append(f"{a}: general eval failed: {type(ex).__name__}: {ex}")
+            log(f"{a} general FAILED: {type(ex).__name__}: {ex}\n{traceback.format_exc()[-2000:]}")
+            ev.set_stack([])
+            write_out(False)
+            return 1
+        tick(f"{a} general")
+        tok1 = int(prog.state.get("target_tokens_in") or 0) + int(prog.state.get("target_tokens_out") or 0)
+        if ARMS[a]["gated"]:
+            flops_extra["gate_hooks_upper"] += (tok1 - tok0) * n_gated * (4 * d_in + 3 * d_out)
+        st_rows = [x for x in rows if x.get("arm") == a and x.get("role") == "stacked" and "error" not in x]
+        ret = [x.get("retention_test") for x in st_rows if x.get("retention_test") is not None]
+        arec["summary"] = {"n_rules": len(rules), "n_with_solo_test": len(ret),
+                           "rules_solo_test_zero": [x["rule"] for x in st_rows if x.get("retention_test") is None],
+                           "retention_test_mean": rnd(mean(ret)), "retention_test_min": rnd(min(ret)) if ret else None,
+                           "general_kept_mean": rnd(mean([x.get("general_kept") for x in st_rows])),
+                           "solo_general_kept_mean": rnd(mean([(x.get("solo") or {}).get("general_kept") for x in st_rows])),
+                           "mmlu_points": rnd(arec["general"]["mmlu_points"], 2), "ppl_pct": rnd(arec["general"]["ppl_pct"], 3),
+                           "solo_test_match_record": sum(1 for k in rules if (R_[k].get("test_reproduction") or {}).get("match"))}
+        timing[a] = round(time.time() - ta, 1)
+        memory[f"after_{a}"] = R.mem_now()
+        log(f"{a}: retention {arec['summary']['retention_test_mean']} (min {arec['summary']['retention_test_min']}, "
+            f"{len(ret)} rules), general kept {arec['summary']['general_kept_mean']}, MMLU {arec['summary']['mmlu_points']} "
+            f"points, perplexity {arec['summary']['ppl_pct']} %; restore ok; {R.mem_now()} GiB")
+        write_out(True)
+
+    ev.set_stack([])
+    restored = all(torch.equal(m.weight, w) for m, w in zip(ev.down, ev.W0)) and not getattr(ev, "_gate_layers", set())
+    if not restored:
+        errors += 1
+        warnings.append("final restore check failed")
+    memory["end"] = R.mem_now()
+    write_out(False)
+    log(f"done: {len(rows)} rows, {errors} errors, restored {restored}, max_memory_allocated {R.mem_now()} GiB, "
+        f"{time.time() - t_start:.0f} s")
+    prog.update(stage="done", k=k_done, errors=errors, last_progress_at=C.now_kst(),
+                gpu_hours_target=round((time.time() - t_start) / 3600, 6))
+    return 0 if errors == 0 and restored else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
