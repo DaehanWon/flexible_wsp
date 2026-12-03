@@ -152,3 +152,8 @@
 1.1_CFP_1.1_V9Fn_cf3 5
 1.1_V9NM4T_B 5
 1.1_V9F_cf4 1
+1.1_CFP_1.1_V9Fn_cf4 5
+1.1_V9Fn_cf5 2
+1.1_V9F_cf5 4
+1.1_CFP_1.1_V9F_cf1 5
+1.1_CFP_1.1_V9F_cf2 5
