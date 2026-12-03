@@ -1,0 +1,898 @@
+{
+ "id": "mech_gate",
+ "version": "1.1-mech",
+ "title": "방법 G: 쓰는 조건을 학습하는 게이트 rank-1 대 일반 글 KL (Qwen2.5-0.5B, 6과제)",
+ "tab": "방법 G",
+ "order": 40,
+ "question": "학습한 편집이 고정 벡터를 일반 글에도 쓰는 문제를, 쓰는 조건(게이트)을 학습해 고치면 정확도와 문구 일반화를 지키면서 일반 글 손상이 주는가. 일반 글 KL과 견준다.",
+ "same": [
+  "Qwen2.5-0.5B fp32, 원문 과제 6개, 실험 S의 rank-1 증류 설정, dev로 고르기",
+  "cs103 RTX PRO 6000"
+ ],
+ "varied": [
+  "팔: rank-1 / + 일반 글 KL / 게이트 / 게이트 + KL"
+ ],
+ "metric_notes": "주 판정은 방법 G 대 기준 1: (a) Δppl 6/6 낮음, (b) 정확도 차이 ≥ −0.05, (c) 문구 비율 ≥ 0.8배.",
+ "basis_warnings": [
+  "학습 FLOPs는 방법 G가 기준 1의 약 57배다(일반 글 4,096토큰/걸음, 후보 12개 대 6개).",
+  "규제에 쓴 글(WikiText-2 train)과 퍼플렉서티 글(test)이 같은 영역이다."
+ ],
+ "tables": [
+  {
+   "title": "과제별",
+   "caption": "같게 둔 것: 모델·과제·rank-1 설정. 다르게 둔 것: 팔.",
+   "columns": [
+    {
+     "key": "flops",
+     "label": "학습 FLOPs",
+     "sub": "격자 전체, 중앙값"
+    },
+    {
+     "key": "dppl",
+     "label": "Δppl%",
+     "sub": "WikiText-2 test, 낮을수록 좋다"
+    },
+    {
+     "key": "acc",
+     "label": "test 정확도"
+    },
+    {
+     "key": "wr",
+     "label": "문구 바꾸기 비율"
+    },
+    {
+     "key": "sg",
+     "label": "S_gen_roles",
+     "sub": "높을수록 선택적"
+    }
+   ],
+   "groups": [
+    {
+     "label": "기준 1: rank-1 증류",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "add_7",
+       "desc": "기준 1: rank-1 증류",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_add_7_rank1"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "1.18e14",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "+20.82",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "0.813",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "0.590",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "3.29",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "times_2",
+       "desc": "기준 1: rank-1 증류",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_times_2_rank1"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "1.18e14",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "+5.31",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "0.993",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "0.035",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "3.45",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "antonym",
+       "desc": "기준 1: rank-1 증류",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_antonym_rank1"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "1.18e14",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "+15.70",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "0.868",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "1.012",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "2.67",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "capital",
+       "desc": "기준 1: rank-1 증류",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_capital_rank1"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "1.18e14",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "+1.23",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "0.763",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "0.920",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "3.02",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "past_tense",
+       "desc": "기준 1: rank-1 증류",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_past_tense_rank1"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "1.18e14",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "+1.50",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "0.879",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "1.009",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "3.43",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "en_fr",
+       "desc": "기준 1: rank-1 증류",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_en_fr_rank1"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "1.18e14",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "+2.13",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "0.729",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "0.819",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "3.41",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "기준 2: rank-1 + 일반 글 KL",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "add_7",
+       "desc": "기준 2: rank-1 + 일반 글 KL",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_add_7_kl"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "6.71e15",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "+0.65",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "0.750",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "0.157",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "5.77",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "times_2",
+       "desc": "기준 2: rank-1 + 일반 글 KL",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_times_2_kl"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "6.71e15",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "+1.43",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "1.000",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "0.056",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "4.39",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "antonym",
+       "desc": "기준 2: rank-1 + 일반 글 KL",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_antonym_kl"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "6.71e15",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "+0.51",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "0.874",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "1.012",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "6.42",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "capital",
+       "desc": "기준 2: rank-1 + 일반 글 KL",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_capital_kl"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "6.71e15",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "+0.41",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "0.763",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "0.908",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "4.36",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "past_tense",
+       "desc": "기준 2: rank-1 + 일반 글 KL",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_past_tense_kl"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "6.71e15",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "+0.94",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "0.879",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "1.000",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "3.61",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "en_fr",
+       "desc": "기준 2: rank-1 + 일반 글 KL",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_en_fr_kl"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "6.71e15",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "+0.27",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "0.736",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "0.790",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "5.01",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "방법 G: 게이트 rank-1",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "add_7",
+       "desc": "방법 G: 게이트 rank-1",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_add_7_gate"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "6.71e15",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "+3.97",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "0.882",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "0.598",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "18.6",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "times_2",
+       "desc": "방법 G: 게이트 rank-1",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_times_2_gate"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "6.71e15",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "+1.21",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "0.972",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "0.022",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "12.9",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "antonym",
+       "desc": "방법 G: 게이트 rank-1",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_antonym_gate"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "6.71e15",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "+0.29",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "0.879",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "1.000",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "71.5",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "capital",
+       "desc": "방법 G: 게이트 rank-1",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_capital_gate"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "6.71e15",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "+0.10",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "0.754",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "0.791",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "14.2",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "past_tense",
+       "desc": "방법 G: 게이트 rank-1",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_past_tense_gate"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "6.71e15",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "+0.44",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "0.887",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "0.982",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "42.6",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "en_fr",
+       "desc": "방법 G: 게이트 rank-1",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_en_fr_gate"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "6.71e15",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "−0.04",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "0.752",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "0.691",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "26.9",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "G + KL",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "add_7",
+       "desc": "G + KL",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_add_7_gatekl"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "1.34e16",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "+0.60",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "0.882",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "0.661",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "32.0",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "times_2",
+       "desc": "G + KL",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_times_2_gatekl"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "1.34e16",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "+0.97",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "0.972",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "0.022",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "13.6",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "antonym",
+       "desc": "G + KL",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_antonym_gatekl"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "1.34e16",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "+0.06",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "0.879",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "1.000",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "76.8",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "capital",
+       "desc": "G + KL",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_capital_gatekl"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "1.34e16",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "+0.09",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "0.763",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "0.782",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "14.4",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "past_tense",
+       "desc": "G + KL",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_past_tense_gatekl"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "1.34e16",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "+0.19",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "0.887",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "0.982",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "48.7",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "en_fr",
+       "desc": "G + KL",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_en_fr_gatekl"
+       ],
+       "n": "과제 test 문항",
+       "status": "끝",
+       "cells": {
+        "flops": {
+         "v": "1.34e16",
+         "note": "과제별 거의 같음",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "dppl": {
+         "v": "−0.05",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "acc": {
+         "v": "0.752",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "wr": {
+         "v": "0.691",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        },
+        "sg": {
+         "v": "27.8",
+         "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "verdict": {
+  "registered": "계획 §12-04 03:0x(실제 커밋 02:37), 보충 §03:4x",
+  "result": "통과",
+  "detail": "(a) 6/6(p 0.0156), (b) +0.014, (c) 0.681 대 0.731(0.93배). 대 KL은 Δppl 5/6(add_7 예외)로 우위 불확실. G+KL이 Δppl 가장 낮음.",
+  "src": "cs103 1.0/runs/1.1_MECHG_agg/result.json"
+ },
+ "src": [
+  "계획 §12-04 04:0x"
+ ]
+}
