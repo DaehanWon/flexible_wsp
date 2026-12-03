@@ -546,6 +546,16 @@ V9N_SCREEN_DATA, V9N_ASK = 48, 32
 GEN_SHARED = ('This sentence is true: "{fact}"\n\nWrite {n} other real, well-known names that can take the place of "{subj}" '
               'in this sentence so that it stays true, still ending with "{old}". Do not include {subj}. Write exactly one '
               'name per line, numbered 1 to {n}, with nothing else.')
+# ---- v9nL (12-03 10:2x, before any v9nL session; branch daehanwon/1.1-v9nL from 141061f). v9nL48_auto and v9nL412_auto =
+# v9n_auto EXACTLY (dataset neighbours, the same teacher, questions, controls, strength sweep, pick9 and strength gate), except that
+# the rank-1 edit is trained and installed on the down_proj of layers 4-8 (v9nL48) or 4-12 (v9nL412) only, not on all 34 layers
+# (write_tool Session.layer_set -> train_rank1; the edits list then holds only those layers, so the strength sweep, the gate, install
+# and the test grading all use the same layers). Why: in the v9n records 88 of 218 held-out neighbours flip, 80 of them share only
+# the relation template with the edited subject, so the edit fires on the relation and the answer type, not on the subject.
+# ROME, MEMIT and AlphaEdit write facts into the MLPs of early-mid layers, where the subject's representation is enriched (our
+# AlphaEdit port uses layers 4-8 of this model). Hypothesis: an edit confined there is keyed on the subject and keeps more
+# neighbours without losing paraphrase success. 4-12 is the wider control of the same idea.
+V9NL_LAYERS = {"v9nL48": list(range(4, 9)), "v9nL412": list(range(4, 13))}
 
 
 def arrow_teach(rule):
@@ -1010,6 +1020,8 @@ def version_of(arm):
         return "v9n"
     if arm.startswith("v9nm_"):
         return "v9nm"
+    if arm.split("_")[0] in V9NL_LAYERS:
+        return arm.split("_")[0]
     if arm.startswith(("v7l_", "v7x_")):
         return arm[:3]
     if arm == "tool_only_ref":
@@ -1266,9 +1278,13 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
             s.install(out["edit_id"], best["k"])                # stacking), for the M3 pair with no 1.0_A tool-only record
             detail["write_summary"] = out["summary"]
             raise StopIteration
-        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9n_", "v9nm_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9n: + A, B)
-            is_v9n = spec["arm"].startswith(("v9n_", "v9nm_"))  # v9n_auto: v9_auto's settings (V7_FULL) and lines, plus A and B
-            s.v9n_data = spec["arm"].startswith("v9n_")         # v9nm_auto (primary, 12-03 03:1x): model-listed names only
+        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_", "v9n_", "v9nm_", "v9nL48_", "v9nL412_")):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i; v9n: + A, B)
+            is_v9n = spec["arm"].startswith(("v9n_", "v9nm_", "v9nL48_", "v9nL412_"))  # v9n_auto: v9_auto's settings (V7_FULL) and lines, plus A and B
+            s.v9n_data = spec["arm"].startswith(("v9n_", "v9nL48_", "v9nL412_"))   # v9nm_auto (primary, 12-03 03:1x): model-listed names only
+            lay = V9NL_LAYERS.get(spec["arm"].split("_")[0])    # v9nL (the comment above V9NL_LAYERS): v9n_auto on a layer subset
+            if lay:
+                s.layer_set = list(lay)
+                detail["layer_set"] = list(lay)
             is_v9 = is_v9n or spec["arm"].startswith(("v9_", "v9x_"))
             is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
             teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9, v9n=is_v9n)

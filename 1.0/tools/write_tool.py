@@ -320,17 +320,22 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
     layer, on top of the weights now in lm (the installed stack). Loss: CE of rows' answers from each row's mask start
     (through a kept end token) + lam * KL(original || edited) at the kl_rows positions of the negative sequences (ref: the
     original model's log-probs at the same positions; oc["keep_end"], default on, picks the positions).
-    Returns (edits [dict(layer, u = B_l[:, 0], v = A_l[0])], loss curve, tokens processed: forward + backward)."""
+    Returns (edits [dict(layer, u = B_l[:, 0], v = A_l[0])], loss curve, tokens processed: forward + backward).
+    v9nL (12-03): oc["_layers"] = the layers the edit is trained on (and so installed on: the edits list holds only them);
+    absent or None = every layer, the lines below exactly as before (the same random draws in the same order)."""
     import math as _m
     keep_end = bool(oc.get("keep_end", True))
     for p in lm.model.parameters():
         p.requires_grad_(False)
     g = torch.Generator().manual_seed(seed % (2**63))
     L = lm.L
-    A = [torch.nn.Parameter((torch.randn(1, lm.d_mlp, generator=g) / _m.sqrt(lm.d_mlp)).to(lm.device)) for _ in range(L)]
-    B = [torch.nn.Parameter(torch.zeros(lm.d_model, 1, device=lm.device)) for _ in range(L)]
+    Ls = list(range(L)) if oc.get("_layers") is None else [int(l) for l in oc["_layers"]]
+    if not Ls or len(set(Ls)) != len(Ls) or any(not 0 <= l < L for l in Ls):
+        raise ToolError(f"layer set {Ls} is not a set of distinct layers within 0..{L - 1}")
+    A = [torch.nn.Parameter((torch.randn(1, lm.d_mlp, generator=g) / _m.sqrt(lm.d_mlp)).to(lm.device)) for _ in Ls]
+    B = [torch.nn.Parameter(torch.zeros(lm.d_model, 1, device=lm.device)) for _ in Ls]
     hooks = [lm.mlp_out[l].register_forward_hook(
-        lambda mod, inp, out, l=l: out + ((inp[0].to(A[l].dtype) @ A[l].T) @ B[l].T).to(out.dtype)) for l in range(L)]
+        lambda mod, inp, out, i=i: out + ((inp[0].to(A[i].dtype) @ A[i].T) @ B[i].T).to(out.dtype)) for i, l in enumerate(Ls)]
     opt = torch.optim.Adam(A + B, lr=oc["lr"])
     rng = np.random.default_rng(seed % (2**32))
     pad = next(iter(lm.end_ids))
@@ -376,7 +381,7 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
     finally:
         for h in hooks:
             h.remove()
-    edits = [dict(layer=l, u=B[l].detach()[:, 0].float().cpu(), v=A[l].detach()[0].float().cpu()) for l in range(L)]
+    edits = [dict(layer=l, u=B[i].detach()[:, 0].float().cpu(), v=A[i].detach()[0].float().cpu()) for i, l in enumerate(Ls)]
     opt.state.clear()
     torch.cuda.empty_cache()
     return edits, curve, ntok
@@ -443,6 +448,7 @@ class Session:
         self._opt_last_instruction = None
         self.teacher_cfg = None                                # v9: see NORMALIZERS above (None = v8's teacher)
         self.control_share = None                              # v9 L: share of each negative batch drawn from the controls
+        self.layer_set = None                                  # v9nL: layers an opt edit is trained and installed on (None = all)
         if self.cfg.get("computation", "closed") == "opt":
             C.apply_opt_memory_guard()
         self._dev_out_cache = {}
@@ -704,6 +710,8 @@ class Session:
             if controls is None:
                 return self._write_edit_opt(instruction, pos, examples)
             return self._write_edit_opt(instruction, pos, examples, controls)
+        if getattr(self, "layer_set", None):                             # v9nL: a layer subset exists for opt only
+            raise ToolError("a layer subset is used only when the tool computes the edit by training (computation opt)")
         lm, bc = self.m.lm, self.cfg["build"]
         tt = {"start": time.time()}
         lm.set_stack(self._stack_pairs(self.stack))
@@ -918,6 +926,9 @@ class Session:
         seed = C.stable_int("opt_edit", self.task.task_id, self.seed, self.next_edit)
         share = getattr(self, "control_share", None) if controls is not None else None
         oc_train = dict(oc, _n_base=n_base, control_share=share) if share else oc     # v9 L (None = v8's uniform draw)
+        lset = getattr(self, "layer_set", None)
+        if lset:                                              # v9nL: trained (hence installed) on these layers only
+            oc_train = dict(oc_train, _layers=list(lset))
         edits, curve, ntok = train_rank1(lm, rows, neg, ref, oc_train, seed)
         # training forward + backward tokens, through Models._count like every other target token: the session's used and
         # charged counts (inside the call) AND the job's progress file, hence the ledger's target tokens and FLOPs
@@ -948,6 +959,8 @@ class Session:
                              "members_v": n_base, "fit": {"loss_curve": curve, "computation": "opt",
                                                           "positives": positives, "n_examples": n_examples,
                                                           "lam": oc["lam"], "end_tokens": end_rec}}
+        if lset:                                              # v9nL: edits[].layer_set of the record (absent = "all")
+            self.pending[eid]["layer_set"] = sorted(e["layer"] for e in edits)
         if controls is not None:                              # §12 edits entry (via install): number and hash, the text in
             self.pending[eid]["controls"] = {                 # the call's args (result.json tool_calls, transcript.jsonl)
                 "n": len(controls), "sha256": controls_sha256(controls),
@@ -969,6 +982,8 @@ class Session:
                           "dev_rewards": [c["dev_reward"] for c in cands], "side_effect": [c["side_effect_same_answer"] for c in cands],
                           "timing_s": timing, "computation": "opt", "positives": positives, "n_examples": n_examples}
         out["record"] = {"lam": oc["lam"], "end_tokens": end_rec}    # _call moves it to calls[].record (never to the editor)
+        if lset:
+            out["record"]["layer_set"] = sorted(e["layer"] for e in edits)
         if share:
             out["record"]["control_share"] = share
         if examples and self.teacher_cfg:                            # v9: which teacher made these examples' answers
@@ -1007,6 +1022,8 @@ class Session:
                            "members": [p["members_u"], p["members_v"]]})
         if "controls" in p:                                  # write_edit's controls: n and hash for the §12 edits entry
             self.stack[-1]["controls"] = p["controls"]
+        if "layer_set" in p:                                 # v9nL: a layer subset (absent = every layer)
+            self.stack[-1]["layer_set"] = p["layer_set"]
         self.m.lm.set_stack(self._stack_pairs(self.stack))
         self.m.ev.set_stack(self._stack_pairs(self.stack))
         _, r = self.dev_eval(self.stack)
@@ -1083,7 +1100,7 @@ class Session:
         Record only: the installed weights use s["scale"] in both. An edit built with write_edit's controls also has
         "controls" {n, sha256, text_at} (absent otherwise, so a record without controls is as before)."""
         opt = self.cfg.get("computation", "closed") == "opt"
-        return [dict({"edit_id": s["edit_id"], "layer_set": "all", "rank": 1, "instruction_sentence": s["instruction"],
+        return [dict({"edit_id": s["edit_id"], "layer_set": s.get("layer_set", "all"), "rank": 1, "instruction_sentence": s["instruction"],
                       "positions": s["positions"], "strength_k": s["k"],
                       "strength": s["scale"] if opt else self.cfg["base_strength"] * s["scale"],
                       "u_norm": s["u_norm"], "stacked_index": i, "members_matched": s["members"], "fit": s["fit"]},
