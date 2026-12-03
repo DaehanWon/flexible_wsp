@@ -274,6 +274,7 @@ def grade_only_class(W):
             self.task, self.seed = task, int(seed)
             self.dev, self.test = task.dev, task.test
             self.dev_ids, self.test_ids = task.dev_ids, task.test_ids
+            self.dev_items = task.items("dev")                     # grade_test reports its count (not generated here)
             self.used = {"target_tokens_in": 0, "target_tokens_out": 0, "tool_calls": 0, "charged_target_tokens": 0}
             self._charging = False
             self.calls, self.pending, self.dev_rewards_seen = [], {}, []
