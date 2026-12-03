@@ -99,12 +99,10 @@ dashboard/www/status.json
 1.0/status/out/
 1.0/status/.auth
 1.0/status/.pids
-# 12-03 handover: theo local files and machine junk (never committed)
+# 12-03 handover: theo's local files and machine junk (never committed)
 scripts/status_page.sh
 /runs/
 ._*
 .DS_Store
 *.bundle
 tmp/*.tgz
-records/handover/local_files/status/.auth
-records/handover/local_files/status/.pids
