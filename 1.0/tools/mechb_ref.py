@@ -2,8 +2,9 @@
 """1.1 MECHB: new 1.0 reference sessions on the 51 1.0_B pairs (experiment B, plan section "12-04 00:0x 사전 등록(결과 0개):
 같은 basis에서 편집자 대 참조선의 분포 변화 (실험 B)").
 
-What runs. For each of the 51 1.0_B editor sessions with test reward >= 0.5 (mech_tool.list_b: the same 51 as the mechanism
-dissection), the same (task, source, split = test, episode seed, seed, pair k) gets new reference sessions of the 1.0
+What runs. The 51 1.0_B editor sessions with test reward >= 0.5 (mech_tool.list_b: the same 51 as the mechanism dissection)
+use 45 distinct (task, episode, seed) pairs (registration 12-04 02:5x: the unit is the pair; one reference session per pair
+and arm; --group k/N splits the 45). Each pair gets new reference sessions of the 1.0
 harness, run by run_1_0_A.run_session itself (the function every 1.0_A session ran, e.g. 1.0_A_main_cf6_D under
 1.0_A_sel_iwb/sessions): arms
   tool_only        default sentence, position "답의 1번째 토큰", strength by dev, no stacking (configs/1_0_A.yaml tool_only)
@@ -53,6 +54,24 @@ ARMS = ("tool_only", "random_search", "position_oracle")
 log = M.log
 
 
+def pair_key(r):
+    return (r["task"], int(r["episode"]), int(r["seed"]))
+
+
+def distinct_pairs(rows):
+    """the 51 editor sessions -> their distinct (task, episode, seed) pairs (45; registration 12-04 02:5x), in the order of
+    the first editor session of each pair; each pair keeps the list of its editor sessions"""
+    out = {}
+    for x in rows:
+        r = C.read_json(C.ROOT / x["dir"] / "result.json")
+        k = pair_key(r)
+        if k not in out:
+            out[k] = dict(x, pair=list(k), editor_keys=[], editors=[])
+        out[k]["editor_keys"].append(x["key"])
+        out[k]["editors"].append(x["who"])
+    return list(out.values())
+
+
 def pair_specs(rows, arms, acfg):
     specs = []
     for s in rows:
@@ -63,19 +82,24 @@ def pair_specs(rows, arms, acfg):
                           "stage": "main", "arm": arm, "task": r["task"], "task_ref": ref,
                           "episode_seed": ref["episode_seed"], "episode_id": r["episode_id"], "seed": int(r["seed"]),
                           "pair_k": r.get("pair_k"), "max_rounds": acfg["position_oracle"]["max_rounds"], "grade_test": True,
-                          "editor_key": s["key"], "editor": s["who"], "editor_test_reward": r["test_reward"]})
+                          "editor_key": s["key"], "editor": s["who"], "editor_test_reward": r["test_reward"],
+                          "pair": s["pair"], "editor_keys": s["editor_keys"], "editors": s["editors"]})
     return specs
 
 
 def select(args):
-    rows = M.list_b()                                        # the 51, sorted by key; refused if the counts differ
+    rows = distinct_pairs(M.list_b())                        # the 51 editor sessions (refused if the counts differ) -> 45 pairs
     if args.pairs:
         keys = [k.strip() for k in args.pairs.split(",") if k.strip()]
-        by = {x["key"]: x for x in rows}
+        by = {k: x for x in rows for k in x["editor_keys"]}
         missing = [k for k in keys if k not in by]
         if missing:
             raise SystemExit(f"refused: unknown 1.0_B keys {missing}")
-        return [by[k] for k in keys]
+        out = []
+        for k in keys:
+            if by[k] not in out:
+                out.append(by[k])
+        return out
     if args.group:
         k, n = (int(x) for x in args.group.split("/"))
         rows = [x for i, x in enumerate(rows) if i % n == k - 1]
@@ -85,7 +109,8 @@ def select(args):
 def measure_ppl(models, spec, ppl_ids, bos, ppl_o, prog):
     sdir = A.sess(spec["sid"])
     r = C.read_json(sdir / "result.json")
-    out = {"session_id": spec["sid"], "arm": spec["arm"], "editor_key": spec["editor_key"], "original": ppl_o,
+    out = {"session_id": spec["sid"], "arm": spec["arm"], "pair": spec["pair"], "editor_keys": spec["editor_keys"],
+           "editors": spec["editors"], "original": ppl_o,
            "rule": "mech_tool2.wiki_ppl: general_eval.py windowing, 49 x 1024 WikiText-103 test tokens, BOS + window",
            "test_reward": r.get("test_reward") if r else None, "status": r.get("status") if r else None}
     if not r:
@@ -182,7 +207,7 @@ def main():
             pr = {"error": f"{type(e).__name__}: {e}"}
             log(f"{spec['sid']}: ppl FAILED {pr['error']}")
         r = C.read_json(A.sess(spec["sid"]) / "result.json") or {}
-        rows_out.append({"sid": spec["sid"], "arm": spec["arm"], "editor_key": spec["editor_key"], "editor": spec["editor"],
+        rows_out.append({"sid": spec["sid"], "arm": spec["arm"], "pair": spec["pair"], "editor_keys": spec["editor_keys"],
                          "status": r.get("status"), "test_reward": r.get("test_reward"),
                          "editor_test_reward": spec["editor_test_reward"], "n_edits": len(r.get("edits") or []),
                          "delta_pct": pr.get("delta_pct"), "wall_clock_s": (r.get("cost") or {}).get("wall_clock_s"),

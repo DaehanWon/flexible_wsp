@@ -13,6 +13,8 @@ mechb_ref.py measured next to the session (ppl.json; mech_tool2.wiki_ppl).
 
 Aggregate (--aggregate, CPU): per pair (1.0_B session key) and arm, d = Δppl%(reference) - Δppl%(editor); the editor's Δppl%
 is mech_tool2's (runs --editor-runs, default 1.1_MECHT2_1..4; same code, card type and windows).
+  pairing     (12-04 02:5x) the unit is a distinct (task, episode, seed) of the 51 editor sessions (45 pairs); one reference
+              session per pair and arm; the editor's Δppl% is the mean over the pair's editor sessions (all have test >= 0.5).
   primary     pairs where both test rewards >= 0.5; per arm tool_only and random_search a one-sided Wilcoxon signed-rank test
               of d > 0 (scipy.stats.wilcoxon, alternative "greater", zero_method "wilcox"); Holm over the two (m = 2); an
               arm passes ("편집자가 고른 설정이 분포를 덜 바꾼다") when its Holm-adjusted p < 0.05.
@@ -45,12 +47,18 @@ log, rnd = M.log, M.rnd
 
 
 def ref_rows(ref_runs):
-    rows = []
+    """the reference sessions of these runs, one per (task, episode, seed, arm): a session met again in a later run (the
+    first tool_only / position_oracle jobs split the 51 editor sessions, so a shared pair could run twice) is left out"""
+    rows, seen = [], set()
     for run in ref_runs:
         for d in sorted((C.V / "runs" / run / "sessions").glob("main__*")):
             r = C.read_json(d / "result.json")
             if not r:
                 continue
+            k = (r.get("task"), int(r["episode"]), int(r["seed"]), r.get("arm"))
+            if k in seen:
+                continue
+            seen.add(k)
             rows.append({"key": f"{run}__{d.name}", "list": "mechb", "dir": f"1.0/runs/{run}/sessions/{d.name}",
                          "who": r.get("arm"), "arm": r.get("arm"), "task": r.get("task"), "source": r.get("task_source"),
                          "split": r.get("split"), "episode": int(r["episode"]), "seed": int(r["seed"]),
@@ -138,7 +146,8 @@ def aggregate(args):
     from scipy.stats import spearmanr
     out_dir = Path(args.run_dir or os.environ["RUN_DIR"])
     out_dir.mkdir(parents=True, exist_ok=True)
-    editors = {}
+    # editor side, by pair (registration 12-04 02:5x): the editor sessions of a (task, episode, seed); Δppl% = their mean
+    pairs = {}
     for b in M.list_b():
         er = C.read_json(C.ROOT / b["dir"] / "result.json")
         e2 = None
@@ -148,43 +157,54 @@ def aggregate(args):
                 e2 = C.read_json(f)
                 break
         s1 = None
-        for run in M.STAGE1_RUNS if hasattr(M, "STAGE1_RUNS") else ("1.1_MECHT_1", "1.1_MECHT_2", "1.1_MECHT_3", "1.1_MECHT_4"):
+        for run in ("1.1_MECHT_1", "1.1_MECHT_2", "1.1_MECHT_3", "1.1_MECHT_4"):
             f = C.V / "runs" / run / "sessions" / b["key"] / "result.json"
             if f.exists():
                 s1 = C.read_json(f)
                 break
-        editors[b["key"]] = {"editor": b["who"], "test_reward": er["test_reward"],
-                             "dppl": (e2 or {}).get("ppl", {}).get("delta_pct"),
-                             "class": (s1 or {}).get("classification", {}).get("class"),
-                             "S_gen": (s1 or {}).get("selectivity", {}).get("S_gen_sum")}
+        k = (er["task"], int(er["episode"]), int(er["seed"]))
+        pairs.setdefault(k, []).append({"key": b["key"], "editor": b["who"], "test_reward": er["test_reward"],
+                                        "dppl": (e2 or {}).get("ppl", {}).get("delta_pct"),
+                                        "class": (s1 or {}).get("classification", {}).get("class"),
+                                        "S_gen": (s1 or {}).get("selectivity", {}).get("S_gen_sum")})
     meas = {}
     for run in [x for x in (args.meas_runs or "").split(",") if x]:
         for f in (C.V / "runs" / run / "sessions").glob("*/result.json"):
             r = C.read_json(f)
             if r:
                 meas[f.parent.name] = r
-    refs = []
+    refs, seen, dup = [], set(), 0
     for run in [x for x in args.ref_runs.split(",") if x]:
         for d in sorted((C.V / "runs" / run / "sessions").glob("main__*")):
             r, p = C.read_json(d / "result.json"), C.read_json(d / "ppl.json")
             if not r or not p:
                 continue
-            e = editors.get(p["editor_key"])
+            k = (r["task"], int(r["episode"]), int(r["seed"]))
+            if (k, r["arm"]) in seen:                  # one reference session per pair and arm: the first in --ref-runs order
+                dup += 1
+                continue
+            seen.add((k, r["arm"]))
+            es = pairs.get(k) or []
+            edp = [e["dppl"] for e in es]
+            e_dppl = float(np.mean(edp)) if es and all(v is not None for v in edp) else None
             m1 = meas.get(f"{run}__{d.name}") or {}
-            refs.append({"pair": p["editor_key"], "arm": r["arm"], "sid": d.name, "run": run, "status": r.get("status"),
-                         "ref_test": r.get("test_reward"), "editor_test": e["test_reward"] if e else None,
-                         "ref_dppl": p.get("delta_pct"), "editor_dppl": e["dppl"] if e else None,
-                         "d": (p["delta_pct"] - e["dppl"]) if (e and e["dppl"] is not None and p.get("delta_pct") is not None) else None,
-                         "n_edits": len(r.get("edits") or []), "editor": e["editor"] if e else None,
+            refs.append({"pair": "/".join(map(str, k)), "arm": r["arm"], "sid": d.name, "run": run, "status": r.get("status"),
+                         "ref_test": r.get("test_reward"), "editor_test": float(np.mean([e["test_reward"] for e in es])) if es else None,
+                         "editor_success": bool(es) and all(e["test_reward"] >= 0.5 for e in es),
+                         "ref_dppl": p.get("delta_pct"), "editor_dppl": e_dppl,
+                         "d": (p["delta_pct"] - e_dppl) if (e_dppl is not None and p.get("delta_pct") is not None) else None,
+                         "editor_sessions": [{"key": e["key"], "editor": e["editor"], "dppl": e["dppl"], "test": e["test_reward"]}
+                                             for e in es],
+                         "n_edits": len(r.get("edits") or []),
                          "ref_class": (m1.get("classification") or {}).get("class") or m1.get("status"),
                          "ref_S_gen": (m1.get("selectivity") or {}).get("S_gen_sum"),
                          "ref_gate": (m1.get("gate") or {}).get("passed"),
-                         "editor_class": e["class"] if e else None, "editor_S_gen": e["S_gen"] if e else None})
+                         "editor_classes": [e["class"] for e in es], "editor_S_gen": [e["S_gen"] for e in es]})
     arms = sorted(set(PRIMARY_ARMS) | {x["arm"] for x in refs})    # both primary arms always reported (partial or no runs)
     prim, sec = {}, {}
     for a in arms:
         xs = [x for x in refs if x["arm"] == a and x["status"] in ("ok", "smoke")]
-        both = [x for x in xs if (x["ref_test"] or 0) >= 0.5 and (x["editor_test"] or 0) >= 0.5]
+        both = [x for x in xs if (x["ref_test"] or 0) >= 0.5 and x["editor_success"]]
         if a in PRIMARY_ARMS:
             prim[a] = dict(wilcoxon_greater([x["d"] for x in both]), pairs=[x["pair"] for x in both])
         sec[a] = {"n_runs_with_sessions": len({x["run"] for x in xs}), "all_pairs": wilcoxon_greater([x["d"] for x in xs]),
@@ -207,13 +227,26 @@ def aggregate(args):
     for a in sec:
         xs = [x for x in refs if x["arm"] == a and x["status"] in ("ok", "smoke")]
         sec[a]["ref_success_rate"] = rnd(sum((x["ref_test"] or 0) >= 0.5 for x in xs) / len(xs)) if xs else None
-        sec[a]["usable_pairs_both_success"] = sum((x["ref_test"] or 0) >= 0.5 and (x["editor_test"] or 0) >= 0.5 for x in xs)
+        sec[a]["usable_pairs_both_success"] = sum((x["ref_test"] or 0) >= 0.5 and x["editor_success"] for x in xs)
+        by_ed = {}
+        for x in xs:                                   # secondary: per editor (its own sessions of the pair, mean Δppl%)
+            for ed in sorted({e["editor"] for e in x["editor_sessions"]}):
+                v = [e["dppl"] for e in x["editor_sessions"] if e["editor"] == ed]
+                if all(t is not None for t in v) and x["ref_dppl"] is not None:
+                    by_ed.setdefault(ed, []).append({"d": x["ref_dppl"] - float(np.mean(v)),
+                                                     "both": (x["ref_test"] or 0) >= 0.5})
+        sec[a]["per_editor"] = {ed: {"all_pairs": wilcoxon_greater([y["d"] for y in v]),
+                                     "both_success": wilcoxon_greater([y["d"] for y in v if y["both"]])}
+                                for ed, v in sorted(by_ed.items())}
     summ = {"tool": TOOL, "n_reference_sessions": len(refs), "by_arm": dict(Counter(x["arm"] for x in refs)),
             "primary": prim, "primary_rule": "pairs with both test rewards >= 0.5; d = Δppl%(reference) - Δppl%(editor); "
                                              "one-sided Wilcoxon signed-rank d > 0 per arm, Holm m = 2, pass if adjusted p < 0.05; "
                                              f"an arm with fewer than {MIN_PAIRS} such pairs: 판정 불가(짝 수 부족) (amended 12-04 00:5x)",
-            "secondary": sec, "editor_median_dppl": rnd(float(np.median([e["dppl"] for e in editors.values() if e["dppl"] is not None]))),
-            "editor_class_counts": dict(Counter(e["class"] for e in editors.values())), "rows": refs}
+            "secondary": sec, "n_pairs_registered": len(pairs), "duplicate_reference_sessions_left_out": dup,
+            "pairing": "unit = distinct (task, episode, seed) of the 51 editor sessions (45); one reference session per pair and "
+                       "arm (the first in --ref-runs order); editor Δppl% = mean over the pair's editor sessions (12-04 02:5x)",
+            "editor_median_dppl": rnd(float(np.median([e["dppl"] for es in pairs.values() for e in es if e["dppl"] is not None]))),
+            "editor_class_counts": dict(Counter(e["class"] for es in pairs.values() for e in es)), "rows": refs}
     if args.v9_run:
         v = []
         for f in sorted((C.V / "runs" / args.v9_run / "sessions").glob("*/result.json")) if not Path(args.v9_run).is_absolute() \
