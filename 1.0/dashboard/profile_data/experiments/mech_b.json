@@ -1,0 +1,174 @@
+{
+ "id": "mech_b",
+ "version": "1.1-mech",
+ "title": "실험 B: 같은 basis에서 편집자 대 참조선의 분포 변화 (1.0_B 짝 45)",
+ "tab": "실험 B",
+ "order": 35,
+ "question": "1.0에서 편집자가 고른 설정이 도구만·무작위 탐색보다 일반 글 분포를 덜 바꾸는가.",
+ "same": [
+  "1.0_B 51세션의 (과제, 에피소드, 시드) 45짝, 1.0 도구·예산·채점, Gemma 3 4B, WikiText-103 50,176토큰"
+ ],
+ "varied": [
+  "설정을 고르는 쪽: 편집자(120b·20b·4B·2B) / 도구만 / 무작위 탐색 / 자리 정답"
+ ],
+ "basis_warnings": [
+  "편집자 쪽은 이미 시험 ≥ 0.5로 뽑힌 세션이라 짝이 편집자가 성공한 사례로 치우친다.",
+  "쓸 수 있는 짝이 6개뿐이고 모두 CounterFact다."
+ ],
+ "tables": [
+  {
+   "title": "참조선별",
+   "columns": [
+    {
+     "key": "n",
+     "label": "쓸 수 있는 짝",
+     "sub": "둘 다 시험 ≥ 0.5"
+    },
+    {
+     "key": "pos",
+     "label": "참조선이 더 손상",
+     "sub": "d > 0 짝"
+    },
+    {
+     "key": "med",
+     "label": "d 중앙값",
+     "sub": "Δppl% 참조선 − 편집자"
+    },
+    {
+     "key": "p",
+     "label": "한쪽 Wilcoxon p",
+     "sub": "Holm m = 2"
+    },
+    {
+     "key": "v",
+     "label": "판정"
+    }
+   ],
+   "groups": [
+    {
+     "label": "팔",
+     "rows": [
+      {
+       "tag": "ref",
+       "name": "도구만 (주)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHB_ref_to_*"
+       ],
+       "n": "짝 45 중",
+       "status": "끝",
+       "cells": {
+        "n": {
+         "v": "6",
+         "note": "모두 CounterFact",
+         "src": "cs103 1.0/runs/1.1_MECHB_agg/aggregate.json"
+        },
+        "pos": {
+         "v": "5/6",
+         "note": "",
+         "src": "cs103 1.0/runs/1.1_MECHB_agg/aggregate.json"
+        },
+        "med": {
+         "v": "+29.8",
+         "note": "",
+         "src": "cs103 1.0/runs/1.1_MECHB_agg/aggregate.json"
+        },
+        "p": {
+         "v": "0.078",
+         "note": "Holm 0.156",
+         "src": "cs103 1.0/runs/1.1_MECHB_agg/aggregate.json"
+        },
+        "v": {
+         "v": "통과하지 못함",
+         "note": "",
+         "src": "cs103 1.0/runs/1.1_MECHB_agg/aggregate.json"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "무작위 탐색 (주)",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "짝 45 중",
+       "status": "돌리지 않음",
+       "cells": {
+        "n": {
+         "v": "0",
+         "note": "약 60 GPU-시간, 성공률 낮아 보류(§02:3x)",
+         "src": "cs103 1.0/runs/1.1_MECHB_agg/aggregate.json"
+        },
+        "pos": {
+         "v": "—",
+         "note": "",
+         "src": "cs103 1.0/runs/1.1_MECHB_agg/aggregate.json"
+        },
+        "med": {
+         "v": "—",
+         "note": "",
+         "src": "cs103 1.0/runs/1.1_MECHB_agg/aggregate.json"
+        },
+        "p": {
+         "v": "—",
+         "note": "",
+         "src": "cs103 1.0/runs/1.1_MECHB_agg/aggregate.json"
+        },
+        "v": {
+         "v": "판정 불가(짝 수 부족)",
+         "note": "",
+         "src": "cs103 1.0/runs/1.1_MECHB_agg/aggregate.json"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "자리 정답 (보조)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHB_ref_po_*"
+       ],
+       "n": "짝 10(03:4x에 멈춤)",
+       "status": "끝",
+       "cells": {
+        "n": {
+         "v": "1",
+         "note": "성공률 0.1",
+         "src": "cs103 1.0/runs/1.1_MECHB_agg/aggregate.json"
+        },
+        "pos": {
+         "v": "9/10",
+         "note": "모든 짝",
+         "src": "cs103 1.0/runs/1.1_MECHB_agg/aggregate.json"
+        },
+        "med": {
+         "v": "+10.3",
+         "note": "모든 짝",
+         "src": "cs103 1.0/runs/1.1_MECHB_agg/aggregate.json"
+        },
+        "p": {
+         "v": "0.019",
+         "note": "모든 짝, 판정 아님",
+         "src": "cs103 1.0/runs/1.1_MECHB_agg/aggregate.json"
+        },
+        "v": {
+         "v": "보조",
+         "note": "",
+         "src": "cs103 1.0/runs/1.1_MECHB_agg/aggregate.json"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "verdict": {
+  "registered": "계획 §12-04 00:0x, 고침 §00:5x, 짝 단위 §02:5x",
+  "result": "통과하지 못함",
+  "detail": "도구만 p 0.078(Holm 0.156), 무작위 탐색 판정 불가. v9 환경 점검: cs103 재측정이 GENEVAL과 같음(ρ −0.12).",
+  "src": "cs103 1.0/runs/1.1_MECHB_agg/aggregate.json"
+ },
+ "src": [
+  "계획 §12-04 05:0x"
+ ]
+}
