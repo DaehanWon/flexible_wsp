@@ -141,6 +141,29 @@ def stage1_dirs(runs):
 
 # ---------------------------------------------------------------- hooks
 
+class _Use:
+    """sets hook attributes for a with-block and clears them after. A module-level class (12-04 leak fix): the class that
+    use() used to define on every call was in a reference cycle that held kw (W1, dW: 3.35 GiB) until Python's cyclic GC
+    ran, so short sessions in a row stacked it up (1.1_MECHT2_v9: 4 OOM at the 30 GiB cap). No cycle here, and the
+    references are dropped on exit."""
+
+    def __init__(self, h, kw, reset_steps=False):
+        self.h, self.kw, self.reset_steps = h, kw, reset_steps
+
+    def __enter__(self):
+        for k, v in self.kw.items():
+            setattr(self.h, k, v)
+        return self.h
+
+    def __exit__(self, *exc):
+        for k in self.kw:
+            setattr(self.h, k, None)
+        if self.reset_steps:
+            self.h.step, self.h.alive = 0, None
+        self.kw = None
+        return False
+
+
 class Hooks2:
     """an end-token watcher on the input embedding (prompt pass: step 0, every row alive; each later forward: step + 1,
     a row stops being alive once its input token is an end token) and one forward hook per down_proj; mode None = none"""
@@ -219,20 +242,7 @@ class Hooks2:
         return hook
 
     def use(self, **kw):
-        h = self
-
-        class _Ctx:
-            def __enter__(self_):
-                for k, v in kw.items():
-                    setattr(h, k, v)
-                return h
-
-            def __exit__(self_, *exc):
-                for k in kw:
-                    setattr(h, k, None)
-                h.step, h.alive = 0, None
-                return False
-        return _Ctx()
+        return _Use(self, kw, reset_steps=True)
 
 
 class Ctx2:
@@ -269,27 +279,8 @@ class Ctx2:
         self.prog.tokens(tin, tout)
         return texts
 
-    @torch.inference_mode()
     def ppl(self, bucket):
-        """general_eval.Ctx.window_nll over 49 windows, ppl_summary"""
-        nll = []
-        for w in range(PPL_WINDOWS):
-            seg = self.ppl_ids[w * PPL_LEN:(w + 1) * PPL_LEN]
-            x = torch.tensor([[self.bos] + seg], device=self.nt.device)
-            lg = self.nt.model(input_ids=x, use_cache=False).logits[0]
-            if lg.shape[0] != len(seg) + 1:
-                raise RuntimeError(f"logits rows {lg.shape[0]} != {len(seg) + 1}")
-            tgt = x[0, 1:]
-            tot = 0.0
-            for s in range(0, len(seg), 256):
-                lp = torch.log_softmax(lg[s:s + 256].float(), -1)
-                tot -= lp.gather(1, tgt[s:s + 256, None]).double().sum().item()
-            nll.append(tot)
-            self.meter.add(len(seg) + 1, 0, bucket)
-            self.prog.tokens(len(seg) + 1, 0)
-        n_tok = PPL_LEN * len(nll)
-        return {"ppl": math.exp(sum(nll) / n_tok), "mean_nll": sum(nll) / n_tok, "n_tokens": n_tok, "n_windows": len(nll),
-                "window_nll": [round(x, 4) for x in nll]}
+        return wiki_ppl(self.nt, self.ppl_ids, self.bos, lambda n: (self.meter.add(n, 0, bucket), self.prog.tokens(n, 0)))
 
     @torch.inference_mode()
     def wiki20_dw(self, dW):
@@ -316,6 +307,31 @@ class Ctx2:
         W1 = [self.ev.down[l].weight.detach().clone() if l in changed else None for l in range(self.L)]
         dW = [(W1[l].float() - self.ev.W0[l].float()) if W1[l] is not None else None for l in range(self.L)]
         return W1, dW
+
+
+@torch.inference_mode()
+def wiki_ppl(nt, ids, bos, count=None):
+    """general_eval.Ctx.window_nll over PPL_WINDOWS windows of PPL_LEN tokens (BOS + window, one sequence per forward,
+    no cache, float32 log-softmax in chunks of 256) and general_eval.ppl_summary"""
+    nll = []
+    for w in range(PPL_WINDOWS):
+        seg = ids[w * PPL_LEN:(w + 1) * PPL_LEN]
+        x = torch.tensor([[bos] + seg], device=nt.device)
+        lg = nt.model(input_ids=x, use_cache=False).logits[0]
+        if lg.shape[0] != len(seg) + 1:
+            raise RuntimeError(f"logits rows {lg.shape[0]} != {len(seg) + 1}")
+        tgt = x[0, 1:]
+        tot = 0.0
+        for s in range(0, len(seg), 256):
+            lp = torch.log_softmax(lg[s:s + 256].float(), -1)
+            tot -= lp.gather(1, tgt[s:s + 256, None]).double().sum().item()
+        nll.append(tot)
+        del lg
+        if count is not None:
+            count(len(seg) + 1)
+    n_tok = PPL_LEN * len(nll)
+    return {"ppl": math.exp(sum(nll) / n_tok), "mean_nll": sum(nll) / n_tok, "n_tokens": n_tok, "n_windows": len(nll),
+            "window_nll": [round(x, 4) for x in nll]}
 
 
 # ---------------------------------------------------------------- one T session
@@ -476,8 +492,13 @@ def process_v9(ctx, T, s, sdir):
         ctx.gen(prompts, 1, batch, "capture_edited")
     num = buf.norm(dim=-1).mean(0).cpu()
     den = ctx.wiki20_dw(dW)
+    ppl_e = ctx.ppl("ppl_edited") if "ppl_original" in ctx.job else None
     ctx.ev.set_stack([])
     del W1, dW, buf
+    if ppl_e is not None:
+        ppl_o = ctx.job["ppl_original"]["ppl"]
+        res["ppl"] = {"original": ppl_o, "edited": ppl_e["ppl"], "delta_pct": 100.0 * (ppl_e["ppl"] / ppl_o - 1.0),
+                      "edited_detail": ppl_e, "rule": "general_eval.py windowing: 49 x 1024 WikiText-103 test tokens"}
     res.update(status="ok", install=info,
                selectivity={"S_gen_per_layer": [rnd(x) for x in (num / den).tolist()],
                             "S_gen_sum": rnd(float(num.sum() / den.sum())),
@@ -488,7 +509,8 @@ def process_v9(ctx, T, s, sdir):
                restore_ok=not ctx.changed_layers(), flops={"per_evaluation": ctx.meter.table()},
                seconds=round(time.time() - t0, 1), max_memory_allocated_gib=round(torch.cuda.max_memory_allocated() / 2**30, 3))
     write_json_atomic(sdir / "result.json", res)
-    log(f"{s['key']}: v9 S_gen {res['selectivity']['S_gen_sum']}")
+    log(f"{s['key']}: v9 S_gen {res['selectivity']['S_gen_sum']}"
+        + (f", ppl {res['ppl']['edited']:.4f} ({res['ppl']['delta_pct']:+.2f}%)" if res.get("ppl") else ""))
     torch.cuda.empty_cache()
     if not res["restore_ok"]:
         raise RuntimeError("restore check failed")
@@ -611,6 +633,7 @@ def main():
     ap.add_argument("--stage2-runs", default=None)
     ap.add_argument("--v9-run", default=None)
     ap.add_argument("--geneval-dir", default=None)
+    ap.add_argument("--v9-ppl", action="store_true", help="v9 sessions: also the WikiText-103 perplexity (experiment B)")
     args = ap.parse_args([a for a in sys.argv[1:] if a != "--"])
     out_dir = Path(args.run_dir or os.environ.get("RUN_DIR") or "")
     if args.aggregate:
@@ -654,10 +677,10 @@ def main():
     prog.update(stage="load", n=len(rows), k=len(done), errors=0, last_progress_at=C.now_kst())
     torch.set_grad_enabled(False)
     has_t = any(s["list"] != "v9" for s in rows)
-    ctx = Ctx2(prog, tcfg, do_ppl=has_t, do_wiki20=any(s["list"] == "v9" for s in rows))
+    ctx = Ctx2(prog, tcfg, do_ppl=True, do_wiki20=any(s["list"] == "v9" for s in rows))
     if ctx.changed_layers():
         raise SystemExit("the evaluation target does not start from the original weights")
-    if has_t:
+    if has_t or args.v9_ppl:                      # experiment B check 5: --v9-ppl measures the v9 edits' perplexity too
         ctx.job["ppl_original"] = ctx.ppl("ppl_original")
         ctx.job["ppl_original"]["matches_geneval_cs103"] = ctx.job["ppl_original"]["ppl"] == GENEVAL_CS103_BASE_PPL
         ctx.job["ppl_original"]["diff_vs_geneval_cs103"] = ctx.job["ppl_original"]["ppl"] - GENEVAL_CS103_BASE_PPL
@@ -695,7 +718,9 @@ def main():
             rows_out.append({"key": s["key"], "status": "error"})
         elif s["list"] == "v9":
             rows_out.append({"key": s["key"], "list": "v9", "status": r.get("status"), "reason": r.get("reason"),
-                             "S_gen_sum": (r.get("selectivity") or {}).get("S_gen_sum")})
+                             "S_gen_sum": (r.get("selectivity") or {}).get("S_gen_sum"),
+                             "dppl_pct": (r.get("ppl") or {}).get("delta_pct"),
+                             "max_memory_allocated_gib": r.get("max_memory_allocated_gib")})
         else:
             rows_out.append({"key": s["key"], "list": s["list"], "who": s["who"], "task": s["task"],
                              "reproduced": r["reproduction"]["passed"], "stage1_class": r["stage1"]["class"],

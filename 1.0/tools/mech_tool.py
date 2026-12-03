@@ -353,6 +353,25 @@ class EvalOnly:
 
 # ---------------------------------------------------------------- hooks (residual after each decoder layer, down_proj)
 
+class _Use:
+    """sets hook attributes for a with-block and clears them after (12-04 leak fix: a module-level class; the class use()
+    used to define on every call was in a reference cycle that kept the edit matrices alive until the cyclic GC ran)"""
+
+    def __init__(self, h, kw):
+        self.h, self.kw = h, kw
+
+    def __enter__(self):
+        for k, v in self.kw.items():
+            setattr(self.h, k, v)
+        return self.h
+
+    def __exit__(self, *exc):
+        for k in self.kw:
+            setattr(self.h, k, None)
+        self.kw = None
+        return False
+
+
 class Hooks:
     """one forward hook per decoder layer (lmode) and per down_proj (dmode), registered once; None = no effect.
     prompt pass = the first forward of NativeTarget.generate (sequence length > 1); later forwards add one token.
@@ -470,19 +489,7 @@ class Hooks:
         return hook
 
     def use(self, **kw):
-        h = self
-
-        class _Ctx:
-            def __enter__(self_):
-                for k, v in kw.items():
-                    setattr(h, k, v)
-                return h
-
-            def __exit__(self_, *exc):
-                for k in kw:
-                    setattr(h, k, None)
-                return False
-        return _Ctx()
+        return _Use(self, kw)
 
 
 class Ctx:
