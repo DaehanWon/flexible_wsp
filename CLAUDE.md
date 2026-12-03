@@ -1,5 +1,24 @@
 # Flexible_WSP
 
+## 0. 2026-12-03 인수 뒤 규칙 (관리자 ddddewang, 이 절이 아래 모든 규칙보다 먼저다)
+
+이 프로젝트는 2026-12-03부터 사용자 ddddewang(GitHub `minjunjee`)이 관리한다. 전임자 원대한(아래 기록의 "theo")에게서 넘겨받았다. 아래 절의 theo 규칙은 이 절과 다르지 않은 범위에서만 유효하다. 규칙이 바뀌면 이 절을 고치고 맨 끝 "바뀐 기록"에 한 줄을 더한다.
+
+1. **orchestrator.** penguin(DGX Spark)의 `/home/penguin/Flexible_WSP`에서 도는 Claude Code 세션이 orchestrator다. 이 저장소의 clone은 `/home/penguin/Flexible_WSP/repo`이고, 자격 증명 폴더는 그 바로 위 `../CREDENTIAL/`이다.
+2. **GPU를 쓰는 순서(사용자 12-03).** 새 작업은 이 순서로 올린다.
+   1. cs103의 RTX PRO 6000 Blackwell 98 GB, **GPU 1~7번**. 0번과 MIG는 쓰지도 조회하지도 않는다. 조회는 `nvidia-smi -i 1,2,3,4,5,6,7 ...`로 한다. 이 서버는 사용자와 전임자 둘만 쓴다.
+   2. penguin의 DGX Spark(GB10). cs103에 자리가 없을 때 쓴다.
+   3. MLML bengio(A6000 48 GB). 위 둘이 다 찼을 때 Slurm으로 쓴다.
+3. **접속은 ssh key로만 한다. 비밀번호와 sshpass는 쓰지 않는다.** 별칭은 penguin의 `~/.ssh/config`에 있다.
+   - `ssh cs103`: `ubuntu@cs103.kaist.ac.kr`, key `~/.ssh/id_ed25519_cs103_wsp`. 프로젝트 폴더 `/data/daehan/Flexible_WSP`에 쓸 수 있다.
+   - `ssh bengio`: `ddddewang@143.248.135.34`, key `~/.ssh/id_ed25519_mlml_wsp`. 작업 폴더 `/work/ddddewang/Flexible_WSP`. hinton에는 아직 key가 없다. 전임자 계정(daehan, `/work/daehan`)과 `scripts/mlml.sh`, `scripts/cs103.sh`의 sshpass 경로는 쓰지 않는다.
+   - GitHub: `git@github.com`, key `~/.ssh/id_ed25519_github`(계정 minjunjee, collaborator).
+   - `../CREDENTIAL/DONOTREAD/*`는 읽지도, 출력하지도, 쓰지도 않는다. 새 서버가 필요하면 사용자가 직접 `ssh-copy-id`로 key를 등록한다.
+4. **penguin 안전 관문(전임자 12-03).** 통합 메모리는 128 GB(`free -g`로 121 GiB)이고 기계 전체 115 GiB를 넘기지 않는다. 온도는 95°C 이하로 유지하고 계속 확인한다. **100°C가 마지노선이고, 넘으면 장비가 죽는다.** 띄우기 전과 도는 동안 `nvidia-smi --query-gpu=temperature.gpu`, `/sys/class/thermal/thermal_zone*/temp`의 최댓값, `free -g`를 본다.
+5. **MLML(bengio) 규칙.** 서버 지침 `/etc/slurm/templates/gpu-agent-guide.md`가 이 파일보다 우선한다. GPU는 `sbatch -p bengio --gres=gpu:1 -t <시간> --mem=<메모리>`로만 쓴다(`-t` 없으면 거절). 세 서버 합쳐 4장 이하, lecun 금지, `srun --pty`·`salloc` 금지, 큐 조회는 1분에 한 번 이하, `scontrol show assoc_mgr` 절대 금지(controller가 죽는다), `/data`에 쓰지 않는다, job 이름은 `fwsp_`로 시작한다. 12-03 17:2x에 시험 job 3567이 A6000 한 장을 받아 정상 종료했다.
+6. **git.** 이 저장소의 main에 커밋한다(아래 git 절의 순서: 고치기 → 고친 파일만 add → commit → `git pull --rebase --autostash origin main` → push → fetch 뒤 HEAD == origin/main 확인). 전임자의 옛 Mac 세션도 12-03 17시 무렵까지 main에 푸시했으므로, 같은 파일을 동시에 고치지 않게 조심한다. `.gitignore`와 `scripts/hooks/pre-commit`(`git config core.hooksPath scripts/hooks`)이 1 MB 넘는 파일, 가중치, 자격 증명을 막는다.
+
+
 ## 최상위 규칙 (theo가 직접 말한 것, 다른 모든 규칙보다 먼저, 2026-12-01)
 
 1. **기본 언어는 한국어다.** 사용자에게 보이는 모든 글이 한국어다. 최종 답, 도구 호출 사이 한 줄 보고, 맥락 요약 뒤 첫 답도 마찬가지다. 코드, 명령, 식별자만 원문 그대로 둔다.
@@ -13,7 +32,7 @@
    - 실험, 분석, 그림, 후보마다 클릭하면 상세 보기가 뜬다. 0.x 대시보드의 아이디어 상세 보기와 같은 방식이다.
    - 그림은 정적 이미지가 아니다. HTML 상호작용 그래프로, theo가 확대, 축 조정, 로그 축을 직접 할 수 있다. 다이어그램은 필요 없다.
 5. **GPU를 놀리지 않는다.**
-   - 쓰는 자원은 cs103 GPU1~5, MLML 4장, penguin이다(theo 12-03). 4장 제한은 MLML에만 있다.
+   - 쓰는 자원은 cs103 GPU1~7, penguin, MLML 4장이다(0절, 사용자 12-03. 그 전에는 theo 12-03의 GPU1~5). 4장 제한은 MLML에만 있다.
    - 서로 다른 실험을 동시에 돌린다.
    - 카드 한 장에 메모리 여유(카드의 90%) 안에서 여러 프로세스를 올린다.
 6. **벤치마크는 여러 개를 동시에 쓴다.**
@@ -28,7 +47,7 @@
     - **메모리:** 띄우기 전에 `memory.free`로 확인한다. 카드 합계는 90% 이하로 둔다. 메모리 초과(OOM)로 죽는 실행이 없게 한다.
     - **프로세스:** 이 프로젝트가 띄운 PID만 끝낸다. 다른 사람, 다른 프로젝트, theo의 다른 세션(서버 상태 페이지 등)은 건드리지 않는다.
     - **서버 규칙:**
-      - cs103은 GPU1~5를 쓴다. GPU0·6·7·MIG는 쓰지도, 조회하지도 않는다. (GPU5는 theo 2026-12-03 02:2x: "gpu cs103 5번도 써도돼. process 다 없어지면 사용 바로시작" — 그 카드의 프로세스가 사라진 뒤부터 쓴다. 1.0/ops/m13/flags/gpu5_free 관문.)
+      - cs103은 GPU1~7을 쓴다(0절, 사용자 12-03). GPU0·MIG는 쓰지도, 조회하지도 않는다. (아래 괄호는 그 전의 GPU5 기록이다.) (GPU5는 theo 2026-12-03 02:2x: "gpu cs103 5번도 써도돼. process 다 없어지면 사용 바로시작" — 그 카드의 프로세스가 사라진 뒤부터 쓴다. 1.0/ops/m13/flags/gpu5_free 관문.)
       - MLML은 Slurm 배치로만 최대 4장 쓴다. lecun은 쓰지 않는다. squeue는 1분에 한 번까지다.
       - penguin은 기계 전체 115 GiB(지금 쓰는 메모리 + 새 작업의 한도 ≤ 115)와 95°C 관문을 지킨다.
     - **디스크:** 큰 것을 쓰기 전에 여유를 확인한다. 지우는 것은 theo가 지시한 것만 한다. 기록(장부, 결과, research_log)은 덧붙이기만 한다.
@@ -64,11 +83,11 @@ daehanwon(원대한, theo)의 연구 repo다. GitHub 저장소는 `https://githu
 
 ## 서버와 안전 (지시에 없는 것은 그대로 지킨다)
 
-- **cs103의 GPU1~5를 쓴다**(GPU1~4는 theo 2026-12-01 02:4x, GPU5는 2026-12-03 02:2x부터: 프로세스가 사라진 뒤, flags/gpu5_free 관문). UUID는 `scripts/cs103.sh`에 있다. GPU0, 6·7, MIG는 쓰지도, 조회하지도, 말하지도 않는다.
+- **cs103의 GPU1~7을 쓴다**(0절, 사용자 12-03. 그 전: GPU1~4는 theo 2026-12-01 02:4x, GPU5는 2026-12-03 02:2x부터). UUID는 `scripts/cs103.sh`에 있다. GPU0과 MIG는 쓰지도, 조회하지도 않는다.
 - penguin(NVIDIA DGX Spark, GB10, CPU와 GPU가 121 GiB를 함께 씀)도 쓴다. `scripts/penguin.sh`를 거치고 폴더는 `/home/penguin/Flexible_WSP` 하나다. 기계 전체 115 GiB(지금 쓰는 메모리 + 새 작업의 한도 ≤ 115), 95°C 열 관문. 우리 작업(systemd scope `fwsp-<이름>`)만 멈춘다.
-- 쓸 수 있는 자원은 cs103 GPU1~5, MLML 최대 4장, penguin이다(theo 12-03).
-- MLML(hinton, bengio)은 이 프로젝트가 최대 4장까지 쓴다. **lecun은 쓰지 않는다.** Slurm 배치 job으로만, `scripts/mlml.sh`를 거친다. 폴더는 `/work/daehan/Flexible_WSP`다.
-- 접속은 `scripts/cs103.sh`로만 한다. 서버 주소는 `../CREDENTIAL/CANREAD/CS103.md`에서 읽는다. 비밀번호 파일 `../CREDENTIAL/DONOTREAD/*`는 `sshpass -f`로 넘기기만 한다. 읽지도, 출력하지도, 보내지도 않는다.
+- 쓸 수 있는 자원과 쓰는 순서는 0절 2번을 따른다: cs103 GPU1~7, penguin, MLML 최대 4장.
+- MLML(hinton, bengio)은 이 프로젝트가 최대 4장까지 쓴다. **lecun은 쓰지 않는다.** Slurm 배치 job으로만 쓴다. 12-03부터는 `ssh bengio`(ddddewang)로 접속하고 폴더는 `/work/ddddewang/Flexible_WSP`다(0절). 예전의 `scripts/mlml.sh`와 `/work/daehan`은 전임자 계정용이다.
+- 접속은 0절 3번의 ssh key 별칭으로만 한다(12-03부터). 예전에는 `scripts/cs103.sh`가 `sshpass -f`로 비밀번호 파일을 넘겼으나 더 쓰지 않는다. `../CREDENTIAL/DONOTREAD/*`는 읽지도, 출력하지도, 보내지도 않는다.
 - 서버의 프로젝트 폴더는 `/data/daehan/Flexible_WSP` 하나다. 공유하는 것은 모델 캐시 `HF_HOME=/data/daehan/hf_home` 하나다.
 - 우리 프로세스의 메모리는 프로세스 안에서 잰다(`torch.cuda.max_memory_allocated()`). `scripts/cs103.sh`는 프로세스 목록 조회와 `--query-compute-apps`를 막는다(theo의 예전 지시). 카드에 올릴지는 `memory.free`로 정한다(지시 4.3).
 - 이 프로젝트가 띄우지 않은 프로세스는 끝내지 않는다. 프로세스는 PID로만 끝낸다. sudo, systemctl, pkill, killall은 쓰지 않는다.
@@ -94,3 +113,7 @@ daehanwon(원대한, theo)의 연구 repo다. GitHub 저장소는 `https://githu
 - 작게 자주 커밋한다. 커밋 메시지 첫 줄에 실험 번호를 쓴다(예: `1.1 v9nL: ...`).
 - 무겁거나 불필요한 것은 올리지 않는다. `.gitignore`와 `scripts/hooks/pre-commit`(1 MB 넘는 파일 거부)이 막는다.
 - 판정 기준, 짝 목록, 질문 풀 해시는 본 실행 전에 따로 커밋한다(지시 4.8).
+
+## 바뀐 기록
+
+- 2026-12-03 (ddddewang): 0절을 더했다. 관리자 변경, cs103 GPU1~7, GPU 쓰는 순서(cs103, penguin, MLML), ssh key 접속, penguin 100°C 마지노선, MLML 본인 계정. 아래 절에서 이와 부딪치는 GPU·접속 줄을 고쳤다.
