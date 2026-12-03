@@ -1,0 +1,25 @@
+1.1 REGMEAN: regmean_check.py — training-free RegMean merge of stored single-rule v9 edits, graded like stack_check
+
+regmean_check.py (run.py --kind check; no training, no test item read): the stored single-rule rank-1 down_proj
+edits of N rules (stack_check's sessions, orders and N) merged in closed form by RegMean (Jin et al., ICLR 2023;
+literature pass 3, records/results/2026-12-03_문헌_3차_ML전반.md).
+
+Orientation (EvalTarget.set_stack, train_rank1): down_proj.weight [d_model, d_mlp] += s outer(u, v), so
+y = W h + s u (v^T h); v reads the MLP hidden activation h (the down_proj input), u writes.
+Per layer, one at a time: X_g = down_proj inputs of the ORIGINAL model at every position, teacher-forced on
+rule i's training questions (consolidate_check's selection and seeds) + expert i's greedy answers (--answers
+expert, default; base optional), and on the controls (recorded write_edit controls + pool v questions, original
+answers). G = sum_i w_i X_i^T X_i + ctrl_weight w_c X_c^T X_c (fp32, TF32 off; w = 1/rows by default). Merged
+edit = sum_e s_e u_e vt_e^T with vt_e = A^-1 r_e: ridge:r A = G + r tr(G)/d I, r_e = G_i v_e; alpha:a (the paper's
+off-diagonal scaling) A = a G + (1-a) diag(G), r_e = a G_i v_e + (1-a) diag(G_i) v_e. float64 Cholesky. Variants
+ridge 1e-4..1e-1, alpha 0.9 / 0.5; primary ridge:0.01 fixed before the run.
+Graded with Session.dev_eval exactly as stack_check (stacked variant recomputed and compared with the
+1.1_STACK_check9 rows when present; summaries keyed as stack_check / consolidate_check). Diagnostics: cross-firing
+M[i][g] = mean_g sum_l s ||u_l|| |v_l^T h_l| before / after (selectivity, own firing kept, controls), RegMean
+objective residual per group, per-layer tr(G)/d, max diag / mean, <bos> share of tr(G), lambda, jitter,
+||vt||/||v||. The primary merged edit is saved in edits.npz form.
+Memory: the bf16 evaluation target only + ~3 GiB per layer (cached inputs ~1 GiB, G 0.4, float64 A + factor 1.6).
+
+Static checks only on the Mac (py_compile, pyflakes).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

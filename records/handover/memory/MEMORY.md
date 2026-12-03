@@ -1,12 +1,12 @@
 - [Records, not dashboard (WSP)](records-not-dashboard-wsp.md) — FIRST: research/ops never touch the dashboard; always tidy records in Flexible_WSP/records/ (theo 12-01 18:0x)
 - [WSP frontier standard](wsp-frontier-standard.md) — FIRST: judge every WSP result against frontier methods+models and the latest frontier WSP papers; gains over our own earlier versions are not the achievement (theo 12-03 05:2x)
-- [One repo, NO new branches](one-repo-branches.md) — HARD (theo 12-03 12:4x, said twice): never create git branches; everything committed to main (variants in 1.1/variants/<name>/ + INDEX.txt); pull --rebase before and verify after every push; one line per launch in records 실험 목록
-- [Agent limit](agent-limit.md) — HARD (theo 12-03 05:3x): non-verification agents ≤3 incl. me; ALL agents incl. independent verifiers ≤5 incl. me
+- [One repo, NO new branches](one-repo-branches.md) — HARD: the one repo is github.com/DaehanWon/flexible_wsp, main only, no new branches; variants in 1.1/variants/<name>/ + INDEX.txt; edit→commit→pull --rebase→push→verify in ONE command (theo 12-03 12:4x, 13:0x)
+- [Agent limit](agent-limit.md) — HARD: at most 5 agents in total including me (theo 12-03 13:0x restated); practical work goes to agents
 - [Objective/direction check (WSP)](objective-direction-check-wsp.md) — FIRST: every self-val + on request: map ALL running/planned work to cost↓ / range↑ / small-editor-only-where-needed; no new variants for work serving neither (theo 12-02 21:2x)
 - [WSP dashboard owner](wsp-dashboard-owner.md) — one dedicated session owns 1.0/dashboard + dash-wsp URL since 12-01 19:5x; keep it live; easy, intuitive, uncluttered, clean, abstract
 - [Never stop unless perfect (WSP)](never-stop-unless-perfect-wsp.md) — FIRST: never end a turn/idle unless everything objectively runs perfectly (GPUs in band, runs healthy, dashboard exact, analyses current) (theo 12-01 17:4x)
 - [Flexible_WSP now](flexible-wsp.md) — FIRST: WSP follows ONLY 1.0/directive_v2.md (theo 12-01 03:1x; overrides all older WSP rules/memories incl. notebook-only, SA dashboard, review loops); read it fully, do exactly as written; cs103 GPU1–4 + penguin + MLML ≤4; deadline Sat 12-05
-- [Self-val+refine cadence (WSP)](self-refine-30min-wsp.md) — FIRST: 15 min by me + 30 min by an independent agent, HARD timers (sleep timers re-armed + crons); every check reviews 방향성·전부 도는지(직접 읽은 값)·연구 품질·문제 분석·현황 분석·ideation·실험 설계·진행 and everything else (theo 12-03 12:1x–12:2x)
+- [Self-val+refine cadence (WSP)](self-refine-30min-wsp.md) — FIRST: 15 min by me + 30 min by an independent Fable agent, ONLY via sleep timers/callbacks (no harness crons, theo 13:0x); every check covers the 9 items incl. resources fully used (cs103 GPU1–5, MLML 4, penguin)
 - [GPU busy standard (WSP)](gpu-busy-standard-wsp.md) — cs103 card <= 70 GiB counts as idle; utilization >= 90%; cap 86 GiB, zero OOM (theo 12-01 17:0x)
 - [Never ask theo](requests-on-dashboard.md) — FIRST: no requests/questions to theo (no red box), always decide myself and proceed; log the reason (theo 12-01 15:0x)
 - [Explain for a reader without context](explain-for-reader.md) — ALL writing: stands alone, no internal labels, define on the spot, worked example; reader reaches "why this design?" not "what does this mean?"
@@ -35,7 +35,7 @@
 - [Seeds for combos](seeds-combos.md) — setting×seed grids: 2 seeds each, all parallel, pick after
 - [Decide, don't ask](decide-dont-ask.md) — obvious fixes: act then report; no obvious questions; never pause
 - [Period discipline](period-discipline.md) — plan at period start; no mid-period candidates; ideas → drafts/ for next period
-- [Agent models](agent-models.md) — FIRST: ALL agents on Opus (theo 12-03 05:3x "모든에이전트 opus"); replaces the 05:1x Fable/Opus split
+- [Agent models](agent-models.md) — FIRST: ALL agents on Opus (theo 12-03 14:0x, replaces the 13:1x Fable/Opus split)
 - [Stop when decided](stop-when-decided.md) — verdict clear → kill its running runs at once and write the verdict
 - [No jumping ahead](no-jumping-ahead.md) — 340M training allowed after check+verify (not a ban); keep ≥2 approaches per unsolved limit
 - [Project direction](project-direction.md) — architecture-fixing phase now; real multi-hop QA benchmarks in 0.6; 340M is a moderate check; save everything for a paper
@@ -75,3 +75,5 @@
 - [Verify feedback: check first](verify-feedback-check-first.md) — FIRST: 검증 지적은 직접 확인 후 고쳐야 할 것만 반영; 검증 범위에 새 실험을 얹지 않는다 (theo 12-02 03:2x)
 - [Verify: quick overall](verify-quick-overall.md) — FIRST: 독립 검증 = 3분 전반 판단(전수 아님); 첫째 기준 = 전체 목표 부합·방향성, 그다음 핵심 실험·GPU 최대·분석 근거 설계 (theo 12-02 05:1x)
 - [WSP objective: cost and range](wsp-objective-cost-range.md) — FIRST: WSP는 모델이 꼭 할 필요 없음; 축 둘 = 비용 확실히 낮춤, 가능한 프로그래밍 범위 확실히 넓힘; 편집자가 필요하면 작은 모델로 (theo 12-02 05:3x)
+- [Baselines side by side (WSP)](baselines-side-by-side-wsp.md) — other methods never reproduced alone, but run next to ours on the same cases/conditions (theo 12-03 13:0x)
+- [WSP deadline 12-03](wsp-deadline-1203.md) — top-tier-level results due 18:00 KST today; centre = 18-family behaviour suite vs LoRA/steering on the same episodes; machine move ~15:00

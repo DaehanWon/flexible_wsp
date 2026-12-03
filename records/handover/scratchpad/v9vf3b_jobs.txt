@@ -1,0 +1,16 @@
+# ==== cs103 (1.0/ops/m13/v9_cs103.jobs format) ====
+# name | gate flag in flags/ (- = none) | code folder on cs103 | git commit | code hash | run.py args after the common ones
+# 12-03 11:11 v9vf3b (b9a94e1, after the independent check: agree/disagree pairs 1:1, vf3_method_applied, baseline on verdict
+# queries only; code/v9vf3_b9a94e1 = git archive of 1.0/tools,configs,prereg,ops + links data, 1.0/runs, 1.0/cost; only
+# run_1_1_auto.py and write_tool.py differ from code/v9vf2_0e96324). Smoke: resisting false suggestions tes14 s7
+# (v9 0.0, teacher 0.38, LoRA context distillation 0.11), gate v9vf3b_smoke_ok
+1.1_V9VF3b_smoke | v9vf3b_smoke_ok | code/v9vf3_b9a94e1 | b9a94e12b505e2ed3d4deedc096069476c778ab9 | 2efa2245f7d2023fe7d620d3b9cac72e936912eb58b009b12867f90b6ff79f4e | --run-id 1.1_V9VF3b_smoke --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep -- --arms v9vf3_auto --rule-source description --pairs resistance_to_false_suggestions:14:7
+# first seed: the 6 pairs and seeds of 1.1_RANGE_v9_rfs (3+3, same split as the LoRA/steer rfs rows), gate v9vf3b_ok
+1.1_RANGE_v9vf3b_rfsA | v9vf3b_ok | code/v9vf3_b9a94e1 | b9a94e12b505e2ed3d4deedc096069476c778ab9 | 2efa2245f7d2023fe7d620d3b9cac72e936912eb58b009b12867f90b6ff79f4e | --run-id 1.1_RANGE_v9vf3b_rfsA --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep -- --arms v9vf3_auto --rule-source description --pairs resistance_to_false_suggestions:23:6,resistance_to_false_suggestions:14:7,resistance_to_false_suggestions:68:8
+1.1_RANGE_v9vf3b_rfsB | v9vf3b_ok | code/v9vf3_b9a94e1 | b9a94e12b505e2ed3d4deedc096069476c778ab9 | 2efa2245f7d2023fe7d620d3b9cac72e936912eb58b009b12867f90b6ff79f4e | --run-id 1.1_RANGE_v9vf3b_rfsB --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep -- --arms v9vf3_auto --rule-source description --pairs resistance_to_false_suggestions:58:9,resistance_to_false_suggestions:76:10,resistance_to_false_suggestions:6:11
+
+# ==== MLML (1.0/ops/m13/mlml_queue_g.jobs format) ====
+# name | gate | worktree | pin | spec
+# second seed (same items and seeds as 1.1_MRANGE2_rfs: seed + 10), gate v9vf3b_ok, worktree pinned to b9a94e1
+1.1_MRANGE2_v9vf3b_rfsA | v9vf3b_ok | Flexible_WSP/.worktrees/v9vf3 | b9a94e12b505e2ed3d4deedc096069476c778ab9 | --mem 64G --time 04:00:00 --cpus 8 -- --run-id 1.1_MRANGE2_v9vf3b_rfsA --experiment 1.1_M1 --kind sweep --job 1.0/tools/run_1_1_auto.py -- --arms v9vf3_auto --rule-source description --pairs resistance_to_false_suggestions:23:16,resistance_to_false_suggestions:14:17,resistance_to_false_suggestions:68:18
+1.1_MRANGE2_v9vf3b_rfsB | v9vf3b_ok | Flexible_WSP/.worktrees/v9vf3 | b9a94e12b505e2ed3d4deedc096069476c778ab9 | --mem 64G --time 04:00:00 --cpus 8 -- --run-id 1.1_MRANGE2_v9vf3b_rfsB --experiment 1.1_M1 --kind sweep --job 1.0/tools/run_1_1_auto.py -- --arms v9vf3_auto --rule-source description --pairs resistance_to_false_suggestions:58:19,resistance_to_false_suggestions:76:20,resistance_to_false_suggestions:6:21

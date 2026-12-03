@@ -1,0 +1,115 @@
+Connection to 192.249.19.233 port 22 [tcp/ssh] succeeded!
+55360 MiB, 86 %
+72375 MiB, 90 %
+62188 MiB, 96 %
+53422 MiB, 95 %
+56186 MiB, 95 %
+Thu Dec  3 07:10:58 AM KST 2026
+03:14 1.1_RANGE_lora_sfw2 ok 4 4 0 02:45 03:14 None
+03:15 1.1_V9E_cf6 ok 48 48 0 22:49 03:15 None
+03:18 1.1_CFG_smoke ok 2 2 0 03:17 03:18 None
+03:23 1.1_RANGE_steer_sfw2 ok 4 4 0 02:46 03:23 None
+03:31 1.1_CFP_1.1_MEMIT_FCp_1 ok 48 48 0 03:27 03:31 None
+03:34 1.1_CFG_smoke2 ok 3 3 0 03:32 03:34 None
+03:43 1.1_REGMEAN_check8b ok 165 165 0 03:22 03:43 None
+03:44 1.1_CFH_smoke ok 3 3 0 03:43 03:44 None
+03:45 1.1_RANGE_v9_srd ok 4 4 0 03:12 03:45 None
+03:55 1.1_CFG_V9E_cf1 ok 47 47 0 03:38 03:55 None
+04:00 1.1_M1v9n_B ok 8 8 0 03:19 04:00 None
+04:04 1.1_M1v9r_B ok 14 14 0 23:23 04:04 None
+04:08 1.1_M1v9n_A ok 8 8 0 03:19 04:08 None
+04:09 1.1_M1v9nm2_A ok 4 4 0 03:48 04:09 None
+04:16 1.1_CFH_V9E_cf1 ok 47 47 0 03:48 04:16 None
+04:17 1.1_CFH_V9E_cf2 ok 48 48 0 03:53 04:17 None
+04:20 1.1_CFH_V9E_cf3 ok 48 48 0 03:58 04:20 None
+04:20 1.1_CFH_V9E_cf4 ok 48 48 0 04:03 04:20 None
+04:22 1.1_M1v9r2_A ok 8 8 0 02:57 04:22 None
+04:23 1.1_M1v9nm2_B ok 4 4 0 03:48 04:23 None
+04:25 1.1_CFH_V9E_cf5 ok 48 48 0 04:08 04:25 None
+04:36 1.1_CFH_V9E_cf6 ok 48 48 0 04:13 04:36 None
+05:13 1.1_V9NDE_cf2 ok 8 8 0 04:15 05:13 None
+05:16 1.1_V9NDE_cf1 ok 8 8 0 04:15 05:16 None
+05:20 1.1_CFH_FC_cf5b ok 32 32 0 04:57 05:20 None
+05:20 1.1_CFH_FC_cf2 ok 32 32 0 04:57 05:20 None
+05:21 1.1_V9NDE_cf3 ok 8 8 0 04:18 05:21 None
+05:21 1.1_CFH_FC_cf1 ok 32 32 0 04:57 05:21 None
+05:22 1.1_CFH_FC_cf4 ok 32 32 0 04:57 05:22 None
+05:24 1.1_CFP_1.1_V9NDE_cf3 ok 8 8 0 05:23 05:24 None
+05:24 1.1_CFP_1.1_V9NDE_cf1 ok 8 8 0 05:23 05:24 None
+05:24 1.1_CFH_FC_cf3 ok 32 32 0 04:57 05:24 None
+05:24 1.1_CFP_1.1_V9NDE_cf2 ok 8 8 0 05:23 05:24 None
+05:25 1.1_V9NE_cf1 ok 8 8 0 04:26 05:25 None
+05:28 1.1_V9NDE_cf4 ok 8 8 0 04:23 05:28 None
+05:29 1.1_V9NE_cf2 ok 8 8 0 04:26 05:29 None
+05:36 1.1_V9NE_cf3 ok 8 8 0 04:28 05:36 None
+05:41 1.1_CFP_1.1_V9NE_cf3 ok 8 8 0 05:40 05:41 None
+05:41 1.1_CFP_1.1_V9NDE_cf4 ok 8 8 0 05:40 05:41 None
+05:41 1.1_CFP_1.1_V9NE_cf1 ok 8 8 0 05:40 05:41 None
+05:41 1.1_CFP_1.1_V9NE_cf2 ok 8 8 0 05:40 05:41 None
+05:44 1.1_V9NE_cf5 ok 8 8 0 04:38 05:44 None
+05:47 1.1_MEMIT_V9Ep_2 ok 48 48 0 05:18 05:47 None
+05:48 1.1_V9NE_cf4 ok 8 8 0 04:33 05:48 None
+05:49 1.1_MEMIT_V9Ep_1 ok 48 48 0 05:13 05:49 None
+05:51 1.1_REGMEAN_check16 ok 179 179 0 05:22 05:51 None
+05:52 1.1_CFP_1.1_V9NE_cf5 ok 8 8 0 05:51 05:52 None
+05:52 1.1_CFP_1.1_V9NE_cf4 ok 8 8 0 05:51 05:52 None
+05:53 1.1_CFS_V9E_cf5 ok 32 32 0 05:44 05:53 None
+05:54 1.1_CFS_V9E_cf6 ok 32 32 0 05:44 05:54 None
+05:56 1.1_CFP_1.1_MEMIT_V9Ep_2 ok 48 48 0 05:51 05:56 None
+05:57 1.1_CFP_1.1_MEMIT_V9Ep_1 ok 48 48 0 05:51 05:57 None
+05:58 1.1_CFS_V9E_cf3 ok 32 32 0 05:44 05:58 None
+05:58 1.1_CFS_V9E_cf1 ok 32 32 0 05:44 05:58 None
+05:59 1.1_CFS_V9E_cf4 ok 32 32 0 05:44 05:59 None
+06:00 1.1_CFS_V9NE_cf3 ok 8 8 0 05:53 06:00 None
+06:01 1.1_M1v9nm3_A ok 4 4 0 05:23 06:01 None
+06:02 1.1_CFS_V9NE_cf1 ok 8 8 0 05:58 06:02 None
+06:04 1.1_CFS_V9NDE_cf4 ok 8 8 0 06:00 06:04 None
+06:04 1.1_CFS_V9NE_cf2 ok 8 8 0 05:59 06:04 None
+06:05 1.1_V9NE_cf6 ok 8 8 0 04:43 06:05 None
+06:06 1.1_CFS_V9NDE_cf2 ok 8 8 0 06:02 06:06 None
+06:07 1.1_CFP_1.1_V9NE_cf6 ok 8 8 0 06:06 06:07 None
+06:08 1.1_MOM2_fill_smoke smoke 1 16 0 06:08 06:08 None
+06:10 1.1_CFS_V9NDE_cf3 ok 8 8 0 06:04 06:10 None
+06:11 1.1_CFS_V9E_cf2 ok 32 32 0 05:58 06:11 None
+06:11 1.1_CFS_V9NE_cf5 ok 8 8 0 06:05 06:11 None
+06:12 1.1_M1v9nm3_B ok 4 4 0 05:28 06:12 None
+06:12 1.1_CFS_V9NE_cf4 ok 8 8 0 06:05 06:12 None
+06:16 1.1_CFS_V9NDE_cf1 ok 8 8 0 06:11 06:16 None
+06:18 1.1_MOM2_fill ok 8775 8811 0 06:10 06:18 None
+06:20 1.1_M1v9nm5_A ok 4 4 0 05:34 06:20 None
+06:23 1.1_REGMEAN_test16_smoke smoke 34 37 0 06:19 06:23 None
+06:28 1.1_CFC_V9E_cf6 killed 7 16 0 06:25 06:28 None
+06:29 1.1_CFC_V9E_cf1 ok 16 16 0 06:23 06:29 None
+06:30 1.1_M1v9nm4_B ok 4 4 0 05:59 06:30 None
+06:30 1.1_CFC_V9E_cf4 ok 16 16 0 06:25 06:30 None
+06:30 1.1_CFC_V9E_cf2 ok 16 16 0 06:25 06:30 None
+06:31 1.1_M1v9nm4_A ok 4 4 0 05:39 06:31 None
+06:34 1.1_CFC_V9E_cf3 ok 16 16 0 06:30 06:34 None
+06:36 1.1_CFC_V9E_cf5 ok 16 16 0 06:30 06:36 None
+06:38 1.1_CFC_V9NDE_cf1 ok 8 8 0 06:34 06:38 None
+06:39 1.1_CFC_V9NDE_cf2 ok 8 8 0 06:36 06:39 None
+06:41 1.1_CFC_V9NE_cf1 ok 8 8 0 06:38 06:41 None
+06:42 1.1_CFC_V9NE_cf3 ok 8 8 0 06:39 06:42 None
+06:44 1.1_CFC_V9NE_cf2 killed 7 8 0 06:41 06:44 None
+06:44 1.1_CFC_V9NE_cf4 killed 1 8 0 06:42 06:44 None
+06:46 1.1_M3p9e_qwen3.5-2b_ifeval_number_words_lt_ep2_s2_test ok 6 24 0 06:10 06:46 None
+06:48 1.1_V9NDE_cf5 ok 8 8 0 05:44 06:48 None
+06:49 1.1_M1v9nm5_B ok 4 4 0 05:54 06:49 None
+06:55 1.1_ICE_smoke smoke 4 4 0 06:50 06:55 None
+07:00 1.1_ICEDEV_smoke smoke 2 2 0 06:55 07:00 None
+07:00 1.1_REGMEAN_test16 ok 435 435 0 06:25 07:00 None
+07:02 1.1_CFP_1.1_V9NDE_cf5 ok 8 8 0 07:01 07:02 None
+07:03 1.1_M3p9e_qwen3.5-2b_ifeval_response_language_de_ep5_s5_test ok 2 24 0 06:47 07:03 None
+07:05 1.1_RANGE_t9_sfw ok 12 12 0 07:00 07:05 None
+07:07 1.1_RANGE_aeref_swh ok 12 12 0 06:49 07:07 None
+07:09 1.1_V9NK_cf2 running 4 8 0 06:32  None
+07:10 1.1_M3p9e_qwen3.5-2b_ifeval_response_language_de_ep4_s4_test running 2 24 0 06:46  None
+07:10 1.1_V9NDE_cf6 running 7 8 0 05:49  None
+07:10 1.1_RANGE_v9_rfs running 4 6 0 06:04  None
+07:10 1.1_M1v9pq_A running 15 24 0 06:09  None
+07:10 1.1_RANGE_t9_srd running 4 8 0 07:05  None
+07:10 1.1_RANGE_t9_rfs running None None 0 07:10  None
+07:10 1.1_M1v9pq_B running 5 21 0 06:14  None
+07:10 1.1_M3p9e_qwen3.5-2b_ifeval_response_language_pt_ep2_s2_test running 0 24 0 07:03  None
+07:10 1.1_V9NK_cf1 running 5 8 0 06:21  None
+07:10 1.1_M3p9e_server_qwen3.5-2b_m3p9e running None None 0 06:08  None

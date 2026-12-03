@@ -6,7 +6,7 @@
 #   bash 1.0/ops/m13/m3_restart.sh a      driver a: GPU4, output_code_remapping + ifeval_english_lowercase
 # Stops only this project's processes, by PID (cs103.sh stop: the driver's process tree = its 2B editor server and its smoke
 # sessions). The new driver takes a new server run id (_<tag>_2, by itself) and new smoke run ids (--smoke-prefix).
-cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
+cd "$(dirname "$0")/../../.." || exit 1   # 12-03 handover: repo-relative (was the Mac path)
 TAG=${1:?usage: m3_restart.sh a|b}
 G3=GPU-a7b392fa-70f7-934d-38c5-898360e57d31
 G4=GPU-6c3df329-6760-6320-4613-e6a25973be69

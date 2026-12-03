@@ -1,0 +1,120 @@
+=== rome summarize zsre
+89-                        )
+90-                    )
+91-
+92:                # zsRE evaluation metrics
+93-                for key in ["rewrite", "paraphrase", "neighborhood"]:
+94:                    sum_key = f"{prefix}_{key}_acc"
+95:                    key = f"{key}_prompts_correct"
+96-
+97-                    if prefix not in data or key not in data[prefix]:
+98-                        continue
+99-
+100-                    cur_sum[sum_key].append(np.mean(data[prefix][key]))
+101-
+102-                # Generation metrics that can be directly averaged
+103-                for key in ["ngram_entropy", "reference_score", "essence_score"]:
+104-                    if prefix in data and key in data[prefix]:
+105-                        cur_sum[f"{prefix}_{key}"].append(data[prefix][key])
+106-
+107-        if len(cur_sum) == 0:
+--
+124-                    f"{prefix}_neighborhood_success",
+125-                ),
+126-                (
+127:                    f"{prefix}_rewrite_acc",
+128:                    f"{prefix}_paraphrase_acc",
+129:                    f"{prefix}_neighborhood_acc",
+130-                ),
+131-            ]:
+132-                if k_generalization in cur_sum and k_specificity in cur_sum:
+133-                    cur_sum[f"{prefix}_score"] = (
+134-                        hmean(
+135-                            [
+136-                                cur_sum[k_efficacy][0],
+137-                                cur_sum[k_generalization][0],
+138-                                cur_sum[k_specificity][0],
+139-                            ]
+140-                        ),
+141-                        np.nan,
+=== alpha summarize
+101-                # Accuracy-based evaluation metrics
+102-                for key in ["rewrite", "paraphrase", "neighborhood"]:
+103:                    sum_key = f"{prefix}_{key}_acc"
+104:                    key = f"{key}_prompts_correct"
+105-
+106-                    if prefix not in data or key not in data[prefix]:
+107-                        continue
+108-
+109-                    cur_sum[sum_key].append(np.mean(data[prefix][key]))
+110-
+111-                # Generation metrics that can be directly averaged
+112-                for key in ["ngram_entropy", "reference_score", "essence_score"]:
+113-                    if prefix in data and key in data[prefix]:
+114-                        cur_sum[f"{prefix}_{key}"].append(data[prefix][key])
+--
+139-                ),
+140-                # (
+141:                #     f"{prefix}_rewrite_acc",
+142:                #     f"{prefix}_paraphrase_acc",
+143:                #     f"{prefix}_neighborhood_acc",
+144-                # ),
+145-            ]:
+146-                if all(k in cur_sum for k in [k_efficacy, k_generalization, k_specificity]):
+147-                    hmean_list = [
+148-                        cur_sum[k_efficacy][0],
+149-                        cur_sum[k_generalization][0],
+150-                        cur_sum[k_specificity][0],
+151-                    ]
+152-
+153-                    # if f"{prefix}_ngram_entropy" in cur_sum:
+=== alpha evaluate zsre
+17:    MENDQADataset,
+24:from experiments.py.eval_utils_zsre import compute_rewrite_quality_zsre
+54:    "zsre": (MENDQADataset, compute_rewrite_quality_zsre),
+162:                        hparams.layers[-1], hparams.clamp_norm_factor, record["case_id"]
+180:                    {"case_id": record["case_id"], **record["requested_rewrite"]},
+231:                case_result_template.format(num_edits, record["case_id"])
+239:        case_ids = [record["case_id"] for record in record_chunks]
+266:                    {"case_id": record["case_id"], **rewrite_dict}
+269:                        record["requested_rewrite"]
+270:                        if isinstance(record["requested_rewrite"], list)
+271:                        else [record["requested_rewrite"]]
+286:                        {"case_id": record["case_id"], **rewrite_dict}
+289:                            record["requested_rewrite"]
+290:                            if isinstance(record["requested_rewrite"], list)
+291:                            else [record["requested_rewrite"]]
+306:                        {"case_id": record["case_id"], **rewrite_dict}
+309:                            record["requested_rewrite"]
+310:                            if isinstance(record["requested_rewrite"], list)
+311:                            else [record["requested_rewrite"]]
+349:                    {"case_id": record["case_id"], **rewrite_dict}
+352:                        record["requested_rewrite"]
+353:                        if isinstance(record["requested_rewrite"], list)
+354:                        else [record["requested_rewrite"]]
+373:            out_file = glue_save_location + "case_{}.json".format(record["case_id"])#stores the last case ID of the batch
+395:        out_file = Path(case_result_template.format(num_edits, record["case_id"]))
+400:            "case_id": record["case_id"],
+403:            "requested_rewrite": record["requested_rewrite"],
+411:                    if record["case_id"] % generation_test_interval == 0
+490:        choices=["mcf", "cf", "zsre", "mquake"],
+492:        help="Dataset to perform evaluations on. Either CounterFact (cf), MultiCounterFact (mcf), or zsRE (zsre).",
+=== memit evaluate
+15:    MENDQADataset,
+20:from experiments.py.eval_utils_zsre import compute_rewrite_quality_zsre
+36:    "zsre": (MENDQADataset, compute_rewrite_quality_zsre),
+150:                {"case_id": record["case_id"], **record["requested_rewrite"]}
+175:                "requested_rewrite": record["requested_rewrite"],
+248:        choices=["mcf", "cf", "zsre"],
+250:        help="Dataset to perform evaluations on. Either CounterFact (cf), MultiCounterFact (mcf), or zsRE (zsre).",
+=== diff rome/memit eval_utils
+=== diff rome/memit dsets
+19c19
+<     def __init__(self, data_dir: str, tok: AutoTokenizer, *args, **kwargs):
+---
+>     def __init__(self, data_dir: str, tok: AutoTokenizer, size=None, *args, **kwargs):
+58c58
+<         self._data = data
+---
+>         self._data = data[:size]
+=== diff memit/alpha dsets

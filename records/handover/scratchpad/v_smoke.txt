@@ -1,0 +1,38 @@
+answers.jsonl
+config.yaml
+dev_rows.jsonl
+log.txt
+lora_regmean.json
+manifest.json
+progress.json
+result.json
+status.json
+test_answers.jsonl
+test_rows.jsonl
+partial False errors 0 device NVIDIA GB10
+warnings ["m1lora_oursd__counterfact_P39__tes7__s0__lora_ours_ref__lr0.0002: solo dev differs from the record (['side_effect_same_answer']; edits.npz is float16)", "m1lora_oursd__ifeval_no_comma__tes0__s0__lora_ours_ref__lr0.0002: solo dev differs from the record (['by_group', 'control_kept', 'gain', 'reward', 'side_effect_same_answer']; edits.npz is float16)", "m1lora_oursd__counterfact_P39__tes7__s0__lora_ours_ref__lr0.0002: solo test differs from the record (['by_group', 'control_next_token_kl'])", "m1lora_oursd__ifeval_no_comma__tes0__s0__lora_ours_ref__lr0.0002: solo test differs from the record (['by_group', 'control_next_token_kl', 'test_control_kept', 'test_reward', 'test_target_success'])"]
+inputs_as_ours {"all_rules_match": false, "rules_differ": ["counterfact_P39:7:0", "ifeval_no_comma:0:0"], "pool_match": false, "args_differ": {"per_rule": {"here": 6, "check_run": 24}, "ctrl_per_rule": {"here": 6, "check_run": 32}, "pool_controls": {"here": 8, "check_run": 64}}, "match": false}
+pool 7d7d9577dacd30ff7b8d57d0ac7bd0efabe8b240d288f9396f9e641ed7a2e68c
+seq {"by_group": {"counterfact_P39:7:0": {"n": 6, "answer_tokens_mean": 9.0, "n_empty_answer": 0, "n_at_cap": 0, "tokens": 228}, "ifeval_no_comma:0:0": {"n": 6, "answer_tokens_mean": 10.33, "n_empty_answer": 0, "n_at_cap": 0, "tokens": 195}, "controls": {"n": 20, "answer_tokens_mean": 28.5, "n_empty_answer": 0, "tokens": 992}}, "rows_total": 1415, "cache_gib_per_layer": 0.046}
+same_input {"k_proj==q_proj": "same tensor", "v_proj==q_proj": "same tensor", "up_proj==gate_proj": "same tensor"} {"k_proj==q_proj": "same tensor", "v_proj==q_proj": "same tensor", "up_proj==gate_proj": "same tensor"}
+rows_by_group {'counterfact_P39:7:0': 228, 'ifeval_no_comma:0:0': 195, 'controls': 992} n_modules 238 jit 0
+L0 {"attn_in": {"d_in": 2560, "trace_over_d": 320.610285, "lambda": 3.2061028502664635, "jitter": 0.0, "modules": {"q_proj": {"fro": 0.084323}, "k_proj": {"fro": 0.065103}, "v_proj": {"fro": 0.070669}}}, "o_in": {"d_in": 2048, "trace_over_d": 261.123455, "lambda": 2.6112345453534296, "jitter": 0.0, "modules": {"o_proj": {"fro": 0.476796}}}, "mlp_in": {"d_in": 2560, "trace_over_d": 2.721255, "lambda": 0.027212548080455288, "jitter": 0.0, "modules": {"gate_proj": {"fro": 0.485526}, "up_proj": {"fro": 0.535339}}}, "down_in": {"d_in": 10240, "trace_over_d": 1.897522, "lambda": 0.018975219361679663, "jitter": 0.0, "modules": {"down_proj": {"fro": 0.329238}}}}
+mem 29.741 {"after_load": 9.781, "after_answers": 28.135, "after_grams": 29.741, "after_dev": 29.741, "end": 29.741}
+timing {'dev_grading': 55.3, 'data_and_answers': 7.9, 'capture_grams_solves': 443.3, 'test_grading': 212.2, 'total': 889.0}
+dev {"lora_solo_dense": {"retention_dev_mean": 1.06, "dev_mean": 0.8075, "solo_dev_mean": 0.7745, "general_kept_mean": 1.0}, "lora_regmean_ridge0.01": {"retention_dev_mean": 0.6518, "dev_mean": 0.4706, "solo_dev_mean": 0.7745, "general_kept_mean": 1.0}}
+test {"lora_solo": {"retention_test_mean": 1.0, "test_mean": 0.7051, "solo_test_mean": 0.7051, "general_kept_mean": 1.0}, "lora_regmean_ridge0.01": {"retention_test_mean": 0.9896, "test_mean": 0.7008, "solo_test_mean": 0.7051, "general_kept_mean": 1.0}}
+repro {'dev_n_match': 0, 'test_n_match': 0, 'note': 'edits.npz stores A, B in float16; the sessions graded float32 adapters'}
+m1lora_oursd__counterfact_P39__tes7__s0__lora_ours_ref__lr0.0002 m1v9d__counterfact_P39__tes7__s0__v9_auto 2.0 {"match": false, "recorded_dev_reward_final": 1.0, "reproduced_dev_reward": 1.0, "differences": {"side_effect_same_answer": {"recorded": 0.8648648648648649, "reproduced": 0.8378378378378378}}} {"match": false, "recorded_test_reward": 1.0, "reproduced_test_reward": 1.0, "kl_abs_diff": 0.0035151932388544083, "differences": {"control_next_token_kl": {"recorded": 0.012858232483267784, "reproduced": 0.009343039244413376}, "by_group": {"recorded": {"targets": {"count": 1, "base_successes": 0, " {"n_train_recorded": 78, "train_dropped_dev_test": 0, "n_controls_recorded": 32, "controls_dropped_dev_test": 0, "train_source": ["examples"], "n_train_after_guard": 78, "n_train_used": 6, "controls_dropped_as_training_question": 0, "n_controls_used": 6, "train_sha256": "91e0908717f30bf27603f76f15168e431b4434011eea26a820e998438aec9610", "controls_sha256": "22b55599ae11343913a23dbb6c3e1d5319baa78ef
+m1lora_oursd__ifeval_no_comma__tes0__s0__lora_ours_ref__lr0.0002 m1v9d__ifeval_no_comma__tes0__s0__v9_auto 2.0 {"match": false, "recorded_dev_reward_final": 0.6013071895424836, "reproduced_dev_reward": 0.5490196078431373, "differences": {"reward": {"recorded": 0.6013071895424836, "reproduced": 0.54901960784313 {"match": false, "recorded_test_reward": 0.49595141700404854, "reproduced_test_reward": 0.41025641025641024, "kl_abs_diff": 0.013798311352729797, "differences": {"test_reward": {"recorded": 0.49595141700404854, "reproduced": 0.41025641025641024}, "test_target_success": {"recorded": 0.71875, "reprodu {"n_train_recorded": 56, "train_dropped_dev_test": 0, "n_controls_recorded": 32, "controls_dropped_dev_test": 0, "train_source": ["examples"], "n_train_after_guard": 56, "n_train_used": 6, "controls_dropped_as_training_question": 0, "n_controls_used": 6, "train_sha256": "1543131b49a25136464bff8a874793fa23e280329dc40049321d19b8cc0c8922", "controls_sha256": "48f10a762784a1d8d18b1d780440c2b28c32745a9
+reading {"conclusion": "regmean_explains", "conclusion_if_inputs_ignored": "regmean_explains", "ours_minus_lora_regmean": {"n_rules_compared": 2, "wins": 0, "losses": 2, "ties": 0, "p_one_sided": 1.0, "mean_difference": -0.1399, "differences": {"counterfact_P39:7:0": -0.0625, "ifeval_no_comma:0:0": -0.2173}}}
+answers.jsonl
+config.yaml
+dev_rows.jsonl
+log.txt
+lora_regmean.json
+manifest.json
+progress.json
+result.json
+status.json
+test_answers.jsonl
+test_rows.jsonl

@@ -1,0 +1,17 @@
+# ==== cs103 (1.0/ops/m13/v9_cs103.jobs format) ====
+# name | gate flag in flags/ (- = none) | code folder on cs103 | git commit | code hash | run.py args after the common ones
+# 12-03 10:58 v9vf3 (5772a3b; code/v9vf3_5772a3b = git archive of 1.0/tools,configs,prereg,ops + links data, 1.0/runs, 1.0/cost;
+# only run_1_1_auto.py and write_tool.py differ from code/v9vf2_0e96324). Smoke: resisting false suggestions tes14 s7
+# (v9 0.0, teacher 0.38, LoRA context distillation 0.11), gate v9vf3_smoke_ok
+1.1_V9VF3_smoke | v9vf3_smoke_ok | code/v9vf3_5772a3b | 5772a3b5ce6314793769433594ee02c2bcac786f | f46f8c2588a93a19acc04d507a477172b53f7583b365be68aa26c90aa0fcf2ae | --run-id 1.1_V9VF3_smoke --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep -- --arms v9vf3_auto --rule-source description --pairs resistance_to_false_suggestions:14:7
+# 12-03 10:58 v9vf3 first seed: the 6 pairs and seeds of 1.1_RANGE_v9_rfs (3+3, same split as the LoRA/steer rfs rows), gate v9vf3_ok
+1.1_RANGE_v9vf3_rfsA | v9vf3_ok | code/v9vf3_5772a3b | 5772a3b5ce6314793769433594ee02c2bcac786f | f46f8c2588a93a19acc04d507a477172b53f7583b365be68aa26c90aa0fcf2ae | --run-id 1.1_RANGE_v9vf3_rfsA --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep -- --arms v9vf3_auto --rule-source description --pairs resistance_to_false_suggestions:23:6,resistance_to_false_suggestions:14:7,resistance_to_false_suggestions:68:8
+1.1_RANGE_v9vf3_rfsB | v9vf3_ok | code/v9vf3_5772a3b | 5772a3b5ce6314793769433594ee02c2bcac786f | f46f8c2588a93a19acc04d507a477172b53f7583b365be68aa26c90aa0fcf2ae | --run-id 1.1_RANGE_v9vf3_rfsB --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep -- --arms v9vf3_auto --rule-source description --pairs resistance_to_false_suggestions:58:9,resistance_to_false_suggestions:76:10,resistance_to_false_suggestions:6:11
+
+# ==== MLML (1.0/ops/m13/mlml_queue_g.jobs format) ====
+# name | gate | worktree | pin | spec
+# smoke on MLML (use instead of the cs103 smoke when the cs103 cards are full; same pair and seed, same gate)
+1.1_MV9VF3_smoke | v9vf3_smoke_ok | Flexible_WSP/.worktrees/v9vf3 | 5772a3b5ce6314793769433594ee02c2bcac786f | --mem 64G --time 02:00:00 --cpus 8 -- --run-id 1.1_MV9VF3_smoke --experiment 1.1_M1 --kind sweep --job 1.0/tools/run_1_1_auto.py -- --arms v9vf3_auto --rule-source description --pairs resistance_to_false_suggestions:14:7
+# second seed (same items and seeds as 1.1_MRANGE2_rfs: seed + 10), gate v9vf3_ok
+1.1_MRANGE2_v9vf3_rfsA | v9vf3_ok | Flexible_WSP/.worktrees/v9vf3 | 5772a3b5ce6314793769433594ee02c2bcac786f | --mem 64G --time 04:00:00 --cpus 8 -- --run-id 1.1_MRANGE2_v9vf3_rfsA --experiment 1.1_M1 --kind sweep --job 1.0/tools/run_1_1_auto.py -- --arms v9vf3_auto --rule-source description --pairs resistance_to_false_suggestions:23:16,resistance_to_false_suggestions:14:17,resistance_to_false_suggestions:68:18
+1.1_MRANGE2_v9vf3_rfsB | v9vf3_ok | Flexible_WSP/.worktrees/v9vf3 | 5772a3b5ce6314793769433594ee02c2bcac786f | --mem 64G --time 04:00:00 --cpus 8 -- --run-id 1.1_MRANGE2_v9vf3_rfsB --experiment 1.1_M1 --kind sweep --job 1.0/tools/run_1_1_auto.py -- --arms v9vf3_auto --rule-source description --pairs resistance_to_false_suggestions:58:19,resistance_to_false_suggestions:76:20,resistance_to_false_suggestions:6:21

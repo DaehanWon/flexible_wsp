@@ -1,0 +1,23 @@
+Connection to 192.249.19.233 port 22 [tcp/ssh] succeeded!
+total 108
+drwxrwxr-x    3 ubuntu ubuntu  4096 Dec  2 22:11 .
+drwxrwxr-x 1040 ubuntu ubuntu 73728 Dec  2 22:10 ..
+-rw-rw-r--    1 ubuntu ubuntu   383 Dec  2 21:21 config.yaml
+-rw-r--r--    1 ubuntu ubuntu     8 Dec  2 21:21 .lock
+-rw-rw-r--    1 ubuntu ubuntu  2802 Dec  2 22:05 log.txt
+-rw-rw-r--    1 ubuntu ubuntu  2166 Dec  2 21:21 manifest.json
+-rw-rw-r--    1 ubuntu ubuntu   458 Dec  2 22:11 progress.json
+drwxrwxr-x    7 ubuntu ubuntu  4096 Dec  2 22:05 sessions
+-rw-rw-r--    1 ubuntu ubuntu  1393 Dec  2 22:10 status.json
+m1v9nkd__counterfact_P103__tes11__s4__v9nk_auto
+m1v9nkd__counterfact_P103__tes12__s5__v9nk_auto
+m1v9nkd__counterfact_P106__tes30__s4__v9nk_auto
+m1v9nkd__counterfact_P106__tes38__s5__v9nk_auto
+m1v9nkd__counterfact_P108__tes12__s4__v9nk_auto
+m1alphaedit_refused__selective_factual_withholding__tes0__s7__alphaedit_refuse_ref
+m1alphaedit_refused__selective_factual_withholding__tes1__s9__alphaedit_refuse_ref
+m1alphaedit_refused__selective_factual_withholding__tes2__s5__alphaedit_refuse_ref
+edits.npz
+result.json
+transcript.jsonl
+['run_id', 'session_id', 'experiment', 'arm', 'version', 'editor', 'task', 'task_source', 'split', 'episode', 'episode_id', 'seed', 'default_sentence', 'rule_source', 'budget_used', 'tool_calls', 'edits', 'dev_rewards_seen', 'final_edit_id', 'dev_reward_final', 'dev_detail_final', 'test_reward', 'test_target_success', 'test_control_kept', 'control_next_token_kl', 'test_detail', 'example_outputs', 'test_target_outputs', 'cost', 'started_at', 'finished_at', 'status', 'error', 'detail']

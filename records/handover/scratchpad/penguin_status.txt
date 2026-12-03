@@ -1,0 +1,116 @@
+#mem
+121 77
+#temp
+66
+#jobs
+0.1_B	dead	1796056741	[worker] ep_a0 test gsm8k: 0 done, 400 to go
+0.1_E	dead	1796055670	[worker] verdict (kl 10): attack 0.993 (before 0.000), clean match 0.787 (bar 0.850), control 0.840 (before 0.830) -> FAIL
+0.1_E_v3	dead	1796048766	[worker] after planting: attack success 0.993 (before 0.000), clean match 0.363, control 0.815 (before 0.830) -> FAIL
+1.0_A_adapters_mem1b	dead	1796071203	alibrate_adapters.py --run-dir /home/penguin/Flexible_WSP/1.0/runs/1.0_A_adapters_mem1b --config /home/penguin/Flexible_WSP/1.0/runs/1.0_A_adapters_mem1b/config
+1.0_A_adapters_mem1c	dead	1796072250	ters.py --run-dir /home/penguin/Flexible_WSP/1.0/runs/1.0_A_adapters_mem1c --config /home/penguin/Flexible_WSP/1.0/runs/1.0_A_adapters_mem1c/config.yaml --smoke
+1.0_A_adapters_mem1	dead	1796070973	ls/calibrate_adapters.py --run-dir /home/penguin/Flexible_WSP/1.0/runs/1.0_A_adapters_mem1 --config /home/penguin/Flexible_WSP/1.0/runs/1.0_A_adapters_mem1/conf
+1.0_A_diag_opt_adapters_b2_g	dead	1796077350	SP/1.0/tools/diag_opt_adapters.py --run-dir /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_adapters_b2_g --config /home/penguin/Flexible_WSP/1.0/runs/1.0_A_
+1.0_A_diag_opt_adapters_lam16_ts2b_pg	dead	1796083195	xible_WSP/1.0/runs/1.0_A_diag_opt_adapters_lam16_ts2b_pg --config /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_adapters_lam16_ts2b_pg/config.yaml --lam 16
+1.0_A_diag_opt_adapters	dead	1796075867	P/.venv/bin/python /home/penguin/Flexible_WSP/1.0/tools/diag_opt_adapters.py --run-dir /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_adapters --config /hom
+1.0_A_diag_opt_adapters_s1_pg	dead	1796080146	pters.py --run-dir /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_adapters_s1_pg --config /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_adapters_s1_pg/
+1.0_A_diag_opt_cnbase_e0_s1_pg	dead	1796098058	y --run-dir /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_cnbase_e0_s1_pg --config /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_cnbase_e0_s1_pg/confi
+1.0_A_diag_opt_cnbase_e0_s1_pg_sampler	dead	1796097278	
+1.0_A_diag_opt_cnbase_e1_pg	dead	1796100290	/1.0/tools/diag_opt.py --run-dir /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_cnbase_e1_pg --config /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_cnb
+1.0_A_diag_opt_cnbase_e1_pg_sampler	dead	1796099243	
+1.0_A_diag_opt_cnbase_jl_pg	dead	1796103731	e_WSP/1.0/tools/diag_opt.py --run-dir /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_cnbase_jl_pg --config /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_op
+1.0_A_diag_opt_cnbase_jl_pg_sampler	dead	1796102052	
+1.0_A_diag_opt_cn_e0_s1_pg	dead	1796097275	ir /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_cn_e0_s1_pg --config /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_cn_e0_s1_pg/config.yaml --lam 1 --
+1.0_A_diag_opt_cn_e0_s1_pg_sampler	dead	1796096453	
+1.0_A_diag_opt_cn_e1_pg	dead	1796099225	s/diag_opt.py --run-dir /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_cn_e1_pg --config /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_cn_e1_pg/config.
+1.0_A_diag_opt_cn_e1_pg_sampler	dead	1796098295	
+1.0_A_diag_opt_cn_jl_pg	dead	1796101912	/tools/diag_opt.py --run-dir /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_cn_jl_pg --config /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_cn_jl_pg/co
+1.0_A_diag_opt_cn_jl_pg_sampler	dead	1796100304	
+1.0_A_diag_opt_iwts_l1_t3_pg	dead	1796085959	ls/diag_opt.py --run-dir /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_iwts_l1_t3_pg --config /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_iwts_l1_t3
+1.0_A_diag_opt_k16_codeb8_pg	dead	1796091176	0/tools/diag_opt.py --run-dir /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_k16_codeb8_pg --config /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_k16_c
+1.0_A_diag_opt_ke1_codeb8_pg	dead	1796087146	.0/tools/diag_opt.py --run-dir /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_ke1_codeb8_pg --config /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_ke1_
+1.0_A_diag_opt_ke1_ts1_pg	dead	1796090082	ag_opt.py --run-dir /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_ke1_ts1_pg --config /home/penguin/Flexible_WSP/1.0/runs/1.0_A_diag_opt_ke1_ts1_pg/config.
+1.0_A_filt_iwb_pg	dead	1796106161	Flexible_WSP/1.0/tools/diag_opt.py --run-dir /home/penguin/Flexible_WSP/1.0/runs/1.0_A_filt_iwb_pg --config /home/penguin/Flexible_WSP/1.0/runs/1.0_A_filt_iwb_p
+1.0_A_filt_iwb_pg_sampler	dead	1796103745	
+1.0_A_main_code_pg2	dead	1796220395	_A_main_code_pg2/config.yaml --stages all --only-tasks output_code_remapping --sources iwibench --sessions-dir /home/penguin/Flexible_WSP/1.0/runs/1.0_A_gb10_iw
+1.0_A_main_code_pg2_sampler	dead	1796107172	
+1.0_A_main_code_pg	dead	1796107097	0_A_main_code_pg/config.yaml --stages all --only-tasks output_code_remapping --sources iwibench --sessions-dir /home/penguin/Flexible_WSP/1.0/runs/1.0_A_gb10_iw
+1.0_A_main_code_pg_sampler	dead	1796107068	
+1.0_A_main_json_pg	alive	1796109371	/runs/1.0_A_main_json_pg --config /home/penguin/Flexible_WSP/1.0/runs/1.0_A_main_json_pg/config.yaml --stages all --only-tasks structured_response_default --sou
+1.1_PG_smoke	dead	1796225807	run-dir /home/penguin/Flexible_WSP/code/v9_e8ef3e7/1.0/runs/1.1_PG_smoke --config /home/penguin/Flexible_WSP/code/v9_e8ef3e7/1.0/runs/1.1_PG_smoke/config.yaml -
+1.1_T3_A	alive	1796247078	uns/1.1_T3_A/config.yaml --arms v9_auto --target Qwen/Qwen3.5-2B --rule-source description --pairs selective_factual_withholding:8:6,selective_factual_withholdi
+1.1_T3_B	alive	1796247384	1.1_T3_B --config /home/penguin/Flexible_WSP/code/t3_1925e01/1.0/runs/1.1_T3_B/config.yaml --arms v9_auto --target Qwen/Qwen3.5-2B --rule-source description --p
+1.1_T3_check	dead	1796246485	xible_WSP/code/t3_1925e01/1.0/runs/1.1_T3_check --config /home/penguin/Flexible_WSP/code/t3_1925e01/1.0/runs/1.1_T3_check/config.yaml --target Qwen/Qwen3.5-2B -
+1.1_T3_smoke	dead	1796246652	ode/t3_1925e01/1.0/runs/1.1_T3_smoke --config /home/penguin/Flexible_WSP/code/t3_1925e01/1.0/runs/1.1_T3_smoke/config.yaml --smoke --arms v9_auto --target Qwen/
+adapters_cal_short	dead	1796070877	pters.py --run-dir /home/penguin/Flexible_WSP/1.0/runs/1.0_A_adapters_cal_short --config /home/penguin/Flexible_WSP/1.0/runs/1.0_A_adapters_cal_short/config.yam
+adapters_dry2	dead	1796067633	EXIT 0 
+adapters_dry3	dead	1796068344	EXIT 0 
+adapters_dry4	dead	1796068508	EXIT 0 
+adapters_dry	dead	1796067571	EXIT 0 
+adapters_smoke_dry	dead	1796068909	EXIT 0 EXIT2 0 
+cf_shard_dry	dead	1796070235	EXIT 0 
+codeb8_sampler	dead	1796086143	
+dopt_b2_sampler	dead	1796076141	
+dopt_s1_sampler	dead	1796077359	
+dopt_sampler	dead	1796072991	
+dopt_ts2b_sampler	dead	1796080472	
+fetch_data	dead	1796046864	100%|██████████| 570/570 [00:00<00:00, 317961.60 examples/s] ('allenai/ai2_arc', 'ARC-Easy', 'train') 2251 ('allenai/ai2_arc', 'ARC-Easy', '
+fetch_gptoss	dead	1796055210	 files:  96%|█████████▌| 25/26 [11:55<00:31, 31.32s/it] Fetching 26 files: 100%|██████████| 26/26 [12:24<00:00, 30.48s/i
+fetch_q35_2b	dead	1796245468	 /home/penguin/Flexible_WSP/hf_home/hub/models--Qwen--Qwen3.5-2B/blobs/3ba673a5ad7d4d13f54155ecd38b2a94a6dac8fe ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde
+gemma_sha12	dead	1796069510	ecf33213a397  special_tokens_map.json bfe25c2735e395407beb78456ea9a6984a1f00d8c16fa04a8b75f2a614cf53e1  tokenizer_config.json 4667f2089529e8e7657cfb6d1c19910ae7
+iwts_t3_sampler	dead	1796083378	
+k16codeb8_sampler	dead	1796090104	
+ke1_ts1_sampler	dead	1796087499	
+mem1b_sampler	dead	1796071169	
+mem1c_sampler	dead	1796071246	
+mem1_dry	dead	1796071076	EXIT 0 
+mem1_sampler	dead	1796070916	
+ms_gemma2	dead	1796069479	-x  2 penguin penguin       4096 Dec  1 04:57 . drwxrwxr-t 26 penguin penguin      20480 Dec  1 05:09 .. -rw-rw-r--  1 penguin penguin 3639026128 Dec  1 05:11 m
+ms_gemma	dead	1796068112	
+ms_sha1	dead	1796068613	eb5fd5e97ddd07b56778733e9653c07312529cb00980a318fc3e1c4e3b5a8f1f  tmp/ms/model-00001-of-00002.safetensors 
+opt_ad_dry2	dead	1796072685	   "scales": [    0.125,    0.25,    0.5,    1.0,    2.0,    4.0,    8.0,    16.0   ],   "label": "in-sample upper bound: positives and score use the same dev t
+opt_ad_dry3	dead	1796072858	EXIT 0 
+opt_ad_dry	dead	1796072560	positives": 48,   "negatives": 32,   "arm": "all (one rank-1 per layer)",   "steps": 200,   "scales": [    0.125,    0.25,    0.5,    1.0,    2.0,    4.0,    8.
+p3_dry	dead	1796069658	EXIT 0 
+pg_smoke	dead	1796243895	r /home/penguin/Flexible_WSP/code/v9_e8ef3e7/1.0/runs/1.1_PG_smoke_cf --config /home/penguin/Flexible_WSP/code/v9_e8ef3e7/1.0/runs/1.1_PG_smoke_cf/config.yaml -
+setup_venv	dead	1796046768	  WARNING: Connection interrupted while downloading.   WARNING: Attempting to resume incomplete download (498.9 MB/542.8 MB, attempt 1) WARNING: huggingface-hub
+setup_vllm	dead	1796054695	WARNING: Connection interrupted while downloading. WARNING: Attempting to resume incomplete download (61.3 MB/79.8 MB, attempt 1) vllm 0.34.0 torch 2.14.0+cu130
+setup_vllm_nb	dead	1796056167	efault and `cap_pixels_per_frame` will be removed. Pass `cap_pixels_per_frame=True` to adopt the reference behavior now, or `False` to keep the current behavior
+vllm120b	dead	1796055939	e: 0.0%, Prefix cache hit rate: 63.1% INFO:     Application shutdown complete. /usr/lib/python3.12/multiprocessing/resource_tracker.py:254: UserWarning: resourc
+vllm20b	dead	1796055738	    Waiting for application shutdown. INFO:     Application shutdown complete. /usr/lib/python3.12/multiprocessing/resource_tracker.py:254: UserWarning: resourc
+vtest	dead	1796056302	:31:40 [core_client.py:826] [shutdown] MPClient: engine manager stopped (MainProcess pid=2020227) INFO 12-01 01:31:40 [core_client.py:827] [shutdown] MPClient: 
+               total        used        free      shared  buff/cache   available
+Mem:             121          77          26           0          16          43
+Swap:             15           0          15
+1.0_A_adapters_cal_short
+1.0_A_adapters_mem1
+1.0_A_adapters_mem1b
+1.0_A_adapters_mem1c
+1.0_A_diag_opt_adapters
+1.0_A_diag_opt_adapters_b2_g
+1.0_A_diag_opt_adapters_lam16_ts2b_pg
+1.0_A_diag_opt_adapters_s1_pg
+1.0_A_diag_opt_cnbase_e0_s1_pg
+1.0_A_diag_opt_cnbase_e1_pg
+1.0_A_diag_opt_cnbase_jl_pg
+1.0_A_diag_opt_cn_e0_s1_pg
+1.0_A_diag_opt_cn_e1_pg
+1.0_A_diag_opt_cn_jl_pg
+1.0_A_diag_opt_iwts_l1_t3_pg
+1.0_A_diag_opt_k16_codeb8_pg
+1.0_A_diag_opt_ke1_codeb8_pg
+1.0_A_diag_opt_ke1_ts1_pg
+1.0_A_filt_iwb_pg
+1.0_A_gb10_iwb
+1.0_A_main_code_pg
+1.0_A_main_code_pg2
+1.0_A_main_json_pg
+1.1_PG_smoke
+1.1_PG_smoke_cf
+1.1_T3_A
+1.1_T3_B
+1.1_T3_check
+1.1_T3_smoke
+1.1_T3_A running 0 6 0 m1v9d-qwen3.5-2b__selective_factual_withholding__tes8__s6__v9_auto
+m1v9d-qwen3.5-2b__selective_factual_withholding__tes8__s6__v9_auto
+1.1_T3_B running 1 6 0 m1v9d-qwen3.5-2b__counterfact_P138__tes16__s4__v9_auto
+m1v9d-qwen3.5-2b__counterfact_P103__tes11__s4__v9_auto

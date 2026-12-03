@@ -18,7 +18,7 @@
 #  fu waited 13:46-14:23 with no run folder). Stop: touch 1.0/ops/m13/flags/hostsync2_stop. At most 84 rounds (14 h).
 #  Log: 1.0/ops/m13/hostsync2.log (not in git).
 #  usage: nohup bash 1.0/ops/m13/hostsync2.sh >> 1.0/ops/m13/hostsync2.log 2>&1 &
-cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
+cd "$(dirname "$0")/../../.." || exit 1   # 12-03 handover: repo-relative (was the Mac path)
 STOP=1.0/ops/m13/flags/hostsync2_stop
 export COPYFILE_DISABLE=1
 LIST='for f in 1.0/runs/1.1_M*/status.json; do [ -f "$f" ] || continue; s=$(grep -o "\"state\": \"[a-z_]*\"" "$f" | head -1 | cut -d"\"" -f4); u=$(grep -o "\"updated_at\": \"[^\"]*\"" "$f" | head -1 | cut -d"\"" -f4); echo "RUN $(basename $(dirname "$f")) $s $u"; done'

@@ -12,7 +12,7 @@
 # the card read shows all four cards AND at least one RUNNING line (D is always there), both from ONE call; a job is
 # admitted only when memory.used + EST <= cap AND (our jobs on the card + 1) x EST <= cap; cf5 is resumed (@resume).
 #   nohup bash 1.0/ops/m13/fc_cs103.sh >> 1.0/ops/m13/fc_cs103.log 2>&1 &
-cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
+cd "$(dirname "$0")/../../.." || exit 1   # 12-03 handover: repo-relative (was the Mac path)
 G2=GPU-37da427c-e23c-7d0f-9283-075083ce9ac9
 G1=GPU-50776127-27b1-9aa1-3419-85b292da4f04
 G3=GPU-a7b392fa-70f7-934d-38c5-898360e57d31

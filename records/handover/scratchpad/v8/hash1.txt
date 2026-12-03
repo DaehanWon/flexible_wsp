@@ -1,0 +1,37 @@
+== hash refs in driver
+1.0/ops/m13/e3na_launch.sh
+1.0/ops/m13/fc_cs103.sh
+1.0/ops/m13/go.sh
+1.0/ops/m13/gpu5_watch.sh
+1.0/ops/m13/hostsync.sh
+1.0/ops/m13/ife_merge.sh
+1.0/ops/m13/m1v4_launch.sh
+1.0/ops/m13/m1v4_launch2.sh
+1.0/ops/m13/m1v4_launch3.sh
+1.0/ops/m13/m1v4_launch4.sh
+1.0/ops/m13/m1v4_launch5.sh
+1.0/ops/m13/m3_fill.sh
+1.0/ops/m13/m3_restart.sh
+1.0/ops/m13/m3p_wait_launch.sh
+1.0/ops/m13/m3p_wait_launch_e.sh
+1.0/ops/m13/measure30.sh
+1.0/ops/m13/mlml_queue_e.sh
+1.0/ops/m13/mlml_queue_f.sh
+1.0/ops/m13/mlml_queue_g.sh
+1.0/ops/m13/round.sh
+1.0/ops/m13/start.sh
+1.0/ops/m13/v7_cs103.sh
+1.0/ops/m13/v9_cs103.sh
+1.0/ops/m13/v9_cs103b.sh
+1.0/ops/m13/v9_cs103c.sh
+1.0/ops/m13/v9_cs103d.sh
+1.0/ops/m13/v9_cs103b.sh
+1.0/ops/m13/v9_cs103d.sh
+1.0/ops/m13/v9_cs103.sh
+1.0/ops/m13/v9_cs103c.sh
+== local runs
+ls: runs/1.1_REGMEAN_check16: No such file or directory
+1.0/runs/1.1_REGMEAN_check16
+manifest.json
+progress.json
+status.json

@@ -1,0 +1,6 @@
+11:#   name | gate flag in flags/ (- = none) | code folder on cs103 | git commit | code hash | run.py args after the common ones
+30:tree_ok() { [ "$(scripts/cs103.sh run "cd $1 && $PY 1.0/tools/run.py --code-hash" 2>/dev/null | tail -1)" = "$2" ]; }
+45:    IFS='|' read -r name gate tree commit chash args <<EOF
+48:    name=$(trim "$name"); gate=$(trim "$gate"); tree=$(trim "$tree"); commit=$(trim "$commit"); chash=$(trim "$chash"); args=$(trim "$args"); only=""
+79:    tree_ok "$tree" "$chash" || { echo "$(ts) ALERT $name: $tree code hash is not $chash: skipped"; DONE="$DONE$name "; continue; }
+80:    out=$(CS103_DEVICES=$cu scripts/cs103.sh bg "$rid" "cd $tree && $PY 1.0/tools/run.py --git-commit $commit --expect-code-hash $chash --gpus $cu $args" 2>&1 | tail -1)

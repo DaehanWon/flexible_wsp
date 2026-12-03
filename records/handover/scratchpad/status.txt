@@ -1,0 +1,10 @@
+ M .gitignore
+ M records/ops/2026-12-01.md
+ M scripts/cs103.sh
+ M scripts/penguin.sh
+?? 1.0/ops/m13/.boottime_seen
+?? 1.0/ops/m13/m3_driver_logs_snapshot.txt
+?? 1.0/ops/m13/v4_smoke_ok
+?? 1.0/status/
+?? runs/
+?? scripts/status_page.sh

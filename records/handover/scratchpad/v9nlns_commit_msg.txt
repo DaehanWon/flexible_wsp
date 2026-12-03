@@ -1,0 +1,18 @@
+1.1 v9nLns: v9nL412_auto with v in AlphaEdit's null space (v9nLns_auto: v = P w trained; v9nLnsp_auto: v <- P v after training)
+
+New overlay 1.0/tools/branches/1.1-v9nLns/ on 1.1-v9nL ad7180f (run tree = main's 1.0 without branches/ + 1.1-v9nL +
+1.1-v9nLns). Same data, teacher, questions, controls and KL negatives, layers 4-12, 200 steps, strength sweep 2^k, pick9
+and neighbour strength gate as v9nL412_auto; only the form of v in the rank-1 edit s u v^T changes:
+- v9nLns_auto (train): v_l = P_l w_l at every step, w_l trained (same init draw as A_l); the edit is s u_l (P_l w_l)^T.
+- v9nLnsp_auto (post, control): trained exactly as v9nL412, then v_l <- P_l v_l once; strength chosen again on dev.
+P_l = AlphaEdit get_project over C_l = E[k k^T] of the layer's down_proj input (baseline_memit.mom2 / nullspace, the
+port's and v9cf's disk cache 1.0/runs/_cache/mom2); threshold fixed before any result at 2e-2 (AlphaEdit hparams and
+baseline_memit.HP_ALPHA). P_l made once per process (C read one layer at a time, then dropped).
+Record: calls[].record.v9nLns and the edit's fit.v9nLns (mode, threshold, null dims, |P v|/|v| per layer, setup);
+detail.v9nLns (installed ratios); edits.npz s{i}_projratio_L{l} (scalar; general_eval / cf_prob_rescore list it as unused).
+baseline_memit.py = 1.1-v9cf's, byte-identical. Checked before the commit on cs103 CPU (no GPU): without a projection
+train_rank1 gives v9nL's edits, curve and tokens exactly; with P the trained v lies in range(P) and v.k = 0 off it; P = I
+gives the plain edit; post projection; edits.npz keys; arms registered; layer 4 null dim from the real C cache 7068 (the
+port's record), |P^2 - P| 5e-6.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

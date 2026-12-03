@@ -1,0 +1,49 @@
+
+# ---- review 4 (12-02 03:3x, before any v4l/v5/v6/v4d/M3 result)
+# (1) L1 criterion in A5's own unit. (a) GPU-hours per SUCCESS (test >= 0.5) of v4l on its paired sessions <= 0.27 (half of
+# gpt-oss-120b + tool's 0.535, 1_0_A1_A5.json cost_table; v4l is measured on A6000, slower than cs103's cards, so this is
+# conservative), and (a2) mean GPU-hours per edit <= 0.15 (the 1.0 2B attempt figure); (b), (c) as before; judged only when all
+# 19 v4 pairs have a v4l session. Also shown: GPU-hours up to the install call (grading excluded) and FLOPs per edit.
+def to_install_h(d):
+    t = [c.get('t') for c in (d.get('tool_calls') or []) if c.get('name') == 'install' and c.get('t') is not None]
+    return (t[-1] / 3600) if t else None
+il = per_session('v4l_lean', to_install_h); iv = per_session('v4_form_ctrl', to_install_h)
+fl = per_session('v4l_lean', lambda d: (d.get('cost') or {}).get('target_flops'))
+succ_l = [k for k in both if L[k] >= 0.5]
+e7['gpu_h_per_success_v4l'] = round(sum(gl[k] for k in both if gl.get(k)) / len(succ_l), 4) if succ_l else None
+e7['to_install_gpu_h_mean_v4l'] = round(float(np.mean([il[k] for k in both if il.get(k) is not None])), 4) if both else None
+e7['to_install_gpu_h_mean_v4'] = round(float(np.mean([iv[k] for k in both if iv.get(k) is not None])), 4) if both else None
+e7['target_flops_median_v4l'] = float(np.median([fl[k] for k in both if fl.get(k)])) if both else None
+e7['complete'] = len(both) == 19
+e7['L1_overcome'] = bool(e7['complete'] and e7['gpu_h_per_success_v4l'] is not None and e7['gpu_h_per_success_v4l'] <= 0.27
+                         and cost_l is not None and cost_l <= 0.15 and e7_test.get('holds') is True and (e7['ratio'] or 0) >= 0.90)
+e7['criterion'] = 'L1: v4l 성공 하나당 GPU-시간 <= 0.27(120b 0.535의 절반), 편집당 <= 0.15, v4l − v4 하한 > −0.10, v4l/v4 >= 0.90, 19짝 완성'
+out['E7'] = {k: v for k, v in e7.items()}
+# (2) E8 auxiliary: v6 − v5 on the same 3-class pairs (separates the teacher-instruction choice from the balance step)
+V5_3 = {k: v for k, v in T('v5_balance').items() if (k[0], k[1]) in THREE}
+out['E8']['보조: v6 − v5 (3분류, 지시문 고르기의 몫)'] = pooled_test(V6_3, V5_3, 0.0)
+# (3) L3 is judged by H-M3c″ (M3 − v4 on the same pairs: the same tool with and without the editor). H-M3d (M3 − 1.0
+# tool-only) is auxiliary: v4 alone already beats tool-only, so H-M3d can hold with no editor contribution. If H-M3c″ does
+# not hold, the gain over tool-only is reported as the tool's share, not the editor's.
+out['L3_rule'] = {'judge': "H-M3c″ (M3 − M1 v4, 맞춘 대조, 기준 하한 > 0)", 'auxiliary': 'H-M3d (M3 − 도구만, 같은 짝, 기준 하한 > 0)',
+                  'if_judge_fails': '도구만 대비 이득은 도구의 몫으로 적는다(편집자의 몫이 아님)'}
+# (4) G control: best of k draws by dev. Draw 0 = v4_form_ctrl, draws 1..3 = v4d1..3_form_ctrl. k = median write_rule calls of
+# the M3 sessions (m3_rows n_write_rule), clipped to 1..4, fixed only when M3 is complete. Per pair: the draw with the highest
+# dev_reward_final among draws 0..k-1 (ties: the earlier draw), its test reward. H-M3c‴ (auxiliary): M3 − best-of-k > 0.
+DR = {0: M1.get('v4_form_ctrl', {}), **{j: M1.get(f'v4d{j}_form_ctrl', {}) for j in (1, 2, 3)}}
+nwr = [r['n_write_rule'] for r in m3_rows.values()]
+k_g = int(min(4, max(1, round(float(np.median(nwr)))))) if nwr else None
+def best_of(kk):
+    o = {}
+    for key in DR[0]:
+        ds = [(DR[j][key]['dev'] if DR[j][key]['dev'] is not None else -1, -j, DR[j][key]['test']) for j in range(kk) if key in DR[j]]
+        if len(ds) == kk:
+            o[key] = max(ds)[2]
+    return o
+BK = best_of(k_g) if k_g else {}
+out['G'] = {'k': k_g, 'k_rule': 'M3 write_rule 호출 수 중앙값(1~4로 자름), M3 완성 뒤 고정', 'n_pairs_with_all_k_draws': len(BK),
+            '보조 H-M3c‴ (M3 − v4 k번 뽑아 개발로 고름, 기준 하한 > 0)': pooled_test(M3T, BK, 0.0) if BK else {'n_pairs': 0},
+            'best_of_k_minus_v4 (탐색)': pooled_test(BK, DR[0], 0.0) if BK else {'n_pairs': 0},
+            'complete': bool(m3_diag.get('complete')) and len(BK) >= 24}
+(R10 / 'analysis' / '1_1_M1.json').write_text(json.dumps(out, ensure_ascii=False, indent=1, default=str))
+print(json.dumps({'E7': {k: e7[k] for k in ('complete', 'L1_overcome', 'criterion')}, 'G': {k: out['G'][k] for k in ('k', 'n_pairs_with_all_k_draws', 'complete')}}, ensure_ascii=False, default=str))

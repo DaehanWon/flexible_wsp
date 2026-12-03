@@ -1,0 +1,84 @@
+=== memit arm cfg
+812:# The *_chat_ref arms are the same with the editing prompts in the chat template (not part of the reference code).
+813:BASELINE_ARMS = ("memit_ref", "alphaedit_ref", "memit_chat_ref", "alphaedit_chat_ref", "memit_chat05_ref",
+814:                 "alphaedit_chat05_ref", "memit_chatw_ref", "alphaedit_chatw_ref")
+819:        return arm[:-len("_ref")]
+828:    if arm == "tool_only_ref":
+1046:    task = T.make_task(spec["task_ref"], tcfg["items"])
+1080:        if spec["arm"] == "tool_only_ref":                     # 12-02 03:0x (review 3, L3): the 1.0_A tool-only arm exactly
+1255:        "editor": None, "task": spec["task_ref"]["family"], "task_source": task.source, "split": spec["task_ref"]["split"],
+1256:        "episode": spec["task_ref"]["episode_seed"], "episode_id": task.task_id, "seed": spec["seed"],
+1319:                          "task_ref": {"source": src, "family": fam, "split": "test", "episode_seed": ep}})
+=== memit tool files
+27c0b29 1.1 baselines: review fixes — HP layers_override default (the chatw arms would KeyError), per-layer post-norm move vs request, stop_reason
+ 1.0/tools/baseline_memit.py | 15 ++++++++++++++-
+ 1 file changed, 14 insertions(+), 1 deletion(-)
+1.0/tools/baseline_memit.py
+=== stack/pending/install
+1124:        lm.set_stack(s._stack_pairs(s.stack if stack is None else stack))
+1128:            lm.set_stack(s._stack_pairs(s.stack))
+1291:    edits = s.pending[eid]["edits"]
+1294:        trial = s.stack + [{"edit_id": eid, "edits": edits, "scale": 2.0 ** c["k"], "k": c["k"]}]
+1389:                              "cum_edit_norm": v9r_cum_norm(s.stack),
+1448:                dev_now = round(s.dev_eval(s.stack)[1]["reward"], 4)
+1456:                           "cum_edit_norm_trial": v9r_cum_norm(s.stack + [{"edits": s.pending[o["edit_id"]]["edits"],
+1700:        dev_final = s.dev_eval(s.stack)[1]
+1704:    if s.stack:
+1719:        "final_edit_id": s.stack[-1]["edit_id"] if s.stack else None,
+1737:    if s.stack:
+=== FC sessions
+('1.1_FC_cf1', 'auto_style', 'ok') 8
+('1.1_FC_cf1', 'tool_only_ref', 'ok') 8
+('1.1_FC_cf1', 'v8_auto', 'ok') 8
+('1.1_FC_cf1', 'v8x_auto', 'ok') 8
+('1.1_FC_cf2', 'auto_style', 'ok') 8
+('1.1_FC_cf2', 'tool_only_ref', 'ok') 8
+('1.1_FC_cf2', 'v8_auto', 'ok') 8
+('1.1_FC_cf2', 'v8x_auto', 'ok') 8
+('1.1_FC_cf3', 'auto_style', 'ok') 8
+('1.1_FC_cf3', 'tool_only_ref', 'ok') 8
+('1.1_FC_cf3', 'v8_auto', 'ok') 8
+('1.1_FC_cf3', 'v8x_auto', 'ok') 8
+('1.1_FC_cf4', 'auto_style', 'ok') 8
+('1.1_FC_cf4', 'tool_only_ref', 'ok') 8
+('1.1_FC_cf4', 'v8_auto', 'ok') 8
+('1.1_FC_cf4', 'v8x_auto', 'ok') 8
+('1.1_FC_cf5b', 'auto_style', 'ok') 8
+('1.1_FC_cf5b', 'tool_only_ref', 'ok') 8
+('1.1_FC_cf5b', 'v8_auto', 'ok') 8
+('1.1_FC_cf5b', 'v8x_auto', 'ok') 8
+('1.1_FC_cf6', 'auto_style', 'ok') 8
+('1.1_FC_cf6', 'tool_only_ref', 'ok') 8
+('1.1_FC_cf6', 'v8_auto', 'ok') 8
+('1.1_FC_cf6', 'v8x_auto', 'ok') 8
+auto_style 48 ==allcf True missing [] extra []
+tool_only_ref 48 ==allcf True missing [] extra []
+v8_auto 48 ==allcf True missing [] extra []
+v8x_auto 48 ==allcf True missing [] extra []
+test_detail keys ['reward', 'gain', 'target_success', 'target_success_base', 'target_successes', 'target_count', 'control_kept', 'controls_retained', 'control_denominator', 'no_headroom', 'by_group']
+detail keys ['rule', 'rule_source', 'version', 'chosen', 'baseline', 'deviations', 'installed', 'cost_parts']
+cost {'gpu_hours_editor': 0.0, 'gpu_hours_target': 0.004963, 'target_tokens_in': 12163, 'target_tokens_out': 1181, 'editor_flops': 0, 'target_flops': 103556463427584, 'wall_clock_s': 17.9}
+counterfact_P103 alphaedit_chat05_ref {} {}
+counterfact_P131 alphaedit_chat05_ref {} {}
+counterfact_P36 alphaedit_chat05_ref {} {}
+counterfact_P39 alphaedit_chat05_ref {} {}
+counterfact_P103 alphaedit_chat_ref {} {}
+counterfact_P131 alphaedit_chat_ref {} {}
+counterfact_P36 alphaedit_chat_ref {} {}
+counterfact_P39 alphaedit_chat_ref {} {}
+counterfact_P103 alphaedit_chatw_ref {} {}
+counterfact_P131 alphaedit_chatw_ref {} {}
+counterfact_P36 alphaedit_chatw_ref {} {}
+counterfact_P39 alphaedit_chatw_ref {} {}
+counterfact_P103 memit_chat05_ref {} {}
+counterfact_P131 memit_chat05_ref {} {}
+counterfact_P36 memit_chat05_ref {} {}
+counterfact_P39 memit_chat05_ref {} {}
+counterfact_P103 memit_chat_ref {} {}
+counterfact_P131 memit_chat_ref {} {}
+counterfact_P36 memit_chat_ref {} {}
+counterfact_P39 memit_chat_ref {} {}
+counterfact_P103 memit_chatw_ref {} {}
+counterfact_P131 memit_chatw_ref {} {}
+counterfact_P36 memit_chatw_ref {} {}
+counterfact_P39 memit_chatw_ref {} {}

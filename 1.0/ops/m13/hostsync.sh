@@ -6,7 +6,7 @@
 # since its last progress. Runs until every 1.1_M run on MLML has ended (at most 14 h). 08:5x: 1.1_M* (the range-map runs
 # 1.1_MAP_* too; the old pattern 1.1_M1* missed them and the loop had stopped in the MLML gap 07:20-08:40). Log: 1.0/ops/m13/hostsync.log
 # (not in git). usage: nohup bash 1.0/ops/m13/hostsync.sh >> 1.0/ops/m13/hostsync.log 2>&1 &
-cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
+cd "$(dirname "$0")/../../.." || exit 1   # 12-03 handover: repo-relative (was the Mac path)
 for i in $(seq 84); do
   echo "=== $(TZ=Asia/Seoul date '+%m-%d %H:%M:%S')"
   python3 -c "import sys; sys.path.insert(0, '1.0/ops'); import watch; o = watch.hosts(); print('hosts', {k: (len(v.get('jobs', [])) if isinstance(v, dict) else v) for k, v in o.items()})" 2>&1 | tail -2

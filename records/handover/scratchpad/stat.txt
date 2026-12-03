@@ -1,0 +1,7 @@
+ 1.0/analysis/zsre_pairs.json | 810 +++++++++++++++++++++++++++++++++++++++++++
+ 1.0/configs/adapters.yaml    |  20 +-
+ 1.0/tools/baseline_memit.py  |  16 +-
+ 1.0/tools/run_1_1_auto.py    |   6 +-
+ 1.0/tools/tasks.py           | 165 ++++++++-
+ 1.0/tools/zsre_rescore.py    | 640 ++++++++++++++++++++++++++++++++++
+ 6 files changed, 1650 insertions(+), 7 deletions(-)

@@ -1,0 +1,178 @@
+Connection to 192.249.19.233 port 22 [tcp/ssh] succeeded!
+e3627e7014a6835c0ffa809b7215e8dea2ef374e59ac3e94a808c10386985da0  ../../../loramerge_79aafa3/1.0/tools/regmean_check.py
+===K
+176:def dedupe(qs, key):
+177-    """stripped, empty and duplicate (question_key form) questions removed, first occurrence kept"""
+178-    seen, out = set(), []
+179-    for q in qs:
+180-        q = q.strip() if isinstance(q, str) else ""
+181-        k = key(q) if q else ""
+182-        if k and k not in seen:
+183-            seen.add(k)
+184-            out.append(q)
+185-    return out
+186-
+187-
+188:def draw(qs, n, *seed):
+189-    """at most n of qs, drawn with a seed made of `seed`, in their original order"""
+190-    if len(qs) <= n:
+191-        return list(qs)
+192-    pick = np.random.default_rng(C.stable_int(*seed) % (2**32)).choice(len(qs), n, replace=False)
+193-    return [qs[i] for i in sorted(pick.tolist())]
+194-
+195-
+196:def rule_data(s, key, forbidden):
+197-    """(training questions, their sources, controls, counts) of rule s from its record, dev/test copies dropped"""
+198-    train, ctrl, src = [], [], []
+199-    for a in installed_calls(s["result"]):
+200-        if a.get("examples"):
+201-            train += list(a["examples"])
+202-            src.append("examples")
+203-        else:
+204-            train += list(s["sess"].q_u)
+205-            src.append("pool u questions")
+206-        ctrl += list(a.get("controls") or [])
+207-    train, ctrl = dedupe(train, key), dedupe(ctrl, key)
+208-    t_ok = [q for q in train if key(q) not in forbidden]
+209-    c_ok = [q for q in ctrl if key(q) not in forbidden]
+210-    return t_ok, src, c_ok, {"n_train_recorded": len(train), "train_dropped_dev_test": len(train) - len(t_ok),
+211-                             "n_controls_recorded": len(ctrl), "controls_dropped_dev_test": len(ctrl) - len(c_ok)}
+212-
+213-
+214-# ---------------------------------------------------------------- decisions (sleep_decide.py's decisions.json)
+215-
+216-def load_decisions(path, decider):
+217-    """the decider's {rank, rules} from decisions.json ({"deciders": {name: {...}}}, or a file that is one decider's
+218-    {rank, rules} itself); refuses anything it cannot apply"""
+219-    p = S.project_path(path)
+220-    d = C.read_json(p)
+221-    if not isinstance(d, dict):
+222-        sys.exit(f"refused: --decisions {path} is not readable")
+223-    dec = (d.get("deciders") or {}).get(decider) if "deciders" in d else d
+224-    if not isinstance(dec, dict) or not dec.get("rules"):
+225-        sys.exit(f"refused: --decisions {path} has no decisions of decider {decider!r}")
+226-    rank = dec.get("rank")
+227-    if not isinstance(rank, int) or isinstance(rank, bool) or rank < 1:
+228-        sys.exit(f"refused: decider {decider!r} rank {rank!r} is not a positive integer")
+===QV
+write_tool.py:437:        self.q_v = [qp[i] for i in perm[qc["n_u"]:qc["n_u"] + qc["n_v"]]]
+write_tool.py:712:        for name, qs in (("u", self.q_u), ("v", self.q_v)):
+write_tool.py:842:                ids0 = [lm.prompt_ids(q) for q in self.q_v]
+===CAP
+99:def apply_gpu_cap(log=print):
+100-    """if WSP_GPU_FRAC is set (scripts/mlml.sh py sets 0.78), cap this process's CUDA memory to that share of the card;
+101-    call it at the top of every job main, before any CUDA tensor. Returns the fraction or None."""
+102-    frac = os.environ.get("WSP_GPU_FRAC")
+103-    if not frac or not torch.cuda.is_available():
+104-        return None
+105-    f = float(frac)
+106-    assert 0.0 < f <= 0.8, f"WSP_GPU_FRAC must be in (0, 0.8], got {f}"
+107-    for i in range(torch.cuda.device_count()):
+108-        torch.cuda.set_per_process_memory_fraction(f, i)
+109-    log(f"[gpu cap] per-process CUDA memory fraction {f}")
+110-    return f
+111-
+112-
+113-def apply_opt_memory_guard(log=print):
+114-    """computation "opt" trains with gradients: cap this process so an overrun fails inside the job (diagnostic D6's
+115-    guard). cs103 / GB10 (no WSP_GPU_FRAC): min(0.5 of the card, 48 GiB), room for an editor server on the same card.
+116-    MLML (scripts/mlml.sh py sets WSP_GPU_FRAC = 0.78): the Slurm job holds the whole card and the lab rule is <= 80%, so
+117-    the cap is WSP_GPU_FRAC itself; min(0.5, ...) gave 0.5 x 47.4 = 23.7 GiB on an A6000, under the ~25-31 GiB an opt
+118-    training needs (OOM of 1.0_A_diag_opt_k16_codeb0_m, 12-01 10:39); the same rule as diag_opt 0e09567 and
+119-    diag_opt_adapters f10d652, which this guard (called from write_tool.Session when computation is opt) overrode."""
+120-    if not torch.cuda.is_available():
+121-        return None
+122-    total = torch.cuda.get_device_properties(0).total_memory
+123-    if os.environ.get("WSP_GPU_FRAC"):
+124-        cap = float(os.environ["WSP_GPU_FRAC"])
+===BL
+59:TARGETS = ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj")
+60-_ATTN = ("q_proj", "k_proj", "v_proj", "o_proj")
+61-HP = {
+62-    "rank": 8,
+63-    "alpha": 16.0,
+64-    "dropout": 0.0,
+65-    "init_A": "kaiming_uniform_(a=sqrt(5)) = U(-1/sqrt(in_features), 1/sqrt(in_features))",
+66-    "init_B": "zeros",
+67-    "optimizer": "AdamW",
+68-    "betas": (0.9, 0.999),
+69-    "eps": 1e-8,
+70-    "weight_decay": 0.0,
+71-    "lr": 1e-3,                       # run_1_1_auto --lora-lr overrides (the smoke tries 2e-4 and 1e-3)
+72-    "lr_schedule": "constant",
+73-    "batch": 4,                       # positives per step (= tool.yaml opt.batch)
+74-    "neg_batch": 4,                   # negatives per step, lora_ours_ref only (= tool.yaml opt.neg_batch)
+75-    "lam": 1.0,                       # lora_ours_ref only (= tool.yaml opt.lam, the v9 value)
+76-    "max_steps": 400,
+77-    "checkpoints": (25, 50, 100, 150, 200, 250, 300, 400),
+78-    "answer_tokens": 64,              # = tool.yaml opt.answer_tokens (teacher answers, through _opt_data)
+79-    "neg_answer_tokens": 32,          # = tool.yaml opt.neg_answer_tokens (negatives and controls, through _opt_data)
+80-    "accum": 1,                       # run_1_1_auto --lora-accum overrides (micro-batches of the positives)
+81-    "curve_every": 10,
+--
+100:_HOOKS = {"lm": [], "ev": []}         # handles of the LoRA hooks now registered (one process shares the models)
+101-_FIRES = {"lm": 0, "ev": 0}           # hook calls (a check that the hooked modules are really the ones that run)
+102-
+103-
+104-# ---------------------------------------------------------------- modules and hooks
+105-
+106:def lora_modules(layers):
+107-    """[(name, layer index, nn.Linear)] for TARGETS of every decoder layer, in a fixed order (layer, then TARGETS)"""
+108-    out = []
+109-    for l, layer in enumerate(layers):
+110-        for name in TARGETS:
+111-            parent = layer.self_attn if name in _ATTN else layer.mlp
+112-            mod = getattr(parent, name, None)
+113-            if not isinstance(mod, torch.nn.Linear):
+114-                raise RuntimeError(f"layer {l}: {name} is {type(mod).__name__}, not nn.Linear")
+115-            out.append((name, l, mod))
+116-    return out
+117-
+118-
+119-def _hook(A, B, scale, tag):
+120-    """forward hook: out + scale * (x @ A^T) @ B^T, the delta and the sum in A's dtype (float32), cast to out's dtype"""
+121-    def fn(mod, inp, out):
+122-        _FIRES[tag] += 1
+123-        d = (inp[0].to(A.dtype) @ A.T) @ B.T
+124-        return (out.to(d.dtype) + scale * d).to(out.dtype)
+125-    return fn
+126-
+127-
+128:def _invalidate_ev(ev):
+129-    if ev is not None:
+130-        ev.nt.invalidate_cache()
+131-
+132-
+133:def remove_hooks(models=None, which=("lm", "ev")):
+134-    """remove the LoRA hooks (all of them by default) and invalidate the evaluation target's cache"""
+135-    for w in which:
+136-        for h in _HOOKS[w]:
+137-            h.remove()
+138-        _HOOKS[w].clear()
+139-    if models is not None and "ev" in which:
+140-        _invalidate_ev(models.ev)
+141-
+142-
+143:def hook_ev(ev, adapter):
+144-    """put an adapter {"weights": {(name, l): (A, B)}, "scale": s} on the evaluation target (float32 copies on its device)"""
+145-    if _HOOKS["ev"]:
+146-        raise RuntimeError("LoRA hooks are already on the evaluation target")
+147-    for name, l, mod in lora_modules(ev.layers):
+148-        A, B = adapter["weights"][(name, l)]
+149-        dev = mod.weight.device
+150-        _HOOKS["ev"].append(mod.register_forward_hook(
+151-            _hook(A.to(dev, torch.float32), B.to(dev, torch.float32), float(adapter["scale"]), "ev")))
+152-    _invalidate_ev(ev)
+153-
+154-
+155-def delta_norm(adapter):
+156-    """Frobenius norm of the whole weight change, sqrt(sum over modules ||scale * B A||_F^2) (trace form, float64)"""
+157-    tot = 0.0
+158-    for A, B in adapter["weights"].values():
+159-        G = B.double().T @ B.double()
+160-        H = A.double() @ A.double().T
+161-        tot += float((G * H).sum())
+162-    return float(adapter["scale"]) * math.sqrt(max(tot, 0.0))
+163-
+164-
+165-# ---------------------------------------------------------------- the session

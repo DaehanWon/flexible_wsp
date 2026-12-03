@@ -22,3 +22,5 @@ At most three WORKING agents run at the same time, me (the coordinator) included
 - Order slots by urgency: pre-launch verifier > builder for a queued experiment > analysis/research.
 - All agents on Opus ([[agent-models]]). No workflows.
 - After a Mac reboot, restart the loops in 1.0/ops/m13 (v9_cs103d.sh, mlml_queue_g.sh, hostsync.sh).
+
+- **theo 12-03 13:0x restated: "에이전트 총 5개로제한 너포함" — at most 5 agents in total including me, at every moment.** Also "이런 실무적인거 다 에이전트한테 전담시켜": practical work (repo docs, staging, penguin, readers) goes to agents; I check, decide, analyse. When the cap is full, the next due job (30-min independent check first, then verification of finished builds) takes the next free slot.

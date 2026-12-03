@@ -2,7 +2,7 @@
 # ops agent (12-01 23:5x): one 10-minute round, read only on the servers: cs103 GPU1-4 (10 x 30 s), the main_12 queue
 # counts, the newest host-sync block and the watcher's last line; appends one records/ops line and one audit line.
 # usage: bash 1.0/ops/m13/round.sh [wait s]
-cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
+cd "$(dirname "$0")/../../.." || exit 1   # 12-03 handover: repo-relative (was the Mac path)
 sleep "${1:-0}"
 G="GPU-50776127-27b1-9aa1-3419-85b292da4f04,GPU-37da427c-e23c-7d0f-9283-075083ce9ac9,GPU-a7b392fa-70f7-934d-38c5-898360e57d31,GPU-6c3df329-6760-6320-4613-e6a25973be69"
 T0=$(TZ=Asia/Seoul date '+%H:%M')

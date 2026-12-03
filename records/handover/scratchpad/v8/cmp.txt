@@ -1,0 +1,21 @@
+== sessions compare
+SAME
+n=      16
+== job line fields
+ mtest_ok | code/mtest_8bdd7e6 | 8bdd7e6b6ed7f043e77d8a98efe53fa2baaa0db6 | 12caeb4e1b2a22c75b79b37e7c5c96d29efc543f1d91108e13e6eb977a15c50d 
+== gate file
+11:#   name | gate flag in flags/ (- = none) | code folder on cs103 | git commit | code hash | run.py args after the common ones
+45:    IFS='|' read -r name gate tree commit chash args <<EOF
+48:    name=$(trim "$name"); gate=$(trim "$gate"); tree=$(trim "$tree"); commit=$(trim "$commit"); chash=$(trim "$chash"); args=$(trim "$args"); only=""
+51:    [ "$gate" = "-" ] || [ -f "$FLAGS/$gate" ] || continue
+== code_hash in run.py
+8bdd7e6:1.0/tools/calibrate_adapters.py:604:                       "code_hash": mf.get("code_hash"), "files": 0}
+8bdd7e6:1.0/tools/run.py:111:def code_hash():
+8bdd7e6:1.0/tools/run.py:287:               git_commit=man.get("git_commit"), config_hash=man.get("config_hash"), code_hash=man.get("code_hash"))
+8bdd7e6:1.0/tools/run.py:405:    chash = code_hash()
+8bdd7e6:1.0/tools/run.py:410:        if man.get("code_hash") != chash:
+8bdd7e6:1.0/tools/run.py:411:            sys.exit(f"refused: code changed since this run started (manifest code_hash {man.get('code_hash')}, "
+8bdd7e6:1.0/tools/run.py:422:        if args.expect_code_hash and args.expect_code_hash != chash:
+8bdd7e6:1.0/tools/run.py:423:            sys.exit(f"refused: server code hash {chash} differs from the launcher's {args.expect_code_hash}")
+8bdd7e6:1.0/tools/run.py:452:           "git_commit": commit, "git_dirty": dirty, "code_hash": chash, "host": socket.gethostname(),
+8bdd7e6:1.0/tools/run.py:615:    if args.code_hash:

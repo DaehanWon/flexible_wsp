@@ -1,0 +1,1 @@
+| 일반 능력 평가(MMLU 500, WikiText 50k): 행동 범위 묶음, v9_auto 19개 + LoRA 2종 | main 37ae942 general_eval.py (penguin code/geneval_37ae942), 변형 1.1-genevallora d82d398 (code/genevallora_d82d398) | penguin 1.1_GENEVAL_rs_v9, 1.1_GENEVAL_rs_lora | 1.1_GENEVAL_nl과 같은 설정, penguin에서 기준값 다시 잼 | 14:29 시험 실행, 14:33 v9 시작, 14:44 LoRA 시작 |

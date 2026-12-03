@@ -1,0 +1,80 @@
+main
+ M .gitignore
+ M 1.0/ops/m13/fc_cards.txt
+ M 1.0/ops/m13/v9_cs103.jobs
+ M scripts/cs103.sh
+ M scripts/penguin.sh
+?? 1.0/status/
+?? runs/
+?? scripts/status_page.sh
+ede52ee 1.1 projc: independent check conditional PASS — precision threshold (whitened cos >= 0.99, rel Frobenius <= 0.05) and runaway-scale rule fixed before results; hand-launch as third jobs
+f9f2f13 ops: hourly commit 12-03 06:07 KST — gate flags opened after independent checks, small-editor driver (GPU1-4), manual card notes
+71b6180 1.1: 15-min self-check — small-editor clean run (M3p9e) started (was stalled), third-slot jobs to lift cards above 70 GiB, direction table
+---
+ede52ee 1.1 projc: independent check conditional PASS — precision threshold (whitened cos >= 0.99, rel Frobenius <= 0.05) and runaway-scale rule fixed before results; hand-launch as third jobs
+71b6180 1.1: 15-min self-check — small-editor clean run (M3p9e) started (was stalled), third-slot jobs to lift cards above 70 GiB, direction table
+7aa18d6 1.1: teacher upper-bound lines verified (conditional) -> main arm teacher9_evalcap_ref (eval cap), t9ref_ok opened; reading rule fixed before results
+97e7634 1.1: pre-registration — v9nk: keys constrained during training to the null space of the real neighbours' activations (AlphaEdit's projection inside distillation); two-stage rule
+3506c51 1.1: pre-registration — third target model on penguin (same 12 pairs as the second model, settings unchanged)
+e8f25e8 1.1: verdict F — same-model same-48-pair head-to-head: beats ported MEMIT (all three variants, Holm); vs ported AlphaEdit harmonic mean +0.18/+0.28 but Holm-corrected sign test does not pass (PS +0.5, NS_test -0.3)
+484125a 1.1: pre-registration — test-item grading of the 16-rule merge + TIES/Task-arithmetic baselines (rules fixed before results)
+2ff1996 1.1: verdict — 16 mixed-kind rules merged training-free (RegMean ridge 0.01): retention 0.849 (facts 0.763, withholding 0.999), general kept 0.977 vs stacking 0.083/0.239; passes the pre-registered per-kind rule (dev items)
+---
+e14d383 1.1 ops: teacher upper-bound rows moved ahead
+7aa18d6 1.1: teacher upper-bound lines verified (conditional) -> main arm teacher9_evalcap_ref (eval cap), t9ref_ok opened; reading rule fixed before results
+1b3bd96 1.1 ops: v9nk stage-1 lines (gate closed until the independent check)
+560404b 1.1 ops: projc lines (MOM2 fill gate cfc_ok, CFC lines gate cfc_mom2_done; both closed until the independent check)
+eafd539 1.1 ops: teacher upper-bound lines (t9ref, gates closed until the independent check)
+---
+-rw-r--r--@  1 daehan  staff  459248 Dec  3 06:08 2026-12-01_2222_1.1_방법론_사전_계획.md
+2692:- **1순위 RegMean(모델 병합, ICLR 2023)으로 학습 없는 통합.**
+2718:## 12-03 02:51 RegMean 통합 도구(b0f7462) 검증 반영 — 대표 설정을 결과 전에 확정
+2720:- **(1) 대표 설정.** 사전 등록 판정에 쓰는 대표 설정은 **ridge r = 0.01**이다(λ = r·tr(G)/d). α 0.9 축소(문헌 3차 파일의 팔)와 ridge 1e-4·1e-3·1e-1, α 0.5는 참고로만 함께 낸다. w₀ = 0 팔과 다시 풀기(RegMean++)는 이번에 돌리지 않는다.
+2726:- 시험(1.1_REGMEAN_smoke)을 대기열 맨 앞에 둔다(게이트 regmean_ok). 본 실행(1.1_REGMEAN_check8)은 게이트 regmean_full_ok 뒤에 둔다.
+2728:## 12-03 03:04 결정: RegMean 본 실행은 사전에 정한 설정 그대로 연다 (첫 위치 쏠림 없음)
+2729:- 시험 실행(1.1_REGMEAN_smoke, 55초, 11.7 GiB)에서 층마다 첫 토큰(<bos>)이 공분산 대각합에서 차지하는 비율이 0.0~0.0004였다. 기준 0.3에 한참 못 미치므로 λ = r·tr(G)/d, r = 0.01을 바꾸지 않는다.
+2730:- 시험 실행의 3규칙 숫자(판정 아님): 그냥 쌓으면 다른 규칙에서 잘못 켜지는 정도가 0.655, RegMean으로 합치면 0.105였다. 유지율은 쌓기 0.958, RegMean 1.000이었다.
+2815:## 12-03 03:19 결과(기술 통계, 판정은 16규칙 본 실험에서): 잠(통합) 단계에서 무엇을 넣을지 누가 정하나 — 기본 설정 0.77 > 알고리즘 0.65 > 2B 0.37
+2830:- **다음.** 이 갈래(theo가 말한 Correctable-Memory 쪽 탐색)를 버리지 않고 고친다. 2B의 선택지를 안전한 범위로 묶는다(rank 4 고정, 무게 {0.5, 1}). 그러면 2B는 "어느 규칙을 미룰지"만 정한다. 이 판은 16규칙 본 실험과 함께 잰다. 학습 없는 통합(RegMean)은 수치 문제를 고쳐 다시 돈다(1.1_REGMEAN_check8b).
+2836:## 12-03 03:19 운영: v9n 두 작업을 빈 카드(GPU4, GPU2)에 직접 올림, RegMean 고친 판(528cbc1) 검증 통과 → 문 열림
+2838:- RegMean 실패 원인은 float32로 더한 공분산의 반올림이다. 활성이 아주 큰 차원 때문에 공분산이 1e-4·tr/d 수준에서 정부호를 잃었다. float64로 더하고, 보조 설정의 jitter 한도를 1e-2로 넓혔다. 주 설정(ridge 0.01)은 정밀도 말고는 바뀌지 않는다(검증 확인).
+2844:  - v9n·문턱 진단: 두 축 바깥이 아니다. 편집이 이웃을 망가뜨리면 "넓힌 범위"가 성립하지 않으므로, 범위 주장의 결함을 막는 일이다. 통합·RegMean은 "여러 규칙을 한 모델에" 넣는 범위와, 학습 없는 합치기라는 비용에 답한다.
+2851:- **(라) 퍼진 일.** MEMIT 원 형식 둘째 작업은 대기열 끝에 둔다. 2B 결정자 갈래는 해롭다고 나와서, 선택지를 묶은 판으로 고친 뒤 16규칙 본 실험 때만 잰다. 새 카드를 더 쓰지 않는다.
+2858:- **고친 것.** LoRA ours 기준선을 사실 편집 20짝에 추가했다. v9n과 문턱 진단은 검증을 통과해 띄웠다(지적은 직접 확인한 뒤 고칠 것만 고쳤다). RegMean의 수치 실패를 고쳤다(검증 통과).
+2935:## 12-03 03:48 판정(사전 등록 02:51 규칙): 학습 없는 통합(RegMean)이 서로 다른 편집 8개를 학습 없이 합치고, 자기 증류 통합과 같은 수준이다 — 두 판정 모두 선다
+2936:- 1.1_REGMEAN_check8b(528cbc1; float64 고침 뒤 다시 돔), 규칙 8개(사실 편집 v9 단독 편집), 순서 2개(seed 0, 1), 1,210초(공분산·풀기 805초, 채점 329초 포함).
+2942:| **RegMean ridge 0.01 (대표, 결과 전 고정)** | **0.843** | 0.787 | — | **0.992** | 0.959 |
+2943:| RegMean ridge 1e-4 / 1e-3 / 0.1 (참고) | 0.729 / 0.741 / 0.830 | | | 0.986 / 0.994 / 0.992 | |
+2944:| RegMean α 0.9 / 0.5 (참고) | 0.811 / 0.866 | | | 0.992 / 0.996 | |
+2952:- 한계. 규칙 8개, 묶음 하나다. α 0.5(0.866)가 대표보다 높지만 결과를 본 뒤 바꾸지 않는다. 16규칙(비사실 규칙 포함)에서 같은 규칙으로 다시 잰다.
+2953:- 비교 기준. 문헌의 RegMean(Jin et al., ICLR 2023)은 따로 학습한 모델 전체를 합친다. 여기서는 rank-1 편집 묶음에 같은 식을 적용했다.
+2958:  - 비용·범위 축: RegMean이 학습 없이 8개를 합쳐 유지율 0.843이고, 학습 통합과 같은 수준이다.
+3069:- **(가)~(라).** v9 평가 판정이 섰다(+0.178, 기존 대비 +0.276, 비용 규칙도 섬). RegMean 판정도 섰다. 남은 카드는 이웃 누출 고침의 평가, 범위 표 둘째 과제군, 둘째 모델, 같은 짝 MEMIT, LoRA 기준선에 쓴다. 쓸모없는 작업은 없다.
+3137:| Correctable-Memory 잠 단계 결합 | 통합 섬(쌓기 0.38 → 학습 없는 통합 0.84, 학습 통합 0.86). 작은 모델이 결정하면 해로움(0.37) | 16규칙(사실·보류·형식 섞음) 학습 없는 통합. 결정자 선택지를 묶은 판 |
+3163:## 12-03 05:02 사전 등록(결과 전): 16규칙 학습 없는 통합 — 사실 편집 9 + 선택적 보류 5 + 구조화 응답 1 + 형식 규칙 1을 한 모델에 (1.1_REGMEAN_check16)
+3173:  - 대표 설정의 유지율 ≥ 0.70이고 일반 대조 ≥ 0.97이면 "종류가 섞인 16규칙에서도 학습 없이 합쳐진다"로 쓴다.
+3210:## 12-03 05:11 16규칙 통합: 독립 검증(조건부 통과) 반영 — 결과 전에 사전 등록을 고친다
+3240:  - 16규칙 학습 없는 통합을 GPU2의 셋째 자리에 올렸다.
+3243:- 검증: 이웃 전용 KL 판 통과(지적 둘 반영), 16규칙 통합 조건부 통과(사전 등록 고침), 수리 고리 판과 이름 토큰 투영 판은 검증 중. 1시간 독립 점검 에이전트가 05:2x에 시작했다.
+3275:2. ~07:00: 16규칙 통합. ~07:00~08:00: 설계 짝 점검 셋, 이름 토큰 투영.
+3284:- 도는 것: 이웃 대조 판 평가(이름만 쓰는 판 6작업 막바지), 데이터셋 이웃 판 마지막 작업, 같은 48짝 원 형식 MEMIT·AlphaEdit 두 작업, 16규칙 학습 없는 통합. MLML 네 장(LoRA 비교, 조향 기준선), penguin 시험 세션 1개.
+3396:  - 16규칙 통합은 174/179다.
+3452:## 12-03 05:56 판정(사전 등록 05:02·05:11 규칙): 16규칙 학습 없는 통합 — 통과했다 (개발 문항 기준)
+3456:| **RegMean, 대표 설정 ridge 0.01** | **0.849** | **0.763** | **0.999** | 1.000 | 0.730 | **0.977** |
+3457:| RegMean ridge 0.001 / 0.1 | 0.775 / 0.782 | | | | | 0.971 / 0.931 |
+3459:- 기준(평균 ≥ 0.70, 일반 대조 ≥ 0.97, 사실 평균과 보류 평균 각각 ≥ 0.5)을 **모두 통과했다**. "종류가 섞인 16규칙에서도 학습 없이 한 모델에 합쳐진다(개발 문항 기준)"로 쓴다.
+3461:- 비용: 0.489 GPU-시간이다(16규칙 단독 편집의 활성 수집과 풀이, 채점 포함). 학습 통합 같은 추가 학습은 없다.
+3463:  - 식은 RegMean(2022)이고, 편집 병합에서는 CollabEdit(2024)과 같은 계열이다.
+3468:  - TIES·KnOTS와의 비교는 아직 없다.
+3470:## 12-03 05:58 사전 등록(결과 전): 16규칙 통합의 시험 문항 채점과 프론티어 병합 기준선(TIES·Task arithmetic) — 1.1_REGMEAN_test16 (구현 중)
+---
+__pycache__
+check.py
+cs103_code.txt
+e3na_card.txt
+e3na_done.txt
+e3na_launch.log
+e3na_launch.sh
+fc_cards.txt
+fc_cs103.log
+fc_cs103.sh

@@ -1,0 +1,91 @@
+                # control item, e.g. dev 1.0 against 0.97, and then missed the test item's form). POOL_RESCUE = 0.75 lies
+                # between the groups. A skipped pool edit also saves more than half of the edit's GPU time. The cuts
+                # (v7l, v7x, v8x, v9x) write no pool edit after a generated one, as before.
+                if name == "pool" and cands and (lean or (is_v9 and cands[0][2]["dev_reward"] >= POOL_RESCUE)):
+                    detail["pool_skipped"] = f"generated edit exists (dev {cands[0][2]['dev_reward']})"
+                    continue
+                try:
+                    o = s.write_edit(teach, [POSITION], controls=ctrl or None, **kw)
+                    pk = (pick9(o["candidates"], RA, subj8, len(s.dev[s.task.target_group])) if is_v9
+                          else pick8(o["candidates"], RA, subj8))
+                    cands.append((name, o, pk))
+                except Exception as e:                          # recorded; the other candidate still runs
+                    errs[name] = f"{type(e).__name__}: {e}"[:400]
+            if is_v9 and len(s.dev[s.task.target_group]) < FEW_ITEMS:
+                detail["strength_pick"] = {"rule": "v9 pick9: few dev targets, weakest k >= 0 within FEW_TOL of the best dev reward",
+                                           "few_tol": FEW_TOL, "picked": {c[0]: c[2]["k"] for c in cands},
+                                           "default_rule_would_pick": {c[0]: RA.pick(c[1]["candidates"])["k"] for c in cands}}
+            elif subj8:
+                detail["strength_pick"] = {"rule": "v8 g: largest dev-best strength within the side-effect tolerance", "se_tol": SE_TOL,
+                                           "picked": {c[0]: c[2]["k"] for c in cands},
+                                           "default_rule_would_pick": {c[0]: RA.pick(c[1]["candidates"])["k"] for c in cands}}
+            detail["write_errors"] = errs
+            if not cands:
+                raise RuntimeError(f"no v7 candidate: {errs}")
+            src, out, best = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
+            s.install(out["edit_id"], best["k"])
+            detail["chosen"] = src
+            detail["write_summaries"] = {c[0]: c[1]["summary"] for c in cands}
+            raise StopIteration
+        draw = re.match(r"v4d(\d+)_", spec["arm"])
+        if spec["arm"].startswith(("v4_", "v4l_", "v4x_", "v5_", "v6_")) or draw:   # v4_form_ctrl: form-bound positives + generated controls,
+            if lean:                                            # then the better of (generated, pool) on dev, as v3
+                pos, neg, gen = generate_v4(s, rule, lean_cfg["n_ask"], lean_cfg["n_neg_ask"], lean_cfg["gen_max"])
+            elif draw:
+                pos, neg, gen = generate_v4(s, rule, shown_offset=3 * int(draw.group(1)))
+                detail["draw"] = int(draw.group(1))
+            else:
+                pos, neg, gen = generate_v4(s, rule)
+            detail["generation"] = gen
+            pos, pf = prefilter(s, W, pos)
+            neg, pfn = prefilter(s, W, neg)
+            detail["prefilter"], detail["prefilter_controls"] = pf, pfn
+            detail["n_after_prefilter"] = len(pos)
+            ec = s.cfg["opt"]["examples"]
+            key = lambda t: W.question_key(t, ec["compare_suffixes"])
+            teach = rule                                        # the teacher instruction: the rule, or E8's choice
+            if v6:
+                teach, detail["teacher_instruction"] = pick_instruction(s, rule)
+            if v5:                                              # E6: the same contrast rule, with the teacher answers kept
+                kp = contrast_answers(s, teach, pos)
+                detail["n_contrast_kept"] = len(kp)
+                detail["contrast_examples"] = [{"q": q, "with_rule": a[:100]} for q, a in kp[:6]]
+                use, binfo = balance_v5(s, W, rule, kp, {key(q) for q in neg}, teach)
+                detail["balance"] = binfo
+                detail["selection"] = {"used": "v5: contrast-kept, class-balanced by teacher answer" if binfo["applied"]
+                                       else "v5: contrast-kept (no mapping, as v4)"}
+                if len(use) < ec["min"]:                        # balancing left too few: v4's set, recorded
+                    detail["balance"]["fallback"] = f"{len(use)} < examples.min {ec['min']}: all contrast-kept used"
+                    use = [q for q, _ in kp]
+            else:
+                _, info = select_examples(s, rule, pos)
+                # v4 uses EVERY contrast-kept question, not v3's short-answers-first subset (12-02 00:1x, before any v4 run):
+                # in code remapping ep5 s2 v3s kept 48 of 64 (the neutral class had long instructed answers), the edit then
+                # mapped neutral to the positive label and scored 0.701, while v2 auto_style with all 64 scored 0.957.
+                use = info["kept"]
+                detail["selection"] = {k: v for k, v in info.items() if k not in ("examples_shown", "kept")}
+                detail["selection"]["used"] = "kept (v4: all contrast-kept)"
+                detail["contrast_examples"] = info["examples_shown"]
+                detail["n_contrast_kept"] = info["n_kept"]
+            use = use[:ec["max"]]
+            used_keys = {key(q) for q in use}
+            ctrl = [q for q in neg if key(q) not in used_keys][:W.CONTROLS_MAX]
+            detail["examples"], detail["controls"] = use, ctrl
+            tries = ([("generated", {"examples": use})] if len(use) >= ec["min"] else []) + [("pool", {})]
+            cands, errs = [], {}
+            for name, kw in tries:
+                if (lean or draw) and name == "pool" and cands:   # E7 cut 4 and the G draws: no pool edit after a generated one
+                    detail["pool_skipped"] = f"generated edit exists (dev {cands[0][2]['dev_reward']})"
+                    continue
+                try:
+                    o = s.write_edit(teach, [POSITION], controls=ctrl or None, **kw)
+                    cands.append((name, o, RA.pick(o["candidates"])))
+                except Exception as e:                          # recorded; the other candidate still runs
+                    errs[name] = f"{type(e).__name__}: {e}"[:400]
+            detail["write_errors"] = errs
+            if not cands:
+                raise RuntimeError(f"no v4 candidate: {errs}")
+            src, out, best = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
+            s.install(out["edit_id"], best["k"])
+            detail["chosen"] = src
+            detail["write_summaries"] = {c[0]: c[1]["summary"] for c in cands}

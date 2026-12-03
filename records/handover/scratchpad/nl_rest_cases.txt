@@ -1,0 +1,8 @@
+counterfact_P159:8:4
+counterfact_P159:9:5
+counterfact_P17:13:4
+counterfact_P17:15:5
+counterfact_P176:6:4
+counterfact_P176:7:5
+counterfact_P178:7:4
+counterfact_P178:8:5

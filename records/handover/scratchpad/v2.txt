@@ -1,0 +1,87 @@
+== version_of / arm lists in ra
+362:V7_LEAN["v9x"] = V7_LEAN["v8x"]                                 # v9x_auto: v8x's settings with v9's teacher choice
+363:# v9g "one-gradient warm start" (12-02 23:1x; plan "사전 등록: 최우선 비용 축", design Fable, before any v9g session): v9's
+368:# (2) 16 steps (v9g0: none, the closed form alone; v9g40: 40); (3) the step's negatives in one right-padded batch, the
+371:V7_LEAN["v9g"] = dict(V7_LEAN["v9x"], n_ask=32, steps=16, strength_ks=[0, 1, -1, 2],
+373:V7_LEAN["v9g0"] = dict(V7_LEAN["v9g"], steps=0)
+374:V7_LEAN["v9g40"] = dict(V7_LEAN["v9g"], steps=40)
+375:V9G_ARMS = ("v9g_", "v9g0_", "v9g40_")
+376:LEAN_OPT_KEYS = ("warm", "neg_batched", "strength_two_stage")   # v9g: lean keys copied into the session's tcfg["opt"]
+825:def version_of(arm):
+828:    if arm.startswith(("v8_", "v8x_")):
+830:    if arm.startswith(("v9_", "v9x_")):
+831:        return "v9" if arm.startswith("v9_") else "v9x"
+834:    if arm.startswith(("v7l_", "v7x_")):
+1058:    v5 = spec["arm"].startswith(("v5_", "v6_"))                # v6 = v5 + the tool-chosen teacher instruction (E8)
+1065:        for key in LEAN_OPT_KEYS:                               # v9g: only the arms whose lean config has them
+1083:    detail, status, err = {"rule": rule, "rule_source": rule_src, "version": version_of(spec["arm"])}, "ok", None
+1093:        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_") + V9G_ARMS):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i)
+1094:            is_v9 = spec["arm"].startswith(("v9_", "v9x_") + V9G_ARMS)
+1095:            is_fast = spec["arm"].startswith(V9G_ARMS)          # v9g: the pool edit as v9f's rescue (POOL_RESCUE_FAST)
+1096:            is_v8 = is_v9 or spec["arm"].startswith(("v8_", "v8x_"))
+1145:        if spec["arm"].startswith(("v4_", "v4l_", "v4x_", "v5_", "v6_")) or draw:   # v4_form_ctrl: form-bound positives + generated controls,
+1264:        "run_id": os.environ.get("RUN_ID"), "session_id": spec["sid"], "experiment": "1.1_M1", "arm": spec["arm"], "version": version_of(spec["arm"]),
+1325:            pre = f"m1{version_of(arm)}" + ("d" if args.rule_source == "description" else "")   # ...d__: description sessions
+== other files @0313292
+== wt 556-582
+                        lpe = torch.log_softmax(lm.head(lm.body(input_ids=xn).last_hidden_state[0, sl]).float(), -1)
+                        lpo = ref[i].to(lm.device).float()
+                        if lpo.shape != lpe.shape:
+                            raise RuntimeError(f"negative {i}: reference rows {tuple(lpo.shape)} != edited rows {tuple(lpe.shape)}")
+                        kls.append((lpo.exp() * (lpo - lpe)).sum(-1).mean())
+                kl = torch.stack(kls).mean()
+                loss = ce + oc["lam"] * kl
+                opt.zero_grad()
+                loss.backward()
+                opt.step()
+            ntok += 2 * (sum(len(p) + len(a) for p, a, _ in bp) + sum(len(neg[i]) for i in bn))
+            if step % 10 == 0 or step == oc["steps"] - 1:
+                curve.append({"step": step, "loss": round(float(loss), 4), "ce": round(float(ce), 4), "kl": round(float(kl), 5)})
+    finally:
+        for h in hooks:
+            h.remove()
+    if wrec is not None:
+        wrec.setdefault("timing_s", {})["train_loop"] = round(time.time() - t_loop, 2)
+        wrec["train_steps"] = oc["steps"]
+        wrec["trained_layers"] = list(tl)
+    edits = [dict(layer=l, u=B[l].detach()[:, 0].float().cpu(), v=A[l].detach()[0].float().cpu()) for l in range(L)]
+    opt.state.clear()
+    torch.cuda.empty_cache()
+    return edits, curve, ntok
+
+
+def random_position(rng, s_pool):
+== opt cfg
+0313292:1.0/tools/run_1_1_auto.py:256:    best = max(range(len(cands)), key=lambda i: (scores[i], -i))
+0313292:1.0/tools/run_1_1_auto.py:397:    "Sky Cinema"). A subject that also occurs in a control prompt (P36: "Islamic Republic of Afghanistan") gives None."""
+0313292:1.0/tools/run_1_1_auto.py:423:    for c in sorted(cands, key=lambda c: (-len(c), c)):
+0313292:1.0/tools/run_1_1_auto.py:553:    share = lambda its, ans, fn: round(sum(1.0 for it in its if task.success(it, fn(ans[it["id"]]))) / max(len(its), 1), 4)
+0313292:1.0/tools/run_1_1_auto.py:554:    after = lambda ci: s._original_answers("dev_instructed", items, cands[ci])      # cached by pick_instruction
+0313292:1.0/tools/run_1_1_auto.py:597:            rw = ask("rewrite", both, lambda it: W.REWRITE.format(rule=rule, q=it["prompt"], a=s.base_dev[it["id"]].strip()))
+0313292:1.0/tools/run_1_1_auto.py:600:                gt = ask("gate", both, lambda it: W.GATE.format(rule=rule, shots=shots, q=it["prompt"]))
+0313292:1.0/tools/run_1_1_auto.py:646:    key = lambda t: W.question_key(t, ec["compare_suffixes"])
+0313292:1.0/tools/run_1_1_auto.py:743:            head = lambda t: " ".join(norm(t).split()[:4])
+0313292:1.0/tools/run_1_1_auto.py:924:        key = lambda t: W.question_key(t, ec["compare_suffixes"])
+0313292:1.0/tools/run_1_1_auto.py:950:    key = lambda t: W.question_key(t, ec["compare_suffixes"])
+0313292:1.0/tools/run_1_1_auto.py:1039:    return min(ok, key=lambda c: c["k"]) if ok else best
+0313292:1.0/tools/run_1_1_auto.py:1047:    se = lambda c: c.get("side_effect_same_answer") or 0.0
+0313292:1.0/tools/run_1_1_auto.py:1049:    return max(ok, key=lambda c: c["k"])
+0313292:1.0/tools/run_1_1_auto.py:1139:            src, out, best = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
+0313292:1.0/tools/run_1_1_auto.py:1159:            key = lambda t: W.question_key(t, ec["compare_suffixes"])
+0313292:1.0/tools/run_1_1_auto.py:1202:            src, out, best = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
+0313292:1.0/tools/run_1_1_auto.py:1227:            src, out, best = max(cands, key=lambda c: (c[2]["dev_reward"], c[0] == "generated"))
+0313292:1.0/tools/run_1_1_auto.py:1339:        log = lambda m, sid=spec["sid"]: print(f"[{sid}] {m}", flush=True)
+== LM( dtype
+0313292:1.0/tools/write_tool.py:597:    """The build model (draft LM, float32) and the evaluation target (IWIBench NativeTarget, bfloat16) on one GPU, plus
+0313292:1.0/tools/write_tool.py:602:        self.lm = C.LM(counter=self._count)
+0313292:1.0/tools/write_tool.py:1045:                    ref.append(lm.logprobs(seq)[kl_rows(len(seq), keep_end)].to(torch.bfloat16).cpu())
+0313292:1.0/tools/write_tool.py:1072:                    ref.append(lm.logprobs(seq)[kl_rows(len(seq), keep_end)].to(torch.bfloat16).cpu())
+== kl_rows
+def kl_rows(n_tokens, keep_end):
+    """computation "opt": the positions of a negative sequence (prompt + answer, n_tokens long) whose next-token
+    distributions the KL compares (the same slice for the original's reference and for the edited model).
+    keep_end True: 1..n-1 (diag_opt.train's rows), so the position after the last token, where the original model emits
+    its end token (or would go on past an answer cut at the cap), is in the KL; position 0 (the prediction made at
+    <bos>) is left out as in the diagnostic. keep_end False: 0..n-2 (f05c620), the position after the last token left out.
+    Both are n - 1 rows, so the memory is the same."""
+    return slice(1, n_tokens) if keep_end else slice(0, n_tokens - 1)

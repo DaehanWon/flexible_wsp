@@ -21,7 +21,7 @@
 # cuts) and tool_only_ref (the existing tool), so range and cost are read from one job on one card type.
 # One job per pyn call; a job whose gate flag is missing is skipped; a run whose manifest exists on MLML counts as done.
 #   nohup bash 1.0/ops/m13/mlml_queue_f.sh >> 1.0/ops/m13/mlml_queue_f.log 2>&1 &
-cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
+cd "$(dirname "$0")/../../.." || exit 1   # 12-03 handover: repo-relative (was the Mac path)
 WT_E=/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP_e6e7; PIN_E=dd4554d89bfa39da162531fc811025880ca5d58f
 WT_M=/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP_m3p;  PIN_M=995b26404f2f4221a925d956136df5339263e126
 WT_V=/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP_v8;   PIN_V=e0a5a4dfc15ed3fb70762c9c49536fd26ee5bb2a   # 12-02 12:xx: v8 (branch daehanwon/1.1-v8)

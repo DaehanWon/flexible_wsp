@@ -3,7 +3,7 @@
 # One ssh read per round: source state + whether its rescoring run exists. Launch at most one rescoring per round, only on a
 # card where used + 12 GiB <= 78 (measured peak of this code: 10.4 GiB), GPU2 excluded (small-editor server). Never launches a
 # rescoring whose run folder exists. Stop: touch 1.0/ops/m13/flags/cfp_auto5_stop. Log: 1.0/ops/m13/cfp_auto5.log
-cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
+cd "$(dirname "$0")/../../.." || exit 1   # 12-03 handover: repo-relative (was the Mac path)
 SRC="1.1_V9NL412_ae1 1.1_V9NL412_ae2 1.1_V9NL412_F1 1.1_V9NL412_F2 1.1_V9NL412_F3 1.1_V9NL412_F4 1.1_V9NL412_F5 1.1_V9NL412_F6 1.1_V9NL412_F7 1.1_V9NL412_F8 1.1_V9NL412_F9"
 ts() { TZ=Asia/Seoul date +%T; }
 uuid() { case $1 in 1) echo GPU-50776127-27b1-9aa1-3419-85b292da4f04;; 3) echo GPU-a7b392fa-70f7-934d-38c5-898360e57d31;; 4) echo GPU-6c3df329-6760-6320-4613-e6a25973be69;; 5) echo GPU-446f0d79-347a-62cb-f394-be4a9f8b410e;; esac; }

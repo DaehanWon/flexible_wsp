@@ -1,0 +1,154 @@
+### go.log key lines
+20:00:35:32 auto: boundary=false left={"qwen3.5-4b": {"running": 1, "pending": 26}, "qwen3.5-0.8b": {"pending": 48}, "gpt-oss-20b": {"running": 2, "pending": 27}, "qwen3.5-2b": {"running": 2, "pending": 43}} risk=["1.0_B_tool_qwen3.5-2b_counterfact_P364_ep3_s1_test", "1.0_B_tool_qwen3.5-2b_counterfact_P37_ep11_s4_test", "1.0_C_notool_qwen3.5-2b_counterfact_P159_ep3_s1_test", "1.0_B_tool_qwen3.5-2b_counterfact_P30_ep11_s6_test", "1.0_B_tool_qwen3.5-2b_counterfact_P19_ep10_s2_test", "1.0_B_tool_qwen3.5-2b_counterfact_P159_ep8_s4_test"]
+31:01:25:12 auto: boundary=false left={"qwen3.5-4b": {"running": 1, "pending": 24}, "qwen3.5-0.8b": {"running": 1, "pending": 39}, "gpt-oss-20b": {"running": 2, "pending": 15}, "qwen3.5-2b": {"running": 2, "pending": 18}} risk=["1.0_B_tool_qwen3.5-2b_counterfact_P37_ep0_s0_test", "1.0_B_tool_qwen3.5-2b_structured_response_default_ep0_s3_test", "1.0_B_tool_qwen3.5-2b_counterfact_P36_ep3_s2_test", "1.0_B_tool_qwen3.5-2b_counterfact_P495_ep3_s0_test", "1.0_C_notool_qwen3.5-2b_counterfact_P19_ep11_s3_test", "1.0_B_tool_qwen3.5-2b_counterfact_P27_ep13_s3_test"]
+39:02:05:22 auto: boundary=false left={"qwen3.5-4b": {"running": 1, "pending": 22}, "qwen3.5-0.8b": {"running": 1, "pending": 31}, "gpt-oss-20b": {"running": 2, "pending": 7}, "qwen3.5-2b": {"running": 2, "pending": 7}} risk=["1.0_B_tool_qwen3.5-2b_counterfact_P37_ep6_s3_test", "1.0_C_notool_qwen3.5-2b_counterfact_P159_ep5_s3_test", "1.0_B_tool_qwen3.5-2b_ifeval_json_format_ep4_s4_test", "1.0_B_tool_qwen3.5-2b_counterfact_P138_ep4_s1_test", "1.0_B_tool_qwen3.5-2b_counterfact_P27_ep11_s2_test", "1.0_B_tool_qwen3.5-2b_output_code_remapping_ep0_s3_test"]
+42:02:17:32 auto: boundary=false left={"qwen3.5-4b": {"running": 1, "pending": 21}, "qwen3.5-0.8b": {"running": 1, "pending": 28}, "gpt-oss-20b": {"running": 2, "pending": 6}, "qwen3.5-2b": {"running": 2, "pending": 3}} risk=["1.0_B_tool_qwen3.5-2b_counterfact_P138_ep4_s1_test", "1.0_B_tool_qwen3.5-2b_output_code_remapping_ep0_s3_test", "1.0_B_tool_qwen3.5-2b_counterfact_P364_ep24_s5_test", "1.0_B_tool_qwen3.5-2b_counterfact_P19_ep20_s5_test", "1.0_B_tool_qwen3.5-2b_counterfact_P1412_ep16_s1_test"]
+49:02:50:32 auto: boundary=false left={"qwen3.5-4b": {"running": 1, "pending": 20}, "qwen3.5-0.8b": {"running": 1, "pending": 26}, "gpt-oss-20b": {"running": 2}, "qwen3.5-2b": {"running": 1}} risk=["1.0_B_tool_qwen3.5-2b_counterfact_P1412_ep16_s1_test"]
+51:02:55:34 1 precheck: {"at": "02:55:36", "queue": "1.0_BC_main_12", "boundary": true, "left": {"qwen3.5-4b": {"running": 1, "pending": 20}, "qwen3.5-0.8b": {"running": 1, "pending": 22}, "gpt-oss-20b": {"running": 1}}, "fresh_queue_risk": [], "cards": {"GPU1": {"sessions": ["1.0_B_tool_qwen3.5-4b_output_code_remapping_ep
+52:02:55:37 term 1.0_BC_main_12: TERM 3790470
+53:02:55:43 term 1.0_A_main_cf5: TERM 3693899
+54:02:55:51 3 code pushed to cs103 (commit 21e93f2d54c5b6b9a46882178bf82cb49555dc3f, hash b4072828ce7fc59b6bae89dc3a0bcf03b1219b8089a65d4d053a42627c987dec)
+60:KEEP gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 GPU4 sessions running: ['1.0_B_tool_gpt-oss-20b_structured_response_default_ep6_s0_test']
+66:KEEP gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 GPU4 sessions running: ['1.0_B_tool_gpt-oss-20b_structured_response_default_ep6_s0_test']
+72:KEEP gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 GPU4 sessions running: ['1.0_B_tool_gpt-oss-20b_structured_response_default_ep6_s0_test']
+78:KEEP gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 GPU4 sessions running: ['1.0_B_tool_gpt-oss-20b_structured_response_default_ep6_s0_test']
+84:STOP gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 GPU4
+87:Connection to 192.249.19.233 port 22 [tcp/ssh] succeeded!
+88:Connection to 192.249.19.233 port 22 [tcp/ssh] succeeded!
+89:Connection to 192.249.19.233 port 22 [tcp/ssh] succeeded!
+90:Connection to 192.249.19.233 port 22 [tcp/ssh] succeeded!
+91:Connection to 192.249.19.233 port 22 [tcp/ssh] succeeded!
+93:Connection to 192.249.19.233 port 22 [tcp/ssh] succeeded!
+94:Connection to 192.249.19.233 port 22 [tcp/ssh] succeeded!
+96:02:58:00 6 D launched on GPU2 (main 12-02 02:1x: GPU3 goes to the second M3 driver)
+97:03:00:02 8 M3 driver b started on GPU-a7b392fa-70f7-934d-38c5-898360e57d31 (ifeval_json_format,counterfact_P131), commit 21e93f2d54c5b6b9a46882178bf82cb49555dc3f
+102:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+108:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+114:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+120:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+126:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+132:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+138:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+144:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+150:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+156:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+162:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+168:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+174:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+180:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+186:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+192:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+198:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+204:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+210:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+216:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+222:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+228:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+234:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+240:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+246:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+252:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+258:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+264:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+270:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+276:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+282:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+288:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+294:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+300:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+306:GONE gpt-oss-20b 1.0_BC_server_gpt-oss-20b_2 stopped
+308:03:18:14 4 ALERT a server still has sessions after 40 tries (report to main)
+316:03:25:22 5 D=1 M3=0 Q13=0 R=0 clear_D=false clear_M3=false clear_Q13=false q13=null d_stage="selection_and_main"
+### boundary commit
+B=21e93f2d54c5b6b9a46882178bf82cb49555dc3f
+ec28485495cc73aa1a05b9a834c1df77eadea94c
+### commits since boundary touching code dirs
+### diff stat boundary..HEAD code dirs
+### diff stat boundary..worktree code dirs
+ 1.0/tools/session_m3.py | 12 ++++++++----
+ 1 file changed, 8 insertions(+), 4 deletions(-)
+### untracked in code dirs
+### local code hash now
+bb3972a423577a6be2249f1066ece335d36d89c339bcf5f5e091aa674c6449ab
+### m13 folder
+total 392
+drwxr-xr-x@ 30 daehan  staff    960 Dec  2 03:31 .
+drwxr-xr-x@ 31 daehan  staff    992 Dec  2 03:31 ..
+-rw-r--r--@  1 daehan  staff     60 Dec  2 01:06 .boottime_seen
+drwxr-xr-x@  3 daehan  staff     96 Dec  2 03:29 __pycache__
+-rw-r--r--@  1 daehan  staff   6739 Dec  1 22:35 check.py
+-rw-r--r--@  1 daehan  staff   5249 Dec  2 03:29 e3na_launch.sh
+-rw-r--r--@  1 daehan  staff  42872 Dec  2 03:29 go.log
+-rw-r--r--@  1 daehan  staff  15857 Dec  2 02:35 go.sh
+-rw-r--r--@  1 daehan  staff  20814 Dec  2 03:28 hostsync.log
+-rw-r--r--@  1 daehan  staff   3093 Dec  2 03:07 hostsync.sh
+-rw-r--r--@  1 daehan  staff   2936 Dec  2 01:48 ife_merge.log
+-rw-r--r--@  1 daehan  staff   3800 Dec  2 00:00 ife_merge.sh
+-rw-r--r--@  1 daehan  staff   3950 Dec  2 02:06 m1v4_launch.log
+-rw-r--r--@  1 daehan  staff   1995 Dec  2 00:00 m1v4_launch.sh
+-rw-r--r--@  1 daehan  staff   2680 Dec  2 00:47 m1v4_launch2.sh
+-rw-r--r--@  1 daehan  staff   2819 Dec  2 01:17 m1v4_launch3.sh
+-rw-r--r--@  1 daehan  staff   1850 Dec  2 02:00 m1v4_launch4.sh
+-rw-r--r--@  1 daehan  staff   1604 Dec  2 02:20 m1v4_launch5.sh
+-rw-r--r--@  1 daehan  staff  13938 Dec  2 03:28 m3_driver.py
+-rw-r--r--@  1 daehan  staff      0 Dec  2 03:14 m3_flag_alert.log
+-rw-r--r--@  1 daehan  staff   2951 Dec  2 03:31 m3_restart.sh
+-rw-r--r--@  1 daehan  staff   3614 Dec  2 03:12 measure30.log
+-rw-r--r--@  1 daehan  staff   1281 Dec  2 01:07 measure30.sh
+-rw-r--r--@  1 daehan  staff   7519 Dec  2 03:30 mlml_queue_e.sh
+-rw-r--r--@  1 daehan  staff   3335 Dec  2 00:35 round.log
+-rw-r--r--@  1 daehan  staff   3029 Dec  1 23:54 round.sh
+-rw-r--r--@  1 daehan  staff   1781 Dec  1 22:34 smallsrv.py
+-rw-r--r--@  1 daehan  staff   1592 Dec  2 03:29 smallsrv_after_alert.log
+-rw-r--r--@  1 daehan  staff    790 Dec  1 23:13 start.sh
+-rw-r--r--@  1 daehan  staff      0 Dec  2 01:41 v4_smoke_ok
+### start.sh
+#!/bin/bash
+# ops agent: start the main_13 hand-over watcher (go.sh auto) from a frozen copy of this folder, with nohup, so that a git
+# operation on the repo never edits the running script; the log stays in the repo folder (1.0/ops/m13/go.log, not in git).
+# Prints the watcher PID (also in <copy>/pid). usage: bash 1.0/ops/m13/start.sh [deadline HH:MM]
+SRC=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+REPO=$(CDPATH= cd -- "$SRC/../../.." && pwd)
+RUN=${TMPDIR:?}/fwsp_m13_run_$(date +%Y%m%d%H%M%S)
+mkdir -p "$RUN" && cp "$SRC"/*.sh "$SRC"/*.py "$RUN/" || exit 1   # go.sh, check.py, smallsrv.py, m3_driver.py, ...
+cd "$REPO" || exit 1
+nohup bash "$RUN/go.sh" auto "${1:-09:00}" >> "$SRC/go.log" 2>&1 < /dev/null &
+echo "$!" > "$RUN/pid"
+echo "watcher PID $! (copy $RUN, log $SRC/go.log)"
+### running go.sh processes (local)
+13792 Wed Dec  2 01:07:33 2026     bash 1.0/ops/m13/measure30.sh
+52502 Wed Dec  2 02:35:28 2026     bash /var/folders/w6/7x5thw211kd8pxz9yfylsdh40000gn/T//fwsp_m13_run_20261202023528/go.sh auto 09:00
+68875 Wed Dec  2 03:07:55 2026     bash 1.0/ops/m13/hostsync.sh
+### branches
+  1.0_A-cf-nearby-neg
+  1.0_A-cf-recal
+  1.0_A-cf-subject
+  1.0_A-cf-wide
+  1.0_A-control-neg
+  1.0_A-dash-adapters
+  1.0_A-dash-adapters2
+  1.0_A-dash-diag
+  1.0_A-dash-size
+  1.0_A-dash-trainseed
+  1.0_A-diag-b
+  1.0_A-ex-cases
+  1.0_A-fixes
+  1.0_A-keep-end
+  1.0_A-keepend-neg
+  1.0_A-mlml-optcap
+  1.0_A-opt-smoke
+  1.0_A-opt-tool
+  1.0_A-pairs4
+  1.0_A-replay
+  1.0_A-smoke-caps
+  1.0_A-tool-v2
++ 1.0_B-fixes
+  1.0_B-gpt5-editor
+  1.0_B-merge-all
+  1.0_B-pairs-k
+  1.0_B-reserve-fix
+  1.0_B-tool-controls
+  1.0_C-adapters
+  1.0_C-dopt-cap
+### date
+Wed Dec  2 03:31:39 KST 2026

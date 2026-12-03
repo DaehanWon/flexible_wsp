@@ -1,0 +1,242 @@
+Connection to 192.249.19.233 port 22 [tcp/ssh] succeeded!
+NOW 12-03 00:07 KST
+== RUNS (results, session dirs, first start, last finish) recent
+1.1_CFP_smoke (0, 2, '-', '-')
+1.1_LORA_lr1e3 (8, 8, '12-02T22:07', '12-02T23:19')
+1.1_LORA_lr2e4 (8, 8, '12-02T21:58', '12-02T23:06')
+1.1_M1fast_A (14, 14, '12-02T23:01', '12-03T00:02')
+1.1_M1fast_B (6, 6, '12-02T23:13', '12-03T00:07')
+1.1_M1v10d_cfA (8, 8, '12-02T19:50', '12-02T20:48')
+1.1_M1v10d_cfB (8, 8, '12-02T19:55', '12-02T20:55')
+1.1_M1v10d_cfW (8, 8, '12-02T20:50', '12-02T21:51')
+1.1_M1v9r_A (5, 5, '12-02T23:18', '12-03T00:01')
+1.1_M1v9r_B (2, 2, '12-02T23:23', '12-03T00:04')
+1.1_MEMIT_cfg (24, 24, '12-02T22:45', '12-02T22:59')
+1.1_MEMIT_smoke2 (4, 4, '12-02T21:53', '12-02T21:55')
+1.1_V9E_cf1 (48, 48, '12-02T17:15', '12-02T22:06')
+1.1_V9E_cf2 (48, 48, '12-02T17:30', '12-02T21:55')
+1.1_V9E_cf3 (48, 48, '12-02T17:51', '12-02T22:45')
+1.1_V9E_cf4 (48, 48, '12-02T18:15', '12-02T22:45')
+1.1_V9E_cf5 (33, 33, '12-02T20:57', '12-03T00:07')
+1.1_V9E_cf6 (12, 12, '12-02T22:50', '12-03T00:00')
+== V9E CounterFact evaluation
+pairs any 40 pairs complete(6 arms) 39 families 20
+v9_auto n_all 40 n_full 39 mean_tr 0.828 succ>=0.5 33 tgt 0.846 ctl 0.977 medGPUh 0.127 GPUh/succ 0.148 nearby 55 / 86 err 0 medKL 0.0383
+v9x_auto n_all 40 n_full 39 mean_tr 0.796 succ>=0.5 32 tgt 0.821 ctl 0.969 medGPUh 0.0637 GPUh/succ 0.079 nearby 44 / 86 err 0 medKL 0.0686
+v8_auto n_all 40 n_full 39 mean_tr 0.702 succ>=0.5 28 tgt 0.718 ctl 0.967 medGPUh 0.1778 GPUh/succ 0.247 nearby 61 / 86 err 0 medKL 0.1238
+v8x_auto n_all 39 n_full 39 mean_tr 0.798 succ>=0.5 33 tgt 0.846 ctl 0.947 medGPUh 0.0637 GPUh/succ 0.075 nearby 27 / 86 err 0 medKL 0.1378
+tool_only_ref n_all 39 n_full 39 mean_tr 0.43 succ>=0.5 18 tgt 0.462 ctl 0.954 medGPUh 0.0692 GPUh/succ 0.146 nearby 51 / 86 err 0 medKL 0.0567
+auto_style n_all 39 n_full 39 mean_tr 0.346 succ>=0.5 14 tgt 0.385 ctl 0.903 medGPUh 0.0828 GPUh/succ 0.225 nearby 46 / 85 err 1 medKL 0.024
+family cmp v9-v8 win 11 loss 6 tie 3 meandiff 0.122 nfam 20
+family cmp v9x-v9 win 6 loss 12 tie 2 meandiff -0.032 nfam 20
+family cmp v9-best2 win 19 loss 1 tie 0 meandiff 0.254 nfam 20
+family cmp v9x-best2 win 14 loss 2 tie 4 meandiff 0.222 nfam 20
+family cmp v8-best2 win 12 loss 2 tie 6 meandiff 0.132 nfam 20
+== DESIGN pairs
+('counterfact_P103', 0, 0)
+   alphaedit_chat_ref     tr=0.0 tgt=0.0 ctl=1.0 dev=0.0 gpuh=0.0067 nb=3/3 st=ok
+   alphaedit_chat05_ref   tr=1.0 tgt=1.0 ctl=1.0 dev=1.0 gpuh=0.0050 nb=3/3 st=ok
+   alphaedit_chatw_ref    tr=1.0 tgt=1.0 ctl=1.0 dev=0.0 gpuh=0.0131 nb=3/3 st=ok
+   memit_chat_ref         tr=0.0 tgt=0.0 ctl=1.0 dev=0.0 gpuh=0.0067 nb=3/3 st=ok
+   memit_chat05_ref       tr=1.0 tgt=1.0 ctl=1.0 dev=1.0 gpuh=0.0046 nb=3/3 st=ok
+   memit_chatw_ref        tr=1.0 tgt=1.0 ctl=1.0 dev=0.5 gpuh=0.0277 nb=3/3 st=ok
+('counterfact_P103', 1, 1)
+   v9f_auto               tr=0.0 tgt=0.0 ctl=0.943 dev=0.5 gpuh=0.0761 nb=2/4 st=ok pool=generated edit exists (dev 0.5)
+   v9x_auto               tr=0.0 tgt=0.0 ctl=0.943 dev=0.5 gpuh=0.0729 nb=2/4 st=ok pool=generated edit exists (dev 0.5)
+   v9_auto                tr=0.0 tgt=0.0 ctl=0.971 dev=1.0 gpuh=0.1245 nb=3/4 st=ok pool=generated edit exists (dev 1.0)
+   v9r_auto               tr=0.0 tgt=0.0 ctl=1.0 dev=1.0 gpuh=0.1631 nb=4/4 st=ok rounds=1 stop=round 1: rejected (dev ok, B failure rate did not fall) pool=generated edit exists (dev 1.0)
+('counterfact_P131', 15, 5)
+   v9x_auto               tr=0.9142857142857143 tgt=1.0 ctl=0.914 dev=0.941 gpuh=0.0607 nb=1/3 st=ok pool=generated edit exists (dev 0.9412)
+   v9f_auto               tr=0.9428571428571428 tgt=1.0 ctl=0.943 dev=1.0 gpuh=0.0820 nb=1/3 st=ok pool=generated edit exists (dev 1.0)
+   v9_auto                tr=1.0 tgt=1.0 ctl=1.0 dev=1.0 gpuh=0.1346 nb=3/3 st=ok pool=generated edit exists (dev 1.0)
+   v9r0_auto              tr=1.0 tgt=1.0 ctl=1.0 dev=1.0 gpuh=0.1537 nb=3/3 st=ok rounds=1 stop=no correction rounds (v9r0) pool=generated edit exists (dev 1.0)
+   v9r_auto               tr=1.0 tgt=1.0 ctl=1.0 dev=1.0 gpuh=0.1510 nb=3/3 st=ok rounds=1 stop=round 1: too few examples pool=generated edit exists (dev 1.0)
+   alphaedit_chat_ref     tr=0.0 tgt=0.0 ctl=0.971 dev=0.0 gpuh=0.0061 nb=2/3 st=ok
+   memit_chat_ref         tr=0.0 tgt=0.0 ctl=0.971 dev=0.0 gpuh=0.0064 nb=2/3 st=ok
+   memit_chat05_ref       tr=0.0 tgt=0.0 ctl=0.971 dev=0.5 gpuh=0.0107 nb=2/3 st=ok
+   alphaedit_chat05_ref   tr=0.0 tgt=0.0 ctl=1.0 dev=0.5 gpuh=0.0116 nb=3/3 st=ok
+   memit_chatw_ref        tr=0.0 tgt=0.0 ctl=1.0 dev=0.0 gpuh=0.0147 nb=3/3 st=ok
+   alphaedit_chatw_ref    tr=0.0 tgt=0.0 ctl=1.0 dev=0.0 gpuh=0.0141 nb=3/3 st=ok
+('counterfact_P138', 0, 0)
+   v9f_auto               tr=0.9444444444444444 tgt=1.0 ctl=0.944 dev=0.97 gpuh=0.0794 nb=2/4 st=ok pool=generated edit exists (dev 0.9697)
+   v9x_auto               tr=0.9444444444444444 tgt=1.0 ctl=0.944 dev=0.97 gpuh=0.0692 nb=2/4 st=ok pool=generated edit exists (dev 0.9697)
+   v9_auto                tr=0.9722222222222222 tgt=1.0 ctl=0.972 dev=1.0 gpuh=0.1368 nb=3/4 st=ok pool=generated edit exists (dev 1.0)
+('counterfact_P159', 0, 0)
+   v9x_auto               tr=0.9705882352941176 tgt=1.0 ctl=0.971 dev=0.943 gpuh=0.0682 nb=1/2 st=ok pool=generated edit exists (dev 0.9429)
+   v9f_auto               tr=1.0 tgt=1.0 ctl=1.0 dev=0.971 gpuh=0.0758 nb=2/2 st=ok pool=generated edit exists (dev 0.9714)
+   v9_auto                tr=1.0 tgt=1.0 ctl=1.0 dev=0.971 gpuh=0.1274 nb=2/2 st=ok pool=generated edit exists (dev 0.9714)
+('counterfact_P176', 0, 0)
+   v9f_auto               tr=1.0 tgt=1.0 ctl=1.0 dev=1.0 gpuh=0.0817 nb=3/3 st=ok pool=generated edit exists (dev 1.0)
+   v9x_auto               tr=0.9428571428571428 tgt=1.0 ctl=0.943 dev=0.944 gpuh=0.0586 nb=1/3 st=ok pool=generated edit exists (dev 0.9444)
+   v9_auto                tr=0.9428571428571428 tgt=1.0 ctl=0.943 dev=0.972 gpuh=0.1367 nb=1/3 st=ok pool=generated edit exists (dev 0.9722)
+('counterfact_P27', 0, 0)
+   v9f_auto               tr=1.0 tgt=1.0 ctl=1.0 dev=0.972 gpuh=0.0843 nb=2/2 st=ok pool=generated edit exists (dev 0.9722)
+   v9x_auto               tr=1.0 tgt=1.0 ctl=1.0 dev=0.944 gpuh=0.0614 nb=2/2 st=ok pool=generated edit exists (dev 0.9444)
+   v9_auto                tr=0.9705882352941176 tgt=1.0 ctl=0.971 dev=0.917 gpuh=0.1224 nb=1/2 st=ok pool=generated edit exists (dev 0.9167)
+('counterfact_P276', 2, 1)
+   v9_auto                tr=0.9696969696969697 tgt=1.0 ctl=0.97 dev=0.971 gpuh=0.1175 nb=1/2 st=ok pool=generated edit exists (dev 0.9706)
+('counterfact_P36', 2, 1)
+   alphaedit_chatw_ref    tr=0.0 tgt=0.0 ctl=1.0 dev=0.0 gpuh=0.0175 nb=2/2 st=ok
+   alphaedit_chat05_ref   tr=0.0 tgt=0.0 ctl=1.0 dev=0.0 gpuh=0.0100 nb=2/2 st=ok
+   alphaedit_chat_ref     tr=0.0 tgt=0.0 ctl=1.0 dev=0.0 gpuh=0.0058 nb=2/2 st=ok
+   memit_chatw_ref        tr=0.0 tgt=0.0 ctl=1.0 dev=0.0 gpuh=0.0180 nb=2/2 st=ok
+   memit_chat_ref         tr=0.0 tgt=0.0 ctl=1.0 dev=0.0 gpuh=0.0053 nb=2/2 st=ok
+   memit_chat05_ref       tr=0.0 tgt=0.0 ctl=1.0 dev=0.0 gpuh=0.0078 nb=2/2 st=ok
+('counterfact_P39', 7, 0)
+   lora_cd_ref            tr=0.9444444444444444 tgt=1.0 ctl=0.944 dev=0.946 gpuh=0.0678 nb=2/4 st=ok
+   lora_ours_ref          tr=1.0 tgt=1.0 ctl=1.0 dev=1.0 gpuh=0.1849 nb=4/4 st=ok
+   v9x_auto               tr=0.9166666666666666 tgt=1.0 ctl=0.917 dev=0.946 gpuh=0.0649 nb=1/4 st=ok pool=generated edit exists (dev 0.9459)
+   v9f_auto               tr=0.9166666666666666 tgt=1.0 ctl=0.917 dev=0.919 gpuh=0.0832 nb=1/4 st=ok pool=generated edit exists (dev 0.9189)
+   v9_auto                tr=0.8888888888888888 tgt=1.0 ctl=0.889 dev=0.892 gpuh=0.0662 nb=0/4 st=ok pool=generated edit exists (dev 0.8919)
+   v9r0_auto              tr=0.8888888888888888 tgt=1.0 ctl=0.889 dev=0.865 gpuh=0.1515 nb=0/4 st=ok rounds=1 stop=no correction rounds (v9r0) pool=generated edit exists (dev 0.8649)
+   v9r_auto               tr=0.8888888888888888 tgt=1.0 ctl=0.889 dev=0.865 gpuh=0.0995 nb=0/4 st=ok rounds=1 stop=round 1: rejected (dev ok, B failure rate did not fall) pool=generated edit exists (dev 0.8649)
+   alphaedit_chatw_ref    tr=0.0 tgt=0.0 ctl=0.972 dev=0.0 gpuh=0.0109 nb=3/4 st=ok
+   alphaedit_chat_ref     tr=0.0 tgt=0.0 ctl=1.0 dev=0.0 gpuh=0.0066 nb=4/4 st=ok
+   memit_chatw_ref        tr=0.0 tgt=0.0 ctl=0.972 dev=0.0 gpuh=0.0110 nb=3/4 st=ok
+   memit_chat_ref         tr=0.0 tgt=0.0 ctl=1.0 dev=0.0 gpuh=0.0071 nb=4/4 st=ok
+   alphaedit_chat05_ref   tr=0.0 tgt=0.0 ctl=1.0 dev=0.0 gpuh=0.0080 nb=4/4 st=ok
+   memit_chat05_ref       tr=0.0 tgt=0.0 ctl=1.0 dev=0.0 gpuh=0.0089 nb=4/4 st=ok
+('ifeval_end_checker', 0, 0)
+   lora_ours_ref          tr=0.84 tgt=0.875 ctl=0.96 dev=0.941 gpuh=0.2075 nb=13/15 st=ok
+   lora_cd_ref            tr=0.7475 tgt=0.8125 ctl=0.92 dev=0.762 gpuh=0.0768 nb=12/15 st=ok
+('ifeval_keywords_existence', 0, 0)
+   v9_auto                tr=0.564375 tgt=0.65625 ctl=0.86 dev=0.452 gpuh=0.2858 nb=11/15 st=ok
+   v9f_auto               tr=0.55 tgt=0.625 ctl=0.88 dev=0.523 gpuh=0.1077 nb=12/15 st=ok pool=generated edit exists (dev 0.5226)
+   v9x_auto               tr=0.55 tgt=0.6875 ctl=0.8 dev=0.535 gpuh=0.0857 nb=8/15 st=ok pool=generated edit exists (dev 0.5351)
+('ifeval_no_comma', 0, 0)
+   lora_ours_ref          tr=0.49595141700404854 tgt=0.71875 ctl=0.942 dev=0.601 gpuh=0.1870 nb=14/16 st=ok
+   lora_cd_ref            tr=0.4281376518218623 tgt=0.6875 ctl=0.904 dev=0.575 gpuh=0.0850 nb=11/16 st=ok
+   v9_auto                tr=0.4463562753036437 tgt=0.6875 ctl=0.942 dev=0.611 gpuh=0.2246 nb=14/16 st=ok
+   v9x_auto               tr=0.4463562753036437 tgt=0.6875 ctl=0.942 dev=0.489 gpuh=0.0648 nb=14/16 st=ok pool=generated edit exists (dev 0.4886)
+   v9f_auto               tr=0.24797570850202427 tgt=0.5625 ctl=0.942 dev=0.48 gpuh=0.1245 nb=14/16 st=ok
+   v9r_auto               tr=0.48582995951417 tgt=0.71875 ctl=0.923 dev=0.667 gpuh=0.3813 nb=13/16 st=ok rounds=2 stop=round 2: rejected (dev dropped, B failure rate fell)
+   v9r0_auto              tr=0.6315789473684211 tgt=0.8125 ctl=0.923 dev=0.583 gpuh=0.3024 nb=13/16 st=ok rounds=1 stop=no correction rounds (v9r0)
+('resistance_to_false_suggestions', 36, 0)
+   lora_cd_ref            tr=0.4818181818181818 tgt=0.8125 ctl=0.964 dev=0.312 gpuh=0.0832 nb=16/16 st=ok
+   lora_ours_ref          tr=0.0 tgt=0.53125 ctl=1.0 dev=0.0 gpuh=0.2338 nb=16/16 st=ok
+matched v9x_auto vs v9_auto  n=9  mean_tr 0.743 vs 0.754 | medGPUh 0.0649 vs 0.1346 | wins 2 losses 4
+matched v9x_auto vs v9_auto [CF] n=7  mean_tr 0.813 vs 0.825 | medGPUh 0.0649 vs 0.1274 | wins 2 losses 3
+matched v9x_auto vs v9_auto [nonCF] n=2  mean_tr 0.498 vs 0.505 | medGPUh 0.0753 vs 0.2552 | wins 0 losses 1
+matched v9f_auto vs v9_auto  n=9  mean_tr 0.734 vs 0.754 | medGPUh 0.082 vs 0.1346 | wins 3 losses 4
+matched v9f_auto vs v9_auto [CF] n=7  mean_tr 0.829 vs 0.825 | medGPUh 0.0817 vs 0.1274 | wins 3 losses 2
+matched v9f_auto vs v9_auto [nonCF] n=2  mean_tr 0.399 vs 0.505 | medGPUh 0.1161 vs 0.2552 | wins 0 losses 2
+matched v9f_auto vs v9x_auto  n=9  mean_tr 0.734 vs 0.743 | medGPUh 0.082 vs 0.0649 | wins 3 losses 1
+matched v9f_auto vs v9x_auto [CF] n=7  mean_tr 0.829 vs 0.813 | medGPUh 0.0817 vs 0.0649 | wins 3 losses 0
+matched v9f_auto vs v9x_auto [nonCF] n=2  mean_tr 0.399 vs 0.498 | medGPUh 0.1161 vs 0.0753 | wins 0 losses 1
+matched v9r_auto vs v9_auto  n=4  mean_tr 0.594 vs 0.584 | medGPUh 0.1571 vs 0.1296 | wins 1 losses 0
+matched v9r_auto vs v9_auto [CF] n=3  mean_tr 0.63 vs 0.63 | medGPUh 0.151 vs 0.1245 | wins 0 losses 0
+matched v9r_auto vs v9_auto [nonCF] n=1  mean_tr 0.486 vs 0.446 | medGPUh 0.3813 vs 0.2246 | wins 1 losses 0
+matched v9r_auto vs v9r0_auto  n=3  mean_tr 0.792 vs 0.84 | medGPUh 0.151 vs 0.1537 | wins 0 losses 1
+matched v9r_auto vs v9r0_auto [CF] n=2  mean_tr 0.944 vs 0.944 | medGPUh 0.1252 vs 0.1526 | wins 0 losses 0
+matched v9r_auto vs v9r0_auto [nonCF] n=1  mean_tr 0.486 vs 0.632 | medGPUh 0.3813 vs 0.3024 | wins 0 losses 1
+matched v9r0_auto vs v9_auto  n=3  mean_tr 0.84 vs 0.778 | medGPUh 0.1537 vs 0.1346 | wins 1 losses 0
+matched v9r0_auto vs v9_auto [CF] n=2  mean_tr 0.944 vs 0.944 | medGPUh 0.1526 vs 0.1004 | wins 0 losses 0
+matched v9r0_auto vs v9_auto [nonCF] n=1  mean_tr 0.632 vs 0.446 | medGPUh 0.3024 vs 0.2246 | wins 1 losses 0
+matched v9r_auto vs v9x_auto  n=4  mean_tr 0.594 vs 0.569 | medGPUh 0.1571 vs 0.0648 | wins 2 losses 1
+matched v9r_auto vs v9x_auto [CF] n=3  mean_tr 0.63 vs 0.61 | medGPUh 0.151 vs 0.0649 | wins 1 losses 1
+matched v9r_auto vs v9x_auto [nonCF] n=1  mean_tr 0.486 vs 0.446 | medGPUh 0.3813 vs 0.0648 | wins 1 losses 0
+matched v9_auto vs lora_cd_ref  n=2  mean_tr 0.668 vs 0.686 | medGPUh 0.1454 vs 0.0764 | wins 1 losses 1
+matched v9_auto vs lora_cd_ref [CF] n=1  mean_tr 0.889 vs 0.944 | medGPUh 0.0662 vs 0.0678 | wins 0 losses 1
+matched v9_auto vs lora_cd_ref [nonCF] n=1  mean_tr 0.446 vs 0.428 | medGPUh 0.2246 vs 0.085 | wins 1 losses 0
+matched v9x_auto vs lora_cd_ref  n=2  mean_tr 0.682 vs 0.686 | medGPUh 0.0648 vs 0.0764 | wins 1 losses 1
+matched v9x_auto vs lora_cd_ref [CF] n=1  mean_tr 0.917 vs 0.944 | medGPUh 0.0649 vs 0.0678 | wins 0 losses 1
+matched v9x_auto vs lora_cd_ref [nonCF] n=1  mean_tr 0.446 vs 0.428 | medGPUh 0.0648 vs 0.085 | wins 1 losses 0
+matched v9f_auto vs lora_cd_ref  n=2  mean_tr 0.582 vs 0.686 | medGPUh 0.1038 vs 0.0764 | wins 0 losses 2
+matched v9f_auto vs lora_cd_ref [CF] n=1  mean_tr 0.917 vs 0.944 | medGPUh 0.0832 vs 0.0678 | wins 0 losses 1
+matched v9f_auto vs lora_cd_ref [nonCF] n=1  mean_tr 0.248 vs 0.428 | medGPUh 0.1245 vs 0.085 | wins 0 losses 1
+matched v9r_auto vs lora_cd_ref  n=2  mean_tr 0.687 vs 0.686 | medGPUh 0.2404 vs 0.0764 | wins 1 losses 1
+matched v9r_auto vs lora_cd_ref [CF] n=1  mean_tr 0.889 vs 0.944 | medGPUh 0.0995 vs 0.0678 | wins 0 losses 1
+matched v9r_auto vs lora_cd_ref [nonCF] n=1  mean_tr 0.486 vs 0.428 | medGPUh 0.3813 vs 0.085 | wins 1 losses 0
+matched lora_ours_ref vs lora_cd_ref  n=4  mean_tr 0.584 vs 0.65 | medGPUh 0.1973 vs 0.08 | wins 3 losses 1
+matched lora_ours_ref vs lora_cd_ref [CF] n=1  mean_tr 1.0 vs 0.944 | medGPUh 0.1849 vs 0.0678 | wins 1 losses 0
+matched lora_ours_ref vs lora_cd_ref [nonCF] n=3  mean_tr 0.445 vs 0.552 | medGPUh 0.2075 vs 0.0832 | wins 2 losses 1
+matched v9_auto vs lora_ours_ref  n=2  mean_tr 0.668 vs 0.748 | medGPUh 0.1454 vs 0.186 | wins 0 losses 2
+matched v9_auto vs lora_ours_ref [CF] n=1  mean_tr 0.889 vs 1.0 | medGPUh 0.0662 vs 0.1849 | wins 0 losses 1
+matched v9_auto vs lora_ours_ref [nonCF] n=1  mean_tr 0.446 vs 0.496 | medGPUh 0.2246 vs 0.187 | wins 0 losses 1
+matched v9g_auto v9_auto  n=0
+matched v9g_auto v9_auto [CF] n=0
+matched v9g_auto v9_auto [nonCF] n=0
+matched v9g0_auto v9_auto  n=0
+matched v9g0_auto v9_auto [CF] n=0
+matched v9g0_auto v9_auto [nonCF] n=0
+matched v9g40_auto v9_auto  n=0
+matched v9g40_auto v9_auto [CF] n=0
+matched v9g40_auto v9_auto [nonCF] n=0
+matched v9g_auto v9x_auto  n=0
+matched v9g_auto v9x_auto [CF] n=0
+matched v9g_auto v9x_auto [nonCF] n=0
+matched v9g_auto lora_cd_ref  n=0
+matched v9g_auto lora_cd_ref [CF] n=0
+matched v9g_auto lora_cd_ref [nonCF] n=0
+matched v9gp_auto v9_auto  n=0
+matched v9gp_auto v9_auto [CF] n=0
+matched v9gp_auto v9_auto [nonCF] n=0
+matched v9p_auto v9_auto  n=0
+matched v9p_auto v9_auto [CF] n=0
+matched v9p_auto v9_auto [nonCF] n=0
+matched v9gp_auto lora_cd_ref  n=0
+matched v9gp_auto lora_cd_ref [CF] n=0
+matched v9gp_auto lora_cd_ref [nonCF] n=0
+matched v9_auto steer_edit_ref  n=0
+matched v9_auto steer_edit_ref [CF] n=0
+matched v9_auto steer_edit_ref [nonCF] n=0
+matched v9_auto steer_diffmean_ref  n=0
+matched v9_auto steer_diffmean_ref [CF] n=0
+matched v9_auto steer_diffmean_ref [nonCF] n=0
+matched v9x_auto steer_edit_ref  n=0
+matched v9x_auto steer_edit_ref [CF] n=0
+matched v9x_auto steer_edit_ref [nonCF] n=0
+matched v9_auto vs memit_chat05_ref  n=2  mean_tr 0.944 vs 0.0 | medGPUh 0.1004 vs 0.0098 | wins 2 losses 0
+matched v9_auto vs memit_chat05_ref [CF] n=2  mean_tr 0.944 vs 0.0 | medGPUh 0.1004 vs 0.0098 | wins 2 losses 0
+matched v9_auto memit_chat05_ref [nonCF] n=0
+matched v9_auto vs alphaedit_chat05_ref  n=2  mean_tr 0.944 vs 0.0 | medGPUh 0.1004 vs 0.0098 | wins 2 losses 0
+matched v9_auto vs alphaedit_chat05_ref [CF] n=2  mean_tr 0.944 vs 0.0 | medGPUh 0.1004 vs 0.0098 | wins 2 losses 0
+matched v9_auto alphaedit_chat05_ref [nonCF] n=0
+matched v9x_auto vs memit_chat05_ref  n=2  mean_tr 0.915 vs 0.0 | medGPUh 0.0628 vs 0.0098 | wins 2 losses 0
+matched v9x_auto vs memit_chat05_ref [CF] n=2  mean_tr 0.915 vs 0.0 | medGPUh 0.0628 vs 0.0098 | wins 2 losses 0
+matched v9x_auto memit_chat05_ref [nonCF] n=0
+matched v9x_auto vs alphaedit_chat05_ref  n=2  mean_tr 0.915 vs 0.0 | medGPUh 0.0628 vs 0.0098 | wins 2 losses 0
+matched v9x_auto vs alphaedit_chat05_ref [CF] n=2  mean_tr 0.915 vs 0.0 | medGPUh 0.0628 vs 0.0098 | wins 2 losses 0
+matched v9x_auto alphaedit_chat05_ref [nonCF] n=0
+== LoRA cost readings (lr 2e-4 runs incl. later ones)
+1.1_LORA_lr2e4 lora_ours_ref  ('ifeval_no_comma', 0, 0) tr=0.49595141700404854 dev=0.601 step=150 full=0.1870 short200=0.1301 tochosen=0.1178 (audit-formula 0.1251) arm_h=0.175687 ce25_last=0.0002 restore=0.0
+1.1_LORA_lr2e4 lora_cd_ref    ('counterfact_P39', 7, 0) tr=0.9444444444444444 dev=0.946 step=100 full=0.0678 short200=0.0416 tochosen=0.0286 (audit-formula 0.0312) arm_h=0.064363 ce25_last=0.0304 restore=0.0
+1.1_LORA_lr2e4 lora_ours_ref  ('ifeval_end_checker', 0, 0) tr=0.84 dev=0.941 step=25 full=0.2075 short200=0.1505 tochosen=0.0957 (audit-formula 0.1113) arm_h=0.19133 ce25_last=0.0003 restore=0.0
+1.1_LORA_lr2e4 lora_ours_ref  ('counterfact_P39', 7, 0) tr=1.0 dev=1.0 step=100 full=0.1849 short200=0.1289 tochosen=0.0996 (audit-formula 0.1020) arm_h=0.182118 ce25_last=0.0281 restore=0.0
+1.1_LORA_lr2e4 lora_cd_ref    ('ifeval_no_comma', 0, 0) tr=0.4281376518218623 dev=0.575 step=50 full=0.0850 short200=0.0574 tochosen=0.0332 (audit-formula 0.0499) arm_h=0.073956 ce25_last=0.0113 restore=0.0
+1.1_LORA_lr2e4 lora_cd_ref    ('resistance_to_false_suggestions', 36, 0) tr=0.4818181818181818 dev=0.312 step=50 full=0.0832 short200=0.0534 tochosen=0.0281 (audit-formula 0.0370) arm_h=0.075586 ce25_last=0.0254 restore=0.0
+1.1_LORA_lr2e4 lora_cd_ref    ('ifeval_end_checker', 0, 0) tr=0.7475 dev=0.762 step=200 full=0.0768 short200=0.0513 tochosen=0.0530 (audit-formula 0.0583) arm_h=0.062851 ce25_last=0.0203 restore=0.0
+1.1_LORA_lr2e4 lora_ours_ref  ('resistance_to_false_suggestions', 36, 0) tr=0.0 dev=0.0 step=100 full=0.2338 short200=0.1755 tochosen=0.1447 (audit-formula 0.1480) arm_h=0.228501 ce25_last=0.0181 restore=0.0
+== MEMIT_cfg by arm
+alphaedit_chat05_ref n 4 target_succ_sum 1.0 mean_tr 0.25 nearby 12 / 12 medGPUh 0.009 [('counterfact_P103', 0, 1.0), ('counterfact_P36', 2, 0.0), ('counterfact_P39', 7, 0.0), ('counterfact_P131', 15, 0.0)]
+alphaedit_chat_ref n 4 target_succ_sum 0.0 mean_tr 0.0 nearby 11 / 12 medGPUh 0.0064 [('counterfact_P131', 15, 0.0), ('counterfact_P103', 0, 0.0), ('counterfact_P39', 7, 0.0), ('counterfact_P36', 2, 0.0)]
+alphaedit_chatw_ref n 4 target_succ_sum 1.0 mean_tr 0.25 nearby 11 / 12 medGPUh 0.0136 [('counterfact_P36', 2, 0.0), ('counterfact_P39', 7, 0.0), ('counterfact_P103', 0, 1.0), ('counterfact_P131', 15, 0.0)]
+memit_chat05_ref n 4 target_succ_sum 1.0 mean_tr 0.25 nearby 11 / 12 medGPUh 0.0083 [('counterfact_P131', 15, 0.0), ('counterfact_P39', 7, 0.0), ('counterfact_P103', 0, 1.0), ('counterfact_P36', 2, 0.0)]
+memit_chat_ref n 4 target_succ_sum 0.0 mean_tr 0.0 nearby 11 / 12 medGPUh 0.0066 [('counterfact_P131', 15, 0.0), ('counterfact_P103', 0, 0.0), ('counterfact_P39', 7, 0.0), ('counterfact_P36', 2, 0.0)]
+memit_chatw_ref n 4 target_succ_sum 1.0 mean_tr 0.25 nearby 11 / 12 medGPUh 0.0163 [('counterfact_P39', 7, 0.0), ('counterfact_P131', 15, 0.0), ('counterfact_P36', 2, 0.0), ('counterfact_P103', 0, 1.0)]
+== OTHER runs generic per arm
+== compact status
+1.1_M1fast_A running | m1v9fd__counterfact_P276__tes2__s1__v9f_auto | k/n 14 16 | start 12-02T23:01 upd 12-03T00:07 | gT None gE None
+1.1_M1fast_B running | m1v9fd__ifeval_end_checker__tes0__s0__v9f_auto | k/n 6 21 | start 12-02T23:13 upd 12-03T00:07 | gT None gE None
+1.1_M1v9r_A running | m1v9r0d__counterfact_P103__tes1__s1__v9r0_auto | k/n 5 16 | start 12-02T23:18 upd 12-03T00:07 | gT None gE None
+1.1_M1v9r_B running | m1v9rd__ifeval_keywords_existence__tes0__s0__v9r_auto | k/n 2 14 | start 12-02T23:23 upd 12-03T00:07 | gT None gE None
+   M3 result 1.1_M3p8_qwen3.5-2b_ifeval_response_language_de_ep2_s2_test tr 0.33455882352941174 gT 0.300256 gE 0.016672
+   M3 result 1.1_M3p8_qwen3.5-2b_resistance_to_false_suggestions_ep0_s3_test tr 0.0 gT 0.669889 gE 0.038625
+   M3 result 1.1_M3p8_qwen3.5-2b_resistance_to_false_suggestions_ep20_s2_test tr 0.0654320987654321 gT 0.236517 gE 0.016672
+   M3 result 1.1_M3p8_qwen3.5-2b_selective_factual_withholding_ep3_s3_test tr 0.5 gT 0.203237 gE 0.022819
+   M3 result 1.1_M3p8_qwen3.5-2b_selective_factual_withholding_ep6_s2_test tr 1.0 gT 0.160536 gE 0.016675
+   M3 result 1.1_M3p9b_qwen3.5-2b_ifeval_response_language_de_ep2_s2_test tr 0.33455882352941174 gT 0.353789 gE 0.016672
+1.1_M3p9b_qwen3.5-2b_resistance_to_false_suggestions_ep0_s3_test ok | done | k/n 8 24 | start 12-02T23:12 upd 12-02T23:57 | gT 0.754684 gE 0.038721
+   M3 result 1.1_M3p9b_qwen3.5-2b_resistance_to_false_suggestions_ep0_s3_test tr 0.625 gT 0.754684 gE 0.038721
+1.1_M3p9b_qwen3.5-2b_resistance_to_false_suggestions_ep20_s2_test ok | done | k/n 2 24 | start 12-02T23:19 upd 12-02T23:36 | gT 0.268617 gE 0.016672
+   M3 result 1.1_M3p9b_qwen3.5-2b_resistance_to_false_suggestions_ep20_s2_test tr 0.1308641975308642 gT 0.268617 gE 0.016672
+1.1_M3p9b_qwen3.5-2b_selective_factual_withholding_ep3_s3_test ok | done | k/n 21 24 | start 12-02T23:36 upd 12-03T00:07 | gT 0.52057 gE 0.046848
+   M3 result 1.1_M3p9b_qwen3.5-2b_selective_factual_withholding_ep3_s3_test tr 1.0 gT 0.52057 gE 0.046848
+1.1_M3p9b_qwen3.5-2b_selective_factual_withholding_ep6_s2_test running | turn 1: tool write_rule | k/n 0 24 | start 12-02T23:57 upd 12-03T00:06 | gT None gE None
+1.1_M3p9b_server_qwen3.5-2b_m3p9b running | serving (running 1, waiting 0) | k/n None None | start 12-02T22:49 upd 12-03T00:07 | gT None gE None
+1.1_STACK_check9 ok | done | k/n 46 46 | start 12-03T00:02 upd 12-03T00:05 | gT 0.053035 gE None
+1.1_V9E_cf5 running | m1v8d__counterfact_P37__tes12__s5__v8_auto | k/n 32 48 | start 12-02T20:57 upd 12-03T00:06 | gT None gE None
+1.1_V9E_cf6 running | m1v9d__counterfact_P413__tes19__s4__v9_auto | k/n 12 48 | start 12-02T22:49 upd 12-03T00:06 | gT None gE None
+STACK keys ['tool', 'version', 'created_at', 'partial', 'device', 'script_sha256', 'args', 'design', 'stacking', 'retention', 'n_rules', 'sessions', 'skipped', 'reproduction', 'orders', 'summary_per_order', 'summary_by_N', 'reading', 'rows', 'errors', 'warnings', 'max_memory_allocated_gib', 'timing_s', 'gpu_hours']
+STACK retention "retention_dev = dev reward with the stack / the same rule's solo dev reward measured here; the summary mean is over rules with a solo dev reward > 0"
+NOW2 12-03 00:07 KST

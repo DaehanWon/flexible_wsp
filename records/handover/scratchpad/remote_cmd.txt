@@ -1,0 +1,40 @@
+(cd code/cfg_1e98538 && /data/daehan/Flexible_WSP/.venv/bin/python 1.0/tools/run.py --code-hash); sha256sum code/cfg_1e98538/1.0/tools/cf_prob_rescore.py; ls -d 1.0/runs/1.1_CFS_* 2>/dev/null | head; df -h /data | tail -1; /data/daehan/Flexible_WSP/.venv/bin/python - <<'PYEOF'
+import json, glob, collections, os, re
+import numpy as np
+U = re.compile(r"^s(\d+)_u_L(\d+)$"); S = re.compile(r"^s(\d+)_scale$"); W = re.compile(r"^w\d+_")
+for g in ["V9E", "V9NE", "V9NDE"]:
+    for k in range(1, 7):
+        d = "1.0/runs/1.1_%s_cf%d" % (g, k)
+        st = None
+        try:
+            st = json.load(open(d + "/status.json")).get("state")
+        except Exception as e:
+            st = "no status: %s" % type(e).__name__
+        c = collections.Counter(); src = collections.Counter(); per_sess = []
+        for p in sorted(glob.glob(d + "/sessions/*/result.json")):
+            try:
+                r = json.load(open(p))
+            except Exception:
+                c[("unreadable",)] += 1; continue
+            npz = os.path.dirname(p) + "/edits.npz"
+            kind = "nonpz"
+            if os.path.exists(npz):
+                try:
+                    with np.load(npz) as z:
+                        keys = list(z.files)
+                    if any(W.match(x) for x in keys): kind = "notool"
+                    elif any(U.match(x) for x in keys) and any(S.match(x) for x in keys): kind = "rank1"
+                    else: kind = "other"
+                except Exception as e:
+                    kind = "bad:" + type(e).__name__
+            c[(r.get("arm"), r.get("task_source"), kind)] += 1
+            v = (r.get("detail") or {}).get("v9n") or {}
+            n = 0
+            for x in (v.get("train") or []) + (v.get("held_out_items") or []):
+                if isinstance(x, dict) and x.get("statement") and x.get("name"):
+                    src[str(x.get("source"))] += 1; n += 1
+            if v: per_sess.append(n)
+        print(d, "exists" if os.path.isdir(d) else "MISSING", "state=%s" % st)
+        for kk, vv in sorted(c.items(), key=str): print("   ", kk, vv)
+        if src: print("    v9n names by source:", dict(src), "per-session counts:", per_sess)
+PYEOF

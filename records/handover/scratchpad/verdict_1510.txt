@@ -1,0 +1,35 @@
+======================================================================
+STATUS: INTERIM — primary tests below use only the 0 of 10 families where all needed sessions are present; missing sessions are NOT counted as 0
+complete families: []
+======================================================================
+families: 10 | sessions read: 61 | same-data LoRA learning rates seen: ['0.0002']
+table: mean over the sessions present; (k/n) = k of n expected sessions present; '-' = none yet
+family | ours v9 | teacher | teacher evalcap | LoRA same data lr 0.0002 | LoRA ctx-distill lr 0.0002
+output_code_remapping | 1.00 | 0.20 | 0.20 | 1.00 | 0.02
+terminology_preference | 0.24 | 0.32 | 0.32 | 0.47 (1/2) | 0.74
+default_response_language | 1.00 | 0.74 | 0.74 | 1.00 | 0.90
+factual_update | 1.00 | 0.06 | 0.06 | 1.00 | 0.94
+ifeval_end_checker | 0.89 | 0.36 | 0.36 | 0.88 (1/2) | 0.64
+ifeval_keywords_existence | 0.65 | 0.20 (1/2) | 0.29 | - | 0.06 (1/2)
+ifeval_no_comma | 0.60 | 0.72 | 0.72 | - | -
+ifeval_quotation | 0.83 | - | - | - | -
+ifeval_response_language_de | 0.34 | - | - | - | -
+ifeval_title | 0.81 | - | - | - | -
+MEAN (present) | 0.734 | 0.370 (7 fam) | 0.385 (7 fam) | 0.870 (5 fam) | 0.549 (6 fam)
+general kept (present) | 0.995 | 0.366 (7 fam) | 0.391 (7 fam) | 1.000 (5 fam) | 0.883 (6 fam)
+missing sessions: {'ours v9': 0, 'teacher': 7, 'teacher evalcap': 6, 'LoRA same data lr 0.0002': 12, 'LoRA ctx-distill lr 0.0002': 9}
+failed sessions (method failure counts 0; registered: OOM or server failure is rerun, not scored): 0
+range (registered): installed ours 0, training-free 0, LoRA same data (best lr) 0; only ours 0 [], only training-free 0 []; p 1.0000
+range (sensitivity 0.5 / 0.95): installed ours 0, training-free 0, LoRA same data (best lr) 0; only ours 0 [], only training-free 0 []; p 1.0000
+size: no complete family yet — no p value
+secondary ours v9 - teacher: 6 families, mean +0.388, LB95 +0.117, W/L 4/2
+secondary ours v9 - teacher evalcap: 7 families, mean +0.383, LB95 +0.149, W/L 5/2
+secondary ours v9 - LoRA same data lr 0.0002: 3 families, mean +0.000, LB95 +0.000, W/L 0/0
+secondary ours v9 - LoRA ctx-distill lr 0.0002: 5 families, mean +0.177, LB95 -0.156, W/L 4/1
+ours sessions with a second attempt: 0 of 19
+cost fields: ['editor_flops', 'gpu_hours_editor', 'gpu_hours_target', 'target_flops', 'target_tokens_in', 'target_tokens_out', 'wall_clock_s'] | time fields compare different hardware when the sides differ (cs103 vs MLML): use FLOPs then
+cost ours / LoRA same data lr 0.0002, gpu_hours_target: n 7, median ours 0.11, LoRA 0.2324, median ratio 0.471, hardware (ours, LoRA) [('cs103', 'mlml')]
+cost ours / LoRA same data lr 0.0002, target_flops: n 7, median ours 2.625e+15, LoRA 3.201e+15, median ratio 0.711, hardware (ours, LoRA) [('cs103', 'mlml')]
+cost ours / LoRA same data lr 0.0002, target_tokens_in: n 7, median ours 3.055e+05, LoRA 3.942e+05, median ratio 0.667, hardware (ours, LoRA) [('cs103', 'mlml')]
+cost ours / LoRA same data lr 0.0002, target_tokens_out: n 7, median ours 3.075e+04, LoRA 1.717e+04, median ratio 1.663, hardware (ours, LoRA) [('cs103', 'mlml')]
+cost ours / LoRA same data lr 0.0002, wall_clock_s: n 7, median ours 395.9, LoRA 836.8, median ratio 0.471, hardware (ours, LoRA) [('cs103', 'mlml')]

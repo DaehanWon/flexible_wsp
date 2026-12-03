@@ -1,0 +1,494 @@
+## cs103
+Connection to 192.249.19.233 port 22 [tcp/ssh] succeeded!
+1.1_AEFIX_F48c_1 ok 26.516 alphaedit_mo_chat_ref,memit_mo_chat_ref counterfact
+1.1_AEFIX_F48c_2 killed 26.516 alphaedit_mo_chat_ref,memit_mo_chat_ref counterfact
+1.1_AEFIX_F48c_3 killed 26.516 alphaedit_mo_chat_ref,memit_mo_chat_ref counterfact
+1.1_AEFIX_F48p_1 ok 26.516 alphaedit_mo_plain_ref,memit_mo_plain_ref counterfact
+1.1_AEFIX_F48p_2 ok 26.516 alphaedit_mo_plain_ref,memit_mo_plain_ref counterfact
+1.1_AEFIX_diag_para ok 18.538 ? counterfact
+1.1_AEFIX_smoke_cf ok 26.516 alphaedit_mo_chat_ref,memit_mo_chat_ref counterfact
+1.1_AEFIX_smoke_plain ok 26.516 alphaedit_mo_plain_ref,memit_mo_plain_ref counterfact
+1.1_AEFIX_smoke_ref ok 26.516 alphaedit_mo_refuse_ref,memit_mo_refuse_ref selective_factual_withholding
+1.1_AEFIX_swh ok 26.516 alphaedit_mo_refuse_ref,memit_mo_refuse_ref selective_factual_withholding
+1.1_CFC_V9E_cf1 ok 12.047 v9_auto,v9x_auto 
+1.1_CFC_V9E_cf2 ok 12.047 v9_auto,v9x_auto 
+1.1_CFC_V9E_cf3 ok 12.047 v9_auto,v9x_auto 
+1.1_CFC_V9E_cf4 ok 12.047 v9_auto,v9x_auto 
+1.1_CFC_V9E_cf5 ok 12.047 v9_auto,v9x_auto 
+1.1_CFC_V9E_cf6 killed 12.047 v9_auto,v9x_auto 
+1.1_CFC_V9NDE_cf1 ok 12.046 ? 
+1.1_CFC_V9NDE_cf2 ok 12.046 ? 
+1.1_CFC_V9NE_cf1 ok 12.046 ? 
+1.1_CFC_V9NE_cf2 killed 12.046 ? 
+1.1_CFC_V9NE_cf3 ok 12.046 ? 
+1.1_CFC_V9NE_cf4 killed 12.046 ? 
+1.1_CFG_V9E_cf1 ok 10.095 ? 
+1.1_CFG_smoke ok 10.095 ? 
+1.1_CFG_smoke2 ok 10.095 ? 
+1.1_CFH_FC_cf1 ok 10.095 ? 
+1.1_CFH_FC_cf2 ok 10.095 ? 
+1.1_CFH_FC_cf3 ok 10.095 ? 
+1.1_CFH_FC_cf4 ok 10.095 ? 
+1.1_CFH_FC_cf5b ok 10.095 ? 
+1.1_CFH_V9E_cf1 ok 10.095 ? 
+1.1_CFH_V9E_cf2 ok 10.095 ? 
+1.1_CFH_V9E_cf3 ok 10.095 ? 
+1.1_CFH_V9E_cf4 ok 10.095 ? 
+1.1_CFH_V9E_cf5 ok 10.095 ? 
+1.1_CFH_V9E_cf6 ok 10.095 ? 
+1.1_CFH_smoke ok 10.095 ? 
+1.1_CFP_1.1_AEFIX_F48c_1 ok 10.092 ? 
+1.1_CFP_1.1_AEFIX_F48p_1 ok 10.092 ? 
+1.1_CFP_1.1_AEFIX_F48p_2 ok 10.092 ? 
+1.1_CFP_1.1_AEFIX_smoke_cf ok 10.092 ? 
+1.1_CFP_1.1_AEFIX_smoke_plain ok 10.092 ? 
+1.1_CFP_1.1_AEFIX_swh ok 0.0 ? 
+1.1_CFP_1.1_FC_cf1 ok 10.092 ? 
+1.1_CFP_1.1_FC_cf2 ok 10.092 ? 
+1.1_CFP_1.1_FC_cf3 ok 10.092 ? 
+1.1_CFP_1.1_FC_cf4 ok 10.092 ? 
+1.1_CFP_1.1_FC_cf5 failed None ? 
+1.1_CFP_1.1_FC_cf5b ok 10.092 ? 
+1.1_CFP_1.1_FC_cf6 ok 10.092 ? 
+1.1_CFP_1.1_ICE48_1 ok 10.419 ? 
+1.1_CFP_1.1_ICE48_2 ok 10.45 ? 
+1.1_CFP_1.1_ICEDEV48_1 ok 10.419 ? 
+1.1_CFP_1.1_ICEDEV48_2 ok 10.414 ? 
+1.1_CFP_1.1_ICEDEV_FC_a ok 10.403 ? 
+1.1_CFP_1.1_ICE_FC_a ok 10.403 ? 
+1.1_CFP_1.1_LORA_design11 ok 9.852 ? 
+1.1_CFP_1.1_M1v9pq_A ok 10.092 ? 
+1.1_CFP_1.1_MEMIT_FC_c051 ok 10.092 ? 
+1.1_CFP_1.1_MEMIT_FC_c052 ok 10.092 ? 
+1.1_CFP_1.1_MEMIT_FCp_1 ok 10.092 ? 
+1.1_CFP_1.1_MEMIT_V9Ep_1 ok 10.092 ? 
+1.1_CFP_1.1_MEMIT_V9Ep_2 ok 10.092 ? 
+1.1_CFP_1.1_V9E_cf1 ok 10.092 ? 
+1.1_CFP_1.1_V9E_cf2 ok 10.092 ? 
+1.1_CFP_1.1_V9E_cf3 ok 10.092 ? 
+1.1_CFP_1.1_V9E_cf4 ok 10.092 ? 
+1.1_CFP_1.1_V9E_cf5 ok 10.092 ? 
+1.1_CFP_1.1_V9E_cf6 ok 10.092 ? 
+1.1_CFP_1.1_V9F_cf1 ok 10.092 ? 
+1.1_CFP_1.1_V9F_cf2 ok 10.092 ? 
+1.1_CFP_1.1_V9F_cf3 ok 10.092 ? 
+1.1_CFP_1.1_V9F_cf4 ok 10.092 ? 
+1.1_CFP_1.1_V9F_cf5 ok 10.092 ? 
+1.1_CFP_1.1_V9F_cf6 ok 10.092 ? 
+1.1_CFP_1.1_V9F_cf7 ok 10.092 ? 
+1.1_CFP_1.1_V9F_cf8 ok 10.092 ? 
+1.1_CFP_1.1_V9F_cf9 ok 10.092 ? 
+1.1_CFP_1.1_V9Fd5_cf1 ok 10.092 ? 
+1.1_CFP_1.1_V9Fd5_cf2 ok 10.092 ? 
+1.1_CFP_1.1_V9Fd5_cf3 ok 10.092 ? 
+1.1_CFP_1.1_V9Fd5_cf4 ok 10.092 ? 
+1.1_CFP_1.1_V9Fd5_cf5 ok 10.092 ? 
+1.1_CFP_1.1_V9Fn_cf1 ok 10.092 ? 
+1.1_CFP_1.1_V9Fn_cf2 ok 10.092 ? 
+1.1_CFP_1.1_V9Fn_cf3 ok 10.092 ? 
+1.1_CFP_1.1_V9Fn_cf4 ok 10.092 ? 
+1.1_CFP_1.1_V9Fn_cf5 ok 10.092 ? 
+1.1_CFP_1.1_V9Fn_cf6 ok 10.092 ? 
+1.1_CFP_1.1_V9Fn_cf7 ok 10.092 ? 
+1.1_CFP_1.1_V9Fn_cf8 ok 10.092 ? 
+1.1_CFP_1.1_V9Fn_cf9 ok 10.092 ? 
+1.1_CFP_1.1_V9NDE_cf1 ok 10.092 ? 
+1.1_CFP_1.1_V9NDE_cf2 ok 10.092 ? 
+1.1_CFP_1.1_V9NDE_cf3 ok 10.092 ? 
+1.1_CFP_1.1_V9NDE_cf4 ok 10.092 ? 
+1.1_CFP_1.1_V9NDE_cf5 ok 10.092 ? 
+1.1_CFP_1.1_V9NDE_cf6 ok 10.092 ? 
+1.1_CFP_1.1_V9NE_cf1 ok 10.092 ? 
+1.1_CFP_1.1_V9NE_cf2 ok 10.092 ? 
+1.1_CFP_1.1_V9NE_cf3 ok 10.092 ? 
+1.1_CFP_1.1_V9NE_cf4 ok 10.092 ? 
+1.1_CFP_1.1_V9NE_cf5 ok 10.092 ? 
+1.1_CFP_1.1_V9NE_cf6 ok 10.092 ? 
+1.1_CFP_1.1_V9NK_cf1 ok 10.092 ? 
+1.1_CFP_1.1_V9NK_cf2 ok 10.092 ? 
+1.1_CFP_1.1_V9NL412_F1 ok 10.092 ? 
+1.1_CFP_1.1_V9NL412_F2 ok 10.092 ? 
+1.1_CFP_1.1_V9NL412_F3 ok 10.092 ? 
+1.1_CFP_1.1_V9NL412_F5 ok 10.092 ? 
+1.1_CFP_1.1_V9NL412_F6 ok 10.092 ? 
+1.1_CFP_1.1_V9NL412_ae1 ok 10.092 ? 
+1.1_CFP_1.1_V9NL412_ae2 ok 10.092 ? 
+1.1_CFP_1.1_V9NL412_cf1 ok 10.092 ? 
+1.1_CFP_1.1_V9NL412_cf2 ok 10.092 ? 
+1.1_CFP_1.1_V9NL48_cf1 ok 10.092 ? 
+1.1_CFP_1.1_V9NL48_cf2 ok 10.092 ? 
+1.1_CFP_1.1_V9NM4T_A ok 10.092 ? 
+1.1_CFP_1.1_V9NM4T_B ok 10.092 ? 
+1.1_CFP_fc failed None ? 
+1.1_CFP_smoke ok 10.092 ? 
+1.1_CFP_v9e failed None ? 
+1.1_CFS_V9E_cf1 ok 10.095 v9_auto,v9x_auto,v8_auto,v8x_auto 
+1.1_CFS_V9E_cf2 ok 10.095 v9_auto,v9x_auto,v8_auto,v8x_auto 
+1.1_CFS_V9E_cf3 ok 10.095 v9_auto,v9x_auto,v8_auto,v8x_auto 
+1.1_CFS_V9E_cf4 ok 10.095 v9_auto,v9x_auto,v8_auto,v8x_auto 
+1.1_CFS_V9E_cf5 ok 10.095 v9_auto,v9x_auto,v8_auto,v8x_auto 
+1.1_CFS_V9E_cf6 ok 10.095 v9_auto,v9x_auto,v8_auto,v8x_auto 
+1.1_CFS_V9NDE_cf1 ok 10.095 ? 
+1.1_CFS_V9NDE_cf2 ok 10.095 ? 
+1.1_CFS_V9NDE_cf3 ok 10.095 ? 
+1.1_CFS_V9NDE_cf4 ok 10.095 ? 
+1.1_CFS_V9NE_cf1 ok 10.095 ? 
+1.1_CFS_V9NE_cf2 ok 10.095 ? 
+1.1_CFS_V9NE_cf3 ok 10.095 ? 
+1.1_CFS_V9NE_cf4 ok 10.095 ? 
+1.1_CFS_V9NE_cf5 ok 10.095 ? 
+1.1_CONS_algo8 failed None ? 
+1.1_CONS_algo8b ok 27.805 ? 
+1.1_CONS_check8 ok 27.825 ? 
+1.1_CONS_default8 ok 27.766 ? 
+1.1_CONS_llm8 ok 27.489 ? 
+1.1_CONS_smoke smoke 26.974 ? 
+1.1_FC_cf1 ok 30.073 v8_auto,v8x_auto,tool_only_ref,auto_style counterfact
+1.1_FC_cf2 ok 30.67 v8_auto,v8x_auto,tool_only_ref,auto_style counterfact
+1.1_FC_cf3 ok 30.213 v8_auto,v8x_auto,tool_only_ref,auto_style counterfact
+1.1_FC_cf4 ok 30.155 v8_auto,v8x_auto,tool_only_ref,auto_style counterfact
+1.1_FC_cf5 killed 25.82 v8_auto,v8x_auto,tool_only_ref,auto_style counterfact
+1.1_FC_cf5b ok 30.358 v8_auto,v8x_auto,tool_only_ref,auto_style counterfact
+1.1_FC_cf6 ok 30.203 v8_auto,v8x_auto,tool_only_ref,auto_style counterfact
+1.1_FC_n1 ok 30.03 v8_auto,v8x_auto,tool_only_ref,auto_style default_response_language,ifeval_end_checker,ifeval_keywords_existence,ifeval_no
+1.1_FC_n2 ok 31.141 v8_auto,v8x_auto,tool_only_ref,auto_style ifeval_response_language_de,ifeval_title,resistance_to_false_suggestions,selecti
+1.1_FRESH2_t9 ok 25.82 teacher9_evalcap_ref,teacher9_ref selective_factual_withholding
+1.1_FRESH2_v9_c ok 29.73 v9_auto selective_factual_withholding
+1.1_FRESH2_v9vf2_c ok 28.423 v9vf2_auto selective_factual_withholding
+1.1_GENEVAL_ae running None ? counterfact
+1.1_GENEVAL_nl running 10.952 ? counterfact
+1.1_GENEVAL_smoke smoke 10.952 ? 
+1.1_ICE48_1 ok 26.648 ice_ref counterfact
+1.1_ICE48_2 ok 26.648 ice_ref counterfact
+1.1_ICEDEV48_1 ok 26.647 ice_dev_ref counterfact
+1.1_ICEDEV48_2 ok 26.648 ice_dev_ref counterfact
+1.1_ICEDEV_FC_a ok 26.648 ice_dev_ref counterfact
+1.1_ICEDEV_smoke smoke 26.646 ice_dev_ref counterfact
+1.1_ICE_FC_a ok 26.648 ice_ref counterfact
+1.1_ICE_smoke smoke 26.646 ice_ref,ice_plain_ref counterfact
+1.1_LORA_design11 ok 26.636 lora_cd_ref counterfact,ifeval_keywords_existence,ifeval_response_language_de,selective_fact
+1.1_LORA_lr1e3 ok 26.803 lora_cd_ref,lora_ours_ref counterfact,ifeval_end_checker,ifeval_no_comma,resistance_to_false_suggestions
+1.1_LORA_lr2e4 ok 26.803 lora_cd_ref,lora_ours_ref counterfact,ifeval_end_checker,ifeval_no_comma,resistance_to_false_suggestions
+1.1_M1as_smoke smoke 29.647 auto_style counterfact,default_response_language
+1.1_M1fast_A ok 30.597 v9f_auto,v9x_auto counterfact
+1.1_M1fast_B ok 31.278 v9f_auto,v9x_auto,v9_auto ifeval_end_checker,ifeval_keywords_existence,ifeval_no_comma,ifeval_response_lan
+1.1_M1ref_prompt_cf ok 25.82 prompt counterfact
+1.1_M1v10d_cfA ok 30.561 v9_auto,v10_auto counterfact
+1.1_M1v10d_cfB ok 30.943 v9_auto,v10_auto counterfact
+1.1_M1v10d_cfW ok 31.388 v10w_auto counterfact
+1.1_M1v4_cf1 ok 29.842 v4_form_ctrl counterfact
+1.1_M1v4_cf2 ok 29.757 v4_form_ctrl counterfact
+1.1_M1v4_cf_smoke smoke 29.842 v4_form_ctrl counterfact
+1.1_M1v7_smokeA smoke 29.716 v7_auto ifeval_json_format,output_code_remapping
+1.1_M1v7_sr ok 29.816 v7_auto,v7x_auto,tool_only_ref structured_response_default
+1.1_M1v8_smokeA smoke 29.812 v8_auto counterfact
+1.1_M1v8d_smokeD1 smoke 29.989 v8_auto counterfact
+1.1_M1v8d_smokeE1 smoke 30.325 v8_auto counterfact
+1.1_M1v8d_smokeE2 smoke 29.366 v8_auto counterfact
+1.1_M1v8d_smokeX2 smoke 30.129 v8x_auto counterfact,output_code_remapping
+1.1_M1v8d_smokeX3 smoke 30.129 v8x_auto counterfact
+1.1_M1v9d_devL ok 30.44 v9_auto,v8_auto counterfact
+1.1_M1v9g_A ok 31.687 v9g_auto,v9g0_auto,v9g40_auto counterfact
+1.1_M1v9g_B ok 31.96 v9g_auto,v9g0_auto,v9g40_auto ifeval_end_checker,ifeval_keywords_existence,ifeval_no_comma,ifeval_response_lan
+1.1_M1v9n_A ok 30.561 v9nm_auto,v9n_auto counterfact
+1.1_M1v9n_B ok 30.838 v9n_auto,v9nm_auto counterfact
+1.1_M1v9nm2_A ok 30.449 v9nm2_auto counterfact
+1.1_M1v9nm2_B ok 30.779 v9nm2_auto counterfact
+1.1_M1v9nm3_A ok 30.449 v9nm3_auto counterfact
+1.1_M1v9nm3_B ok 30.779 v9nm3_auto counterfact
+1.1_M1v9nm4_A ok 30.449 v9nm4_auto counterfact
+1.1_M1v9nm4_B ok 30.779 v9nm4_auto counterfact
+1.1_M1v9nm5_A ok 30.507 v9nm5_auto counterfact
+1.1_M1v9nm5_B ok 30.672 v9nm5_auto counterfact
+1.1_M1v9pq_A ok 31.836 v9p_auto,v9gp_auto,v9gq_auto counterfact
+1.1_M1v9pq_B killed 31.267 v9gq_auto,v9gp_auto,v9p_auto ifeval_end_checker,ifeval_keywords_existence,ifeval_no_comma,ifeval_response_lan
+1.1_M1v9r2_A ok 30.59 v9r2_auto counterfact
+1.1_M1v9r_A ok 30.59 v9r_auto,v9r0_auto counterfact
+1.1_M1v9r_B ok 30.664 v9r_auto,v9r0_auto ifeval_end_checker,ifeval_keywords_existence,ifeval_no_comma,ifeval_response_lan
+1.1_M3_qwen3.5-2b_counterfact_P131_ep10_s3_test ok 29.497 ? 
+1.1_M3_qwen3.5-2b_counterfact_P131_ep11_s4_test ok 29.376 ? 
+1.1_M3_qwen3.5-2b_counterfact_P131_ep15_s5_test ok 29.568 ? 
+1.1_M3_qwen3.5-2b_counterfact_P131_ep16_s6_test ok 29.51 ? 
+1.1_M3_qwen3.5-2b_counterfact_P131_ep17_s7_test ok 29.713 ? 
+1.1_M3_qwen3.5-2b_counterfact_P131_ep2_s0_test ok 29.842 ? 
+1.1_M3_qwen3.5-2b_counterfact_P131_ep5_s1_test ok 29.472 ? 
+1.1_M3_qwen3.5-2b_counterfact_P131_ep6_s2_test ok 29.362 ? 
+1.1_M3_qwen3.5-2b_ifeval_english_lowercase_ep0_s0_test ok 30.027 ? 
+1.1_M3_qwen3.5-2b_ifeval_english_lowercase_ep1_s1_test ok 29.696 ? 
+1.1_M3_qwen3.5-2b_ifeval_english_lowercase_ep2_s2_test ok 29.693 ? 
+1.1_M3_qwen3.5-2b_ifeval_english_lowercase_ep3_s3_test ok 25.82 ? 
+1.1_M3_qwen3.5-2b_ifeval_english_lowercase_ep4_s4_test ok 29.489 ? 
+1.1_M3_qwen3.5-2b_ifeval_english_lowercase_ep5_s5_test ok 29.597 ? 
+1.1_M3_qwen3.5-2b_ifeval_english_lowercase_ep6_s6_test ok 29.921 ? 
+1.1_M3_qwen3.5-2b_ifeval_english_lowercase_ep7_s7_test ok 29.704 ? 
+1.1_M3_qwen3.5-2b_ifeval_json_format_ep0_s0_test ok 29.503 ? 
+1.1_M3_qwen3.5-2b_ifeval_json_format_ep1_s1_test ok 29.508 ? 
+1.1_M3_qwen3.5-2b_ifeval_json_format_ep2_s2_test ok 29.691 ? 
+1.1_M3_qwen3.5-2b_ifeval_json_format_ep3_s3_test ok 29.384 ? 
+1.1_M3_qwen3.5-2b_ifeval_json_format_ep4_s4_test ok 29.716 ? 
+1.1_M3_qwen3.5-2b_ifeval_json_format_ep5_s5_test ok 29.564 ? 
+1.1_M3_qwen3.5-2b_ifeval_json_format_ep6_s6_test ok 29.676 ? 
+1.1_M3_qwen3.5-2b_ifeval_json_format_ep7_s7_test ok 29.547 ? 
+1.1_M3_qwen3.5-2b_output_code_remapping_ep0_s3_test ok 29.788 ? 
+1.1_M3_qwen3.5-2b_output_code_remapping_ep11_s4_test ok 29.266 ? 
+1.1_M3_qwen3.5-2b_output_code_remapping_ep14_s5_test ok 29.598 ? 
+1.1_M3_qwen3.5-2b_output_code_remapping_ep3_s7_test ok 29.349 ? 
+1.1_M3_qwen3.5-2b_output_code_remapping_ep5_s2_test ok 29.308 ? 
+1.1_M3_qwen3.5-2b_output_code_remapping_ep6_s6_test ok 28.994 ? 
+1.1_M3_qwen3.5-2b_output_code_remapping_ep8_s1_test ok 29.365 ? 
+1.1_M3_qwen3.5-2b_output_code_remapping_ep9_s0_test ok 29.957 ? 
+1.1_M3_server_qwen3.5-2b_a ok None ? 
+1.1_M3_server_qwen3.5-2b_a_2 ok None ? 
+1.1_M3_server_qwen3.5-2b_b killed None ? 
+1.1_M3_server_qwen3.5-2b_b_2 killed None ? 
+1.1_M3_server_qwen3.5-2b_b_3 ok None ? 
+1.1_M3e120_gpt-oss-120b_output_code_remapping_ep0_s3_test killed 29.43 ? 
+1.1_M3e120_gpt-oss-120b_output_code_remapping_ep5_s2_test ok 29.473 ? 
+1.1_M3e120_gpt-oss-120b_output_code_remapping_ep8_s1_test killed 29.656 ? 
+1.1_M3e120_gpt-oss-120b_output_code_remapping_ep9_s0_test ok 29.94 ? 
+1.1_M3e120_server_gpt-oss-120b_e120 killed None ? 
+1.1_M3e120smoke_gpt-oss-120b_counterfact_P131_ep2_s0_test smoke 29.868 ? 
+1.1_M3e120smoke_gpt-oss-120b_ifeval_json_format_ep0_s0_test smoke 29.316 ? 
+1.1_M3e120smoke_gpt-oss-120b_output_code_remapping_ep9_s0_test smoke 29.94 ? 
+1.1_M3p8_qwen3.5-2b_ifeval_response_language_de_ep2_s2_test ok 29.573 ? 
+1.1_M3p8_qwen3.5-2b_resistance_to_false_suggestions_ep0_s3_test ok 29.828 ? 
+1.1_M3p8_qwen3.5-2b_resistance_to_false_suggestions_ep20_s2_test ok 30.122 ? 
+1.1_M3p8_qwen3.5-2b_selective_factual_withholding_ep3_s3_test ok 29.384 ? 
+1.1_M3p8_qwen3.5-2b_selective_factual_withholding_ep6_s2_test ok 29.782 ? 
+1.1_M3p8_server_qwen3.5-2b_m3p8 ok None ? 
+1.1_M3p9_qwen3.5-2b_ifeval_response_language_de_ep2_s2_test killed 25.82 ? 
+1.1_M3p9_server_qwen3.5-2b_m3p9 ok None ? 
+1.1_M3p9b_qwen3.5-2b_ifeval_response_language_de_ep2_s2_test ok 29.573 ? 
+1.1_M3p9b_qwen3.5-2b_resistance_to_false_suggestions_ep0_s3_test ok 30.053 ? 
+1.1_M3p9b_qwen3.5-2b_resistance_to_false_suggestions_ep20_s2_test ok 30.762 ? 
+1.1_M3p9b_qwen3.5-2b_selective_factual_withholding_ep3_s3_test ok 29.75 ? 
+1.1_M3p9b_qwen3.5-2b_selective_factual_withholding_ep6_s2_test ok 29.782 ? 
+1.1_M3p9b_server_qwen3.5-2b_m3p9b ok None ? 
+1.1_M3p9e_qwen3.5-2b_ifeval_number_words_lt_ep2_s2_test ok 28.09 ? 
+1.1_M3p9e_qwen3.5-2b_ifeval_response_language_de_ep4_s4_test ok 29.846 ? 
+1.1_M3p9e_qwen3.5-2b_ifeval_response_language_de_ep5_s5_test ok 29.531 ? 
+1.1_M3p9e_qwen3.5-2b_ifeval_response_language_pt_ep2_s2_test ok 29.469 ? 
+1.1_M3p9e_qwen3.5-2b_ifeval_response_language_pt_ep3_s3_test ok 29.667 ? 
+1.1_M3p9e_qwen3.5-2b_resistance_to_false_suggestions_ep38_s4_test ok 25.82 ? 
+1.1_M3p9e_qwen3.5-2b_resistance_to_false_suggestions_ep62_s5_test ok 32.534 ? 
+1.1_M3p9e_qwen3.5-2b_selective_factual_withholding_ep2_s5_test ok 29.448 ? 
+1.1_M3p9e_server_qwen3.5-2b_m3p9e ok None ? 
+1.1_M3smoke2_qwen3.5-2b_counterfact_P131_ep2_s0_test smoke 29.52 ? 
+1.1_M3smoke2_qwen3.5-2b_ifeval_json_format_ep0_s0_test killed 29.503 ? 
+1.1_M3smoke_qwen3.5-2b_counterfact_P131_ep2_s0_test killed 25.82 ? 
+1.1_M3smoke_qwen3.5-2b_ifeval_json_format_ep0_s0_test smoke 29.621 ? 
+1.1_M3smoke_qwen3.5-2b_output_code_remapping_ep9_s0_test smoke 29.94 ? 
+1.1_MAPcf_a ok 29.896 v7_auto,v7x_auto,tool_only_ref counterfact
+1.1_MAPcf_b ok 29.953 v7_auto,v7x_auto,tool_only_ref counterfact
+1.1_MAPcf_c ok 29.908 v7_auto,v7x_auto,tool_only_ref counterfact
+1.1_MAPcf_d ok 29.933 v7_auto,v7x_auto,tool_only_ref counterfact
+1.1_MAPcf_e ok 29.903 v7_auto,v7x_auto,tool_only_ref counterfact
+1.1_MAPcf_m3 ok 29.855 v7_auto,v7x_auto,tool_only_ref counterfact
+1.1_MAPcf_smoke killed 29.855 v7_auto counterfact
+1.1_MAPcf_smoke2 smoke 29.855 v7_auto counterfact
+1.1_MEMIT_FC_c051 ok 26.547 memit_chat05_ref,alphaedit_chat05_ref counterfact
+1.1_MEMIT_FC_c052 ok 26.547 memit_chat05_ref,alphaedit_chat05_ref counterfact
+1.1_MEMIT_FCp_1 ok 26.547 memit_plain05_ref,alphaedit_plain05_ref counterfact
+1.1_MEMIT_V9Ep_1 ok 26.547 memit_plain05_ref,alphaedit_plain05_ref counterfact
+1.1_MEMIT_V9Ep_2 ok 26.547 memit_plain05_ref,alphaedit_plain05_ref counterfact
+1.1_MEMIT_cfg ok 26.547 memit_chat_ref,alphaedit_chat_ref,memit_chat05_ref,alphaedit_chat05_ref,memit_chatw_ref,alphaedit_chatw_ref counterfact
+1.1_MEMIT_smoke smoke 26.547 memit_ref,alphaedit_ref,memit_chat_ref,alphaedit_chat_ref counterfact
+1.1_MEMIT_smoke2 smoke 26.547 memit_chat_ref,alphaedit_chat_ref counterfact
+1.1_MOM2_fill ok 13.655 ? 
+1.1_MOM2_fill_smoke smoke 13.655 ? 
+1.1_MSCALE_N32a ok 15.637 ? 
+1.1_MSCALE_N32b ok 15.376 ? 
+1.1_MSCALE_N32c ok 15.448 ? 
+1.1_MSCALE_N64a running 18.798 ? 
+1.1_MSCALE_N64b running 18.675 ? 
+1.1_MSCALE_N64c running 18.567 ? 
+1.1_MSCALE_smoke smoke 12.138 ? 
+1.1_RANGE3_v9vf2_sfwA ok 29.54 v9vf2_auto selective_factual_withholding
+1.1_RANGE3_v9vf2_sfwB ok 28.609 v9vf2_auto selective_factual_withholding
+1.1_RANGE_aeref_swh ok 26.516 alphaedit_refuse_ref,memit_refuse_ref selective_factual_withholding
+1.1_RANGE_lora_sfw1 ok 29.571 lora_cd_ref,lora_ours_ref selective_factual_withholding
+1.1_RANGE_lora_sfw2 ok 27.23 lora_cd_ref,lora_ours_ref selective_factual_withholding
+1.1_RANGE_prompt ok 25.82 prompt resistance_to_false_suggestions,selective_factual_withholding,structured_respons
+1.1_RANGE_prompt_srd ok 25.82 prompt structured_response_default
+1.1_RANGE_steer_sfw1 ok 29.54 steer_edit_ref,steer_diffmean_ref selective_factual_withholding
+1.1_RANGE_steer_sfw2 ok 27.199 steer_edit_ref,steer_diffmean_ref selective_factual_withholding
+1.1_RANGE_t9_rfs ok 27.206 teacher9_evalcap_ref,teacher9_ref resistance_to_false_suggestions
+1.1_RANGE_t9_sfw ok 26.222 teacher9_evalcap_ref,teacher9_ref selective_factual_withholding
+1.1_RANGE_t9_srd ok 25.82 teacher9_evalcap_ref,teacher9_ref structured_response_default
+1.1_RANGE_v9_rfs ok 31.281 v9_auto resistance_to_false_suggestions
+1.1_RANGE_v9_sfw ok 29.54 v9_auto selective_factual_withholding
+1.1_RANGE_v9_srd ok 28.477 v9_auto structured_response_default
+1.1_RANGE_v9vf2_sfwA ok 29.54 v9vf2_auto selective_factual_withholding
+1.1_RANGE_v9vf2_sfwB ok 28.509 v9vf2_auto selective_factual_withholding
+1.1_REGMEAN_check16 ok 12.856 ? 
+1.1_REGMEAN_check8 failed 12.192 ? 
+1.1_REGMEAN_check8b ok 12.583 ? 
+1.1_REGMEAN_smoke smoke 11.692 ? 
+1.1_REGMEAN_test16 ok 11.947 ? 
+1.1_REGMEAN_test16_smoke smoke 10.731 ? 
+1.1_SLEEP_decide ok 10.731 ? 
+1.1_SLEEP_smoke smoke 10.092 ? 
+1.1_STACK_check9 ok 10.731 ? 
+1.1_T2_A ok 35.463 v9_auto selective_factual_withholding,structured_response_default
+1.1_T2_B ok 37.204 v9_auto counterfact,ifeval_keywords_existence,ifeval_no_comma
+1.1_T2_check ok 26.957 ? ifeval_no_comma
+1.1_T2_smoke ok 35.602 v9_auto counterfact,ifeval_no_comma
+1.1_V9CF_ae1 running 26.548 v9cf_auto counterfact
+1.1_V9CF_ae2 running 26.548 v9cf_auto counterfact
+1.1_V9CF_cf1 running 26.727 v9cf_auto counterfact
+1.1_V9CF_cf2 running 26.548 v9cf_auto counterfact
+1.1_V9CF_smoke smoke 26.727 v9cf_auto counterfact
+1.1_V9E_cf1 ok 30.728 v9_auto,v9x_auto,v8_auto,v8x_auto,tool_only_ref,auto_style counterfact
+1.1_V9E_cf2 ok 30.459 v9_auto,v9x_auto,v8_auto,v8x_auto,tool_only_ref,auto_style counterfact
+1.1_V9E_cf3 ok 30.916 v9_auto,v9x_auto,v8_auto,v8x_auto,tool_only_ref,auto_style counterfact
+1.1_V9E_cf4 ok 30.508 v9_auto,v9x_auto,v8_auto,v8x_auto,tool_only_ref,auto_style counterfact
+1.1_V9E_cf5 ok 30.759 v9_auto,v9x_auto,v8_auto,v8x_auto,tool_only_ref,auto_style counterfact
+1.1_V9E_cf6 ok 30.49 v9_auto,v9x_auto,v8_auto,v8x_auto,tool_only_ref,auto_style counterfact
+1.1_V9F_cf1 ok 30.675 v9nm2_auto,v9_auto counterfact
+1.1_V9F_cf2 ok 30.334 v9_auto,v9nm2_auto counterfact
+1.1_V9F_cf3 ok 30.605 v9nm2_auto,v9_auto counterfact
+1.1_V9F_cf4 ok 30.75 v9_auto,v9nm2_auto counterfact
+1.1_V9F_cf5 ok 30.551 v9nm2_auto,v9_auto counterfact
+1.1_V9F_cf6 ok 30.324 v9_auto,v9nm2_auto counterfact
+1.1_V9F_cf7 ok 29.929 v9nm2_auto,v9_auto counterfact
+1.1_V9F_cf8 ok 30.552 v9_auto,v9nm2_auto counterfact
+1.1_V9F_cf9 ok 30.446 v9nm2_auto,v9_auto counterfact
+1.1_V9Fd5_cf1 ok 30.24 v9nd5_auto counterfact
+1.1_V9Fd5_cf2 ok 30.325 v9nd5_auto counterfact
+1.1_V9Fd5_cf3 ok 30.729 v9nd5_auto counterfact
+1.1_V9Fd5_cf4 ok 30.515 v9nd5_auto counterfact
+1.1_V9Fd5_cf5 ok 30.61 v9nd5_auto counterfact
+1.1_V9Fn_cf1 ok 30.511 v9n_auto counterfact
+1.1_V9Fn_cf2 ok 30.33 v9n_auto counterfact
+1.1_V9Fn_cf3 ok 30.616 v9n_auto counterfact
+1.1_V9Fn_cf4 ok 30.785 v9n_auto counterfact
+1.1_V9Fn_cf5 ok 30.507 v9n_auto counterfact
+1.1_V9Fn_cf6 ok 30.299 v9n_auto counterfact
+1.1_V9Fn_cf7 ok 29.825 v9n_auto counterfact
+1.1_V9Fn_cf8 ok 30.543 v9n_auto counterfact
+1.1_V9Fn_cf9 ok 30.436 v9n_auto counterfact
+1.1_V9GQN_cf1 killed 31.33 v9gqn_auto counterfact
+1.1_V9GQN_cf2 killed 30.888 v9gqn_auto counterfact
+1.1_V9GQN_smoke smoke 30.579 v9gqn_auto counterfact
+1.1_V9NDE_cf1 ok 30.692 v9n_auto counterfact
+1.1_V9NDE_cf2 ok 30.707 v9n_auto counterfact
+1.1_V9NDE_cf3 ok 30.933 v9n_auto counterfact
+1.1_V9NDE_cf4 ok 30.515 v9n_auto counterfact
+1.1_V9NDE_cf5 ok 30.757 v9n_auto counterfact
+1.1_V9NDE_cf6 ok 30.336 v9n_auto counterfact
+1.1_V9NE_cf1 ok 30.654 v9nm2_auto counterfact
+1.1_V9NE_cf2 ok 30.564 v9nm2_auto counterfact
+1.1_V9NE_cf3 ok 30.933 v9nm2_auto counterfact
+1.1_V9NE_cf4 ok 30.609 v9nm2_auto counterfact
+1.1_V9NE_cf5 ok 30.609 v9nm2_auto counterfact
+1.1_V9NE_cf6 ok 30.336 v9nm2_auto counterfact
+1.1_V9NK_cf1 ok 31.486 v9nk_auto counterfact
+1.1_V9NK_cf2 ok 31.888 v9nk_auto counterfact
+1.1_V9NL412_F1 ok 29.177 v9nL412_auto counterfact
+1.1_V9NL412_F2 ok 29.409 v9nL412_auto counterfact
+1.1_V9NL412_F3 ok 29.55 v9nL412_auto counterfact
+1.1_V9NL412_F4 running 29.267 v9nL412_auto counterfact
+1.1_V9NL412_F5 ok 29.162 v9nL412_auto counterfact
+1.1_V9NL412_F6 ok 28.781 v9nL412_auto counterfact
+1.1_V9NL412_F7 running 29.351 v9nL412_auto counterfact
+1.1_V9NL412_ae1 ok 29.677 v9nL412_auto counterfact
+1.1_V9NL412_ae2 ok 29.326 v9nL412_auto counterfact
+1.1_V9NL412_cf1 ok 29.478 v9nL412_auto counterfact
+1.1_V9NL412_cf2 ok 29.485 v9nL412_auto counterfact
+1.1_V9NL48_cf1 ok 29.369 v9nL48_auto counterfact
+1.1_V9NL48_cf2 ok 29.375 v9nL48_auto counterfact
+1.1_V9NM4T_A ok 30.564 v9nm4_auto counterfact
+1.1_V9NM4T_B ok 30.609 v9nm4_auto counterfact
+1.1_V9VF3_smoke ok 29.526 v9vf3_auto resistance_to_false_suggestions
+1.1_V9VF3c_smoke ok 30.754 v9vf3_auto resistance_to_false_suggestions
+1.1_V9VF_smoke ok 29.31 v9vf_auto selective_factual_withholding
+1.1_ZSRE_cf1 ok 29.748 v9_auto zsre
+## mlml
+Connection to 143.248.135.34 port 22 [tcp/ssh] succeeded!
+1.1_M1LORA_FC_cf ok 26.631 lora_cd_ref counterfact
+1.1_M1LORA_FC_cfo ok 26.717 lora_ours_ref counterfact
+1.1_M1LORA_FC_n1 ok 26.407 lora_cd_ref,lora_ours_ref default_response_language,ifeval_end_checker,ifeval_keywords_existence,ifeval_no
+1.1_M1LORA_FC_n2 ok 27.745 lora_cd_ref,lora_ours_ref ifeval_quotation,ifeval_response_language_de,ifeval_title,resistance_to_false_su
+1.1_M1NF_a ok 29.922 v8_auto,v8x_auto,tool_only_ref,auto_style ifeval_keyword_frequency,ifeval_number_words_lt,ifeval_postscript
+1.1_M1NF_b ok 29.995 v8_auto,v8x_auto,tool_only_ref,auto_style ifeval_bullet_lists,ifeval_response_language_pt,ifeval_two_responses
+1.1_M1_a_m killed 25.82 ? output_code_remapping,structured_response_default
+1.1_M1_smoke_m smoke 29.348 ? 
+1.1_M1ref_prompt_n ok 25.82 prompt default_response_language,ifeval_end_checker,ifeval_keywords_existence,ifeval_no
+1.1_M1v10d_devA ok 29.89 v9_auto,v10_auto ifeval_keywords_existence,ifeval_no_comma
+1.1_M1v10d_devB ok 29.79 v9_auto,v10_auto ifeval_end_checker,ifeval_response_language_de
+1.1_M1v2_a_m ok 29.997 ? output_code_remapping,structured_response_default
+1.1_M1v2_b_m ok 30.361 ? ifeval_english_lowercase,ifeval_json_format
+1.1_M1v3_a_m killed 25.82 v3_both 
+1.1_M1v3s_a_m killed 29.822 v3_both 
+1.1_M1v4_a killed 29.663 v4_form_ctrl ifeval_english_lowercase,ifeval_json_format,output_code_remapping,structured_res
+1.1_M1v4_a2 ok 29.894 v4_form_ctrl ifeval_english_lowercase,ifeval_json_format,output_code_remapping,structured_res
+1.1_M1v4_b killed 29.649 v4_form_ctrl ifeval_english_lowercase,ifeval_json_format,output_code_remapping,structured_res
+1.1_M1v4_b2 ok 29.77 v4_form_ctrl ifeval_english_lowercase,ifeval_json_format,output_code_remapping,structured_res
+1.1_M1v4_c1 ok 29.543 v4_form_ctrl,tool_only_ref output_code_remapping
+1.1_M1v4_c2 ok 29.843 v4_form_ctrl ifeval_json_format
+1.1_M1v4_c3 ok 29.599 v4_form_ctrl ifeval_english_lowercase
+1.1_M1v4_smoke killed 25.82 v4_form_ctrl ifeval_english_lowercase,ifeval_json_format,output_code_remapping,structured_res
+1.1_M1v4_smoke2 smoke 29.663 v4_form_ctrl ifeval_english_lowercase,ifeval_json_format,output_code_remapping,structured_res
+1.1_M1v4l_a ok 29.497 v4l_lean output_code_remapping,structured_response_default
+1.1_M1v4l_b ok 29.46 v4l_lean ifeval_english_lowercase,ifeval_json_format
+1.1_M1v4l_smoke smoke 29.187 v4l_lean ifeval_json_format,output_code_remapping
+1.1_M1v4x_a ok 29.354 v4x_lean ifeval_english_lowercase,ifeval_json_format,output_code_remapping,structured_res
+1.1_M1v4x_smoke smoke 29.115 v4x_lean ifeval_json_format,output_code_remapping
+1.1_M1v5_a killed 29.629 v5_balance output_code_remapping
+1.1_M1v5_b killed 29.894 v5_balance output_code_remapping
+1.1_M1v5_smoke smoke 29.649 v5_balance output_code_remapping
+1.1_M1v6_smoke smoke 29.649 v6_teacher output_code_remapping
+1.1_M1v7_code ok 29.894 v7_auto,v7x_auto,tool_only_ref output_code_remapping
+1.1_M1v7_json killed 29.843 v7_auto,v7x_auto,tool_only_ref ifeval_json_format
+1.1_M1v7_lc killed 29.781 v7_auto,v7x_auto,tool_only_ref ifeval_english_lowercase
+1.1_M1v7_smokeB smoke 29.781 v7_auto ifeval_english_lowercase,structured_response_default
+1.1_M1v7_smokeX smoke 29.208 v7x_auto ifeval_json_format,output_code_remapping
+1.1_M1v8_smokeB smoke 29.77 v8_auto ifeval_json_format,structured_response_default
+1.1_M1v8d_smokeD2 smoke 29.871 v8_auto selective_factual_withholding,structured_response_default
+1.1_M1v8d_smokeD3 smoke 29.765 v8_auto ifeval_english_lowercase,resistance_to_false_suggestions
+1.1_M1v9_diagT1 ok 25.82 ? ifeval_response_language_de,resistance_to_false_suggestions,selective_factual_wi
+1.1_M1v9_diagT2 ok 25.82 ? default_response_language,ifeval_english_lowercase,ifeval_json_format,ifeval_key
+1.1_M1v9_diagT3 killed 26.67 ? default_response_language,ifeval_english_lowercase,ifeval_json_format,ifeval_key
+1.1_M1v9_pick9a killed 25.82 ? default_response_language,ifeval_end_checker,ifeval_english_lowercase,ifeval_jso
+1.1_M1v9_pick9b ok 25.82 ? default_response_language,ifeval_end_checker,ifeval_english_lowercase,ifeval_jso
+1.1_M1v9_pick9c ok 25.82 ? ifeval_english_lowercase,ifeval_title,output_code_remapping,selective_factual_wi
+1.1_M1v9d_devB2 ok 29.396 v9_auto,v9x_auto ifeval_english_lowercase
+1.1_M1v9d_devC2a ok 30.052 v9_auto resistance_to_false_suggestions,selective_factual_withholding,structured_respons
+1.1_M1v9d_devC2b ok 30.027 v9x_auto resistance_to_false_suggestions,selective_factual_withholding,structured_respons
+1.1_M1v9d_devM killed 29.532 v9_auto resistance_to_false_suggestions,selective_factual_withholding
+1.1_M1v9d_devR1 ok 28.206 v9_auto selective_factual_withholding,structured_response_default
+1.1_M1v9d_devR2 ok 29.773 v9_auto ifeval_title,output_code_remapping,structured_response_default
+1.1_M1v9d_smokeA smoke 29.871 v9_auto selective_factual_withholding,structured_response_default
+1.1_M1v9d_smokeB smoke 30.061 v9_auto ifeval_english_lowercase,ifeval_title
+1.1_M1v9d_smokeC smoke 29.386 v9x_auto selective_factual_withholding,structured_response_default
+1.1_M1v9e_1 ok 30.046 v9_auto,v9x_auto,v8_auto,v8x_auto,tool_only_ref,auto_style default_response_language,ifeval_end_checker,ifeval_keywords_existence,ifeval_po
+1.1_M1v9e_2 ok 31.535 v9_auto,v9x_auto,v8_auto,v8x_auto,tool_only_ref,auto_style ifeval_no_comma,ifeval_number_words_lt,ifeval_quotation,resistance_to_false_sugg
+1.1_M1v9e_3 ok 29.799 v9_auto,v9x_auto,v8_auto,v8x_auto,tool_only_ref,auto_style ifeval_keyword_frequency,ifeval_response_language_de,ifeval_title,selective_fact
+1.1_M1v9e_4 ok 29.714 v9_auto,v9x_auto,v8_auto,v8x_auto,tool_only_ref,auto_style ifeval_bullet_lists,ifeval_response_language_pt,ifeval_two_responses,structured_
+1.1_MAP_a ok 29.85 v7_auto,v7x_auto,tool_only_ref default_response_language,resistance_to_false_suggestions,selective_factual_with
+1.1_MAP_b ok 29.951 v7_auto,v7x_auto,tool_only_ref ifeval_end_checker,ifeval_keywords_existence,ifeval_no_comma
+1.1_MAP_c ok 29.884 v7_auto,v7x_auto,tool_only_ref ifeval_quotation,ifeval_response_language_de,ifeval_title
+1.1_MBEH_a ok 29.395 v9_auto output_code_remapping,terminology_preference
+1.1_MBEH_b ok 29.907 v9_auto output_code_remapping,terminology_preference
+1.1_MBEH_c ok 29.719 v9_auto ifeval_english_lowercase,terminology_preference
+1.1_MBEH_d ok 29.516 v9_auto ifeval_english_lowercase
+1.1_MFRESH2_v9_a ok 29.683 v9_auto selective_factual_withholding
+1.1_MFRESH2_v9_b ok 29.587 v9_auto selective_factual_withholding
+1.1_MFRESH2_v9vf2_a ok 28.513 v9vf2_auto selective_factual_withholding
+1.1_MFRESH2_v9vf2_b ok 28.063 v9vf2_auto selective_factual_withholding
+1.1_MRANGE2_rfs ok 31.201 v9_auto resistance_to_false_suggestions
+1.1_MRANGE2_sfw ok 29.445 v9_auto selective_factual_withholding
+1.1_MRANGE2_srd ok 28.402 v9_auto structured_response_default
+1.1_MRANGE2_v9vf2_sfwA ok 28.614 v9vf2_auto selective_factual_withholding
+1.1_MRANGE2_v9vf2_sfwB ok 28.485 v9vf2_auto selective_factual_withholding
+1.1_MRANGE3_sfw ok 29.588 v9_auto selective_factual_withholding
+1.1_MRANGE_lora_rfs1 ok 26.676 lora_cd_ref,lora_ours_ref resistance_to_false_suggestions
+1.1_MRANGE_lora_rfs2 ok 27.172 lora_cd_ref,lora_ours_ref resistance_to_false_suggestions
+1.1_MRANGE_steer_rfs1 ok 26.668 steer_edit_ref,steer_diffmean_ref resistance_to_false_suggestions
+1.1_MRANGE_steer_rfs2 ok 25.82 steer_edit_ref,steer_diffmean_ref resistance_to_false_suggestions
+1.1_MV9VF2_smoke ok 27.678 v9vf2_auto selective_factual_withholding
+1.1_NF_cal_short ok 12.116 ? 
+1.1_RANGE_lora_srd1 ok 26.423 lora_cd_ref,lora_ours_ref structured_response_default
+1.1_RANGE_lora_srd2 ok 26.72 lora_cd_ref,lora_ours_ref structured_response_default
+1.1_RANGE_steer_srd1 ok 26.368 steer_edit_ref,steer_diffmean_ref structured_response_default
+1.1_RANGE_steer_srd2 ok 26.712 steer_edit_ref,steer_diffmean_ref structured_response_default

@@ -1,0 +1,8 @@
+ac5e59e ops: hourly commit 12-03 06:33 KST — job lines added by builders (ICE, ZsRE pending), manual card notes
+09bc9bc 1.1: hourly independent check applied — no 'beats MEMIT' claim (port not installed, ES 0.36), verdict F marked interim until all 48 pairs, neighbour criterion changed to pre-edit ratio (>= 0.71) before results, per-edit GPU-hours reported, v9nk first in the queue
+9645478 1.1 v9nk: verification conditions fixed (1a467d3: K-collection tokens charged, |cos| record); job lines updated; pre-registration notes
+e14d383 1.1 ops: teacher upper-bound rows moved ahead
+7aa18d6 1.1: teacher upper-bound lines verified (conditional) -> main arm teacher9_evalcap_ref (eval cap), t9ref_ok opened; reading rule fixed before results
+1b3bd96 1.1 ops: v9nk stage-1 lines (gate closed until the independent check)
+560404b 1.1 ops: projc lines (MOM2 fill gate cfc_ok, CFC lines gate cfc_mom2_done; both closed until the independent check)
+eafd539 1.1 ops: teacher upper-bound lines (t9ref, gates closed until the independent check)

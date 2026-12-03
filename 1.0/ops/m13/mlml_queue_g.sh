@@ -9,8 +9,8 @@
 # A line starting with # is skipped. A job named with the suffix @resume is a stopped run to continue: it is submitted
 # (with --resume in its args) only when its status on MLML is not "running" and not "ok".
 #   nohup bash 1.0/ops/m13/mlml_queue_g.sh >> 1.0/ops/m13/mlml_queue_g.log 2>&1 &
-cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
-BASE=/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM
+cd "$(dirname "$0")/../../.." || exit 1   # 12-03 handover: repo-relative (was the Mac path)
+BASE=$(cd "$(dirname "$0")/../../../.." && pwd)   # 12-03 handover: parent of the repo (was the Mac path)
 JOBSF=1.0/ops/m13/mlml_queue_g.jobs
 FLAGS=1.0/ops/m13/flags
 ts() { TZ=Asia/Seoul date +%T; }

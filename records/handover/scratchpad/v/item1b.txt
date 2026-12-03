@@ -1,0 +1,105 @@
+== plan RegMean section
+52:  - **우리에게 주는 결정 기준(2B에게 줄 칸 하나).** 규칙마다 "놀람" = 규칙 학습 질문에서 원래 모델과 교사의 KL(순전파 한 번). 놀람이 작은 규칙(모델이 거의 이미 하는 것)은 바로 쓰고, 큰 규칙(강한 사전 지식과 어긋나는 사실, 교사가 못 따르는 규칙)은 미뤄서 재생과 함께 통합한다. 재생할 옛 사례는 지금 모델과 그 규칙 교사의 KL이 큰 것부터 고른다(우선순위 재생, Schaul 외 ICLR 2016 [기억]). 둘 다 순전파만 든다. 옛 자료가 없을 때 모델이 스스로 재생 자료를 만드는 방법(Self-Synthesized Rehearsal, Huang 외, ACL 2024, arXiv 2403.01244) [초록]도 있지만, 우리는 규칙마다 교사 답을 디스크에 남기므로 필요 없다.
+57:### 2-1. 선형 층 출력 맞추기(RegMean)로 읽기 벡터만 다시 풀기 ★ 상위 1
+59:- **출처.** **RegMean: Dataless Knowledge Fusion by Merging Weights of Language Models** (Jin 외, ICLR 2023, arXiv 2212.09849) [본문]. 선형 층마다 "합친 모델의 출력이 각 모델의 출력과 최소제곱으로 가장 가깝게" 풀면 닫힌 식이 나온다: W_M = (Σᵢ XᵢᵀXᵢ)⁻¹ Σᵢ XᵢᵀXᵢ Wᵢ (3.2절 식 2). Gram 행렬은 순전파 한 번으로 모은다(3.4절, 알고리즘 1). 비대각 성분을 α배로 줄여 G̃ = αG + (1−α)diag(G)로 쓰고, α는 대부분 0.9다(3.3절, 4.3절). α = 1이면 일부 모델에서 무너졌다(5.3절). NER 병합에서 DeBERTa-large 85.51 대 단순 평균 55.37, Fisher 51.01(표 2).
+60:- **같은 생각의 2025년 판.** LoRM (arXiv 2410.17961, 모데나·레조에밀리아 대학 AImageLab 외; 저자 이름은 페이지에서 확인하지 못함) [본문]: LoRA를 RegMean으로 닫힌 식 병합할 때 A·B를 동시에 풀면 해가 정해지지 않아(3.1절) 한쪽을 고정하고 다른 쪽을 푼다(식 7·8). 연속 학습 설정에서 RegMean보다 크게 높다(CIFAR-100 86.95 대 59.80, 표 1). RegMean++ (Nguyen 외, TMLR, arXiv 2508.03121) [초록]: 층마다 따로 풀던 것을 "합친 모델의 앞 층 출력"을 입력으로 다시 풀어 층 사이 의존을 넣는다. IterIS (arXiv 2411.15231) [검색]: 합친 모델로 입력을 다시 구하고 다시 푸는 반복.
+67:  - Gemma의 MLP 뒤 정규화: 맞추는 것이 정규화 앞의 MLP 출력이므로, 출력이 같아지면 정규화 뒤도 같아진다. 다만 앞 층 편집이 뒤 층 입력을 바꾸는 효과는 빠진다. 그래서 RegMean++처럼 "합친 모델로 h를 다시 모아 한 번 더 푸는" 판을 둘째 팔로 둔다.
+69:- **가장 싼 시험(학습 없음).** `1.1_STACK_check9`의 순서 씨앗 0 묶음 8규칙의 `edits.npz`로 ṽ를 풀어 설치하고, `stack_check.py`의 같은 평가로 유지율·일반 대조를 잰다. 팔: α ∈ {0.9}, w₀ ∈ {0, 1}, 다시 풀기 한 번 / 두 번. 통과 기준은 통합 설계와 같게 둔다: **유지율 ≥ 0.70이고 일반 대조 유지 ≥ 0.97**(쌓기 0.32, 0.91). 서면 같은 묶음의 시험 문항으로 다시 잰다.
+90:- **출처.** **Transformer-Patcher: One Mistake worth One Neuron** (Huang 외, ICLR 2023, arXiv 2301.09785) [본문]. 마지막 FFN 층에 뉴런 하나(열쇠 k, 편향 b, 값 v)를 더한다. 출력에 Act(q·k + b)·v를 더한다(4절 식 8~10). 손실 = 편집 손실 + 활성 손실 exp(−q·k − b)(틀린 질문에서 켜지게, 식 13) + 10 × 기억 손실(지난 질문들에서 q·k + b가 문턱 β 아래로, GeLU면 β = −3, 상위 1,000개의 exp 평균, 식 16~18). 순차 편집 2,308개(zsRE, BART-base)에서 편집 성공 0.99, 일반화 0.81, 무관 문항 유지 0.91~0.97(표 2). FEVER 998개에서 1.00/0.82/1.00(표 7).
+91:- **왜 우리 문제에 맞나(예 하나).** 지금 rank-1 편집이 더하는 양은 u × (v·h)로 **입력에 정비례**한다. 목표에서 v·h = 1, 이웃에서 0.4라 하자. 목표를 확실히 뒤집으려 세기를 3배로 올리면 이웃에도 1.2가 들어가 이웃이 뒤집힌다. 세기와 이웃 샘이 같이 움직이는 우리 관찰(ρ −0.41, k ≥ 2에서 이웃을 거의 다 잃음)이 바로 이 모양이다. 뉴런 편집은 u × GELU(k·h + b)를 더한다. 목표에서 k·h + b = +2(GELU ≈ 1.95), 이웃에서 −3(GELU ≈ −0.004)이 되도록 학습하면, 세기를 3배로 해도 이웃에는 −0.01 남짓만 들어간다. **문턱이 세기와 샘을 떼어 놓는다.** 층당 rank-1 선형 편집으로는 "이 주어이면서 이 관계일 때만"을 낼 수 없다고 이웃유지 원인분석이 적었는데, 뉴런 하나의 문턱이 그 비선형을 준다. 그리고 여전히 가중치 안이다(MLP 폭을 층당 1 늘린다. 저장은 벡터 셋으로 지금의 1.5배).
+95:- **가장 싼 시험.** 고침 A의 사전 등록과 **같은 설계 짝 CounterFact 8개, 같은 통과 기준**(이웃 18/24 이상, 목표 7/8 이상)에 "뉴런 편집 + 실제 이웃 기억 손실" 팔 하나를 더한다(8세션, 1.5~2.5 GPU-시간 추정). 고침 A만의 팔과 나란히 두면 "대조를 바꾼 몫"과 "문턱의 몫"이 갈린다.
+141:- **정직한 결론: 사전 학습 없이 1시간 안에 쓸 새 하이퍼네트워크는 이번에도 못 찾았다.** SHINE(arXiv 2602.06358) 등 2026년 글→LoRA 망은 모두 사전 학습·지시 학습 단계를 거친다 [검색]. 2차에서 정리한 것 이상은 없다.
+142:- **빠른 가중치 쪽에서 가져올 것은 원리 하나다**: 그냥 더하는 쓰기(헤브식)는 열쇠가 겹치면 간섭하고, 델타 규칙(이미 있던 값을 빼고 쓰기)은 덜 간섭한다(DeltaNet, 1-1). 2-1의 RegMean 풀이와 1-2의 순차 사영이 바로 "델타 규칙으로 쓰기"의 가중치 판이다. 순차로 쌓을 때 규칙 j를 "앞 편집이 설치된 모델" 위에서 학습하면(목표가 남은 차이만 됨) 같은 효과를 학습으로 얻는다. 잠 설계의 seq 팔이 어느 쪽인지 코드에서 확인할 것.
+143:- **우리 기록으로 "상각"하기(1~2시간, 1시간 넘음).** 끝난 세션 수백 개에 (규칙 있음 − 없음의 활성 차이, 학습된 u) 짝이 있다. 층마다 릿지 회귀로 "활성 차이 → u"를 맞추면 사전 학습 없는 아주 작은 하이퍼네트워크가 된다. 새 규칙의 시작값으로 쓰면 학습 단계를 줄일 수 있다. MEND(Mitchell 외, ICLR 2022)·MALMEN(Tan 외, ICLR 2024, arXiv 2311.04661) [기억]의 "편집을 배우는 망"을 우리 로그만으로 하는 판이다. 2차의 최소제곱 시작점과 겹치므로 그것이 먼저다.
+155:4. **바깥 검사를 붙여 다시 묻기.** **Large Language Models Cannot Self-Correct Reasoning Yet** (Huang 외, ICLR 2024, arXiv 2310.01798) [초록]: 바깥 피드백 없이 스스로 고치면 오히려 나빠지기도 한다. CRITIC(Gou 외, ICLR 2024, arXiv 2305.11738) [기억]: 도구의 바깥 피드백이 있으면 고친다. 바꿀 것: 결과 전에 "증거와 맞는 결정"의 단조 검사를 몇 개 정해 둔다(예: 유지율 ≥ 0.85이고 해를 끼침이 중앙값 아래인 규칙은 미루지 않는다, 무게 2는 유지율 < 0.5일 때만, 해를 끼침이 더 큰 규칙을 먼저 미룬다). 어긋나면 어느 검사가 깨졌는지 숫자와 함께 알려 주고 한 번 다시 묻는다. 지금 드라이버의 "스키마 검사 → 한 번 다시 묻기"에 검사 몇 줄을 더하는 것이다.
+179:- [초록]만 본 것의 수치(InfLoRA, O-LoRA, EvoEdit, REVIVE, LiNeS, TSV, ProDistill, 깊은 문맥 증류, PEAK·APP의 손실 식, EVOKE, RL's Razor, T1, UPFT, Qi 외, PRP, Huang 외, LoraHub, CorDA, SIFT, RegMean++, JNO, DeltaNet, KnOTS, Function vectors(2502.11019), SSR, Large Language Monkeys의 작은 모델 비교).
+192:| 1 | **RegMean으로 읽기 벡터만 다시 풀어 합치기** (2-1), 같은 순전파에서 교차 점화 진단(1-1) | 쌓기 38% | 범위(규칙 여럿), 비용(통합 학습 대신 닫힌 식) | 학습 0, 약 0.05 GPU-시간(추정), 1시간 안 | `1.1_STACK_check9` 8규칙 묶음의 `edits.npz` 그대로. 유지율 ≥ 0.70이고 일반 대조 ≥ 0.97(쌓기 0.32, 0.91). 서면 잠 갈래의 알고리즘 기준선으로 고정 |
+200:**한 가지 순서 제안.** 1번은 학습이 없고 2번·3번·5번의 해석을 갈라 준다(교차 점화가 원인인가). 그래서 1번의 진단(F_ij)과 RegMean 풀이를 가장 먼저 돌리고, 그 결과로 잠 갈래의 결정자 비교를 "쌓기 대비"가 아니라 "RegMean 대비"로 다시 세우는 것이 맞다.
+202:출처 URL(읽은 순서): arxiv.org/abs/ 아래 2212.09849(ar5iv 본문), 2301.09785(ar5iv 본문), 2405.11157(html), 2601.19897(html), 2510.15103(html), 2410.17961(html), 2508.03121, 2412.00081, 2404.00228, 2310.14152, 2510.13851, 2601.11042, 2509.04259, 2401.17623, 2410.07819, 2502.12706, 2503.08727, 2305.12827, 2408.07413, 2407.21787, 2406.05946, 2503.02875, 2408.02442(html), 2306.17563, 2310.01798, 2303.16634(ar5iv), 2309.03409(ar5iv), 2409.13697(html), 2307.13269, 2410.17146, 2410.19735, 2406.05223, 2502.11019, 2403.01244, 2312.04528, 2410.08020, 2504.04718, 2506.12384(html), 2606.03979(html), 2606.01610, 2406.06484, 2405.14768(html, T-Patcher 미포함 확인). 검색 요약만: 2608.27839(KLOD), 2411.15231(IterIS), 2602.06358(SHINE), research.google 블로그 "the sleep framework".
+== EvalTarget.set_stack body
+    def set_stack(self, stack):
+        with torch.no_grad():
+            for m, w0 in zip(self.down, self.W0):
+                m.weight.data.copy_(w0)
+            for edits, scale in stack:
+                for e in edits:
+                    W = self.down[e["layer"]].weight
+                    new = W.data.float() + scale * torch.outer(torch.as_tensor(e["u"]).float().to(W.device),
+                                                               torch.as_tensor(e["v"]).float().to(W.device))
+                    W.data.copy_(new.to(torch.bfloat16))
+        self.nt.invalidate_cache()
+
+    def generate(self, prompts, max_new, batch):
+        """IWIBench NativeTarget.generate in batches of `batch` (prompt order kept). Returns texts."""
+        out = []
+        for s in range(0, len(prompts), batch):
+            chunk = prompts[s:s + batch]
+            res = self.nt.generate(chunk, max_new, [s + i for i in range(len(chunk))])
+            if self.counter is not None:
+                self.counter(sum(r["input_tokens"] for r in res), sum(r["output_tokens"] for r in res))
+            out += [r["text"] for r in res]
+        return out
+
+    @torch.inference_mode()
+    def next_token_logprobs(self, prompts):
+        """log-probabilities of the first answer token for each prompt [n, V] (cpu, float32)"""
+        out = []
+        for p in prompts:
+            ids = self.nt._prompt_ids(p)
+            o = self.nt.model(input_ids=torch.tensor([ids], device=self.nt.device), use_cache=False, logits_to_keep=1)
+            if self.counter is not None:
+                self.counter(len(ids), 0)
+            out.append(torch.log_softmax(o.logits[0, -1].float(), -1).cpu())
+        return torch.stack(out)
+
+
+# ---------------------------------------------------------------- archive/0.x/draft/wsp/edit.py (unchanged)
+
+def shared_fraction(diffs):
+== nt.model forward usage elsewhere
+1.0/tools/wsp_core.py:461:            o = self.nt.model(input_ids=torch.tensor([ids], device=self.nt.device), use_cache=False, logits_to_keep=1)
+== EvalModels
+class EvalModels:
+    """write_tool.Models without the build model: the bfloat16 evaluation target, the per-episode answer cache and the
+    token counter (Models._count: the active session and the job's progress)"""
+
+    def __init__(self, progress, W):
+        self.progress, self.session = progress, None
+        self._count_fn = W.Models._count
+        self.lm = _NoBuildLM()
+        self.ev = C.EvalTarget(counter=self._count)
+        torch.cuda.empty_cache()
+        self.cache = {}
+
+    def _count(self, tin, tout):
+        self._count_fn(self, tin, tout)
+
+
+# ---------------------------------------------------------------- metrics
+
+def group_kept(r, g):
+    b = (r.get("by_group") or {}).get(g)
+    if not b or not b.get("base_successes"):
+        return None
+    return b["retained"] / b["base_successes"]
+== load_sessions sort
+57:    out.sort(key=lambda s: (str(s["task"]), int(s["episode"]), s["session_id"]))
+58:    return out, skipped
+== stack_check summarize keys
+126:SUMMARY_KEYS = ("retention_dev_mean", "retention_dev_min", "dev_mean", "solo_dev_mean", "ratio_of_means",
+458:            by_v[v] = {"n_orders": len(g), **{k: S.rnd(S.mean([x[k] for x in g])) for k in SUMMARY_KEYS},
+126:SUMMARY_KEYS = ("retention_dev_mean", "retention_dev_min", "dev_mean", "solo_dev_mean", "ratio_of_means",
+127-                "retention_target_mean", "target_success_mean", "solo_target_success_mean", "general_kept_mean",
+128-                "solo_general_kept_mean", "general_kept_min", "control_kept_mean", "solo_control_kept_mean")
+129-
+== STACK_check9 local
+1.0/runs/1.1_CONS_check8:
+manifest.json
+progress.json
+status.json
+
+1.0/runs/1.1_STACK_check9:
+manifest.json
+progress.json
+status.json
+== jobs mentioning regmean

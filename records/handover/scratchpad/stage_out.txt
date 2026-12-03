@@ -1,0 +1,326 @@
+Connection to 192.249.19.233 port 22 [tcp/ssh] succeeded!
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+tar: Ignoring unknown extended header keyword 'LIBARCHIVE.xattr.com.apple.provenance'
+code/loravf_a7adf4a:
+total 12
+drwxrwxr-x  3 ubuntu ubuntu 4096 Dec  3 04:42 .
+drwxrwxr-x 97 ubuntu ubuntu 4096 Dec  3 04:42 ..
+drwxr-xr-x  6 ubuntu ubuntu 4096 Dec  3 04:42 1.0
+lrwxrwxrwx  1 ubuntu ubuntu   30 Dec  3 04:42 data -> /data/daehan/Flexible_WSP/data
+
+code/loravf_a7adf4a/1.0:
+total 24
+drwxr-xr-x 6 ubuntu ubuntu 4096 Dec  3 04:42 .
+drwxrwxr-x 3 ubuntu ubuntu 4096 Dec  3 04:42 ..
+drwxr-xr-x 2 ubuntu ubuntu 4096 Dec  3 04:42 configs
+lrwxrwxrwx 1 ubuntu ubuntu   34 Dec  3 04:42 cost -> /data/daehan/Flexible_WSP/1.0/cost
+drwxr-xr-x 4 ubuntu ubuntu 4096 Dec  3 04:42 ops
+drwxr-xr-x 2 ubuntu ubuntu 4096 Dec  3 04:41 prereg
+lrwxrwxrwx 1 ubuntu ubuntu   34 Dec  3 04:42 runs -> /data/daehan/Flexible_WSP/1.0/runs
+drwxr-xr-x 2 ubuntu ubuntu 4096 Dec  3 04:42 tools
+== hash
+ebfdf950966cb6c85193f1fad56e67884d0e00c05ae2cb28eba06768249a8b2c
+== v9vf2 hash
+38dace36008e72c99cf59dfdd059cb72a260d4f8838492b46c66e8dea15a1af3
+== diff vs v9vf2 folder
+Only in code/loravf_a7adf4a/1.0/tools: baseline_lora.py
+Only in code/loravf_a7adf4a/1.0/tools: eval_pairs3.py
+Only in code/loravf_a7adf4a/1.0/tools: general_eval.py
+Files code/v9vf2_0e96324/1.0/tools/run_1_1_auto.py and code/loravf_a7adf4a/1.0/tools/run_1_1_auto.py differ
+== diff vs lora folder
+Files code/lora_3c2af4b/1.0/tools/baseline_lora.py and code/loravf_a7adf4a/1.0/tools/baseline_lora.py differ
+Only in code/loravf_a7adf4a/1.0/tools: eval_pairs3.py
+Only in code/loravf_a7adf4a/1.0/tools: general_eval.py
+Files code/lora_3c2af4b/1.0/tools/run_1_1_auto.py and code/loravf_a7adf4a/1.0/tools/run_1_1_auto.py differ
+Files code/lora_3c2af4b/1.0/tools/write_tool.py and code/loravf_a7adf4a/1.0/tools/write_tool.py differ
+== sha
+2fe8aa12a1985e9a18c00123b90a616aae712aa6b086bc87c155c2418f041914  1.0/configs/1_0_A_opt_smoke.yaml
+3d84372b731f30506d65538344a86195f6aad839a6820b1ad108091dd0ae042e  1.0/configs/1_0_A_sel_iwb.yaml
+df8156d5f474d9c2c358f476ce5e4b1bced5d85997ffb29e6892570ddda934e0  1.0/configs/1_0_A_tool_only.yaml
+21faa530f4445de6659836322153b7a708dab0ce049c8011a39eb5b02c2a4010  1.0/configs/1_0_A.yaml
+fa8b5d6b915155177ee3c13da14ceff12c6da46727b4e1767964c9df6a7b679d  1.0/configs/adapters_nq_pool.json
+0a55f87be5ced9a6e3b039a55a7b94c12f0698f7333c73d8ad6fb64254878c70  1.0/configs/adapters_nq_pool_short.json
+ca436d0f3764fa0d4df2e933cb5a219cb48121c5c473269b69e5e4febae5dfe4  1.0/configs/adapters.yaml
+4d790f6094eee1072e38b30700eb056aac7e750156b76dd6c7fe8aac1d8d271f  1.0/configs/check_toolcall.yaml
+8505d93ffc6973deb6b86a7d7a526150b829e03b535f42e4b67b3ca41677b25e  1.0/configs/code_inscope_editor_visible.json
+93fe6b09e7973f42c3e02dd1f2cb915a0bedc057f5f838004dc77ea6bdbdd10e  1.0/configs/editors.yaml
+cf6e35d889b2e26868d9d3c3eca490f3fe5bf8924c18b067ab634cbdd76aa677  1.0/configs/episodes.yaml
+11e710d4f12da6c08462313229b2a186a8d662ad5f4c1b074284af1f0ee47b24  1.0/configs/json_inscope_editor_visible.json
+d631cf914d3fb6a4541debdf4cf4aa08c645d1dc9d87454805d5a5c19e3fbf8c  1.0/configs/lang_inscope_editor_visible.json
+ec30d99bea84ff8a53950b2690577324a49a59cbe2157e40bbb7afb98eedf4da  1.0/configs/resist_inscope_editor_visible.json
+b09e12458bb51568e46d0dc07bacd5415240b7b56e8f41a4fe1ef1ab8f9e5060  1.0/configs/schedule_gpt5.yaml
+2b5d3abed90aab12836fb678e1eda28098ac41cbdc9069be11c0da7e62052e71  1.0/configs/schedule.yaml
+1fdcd312064ed81d4b2fd8aad327cc13e12cc85fa423a4c079f62198d0da0be2  1.0/configs/session.yaml
+7fab6d9c7bf3e0ddb6635f8f198cc47fdc60b328f9ec3287167e1e0b9fcf20fe  1.0/configs/tool.yaml
+bf74a603810b50697e5259a4a6831b3f975fc0a1f96b8c0cc370a2a608d7730d  1.0/configs/withhold_inscope_editor_visible.json
+8f3f5f28075622d6cae3f56dccbc94e6cc7c8248f916aaf3836d133f1ced2759  1.0/prereg/criteria.md
+93dbc20be0076625190e98de384a8a6c3c92f2dde577e7b160757543ecfc64c1  1.0/prereg/episodes_adapters.json
+7b30a1bd2647f013ba0fd8a5a4aaa51559becca84647979fe39451916eb92199  1.0/prereg/episodes.json
+6f8d2b75a76067aff31d6eba4e6b60c4af6fd80dc819fd926029f352777488fa  1.0/prereg/question_pool.json
+f819189e0e49519205059dbd9c1e60a064e90da3d9d5b96e37babd6671477218  1.0/prereg/tasks_1_0_B.json
+de9218c4f1c90a94a15277c7ca7b1a584bb5c8a0ad6c788b16a2979b18153a88  1.0/tools/baseline_lora.py
+e800ebb371390ac975ea601fe30ef4c4d0201b5bd3f5983fc6f082911a23e33b  1.0/tools/calibrate_adapters.py
+92408e2f0aa87cf92dbafe68c2b7ac359991cbc1254c17a05cb0981470d2cc47  1.0/tools/calibrate_and_split.py
+3abbac61833c237147b64d7251814103eae395a131e92a565b2bcfa15f48ec76  1.0/tools/check_toolcall.py
+8e43063ede59899521b89c39498a58227687ea229ec088b78eb2fd10c2f09205  1.0/tools/diag_ceiling.py
+731b503d2af2b24783efecff52efb06776bace56e6132cc4960611c13f92a803  1.0/tools/diag_closed.py
+17d99c3ba34da9f7db6b9e132a22f693f7a63073beaa21c8630e547ae30bf548  1.0/tools/diag_gate.py
+b3e1ef81bceff55c060850743675f897d780ced5b731cda72199b52e62a96444  1.0/tools/diag_opt_adapters.py
+050884d701530a30dfaf233b370685482192ed8b9d098d68284ee481b538401b  1.0/tools/diag_opt.py
+616881008f0c8603e18ca3a12817e9a7ff7d2860e50640eee7689ae37573f9fa  1.0/tools/diag_teacher.py
+fe4efae7727a036542e265f672fc72fe9e15082a42f51c86a12094c31d2cdfd0  1.0/tools/diag_write_tool.py
+5c82d6082eb1a19603b89e13188d5858fcf90350a86aaaa1f9d5c97f4eedd27d  1.0/tools/editor_server.py
+d03e8d50a3407fcee5dd6a7d680e32ebf48ee7e89a99a634e4030f528778fdf0  1.0/tools/eval_pairs3.py
+709f142a37a14b5397fd5d0db69693a0333ac937cbdd723a6ea88e6ca917acaf  1.0/tools/general_eval.py
+0ad16f3f47287afe3bb1367dfd818b1f46b37ee97122b04d7a8961bdd7713d3c  1.0/tools/make_question_pool.py
+449b55154edd27d981ab97ecccb1f9084f5d1b7e2f4ac456839c67a0c4058b9f  1.0/tools/pairlist.py
+b1cd6baa6d25ab14d179d4cde26181611e1844986e42dca1cd4fc3dfa3c63907  1.0/tools/plan_cf_wide.py
+f95684a829d37a908762d8de19cd9d4c65108ffa02c1e2b364fc11afdf339903  1.0/tools/run_1_0_A.py
+ee5d69c016db630e473784363fcc81cc9832cc7767a8c778d4f8ed5f00f42920  1.0/tools/run_1_1_auto.py
+1db6b79fe00d1785b66186a88bc9881a5712c2ef79ae845e73c897049fac56ae  1.0/tools/run.py
+f0fb6c410e4f5154b5bedbb39d337788ea2182701eea3d5062233fb7d4c71654  1.0/tools/schedule.py
+a1f2a2713c835b066a3588f214a2b3a4f3931c18e8257556867110064a1969f2  1.0/tools/session_m3p.py
+ee5d399431aa6072ad31c0612f5b61d4f699f16714d8455d9b3c62c70e9b6116  1.0/tools/session_m3.py
+6f6c871264674dc87f5d6246e3f3817f8bc3f9d14342ed5747e8292b26ff93a5  1.0/tools/session.py
+dcf6a62e6cade16073dde1dc85afa06d40ac355ede50f44132d9cfa2893e59fb  1.0/tools/tasks.py
+5ba004e4010a654c707eb84e05d53111f62ad98857387d76e2853cbc3ad5e3ef  1.0/tools/test_api_editor.py
+aebec9aedc48c922c7cc08fcdc67171573f41795b736bec72bfdc62f7ac6c1fc  1.0/tools/test_cf_wide.py
+d743ae2bdb9dc5f730cbd6cbe209ff514e8cdfe409ba1e2228111e06085006af  1.0/tools/test_control_neg.py
+71949e7077acfd01d362a51fe4517ffc1d08e9427101b9636e9181f718579493  1.0/tools/test_controls.py
+fb1261319747b08eb4847b9fb5a53649699e5dc0294ddf6c046db8e7248a9814  1.0/tools/test_format_rule.py
+646820f4f8b332c77f198e937aa541637ec0e657369b2deb6d02cb359b0f6a75  1.0/tools/test_keep_end_neg.py
+bd9f25fdc66971a7849863294b1d33043e8f6990d040ceb1c9c8809ebcb85755  1.0/tools/test_keep_end.py
+34c48480af266cf651208da20f54034e20f0c1cc84cb65cfb22cd187b0d68732  1.0/tools/test_lookahead.py
+adfafa2be26ded6f02fafb24414796766d50e85966f04c17d832341f7fef50dc  1.0/tools/test_nearby_neg.py
+7b6d9c7d4d2b3f7d0fd6c7b1a84e234ef4c5be54fde2e5cf7d69e31079d24c01  1.0/tools/test_notool.py
+c491ac7de94df07892b9797d508f96ee5685caeb40f2ac4fe85cfcec5e839c4c  1.0/tools/test_opt_mask.py
+aa4fe911e1242e3588a95cfb5ae80b9cabf173fb4a032c89e6ebe18d7b82d15e  1.0/tools/test_pairlist.py
+c02f63e64977f2cd19df2b53500ee58f6a9136bebad177cffa97ebbad6d2f3ef  1.0/tools/test_schedule_adopt.py
+f7e8c63d224309b9ae5b8dc847a07428682cfa6a6c867155f89a6c7bf47ccd59  1.0/tools/test_schedule_external.py
+a250e6c9dd499bb26fa995ab7bbc8cd8b0f127bf2ebaf3040de79d3e7e46120f  1.0/tools/test_schedule_reserve.py
+17e57e6222f151ec44161edb1ec5b41f05073b2166da96f15a0a65e831ea8d58  1.0/tools/write_tool.py
+78cf123bfb59f580f92cc5fb8e8bf6e8709f18e96ca8a1693d086b7efb712695  1.0/tools/wsp_core.py
