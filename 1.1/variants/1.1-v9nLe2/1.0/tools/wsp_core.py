@@ -230,10 +230,12 @@ def target_snapshot():
 
 END_TOKENS = ("<|im_end|>", "<|endoftext|>", "<end_of_turn>", "<|end|>", "<eos>")
 # v9nLe2: the KV cache one padded generation batch may hold (GiB, counted as rows x (longest prompt + max_new) x
-# kv_bytes_per_token, every layer at full length, so an upper bound; Gemma 3's sliding layers keep less). 6 GiB with the
-# float32 build model (~16 GiB) and the training peak (v9nL412: 29.3-29.7 GiB in all) stays under the 30 GiB per-job plan:
-# generation and training never run at the same time, and the old exact-length path already held up to 64 rows.
-PAD_KV_GIB = 6.0
+# kv_bytes_per_token, every layer at full length, so an upper bound; Gemma 3's sliding layers keep less). The job's static
+# part (float32 build model + bf16 evaluation target) is ~23 GiB and the measured peaks are 28.98 GiB (1.1_V9NLE_smoke) and
+# 29.48 GiB (1.1_V9NL412_cf1), both from training; 4 GiB keeps generation (never at the same time as training) under
+# them and the 30 GiB per-job plan. Gemma 3 4B in float32: 278,528 bytes per token -> ~15,400 token slots, e.g. 5 rows of
+# a 300-token prompt + 2,400 new tokens, or 32 rows (the callers' batch) of short answers.
+PAD_KV_GIB = 4.0
 
 
 def new_gen_stats():
