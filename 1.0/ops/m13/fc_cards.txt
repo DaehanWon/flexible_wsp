@@ -334,3 +334,14 @@
 1.1_FMKEY_smoke 1
 1.1_MSCALE_behav_a 3
 1.1_MSCALE_behav_b 4
+1.1_MSCALE_behav_c 1
+1.1_MKEY_smoke 1
+1.1_RS_v9lmkl_smoke 3
+1.1_RS_lorar1e3_itl 4
+1.1_RS_t9_iqt 2
+1.1_RS_t9_ide 5
+1.1_RS_t9_itl 4
+1.1_RS2_v9_sfwA 2
+1.1_RS2_v9_sfwB 5
+1.1_RS2_v9_aa 1
+1.1_RS2_v9_li 2
