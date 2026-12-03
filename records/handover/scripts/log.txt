@@ -1,0 +1,15 @@
+54c8461 1.1 ZSRE: pair list — 48 zsRE records drawn by seed 20261203 (tasks.zsre_pair_list on the server, data sha256 8a371d51…), 6 jobs of 8; committed before any run
+d0e9b2c 1.1 ZSRE: zsRE as a second fact-editing benchmark — tasks.ZsRETask (source "zsre"), MEMIT/AlphaEdit requested_rewrite for zsRE, zsre_rescore.py (paper Efficacy / Generalization / Specificity, top-1 token accuracy)
+c5d76dd 1.1 baselines: memit_plain05_ref / alphaedit_plain05_ref — the chat05 setting with plain-text editing prompts (original-implementation row, plan 12-02 22:07)
+27c0b29 1.1 baselines: review fixes — HP layers_override default (the chatw arms would KeyError), per-layer post-norm move vs request, stop_reason
+21553cc 1.1 baselines: review 22:2x — per-layer install diagnostics (post-norm |y|, moved norm, cos with the request), *_chatw_ref arms (lr 0.5, 200 steps, edit layers 2-10), per-arm deviation notes
+ 1.0/analysis/zsre_pairs.json | 810 +++++++++++++++++++++++++++++++++++++++++++
+ 1.0/configs/adapters.yaml    |  20 +-
+ 1.0/tools/baseline_memit.py  |  16 +-
+ 1.0/tools/run_1_1_auto.py    |   6 +-
+ 1.0/tools/tasks.py           | 165 ++++++++-
+ 1.0/tools/zsre_rescore.py    | 640 ++++++++++++++++++++++++++++++++++
+ 6 files changed, 1650 insertions(+), 7 deletions(-)
+d0e9b2c94985e404f351d75a08825eec24d97a2a
+54c84617477ba98b62a74b76b77b8e290e641760
+c5d76dd4864a4220b1268843ab885547fbe074a7

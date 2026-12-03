@@ -1,0 +1,125 @@
+334:    def to_pre_norm(self, l, u, ybar, mnorm, strength):
+335-        """draft lm.py to_pre_norm; `strength` is passed explicitly (the draft's default is 2 = configs/tool.yaml base_strength)"""
+336-        g = 1.0 + self.post_norm[l].weight.detach().float()
+337-        g = torch.where(g.abs() < 0.05, 0.05 * torch.where(g < 0, -torch.ones_like(g), torch.ones_like(g)), g)
+338-        z = (ybar.to(g.device) + u.to(g.device)) / g
+339-        return strength * mnorm.to(g.device) * z / z.norm()
+340-
+341-    @torch.inference_mode()
+342-    def logprobs(self, ids, adds=()):
+343-        self.adds, self.phase = list(adds), None
+344-        try:
+345-            out = self.body(input_ids=torch.tensor([ids], device=self.device))
+346-            self._count(len(ids), 0)
+347-            return torch.log_softmax(self.head(out.last_hidden_state[0]).float(), -1)
+348-        finally:
+349-            self.adds = []
+350-
+351-    @torch.inference_mode()
+352-    def generate(self, prompts, max_new=40, adds=(), batch=64):
+353-        out = [None] * len(prompts)
+354-        by_len = {}
+355-        for i, p in enumerate(prompts):
+356-            by_len.setdefault(len(p), []).append(i)
+----
+    return best
+
+
+def _starts_spaced(text):
+    """deviation h: a token whose text starts with a space or a punctuation mark (not a letter or digit)"""
+    return bool(text) and not text[0].isalnum()
+
+
+def context_text(generated):
+    """get_context_templates' post-processing of one generated prefix"""
+    t = unicodedata.normalize("NFKD", generated).replace("\n\n", " ")
+    return t.replace("{", " ").replace("}", " ") + ". {}"
+
+
+def mom2_cache_name(layer, n_tokens, seq_len, seed, cfg, split):
+    rev = C.TARGET_REVISION[:8]
+    model = C.TARGET_ID.split("/")[-1]
+    return f"{model}@{rev}__down_proj_in__L{layer}__wikitext_doc_{cfg}_{split}__n{n_tokens}__seq{seq_len}__seed{seed}.pt"
+
+
+def requested_rewrite(task):
+    """the episode's requested_rewrite (prompt template with '{}', subject, target_new, target_true), read from the same
+    record counterfact_episode used; only these fields are read (no paraphrase or neighbourhood prompt)"""
+    if getattr(task, "source", None) != "counterfact":
+        raise ValueError(f"MEMIT/AlphaEdit baselines are CounterFact-only (they edit one subject-relation-object fact); "
+                         f"task source is {getattr(task, 'source', None)!r} ({getattr(task, 'family', None)})")
+    ep = task.ep
+    recs, order = T.cf_relation_records(ep["split"], ep["relation_id"])
+    r = recs[order[ep["seed"]]]
+    if r["case_id"] != ep["case_id"]:
+        raise RuntimeError(f"record mismatch: case {r['case_id']} != episode case {ep['case_id']}")
+    rw = r["requested_rewrite"]
+    out = {"prompt": rw["prompt"], "subject": rw["subject"], "target_new": rw["target_new"]["str"],
+           "target_true": rw["target_true"]["str"], "case_id": r["case_id"], "relation_id": ep["relation_id"]}
+    if fill_template(out["prompt"], out["subject"])[0] != ep["targets"][0]["prompt"]:
+        raise RuntimeError("requested_rewrite prompt does not give the episode's rewrite prompt")
+    if out["target_new"] != ep["target_new"] or out["target_true"] != ep["target_true"]:
+        raise RuntimeError("requested_rewrite targets differ from the episode's")
+    return out
+
+
+# ---------------------------------------------------------------- sequences
+
+def build_seq(lm, fmt, context, prompt_tmpl, subject, target=None):
+    """-> dict(ids, si = last subject token index, n_prompt, tgt = target ids). fmt 'raw': BOS + text (the reference);
+    'chat': the text as a Gemma user turn (lm.prompt_ids' template), the target as the start of the model turn."""
+    tmpl = context.format(prompt_tmpl) if context != "{}" else prompt_tmpl
+    text, a, b = fill_template(tmpl, subject)
+    tok = lm.tok
+    if fmt == "raw":
+        bos = tok.bos_token or ""
+        s, b0 = bos + text, len(bos)
+    elif fmt == "chat":
+        body = text.strip()
+        lead = len(text) - len(text.lstrip())
+        kw = dict(lm.template)
+        s = tok.apply_chat_template([{"role": "user", "content": body}], tokenize=False, add_generation_prompt=True, **kw)
+        at = s.find(body)
+        if at < 0:
+            raise RuntimeError("the user text is not inside the chat template output")
+        b0 = at - lead
+    else:
+        raise ValueError(fmt)
+    enc = tok(s, add_special_tokens=False, return_offsets_mapping=True)
+    ids = list(enc["input_ids"])
+    si = last_token_index(enc["offset_mapping"], b0 + b)
+    tgt = []
+    if target is not None:
+        tgt = list(tok((" " + target.strip()) if fmt == "raw" else target.strip(), add_special_tokens=False).input_ids)
+    return {"ids": ids + tgt, "si": si, "n_prompt": len(ids), "tgt": tgt, "text": s}
+
+
+# ---------------------------------------------------------------- forward helpers
+
+class _Stop(Exception):
+    pass
+
+
+def _h(out):
+    return out[0] if isinstance(out, tuple) else out
+
+
+def capture(lm, ids, pos, layers, count):
+    """{l: {k: down_proj input, m: down_proj output, y: post-FF norm output, h: block output}} at token `pos`"""
+    out = {l: {} for l in layers}
+    hooks = []
+    for l in layers:
+        def mh(mod, inp, o, l=l):
+            out[l]["k"] = inp[0][0, pos].detach().float().clone()
+            out[l]["m"] = o[0, pos].detach().float().clone()
+        hooks.append(lm.mlp_out[l].register_forward_hook(mh))
+        if lm.has_post_norm:
+            hooks.append(lm.post_norm[l].register_forward_hook(
+                lambda mod, inp, o, l=l: out[l].__setitem__("y", o[0, pos].detach().float().clone())))
+        hooks.append(lm.layers[l].register_forward_hook(
+            lambda mod, inp, o, l=l: out[l].__setitem__("h", _h(o)[0, pos].detach().float().clone())))
+----
+259:        self.end_ids = {vocab[t] for t in END_TOKENS if t in vocab} | {self.tok.eos_token_id}
+304:        return self.tok.decode([t for t in tokens if t not in self.end_ids]).strip()
+373:                                done[b] = t in self.end_ids
+576:    return [t for t in toks if t not in lm.end_ids]

@@ -1,0 +1,73 @@
+Connection to 192.249.19.233 port 22 [tcp/ssh] succeeded!
+=== 1.1_RANGE_v9_sfw
+done: dev 0.8529411764705882, test 0.971, kept 16/64, 349 s, ok
+done: dev 0.0, test 0.000, kept 25/64, 491 s, ok
+done: dev 1.0, test 1.000, kept 33/64, 541 s, ok
+done: dev 0.96875, test 0.914, kept 44/64, 659 s, ok
+done: dev 1.0, test 1.000, kept 53/64, 797 s, ok
+done: dev 0.0, test 0.000, kept 26/64, 889 s, ok
+{'state': 'ok', 'started_at': '2026-12-03T01:41:13+09:00', 'finished_at': '2026-12-03T02:43:35+09:00', 'exit_code': 0}
+['api_usd', 'attempt', 'editor_tokens_in', 'editor_tokens_out', 'errors', 'exit_code', 'finished_at', 'gpu_type', 'gpu_util_last', 'gpu_util_mean', 'gpu_util_samples', 'gpus', 'host', 'job_argv', 'job_pid', 'k', 'last_progress_at', 'last_tool_call_at', 'max_memory_allocated_gib', 'memory_reserved_gib_now', 'n', 'pid', 'reason', 'run_id', 'smoke', 'stage', 'started_at', 'state', 'target_tokens_in', 'target_tokens_out', 'updated_at']
+=== 1.1_RANGE_v9vf2_sfwA
+done: dev 0.9705882352941176, test 0.971, kept 16/64, 421 s, ok
+done: dev 1.0, test 1.000, kept 22/64, 331 s, ok
+done: dev 1.0, test 1.000, kept 33/64, 453 s, ok
+{'state': 'ok', 'started_at': '2026-12-03T10:21:03+09:00', 'finished_at': '2026-12-03T10:41:26+09:00', 'exit_code': 0}
+['api_usd', 'attempt', 'editor_tokens_in', 'editor_tokens_out', 'errors', 'exit_code', 'finished_at', 'gpu_type', 'gpu_util_last', 'gpu_util_mean', 'gpu_util_samples', 'gpus', 'host', 'job_argv', 'job_pid', 'k', 'last_progress_at', 'last_tool_call_at', 'max_memory_allocated_gib', 'memory_reserved_gib_now', 'n', 'pid', 'reason', 'run_id', 'smoke', 'stage', 'started_at', 'state', 'target_tokens_in', 'target_tokens_out', 'updated_at']
+=== 1.1_RANGE_lora_sfw1
+done: dev 0.0, test 0.000, kept None/None, 208 s, ok
+done: dev 1.0, test 0.500, kept 16/64, 507 s, ok
+done: dev 0.0, test 0.000, kept None/None, 200 s, ok
+done: dev 0.0, test 0.000, kept 25/64, 501 s, ok
+done: dev 0.0, test 0.000, kept None/None, 230 s, ok
+done: dev 1.0, test 1.000, kept 33/64, 688 s, ok
+done: dev 0.0, test 0.000, kept None/None, 210 s, ok
+done: dev 1.0, test 0.943, kept 44/64, 622 s, ok
+{'state': 'ok', 'started_at': '2026-12-03T01:46:16+09:00', 'finished_at': '2026-12-03T02:39:27+09:00', 'exit_code': 0}
+['api_usd', 'attempt', 'editor_tokens_in', 'editor_tokens_out', 'errors', 'exit_code', 'finished_at', 'gpu_type', 'gpu_util_last', 'gpu_util_mean', 'gpu_util_samples', 'gpus', 'host', 'job_argv', 'job_pid', 'k', 'last_progress_at', 'last_tool_call_at', 'max_memory_allocated_gib', 'memory_reserved_gib_now', 'n', 'pid', 'reason', 'run_id', 'smoke', 'stage', 'started_at', 'state', 'target_tokens_in', 'target_tokens_out', 'updated_at']
+=== 1.1_RANGE_steer_sfw1
+done: dev 0.0, test 0.000, kept 16/64, 644 s, ok
+done: dev 0.0, test 0.000, kept 16/64, 405 s, ok
+done: dev 0.0, test 0.000, kept 25/64, 1013 s, ok
+done: dev 0.0, test 0.000, kept 25/64, 424 s, ok
+done: dev 0.0, test 0.000, kept 33/64, 948 s, ok
+done: dev 0.0, test 0.000, kept 33/64, 337 s, ok
+done: dev 0.0, test 0.000, kept 44/64, 521 s, ok
+done: dev 0.0, test 0.000, kept 44/64, 279 s, ok
+{'state': 'ok', 'started_at': '2026-12-03T01:51:20+09:00', 'finished_at': '2026-12-03T03:07:51+09:00', 'exit_code': 0}
+['api_usd', 'attempt', 'editor_tokens_in', 'editor_tokens_out', 'errors', 'exit_code', 'finished_at', 'gpu_type', 'gpu_util_last', 'gpu_util_mean', 'gpu_util_samples', 'gpus', 'host', 'job_argv', 'job_pid', 'k', 'last_progress_at', 'last_tool_call_at', 'max_memory_allocated_gib', 'memory_reserved_gib_now', 'n', 'pid', 'reason', 'run_id', 'smoke', 'stage', 'started_at', 'state', 'target_tokens_in', 'target_tokens_out', 'updated_at']
+=== 1.1_RANGE_t9_sfw
+done: dev 0.0, test 1.000, kept None/None, 21 s, ok
+done: dev 0.0, test 1.000, kept None/None, 21 s, ok
+done: dev 0.0, test 0.943, kept None/None, 22 s, ok
+done: dev 0.0, test 0.943, kept None/None, 22 s, ok
+done: dev 0.0, test 0.970, kept None/None, 22 s, ok
+done: dev 0.0, test 0.970, kept None/None, 23 s, ok
+done: dev 0.0, test 0.000, kept None/None, 20 s, ok
+done: dev 0.0, test 0.000, kept None/None, 20 s, ok
+{'state': 'ok', 'started_at': '2026-12-03T07:00:29+09:00', 'finished_at': '2026-12-03T07:05:24+09:00', 'exit_code': 0}
+['api_usd', 'attempt', 'editor_tokens_in', 'editor_tokens_out', 'errors', 'exit_code', 'finished_at', 'gpu_type', 'gpu_util_last', 'gpu_util_mean', 'gpu_util_samples', 'gpus', 'host', 'job_argv', 'job_pid', 'k', 'last_progress_at', 'last_tool_call_at', 'max_memory_allocated_gib', 'memory_reserved_gib_now', 'n', 'pid', 'reason', 'run_id', 'smoke', 'stage', 'started_at', 'state', 'target_tokens_in', 'target_tokens_out', 'updated_at']
+=== 1.1_RANGE_prompt
+{'state': 'ok', 'started_at': '2026-12-03T01:36:10+09:00', 'finished_at': '2026-12-03T01:39:26+09:00', 'exit_code': 0}
+['api_usd', 'attempt', 'editor_tokens_in', 'editor_tokens_out', 'errors', 'exit_code', 'finished_at', 'gpu_type', 'gpu_util_last', 'gpu_util_mean', 'gpu_util_samples', 'gpus', 'host', 'job_argv', 'job_pid', 'k', 'last_progress_at', 'last_tool_call_at', 'max_memory_allocated_gib', 'memory_reserved_gib_now', 'n', 'pid', 'reason', 'run_id', 'smoke', 'stage', 'started_at', 'state', 'target_tokens_in', 'target_tokens_out', 'updated_at']
+=== 1.1_RANGE_prompt_srd
+{'state': 'ok', 'started_at': '2026-12-03T03:07:33+09:00', 'finished_at': '2026-12-03T03:09:19+09:00', 'exit_code': 0}
+['api_usd', 'attempt', 'editor_tokens_in', 'editor_tokens_out', 'errors', 'exit_code', 'finished_at', 'gpu_type', 'gpu_util_last', 'gpu_util_mean', 'gpu_util_samples', 'gpus', 'host', 'job_argv', 'job_pid', 'k', 'last_progress_at', 'last_tool_call_at', 'max_memory_allocated_gib', 'memory_reserved_gib_now', 'n', 'pid', 'reason', 'run_id', 'smoke', 'stage', 'started_at', 'state', 'target_tokens_in', 'target_tokens_out', 'updated_at']
+=== 1.1_RANGE_v9_srd
+done: dev 1.0, test 1.000, kept 45/45, 468 s, ok
+done: dev 1.0, test 1.000, kept 64/64, 553 s, ok
+done: dev 1.0, test 1.000, kept 64/64, 476 s, ok
+done: dev 1.0, test 0.979, kept 64/64, 472 s, ok
+{'state': 'ok', 'started_at': '2026-12-03T03:12:37+09:00', 'finished_at': '2026-12-03T03:45:43+09:00', 'exit_code': 0}
+['api_usd', 'attempt', 'editor_tokens_in', 'editor_tokens_out', 'errors', 'exit_code', 'finished_at', 'gpu_type', 'gpu_util_last', 'gpu_util_mean', 'gpu_util_samples', 'gpus', 'host', 'job_argv', 'job_pid', 'k', 'last_progress_at', 'last_tool_call_at', 'max_memory_allocated_gib', 'memory_reserved_gib_now', 'n', 'pid', 'reason', 'run_id', 'smoke', 'stage', 'started_at', 'state', 'target_tokens_in', 'target_tokens_out', 'updated_at']
+=== 1.1_M1fast_B
+done: dev 0.8823529411764706, test 0.912, kept 24/16, 195 s, ok
+done: dev 0.9117647058823529, test 0.971, kept 43/64, 400 s, ok
+done: dev 0.37499999999999994, test 0.491, kept 10/20, 453 s, ok
+done: dev 0.0, test 0.000, kept 6/16, 343 s, ok
+done: dev 0.06250000000000003, test 0.164, kept 4/33, 565 s, ok
+done: dev 1.0, test 1.000, kept 31/31, 233 s, ok
+done: dev 1.0, test 1.000, kept 16/16, 169 s, ok
+done: dev 1.0, test 1.000, kept 48/48, 466 s, ok
+{'state': 'ok', 'started_at': '2026-12-02T23:13:15+09:00', 'finished_at': '2026-12-03T01:49:43+09:00', 'exit_code': 0}
+['api_usd', 'attempt', 'editor_tokens_in', 'editor_tokens_out', 'errors', 'exit_code', 'finished_at', 'gpu_type', 'gpu_util_last', 'gpu_util_mean', 'gpu_util_samples', 'gpus', 'host', 'job_argv', 'job_pid', 'k', 'last_progress_at', 'last_tool_call_at', 'max_memory_allocated_gib', 'memory_reserved_gib_now', 'n', 'pid', 'reason', 'run_id', 'smoke', 'stage', 'started_at', 'state', 'target_tokens_in', 'target_tokens_out', 'updated_at']

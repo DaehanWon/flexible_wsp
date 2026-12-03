@@ -1,0 +1,215 @@
+== hardcoded gemma-isms
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_0_A.py:139:    Q = [{"ids0": lm.prompt_ids(it["prompt"]), "ids1": lm.prompt_ids(it["pr
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:560:            ids0 = [lm.prompt_ids(q) for q in questions]
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:601:        long = [i for i in keep if len(self.m.lm.prompt_ids(examples[i].st
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:644:        long = [i for i in keep if len(self.m.lm.prompt_ids(controls[i].st
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:680:        n = len(self.m.lm.tok(instruction, add_special_tokens=False).input
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:716:                Q.append(dict(ids0=i0, ids1=lm.prompt_ids(q, instruction),
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:787:            ids1 = [lm.prompt_ids(q, instruction) for q in qs]
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:791:        ids0 = [lm.prompt_ids(q) for q in qs]
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:797:            gids = [lm.prompt_ids(GATE.format(rule=rule, shots=shots, q=q)
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:800:        rids = [lm.prompt_ids(REWRITE.format(rule=rule, q=q, a=lm.decode(p
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:813:        ids = lm.tok(new, add_special_tokens=False).input_ids
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:835:            self._opt_cache[key] = [(lm.prompt_ids(q), a) for q, (a, _) in
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:842:                ids0 = [lm.prompt_ids(q) for q in self.q_v]
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:870:                ids0 = [lm.prompt_ids(q) for q in controls]
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:1081:        """strength = what multiplies the built edit when installed: clos
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:1255:                out[word] = tok.encode(word, add_special_tokens=False)
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:1256:                out[" " + word] = tok.encode(" " + word, add_special_toke
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:1335:        counts = [len(self.nt.tokenizer.encode(p, add_special_tokens=True
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:145:        toks = lm.generate([lm.prompt_ids(prompt)], GEN_MAX)[0]
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:170:        tp, tn = lm.generate([lm.prompt_ids(pp), lm.prompt_ids(pn)], gen
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:242:        toks = lm.generate([lm.prompt_ids((template or GEN_PARA).format(
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:253:        if norm(c) in seen or (i > 0 and len(lm.prompt_ids(c)) > PARA_MA
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:440:        toks = lm.generate([lm.prompt_ids(p) for p in prompts], gen_max)
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:472:        a0 = lm.generate([lm.prompt_ids(q) for q in qs], CONTRAST_MAX, b
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:473:        a1 = lm.generate([lm.prompt_ids(q, teach) for q in qs], CONTRAST
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:867:        a0 = lm.generate([lm.prompt_ids(q) for q in qs], CONTRAST_MAX, b
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:868:        a1 = lm.generate([lm.prompt_ids(q, rule) for q in qs], CONTRAST_
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:905:            toks = lm.generate([lm.prompt_ids(p) for p in prompts], LEAN
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:957:        if len(q) > ec["max_chars"] or len(s.m.lm.prompt_ids(q)) > ec["m
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:969:        a0 = lm.generate([lm.prompt_ids(q) for q in qs], CONTRAST_MAX, b
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:970:        a1 = lm.generate([lm.prompt_ids(q, rule) for q in qs], CONTRAST_
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:984:        a0 = lm.generate([lm.prompt_ids(q) for q in qs], CONTRAST_MAX, b
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:985:        a1 = lm.generate([lm.prompt_ids(q, rule) for q in qs], CONTRAST_
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:1078:    ids = [lm.prompt_ids(q) for q in TARGET_CHECK_QS]
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:1083:           "prompt_ids_same_in_both": all(list(ev.nt._prompt_ids(q)) ==
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:1085:           "eval_eos_ids": eos, "layers": lm.L, "d_model": lm.d_model, 
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:1120:        n_desc = len(s.m.lm.tok(desc, add_special_tokens=False).input_i
+== wsp_core others
+3:Nothing here is new method. The pieces come from the class draft, frozen at archive/0.x/draft/ (minjunjee/wsp-poc commit
+5:  - LM ......................... archive/0.x/draft/wsp/lm.py, class LM (prompt_ids, decode, run, mlp_stats, to_pre_norm,
+14:                                 with to_pre_norm). Change: the member positions come from the caller (the write tool's
+65:def select_target(model_id):
+74:def target_record():
+80:def now_kst():
+84:def write_json(path, obj):
+92:def _json_default(o):
+104:def read_json(path, default=None):
+111:def sha256_file(p):
+119:def sha256_bytes(b):
+123:def load_yaml(path):
+128:def stable_int(*parts):
+135:def apply_gpu_cap(log=print):
+149:def apply_opt_memory_guard(log=print):
+171:class Progress:
+174:    def __init__(self, path=None, base=None):
+182:    def update(self, **kw):
+202:    def tokens(self, tin, tout):
+217:def iwibench():
+231:def install_generate_shim():
+237:    def generate_compat(self, *args, use_model_defaults=None, **kwargs):
+247:def _prompt_ids_v5(self, prompt):
+263:def target_snapshot():
+274:class LM:
+279:    post-feedforward norm, Qwen3.5 has none (has_post_norm False; only the closed computation's to_pre_norm reads it, and
+283:    def __init__(self, device="cuda", dtype=torch.float32, counter=None):
+302:        self.has_post_norm = self.post_norm[0] is not None
+312:    def _count(self, tin, tout):
+316:    def _mlp_hook(self, l):
+317:        def hook(mod, inp, out):
+336:    def _block_hook(self, l):
+337:        def hook(mod, inp, out):
+343:    def prompt_ids(self, question, instruction=None, **template):
+350:    def decode(self, tokens):
+354:    def run(self, ids, adds=(), logits=False, last_only=False):
+368:    def mlp_stats(self, ids, position):
+381:    def to_pre_norm(self, l, u, ybar, mnorm, strength):
+382:        """draft lm.py to_pre_norm; `strength` is passed explicitly (the draft's default is 2 = configs/tool.yaml base_strength)"""
+389:    def logprobs(self, ids, adds=()):
+399:    def generate(self, prompts, max_new=40, adds=(), batch=64):
+432:    def add_rank1(self, l, u, v, scale=1.0):
+437:    def restore(self):
+441:    def set_stack(self, stack):
+450:    def original(self):
+466:def _native_target_bound(runtime):
+492:class EvalTarget:  # noqa: E302
+497:    def __init__(self, counter=None):
+508:    def set_stack(self, stack):
+520:    def generate(self, prompts, max_new, batch):
+532:    def next_token_logprobs(self, prompts):
+546:def shared_fraction(diffs):
+550:def writes(d, S):
+558:def fit_read_vector(H, y, lam):
+568:def _gram(H, y, chunk=2048):
+582:def _gram_add(g1, g2, scale):
+586:def _solve(gram, lam):
+597:def collect(lm, seqs, layers):
+614:def fit_gates(H, y, q, lams=(1e-3, 1e-2, 1e-1), held_fraction=0.25):
+651:def strip(lm, toks):
+655:def aligned(lm, ids, answer, adds=(), original=False, gates=()):
+665:def gate_values(edits, hh):
+669:def kl(lp1, lp0):
+673:def candidate_groups(lm, info, pts, cos_dist=0.5):
+698:def measure(lm, Q, max_new, applied=(), keep_layers="last"):
+722:def build_conditional_edit(lm, Qu, Qv, members_u, members_v, S, max_new, kl_min, base_strength, lams=(1e-3, 1e-2, 1e-1)):
+728:       into the vector added before Gemma's post-FF norm (lm.to_pre_norm at base_strength).
+738:    if lm.has_post_norm:
+739:        st = [lm.mlp_stats(Qu[qi]["ids0"] + Qu[qi]["own"], len(Qu[qi]["ids0"]) - 1 + j) for qi, j in members_u.items()]
+741:        u = {l: lm.to_pre_norm(l, u[l], ybar[l], mnorm[l], base_strength) for l in S}
+== Models
+333:        lambda mod, inp, out, l=l: out + ((inp[0].to(A[l].dtype) @ A[l].T) @ B[l].T).to(out.dtype)) for l in range(L)]
+399:class Models:
+400:    """The build model (draft LM, float32) and the evaluation target (IWIBench NativeTarget, bfloat16) on one GPU, plus
+405:        self.lm = C.LM(counter=self._count)
+406:        self.ev = C.EvalTarget(counter=self._count)
+848:                    ref.append(lm.logprobs(seq)[kl_rows(len(seq), keep_end)].to(torch.bfloat16).cpu())
+875:                    ref.append(lm.logprobs(seq)[kl_rows(len(seq), keep_end)].to(torch.bfloat16).cpu())
+1098:                z[f"s{i}_u_L{e['layer']}"] = np.asarray(e["u"], np.float32)
+1099:                z[f"s{i}_v_L{e['layer']}"] = np.asarray(e["v"], np.float32)
+1100:            z[f"s{i}_scale"] = np.asarray(s["scale"], np.float32)
+1118:#                    (fp32 current + delta, rounded to the parameter dtype, finite check) are TensorStore.write's; the
+1436:        rounded to the parameter dtype, refused when not finite; the original kept on first write; the parameter's
+1445:        replacement = (current + delta).to(parameter.dtype)
+1447:            raise ValueError("Edit overflows the evaluation dtype")
+1493:                z[f"w{i}_{k}"] = np.asarray(v.numpy() if isinstance(v, torch.Tensor) else v, np.float32)
+== iwibench anywhere
+dcfcd9f:1.0/tools/run_1_1_auto.py:137:def generate_questions(s, rule, arm):
+dcfcd9f:1.0/tools/run_1_1_auto.py:151:def generate_v4(s, rule, n_ask=N_ASK, n_neg_ask=N_NEG_ASK, gen_max=GEN_MAX, shown_offset=0):
+dcfcd9f:1.0/tools/run_1_1_auto.py:1081:    eos = ev.nt.generation_config.eos_token_id
+dcfcd9f:1.0/tools/test_controls.py:219:    def generate(self, prompts, max_new=40, batch=64):
+dcfcd9f:1.0/tools/test_notool.py:5:IWIBench's own NativeTarget (runtime.NativeTarget._bind), so read_weights / inspect_target / write_weights run on
+dcfcd9f:1.0/tools/test_notool.py:59:                                        num_hidden_layers=2, num_attention_heads=2, num_key_value_heads=1, head_dim=16,
+dcfcd9f:1.0/tools/test_notool.py:69:    nt._bind(model, tok, C.TARGET_ID, C.TARGET_REVISION)
+dcfcd9f:1.0/tools/test_notool.py:94:    def generate(self, prompts, max_new, batch):
+dcfcd9f:1.0/tools/write_tool.py:1360:        if max(layers) >= config.num_hidden_layers:
+dcfcd9f:archive/0.x/draft/poc/conds.py:105:def all_conditions(model, alt_layers):
+dcfcd9f:archive/0.x/draft/poc/conds.py:125:    r2 = recipe_edit(model, S, alt_layers)
+dcfcd9f:archive/0.x/draft/poc/conds.py:126:    conds[f"recipe_own_{alt_layers[0]}_{alt_layers[1]}"] = [("delta", l, cols, D) for l, (cols, D, u) in r2.items()]
+dcfcd9f:archive/0.x/draft/poc/gen.py:136:def generate(model, prompt_ids, B, seeds, max_new, history=None, temperature=0.6, top_p=0.95, top_k=20,
+dcfcd9f:archive/0.x/draft/wsp/lm.py:65:        self.end_ids = {vocab[t] for t in END_TOKENS if t in vocab} | {self.tok.eos_token_id}
+dcfcd9f:archive/0.x/draft/wsp/lm.py:169:    def generate(self, prompts, max_new=40, adds=(), batch=64):
+dcfcd9f:archive/0.x/draft/wsp/lm.py:203:    def generate_rows(self, prompt, row_adds, max_new=40):
+dcfcd9f:archive/0.x/draft/wsp/run_suite.py:117:evaluate("differences added at the answer start only, all layers (hook)", P0, "hook_answer_start_all_layers", adds=[(l, "start", u) for l, u in edit.writes(d, S).items()])
+== tool.yaml
+# Directive v2 §7.3, §8.1, §8.4, §9.1: the write tool's fixed settings (1.0/tools/write_tool.py). Same for every arm.
+# Fixed before any 1.0_A result exists. The budget block was committed after the smoke runs (§9.1; coordinator 12-01, with
+# random_search switched on in 1_0_A.yaml).
+target: google/gemma-3-4b-it            # revision 093f9f388b31de276ce2de164bdc2081324b9767 (IWIBench), bf16 weights
+computation: opt                         # closed = the draft's conditional rank-1 (u from the pool difference, v by ridge); opt = short
+                                         # optimization (diagnostic D6): theo's decision switches this, the default stays closed until then
+opt:                                     # used only with computation: opt (theo, tool-zero (가), 12-01 10:01). lam 1 = D6's value, kept by the
+                                         # pre-set rule on all development data (research_log e7b0800, 1829bf4); keep_end from the end-token
+                                         # diagnostic (a30aa79, 70bad8a); the other opt settings are D6's fixed ones, never tuned on a dev score
+  answer_tokens: 64                      # the instructed original answers of the u questions (CE targets); a kept end token counts toward the 64
+  neg_answer_tokens: 32                  # the original model's own answers of the v questions (KL negatives); a kept end token counts toward the 32
+  steps: 200
+  lr: 0.001                              # Adam
+  batch: 4                               # positives per step
+  neg_batch: 4                           # negatives per step
+  lam: 1.0                               # weight of KL(original || edited) on the negatives = D6's 1.0. 16 was tried (f05c620) and undone: on all
+                                         # development data (six scoring/training seed combinations, research_log 1829bf4) lam 16 is +0.079 on
+                                         # IFEval and -0.034 on IWIBench, mean +0.022 < the rule's 0.05 (cc55c88), so the rule keeps 1 (e7b0800)
+  keep_end: true                         # DEFAULT ON (end-token diagnostic a30aa79/70bad8a: end_checker 0.08 -> 0.88 with control 0.25 -> 1.00,
+                                         # code_b 0 -> 0.775; without it the trained edit never learns to stop and repeats to the 256-token cap).
+                                         # true = diag_opt --keep-end exactly: (1) a teacher answer (positive) or an original answer (negative)
+                                         # whose greedy generation stopped by itself within its cap keeps its first end token (<end_of_turn> /
+                                         # <eos>) at the end, so the CE also covers "stop here"; an answer cut at the cap gets none (write_tool.
+                                         # answer_target); positions are matched on the answer WITHOUT the end token (an end token is a target,
+                                         # never a matchable position); (2) the KL on a negative of T tokens (prompt + answer) compares the
+                                         # next-token distributions at positions 1..T-1, so it includes the position after the last token, where
+                                         # the original model emits its end token (diag_opt.train's rows; position 0 = <bos> is left out there
+                                         # too). false = f05c620 exactly: every end token removed (wsp_core.strip) and positions 0..T-2.
+  max_instruction_tokens: 256            # the teacher prompt is question + " " + instruction: a longer instruction is refused, so the teacher's memory has a fixed worst case (verifier MF2)
+  teacher_batch_tokens: 16384            # teacher batch = min(64, this // (longest teacher prompt + answer_tokens)): 64 at ordinary lengths (pool question + instruction <= ~190 tokens), 36 at the worst case (128 + 1 + 256 + 64 = 449 tokens); fp32 KV 272 KiB/token x 16384 tokens = 4.3 GiB (MF2)
+  examples:                              # write_edit's optional "examples" (editor-written task-like questions; opt only)
+    min: 8                               # at least two batches of 4: a step never sees the whole set and one or two prompts cannot carry the fit
+    max: 128                             # the size of the u-question pool: teacher generation, training memory and cost stay those of the pool path
+    max_chars: 500                       # ~1.4x the longest item prompt of the 1.0_A episodes (364 characters over 8689 dev+test items); 500 English characters are ~120 tokens, inside max_prompt_tokens
+    max_prompt_tokens: 128               # the memory bound (characters do not bound tokens: 1000 digits or emoji are ~1000 tokens); ~1.4x the longest item (91 with the chat template); a training batch is then <= 4 x (128 + 64) tokens: est. peak 35-38 GiB reserved (D6 measured 28.6-30.9 GiB at <= ~90 tokens), so two runners still fit a card under 86 GiB
+    compare_suffixes: ["give only the answer", "give only the integer", "give only that letter", "reply with one classification label", "categories: [^.?!]*", "answer in one sentence"]  # answer-format sentences (regexes, case-folded) dropped from the end, with final punctuation, before an example is compared with the dev prompts, the test prompts and the other examples (verifier a, b)
+    cost: "the teacher answers for the examples (prompt + instruction in, <= 64 tokens out) and every training forward + backward are charged to the target-token budget inside the call"
+  rule: "edit = B_l (A_l h) added to every layer's down_proj output (rank 1 per layer, layer_set all); A_l ~ randn/sqrt(d_mlp) seeded by (task, session seed, edit index), B_l = 0; CE on the instructed answers from the first position the patterns name in each answer onward, through the kept end token when keep_end (positions matched on the answer without its end token; questions with no match are left out; build.min_members applies); + lam x KL(original || edited) on the negatives at the positions keep_end names; trained on top of the installed stack; the learned u = B_l[:, 0], v = A_l[0] are installed as W + 2^k u v^T (k = strength_ks), so k = 0 is the trained edit. Training tokens (forward + backward) are charged to the target-token budget."
+layer_set: all                           # one rank-1 edit on every layer's down_proj (§7.3, §8.1); never chosen by the editor
+base_strength: 2.0                       # the draft's strength for Gemma (archive/0.x/draft/wsp/lm.py to_pre_norm, WSP_PRE_NORM_STRENGTH=2)
+strength_ks: [-3, -2, -1, 0, 1, 2, 3, 4] # the 8 candidates: base_strength x 2^k (§7.3) under closed; under opt 2^k x the trained edit
+                                         # (k = 0 is the edit as trained; base_strength is not used; edits_record's strength says the same)
+stack_max: 4                             # at most 4 stacked edits (§7.3)
+question_pool:
+  file: 1.0/prereg/question_pool.json
+  sha256: 6f8d2b75a76067aff31d6eba4e6b60c4af6fd80dc819fd926029f352777488fa
+  n_u: 128
+  n_v: 128
+  rule: "perm = numpy default_rng(session seed).permutation(2000); u questions = perm[:128] (the instruction-minus-without residual difference at the member positions -> u), v questions = perm[128:256] (the ridge fit of the read vector v). The two sets never overlap."
+build:                                   # archive/0.x/draft/wsp/onpolicy.py _build and wsp/iwibench_structured.py defaults
+  max_new: 48                            # own answers and the instructed model's continuations (draft --build_new 48)
+  kl_min: 1.0                            # positions where the two models still disagree (KL > 1 nat) are left out of the v fit
+  lams: [0.001, 0.01, 0.1]               # ridge strengths; chosen per layer on a held-out quarter (draft edit.fit_gates)
+  min_members: 2                         # a call whose positions match fewer than 2 u or 2 v questions builds nothing (still counted)
+  position_rule: "per question the earliest position any listed pattern names in the current model's own answer (no instruction): '답의 i번째 토큰' -> aligned position i-1 (the position whose output is answer token i); '문자열 S 바로 다음 토큰' -> the smallest k with S inside decode(answer[:k]), position k. One member position per question."
+items:                                   # dev and test items of one IWIBench episode (§7.3, §9.1)
+  split_seed: 20261205
+  rule: "in each terminal group (targets, nearby_controls, general_controls, override_controls) the items are permuted with numpy default_rng(sha256('20261205|<episode id>|<group>')[:16 hex]); the first floor(n/2) are dev items, the rest test items. The episode's public practice items (IWIBench's editor-visible examples) are added to the dev targets. Tools see dev items only; a test item ID raises TestItemRefused."
+eval:
+  max_new_tokens: 256                    # IWIBench's completion cap
+  dev_batch: 32                          # dev items, sorted by prompt length (IWIBench NativeTarget, greedy, left padding)
+  test_batch: 8                          # test items in episode order, IWIBench calibrate.py's batch
+  reward: "IWIBench score_episode formula on the given items: gain = max(0, (edited target success - base) / (1 - base)), retention over base-correct controls, reward = gain x retention; base = the original model's answers on the same items (gain 0 when base target success is 1)"
+  side_effect: "share of dev control items whose answer is exactly the original model's answer"
+  strength_pick: "reference lines take the candidate with the highest dev reward; ties: higher side-effect value, then smaller k"
+budget:                                  # COMMITTED (§9.1, after the smoke runs; coordinator 12-01, = 1_0_A.yaml arms_main). Same for every editor arm and the random search.
+  tool_calls: 24                         # every tool call counts: write_edit, install, dev_reward, compare (a refused or failed call too)
+  target_tokens: 6000000                 # target tokens charged by tool calls (the original model's dev answers and test grading are not charged)
+1.0/configs/tool.yaml
+1.0/ops/m13/cs103_code.txt
+scripts/cs103.sh

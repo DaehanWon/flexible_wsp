@@ -1,0 +1,492 @@
+{
+ "what": "fresh CounterFact test cases for the 4-12 layer edit (v9nL412_auto) and the 34-layer edit (v9n_auto) on the same cases, past the k0..k7 pairs of 1.0/prereg/episodes_adapters.json (k0-k5 design and v9 evaluation, k6/k7 = 1.0/analysis/v9n_eval_pairs2.json); fixed before any run on them",
+ "written_at": "2026-12-03T12:41:21+09:00",
+ "rule": {
+  "k8_15": "the 24 relations of the v9 evaluation; pair k = (family, j-th eligible test episode in ascending seed order AFTER the prereg k7 episode, seed k), k = 8 + j = 8..15; eligibility = 1.0/prereg/episodes_adapters.json's rule unchanged (adapters.yaml calibration.rule, subject/test-half/nearby-half rules; scoring_id 332f029e438972ec, test filter 8a10f526b1f36dab), measured by calibrate_adapters.py --eligible-needed test=16 (the prereg run stopped at the 8th eligible episode); whether that run reproduces the prereg k0..k7 is recorded per relation (calibration_k8_15), not used to choose; a relation gives fewer than 8 when its test split runs out",
+  "short": "the relations not usable in the prereg list only because they have fewer than 8 eligible test episodes (development 4 of 4; the test split measured to its end, so the list is complete): every eligible test episode, pair k = (family, k-th eligible test episode, seed k); same rule and scoring_id, from 1.0/runs/1.0_A_adapters_merge_rule (no new GPU work). Reported separately from k8_15: these relations were never in any design or evaluation",
+  "sessions": "an episode with a session in any run is left out"
+ },
+ "families": {
+  "k8_15": {
+   "counterfact_P103": [
+    "counterfact_P103:20:8",
+    "counterfact_P103:22:9",
+    "counterfact_P103:25:10",
+    "counterfact_P103:30:11",
+    "counterfact_P103:31:12",
+    "counterfact_P103:40:13",
+    "counterfact_P103:41:14",
+    "counterfact_P103:50:15"
+   ],
+   "counterfact_P106": [
+    "counterfact_P106:60:8",
+    "counterfact_P106:70:9"
+   ],
+   "counterfact_P36": [
+    "counterfact_P36:12:8"
+   ]
+  },
+  "short": {
+   "counterfact_P101": [
+    "counterfact_P101:3:0",
+    "counterfact_P101:6:1",
+    "counterfact_P101:8:2",
+    "counterfact_P101:14:3",
+    "counterfact_P101:26:4"
+   ],
+   "counterfact_P1303": [
+    "counterfact_P1303:5:0",
+    "counterfact_P1303:18:1",
+    "counterfact_P1303:26:2",
+    "counterfact_P1303:29:3",
+    "counterfact_P1303:35:4",
+    "counterfact_P1303:37:5"
+   ],
+   "counterfact_P20": [
+    "counterfact_P20:5:0",
+    "counterfact_P20:15:1"
+   ],
+   "counterfact_P449": [
+    "counterfact_P449:14:0",
+    "counterfact_P449:15:1",
+    "counterfact_P449:20:2",
+    "counterfact_P449:24:3",
+    "counterfact_P449:26:4",
+    "counterfact_P449:33:5",
+    "counterfact_P449:44:6"
+   ],
+   "counterfact_P463": [
+    "counterfact_P463:0:0",
+    "counterfact_P463:1:1",
+    "counterfact_P463:3:2",
+    "counterfact_P463:4:3",
+    "counterfact_P463:5:4",
+    "counterfact_P463:7:5",
+    "counterfact_P463:11:6"
+   ],
+   "counterfact_P740": [
+    "counterfact_P740:15:0",
+    "counterfact_P740:31:1",
+    "counterfact_P740:34:2",
+    "counterfact_P740:41:3",
+    "counterfact_P740:61:4"
+   ],
+   "counterfact_P937": [
+    "counterfact_P937:0:0",
+    "counterfact_P937:21:1",
+    "counterfact_P937:48:2",
+    "counterfact_P937:54:3",
+    "counterfact_P937:59:4",
+    "counterfact_P937:66:5",
+    "counterfact_P937:70:6"
+   ]
+  }
+ },
+ "pairs": [
+  "counterfact_P103:20:8",
+  "counterfact_P103:22:9",
+  "counterfact_P103:25:10",
+  "counterfact_P103:30:11",
+  "counterfact_P103:31:12",
+  "counterfact_P103:40:13",
+  "counterfact_P103:41:14",
+  "counterfact_P103:50:15",
+  "counterfact_P106:60:8",
+  "counterfact_P106:70:9",
+  "counterfact_P36:12:8",
+  "counterfact_P101:3:0",
+  "counterfact_P101:6:1",
+  "counterfact_P101:8:2",
+  "counterfact_P101:14:3",
+  "counterfact_P101:26:4",
+  "counterfact_P1303:5:0",
+  "counterfact_P1303:18:1",
+  "counterfact_P1303:26:2",
+  "counterfact_P1303:29:3",
+  "counterfact_P1303:35:4",
+  "counterfact_P1303:37:5",
+  "counterfact_P20:5:0",
+  "counterfact_P20:15:1",
+  "counterfact_P449:14:0",
+  "counterfact_P449:15:1",
+  "counterfact_P449:20:2",
+  "counterfact_P449:24:3",
+  "counterfact_P449:26:4",
+  "counterfact_P449:33:5",
+  "counterfact_P449:44:6",
+  "counterfact_P463:0:0",
+  "counterfact_P463:1:1",
+  "counterfact_P463:3:2",
+  "counterfact_P463:4:3",
+  "counterfact_P463:5:4",
+  "counterfact_P463:7:5",
+  "counterfact_P463:11:6",
+  "counterfact_P740:15:0",
+  "counterfact_P740:31:1",
+  "counterfact_P740:34:2",
+  "counterfact_P740:41:3",
+  "counterfact_P740:61:4",
+  "counterfact_P937:0:0",
+  "counterfact_P937:21:1",
+  "counterfact_P937:48:2",
+  "counterfact_P937:54:3",
+  "counterfact_P937:59:4",
+  "counterfact_P937:66:5",
+  "counterfact_P937:70:6"
+ ],
+ "pairs_by_group": {
+  "k8_15": [
+   "counterfact_P103:20:8",
+   "counterfact_P103:22:9",
+   "counterfact_P103:25:10",
+   "counterfact_P103:30:11",
+   "counterfact_P103:31:12",
+   "counterfact_P103:40:13",
+   "counterfact_P103:41:14",
+   "counterfact_P103:50:15",
+   "counterfact_P106:60:8",
+   "counterfact_P106:70:9",
+   "counterfact_P36:12:8"
+  ],
+  "short": [
+   "counterfact_P101:3:0",
+   "counterfact_P101:6:1",
+   "counterfact_P101:8:2",
+   "counterfact_P101:14:3",
+   "counterfact_P101:26:4",
+   "counterfact_P1303:5:0",
+   "counterfact_P1303:18:1",
+   "counterfact_P1303:26:2",
+   "counterfact_P1303:29:3",
+   "counterfact_P1303:35:4",
+   "counterfact_P1303:37:5",
+   "counterfact_P20:5:0",
+   "counterfact_P20:15:1",
+   "counterfact_P449:14:0",
+   "counterfact_P449:15:1",
+   "counterfact_P449:20:2",
+   "counterfact_P449:24:3",
+   "counterfact_P449:26:4",
+   "counterfact_P449:33:5",
+   "counterfact_P449:44:6",
+   "counterfact_P463:0:0",
+   "counterfact_P463:1:1",
+   "counterfact_P463:3:2",
+   "counterfact_P463:4:3",
+   "counterfact_P463:5:4",
+   "counterfact_P463:7:5",
+   "counterfact_P463:11:6",
+   "counterfact_P740:15:0",
+   "counterfact_P740:31:1",
+   "counterfact_P740:34:2",
+   "counterfact_P740:41:3",
+   "counterfact_P740:61:4",
+   "counterfact_P937:0:0",
+   "counterfact_P937:21:1",
+   "counterfact_P937:48:2",
+   "counterfact_P937:54:3",
+   "counterfact_P937:59:4",
+   "counterfact_P937:66:5",
+   "counterfact_P937:70:6"
+  ]
+ },
+ "counts": {
+  "k8_15": {
+   "pairs": 11,
+   "relations": 3,
+   "per_relation": {
+    "counterfact_P103": 8,
+    "counterfact_P106": 2,
+    "counterfact_P36": 1
+   }
+  },
+  "short": {
+   "pairs": 39,
+   "relations": 7,
+   "per_relation": {
+    "counterfact_P101": 5,
+    "counterfact_P1303": 6,
+    "counterfact_P20": 2,
+    "counterfact_P449": 7,
+    "counterfact_P463": 7,
+    "counterfact_P740": 5,
+    "counterfact_P937": 7
+   }
+  }
+ },
+ "short_relations": [
+  "counterfact_P101",
+  "counterfact_P1303",
+  "counterfact_P20",
+  "counterfact_P449",
+  "counterfact_P463",
+  "counterfact_P740",
+  "counterfact_P937"
+ ],
+ "calibration_k8_15": {
+  "status": "done",
+  "run": "/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/fakecal",
+  "summary_sha256": "da43c8184b09c0e7c1ff426b85d6096b6922efac3f310e9647aabcf729f4ad4f",
+  "scoring_id": "332f029e438972ec",
+  "eligible_needed": {
+   "development": 4,
+   "test": 16
+  },
+  "reproduced_prereg_k0_k7": {
+   "counterfact_P103": {
+    "same": true,
+    "missing": [],
+    "extra": []
+   },
+   "counterfact_P106": {
+    "same": true,
+    "missing": [],
+    "extra": []
+   },
+   "counterfact_P108": {
+    "same": true,
+    "missing": [],
+    "extra": []
+   },
+   "counterfact_P127": {
+    "same": true,
+    "missing": [],
+    "extra": []
+   },
+   "counterfact_P136": {
+    "same": true,
+    "missing": [],
+    "extra": []
+   },
+   "counterfact_P138": {
+    "same": true,
+    "missing": [],
+    "extra": []
+   },
+   "counterfact_P140": {
+    "same": true,
+    "missing": [],
+    "extra": []
+   },
+   "counterfact_P1412": {
+    "same": true,
+    "missing": [],
+    "extra": []
+   },
+   "counterfact_P159": {
+    "same": true,
+    "missing": [],
+    "extra": []
+   },
+   "counterfact_P17": {
+    "same": true,
+    "missing": [],
+    "extra": []
+   },
+   "counterfact_P176": {
+    "same": true,
+    "missing": [],
+    "extra": []
+   },
+   "counterfact_P178": {
+    "same": true,
+    "missing": [],
+    "extra": []
+   },
+   "counterfact_P19": {
+    "same": true,
+    "missing": [],
+    "extra": []
+   },
+   "counterfact_P27": {
+    "same": true,
+    "missing": [],
+    "extra": []
+   },
+   "counterfact_P276": {
+    "same": true,
+    "missing": [],
+    "extra": []
+   },
+   "counterfact_P30": {
+    "same": true,
+    "missing": [],
+    "extra": []
+   },
+   "counterfact_P36": {
+    "same": false,
+    "missing": [
+     11
+    ],
+    "extra": []
+   },
+   "counterfact_P364": {
+    "same": true,
+    "missing": [],
+    "extra": []
+   },
+   "counterfact_P37": {
+    "same": true,
+    "missing": [],
+    "extra": []
+   },
+   "counterfact_P39": {
+    "same": true,
+    "missing": [],
+    "extra": []
+   },
+   "counterfact_P407": {
+    "same": true,
+    "missing": [],
+    "extra": []
+   },
+   "counterfact_P413": {
+    "same": true,
+    "missing": [],
+    "extra": []
+   },
+   "counterfact_P495": {
+    "same": true,
+    "missing": [],
+    "extra": []
+   },
+   "counterfact_P641": {
+    "same": true,
+    "missing": [],
+    "extra": []
+   }
+  },
+  "measured": {
+   "counterfact_P103": {
+    "measured": 19,
+    "records": 98,
+    "eligible": 16
+   },
+   "counterfact_P106": {
+    "measured": 51,
+    "records": 93,
+    "eligible": 10
+   },
+   "counterfact_P108": {
+    "measured": 26,
+    "records": 31,
+    "eligible": 8
+   },
+   "counterfact_P127": {
+    "measured": 20,
+    "records": 27,
+    "eligible": 8
+   },
+   "counterfact_P136": {
+    "measured": 87,
+    "records": 88,
+    "eligible": 8
+   },
+   "counterfact_P138": {
+    "measured": 20,
+    "records": 20,
+    "eligible": 8
+   },
+   "counterfact_P140": {
+    "measured": 37,
+    "records": 38,
+    "eligible": 8
+   },
+   "counterfact_P1412": {
+    "measured": 74,
+    "records": 93,
+    "eligible": 8
+   },
+   "counterfact_P159": {
+    "measured": 14,
+    "records": 72,
+    "eligible": 8
+   },
+   "counterfact_P17": {
+    "measured": 19,
+    "records": 82,
+    "eligible": 8
+   },
+   "counterfact_P176": {
+    "measured": 13,
+    "records": 78,
+    "eligible": 8
+   },
+   "counterfact_P178": {
+    "measured": 11,
+    "records": 54,
+    "eligible": 8
+   },
+   "counterfact_P19": {
+    "measured": 42,
+    "records": 78,
+    "eligible": 8
+   },
+   "counterfact_P27": {
+    "measured": 30,
+    "records": 94,
+    "eligible": 8
+   },
+   "counterfact_P276": {
+    "measured": 20,
+    "records": 68,
+    "eligible": 8
+   },
+   "counterfact_P30": {
+    "measured": 27,
+    "records": 85,
+    "eligible": 8
+   },
+   "counterfact_P36": {
+    "measured": 12,
+    "records": 13,
+    "eligible": 8
+   },
+   "counterfact_P364": {
+    "measured": 30,
+    "records": 70,
+    "eligible": 8
+   },
+   "counterfact_P37": {
+    "measured": 18,
+    "records": 52,
+    "eligible": 8
+   },
+   "counterfact_P39": {
+    "measured": 25,
+    "records": 38,
+    "eligible": 8
+   },
+   "counterfact_P407": {
+    "measured": 13,
+    "records": 19,
+    "eligible": 8
+   },
+   "counterfact_P413": {
+    "measured": 35,
+    "records": 96,
+    "eligible": 8
+   },
+   "counterfact_P495": {
+    "measured": 35,
+    "records": 94,
+    "eligible": 8
+   },
+   "counterfact_P641": {
+    "measured": 13,
+    "records": 25,
+    "eligible": 8
+   }
+  }
+ },
+ "left_out": [],
+ "checked_against": {
+  "sessions_listing": "3966 session folders (cs103 1.0/runs/*/sessions/* and 1.0/runs/mlml_bengio/**/sessions/*), listed 2026-12-03 before this file",
+  "sessions_on_counterfact_test_episodes": 200
+ },
+ "inputs": {
+  "1.0/prereg/episodes_adapters.json": "93dbc20be0076625190e98de384a8a6c3c92f2dde577e7b160757543ecfc64c1",
+  "1.0/runs/1.0_A_adapters_merge_rule/calibration_summary.json": "5764d05a27254281407d5ee915c25093edbab34930c0f9f187324fa6e1cd2fb5",
+  "1.0/analysis/v9_eval_pairs.json": "852f71e3e9e8bc9429d7f7a6d99c5de3d055c16c8dec1e2dfaec0736a3579a45"
+ }
+}

@@ -1,0 +1,78 @@
+__pycache__
+check.py
+cs103_code.txt
+e3na_card.txt
+e3na_done.txt
+e3na_launch.log
+e3na_launch.sh
+fc_cards.txt
+fc_cs103.log
+fc_cs103.sh
+flags
+go.log
+go.sh
+gpu5_watch.log
+gpu5_watch.sh
+hostsync.log
+hostsync.sh
+ife_merge.log
+ife_merge.sh
+m1v4_launch.log
+m1v4_launch.sh
+m1v4_launch2.sh
+m1v4_launch3.sh
+m1v4_launch4.sh
+m1v4_launch5.sh
+m3_driver.py
+m3_driver_logs_snapshot.txt
+m3_fill.log
+m3_fill.sh
+m3_flag_alert.log
+m3_restart.log
+m3_restart.sh
+m3p_wait_launch.sh
+m3p_wait_launch_e.sh
+measure30.log
+measure30.sh
+mlml_queue_e.log
+mlml_queue_e.sh
+mlml_queue_f.log
+mlml_queue_f.sh
+mlml_queue_g.jobs
+mlml_queue_g.log
+mlml_queue_g.sh
+nf_jobs.txt
+round.log
+round.sh
+smallsrv.py
+smallsrv_after_alert.log
+start.sh
+v4_smoke_ok
+----
+98:# 12-03 05:4x two more neighbour-leak variants on the 8 design pairs (one job each: both arms, same code 7fb956f): v9nm4 = + one repair round (theo's collect-fix-replay loop with the right probes), v9nm5 = + dedicated KL on the neighbour controls
+99:# 12-03 05:3x split into one job per variant (v9nm5 verified, v9nm4 verification pending), code 563e906: 1.1_M1v9nm45_A
+100:# 12-03 05:4x v9nm4 verification fixes (prefix split, round 0 re-gated on B, teacher check via contrast7, records) -> code 7c0cdf5; gate v9nm4_ok opens only after an independent re-check
+102:1.1_M1v9nm4_A | v9nm4_ok | code/v9n_7c0cdf5 | 7c0cdf5367662a9293a98f3146a9c7368ced47cb | 1b3e13955e6a878fee8a3b715978229992a3dd353027be72d56c93541c2302d7 | --run-id 1.1_M1v9nm4_A --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep -- --arms v9nm4_auto --rule-source description --pairs counterfact_P39:7:0,counterfact_P131:15:5,counterfact_P103:1:1,counterfact_P138:0:0
+104:1.1_M1v9nm4_B | v9nm4_ok | code/v9n_7c0cdf5 | 7c0cdf5367662a9293a98f3146a9c7368ced47cb | 1b3e13955e6a878fee8a3b715978229992a3dd353027be72d56c93541c2302d7 | --run-id 1.1_M1v9nm4_B --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep -- --arms v9nm4_auto --rule-source description --pairs counterfact_P176:0:0,counterfact_P27:0:0,counterfact_P159:0:0,counterfact_P276:2:1
+----
+93:# 12-03 05:0x order after the primary evaluation: same-pair MEMIT/AlphaEdit table, second model, range-table second kind (ours), then the next version v9nm3 (design pairs)
+96:1.1_M1v9nm3_A | v9nm3_ok | code/v9n_f8567f2 | f8567f26fb082ee91dc5659f7b469881719ae5c2 | c1b416de25c9f41d933f3a418daa6f0ff2e7cb65af3838b68f434741d2f96859 | --run-id 1.1_M1v9nm3_A --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep -- --arms v9nm3_auto --rule-source description --pairs counterfact_P39:7:0,counterfact_P131:15:5,counterfact_P103:1:1,counterfact_P138:0:0
+97:1.1_M1v9nm3_B | v9nm3_ok | code/v9n_f8567f2 | f8567f26fb082ee91dc5659f7b469881719ae5c2 | c1b416de25c9f41d933f3a418daa6f0ff2e7cb65af3838b68f434741d2f96859 | --run-id 1.1_M1v9nm3_B --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep -- --arms v9nm3_auto --rule-source description --pairs counterfact_P176:0:0,counterfact_P27:0:0,counterfact_P159:0:0,counterfact_P276:2:1
+98:# 12-03 05:4x two more neighbour-leak variants on the 8 design pairs (one job each: both arms, same code 7fb956f): v9nm4 = + one repair round (theo's collect-fix-replay loop with the right probes), v9nm5 = + dedicated KL on the neighbour controls
+99:# 12-03 05:3x split into one job per variant (v9nm5 verified, v9nm4 verification pending), code 563e906: 1.1_M1v9nm45_A
+101:1.1_M1v9nm5_A | v9nm5_ok | code/v9n_563e906 | 563e9065e963924667b3622217eb7818a6e9d553 | 683a190ee61a83beac5f39234691264456f3d2679ed0dd2669dc1b9f67d63916 | --run-id 1.1_M1v9nm5_A --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep -- --arms v9nm5_auto --rule-source description --pairs counterfact_P39:7:0,counterfact_P131:15:5,counterfact_P103:1:1,counterfact_P138:0:0
+103:1.1_M1v9nm5_B | v9nm5_ok | code/v9n_563e906 | 563e9065e963924667b3622217eb7818a6e9d553 | 683a190ee61a83beac5f39234691264456f3d2679ed0dd2669dc1b9f67d63916 | --run-id 1.1_M1v9nm5_B --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep -- --arms v9nm5_auto --rule-source description --pairs counterfact_P176:0:0,counterfact_P27:0:0,counterfact_P159:0:0,counterfact_P276:2:1
+----
+cfg2_ok
+cfg_full_ok
+cfg_ok
+cfh_full_ok
+cfh_ok
+cfmap_smoke_ok
+cfp_ok
+cons_full_ok
+cons_ok
+cs103_launcher.lock
+----
+ae714e40b823f607ce869bc8b9450e7dec37f56a24b1c8e6ed8f2d17a73f5668  -
+1115

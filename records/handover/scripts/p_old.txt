@@ -1,0 +1,4 @@
+counterfact_P159:8:4,counterfact_P159:9:5,counterfact_P17:13:4,counterfact_P17:15:5
+counterfact_P176:6:4,counterfact_P176:7:5,counterfact_P178:7:4,counterfact_P178:8:5
+counterfact_P103:11:4,counterfact_P103:12:5,counterfact_P106:30:4,counterfact_P106:38:5,counterfact_P108:12:4,counterfact_P108:18:5,counterfact_P127:11:4,counterfact_P127:12:5
+counterfact_P136:60:4,counterfact_P136:75:5,counterfact_P138:16:4,counterfact_P138:17:5,counterfact_P140:11:4,counterfact_P140:16:5,counterfact_P1412:25:4,counterfact_P1412:39:5

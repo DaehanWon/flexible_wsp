@@ -1,0 +1,4 @@
+--run-id 1.1_V9Fn_cf6 --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep -- --arms v9n_auto --rule-source description --pairs counterfact_P178:9:6,counterfact_P178:10:7,counterfact_P276:18:6,counterfact_P276:19:7
+--run-id 1.1_V9Fn_cf7 --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep -- --arms v9n_auto --rule-source description --pairs counterfact_P36:9:6,counterfact_P36:11:7,counterfact_P37:14:6,counterfact_P37:17:7
+--run-id 1.1_V9Fn_cf8 --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep -- --arms v9n_auto --rule-source description --pairs counterfact_P39:22:6,counterfact_P39:24:7,counterfact_P407:10:6,counterfact_P407:12:7
+--run-id 1.1_V9Fn_cf9 --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep -- --arms v9n_auto --rule-source description --pairs counterfact_P413:31:6,counterfact_P413:34:7,counterfact_P641:9:6,counterfact_P641:12:7

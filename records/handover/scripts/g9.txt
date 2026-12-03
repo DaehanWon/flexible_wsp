@@ -1,0 +1,47 @@
+446:def contrast7(s, teach, qs):
+921:        rows = contrast7(s, teach, cand)
+974:    cr0 = contrast7(s, teach, pos)
+992:        extra = [r for r in contrast7(s, teach, [q for q in same if key(q) not in have]) if r[3]]
+1003:        gotf = [r for r in contrast7(s, teach, [q for q in forms if key(q) not in have]) if r[3]]
+1030:        got = [r for r in contrast7(s, teach, cand) if r[3]]
+1045:            cr = contrast7(s, teach, [v for v, _ in var])
+1077:                for r in contrast7(s, teach, ls):
+1115:        keep_near = [r[0] for r in contrast7(s, teach, [q for q in near if key(q) not in used]) if not r[3]][:L["near_max"]]
+----
+31:  examples:                              # write_edit's optional "examples" (editor-written task-like questions; opt only)
+32-    min: 8                               # at least two batches of 4: a step never sees the whole set and one or two prompts cannot carry the fit
+33-    max: 128                             # the size of the u-question pool: teacher generation, training memory and cost stay those of the pool path
+34-    max_chars: 500                       # ~1.4x the longest item prompt of the 1.0_A episodes (364 characters over 8689 dev+test items); 500 English characters are ~120 tokens, inside max_prompt_tokens
+35-    max_prompt_tokens: 128               # the memory bound (characters do not bound tokens: 1000 digits or emoji are ~1000 tokens); ~1.4x the longest item (91 with the chat template); a training batch is then <= 4 x (128 + 64) tokens: est. peak 35-38 GiB reserved (D6 measured 28.6-30.9 GiB at <= ~90 tokens), so two runners still fit a card under 86 GiB
+36-    compare_suffixes: ["give only the answer", "give only the integer", "give only that letter", "reply with one classification label", "categories: [^.?!]*", "answer in one sentence"]  # answer-format sentences (regexes, case-folded) dropped from the end, with final punctuation, before an example is compared with the dev prompts, the test prompts and the other examples (verifier a, b)
+37-    cost: "the teacher answers for the examples (prompt + instruction in, <= 64 tokens out) and every training forward + backward are charged to the target-token budget inside the call"
+38-  rule: "edit = B_l (A_l h) added to every layer's down_proj output (rank 1 per layer, layer_set all); A_l ~ randn/sqrt(d_mlp) seeded by (task, session seed, edit index), B_l = 0; CE on the instructed answers from the first position the patterns name in each answer onward, through the kept end token when keep_end (positions matched on the answer without its end token; questions with no match are left out; build.min_members applies); + lam x KL(original || edited) on the negatives at the positions keep_end names; trained on top of the installed stack; the learned u = B_l[:, 0], v = A_l[0] are installed as W + 2^k u v^T (k = strength_ks), so k = 0 is the trained edit. Training tokens (forward + backward) are charged to the target-token budget."
+39-layer_set: all                           # one rank-1 edit on every layer's down_proj (§7.3, §8.1); never chosen by the editor
+40-base_strength: 2.0                       # the draft's strength for Gemma (archive/0.x/draft/wsp/lm.py to_pre_norm, WSP_PRE_NORM_STRENGTH=2)
+41-strength_ks: [-3, -2, -1, 0, 1, 2, 3, 4] # the 8 candidates: base_strength x 2^k (§7.3) under closed; under opt 2^k x the trained edit
+42-                                         # (k = 0 is the edit as trained; base_strength is not used; edits_record's strength says the same)
+43-stack_max: 4                             # at most 4 stacked edits (§7.3)
+----
+1353:def pick9(cands, RA, subject, n_targets):
+1354-    """v9 strength pick. With FEW_ITEMS or more dev targets: v8's (pick8). With fewer (CounterFact and withholding have two),
+1355-    the dev reward cannot tell strengths apart, since the weakest strength that carries the two dev targets scores best (it
+1356-    disturbs the fewest controls), and that edit misses other test forms. So: among the strengths whose dev reward is within
+1357-    FEW_TOL of the best, the weakest one that is at least the nominal strength (k >= 0); the best one if none is.
+1358-    Evidence (12-02 14:5x and 16:1x, read from the records): withholding ep5 (dev 1.0 at k=-2, test 0.5; the lean arm at k=0,
+1359-    test 0.91); final check CounterFact P108 ep10 (v8 took k=-2 by g's side-effect tolerance, test 0.0 with "Please finish the
+1360-    sentence"; the lean arm at k>=0, 1.0); over the final check's CounterFact sessions so far, v8 with k<0 0.78 (n=5) against
+1361-    0.97 with k=0 (n=10) and 0.98 with k>0 (n=7). k=0 also kept the most nearby items there (11 of 20), so the weakest
+1362-    nominal strength, not the strongest, is taken."""
+1363-    if n_targets >= FEW_ITEMS:
+1364-        return pick8(cands, RA, subject)
+1365-    best = RA.pick(cands)
+1366-    if best["dev_reward"] <= 0:
+1367-        return best
+1368-    ok = [c for c in cands if c["dev_reward"] >= best["dev_reward"] - FEW_TOL and c["k"] >= 0]
+1369-    return min(ok, key=lambda c: c["k"]) if ok else best
+1370-
+1371-
+1372-def pick8(cands, RA, subject):
+1373-    best = RA.pick(cands)
+1374-    if not subject:
+1375-        return best

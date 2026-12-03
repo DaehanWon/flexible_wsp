@@ -1,0 +1,57 @@
+250:        cands.append(c)
+391:    cands = set()
+442:    edit, test 0.29 against v8's 0.39. Used only where v9 changed the teacher (teacher_cfg set); v8's lines keep norm()."""
+446:def contrast7(s, teach, qs):
+453:    cfg = getattr(s, "teacher_cfg", None)                       # v9 (pick_teacher9); None = v8's lines below, unchanged
+516:FEW_TOL = 0.1           # v9: few-target strength pick tolerance on the dev reward (pick9)
+590:    """-> (teacher instruction, Session.teacher_cfg or None, record)"""
+679:    rec["teacher_cfg"] = None if cfg is None else {k: (v if k != "shots" else f"{len(v)} characters") for k, v in cfg.items()}
+760:                cands.append((rw["subject"], rw["prompt"].format(rw["subject"]), "dataset"))
+804:    if getattr(s, "v9n_noisy", False):                          # v9nm3: noisy-context dev targets for the strength gate
+812:        s.v9n_noisy_prefixes = list(lp)
+813:        s.v9n_noisy_items = [dict(it, id=f"v9n_noisy:{j}:{i}", prompt=f"{p} {it['prompt']}")
+815:        rec["noisy"] = {"prefixes": lp, "n_items": len(s.v9n_noisy_items), "raw_head": rawp[:240],
+816:                        "items_head": [it["prompt"][:120] for it in s.v9n_noisy_items[:3]]}
+821:def v9n_gate(s, RA, o, subj, n_targets, hold, noisy=None):
+825:    eid, cands = o["edit_id"], o["candidates"]
+826:    edits = s.pending[eid]["edits"]
+870:def v9n_repair(s, RA, W, teach, use, ctrl, o0, g0, rec0, subj, n_targets, hold, noisy):
+893:    pidx = lambda it: int(it["id"].split(":")[1])               # "v9n_noisy:{prefix index}:{target index}"
+918:        cand = [f"{p} {q}" for p in list(getattr(s, "v9n_noisy_prefixes", []))[0::2] for q in forms]
+922:        extra = [r[0] for r in rows if r[3] and s.task.success(dict(tg0, id="v9n_repair", prompt=r[0]), r[2])]
+957:        teach, s.teacher_cfg, info["teacher_v9"] = pick_teacher9(s, W, rule9, teach, info["teacher_instruction"])
+1221:    teach = teach or rule
+1277:def prefilter(s, W, qs):
+1382:def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
+1421:            is_v9n = spec["arm"].startswith(("v9n_", "v9nm_", "v9nm2_", "v9nm3_", "v9nm4_", "v9nm5_"))  # v9n_auto: v9_auto's settings (V7_FULL) and lines, plus A and B
+1424:            s.v9n_noisy = spec["arm"].startswith(("v9nm3_", "v9nm4_", "v9nm5_"))   # v9nm3_auto (12-03 04:5x): v9nm2 + noisy-context strength gate
+1425:            s.v9n_repair = spec["arm"].startswith("v9nm4_")     # v9nm4_auto (12-03 05:2x): v9nm3 + one repair round (v9n_repair)
+1436:            s.v9n_noisy_items, s.v9n_noisy_prefixes, s.v9n_n_real = [], [], 0
+1437:            is_v9 = is_v9n or spec["arm"].startswith(("v9_", "v9x_"))
+1439:            teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9, v9n=is_v9n)
+1448:            hold = getattr(s, "v9n_hold", None) if is_v9n else None   # v9n B (None or empty: v9's pick, unchanged)
+1464:                    if is_v9n and getattr(s, "v9n_leak", False) and name == "generated" and getattr(s, "v9n_n_real", 0):
+1473:                    cands.append((name, o, pk))
+1479:                                                      getattr(s, "v9n_noisy_items", None))
+1480:                        gated[name] = (gp, gate_rec[name]["passed"])
+1484:            if is_v9n and getattr(s, "v9n_repair", False):
+1488:                        repair, rrec = v9n_repair(s, RA, W, teach, use, ctrl, o0, gated["generated"][0], gate_rec["generated"],
+1490:                                                  getattr(s, "v9n_noisy_items", None) or [])
+1497:                detail["strength_pick"] = {"rule": "v9 pick9: few dev targets, weakest k >= 0 within FEW_TOL of the best dev reward",
+1501:                detail["strength_pick"] = {"rule": "v8 g: largest dev-best strength within the side-effect tolerance", "se_tol": SE_TOL,
+1509:                gc = [(c[0], c[1], gated[c[0]][0] if c[0] in gated else c[2]) for c in cands]
+1512:                src, out, best = max(gc, key=lambda c: (bool(c[0] in gated and gated[c[0]][1]
+1515:                if "strength_pick" in detail:
+1516:                    detail["strength_pick"]["after_gate"] = {c[0]: c[2]["k"] for c in gc}
+1519:                    gated["repair"], gate_rec["repair"] = (repair[1], True), repair[2]
+1520:                    cands.append(("repair", repair[0], repair[1]))
+1521:                    if "strength_pick" in detail:
+1522:                        detail["strength_pick"]["after_gate"]["repair"] = repair[1]["k"]
+1526:                                        "gate_passed": bool(src in gated and gated[src][1]),
+1530:                if is_v9n:                                      # v9n without held-out real neighbours: v9's pick (recorded)
+1554:            teach = rule                                        # the teacher instruction: the rule, or E8's choice
+1590:                    cands.append((name, o, RA.pick(o["candidates"])))
+1615:            cands = []
+1618:                cands.append(("generated", og, RA.pick(og["candidates"])))
+1620:            cands.append(("pool", op, RA.pick(op["candidates"])))
+    1744 /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/run_1_1_auto.py

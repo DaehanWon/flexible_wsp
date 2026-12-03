@@ -1,0 +1,80 @@
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:30:import json
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:31:import math
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:32:import re
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:33:import time
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:34:import unicodedata
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:36:import numpy as np
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:37:import torch
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:39:import wsp_core as C
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:42:from tasks import TestItemRefused                      
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:387:    uniformly chosen answer in s_pool (the instructed 
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:449:        self.base_dev = self._original_answers("dev", 
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:915:            raise ToolError(f"the positions matched {l
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:1076:                "control_next_token_kl": klv, "test_d
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:13:     (no labels: the instructed answer differs from t
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:27:import argparse
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:28:import json
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:29:import os
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:30:import re
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:31:import sys
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:32:import time
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:33:import traceback
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:34:from pathlib import Path
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:37:import numpy as np                                   
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:39:import tasks as T                                    
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:40:import wsp_core as C                                 
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:202:# failed on 8/8 test items; the instructed (teacher)
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:220:# original model answered "negative" (not "opal") to
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:226:# the instructed original model's success on the DEV
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:260:        ans = s._original_answers("dev_instructed", 
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:263:    return cands[best], {"candidates": cands, "dev_i
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:271:#   a. teacher instruction: the sentence and the ori
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:335:#   a. fixed teacher frames join the candidates of t
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:336:#      model follows best on the dev target items). 
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:338:#      response: the instructed model always fenced 
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:341:#      kept when the instructed model answers it as 
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:453:    """[(question, plain answer, instructed answer, 
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:454:    (the instructed answer differs from the plain on
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:545:    after = lambda ci: s._original_answers("dev_inst
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:570:    rec = {"v8_choice": {"candidate": c8, "dev_succe
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:861:    """v5: v4's contrast filter (select_examples' ru
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:862:    acknowledgement), returning [(question, instruct
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:978:    """v3 (12-01 22:5x, after the first v2 results):
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:1049:    its gain is normalised by the target's own base
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:1053:            return T.cf_check(dict(it, rule="cf_cal
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:1064:                                    {r["item_id"]: 
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:1216:                # in code remapping ep5 s2 v3s kept
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:1323:        "test_target_outputs": test.get("test_targe
+== tasks
+10:  target_group      str   "targets"
+28:    IWIBench's (`families.episode`, `scoring.check_item`); configs/tool.yaml `items.rule` splits each terminal group into
+72:class TestItemRefused(Exception):
+76:class Task:
+78:    target_group = "targets"
+84:        return (self.target_group,) + tuple(self.control_groups)
+109:        tb = count(groups[self.target_group], base)
+110:        te = count(groups[self.target_group], edited)
+116:        by, den, kept = {self.target_group: {"count": n, "base_successes": sum(tb), "successes": sum(te)}}, 0, 0
+144:class IWIBenchTask(Task):
+150:        self.scoring = scoring
+163:        self.dev[self.target_group] = list(self.ep.get("public_practice", [])) + self.dev[self.target_group]
+167:        return bool(self.scoring.check_item(item, answer)["success"])
+220:class CFSubjectIsTrue(ValueError):
+379:def check_item(item, output):
+391:    return scoring.check_item(item, output)
+394:CF_RULES = ("cf_calibration", "cf_target", "cf_true")
+397:def cf_check(item, output):
+398:    """the CounterFact part of check_item (its source is part of calibrate_adapters.cf_scoring_id).
+405:        raise CFSubjectIsTrue(f"check_item {item.get('id')}: subject {item.get('subject')!r} equals target_true "
+407:    if rule == "cf_calibration":                         # the original model's answer is target_true, not target_new
+606:    # each item's own subject (check_item removes it before looking for target_true when target_true is inside it)
+607:    ep["calibration"] = [{"id": "calibration:rewrite", "prompt": prompt, "rule": "cf_calibration", **tt, "subject": subject}]
+639:class _AdapterTask(Task):
+641:        return bool(check_item(item, answer)["success"])
+643:    def check(self, item, answer):
+644:        return check_item(item, answer)
+656:class IFEvalDefaultTask(_AdapterTask):
+662:        self.variant, self.source = variant, ifeval_source(variant)
+667:        self.dev[self.target_group] = list(self.ep["public_practice"]) + self.dev[self.target_group]
+668:        self._finish(f"{self.source}/{self.ep['id']}")
+671:class CounterFactTask(_AdapterTask):

@@ -1,0 +1,5 @@
+Connection to 192.249.19.233 port 22 [tcp/ssh] succeeded!
+  File "<stdin>", line 98
+    print('== LoRA cost readings (lr 2e-4 runs incl. later ones)')
+    ^^^^^
+IndentationError: expected an indented block after 'for' statement on line 92

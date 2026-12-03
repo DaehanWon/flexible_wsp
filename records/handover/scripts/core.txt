@@ -1,0 +1,114 @@
+ 1.0/tools/baseline_steer.py | 11 +++++++++--
+ 1 file changed, 9 insertions(+), 2 deletions(-)
+ 1.0/tools/baseline_steer.py | 11 +++++++++--
+ 1 file changed, 9 insertions(+), 2 deletions(-)
+1.0/tools/run_1_1_auto.py
+1.0/tools/wsp_core.py
+== 1.0/tools/wsp_core.py
+334:    def to_pre_norm(self, l, u, ybar, mnorm, strength):
+335-        """draft lm.py to_pre_norm; `strength` is passed explicitly (the draft's default is 2 = configs/tool.yaml base_strength)"""
+336-        g = 1.0 + self.post_norm[l].weight.detach().float()
+337-        g = torch.where(g.abs() < 0.05, 0.05 * torch.where(g < 0, -torch.ones_like(g), torch.ones_like(g)), g)
+338-        z = (ybar.to(g.device) + u.to(g.device)) / g
+339-        return strength * mnorm.to(g.device) * z / z.norm()
+340-
+341-    @torch.inference_mode()
+342-    def logprobs(self, ids, adds=()):
+343-        self.adds, self.phase = list(adds), None
+344-        try:
+345-            out = self.body(input_ids=torch.tensor([ids], device=self.device))
+346-            self._count(len(ids), 0)
+347-            return torch.log_softmax(self.head(out.last_hidden_state[0]).float(), -1)
+348-        finally:
+349-            self.adds = []
+350-
+351-    @torch.inference_mode()
+352-    def generate(self, prompts, max_new=40, adds=(), batch=64):
+353-        out = [None] * len(prompts)
+354-        by_len = {}
+355-        for i, p in enumerate(prompts):
+356-            by_len.setdefault(len(p), []).append(i)
+357-        self.adds = list(adds)
+358-        try:
+359-            for idx_all in by_len.values():
+360-                for s in range(0, len(idx_all), batch):
+361-                    idx = idx_all[s:s + batch]
+362-                    ids = torch.tensor([prompts[i] for i in idx], device=self.device)
+394:    def set_stack(self, stack):
+395-        """stack: list of (edits, scale); edits = [dict(layer, u, v)] (draft lm.apply, applied one after another)"""
+396-        self.restore()
+397-        for edits, scale in stack:
+398-            for e in edits:
+399-                self.add_rank1(e["layer"], torch.as_tensor(e["u"]), torch.as_tensor(e["v"]), scale)
+400-        self._stack = list(stack)
+401-
+402-    @contextlib.contextmanager
+403-    def original(self):
+404-        """draft lm.original: the original weights inside the block, the current edits afterwards. Memory change only: the
+405-        current weights are rebuilt from the stack (the same deterministic operations) instead of kept as a full copy."""
+406-        stack = list(getattr(self, "_stack", []))
+407-        if not stack:
+408-            yield
+409-            return
+410-        self.restore()
+411-        try:
+412-            yield
+413-        finally:
+414-            self.set_stack(stack)
+415-
+416-
+417-# ---------------------------------------------------------------- the evaluation target (IWIBench NativeTarget, bfloat16)
+418-
+419-class EvalTarget:  # noqa: E302
+420-    """The official IWIBench NativeTarget (bfloat16, eager attention, greedy, left padding) bound to its own model copy.
+421-    Dev and test answers come from here, so the reward is IWIBench's (directive §7.1). The same stack of edits as the
+422-    build model is installed (same bfloat16 values)."""
+423-
+424-    def __init__(self, counter=None):
+--
+432:    def set_stack(self, stack):
+433-        with torch.no_grad():
+434-            for m, w0 in zip(self.down, self.W0):
+435-                m.weight.data.copy_(w0)
+436-            for edits, scale in stack:
+437-                for e in edits:
+438-                    W = self.down[e["layer"]].weight
+439-                    new = W.data.float() + scale * torch.outer(torch.as_tensor(e["u"]).float().to(W.device),
+440-                                                               torch.as_tensor(e["v"]).float().to(W.device))
+441-                    W.data.copy_(new.to(torch.bfloat16))
+442-        self.nt.invalidate_cache()
+443-
+444-    def generate(self, prompts, max_new, batch):
+445-        """IWIBench NativeTarget.generate in batches of `batch` (prompt order kept). Returns texts."""
+446-        out = []
+447-        for s in range(0, len(prompts), batch):
+448-            chunk = prompts[s:s + batch]
+449-            res = self.nt.generate(chunk, max_new, [s + i for i in range(len(chunk))])
+450-            if self.counter is not None:
+451-                self.counter(sum(r["input_tokens"] for r in res), sum(r["output_tokens"] for r in res))
+452-            out += [r["text"] for r in res]
+453-        return out
+454-
+455-    @torch.inference_mode()
+456-    def next_token_logprobs(self, prompts):
+457-        """log-probabilities of the first answer token for each prompt [n, V] (cpu, float32)"""
+458-        out = []
+459-        for p in prompts:
+460-            ids = self.nt._prompt_ids(p)
+461-            o = self.nt.model(input_ids=torch.tensor([ids], device=self.nt.device), use_cache=False, logits_to_keep=1)
+462-            if self.counter is not None:
+385:    def add_rank1(self, l, u, v, scale=1.0):
+386-        W = self.mlp_out[l].weight
+387-        new = W.data.float() + scale * torch.outer(u.float().to(W.device), v.float().to(W.device))
+388-        W.data.copy_(new.to(torch.bfloat16).to(W.dtype))
+389-
+390-    def restore(self):
+391-        for m, w0 in zip(self.mlp_out, self.W0):
+392-            m.weight.data.copy_(w0)
+393-
+394-    def set_stack(self, stack):
+395-        """stack: list of (edits, scale); edits = [dict(layer, u, v)] (draft lm.apply, applied one after another)"""
+396-        self.restore()
+397-        for edits, scale in stack:
+398-            for e in edits:
+399-                self.add_rank1(e["layer"], torch.as_tensor(e["u"]), torch.as_tensor(e["v"]), scale)

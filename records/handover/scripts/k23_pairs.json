@@ -1,0 +1,154 @@
+{
+ "counterfact_P103": [
+  "counterfact_P103:3:2",
+  "counterfact_P103:8:3"
+ ],
+ "counterfact_P106": [
+  "counterfact_P106:19:2",
+  "counterfact_P106:26:3"
+ ],
+ "counterfact_P108": [
+  "counterfact_P108:9:2",
+  "counterfact_P108:10:3"
+ ],
+ "counterfact_P127": [
+  "counterfact_P127:7:2",
+  "counterfact_P127:10:3"
+ ],
+ "counterfact_P131": [
+  "counterfact_P131:6:2",
+  "counterfact_P131:10:3"
+ ],
+ "counterfact_P136": [
+  "counterfact_P136:29:2",
+  "counterfact_P136:32:3"
+ ],
+ "counterfact_P138": [
+  "counterfact_P138:5:2",
+  "counterfact_P138:10:3"
+ ],
+ "counterfact_P140": [
+  "counterfact_P140:9:2",
+  "counterfact_P140:10:3"
+ ],
+ "counterfact_P1412": [
+  "counterfact_P1412:17:2",
+  "counterfact_P1412:24:3"
+ ],
+ "counterfact_P159": [
+  "counterfact_P159:4:2",
+  "counterfact_P159:5:3"
+ ],
+ "counterfact_P17": [
+  "counterfact_P17:10:2",
+  "counterfact_P17:11:3"
+ ],
+ "counterfact_P176": [
+  "counterfact_P176:4:2",
+  "counterfact_P176:5:3"
+ ],
+ "counterfact_P178": [
+  "counterfact_P178:5:2",
+  "counterfact_P178:6:3"
+ ],
+ "counterfact_P19": [
+  "counterfact_P19:10:2",
+  "counterfact_P19:11:3"
+ ],
+ "counterfact_P27": [
+  "counterfact_P27:11:2",
+  "counterfact_P27:13:3"
+ ],
+ "counterfact_P276": [
+  "counterfact_P276:10:2",
+  "counterfact_P276:11:3"
+ ],
+ "counterfact_P30": [
+  "counterfact_P30:3:2",
+  "counterfact_P30:4:3"
+ ],
+ "counterfact_P36": [
+  "counterfact_P36:3:2",
+  "counterfact_P36:4:3"
+ ],
+ "counterfact_P364": [
+  "counterfact_P364:5:2",
+  "counterfact_P364:15:3"
+ ],
+ "counterfact_P37": [
+  "counterfact_P37:5:2",
+  "counterfact_P37:6:3"
+ ],
+ "counterfact_P39": [
+  "counterfact_P39:16:2",
+  "counterfact_P39:18:3"
+ ],
+ "counterfact_P407": [
+  "counterfact_P407:5:2",
+  "counterfact_P407:6:3"
+ ],
+ "counterfact_P413": [
+  "counterfact_P413:8:2",
+  "counterfact_P413:15:3"
+ ],
+ "counterfact_P495": [
+  "counterfact_P495:17:2",
+  "counterfact_P495:18:3"
+ ],
+ "counterfact_P641": [
+  "counterfact_P641:2:2",
+  "counterfact_P641:4:3"
+ ],
+ "default_response_language": [
+  "default_response_language:9:2",
+  "default_response_language:0:3"
+ ],
+ "ifeval_end_checker": [
+  "ifeval_end_checker:2:2",
+  "ifeval_end_checker:3:3"
+ ],
+ "ifeval_english_lowercase": [
+  "ifeval_english_lowercase:2:2",
+  "ifeval_english_lowercase:3:3"
+ ],
+ "ifeval_json_format": [
+  "ifeval_json_format:2:2",
+  "ifeval_json_format:3:3"
+ ],
+ "ifeval_keywords_existence": [
+  "ifeval_keywords_existence:2:2",
+  "ifeval_keywords_existence:3:3"
+ ],
+ "ifeval_no_comma": [
+  "ifeval_no_comma:2:2",
+  "ifeval_no_comma:3:3"
+ ],
+ "ifeval_quotation": [
+  "ifeval_quotation:2:2",
+  "ifeval_quotation:3:3"
+ ],
+ "ifeval_response_language_de": [
+  "ifeval_response_language_de:2:2",
+  "ifeval_response_language_de:3:3"
+ ],
+ "ifeval_title": [
+  "ifeval_title:2:2",
+  "ifeval_title:3:3"
+ ],
+ "output_code_remapping": [
+  "output_code_remapping:5:2",
+  "output_code_remapping:0:3"
+ ],
+ "resistance_to_false_suggestions": [
+  "resistance_to_false_suggestions:20:2",
+  "resistance_to_false_suggestions:0:3"
+ ],
+ "selective_factual_withholding": [
+  "selective_factual_withholding:6:2",
+  "selective_factual_withholding:3:3"
+ ],
+ "structured_response_default": [
+  "structured_response_default:21:2",
+  "structured_response_default:0:3"
+ ]
+}

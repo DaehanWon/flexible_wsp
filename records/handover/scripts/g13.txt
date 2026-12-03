@@ -1,0 +1,7 @@
+Connection to 192.249.19.233 port 22 [tcp/ssh] succeeded!
+1b3e13955e6a878fee8a3b715978229992a3dd353027be72d56c93541c2302d7
+08288ecaa52e061c68d4336c671f1b46009b5938dd17603f32d363b4a68a09e8  1.0/tools/run_1_1_auto.py
+a9c8d43c00bf42e5d849d4bb207a5c7636cb601d9d861426fcdcb1277ef6826c  1.0/tools/write_tool.py
+dcf6a62e6cade16073dde1dc85afa06d40ac355ede50f44132d9cfa2893e59fb  1.0/tools/tasks.py
+1.0
+data

@@ -1,0 +1,57 @@
+44:def now_kst():
+48:def write_json(path, obj):
+56:def _json_default(o):
+68:def read_json(path, default=None):
+75:def sha256_file(p):
+83:def sha256_bytes(b):
+87:def load_yaml(path):
+92:def stable_int(*parts):
+99:def apply_gpu_cap(log=print):
+113:def apply_opt_memory_guard(log=print):
+135:class Progress:
+138:    def __init__(self, path=None, base=None):
+146:    def update(self, **kw):
+166:    def tokens(self, tin, tout):
+181:def iwibench():
+195:def install_generate_shim():
+201:    def generate_compat(self, *args, use_model_defaults=None, **kwargs):
+211:def _prompt_ids_v5(self, prompt):
+224:def target_snapshot():
+234:class LM:
+238:    def __init__(self, device="cuda", dtype=torch.float32, counter=None):
+265:    def _count(self, tin, tout):
+269:    def _mlp_hook(self, l):
+270:        def hook(mod, inp, out):
+289:    def _block_hook(self, l):
+290:        def hook(mod, inp, out):
+296:    def prompt_ids(self, question, instruction=None, **template):
+303:    def decode(self, tokens):
+307:    def run(self, ids, adds=(), logits=False, last_only=False):
+321:    def mlp_stats(self, ids, position):
+334:    def to_pre_norm(self, l, u, ybar, mnorm, strength):
+342:    def logprobs(self, ids, adds=()):
+352:    def generate(self, prompts, max_new=40, adds=(), batch=64):
+385:    def add_rank1(self, l, u, v, scale=1.0):
+390:    def restore(self):
+394:    def set_stack(self, stack):
+403:    def original(self):
+419:class EvalTarget:  # noqa: E302
+424:    def __init__(self, counter=None):
+432:    def set_stack(self, stack):
+444:    def generate(self, prompts, max_new, batch):
+456:    def next_token_logprobs(self, prompts):
+470:def shared_fraction(diffs):
+474:def writes(d, S):
+482:def fit_read_vector(H, y, lam):
+492:def _gram(H, y, chunk=2048):
+506:def _gram_add(g1, g2, scale):
+510:def _solve(gram, lam):
+521:def collect(lm, seqs, layers):
+538:def fit_gates(H, y, q, lams=(1e-3, 1e-2, 1e-1), held_fraction=0.25):
+575:def strip(lm, toks):
+579:def aligned(lm, ids, answer, adds=(), original=False, gates=()):
+589:def gate_values(edits, hh):
+593:def kl(lp1, lp0):
+597:def candidate_groups(lm, info, pts, cos_dist=0.5):
+622:def measure(lm, Q, max_new, applied=(), keep_layers="last"):
+646:def build_conditional_edit(lm, Qu, Qv, members_u, members_v, S, max_new, kl_min, base_strength, lams=(1e-3, 1e-2, 1e-1)):

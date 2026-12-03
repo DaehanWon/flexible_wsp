@@ -1,0 +1,19 @@
+1.1 MSCALE: regmean_check.py --scale (32/64-rule bundles: RegMean vs dev-chosen TIES / Task arithmetic vs the N-rule prompt, on test items, with per-query cost) + candidate pool
+
+Pre-registered 12-03 10:32 (records/results/2026-12-01_2222_1.1_방법론_사전_계획.md, section 3; results 0).
+- 1.0/prereg/mergescale_pool.json: 101 stored single-rule v9-family edits of Gemma 3 4B (34 layers, layer_set all; v9nL and the
+  32-layer second-model sessions left out), dev >= 0.5, one session per episode (highest dev), global/contradictory rules left
+  out as in the 16-rule run (German, closing phrase, keyword insertion, structured responses with other keys): fact 92,
+  withholding 6, structured 1, format 1, other 1. 128 is not possible.
+- --scale: bundles per seed (non-fact first, at most N/2, then fact edits; numpy default_rng(seed) permutations); union rebuilt
+  once with the solo dev reproduction; RegMean ridge 0.01 per bundle (Gram blocks in float32 with TF32 off, summed in float64:
+  --gram-mode mixed; --gram-check solves with the float64 Gram too); TIES / TA chosen on dev items only; test grading by
+  grade_test as it is for RegMean / TA / TIES and for the unedited model with every bundle rule in a system message
+  (NativeTarget._prompt_ids swapped on the instance; capped generation batch); solo test from the session record
+  (--solo-test recorded; --smoke regrades and compares); cost_measure: per-query GPU-seconds of the merged model, the prompt with
+  a prefix KV cache and without, same queries / batch / card after warm-up, prefix tokens and prefix KV GiB.
+- bundle_reading / scale_reading / scale_table compute and print the pre-registered items 1-3; --read-runs prints them over
+  several runs (no GPU). Outputs mscale.json (partial) and result.json. --gpu-cap-gib 30 after the sessions are built.
+- merge_layer gains gram= (default float64 = unchanged for the existing modes); --run-dir / --sessions checked per mode.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

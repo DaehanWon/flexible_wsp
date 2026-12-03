@@ -1,0 +1,75 @@
+ opt computation: per-process CUDA memory fraction 0.500
+[m1v9xd__ifeval_no_comma__tes0__s0__v9x_auto] done: dev 0.48856209150326807, test 0.446, kept 13/14, 233 s, ok
+[gpu cap] opt computation: per-process CUDA memory fraction 0.500
+[m1v9d__ifeval_no_comma__tes0__s0__v9_auto] done: dev 0.6111111111111112, test 0.446, kept 56/62, 809 s, ok
+[gpu cap] opt computation: per-process CUDA memory fraction 0.500
+[m1v9fd__ifeval_keywords_existence__tes0__s0__v9f_auto] done: dev 0.5226244343891403, test 0.550, kept 28/30, 388 s, ok
+[gpu cap] opt computation: per-process CUDA memory fraction 0.500
+[m1v9xd__ifeval_keywords_existence__tes0__s0__v9x_auto] done: dev 0.5350678733031674, test 0.550, kept 14/14, 309 s, ok
+[gpu cap] opt computation: per-process CUDA memory fraction 0.500
+[m1v9d__ifeval_keywords_existence__tes0__s0__v9_auto] done: dev 0.4524886877828055, test 0.564, kept 55/56, 1029 s, ok
+[gpu cap] opt computation: per-process CUDA memory fraction 0.500
+[m1v9fd__ifeval_end_checker__tes0__s0__v9f_auto] done: dev 0.9117647058823529, test 0.888, kept 23/30, 331 s, ok
+[gpu cap] opt computation: per-process CUDA memory fraction 0.500
+[m1v9xd__ifeval_end_checker__tes0__s0__v9x_auto] done: dev 0.9117647058823529, test 0.888, kept 14/15, 263 s, ok
+[gpu cap] opt computation: per-process CUDA memory fraction 0.500
+[m1v9d__ifeval_end_checker__tes0__s0__v9_auto] done: dev 0.8823529411764706, test 0.796, kept 50/62, 503 s, ok
+[gpu cap] opt computation: per-process CUDA memory fraction 0.500
+
+Wed Dec  2 03:33:00 PM UTC 2026
+calibrate_adapters.py
+calibrate_and_split.py
+check_toolcall.py
+diag_ceiling.py
+diag_closed.py
+diag_gate.py
+diag_opt_adapters.py
+diag_opt.py
+diag_teacher.py
+diag_write_tool.py
+editor_server.py
+make_question_pool.py
+pairlist.py
+plan_cf_wide.py
+__pycache__
+run_1_0_A.py
+run_1_1_auto.py
+run.py
+schedule.py
+session_m3p.py
+session_m3.py
+session.py
+tasks.py
+test_api_editor.py
+test_cf_wide.py
+test_control_neg.py
+test_controls.py
+test_format_rule.py
+test_keep_end_neg.py
+test_keep_end.py
+test_lookahead.py
+test_nearby_neg.py
+test_notool.py
+test_opt_mask.py
+test_pairlist.py
+test_schedule_adopt.py
+test_schedule_external.py
+test_schedule_reserve.py
+write_tool.py
+wsp_core.py
+/data/daehan/Flexible_WSP/code/v9g_259e83c/1.0/tools/write_tool.py:367:def warm_start_rank1(lm, rows, warm, oc, seed):
+/data/daehan/Flexible_WSP/code/v9g_259e83c/1.0/tools/write_tool.py:384:    rec = {"rule": "v9g warm start (write_tool comment above warm_start_rank1)", "alphas": alphas, "layers_top": top,
+/data/daehan/Flexible_WSP/code/v9g_259e83c/1.0/tools/write_tool.py:438:        rec["skipped"] = f"no usable gradient (max sigma {smax}): the default init on every layer"
+/data/daehan/Flexible_WSP/code/v9g_259e83c/1.0/tools/write_tool.py:470:                    "skipped": f"no alpha lowers the held-out CE (best {a_star}: {ce_by[a_star]:.5f} >= alpha 0: "
+/data/daehan/Flexible_WSP/code/v9g_259e83c/1.0/tools/write_tool.py:488:    v9g (absent keys = the code before, byte for byte): oc["warm"] starts the chosen layers from warm_start_rank1 and trains
+/data/daehan/Flexible_WSP/code/v9g_259e83c/1.0/tools/write_tool.py:489:    only them (info["warm_start"] gets its record); oc["neg_batched"] runs the step's negatives as one right-padded batch.
+/data/daehan/Flexible_WSP/code/v9g_259e83c/1.0/tools/write_tool.py:501:        init, wrec, wtok = warm_start_rank1(lm, rows, oc["warm"], oc, seed)
+/data/daehan/Flexible_WSP/code/v9g_259e83c/1.0/tools/write_tool.py:509:            info["warm_start"] = wrec
+/data/daehan/Flexible_WSP/code/v9g_259e83c/1.0/tools/write_tool.py:1170:            self.pending[eid]["fit"]["warm_start"] = tinfo.get("warm_start")   # timing of each part (warm_start_rank1)
+/data/daehan/Flexible_WSP/code/v9g_259e83c/1.0/tools/write_tool.py:1196:            out["record"]["warm_start"] = tinfo.get("warm_start")
+/data/daehan/Flexible_WSP/code/v9g_259e83c/1.0/tools/write_tool.py:1201:                                                   "second_below": STRENGTH_SECOND_BELOW,
+/data/daehan/Flexible_WSP/code/v9g_259e83c/1.0/tools/run_1_1_auto.py:367:# singular value, alpha chosen by forward-only CE on held-out rows; only those layers train (write_tool.warm_start_rank1);
+/data/daehan/Flexible_WSP/code/v9g_259e83c/1.0/tools/run_1_1_auto.py:1114:                # between the groups. A skipped pool edit also saves more than half of the edit's GPU time. The cuts
+/data/daehan/Flexible_WSP/code/v9g_259e83c/1.0/tools/run_1_1_auto.py:1119:                    detail["pool_skipped"] = f"generated edit exists (dev {cands[0][2]['dev_reward']})"
+/data/daehan/Flexible_WSP/code/v9g_259e83c/1.0/tools/run_1_1_auto.py:1192:                    detail["pool_skipped"] = f"generated edit exists (dev {cands[0][2]['dev_reward']})"
+

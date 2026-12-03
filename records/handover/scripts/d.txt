@@ -1,0 +1,121 @@
+    return "agree", None
+
+
+def v9r_success(kind, item0, q, t, e):
+    if kind == "cf":
+        return bool(T.check_item(dict(item0, prompt=q), e)["success"])
+    if kind == "ifeval":
+        return bool(T.check_item(dict(item0, prompt=q), e)["behaviour"])
+    head = lambda x: " ".join(norm(x).split()[:4])
+    return head(e) == head(t)
+
+
+def v9r_answers(s, qs, cap, stack=None, original=False):
+    """greedy answers (text) of the build model (float32, Session's lm) with the original weights, the installed stack
+    (default) or `stack`; batches of at most V9R gen_batch; the build model is left on the installed stack"""
+    lm = s.m.lm
+    if not qs:
+        return []
+    ids = [lm.prompt_ids(q) for q in qs]
+    b = V9R["gen_batch"]
+    if original:
+        with lm.original():
+            toks = lm.generate(ids, cap, batch=b)
+    else:
+        lm.set_stack(s._stack_pairs(s.stack if stack is None else stack))
+        try:
+            toks = lm.generate(ids, cap, batch=b)
+        finally:
+            lm.set_stack(s._stack_pairs(s.stack))
+    return [lm.decode(t) for t in toks]
+
+
+def v9r_teacher(s, W, teach, qs, cap):
+    """(p, t, changed) per probe: contrast7's machinery and rule at the probe cap (the session's teacher_cfg: its mode and
+    normalizer; Session._teacher_tokens, the teacher of write_edit's examples), in parts of at most V9R gen_batch"""
+    lm = s.m.lm
+    cfg = getattr(s, "teacher_cfg", None)
+    fn = W.normalizer_fn(cfg.get("normalizer") or "none", cfg.get("rule")) if cfg else (lambda x: x)
+    P, Tt, ch = [], [], []
+    b = V9R["gen_batch"]
+    for i in range(0, len(qs), b):
+        part = qs[i:i + b]
+        with lm.original():
+            a1, a0, _ = s._teacher_tokens(part, teach, cap, cfg)
+            if a0 is None:                                       # cfg None or mode "after": the plain answers separately
+                a0 = lm.generate([lm.prompt_ids(q) for q in part], cap, batch=b)
+        for x, y in zip(a0, a1):
+            tx, ty = lm.decode(x), fn(lm.decode(y))
+            c = (not same_text(tx, ty)) if cfg else norm(tx) != norm(ty)
+            P.append(tx)
+            Tt.append(ty)
+            ch.append(bool(c and not ACK.search(ty[:160])))
+    return P, Tt, ch
+
+
+def v9r_probes(s, W, use, ctrl, subj, L):
+    """-> (probes [{q, type, base, split}], info). See the v9r comment above."""
+    lm = s.m.lm
+    ec = s.cfg["opt"]["examples"]
+    key = lambda t: W.question_key(t, ec["compare_suffixes"])
+    tg = [it["prompt"] for it in s.dev[s.task.target_group]]
+
+
+def v9r_pick_k(s, eid, allowed, fallback, B, kind, item0, cap):
+    """the B-score strength among `allowed` for pending edit eid on top of the installed stack -> (chosen candidate,
+    {k: B counts}, {k: (answers, labels)})"""
+    edits = s.pending[eid]["edits"]
+    table, labs = {}, {}
+    for c in sorted(allowed, key=lambda c: c["k"]):
+        trial = s.stack + [{"edit_id": eid, "edits": edits, "scale": 2.0 ** c["k"], "k": c["k"]}]
+        e = v9r_answers(s, [p["q"] for p in B], cap, stack=trial)
+        lab = v9r_label(kind, item0, B, e)
+        table[c["k"]], labs[c["k"]] = v9r_counts(lab), (e, lab)
+    scored = [c for c in allowed if table[c["k"]]["score"] is not None]
+    ch = max(scored, key=lambda c: (table[c["k"]]["score"], -c["k"])) if scored else fallback
+    return ch, table, labs
+
+
+def run_v9r(s, W, RA, teach, use, ctrl, subj, n_rounds, detail, sdir, log):
+    """v9r_auto (n_rounds 2) / v9r0_auto (0) after v7_prepare; see the v9r comment above. Installs on s; records in
+    detail["v9r"]; every labelled probe to sdir/probes.jsonl."""
+    import torch
+    t_start = time.time()
+    mem = lambda: round(torch.cuda.max_memory_reserved() / 2**30, 3) if torch.cuda.is_available() else None
+    ec = s.cfg["opt"]["examples"]
+    key = lambda t: W.question_key(t, ec["compare_suffixes"])
+    ntg = len(s.dev[s.task.target_group])
+    item0 = s.dev[s.task.target_group][0]
+    rec = {"rounds_planned": n_rounds, "settings": {k: (list(v) if isinstance(v, tuple) else v) for k, v in V9R.items()},
+           "rounds": [], "stack": [], "stop_reason": None,
+           "max_memory_reserved_note": "torch.cuda.max_memory_reserved of the process so far (never reset: other sessions' records)"}
+    detail["v9r"] = rec
+    rows = []
+
+    def dump(probes, labels, answers, rnd, state, k):
+        for p, lab, e in zip(probes, labels, answers):
+            rows.append({"round": rnd, "state": state, "k": k, "split": p["split"], "type": p["type"], "question": p["q"],
+                         "class": p["cls"], "p": p["p"], "t": p["t"], "e": e, "label": lab})
+
+    def fails_head(trip):
+        return [{"split": p["split"], "type": p["type"], "label": lab, "q": p["q"][:160], "t": p["t"][:100], "e": e[:100]}
+                for p, lab, e in trip if lab in ("failed", "leaked")][:4]
+    try:
+        probes, pinfo = v9r_probes(s, W, use, ctrl, subj, V7_FULL)
+        kind, knote = v9r_kind(s)
+        cap = min(int(getattr(s.task, "max_new_tokens", None) or V9R["cap_default"]), V9R["cap_default"])
+        if kind == "ifeval":                                    # review 23:2x: whole-answer checks need the graded length
+            cap = int(getattr(s.task, "max_new_tokens", None) or s.cfg["eval"]["max_new_tokens"])
+        P, Tt, CH = v9r_teacher(s, W, teach, [p["q"] for p in probes], cap)
+        sl = subj.lower() if subj else None
+        for p, x, y, c in zip(probes, P, Tt, CH):
+            p["p"], p["t"], p["teacher_changed"] = x, y, c
+            if p["type"] == "ctrl" or not c or (sl and sl not in p["q"].lower()):
+                p["cls"] = "control"
+            elif kind != "agree" and not v9r_success(kind, item0, p["q"], y, y):
+                p["cls"] = "no teacher signal"
+            else:
+                p["cls"] = "change"
+        A = [p for p in probes if p["split"] == "A"]
+        B = [p for p in probes if p["split"] == "B"]
+        pinfo["per_type"] = {t: {h: sum(1 for p in probes if p["type"] == t and p["split"] == h) for h in ("A", "B")}
