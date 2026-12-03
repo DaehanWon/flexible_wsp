@@ -182,3 +182,6 @@
 1.1_CFP_1.1_V9F_cf5 5
 1.1_CFP_1.1_V9F_cf6 5
 1.1_RANGE_v9vf2_sfwB 4
+1.1_RANGE3_v9vf2_sfwA 4
+1.1_CFP_1.1_V9Fn_cf9 5
+1.1_RANGE3_v9vf2_sfwB 2
