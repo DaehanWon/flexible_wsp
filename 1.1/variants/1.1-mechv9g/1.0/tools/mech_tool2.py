@@ -20,8 +20,13 @@ and v9gate edits of the same 19 range-suite pairs. Additions only; the B / ref p
     v9gate only: the gate mean per layer and over layers (a) at the C1 positions of the test prompts (all, targets,
       controls, boundary only), (b) at the generated positions of that greedy generation (a row's positions until its first
       end token), (c) at the WikiText positions of the S_gen denominator.
+    the S_gen_roles numerator split, definitions unchanged (result.json c1_numerators): per C1 position (role, token id
+      and token, per layer and layer-summed, share of the position sum) and per group (targets / controls: C1 numerator
+      per layer and summed, boundary numerator, per-position sums); the job summary rows carry N_task
+      (roles_mean_norm_sum), N_gen (wiki_mean_norm_sum), N_task of targets / controls and install.scales.
     After each session: set_stack([]), every down_proj equal to the original, no gate hook left, and the NLL of
-      WikiText window 0 equal to the value before any install (restore difference, expected 0).
+      WikiText window 0 equal to the value before any install (restore difference, expected 0). A failed restore writes
+      result.json with status "failed" (not "ok"), stops the session with an error, and --resume measures it again.
   --selftest (first v9gate session of the call): the same S_gen measurement for the edit as stored, with b = +50
     (gate = 1 in float32), as a plain weight edit (u, v, scale; the v9 path), and with k = 0, b = 0 (gate = 0.5): the
     b = +50 values must match the plain path up to the bf16 rounding of W1, and the k = 0, b = 0 boundary writes of layer 0
@@ -686,6 +691,41 @@ def sgen_of(m, P):
             "wiki_mean_norm_sum": rnd(float(den.sum()))}
 
 
+def c1_numerators(ctx, m, rowgrp, P, S, rinfo):
+    """the S_gen_roles numerator split without changing it: per C1 position (named by its token) and per group
+    (targets = task.target_group, controls = the other test items). nbuf = ||d_l|| [prompt, layer, position], positions
+    = P prefix roles then suffix roles 0..S-1 (0 = boundary); the numerator of S_gen_roles = nbuf.mean(0, 2) summed over
+    layers = the mean over positions of the per-position layer sums below"""
+    nb = m["nbuf"]
+    pos_ids = list(rinfo["prefix_ids"]) + list(rinfo["suffix_ids"])
+    toks = ctx.tok.convert_ids_to_tokens(pos_ids)
+    roles = [f"prefix{j}" for j in range(P)] + [f"suffix{j}" for j in range(S)]
+    per_pos = nb.mean(0).cpu()                                     # [L, P + S]
+    tot = float(per_pos.sum())
+
+    def group(j):
+        sel = nb[rowgrp == j]
+        if not len(sel):
+            return None
+        num = sel.mean(dim=(0, 2)).cpu()
+        pp = sel.mean(0).cpu()
+        return {"n_prompts": int(len(sel)), "c1_numerator_per_layer": [rnd(x) for x in num.tolist()],
+                "c1_numerator_sum": rnd(float(num.sum())),
+                "S_gen_roles_sum": rnd(float(num.sum() / m["den"].sum())),
+                "boundary_numerator_per_layer": [rnd(x) for x in pp[:, P].tolist()],
+                "boundary_numerator_sum": rnd(float(pp[:, P].sum())),
+                "per_position_numerator_sum": [rnd(x) for x in pp.sum(0).tolist()]}
+    return {"positions": [{"index": r, "role": roles[r], "token_id": int(pos_ids[r]), "token": toks[r],
+                           "numerator_per_layer": [rnd(x) for x in per_pos[:, r].tolist()],
+                           "numerator_sum": rnd(float(per_pos[:, r].sum())),
+                           "share_of_all_positions": rnd(float(per_pos[:, r].sum()) / tot if tot else 0.0)}
+                          for r in range(P + S)],
+            "targets": group(0), "controls": group(1),
+            "rule": "numerator = mean ||d_l|| over the prompts (of the group) at that C1 position; the S_gen_roles numerator "
+                    "(roles_mean_norm_sum) = the mean over the P + S positions of numerator_sum; share = numerator_sum / "
+                    "the sum over positions; per_position_numerator_sum in the position order above"}
+
+
 def layer_means(t):
     """[L] tensor -> per-layer list and the mean over layers"""
     t = t.float().cpu()
@@ -737,12 +777,15 @@ def process_v9(ctx, T, s, sdir):
     ctx.ev.set_stack([])
     restore_ok = ctx.restored()
     nll0 = ctx.nll_window0() if "nll0_original" in ctx.job else None
-    res.update(status="ok", install={k: v for k, v in info.items() if k != "layers"},
+    res.update(status="ok" if restore_ok else "failed", install={k: v for k, v in info.items() if k != "layers"},
                roles={"P": P, "S": S, "prefix_ids": rinfo["prefix_ids"], "suffix_ids": rinfo["suffix_ids"]},
                selectivity=dict(sgen_of(m, P), rule="boundary (S_gen) or every C1 position (S_gen_roles) mean ||d_l|| over the "
                                                     "test prompts / mean ||d_l|| over the 20,480 WikiText-103 test tokens"),
                recorded_outputs_equal=[sum(out.get(k) == v for k, v in reco.items()), len(reco)],
-               restore={"ok": restore_ok, "nll_window0_diff": (nll0 - ctx.job["nll0_original"]) if nll0 is not None else None})
+               restore={"ok": restore_ok, "nll_window0_diff": (nll0 - ctx.job["nll0_original"]) if nll0 is not None else None},
+               c1_numerators=c1_numerators(ctx, m, rowgrp, P, S, rinfo))
+    if not restore_ok:
+        res["reason"] = "restore check failed: a down_proj differs from the original or a gate hook is left"
     if gent:
         gb = m["gbuf"]
         sel = lambda j: gb[(rowgrp == j)]
@@ -765,7 +808,9 @@ def process_v9(ctx, T, s, sdir):
     res.update(flops={"per_evaluation": ctx.meter.table()}, seconds=round(time.time() - t0, 1),
                max_memory_allocated_gib=round(torch.cuda.max_memory_allocated() / 2**30, 3))
     write_json_atomic(sdir / "result.json", res)
+    cn = res["c1_numerators"]
     log(f"{s['key']}: S_gen {res['selectivity']['S_gen_sum']}, S_gen_roles {res['selectivity']['S_gen_roles_sum']}"
+        f", N_task targets {(cn['targets'] or {}).get('c1_numerator_sum')} controls {(cn['controls'] or {}).get('c1_numerator_sum')}"
         + (f", ppl {res['ppl']['edited']:.4f} ({res['ppl']['delta_pct']:+.2f}%)" if res.get("ppl") else "")
         + (f", gate C1 {res['gate_means']['c1_roles_all']['mean']} gen {(res['gate_means']['generated_all'] or {}).get('mean')}"
            f" wiki {res['gate_means']['wikitext']['mean']}" if gent else "")
@@ -895,6 +940,17 @@ def toytest():
     res.update(plain_install_no_hooks=not tg._gate_layers, plain_install_changed_weight=not t.equal(tg.down[0].weight, tg.W0[0]))
     tg.set_stack([])
     res.update(plain_restore_weights_equal=all(t.equal(m_.weight, w0) for m_, w0 in zip(tg.down, tg.W0)))
+    # the S_gen_roles numerator split (c1_numerators) adds back to sgen_of's numerator
+    nb, den = t.rand(6, 4, 3, generator=g), t.rand(4, generator=g) + 0.5
+    mm, rg = {"nbuf": nb, "den": den}, t.tensor([0, 0, 1, 1, 1, 0])
+    fake = type("X", (), {"tok": type("T", (), {"convert_ids_to_tokens": staticmethod(lambda q: [f"t{i}" for i in q])})()})()
+    cn, sg = c1_numerators(fake, mm, rg, 1, 2, {"prefix_ids": [7], "suffix_ids": [9, 8]}), sgen_of(mm, 1)
+    pos_mean = sum(x["numerator_sum"] for x in cn["positions"]) / 3
+    res.update(c1_split_positions_mean_equals_roles_sum=abs(pos_mean - sg["roles_mean_norm_sum"]) < 1e-5,
+               c1_split_groups_weighted_equal_all=abs((3 * cn["targets"]["c1_numerator_sum"] + 3 * cn["controls"]
+                                                       ["c1_numerator_sum"]) / 6 - sg["roles_mean_norm_sum"]) < 1e-5,
+               c1_split_boundary_is_suffix0=cn["positions"][1]["role"] == "suffix0" and cn["positions"][1]["token_id"] == 9
+               and abs(cn["positions"][1]["numerator_sum"] - sg["boundary_mean_norm_sum"]) < 1e-5)
     res["all_ok"] = all(v_ for k_, v_ in res.items() if isinstance(v_, bool))
     print(json.dumps(res, indent=1))
     return 0 if res["all_ok"] else 1
@@ -1066,7 +1122,8 @@ def main():
         sys.exit("refused: --run-dir is required outside run.py")
     out_dir = (C.ROOT / out_dir).resolve() if not out_dir.is_absolute() else out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
-    done = [s for s in rows if (out_dir / "sessions" / s["key"] / "result.json").exists()]
+    done = [s for s in rows if (out_dir / "sessions" / s["key"] / "result.json").exists()
+            and (C.read_json(out_dir / "sessions" / s["key"] / "result.json") or {}).get("status") != "failed"]
     if done and not resume:
         sys.exit(f"refused: {len(done)} sessions already have result.json in {out_dir}; use --resume")
     todo = [s for s in rows if s not in done]
@@ -1125,10 +1182,14 @@ def main():
         if not r:
             rows_out.append({"key": s["key"], "status": "error"})
         elif s["list"] in V9_FAMILY:
-            gm = r.get("gate_means") or {}
+            gm, sl, cn = r.get("gate_means") or {}, r.get("selectivity") or {}, r.get("c1_numerators") or {}
             rows_out.append({"key": s["key"], "list": s["list"], "task": s["task"], "status": r.get("status"),
-                             "reason": r.get("reason"), "S_gen_sum": (r.get("selectivity") or {}).get("S_gen_sum"),
-                             "S_gen_roles_sum": (r.get("selectivity") or {}).get("S_gen_roles_sum"),
+                             "reason": r.get("reason"), "S_gen_sum": sl.get("S_gen_sum"),
+                             "S_gen_roles_sum": sl.get("S_gen_roles_sum"),
+                             "N_task": sl.get("roles_mean_norm_sum"), "N_gen": sl.get("wiki_mean_norm_sum"),
+                             "N_task_targets": (cn.get("targets") or {}).get("c1_numerator_sum"),
+                             "N_task_controls": (cn.get("controls") or {}).get("c1_numerator_sum"),
+                             "scales": (r.get("install") or {}).get("scales"),
                              "dppl_pct": (r.get("ppl") or {}).get("delta_pct"),
                              "gate_mean_c1": (gm.get("c1_roles_all") or {}).get("mean"),
                              "gate_mean_generated": (gm.get("generated_all") or {}).get("mean"),
