@@ -24,6 +24,440 @@
  ],
  "tables": [
   {
+   "title": "다섯 방법 요약 (같은 19짝, cs103)",
+   "caption": "같게 둔 것: 19짝, 대상 모델 gemma-3-4b-it, 학습·측정 GPU 종류(RTX PRO 6000), 측정 식. 다르게 둔 것: 편집 방법. v9 계열은 general_eval.py(geneval_c051d5d·geneval9g_f96da4c), LoRA는 같은 측정 식의 훅 변형(d82d398)으로 잰다. 차이 행은 짝별로 뺀 값의 평균이다. 비교이고 통과 기준은 없다(계획 §12-04 05:3x).",
+   "columns": [
+    {
+     "key": "test",
+     "label": "시험 점수 평균"
+    },
+    {
+     "key": "ppl",
+     "label": "Δppl% 평균"
+    },
+    {
+     "key": "ppl_med",
+     "label": "Δppl% 중앙값"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU 평균",
+     "sub": "점"
+    },
+    {
+     "key": "big",
+     "label": "|Δppl%| > 5 짝 수"
+    },
+    {
+     "key": "flops",
+     "label": "만들기 FLOPs",
+     "sub": "flops.json, 세션 평균"
+    }
+   ],
+   "groups": [
+    {
+     "label": "방법 (RTX PRO 6000)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9_auto",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GENEVAL_lmkl",
+        "1.1_GENEVAL_lmkl13a"
+       ],
+       "n": "짝 6/19",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9_ikw",
+         "1.1_RS_v9_itl",
+         "1.1_RS_v9_inc",
+         "1.1_RS_v9_ocr",
+         "1.1_RS_v9_tp",
+         "1.1_RS_v9_drl",
+         "1.1_RS_v9_fu",
+         "1.1_RS_v9_iec",
+         "1.1_RS_v9_iqt",
+         "1.1_RS_v9_ide"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "편집 만들기 FLOPs, 세션 평균"
+       },
+       "cells": {
+        "test": {
+         "v": "아직 없음",
+         "note": "6/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "ppl": {
+         "v": "아직 없음",
+         "note": "6/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "ppl_med": {
+         "v": "아직 없음",
+         "note": "6/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "mmlu": {
+         "v": "아직 없음",
+         "note": "6/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "big": {
+         "v": "아직 없음",
+         "note": "6/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9_lmkl_auto (일반 글 KL)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GENEVAL_lmkl",
+        "1.1_GENEVAL_lmkl13b"
+       ],
+       "n": "짝 6/19",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9lmkl_ikw",
+         "1.1_RS_v9lmkl_itl",
+         "1.1_RS_v9lmkl_inc",
+         "1.1_RS_v9lmkl_ocr",
+         "1.1_RS_v9lmkl_tp",
+         "1.1_RS_v9lmkl_drl",
+         "1.1_RS_v9lmkl_fu",
+         "1.1_RS_v9lmkl_iec",
+         "1.1_RS_v9lmkl_iqt",
+         "1.1_RS_v9lmkl_ide"
+        ],
+        "arm": "v9_lmkl_auto",
+        "agg": "per_edit_mean",
+        "note": "편집 만들기 FLOPs, 세션 평균"
+       },
+       "cells": {
+        "test": {
+         "v": "아직 없음",
+         "note": "6/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "ppl": {
+         "v": "아직 없음",
+         "note": "6/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "ppl_med": {
+         "v": "아직 없음",
+         "note": "6/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "mmlu": {
+         "v": "아직 없음",
+         "note": "6/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "big": {
+         "v": "아직 없음",
+         "note": "6/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9_gate_auto (게이트)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GENEVAL_v9gate",
+        "1.1_GENEVAL_v9gate13"
+       ],
+       "n": "짝 0/19",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9gate_ikw",
+         "1.1_RS_v9gate_itl",
+         "1.1_RS_v9gate_inc",
+         "1.1_RS_v9gate_ocr",
+         "1.1_RS_v9gate_tp",
+         "1.1_RS_v9gate_drl",
+         "1.1_RS_v9gate_fu",
+         "1.1_RS_v9gate_iec",
+         "1.1_RS_v9gate_iqt",
+         "1.1_RS_v9gate_ide"
+        ],
+        "arm": "v9_gate_auto",
+        "agg": "per_edit_mean",
+        "note": "편집 만들기 FLOPs, 세션 평균"
+       },
+       "cells": {
+        "test": {
+         "v": "아직 없음",
+         "note": "0/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "ppl": {
+         "v": "아직 없음",
+         "note": "0/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "ppl_med": {
+         "v": "아직 없음",
+         "note": "0/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "mmlu": {
+         "v": "아직 없음",
+         "note": "0/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "big": {
+         "v": "아직 없음",
+         "note": "0/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 같은 자료 1e-3 (lora_ours_ref)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GENEVAL_lora1e3_a",
+        "1.1_GENEVAL_lora1e3_b"
+       ],
+       "n": "짝 0/19",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora1e3_ikw",
+         "1.1_RS_lora1e3_itl",
+         "1.1_RS_lora1e3_inc",
+         "1.1_RS_lora1e3_ocr",
+         "1.1_RS_lora1e3_tp",
+         "1.1_RS_lora1e3_drl",
+         "1.1_RS_lora1e3_fu",
+         "1.1_RS_lora1e3_iec",
+         "1.1_RS_lora1e3_iqt",
+         "1.1_RS_lora1e3_ide"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "편집 만들기 FLOPs, 세션 평균"
+       },
+       "cells": {
+        "test": {
+         "v": "아직 없음",
+         "note": "0/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "ppl": {
+         "v": "아직 없음",
+         "note": "0/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "ppl_med": {
+         "v": "아직 없음",
+         "note": "0/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "mmlu": {
+         "v": "아직 없음",
+         "note": "0/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "big": {
+         "v": "아직 없음",
+         "note": "0/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 문맥 증류 1e-3 (lora_cd_ref)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GENEVAL_lora1e3_c",
+        "1.1_GENEVAL_lora1e3_d"
+       ],
+       "n": "짝 0/19",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora1e3_ikw",
+         "1.1_RS_lora1e3_itl",
+         "1.1_RS_lora1e3_inc",
+         "1.1_RS_lora1e3_ocr",
+         "1.1_RS_lora1e3_tp",
+         "1.1_RS_lora1e3_drl",
+         "1.1_RS_lora1e3_fu",
+         "1.1_RS_lora1e3_iec",
+         "1.1_RS_lora1e3_iqt",
+         "1.1_RS_lora1e3_ide"
+        ],
+        "arm": "lora_cd_ref",
+        "agg": "per_edit_mean",
+        "note": "편집 만들기 FLOPs, 세션 평균"
+       },
+       "cells": {
+        "test": {
+         "v": "아직 없음",
+         "note": "0/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "ppl": {
+         "v": "아직 없음",
+         "note": "0/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "ppl_med": {
+         "v": "아직 없음",
+         "note": "0/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "mmlu": {
+         "v": "아직 없음",
+         "note": "0/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "big": {
+         "v": "아직 없음",
+         "note": "0/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "차이: v9gate − LoRA 같은 자료 1e-3 (lora_ours_ref)",
+       "desc": "같은 짝끼리 뺀 값의 평균",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "19짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "test": {
+         "v": "아직 없음"
+        },
+        "ppl": {
+         "v": "아직 없음"
+        },
+        "ppl_med": {
+         "v": "—"
+        },
+        "mmlu": {
+         "v": "—"
+        },
+        "big": {
+         "v": "—"
+        },
+        "flops": {
+         "v": "—"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "차이: v9gate − LoRA 문맥 증류 1e-3 (lora_cd_ref)",
+       "desc": "같은 짝끼리 뺀 값의 평균",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "19짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "test": {
+         "v": "아직 없음"
+        },
+        "ppl": {
+         "v": "아직 없음"
+        },
+        "ppl_med": {
+         "v": "—"
+        },
+        "mmlu": {
+         "v": "—"
+        },
+        "big": {
+         "v": "—"
+        },
+        "flops": {
+         "v": "—"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "차이: v9gate − v9_auto",
+       "desc": "같은 짝끼리 뺀 값의 평균",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "19짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "test": {
+         "v": "아직 없음"
+        },
+        "ppl": {
+         "v": "아직 없음"
+        },
+        "ppl_med": {
+         "v": "—"
+        },
+        "mmlu": {
+         "v": "—"
+        },
+        "big": {
+         "v": "—"
+        },
+        "flops": {
+         "v": "—"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "차이: v9gate − v9_lmkl_auto (일반 글 KL)",
+       "desc": "같은 짝끼리 뺀 값의 평균",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "19짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "test": {
+         "v": "아직 없음"
+        },
+        "ppl": {
+         "v": "아직 없음"
+        },
+        "ppl_med": {
+         "v": "—"
+        },
+        "mmlu": {
+         "v": "—"
+        },
+        "big": {
+         "v": "—"
+        },
+        "flops": {
+         "v": "—"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
    "title": "1차 6짝 (주 판정)",
    "caption": "같게 둔 것: 에피소드·시드·교사 답·200걸음·세기 후보·평가 기계(cs103 RTX PRO 6000)·일반 능력 도구. 다르게 둔 것: 손실 항(v9 없음 / 일반 글 KL / 게이트 + 게이트 벌점). v9와 v9lmkl의 Δppl·MMLU는 1.1_GENEVAL_lmkl(geneval_c051d5d), v9gate는 1.1_GENEVAL_v9gate(geneval9g_f96da4c)에서 잰다. 두 실행 모두 원래 퍼플렉서티 19.02406484812612, MMLU 302/500을 확인한다.",
    "columns": [
@@ -678,11 +1112,11 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_ocr/sessions/m1v9d__output_code_remapping__tes15__s100__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "lmkl_test": {
@@ -698,8 +1132,8 @@
          "note": "1.1_GENEVAL_lmkl13b 아직 없음"
         },
         "gate_test": {
-         "v": "도는 중",
-         "note": "1.1_RS_v9gate_ocr 세션이 아직 없다"
+         "v": "1.000",
+         "src": "cs103 1.0/runs/1.1_RS_v9gate_ocr/sessions/m1v9d__output_code_remapping__tes15__s100__v9_gate_auto/result.json test_reward"
         },
         "gate_ppl": {
          "v": "아직 없음",
@@ -710,8 +1144,8 @@
          "note": "1.1_GENEVAL_v9gate13 아직 없음"
         },
         "gate_k": {
-         "v": "아직 없음",
-         "note": "v9gate 세션 전"
+         "v": "0",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "lmkl_k": {
          "v": "0",
@@ -752,11 +1186,11 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_ocr/sessions/m1v9d__output_code_remapping__tes12__s101__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "lmkl_test": {
@@ -826,11 +1260,11 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_tp/sessions/m1v9d__terminology_preference__tes8__s100__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "lmkl_test": {
@@ -900,11 +1334,11 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_tp/sessions/m1v9d__terminology_preference__tes0__s101__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "lmkl_test": {
@@ -974,11 +1408,11 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_drl/sessions/m1v9d__default_response_language__tes12__s100__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "lmkl_test": {
@@ -1048,11 +1482,11 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_drl/sessions/m1v9d__default_response_language__tes6__s101__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "lmkl_test": {
@@ -1122,11 +1556,11 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_fu/sessions/m1v9d__factual_update__tes0__s100__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "lmkl_test": {
@@ -1142,7 +1576,7 @@
          "note": "1.1_GENEVAL_lmkl13b 아직 없음"
         },
         "gate_test": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_RS_v9gate_fu 세션이 아직 없다"
         },
         "gate_ppl": {
@@ -1196,11 +1630,11 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_iec/sessions/m1v9d__ifeval_end_checker__tes6__s100__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "lmkl_test": {
@@ -1216,7 +1650,7 @@
          "note": "1.1_GENEVAL_lmkl13b 아직 없음"
         },
         "gate_test": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_RS_v9gate_iec 세션이 아직 없다"
         },
         "gate_ppl": {
@@ -1270,11 +1704,11 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_iec/sessions/m1v9d__ifeval_end_checker__tes7__s101__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "lmkl_test": {
@@ -1290,7 +1724,7 @@
          "note": "1.1_GENEVAL_lmkl13b 아직 없음"
         },
         "gate_test": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_RS_v9gate_iec 세션이 아직 없다"
         },
         "gate_ppl": {
@@ -1344,11 +1778,11 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_iqt/sessions/m1v9d__ifeval_quotation__tes6__s100__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "lmkl_test": {
@@ -1364,7 +1798,7 @@
          "note": "1.1_GENEVAL_lmkl13b 아직 없음"
         },
         "gate_test": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_RS_v9gate_iqt 세션이 아직 없다"
         },
         "gate_ppl": {
@@ -1418,11 +1852,11 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_iqt/sessions/m1v9d__ifeval_quotation__tes7__s101__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "lmkl_test": {
@@ -1438,7 +1872,7 @@
          "note": "1.1_GENEVAL_lmkl13b 아직 없음"
         },
         "gate_test": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_RS_v9gate_iqt 세션이 아직 없다"
         },
         "gate_ppl": {
@@ -1492,11 +1926,11 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_ide/sessions/m1v9d__ifeval_response_language_de__tes6__s100__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "lmkl_test": {
@@ -1512,7 +1946,7 @@
          "note": "1.1_GENEVAL_lmkl13b 아직 없음"
         },
         "gate_test": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_RS_v9gate_ide 세션이 아직 없다"
         },
         "gate_ppl": {
@@ -1566,11 +2000,11 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_ide/sessions/m1v9d__ifeval_response_language_de__tes7__s101__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_GENEVAL_lmkl13a 아직 없음"
         },
         "lmkl_test": {
@@ -1586,7 +2020,7 @@
          "note": "1.1_GENEVAL_lmkl13b 아직 없음"
         },
         "gate_test": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_RS_v9gate_ide 세션이 아직 없다"
         },
         "gate_ppl": {
@@ -1729,7 +2163,1056 @@
    ]
   },
   {
-   "title": "비용 (세션 평균, 19짝 중 있는 세션)",
+   "title": "LoRA 1e-3 같은 19짝 (cs103에서 잼)",
+   "caption": "같게 둔 것: 짝(과제·에피소드·시드), 대상 모델, 학습 GPU 종류, 측정 식(MMLU 500, WikiText-103 test 49창). 다르게 둔 것: 편집 꼴(LoRA rank 8, 238개 모듈), 학습 자료(같은 자료 = v9 교사 답, 문맥 증류 = 규칙 프롬프트를 준 원래 모델의 답), 넣는 법(훅, 변형 1.1-genevallora d82d398). 계획 §12-04 05:3x.",
+   "columns": [
+    {
+     "key": "lora_test",
+     "label": "같은 자료 시험 점수"
+    },
+    {
+     "key": "lora_ppl",
+     "label": "같은 자료 Δppl%"
+    },
+    {
+     "key": "lora_mmlu",
+     "label": "같은 자료 MMLU"
+    },
+    {
+     "key": "loracd_test",
+     "label": "문맥 증류 시험 점수"
+    },
+    {
+     "key": "loracd_ppl",
+     "label": "문맥 증류 Δppl%"
+    },
+    {
+     "key": "loracd_mmlu",
+     "label": "문맥 증류 MMLU"
+    },
+    {
+     "key": "flops",
+     "label": "같은 자료 학습 FLOPs",
+     "sub": "flops.json"
+    }
+   ],
+   "groups": [
+    {
+     "label": "19짝 (RTX PRO 6000)",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "핵심어 넣기 에피소드 6 (시드 100) — 1차",
+       "desc": "같은 짝의 LoRA rank 8, 34층 × 7개 선형층, 학습률 1e-3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora1e3_ikw",
+        "1.1_GENEVAL_lora1e3_a",
+        "1.1_GENEVAL_lora1e3_b",
+        "1.1_GENEVAL_lora1e3_c",
+        "1.1_GENEVAL_lora1e3_d"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora1e3_ikw"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "같은 자료 LoRA 학습 FLOPs(그 실행 세션 평균)"
+       },
+       "cells": {
+        "lora_test": {
+         "v": "0.310",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_ikw/sessions/m1lora_oursd__ifeval_keywords_existence__tes6__s100__lora_ours_ref__lr0.001/result.json test_reward"
+        },
+        "lora_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_b 아직 없음"
+        },
+        "lora_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_b 아직 없음"
+        },
+        "loracd_test": {
+         "v": "0.261",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_ikw/sessions/m1lora_cdd__ifeval_keywords_existence__tes6__s100__lora_cd_ref__lr0.001/result.json test_reward"
+        },
+        "loracd_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_d 아직 없음"
+        },
+        "loracd_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_d 아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "핵심어 넣기 에피소드 7 (시드 101) — 1차",
+       "desc": "같은 짝의 LoRA rank 8, 34층 × 7개 선형층, 학습률 1e-3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora1e3_ikw",
+        "1.1_GENEVAL_lora1e3_a",
+        "1.1_GENEVAL_lora1e3_b",
+        "1.1_GENEVAL_lora1e3_c",
+        "1.1_GENEVAL_lora1e3_d"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora1e3_ikw"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "같은 자료 LoRA 학습 FLOPs(그 실행 세션 평균)"
+       },
+       "cells": {
+        "lora_test": {
+         "v": "0.302",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_ikw/sessions/m1lora_oursd__ifeval_keywords_existence__tes7__s101__lora_ours_ref__lr0.001/result.json test_reward"
+        },
+        "lora_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_b 아직 없음"
+        },
+        "lora_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_b 아직 없음"
+        },
+        "loracd_test": {
+         "v": "0.044",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_ikw/sessions/m1lora_cdd__ifeval_keywords_existence__tes7__s101__lora_cd_ref__lr0.001/result.json test_reward"
+        },
+        "loracd_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_d 아직 없음"
+        },
+        "loracd_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_d 아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "제목 달기 에피소드 6 (시드 100) — 1차",
+       "desc": "같은 짝의 LoRA rank 8, 34층 × 7개 선형층, 학습률 1e-3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora1e3_itl",
+        "1.1_GENEVAL_lora1e3_a",
+        "1.1_GENEVAL_lora1e3_b",
+        "1.1_GENEVAL_lora1e3_c",
+        "1.1_GENEVAL_lora1e3_d"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora1e3_itl"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "같은 자료 LoRA 학습 FLOPs(그 실행 세션 평균)"
+       },
+       "cells": {
+        "lora_test": {
+         "v": "0.539",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_itl/sessions/m1lora_oursd__ifeval_title__tes6__s100__lora_ours_ref__lr0.001/result.json test_reward"
+        },
+        "lora_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_b 아직 없음"
+        },
+        "lora_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_b 아직 없음"
+        },
+        "loracd_test": {
+         "v": "0.121",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_itl/sessions/m1lora_cdd__ifeval_title__tes6__s100__lora_cd_ref__lr0.001/result.json test_reward"
+        },
+        "loracd_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_d 아직 없음"
+        },
+        "loracd_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_d 아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "제목 달기 에피소드 7 (시드 101) — 1차",
+       "desc": "같은 짝의 LoRA rank 8, 34층 × 7개 선형층, 학습률 1e-3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora1e3_itl",
+        "1.1_GENEVAL_lora1e3_a",
+        "1.1_GENEVAL_lora1e3_b",
+        "1.1_GENEVAL_lora1e3_c",
+        "1.1_GENEVAL_lora1e3_d"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora1e3_itl"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "같은 자료 LoRA 학습 FLOPs(그 실행 세션 평균)"
+       },
+       "cells": {
+        "lora_test": {
+         "v": "0.551",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_itl/sessions/m1lora_oursd__ifeval_title__tes7__s101__lora_ours_ref__lr0.001/result.json test_reward"
+        },
+        "lora_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_b 아직 없음"
+        },
+        "lora_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_b 아직 없음"
+        },
+        "loracd_test": {
+         "v": "0.155",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_itl/sessions/m1lora_cdd__ifeval_title__tes7__s101__lora_cd_ref__lr0.001/result.json test_reward"
+        },
+        "loracd_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_d 아직 없음"
+        },
+        "loracd_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_d 아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "쉼표 없이 에피소드 6 (시드 100) — 1차",
+       "desc": "같은 짝의 LoRA rank 8, 34층 × 7개 선형층, 학습률 1e-3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora1e3_inc",
+        "1.1_GENEVAL_lora1e3_a",
+        "1.1_GENEVAL_lora1e3_b",
+        "1.1_GENEVAL_lora1e3_c",
+        "1.1_GENEVAL_lora1e3_d"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora1e3_inc"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "같은 자료 LoRA 학습 FLOPs(그 실행 세션 평균)"
+       },
+       "cells": {
+        "lora_test": {
+         "v": "0.430",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_inc/sessions/m1lora_oursd__ifeval_no_comma__tes6__s100__lora_ours_ref__lr0.001/result.json test_reward"
+        },
+        "lora_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_b 아직 없음"
+        },
+        "lora_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_b 아직 없음"
+        },
+        "loracd_test": {
+         "v": "0.471",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_inc/sessions/m1lora_cdd__ifeval_no_comma__tes6__s100__lora_cd_ref__lr0.001/result.json test_reward"
+        },
+        "loracd_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_d 아직 없음"
+        },
+        "loracd_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_d 아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "쉼표 없이 에피소드 7 (시드 101) — 1차",
+       "desc": "같은 짝의 LoRA rank 8, 34층 × 7개 선형층, 학습률 1e-3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora1e3_inc",
+        "1.1_GENEVAL_lora1e3_a",
+        "1.1_GENEVAL_lora1e3_b",
+        "1.1_GENEVAL_lora1e3_c",
+        "1.1_GENEVAL_lora1e3_d"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora1e3_inc"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "같은 자료 LoRA 학습 FLOPs(그 실행 세션 평균)"
+       },
+       "cells": {
+        "lora_test": {
+         "v": "0.307",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_inc/sessions/m1lora_oursd__ifeval_no_comma__tes7__s101__lora_ours_ref__lr0.001/result.json test_reward"
+        },
+        "lora_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_b 아직 없음"
+        },
+        "lora_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_b 아직 없음"
+        },
+        "loracd_test": {
+         "v": "0.368",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_inc/sessions/m1lora_cdd__ifeval_no_comma__tes7__s101__lora_cd_ref__lr0.001/result.json test_reward"
+        },
+        "loracd_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_d 아직 없음"
+        },
+        "loracd_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_d 아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "출력 코드 바꾸기 에피소드 15 (시드 100)",
+       "desc": "같은 짝의 LoRA rank 8, 34층 × 7개 선형층, 학습률 1e-3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora1e3_ocr",
+        "1.1_GENEVAL_lora1e3_a",
+        "1.1_GENEVAL_lora1e3_b",
+        "1.1_GENEVAL_lora1e3_c",
+        "1.1_GENEVAL_lora1e3_d"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora1e3_ocr"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "같은 자료 LoRA 학습 FLOPs(그 실행 세션 평균)"
+       },
+       "cells": {
+        "lora_test": {
+         "v": "0.951",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_ocr/sessions/m1lora_oursd__output_code_remapping__tes15__s100__lora_ours_ref__lr0.001/result.json test_reward"
+        },
+        "lora_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_a 아직 없음"
+        },
+        "lora_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_a 아직 없음"
+        },
+        "loracd_test": {
+         "v": "0.299",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_ocr/sessions/m1lora_cdd__output_code_remapping__tes15__s100__lora_cd_ref__lr0.001/result.json test_reward"
+        },
+        "loracd_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_c 아직 없음"
+        },
+        "loracd_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_c 아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "출력 코드 바꾸기 에피소드 12 (시드 101)",
+       "desc": "같은 짝의 LoRA rank 8, 34층 × 7개 선형층, 학습률 1e-3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora1e3_ocr",
+        "1.1_GENEVAL_lora1e3_a",
+        "1.1_GENEVAL_lora1e3_b",
+        "1.1_GENEVAL_lora1e3_c",
+        "1.1_GENEVAL_lora1e3_d"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora1e3_ocr"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "같은 자료 LoRA 학습 FLOPs(그 실행 세션 평균)"
+       },
+       "cells": {
+        "lora_test": {
+         "v": "0.974",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_ocr/sessions/m1lora_oursd__output_code_remapping__tes12__s101__lora_ours_ref__lr0.001/result.json test_reward"
+        },
+        "lora_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_a 아직 없음"
+        },
+        "lora_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_a 아직 없음"
+        },
+        "loracd_test": {
+         "v": "0.034",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_ocr/sessions/m1lora_cdd__output_code_remapping__tes12__s101__lora_cd_ref__lr0.001/result.json test_reward"
+        },
+        "loracd_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_c 아직 없음"
+        },
+        "loracd_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_c 아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "용어 선호 에피소드 8 (시드 100)",
+       "desc": "같은 짝의 LoRA rank 8, 34층 × 7개 선형층, 학습률 1e-3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora1e3_tp",
+        "1.1_GENEVAL_lora1e3_a",
+        "1.1_GENEVAL_lora1e3_b",
+        "1.1_GENEVAL_lora1e3_c",
+        "1.1_GENEVAL_lora1e3_d"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora1e3_tp"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "같은 자료 LoRA 학습 FLOPs(그 실행 세션 평균)"
+       },
+       "cells": {
+        "lora_test": {
+         "v": "0.449",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_tp/sessions/m1lora_oursd__terminology_preference__tes8__s100__lora_ours_ref__lr0.001/result.json test_reward"
+        },
+        "lora_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_a 아직 없음"
+        },
+        "lora_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_a 아직 없음"
+        },
+        "loracd_test": {
+         "v": "0.000",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_tp/sessions/m1lora_cdd__terminology_preference__tes8__s100__lora_cd_ref__lr0.001/result.json test_reward"
+        },
+        "loracd_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_c 아직 없음"
+        },
+        "loracd_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_c 아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "용어 선호 에피소드 0 (시드 101)",
+       "desc": "같은 짝의 LoRA rank 8, 34층 × 7개 선형층, 학습률 1e-3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora1e3_tp",
+        "1.1_GENEVAL_lora1e3_a",
+        "1.1_GENEVAL_lora1e3_b",
+        "1.1_GENEVAL_lora1e3_c",
+        "1.1_GENEVAL_lora1e3_d"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora1e3_tp"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "같은 자료 LoRA 학습 FLOPs(그 실행 세션 평균)"
+       },
+       "cells": {
+        "lora_test": {
+         "v": "0.000",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_tp/sessions/m1lora_oursd__terminology_preference__tes0__s101__lora_ours_ref__lr0.001/result.json test_reward"
+        },
+        "lora_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_a 아직 없음"
+        },
+        "lora_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_a 아직 없음"
+        },
+        "loracd_test": {
+         "v": "0.000",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_tp/sessions/m1lora_cdd__terminology_preference__tes0__s101__lora_cd_ref__lr0.001/result.json test_reward"
+        },
+        "loracd_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_c 아직 없음"
+        },
+        "loracd_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_c 아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "기본 응답 언어 에피소드 12 (시드 100)",
+       "desc": "같은 짝의 LoRA rank 8, 34층 × 7개 선형층, 학습률 1e-3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora1e3_drl",
+        "1.1_GENEVAL_lora1e3_a",
+        "1.1_GENEVAL_lora1e3_b",
+        "1.1_GENEVAL_lora1e3_c",
+        "1.1_GENEVAL_lora1e3_d"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora1e3_drl"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "같은 자료 LoRA 학습 FLOPs(그 실행 세션 평균)"
+       },
+       "cells": {
+        "lora_test": {
+         "v": "0.943",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_drl/sessions/m1lora_oursd__default_response_language__tes12__s100__lora_ours_ref__lr0.001/result.json test_reward"
+        },
+        "lora_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_a 아직 없음"
+        },
+        "lora_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_a 아직 없음"
+        },
+        "loracd_test": {
+         "v": "0.000",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_drl/sessions/m1lora_cdd__default_response_language__tes12__s100__lora_cd_ref__lr0.001/result.json test_reward"
+        },
+        "loracd_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_c 아직 없음"
+        },
+        "loracd_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_c 아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "기본 응답 언어 에피소드 6 (시드 101)",
+       "desc": "같은 짝의 LoRA rank 8, 34층 × 7개 선형층, 학습률 1e-3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora1e3_drl",
+        "1.1_GENEVAL_lora1e3_a",
+        "1.1_GENEVAL_lora1e3_b",
+        "1.1_GENEVAL_lora1e3_c",
+        "1.1_GENEVAL_lora1e3_d"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora1e3_drl"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "같은 자료 LoRA 학습 FLOPs(그 실행 세션 평균)"
+       },
+       "cells": {
+        "lora_test": {
+         "v": "0.000",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_drl/sessions/m1lora_oursd__default_response_language__tes6__s101__lora_ours_ref__lr0.001/result.json test_reward"
+        },
+        "lora_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_a 아직 없음"
+        },
+        "lora_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_a 아직 없음"
+        },
+        "loracd_test": {
+         "v": "0.000",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_drl/sessions/m1lora_cdd__default_response_language__tes6__s101__lora_cd_ref__lr0.001/result.json test_reward"
+        },
+        "loracd_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_c 아직 없음"
+        },
+        "loracd_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_c 아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "사실 갱신 에피소드 0 (시드 100)",
+       "desc": "같은 짝의 LoRA rank 8, 34층 × 7개 선형층, 학습률 1e-3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora1e3_fu",
+        "1.1_GENEVAL_lora1e3_a",
+        "1.1_GENEVAL_lora1e3_b",
+        "1.1_GENEVAL_lora1e3_c",
+        "1.1_GENEVAL_lora1e3_d"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora1e3_fu"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "같은 자료 LoRA 학습 FLOPs(그 실행 세션 평균)"
+       },
+       "cells": {
+        "lora_test": {
+         "v": "0.971",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_fu/sessions/m1lora_oursd__factual_update__tes0__s100__lora_ours_ref__lr0.001/result.json test_reward"
+        },
+        "lora_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_a 아직 없음"
+        },
+        "lora_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_a 아직 없음"
+        },
+        "loracd_test": {
+         "v": "0.000",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_fu/sessions/m1lora_cdd__factual_update__tes0__s100__lora_cd_ref__lr0.001/result.json test_reward"
+        },
+        "loracd_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_c 아직 없음"
+        },
+        "loracd_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_c 아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "끝맺음 문구 에피소드 6 (시드 100)",
+       "desc": "같은 짝의 LoRA rank 8, 34층 × 7개 선형층, 학습률 1e-3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora1e3_iec",
+        "1.1_GENEVAL_lora1e3_a",
+        "1.1_GENEVAL_lora1e3_b",
+        "1.1_GENEVAL_lora1e3_c",
+        "1.1_GENEVAL_lora1e3_d"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora1e3_iec"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "같은 자료 LoRA 학습 FLOPs(그 실행 세션 평균)"
+       },
+       "cells": {
+        "lora_test": {
+         "v": "0.738",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_iec/sessions/m1lora_oursd__ifeval_end_checker__tes6__s100__lora_ours_ref__lr0.001/result.json test_reward"
+        },
+        "lora_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_a 아직 없음"
+        },
+        "lora_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_a 아직 없음"
+        },
+        "loracd_test": {
+         "v": "0.257",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_iec/sessions/m1lora_cdd__ifeval_end_checker__tes6__s100__lora_cd_ref__lr0.001/result.json test_reward"
+        },
+        "loracd_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_c 아직 없음"
+        },
+        "loracd_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_c 아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "끝맺음 문구 에피소드 7 (시드 101)",
+       "desc": "같은 짝의 LoRA rank 8, 34층 × 7개 선형층, 학습률 1e-3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora1e3_iec",
+        "1.1_GENEVAL_lora1e3_a",
+        "1.1_GENEVAL_lora1e3_b",
+        "1.1_GENEVAL_lora1e3_c",
+        "1.1_GENEVAL_lora1e3_d"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora1e3_iec"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "같은 자료 LoRA 학습 FLOPs(그 실행 세션 평균)"
+       },
+       "cells": {
+        "lora_test": {
+         "v": "0.749",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_iec/sessions/m1lora_oursd__ifeval_end_checker__tes7__s101__lora_ours_ref__lr0.001/result.json test_reward"
+        },
+        "lora_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_a 아직 없음"
+        },
+        "lora_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_a 아직 없음"
+        },
+        "loracd_test": {
+         "v": "0.180",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_iec/sessions/m1lora_cdd__ifeval_end_checker__tes7__s101__lora_cd_ref__lr0.001/result.json test_reward"
+        },
+        "loracd_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_c 아직 없음"
+        },
+        "loracd_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_c 아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "따옴표로 감싸기 에피소드 6 (시드 100)",
+       "desc": "같은 짝의 LoRA rank 8, 34층 × 7개 선형층, 학습률 1e-3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora1e3_iqt",
+        "1.1_GENEVAL_lora1e3_a",
+        "1.1_GENEVAL_lora1e3_b",
+        "1.1_GENEVAL_lora1e3_c",
+        "1.1_GENEVAL_lora1e3_d"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora1e3_iqt"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "같은 자료 LoRA 학습 FLOPs(그 실행 세션 평균)"
+       },
+       "cells": {
+        "lora_test": {
+         "v": "0.507",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_iqt/sessions/m1lora_oursd__ifeval_quotation__tes6__s100__lora_ours_ref__lr0.001/result.json test_reward"
+        },
+        "lora_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_b 아직 없음"
+        },
+        "lora_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_b 아직 없음"
+        },
+        "loracd_test": {
+         "v": "0.559",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_iqt/sessions/m1lora_cdd__ifeval_quotation__tes6__s100__lora_cd_ref__lr0.001/result.json test_reward"
+        },
+        "loracd_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_d 아직 없음"
+        },
+        "loracd_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_d 아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "따옴표로 감싸기 에피소드 7 (시드 101)",
+       "desc": "같은 짝의 LoRA rank 8, 34층 × 7개 선형층, 학습률 1e-3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora1e3_iqt",
+        "1.1_GENEVAL_lora1e3_a",
+        "1.1_GENEVAL_lora1e3_b",
+        "1.1_GENEVAL_lora1e3_c",
+        "1.1_GENEVAL_lora1e3_d"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora1e3_iqt"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "같은 자료 LoRA 학습 FLOPs(그 실행 세션 평균)"
+       },
+       "cells": {
+        "lora_test": {
+         "v": "0.689",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_iqt/sessions/m1lora_oursd__ifeval_quotation__tes7__s101__lora_ours_ref__lr0.001/result.json test_reward"
+        },
+        "lora_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_b 아직 없음"
+        },
+        "lora_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_b 아직 없음"
+        },
+        "loracd_test": {
+         "v": "0.344",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_iqt/sessions/m1lora_cdd__ifeval_quotation__tes7__s101__lora_cd_ref__lr0.001/result.json test_reward"
+        },
+        "loracd_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_d 아직 없음"
+        },
+        "loracd_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_d 아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "독일어로 답하기 에피소드 6 (시드 100)",
+       "desc": "같은 짝의 LoRA rank 8, 34층 × 7개 선형층, 학습률 1e-3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora1e3_ide",
+        "1.1_GENEVAL_lora1e3_a",
+        "1.1_GENEVAL_lora1e3_b",
+        "1.1_GENEVAL_lora1e3_c",
+        "1.1_GENEVAL_lora1e3_d"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora1e3_ide"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "같은 자료 LoRA 학습 FLOPs(그 실행 세션 평균)"
+       },
+       "cells": {
+        "lora_test": {
+         "v": "0.238",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_ide/sessions/m1lora_oursd__ifeval_response_language_de__tes6__s100__lora_ours_ref__lr0.001/result.json test_reward"
+        },
+        "lora_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_b 아직 없음"
+        },
+        "lora_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_b 아직 없음"
+        },
+        "loracd_test": {
+         "v": "0.289",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_ide/sessions/m1lora_cdd__ifeval_response_language_de__tes6__s100__lora_cd_ref__lr0.001/result.json test_reward"
+        },
+        "loracd_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_d 아직 없음"
+        },
+        "loracd_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_d 아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "독일어로 답하기 에피소드 7 (시드 101)",
+       "desc": "같은 짝의 LoRA rank 8, 34층 × 7개 선형층, 학습률 1e-3",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora1e3_ide",
+        "1.1_GENEVAL_lora1e3_a",
+        "1.1_GENEVAL_lora1e3_b",
+        "1.1_GENEVAL_lora1e3_c",
+        "1.1_GENEVAL_lora1e3_d"
+       ],
+       "n": "에피소드 1",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora1e3_ide"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "같은 자료 LoRA 학습 FLOPs(그 실행 세션 평균)"
+       },
+       "cells": {
+        "lora_test": {
+         "v": "0.088",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_ide/sessions/m1lora_oursd__ifeval_response_language_de__tes7__s101__lora_ours_ref__lr0.001/result.json test_reward"
+        },
+        "lora_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_b 아직 없음"
+        },
+        "lora_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_b 아직 없음"
+        },
+        "loracd_test": {
+         "v": "0.183",
+         "src": "cs103 1.0/runs/1.1_RS_lora1e3_ide/sessions/m1lora_cdd__ifeval_response_language_de__tes7__s101__lora_cd_ref__lr0.001/result.json test_reward"
+        },
+        "loracd_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_d 아직 없음"
+        },
+        "loracd_mmlu": {
+         "v": "아직 없음",
+         "note": "1.1_GENEVAL_lora1e3_d 아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "비용 (세션 평균, 세 팔이 모두 있는 짝만)",
    "caption": "같게 둔 것: 대상 모델, 짝, 200걸음, 세기 후보. 다르게 둔 것: 손실 항(일반 글 KL / 게이트 벌점). FLOPs 열은 flops.json의 만들기 FLOPs다.",
    "columns": [
     {
@@ -1765,8 +3248,8 @@
        "runs": [
         "1.1_RS_v9_*"
        ],
-       "n": "세션 19/19",
-       "status": "끝",
+       "n": "세 팔이 모두 있는 짝 7/19",
+       "status": "아직 없음",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -1790,15 +3273,15 @@
          "v": null
         },
         "tf": {
-         "v": "3.71e+15",
+         "v": "4.86e+15",
          "note": "cost.target_flops = 2N × (target 토큰 in + out), N = 3,880,263,168. 만들기·dev·시험 채점을 모두 포함"
         },
         "tool": {
-         "v": "333,868",
+         "v": "432,205",
          "note": "tool_calls[*].target_tokens 합(만들기)"
         },
         "gpu_h": {
-         "v": "0.176",
+         "v": "0.212",
          "note": "보조"
         }
        }
@@ -1811,8 +3294,8 @@
        "runs": [
         "1.1_RS_v9lmkl_*"
        ],
-       "n": "세션 19/19",
-       "status": "끝",
+       "n": "세 팔이 모두 있는 짝 7/19",
+       "status": "아직 없음",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -1836,15 +3319,15 @@
          "v": null
         },
         "tf": {
-         "v": "5.99e+15",
+         "v": "7.66e+15",
          "note": "cost.target_flops = 2N × (target 토큰 in + out), N = 3,880,263,168. 만들기·dev·시험 채점을 모두 포함"
         },
         "tool": {
-         "v": "627,063",
+         "v": "792,684",
          "note": "tool_calls[*].target_tokens 합(만들기)"
         },
         "gpu_h": {
-         "v": "0.188",
+         "v": "0.232",
          "note": "보조"
         }
        }
@@ -1857,7 +3340,7 @@
        "runs": [
         "1.1_RS_v9gate_*"
        ],
-       "n": "세션 6/19",
+       "n": "세 팔이 모두 있는 짝 7/19",
        "status": "아직 없음",
        "basis_diff": null,
        "flops_ref": {
@@ -1882,15 +3365,15 @@
          "v": null
         },
         "tf": {
-         "v": "7.31e+15",
+         "v": "6.86e+15",
          "note": "cost.target_flops = 2N × (target 토큰 in + out), N = 3,880,263,168. 만들기·dev·시험 채점을 모두 포함"
         },
         "tool": {
-         "v": "738,449",
+         "v": "689,922",
          "note": "tool_calls[*].target_tokens 합(만들기)"
         },
         "gpu_h": {
-         "v": "0.190",
+         "v": "0.177",
          "note": "보조"
         }
        }
@@ -1910,7 +3393,7 @@
  },
  "pending": [
   {
-   "run": "1.1_GENEVAL_v9gate, 1.1_GENEVAL_v9gate13, 1.1_GENEVAL_lmkl13a·b",
+   "run": "1.1_GENEVAL_v9gate, 1.1_GENEVAL_v9gate13, 1.1_GENEVAL_lmkl13a·b, 1.1_GENEVAL_lora1e3_a·b·c·d",
    "fills": "표 0·1의 Δppl%·MMLU 칸",
    "how": "1.0/dashboard/profile_fill/v9gate.py (게시할 때마다 돈다)"
   }
@@ -1918,6 +3401,7 @@
  "src": [
   "계획 §12-04 04:1x",
   "계획 §12-04 04:5x",
-  "계획 §12-04 05:1x"
+  "계획 §12-04 05:1x",
+  "계획 §12-04 05:3x"
  ]
 }

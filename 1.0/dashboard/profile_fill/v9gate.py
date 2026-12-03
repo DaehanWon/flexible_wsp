@@ -28,6 +28,13 @@ PRIMARY = [("ikw", 6, 100), ("ikw", 7, 101), ("itl", 6, 100), ("itl", 7, 101), (
 EXT = [("ocr", 15, 100), ("ocr", 12, 101), ("tp", 8, 100), ("tp", 0, 101), ("drl", 12, 100), ("drl", 6, 101),
        ("fu", 0, 100), ("iec", 6, 100), ("iec", 7, 101), ("iqt", 6, 100), ("iqt", 7, 101), ("ide", 6, 100), ("ide", 7, 101)]
 ARMS = {"v9": "v9_auto", "v9lmkl": "v9_lmkl_auto", "v9gate": "v9_gate_auto"}
+RS_OF = {"v9": ("v9", "v9_auto"), "v9lmkl": ("v9lmkl", "v9_lmkl_auto"), "v9gate": ("v9gate", "v9_gate_auto"),
+         "lora": ("lora1e3", "lora_ours_ref"), "loracd": ("lora1e3", "lora_cd_ref")}
+GE_LIST = {"v9": ["1.1_GENEVAL_lmkl", "1.1_GENEVAL_lmkl13a"], "v9lmkl": ["1.1_GENEVAL_lmkl", "1.1_GENEVAL_lmkl13b"],
+           "v9gate": ["1.1_GENEVAL_v9gate", "1.1_GENEVAL_v9gate13"],
+           "lora": ["1.1_GENEVAL_lora1e3_a", "1.1_GENEVAL_lora1e3_b"], "loracd": ["1.1_GENEVAL_lora1e3_c", "1.1_GENEVAL_lora1e3_d"]}
+LABEL = {"v9": "v9_auto", "v9lmkl": "v9_lmkl_auto (일반 글 KL)", "v9gate": "v9_gate_auto (게이트)",
+         "lora": "LoRA 같은 자료 1e-3 (lora_ours_ref)", "loracd": "LoRA 문맥 증류 1e-3 (lora_cd_ref)"}
 GE_OF = {("v9", "p"): "1.1_GENEVAL_lmkl", ("v9lmkl", "p"): "1.1_GENEVAL_lmkl", ("v9gate", "p"): "1.1_GENEVAL_v9gate",
          ("v9", "e"): "1.1_GENEVAL_lmkl13a", ("v9lmkl", "e"): "1.1_GENEVAL_lmkl13b", ("v9gate", "e"): "1.1_GENEVAL_v9gate13"}
 
@@ -36,7 +43,7 @@ import json, glob, os
 T = %s
 GE = %s
 out = {"rs": {}, "ge": {}}
-for pre in ("v9", "v9lmkl", "v9gate"):
+for pre in ("v9", "v9lmkl", "v9gate", "lora1e3"):
     for t in T:
         r = "1.1_RS_%%s_%%s" %% (pre, t)
         try: st = json.load(open(r + "/status.json")).get("state")
@@ -72,7 +79,7 @@ print(json.dumps(out))
 
 
 def collect():
-    ge = sorted(set(GE_OF.values()))
+    ge = sorted({g for v in GE_LIST.values() for g in v})
     code = COLLECT % (json.dumps(list(FAM)), json.dumps(ge))
     p = subprocess.run(["timeout", "120", "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=25", "cs103",
                         "cd /data/daehan/Flexible_WSP/1.0/runs && python3 -"], input=code, capture_output=True, text=True)
@@ -97,21 +104,26 @@ class Data:
         self.raw = raw
 
     def rs(self, pre, t, ep, seed):
-        run = f"1.1_RS_{pre}_{t}"
+        rp, arm = RS_OF[pre]
+        run = f"1.1_RS_{rp}_{t}"
         r = self.raw["rs"].get(run) or {}
         for s in r.get("sessions") or []:
-            if s["task"] == FAM[t][0] and s["ep"] == ep and s["seed"] == seed and s["arm"] == ARMS[pre]:
+            if s["task"] == FAM[t][0] and s["ep"] == ep and s["seed"] == seed and s["arm"] == arm:
                 return run, r.get("state"), s
         return run, r.get("state"), None
 
     def ge(self, pre, part, t, ep, seed):
-        g = GE_OF[(pre, part)]
-        r = self.raw["ge"].get(g) or {}
+        rp, arm = RS_OF[pre]
         case = f"{FAM[t][0]}:{ep}:{seed}"
-        for s in r.get("sessions") or []:
-            if s.get("run_id") == f"1.1_RS_{pre}_{t}" and s.get("case") == case:
-                return g, r, s
-        return g, r, None
+        for g in GE_LIST[pre]:
+            r = self.raw["ge"].get(g) or {}
+            for s in r.get("sessions") or []:
+                if s.get("run_id") == f"1.1_RS_{rp}_{t}" and s.get("case") == case and str(s.get("arm")) == arm:
+                    return g, r, s
+        g = GE_LIST[pre][0 if part == "p" or pre in ("lora", "loracd") and t in ("ikw", "itl", "inc", "iqt", "ide") else -1]
+        if pre in ("lora", "loracd"):
+            g = GE_LIST[pre][1 if t in ("iqt", "ide", "ikw", "inc", "itl") else 0]
+        return g, self.raw["ge"].get(g) or {}, None
 
     def base_ok(self, g):
         r = self.raw["ge"].get(g) or {}
@@ -216,21 +228,21 @@ def judge(D, vals, part, gate_runs):
 
 def cost_table(D):
     rows = []
+    common = [(t, ep, sd) for t, ep, sd in PRIMARY + EXT if all(D.rs(q, t, ep, sd)[2] for q in ("v9", "v9lmkl", "v9gate"))]
     for pre in ("v9", "v9lmkl", "v9gate"):
-        ss = [D.rs(pre, t, ep, sd)[2] for t, ep, sd in PRIMARY + EXT]
-        ss = [s for s in ss if s]
+        ss = [D.rs(pre, t, ep, sd)[2] for t, ep, sd in common]
         tool = mean([s["tool"] for s in ss])
         tf = mean([s["tf"] for s in ss])
         gh = mean([s["gpu_h"] for s in ss])
         rows.append({"tag": "ours", "name": ARMS[pre], "desc": "", "gpu": "RTX PRO 6000",
-                     "runs": [f"1.1_RS_{pre}_*"], "n": f"세션 {len(ss)}/19", "status": "끝" if len(ss) == 19 else "아직 없음",
+                     "runs": [f"1.1_RS_{pre}_*"], "n": f"세 팔이 모두 있는 짝 {len(ss)}/19", "status": "끝" if len(ss) == 19 else "아직 없음",
                      "basis_diff": None, "flops_ref": {"runs": [f"1.1_RS_{pre}_{t}" for t in FAM], "arm": ARMS[pre], "agg": "per_edit_mean",
                                                        "note": "편집 만들기 FLOPs, 세션 평균"},
                      "cells": {"flops": {"v": None},
                                "tf": {"v": "%.2e" % tf if tf else "아직 없음", "note": "cost.target_flops = 2N × (target 토큰 in + out), N = 3,880,263,168. 만들기·dev·시험 채점을 모두 포함"},
                                "tool": {"v": "{:,.0f}".format(tool) if tool else "아직 없음", "note": "tool_calls[*].target_tokens 합(만들기)"},
                                "gpu_h": {"v": "%.3f" % gh if gh else "아직 없음", "note": "보조"}}})
-    return {"title": "비용 (세션 평균, 19짝 중 있는 세션)", "caption": "같게 둔 것: 대상 모델, 짝, 200걸음, 세기 후보. 다르게 둔 것: 손실 항(일반 글 KL / 게이트 벌점). FLOPs 열은 flops.json의 만들기 FLOPs다.",
+    return {"title": "비용 (세션 평균, 세 팔이 모두 있는 짝만)", "caption": "같게 둔 것: 대상 모델, 짝, 200걸음, 세기 후보. 다르게 둔 것: 손실 항(일반 글 KL / 게이트 벌점). FLOPs 열은 flops.json의 만들기 FLOPs다.",
             "columns": [{"key": "flops", "label": "만들기 FLOPs", "sub": "flops.json, 세션 평균"},
                         {"key": "tf", "label": "세션 전체 FLOPs", "sub": "2N 셈, 평균"},
                         {"key": "tool", "label": "만들기 토큰", "sub": "평균"},
@@ -256,6 +268,65 @@ def build(D):
           "columns": COLS, "groups": [{"label": "1차 6짝 (RTX PRO 6000)", "rows": prow + [summary(pv, "6짝", "p")]}]}
     t1 = {"title": "넓힌 13짝 (보조 판정은 6 + 13 = 19짝)", "caption": "같게 둔 것은 위와 같다. v9는 1.1_GENEVAL_lmkl13a, v9lmkl은 …13b, v9gate는 1.1_GENEVAL_v9gate13에서 잰다(계획 §12-04 05:1x).",
           "columns": COLS, "groups": [{"label": "넓힌 13짝 (RTX PRO 6000)", "rows": erow + [summary(ev, "13짝", "e"), summary(pv + ev, "19짝", "e")]}]}
+    lrow = []
+    for t, ep, seed in PRIMARY + EXT:
+        part = "p" if (t, ep, seed) in PRIMARY else "e"
+        cells = {}
+        for pre in ("lora", "loracd"):
+            cells[pre + "_test"], _ = test_cell(D, pre, t, ep, seed)
+            cells[pre + "_ppl"], _ = ge_cell(D, pre, part, t, ep, seed, "ppl_pct_vs_base")
+            cells[pre + "_mmlu"], _ = ge_cell(D, pre, part, t, ep, seed, "mmlu_points_vs_base")
+        cells["flops"] = {"v": None}
+        done = all(c.get("v") not in ("아직 없음", "도는 중", "실패") for k, c in cells.items() if k != "flops")
+        lrow.append({"tag": "paper", "name": f"{FAM[t][1]} 에피소드 {ep} (시드 {seed})" + (" — 1차" if part == "p" else ""),
+                     "desc": "같은 짝의 LoRA rank 8, 34층 × 7개 선형층, 학습률 1e-3", "gpu": "RTX PRO 6000",
+                     "runs": [f"1.1_RS_lora1e3_{t}"] + GE_LIST["lora"] + GE_LIST["loracd"], "n": "에피소드 1",
+                     "status": "끝" if done else "아직 없음", "basis_diff": None,
+                     "flops_ref": {"runs": [f"1.1_RS_lora1e3_{t}"], "arm": "lora_ours_ref", "agg": "per_edit_mean", "note": "같은 자료 LoRA 학습 FLOPs(그 실행 세션 평균)"},
+                     "cells": cells})
+    tl = {"title": "LoRA 1e-3 같은 19짝 (cs103에서 잼)", "caption": "같게 둔 것: 짝(과제·에피소드·시드), 대상 모델, 학습 GPU 종류, 측정 식(MMLU 500, WikiText-103 test 49창). 다르게 둔 것: 편집 꼴(LoRA rank 8, 238개 모듈), 학습 자료(같은 자료 = v9 교사 답, 문맥 증류 = 규칙 프롬프트를 준 원래 모델의 답), 넣는 법(훅, 변형 1.1-genevallora d82d398). 계획 §12-04 05:3x.",
+          "columns": [{"key": "lora_test", "label": "같은 자료 시험 점수"}, {"key": "lora_ppl", "label": "같은 자료 Δppl%"}, {"key": "lora_mmlu", "label": "같은 자료 MMLU"},
+                      {"key": "loracd_test", "label": "문맥 증류 시험 점수"}, {"key": "loracd_ppl", "label": "문맥 증류 Δppl%"}, {"key": "loracd_mmlu", "label": "문맥 증류 MMLU"},
+                      {"key": "flops", "label": "같은 자료 학습 FLOPs", "sub": "flops.json"}],
+          "groups": [{"label": "19짝 (RTX PRO 6000)", "rows": lrow}]}
+    srow = []
+    allp = PRIMARY + EXT
+    gv = {}
+    for pre in ("v9", "v9lmkl", "v9gate", "lora", "loracd"):
+        tv, pv2, mv = [], [], []
+        for t, ep, seed in allp:
+            part = "p" if (t, ep, seed) in PRIMARY else "e"
+            _, x = test_cell(D, pre, t, ep, seed)
+            _, y = ge_cell(D, pre, part, t, ep, seed, "ppl_pct_vs_base")
+            _, z = ge_cell(D, pre, part, t, ep, seed, "mmlu_points_vs_base")
+            tv.append(x); pv2.append(y); mv.append(z)
+        gv[pre] = (tv, pv2)
+        n = sum(1 for y in pv2 if y is not None)
+        full = n == len(allp) and all(x is not None for x in tv)
+        ys = sorted(y for y in pv2 if y is not None)
+        med = (ys[len(ys) // 2] if len(ys) % 2 else (ys[len(ys) // 2 - 1] + ys[len(ys) // 2]) / 2) if ys else None
+        note = "" if full else f"{n}/19짝만 있음, 다 차야 평균을 쓴다"
+        c = lambda v, d, sg: {"v": fmt(v, d, sg) if full and v is not None else "아직 없음", **({"note": note} if note else {})}
+        srow.append({"tag": "paper" if pre.startswith("lora") else "ours", "name": LABEL[pre], "desc": "", "gpu": "RTX PRO 6000",
+                     "runs": GE_LIST[pre], "n": f"짝 {n}/19", "status": "끝" if full else "아직 없음", "basis_diff": None,
+                     "flops_ref": {"runs": [f"1.1_RS_{RS_OF[pre][0]}_{t}" for t in FAM], "arm": RS_OF[pre][1], "agg": "per_edit_mean", "note": "편집 만들기 FLOPs, 세션 평균"},
+                     "cells": {"test": c(mean(tv), 3, False), "ppl": c(mean(pv2), 2, True), "ppl_med": c(med, 2, True),
+                               "mmlu": c(mean(mv), 2, True), "big": {"v": str(sum(1 for y in pv2 if y is not None and abs(y) > 5)) if full else "아직 없음", **({"note": note} if note else {})},
+                               "flops": {"v": None}}})
+    for pre in ("lora", "loracd", "v9", "v9lmkl"):
+        (ta, pa), (tb, pb) = gv["v9gate"], gv[pre]
+        ok = all(v is not None for v in ta + pa + tb + pb)
+        dd = [a - b for a, b in zip(pa, pb)] if ok else []
+        srow.append({"tag": "ours", "name": f"차이: v9gate − {LABEL[pre]}", "desc": "같은 짝끼리 뺀 값의 평균", "gpu": "RTX PRO 6000", "runs": [],
+                     "n": "19짝", "status": "끝" if ok else "아직 없음", "basis_diff": None,
+                     "cells": {"test": {"v": fmt(mean([a - b for a, b in zip(ta, tb)]), 3, True) if ok else "아직 없음"},
+                               "ppl": {"v": fmt(mean(dd), 2, True) if ok else "아직 없음", **({"note": f"v9gate가 작은 짝 {sum(1 for d in dd if d < 0)}/19"} if ok else {})},
+                               "ppl_med": {"v": "—"}, "mmlu": {"v": "—"}, "big": {"v": "—"}, "flops": {"v": "—"}}})
+    ts = {"title": "다섯 방법 요약 (같은 19짝, cs103)", "caption": "같게 둔 것: 19짝, 대상 모델 gemma-3-4b-it, 학습·측정 GPU 종류(RTX PRO 6000), 측정 식. 다르게 둔 것: 편집 방법. v9 계열은 general_eval.py(geneval_c051d5d·geneval9g_f96da4c), LoRA는 같은 측정 식의 훅 변형(d82d398)으로 잰다. 차이 행은 짝별로 뺀 값의 평균이다. 비교이고 통과 기준은 없다(계획 §12-04 05:3x).",
+          "columns": [{"key": "test", "label": "시험 점수 평균"}, {"key": "ppl", "label": "Δppl% 평균"}, {"key": "ppl_med", "label": "Δppl% 중앙값"},
+                      {"key": "mmlu", "label": "MMLU 평균", "sub": "점"}, {"key": "big", "label": "|Δppl%| > 5 짝 수"},
+                      {"key": "flops", "label": "만들기 FLOPs", "sub": "flops.json, 세션 평균"}],
+          "groups": [{"label": "방법 (RTX PRO 6000)", "rows": srow}]}
     exp = {"id": "range_v9gate", "version": "1.1-v9gate", "title": "v9gate: Gemma v9 행동 편집에 게이트 rank-1 (방법 G 옮김)", "tab": "v9gate", "order": 75,
            "question": "Qwen 6과제에서 통과한 방법 G(층마다 쓰기를 g(x) = σ(kᵀx + b)로 조건부로 만들고 일반 글에서 g를 낮추는 벌점)를 Gemma 3 4B의 v9 행동 편집에 옮기면, 규칙 점수를 지키면서 일반 글 퍼플렉서티 손상이 v9의 절반 이하로 주는가. 같은 비용의 일반 글 KL(v9lmkl)과 견준다.",
            "example": "핵심어 넣기 에피소드 6의 v9 편집은 퍼플렉서티를 +62.85% 올렸고 v9lmkl은 −0.36%였다(같은 cs103 실행). 시험 실행에서 v9gate는 시험 점수 0.648, 일반 글 게이트 평균이 0.50에서 0.021로 내려갔다.",
@@ -266,13 +337,13 @@ def build(D):
            "metric_notes": "판정 (1) v9gate의 평균 Δppl%가 같은 짝 v9 평균의 절반 이하, (2) 시험 점수 차이 평균(v9gate − v9) ≥ −0.05. 6짝이 주 판정, 19짝은 보조 판정.",
            "basis_warnings": ["v9·v9lmkl과 v9gate의 일반 능력은 다른 실행(코드 판 geneval_c051d5d 대 geneval9g_f96da4c)에서 잰다. 원래 퍼플렉서티와 MMLU 맞힌 수가 같을 때만 한 차이에 넣는다.",
                               "게이트는 u에 곱한 세기 2^k와 맞바뀔 수 있다(고른 k 열).", "규제 글과 퍼플렉서티 글이 같은 WikiText 영역이다."],
-           "tables": [t0, t1, cost_table(D)], "charts": [],
+           "tables": [ts, t0, t1, tl, cost_table(D)], "charts": [],
            "verdict": {"registered": "계획 §12-04 04:1x 사전 등록(결과 0개), 문 §04:5x; 넓히기 §12-04 05:1x",
                        "rule": "6짝에서 (1) v9gate 평균 Δppl% ≤ v9 평균의 절반, (2) 시험 점수 차이 평균 ≥ −0.05이면 '게이트가 Gemma 행동 편집에서도 언어 분포 손상을 줄이면서 규칙을 지킨다'. 19짝 보조 판정도 같은 꼴.",
                        "result": r1, "detail": f"6짝: {d1}. 19짝(보조): {r2} — {d2}",
                        "src": "cs103 1.0/runs/1.1_GENEVAL_{lmkl,lmkl13a,lmkl13b,v9gate,v9gate13}, 1.1_RS_{v9,v9lmkl,v9gate}_*"},
-           "pending": [{"run": "1.1_GENEVAL_v9gate, 1.1_GENEVAL_v9gate13, 1.1_GENEVAL_lmkl13a·b", "fills": "표 0·1의 Δppl%·MMLU 칸", "how": "1.0/dashboard/profile_fill/v9gate.py (게시할 때마다 돈다)"}],
-           "src": ["계획 §12-04 04:1x", "계획 §12-04 04:5x", "계획 §12-04 05:1x"]}
+           "pending": [{"run": "1.1_GENEVAL_v9gate, 1.1_GENEVAL_v9gate13, 1.1_GENEVAL_lmkl13a·b, 1.1_GENEVAL_lora1e3_a·b·c·d", "fills": "표 0·1의 Δppl%·MMLU 칸", "how": "1.0/dashboard/profile_fill/v9gate.py (게시할 때마다 돈다)"}],
+           "src": ["계획 §12-04 04:1x", "계획 §12-04 04:5x", "계획 §12-04 05:1x", "계획 §12-04 05:3x"]}
     return exp, (prow, erow, pv, ev)
 
 
