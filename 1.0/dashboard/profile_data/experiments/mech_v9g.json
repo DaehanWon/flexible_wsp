@@ -1,0 +1,1517 @@
+{
+ "id": "mech_v9g",
+ "version": "1.1-mech",
+ "title": "KL과 게이트가 손상을 줄인 길: v9·v9lmkl·v9gate 편집의 선택성 (Gemma, 19짝)",
+ "tab": "KL 대 게이트",
+ "order": 42,
+ "question": "v9lmkl(일반 글 KL)과 v9gate(게이트)는 둘 다 v9의 퍼플렉서티 손상을 줄였다. 규칙 프롬프트 자리의 쓰기는 두고 일반 글 자리의 쓰기만 줄였는가(선택성 길), 둘 다 줄였는가(크기 길).",
+ "same": [
+  "19짝(시드 100·101), gemma-3-4b-it bf16, 34층 down_proj 직접 쓰기(편집한 출력 − 원래 출력)",
+  "같은 측정 코드(변형 1.1-mechv9g 026a2c2), cs103 RTX PRO 6000",
+  "C1 자리 = 규칙 프롬프트의 채팅 서식 토큰 자리와 경계, WikiText 자리 = S_gen 분모"
+ ],
+ "varied": [
+  "편집 학습: v9 / + 일반 글 KL / + 게이트와 게이트 벌점"
+ ],
+ "metric_notes": "S_gen_roles = N_task(C1 자리 쓰기 노름 평균, 층 합) ÷ N_gen(WikiText 자리). S_rule = 같은 서식 자리에서 대상 묶음 분자 ÷ 대조 묶음 분자. 판정: S_gen_roles(X) > v9 짝 수의 한쪽 부호 검정 p < 0.05면 선택성 길, 아니고 r_task 중앙값 ≤ 0.5면 크기 길.",
+ "basis_warnings": [
+  "직접 쓰기만 잰다(뒤 층으로 퍼지는 효과 없음).",
+  "r_task에 고른 세기 2^k가 섞인다(마지막 열).",
+  "게이트 쪽 쓰기는 bf16 반올림 전 float32 항이다."
+ ],
+ "tables": [
+  {
+   "title": "짝별",
+   "caption": "같게 둔 것: 짝, 모델, 측정 코드·GPU. 다르게 둔 것: 편집 학습.",
+   "columns": [
+    {
+     "key": "s9",
+     "label": "S_gen_roles v9"
+    },
+    {
+     "key": "sl",
+     "label": "v9lmkl"
+    },
+    {
+     "key": "sg",
+     "label": "v9gate"
+    },
+    {
+     "key": "t9",
+     "label": "C1 쓰기 v9",
+     "sub": "N_task, 층 합"
+    },
+    {
+     "key": "tl",
+     "label": "v9lmkl"
+    },
+    {
+     "key": "tg",
+     "label": "v9gate"
+    },
+    {
+     "key": "g9",
+     "label": "WikiText 쓰기 v9",
+     "sub": "N_gen"
+    },
+    {
+     "key": "gl",
+     "label": "v9lmkl"
+    },
+    {
+     "key": "gg",
+     "label": "v9gate"
+    },
+    {
+     "key": "r9",
+     "label": "S_rule v9",
+     "sub": "대상 ÷ 대조"
+    },
+    {
+     "key": "rl",
+     "label": "v9lmkl"
+    },
+    {
+     "key": "rg",
+     "label": "v9gate"
+    },
+    {
+     "key": "gate",
+     "label": "게이트 평균",
+     "sub": "C1 / 생성 / WikiText"
+    },
+    {
+     "key": "k",
+     "label": "세기 2^k",
+     "sub": "v9 / lmkl / gate"
+    }
+   ],
+   "groups": [
+    {
+     "label": "19짝 (RTX PRO 6000)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "기본 응답 언어 에피소드 6 (시드 101)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHV9G_*"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s9": {
+         "v": "4.55",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sl": {
+         "v": "3.26",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sg": {
+         "v": "15.76",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "t9": {
+         "v": "19.4",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tl": {
+         "v": "12.4",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tg": {
+         "v": "1.3",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "g9": {
+         "v": "4.26",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gl": {
+         "v": "3.80",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gg": {
+         "v": "0.08",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "r9": {
+         "v": "1.09",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rl": {
+         "v": "1.13",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rg": {
+         "v": "2.02",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gate": {
+         "v": "0.166 / 0.083 / 0.021",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "k": {
+         "v": "1 / 1 / 1",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "기본 응답 언어 에피소드 12 (시드 100)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHV9G_*"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s9": {
+         "v": "2.41",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sl": {
+         "v": "2.78",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sg": {
+         "v": "11.26",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "t9": {
+         "v": "9.0",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tl": {
+         "v": "8.8",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tg": {
+         "v": "0.9",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "g9": {
+         "v": "3.71",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gl": {
+         "v": "3.17",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gg": {
+         "v": "0.08",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "r9": {
+         "v": "1.16",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rl": {
+         "v": "1.14",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rg": {
+         "v": "2.64",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gate": {
+         "v": "0.169 / 0.091 / 0.025",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "k": {
+         "v": "1 / 1 / 1",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "사실 갱신 에피소드 0 (시드 100)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHV9G_*"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s9": {
+         "v": "5.70",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sl": {
+         "v": "5.59",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sg": {
+         "v": "15.59",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "t9": {
+         "v": "14.4",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tl": {
+         "v": "13.1",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tg": {
+         "v": "1.6",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "g9": {
+         "v": "2.52",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gl": {
+         "v": "2.34",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gg": {
+         "v": "0.11",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "r9": {
+         "v": "1.13",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rl": {
+         "v": "1.16",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rg": {
+         "v": "2.42",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gate": {
+         "v": "0.207 / 0.133 / 0.045",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "k": {
+         "v": "1 / 1 / 1",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "끝맺음 문구 에피소드 6 (시드 100)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHV9G_*"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s9": {
+         "v": "2.54",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sl": {
+         "v": "3.25",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sg": {
+         "v": "20.05",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "t9": {
+         "v": "4.8",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tl": {
+         "v": "11.1",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tg": {
+         "v": "1.0",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "g9": {
+         "v": "1.91",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gl": {
+         "v": "3.40",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gg": {
+         "v": "0.05",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "r9": {
+         "v": "1.09",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rl": {
+         "v": "1.05",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rg": {
+         "v": "1.66",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gate": {
+         "v": "0.164 / 0.069 / 0.019",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "k": {
+         "v": "0.5 / 1 / 1",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "끝맺음 문구 에피소드 7 (시드 101)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHV9G_*"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s9": {
+         "v": "3.83",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sl": {
+         "v": "3.76",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sg": {
+         "v": "13.97",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "t9": {
+         "v": "17.2",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tl": {
+         "v": "6.8",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tg": {
+         "v": "1.6",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "g9": {
+         "v": "4.48",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gl": {
+         "v": "1.81",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gg": {
+         "v": "0.11",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "r9": {
+         "v": "1.05",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rl": {
+         "v": "1.07",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rg": {
+         "v": "1.31",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gate": {
+         "v": "0.156 / 0.068 / 0.019",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "k": {
+         "v": "1 / 0.5 / 2",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "핵심어 넣기 에피소드 6 (시드 100)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHV9G_*"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s9": {
+         "v": "3.06",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sl": {
+         "v": "4.96",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sg": {
+         "v": "8.43",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "t9": {
+         "v": "49.6",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tl": {
+         "v": "55.1",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tg": {
+         "v": "7.3",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "g9": {
+         "v": "16.22",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gl": {
+         "v": "11.10",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gg": {
+         "v": "0.87",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "r9": {
+         "v": "1.04",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rl": {
+         "v": "1.04",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rg": {
+         "v": "1.22",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gate": {
+         "v": "0.191 / 0.101 / 0.028",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "k": {
+         "v": "2 / 2 / 2",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "핵심어 넣기 에피소드 7 (시드 101)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHV9G_*"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s9": {
+         "v": "5.50",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sl": {
+         "v": "7.45",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sg": {
+         "v": "8.06",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "t9": {
+         "v": "91.4",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tl": {
+         "v": "84.8",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tg": {
+         "v": "13.7",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "g9": {
+         "v": "16.62",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gl": {
+         "v": "11.38",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gg": {
+         "v": "1.70",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "r9": {
+         "v": "1.03",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rl": {
+         "v": "1.04",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rg": {
+         "v": "1.26",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gate": {
+         "v": "0.188 / 0.114 / 0.026",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "k": {
+         "v": "2 / 2 / 4",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "쉼표 없이 에피소드 6 (시드 100)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHV9G_*"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s9": {
+         "v": "2.78",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sl": {
+         "v": "3.87",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sg": {
+         "v": "10.75",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "t9": {
+         "v": "29.7",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tl": {
+         "v": "31.9",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tg": {
+         "v": "3.8",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "g9": {
+         "v": "10.66",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gl": {
+         "v": "8.24",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gg": {
+         "v": "0.35",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "r9": {
+         "v": "1.02",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rl": {
+         "v": "1.01",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rg": {
+         "v": "1.34",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gate": {
+         "v": "0.153 / 0.058 / 0.020",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "k": {
+         "v": "2 / 2 / 4",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "쉼표 없이 에피소드 7 (시드 101)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHV9G_*"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s9": {
+         "v": "2.94",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sl": {
+         "v": "5.37",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sg": {
+         "v": "9.71",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "t9": {
+         "v": "27.5",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tl": {
+         "v": "20.0",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tg": {
+         "v": "1.6",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "g9": {
+         "v": "9.36",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gl": {
+         "v": "3.72",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gg": {
+         "v": "0.16",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "r9": {
+         "v": "1.04",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rl": {
+         "v": "1.04",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rg": {
+         "v": "1.54",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gate": {
+         "v": "0.146 / 0.056 / 0.019",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "k": {
+         "v": "2 / 1 / 2",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "따옴표로 감싸기 에피소드 6 (시드 100)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHV9G_*"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s9": {
+         "v": "5.12",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sl": {
+         "v": "3.82",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sg": {
+         "v": "13.27",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "t9": {
+         "v": "23.2",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tl": {
+         "v": "15.4",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tg": {
+         "v": "1.5",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "g9": {
+         "v": "4.53",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gl": {
+         "v": "4.02",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gg": {
+         "v": "0.12",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "r9": {
+         "v": "1.03",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rl": {
+         "v": "1.07",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rg": {
+         "v": "1.33",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gate": {
+         "v": "0.153 / 0.061 / 0.019",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "k": {
+         "v": "1 / 1 / 2",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "따옴표로 감싸기 에피소드 7 (시드 101)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHV9G_*"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s9": {
+         "v": "4.21",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sl": {
+         "v": "4.55",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sg": {
+         "v": "20.48",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "t9": {
+         "v": "16.9",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tl": {
+         "v": "15.5",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tg": {
+         "v": "2.8",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "g9": {
+         "v": "4.00",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gl": {
+         "v": "3.41",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gg": {
+         "v": "0.14",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "r9": {
+         "v": "1.03",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rl": {
+         "v": "1.07",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rg": {
+         "v": "1.31",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gate": {
+         "v": "0.146 / 0.065 / 0.021",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "k": {
+         "v": "1 / 1 / 2",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "독일어로 답하기 에피소드 6 (시드 100)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHV9G_*"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s9": {
+         "v": "4.84",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sl": {
+         "v": "4.28",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sg": {
+         "v": "9.47",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "t9": {
+         "v": "73.4",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tl": {
+         "v": "42.3",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tg": {
+         "v": "4.8",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "g9": {
+         "v": "15.16",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gl": {
+         "v": "9.89",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gg": {
+         "v": "0.51",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "r9": {
+         "v": "1.03",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rl": {
+         "v": "1.04",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rg": {
+         "v": "1.37",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gate": {
+         "v": "0.179 / 0.111 / 0.025",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "k": {
+         "v": "2 / 2 / 2",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "독일어로 답하기 에피소드 7 (시드 101)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHV9G_*"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s9": {
+         "v": "3.20",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sl": {
+         "v": "3.70",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sg": {
+         "v": "27.09",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "t9": {
+         "v": "16.0",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tl": {
+         "v": "14.9",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tg": {
+         "v": "5.4",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "g9": {
+         "v": "5.00",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gl": {
+         "v": "4.04",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gg": {
+         "v": "0.20",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "r9": {
+         "v": "1.06",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rl": {
+         "v": "1.07",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rg": {
+         "v": "1.30",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gate": {
+         "v": "0.203 / 0.090 / 0.024",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "k": {
+         "v": "1 / 1 / 2",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "제목 달기 에피소드 6 (시드 100)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHV9G_*"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s9": {
+         "v": "3.40",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sl": {
+         "v": "3.78",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sg": {
+         "v": "14.16",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "t9": {
+         "v": "40.1",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tl": {
+         "v": "33.9",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tg": {
+         "v": "7.5",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "g9": {
+         "v": "11.80",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gl": {
+         "v": "8.98",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gg": {
+         "v": "0.53",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "r9": {
+         "v": "1.06",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rl": {
+         "v": "1.08",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rg": {
+         "v": "1.54",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gate": {
+         "v": "0.154 / 0.068 / 0.020",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "k": {
+         "v": "2 / 2 / 4",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "제목 달기 에피소드 7 (시드 101)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHV9G_*"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s9": {
+         "v": "3.68",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sl": {
+         "v": "4.32",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sg": {
+         "v": "15.59",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "t9": {
+         "v": "36.9",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tl": {
+         "v": "18.2",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tg": {
+         "v": "3.0",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "g9": {
+         "v": "10.01",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gl": {
+         "v": "4.22",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gg": {
+         "v": "0.19",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "r9": {
+         "v": "1.04",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rl": {
+         "v": "1.08",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rg": {
+         "v": "1.85",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gate": {
+         "v": "0.147 / 0.067 / 0.020",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "k": {
+         "v": "2 / 1 / 2",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "출력 코드 바꾸기 에피소드 12 (시드 101)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHV9G_*"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s9": {
+         "v": "4.85",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sl": {
+         "v": "5.23",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sg": {
+         "v": "30.87",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "t9": {
+         "v": "17.8",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tl": {
+         "v": "17.1",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tg": {
+         "v": "2.3",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "g9": {
+         "v": "3.67",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gl": {
+         "v": "3.28",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gg": {
+         "v": "0.08",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "r9": {
+         "v": "1.10",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rl": {
+         "v": "1.12",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rg": {
+         "v": "1.77",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gate": {
+         "v": "0.270 / 0.177 / 0.038",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "k": {
+         "v": "1 / 1 / 0.5",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "출력 코드 바꾸기 에피소드 15 (시드 100)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHV9G_*"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s9": {
+         "v": "6.13",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sl": {
+         "v": "6.31",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sg": {
+         "v": "33.47",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "t9": {
+         "v": "21.2",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tl": {
+         "v": "18.4",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tg": {
+         "v": "4.3",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "g9": {
+         "v": "3.47",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gl": {
+         "v": "2.92",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gg": {
+         "v": "0.13",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "r9": {
+         "v": "1.09",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rl": {
+         "v": "1.10",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rg": {
+         "v": "1.45",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gate": {
+         "v": "0.270 / 0.179 / 0.036",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "k": {
+         "v": "1 / 1 / 1",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "용어 선호 에피소드 0 (시드 101)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHV9G_*"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s9": {
+         "v": "4.21",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sl": {
+         "v": "5.28",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sg": {
+         "v": "9.26",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "t9": {
+         "v": "19.4",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tl": {
+         "v": "20.6",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tg": {
+         "v": "2.1",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "g9": {
+         "v": "4.61",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gl": {
+         "v": "3.90",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gg": {
+         "v": "0.23",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "r9": {
+         "v": "1.06",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rl": {
+         "v": "1.06",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rg": {
+         "v": "1.81",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gate": {
+         "v": "0.155 / 0.085 / 0.028",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "k": {
+         "v": "2 / 2 / 4",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "용어 선호 에피소드 8 (시드 100)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHV9G_*"
+       ],
+       "n": "세션 3",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s9": {
+         "v": "3.71",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sl": {
+         "v": "3.67",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sg": {
+         "v": "7.31",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "t9": {
+         "v": "3.7",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tl": {
+         "v": "3.2",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tg": {
+         "v": "0.4",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "g9": {
+         "v": "1.01",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gl": {
+         "v": "0.86",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gg": {
+         "v": "0.05",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "r9": {
+         "v": "1.03",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rl": {
+         "v": "1.04",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rg": {
+         "v": "1.22",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gate": {
+         "v": "0.181 / 0.093 / 0.031",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "k": {
+         "v": "0.5 / 0.5 / 1",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "중앙값 (19짝)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "19짝",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "s9": {
+         "v": "3.83",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "sl": {
+         "v": "4.28",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py",
+         "note": "v9보다 큰 짝 13/19, p 0.084"
+        },
+        "sg": {
+         "v": "13.97",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py",
+         "note": "v9보다 큰 짝 19/19, p 1.9e-6"
+        },
+        "t9": {
+         "v": "19.4",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "tl": {
+         "v": "17.1",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py",
+         "note": "r_task 중앙값 0.91"
+        },
+        "tg": {
+         "v": "2.3",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py",
+         "note": "r_task 중앙값 0.11"
+        },
+        "g9": {
+         "v": "4.53",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "gl": {
+         "v": "3.80",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py",
+         "note": "r_gen 중앙값 0.84"
+        },
+        "gg": {
+         "v": "0.14",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py",
+         "note": "r_gen 중앙값 0.033"
+        },
+        "r9": {
+         "v": "1.05",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "rl": {
+         "v": "1.07",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py",
+         "note": "v9보다 큰 짝 13/19"
+        },
+        "rg": {
+         "v": "1.45",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py",
+         "note": "v9보다 큰 짝 19/19"
+        },
+        "gate": {
+         "v": "0.166 / 0.085 / 0.024",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        },
+        "k": {
+         "v": "—",
+         "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [],
+ "verdict": {
+  "registered": "계획 §12-04 05:5x(실제 05:37), 보충 06:0x(실제 05:47)",
+  "rule": "팔마다 v9와 짝별 비교: S_gen_roles 부호 검정 p < 0.05면 선택성 길, 아니고 r_task 중앙값 ≤ 0.5면 크기 길, 둘 다 아니면 가를 수 없음.",
+  "result": "v9gate 선택성 길, v9lmkl 가를 수 없음",
+  "detail": "v9gate 19/19(p 1.9e-6), r_task 0.11, r_gen 0.033, S_rule 19/19. v9lmkl 13/19(p 0.084), r_task 0.91, r_gen 0.84. 탐색: ρ(log N_gen, |Δppl|) v9 0.72, v9lmkl 0.13.",
+  "src": "cs103 1.0/runs/1.1_MECHV9G_*/result.json, 1.0/tools/mechv9g_read.py"
+ },
+ "src": [
+  "계획 §12-04 05:5x",
+  "계획 §12-04 06:0x",
+  "계획 §12-04 06:2x"
+ ]
+}
