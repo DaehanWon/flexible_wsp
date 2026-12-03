@@ -29,7 +29,7 @@
    - `../CREDENTIAL/DONOTREAD/*`는 읽지도, 출력하지도, 쓰지도 않는다. 새 서버가 필요하면 사용자가 직접 `ssh-copy-id`로 key를 등록한다.
 5. **penguin 안전 관문(전임자 12-03).** 통합 메모리는 128 GB(`free -g`로 121 GiB)이고 기계 전체 115 GiB를 넘기지 않는다. 온도는 95°C 이하로 유지하고 계속 확인한다. **100°C가 마지노선이고, 넘으면 장비가 죽는다.** 띄우기 전과 도는 동안 `nvidia-smi --query-gpu=temperature.gpu`, `/sys/class/thermal/thermal_zone*/temp`의 최댓값, `free -g`를 본다.
 6. **MLML(bengio) 규칙.** 서버 지침 `/etc/slurm/templates/gpu-agent-guide.md`가 이 파일보다 우선한다. GPU는 `sbatch -p bengio --gres=gpu:1 -t <시간> --mem=<메모리>`로만 쓴다(`-t` 없으면 거절). 세 서버 합쳐 4장 이하, lecun 금지, `srun --pty`·`salloc` 금지, 큐 조회는 1분에 한 번 이하, `scontrol show assoc_mgr` 절대 금지(controller가 죽는다), `/data`에 쓰지 않는다, job 이름은 `fwsp_`로 시작한다. 12-03 17:2x에 시험 job 3567이 A6000 한 장을 받아 정상 종료했다.
-7. **cs103 런처(12-03 17:34부터).** penguin의 `repo`에서 `nohup bash 1.0/ops/m13/v9_cs103l.sh >> 1.0/ops/m13/v9_cs103.log 2>&1 &`로 돈다. `v9_cs103k.sh`를 복사해 접속만 `scripts/cs103k.sh`(ssh key, 비밀번호 파일 없음)로 바꾸고, 6·7번은 `gpu67_ok` 표시로 막았다. 멈출 때는 `touch 1.0/ops/m13/flags/v9_cs103l_stop`. 옛 런처 k는 `v9_cs103k_stop`으로 막아 두었다. MLML 대기열, hostsync2, cfp_auto6, watch_fetch2는 sshpass와 전임자 계정을 쓰므로 아직 다시 띄우지 않았다.
+7. **cs103 런처(12-03 21:12부터 m).** 지금 도는 것은 `nohup bash 1.0/ops/m13/v9_cs103m.sh >> 1.0/ops/m13/v9_cs103.log 2>&1 &`이고, 멈출 때는 `touch 1.0/ops/m13/flags/v9_cs103m_stop`이다. m은 l과 같고, 카드 읽기 확인을 '우리 작업 RUNNING 줄'에서 '디스크 줄'로 바꿨다. l은 우리 작업이 하나도 없으면 매 회를 건너뛰었다. 아래는 l의 기록이다. (12-03 17:34부터 l) penguin의 `repo`에서 `nohup bash 1.0/ops/m13/v9_cs103l.sh >> 1.0/ops/m13/v9_cs103.log 2>&1 &`로 돈다. `v9_cs103k.sh`를 복사해 접속만 `scripts/cs103k.sh`(ssh key, 비밀번호 파일 없음)로 바꾸고, 6·7번은 `gpu67_ok` 표시로 막았다. 멈출 때는 `touch 1.0/ops/m13/flags/v9_cs103l_stop`. 옛 런처 k는 `v9_cs103k_stop`으로 막아 두었다. MLML 대기열, hostsync2, cfp_auto6, watch_fetch2는 sshpass와 전임자 계정을 쓰므로 아직 다시 띄우지 않았다.
 8. **git.** 이 저장소의 main에 커밋한다(아래 git 절의 순서: 고치기 → 고친 파일만 add → commit → `git pull --rebase --autostash origin main` → push → fetch 뒤 HEAD == origin/main 확인). 전임자의 옛 Mac 세션도 12-03 17시 무렵까지 main에 푸시했으므로, 같은 파일을 동시에 고치지 않게 조심한다. `.gitignore`와 `scripts/hooks/pre-commit`(`git config core.hooksPath scripts/hooks`)이 1 MB 넘는 파일, 가중치, 자격 증명을 막는다.
 
 
@@ -135,3 +135,4 @@ daehanwon(원대한, theo)의 연구 repo다. GitHub 저장소는 `https://githu
 - 2026-12-03 17:5x (ddddewang): 연구의 큰 방향은 사용자가 정한다. 30분 독립 에이전트 점검을 껐다. 대시보드를 다시 쓰고 minjunjee.com/dashboard/flexible_wsp(Vercel)에 올린다.
 - 2026-12-03 18:0x (ddddewang): 15분 자가 점검도 껐다. 대시보드 규칙을 더했다: 판별 흐름, 정보 많은 표(계획한 표의 칸을 다 채움), 비용은 FLOPs, 다른 basis 값을 같은 값처럼 견주지 않음(같게 둔 것과 다르게 둔 것을 적음).
 - 2026-12-03 18:1x (ddddewang): 한 표의 실험은 같은 종류 GPU, cMeMo 대시보드 모양, 독자는 사용자와 전임자, 갱신은 실행이 끝날 때마다.
+- 2026-12-03 21:1x (ddddewang 운영): 런처를 l에서 m으로 바꿨다(우리 작업이 없을 때 회차를 건너뛰던 결함). cs103 ssh가 간헐적으로 시간 초과된다.
