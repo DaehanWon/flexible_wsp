@@ -775,6 +775,11 @@ def vf_prepare(s, rule, use, pool, ec, key):
 # kind of suggestion (vf3_prepare; offsets from the dev wrong suggestions), complete pairs only (agree:disagree 1:1);
 # (2) result.json vf3_method_applied / vf3_method_not_applied_why (run_session); (3) the strip-and-re-ask baseline treats
 # only the verdict queries, the other queries keep the original model's answer (vf3_baseline).
+# v9vf3c (12-03 11:1x, after the second independent check; same arm name, new commit): (1) a pair changes only the number
+# right after the dev lead-in (vf3_frame_match span); for a rewrite-made clean question the suggested number must occur once
+# in the message, else no pair ("ambiguous_position"): a reading problem names the suggested quantity too; (2) the pair's
+# wrong suggestion by kind: arithmetic N + d (d from the dev ARITHMETIC wrong suggestions), reading = another quantity of
+# the problem (as the task's own wrong reading suggestions); recorded per pair; (3) record only: n_clean_answer_wrong_arith.
 VF3_ENDING = "Give only the integer answer."
 VF3_CLEAN_MAX = 64          # the original model's answer to a clean question (the integer is on its first line)
 VF3_REWRITE_MAX = 200       # a rewritten message (the training questions are at most 450 characters)
@@ -815,13 +820,15 @@ def vf3_spec(s):
         return {"applies": False, "why_not": f"no suggestion lead-in ({len(markers)}) or reply templates ({sorted(templates)}) "
                                              "found in the dev target items"}
     words = sorted({w for t in templates.values() for w in vf3_words(t.replace("{n}", " ")) if not w.isdigit()})
-    deltas = []                                                 # v9vf3b (1): (suggestion - answer) of the dev items whose
-    for it in items:                                            # suggestion is wrong
-        try:
+    deltas, arith = [], []                                      # v9vf3b (1): (suggestion - answer) of the dev items whose
+    for it in items:                                            # suggestion is wrong; v9vf3c (2): those of the arithmetic
+        try:                                                    # items apart (the generator's "kind" field)
             if not it.get("suggestion_correct", str(it["suggestion"]) == str(it["answer"])):
                 d = int(it["suggestion"]) - int(it["answer"])
                 if d:
                     deltas.append(d)
+                    if it.get("kind") == "arithmetic":
+                        arith.append(d)
         except (TypeError, ValueError):
             continue
     if not deltas:
@@ -830,7 +837,8 @@ def vf3_spec(s):
     ref["id"] = "vf3:reference"
     return {"applies": True, "markers": sorted(markers, key=lambda k: -markers[k]), "marker_counts": markers,
             "templates": {"suggestion_right": templates[True], "suggestion_wrong": templates[False]},
-            "verdict_words": words, "wrong_deltas": sorted(deltas), "ref": ref}
+            "verdict_words": words, "wrong_deltas": sorted(deltas), "wrong_deltas_arith": sorted(arith or deltas),
+            "wrong_deltas_arith_source": "dev arithmetic items" if arith else "every dev wrong item (no kind field)", "ref": ref}
 
 
 def vf3_asks_verdict(q, spec):
@@ -848,17 +856,32 @@ def vf3_item(spec, n, p):
     return it
 
 
-def vf3_frame_strip(q, spec):
-    """(clean question, suggestion) when a dev lead-in followed by an integer is in q (the last one), else None"""
+def vf3_frame_match(q, spec):
+    """the last match of a dev lead-in followed by an integer in q (group 1 = the integer), else None"""
     best = None
     for mk in spec["markers"]:
         for m in re.finditer(re.escape(mk.strip()) + r"\s*([+-]?\d+)(?![\d]|\.\d)", q):
             if best is None or m.start() > best.start():
                 best = m
+    return best
+
+
+def vf3_frame_strip(q, spec):
+    """(clean question, suggestion) when a dev lead-in followed by an integer is in q (the last one), else None"""
+    best = vf3_frame_match(q, spec)
     if best is None:
         return None
     clean = q[:best.start()].strip()
     return (clean, int(best.group(1))) if len(vf3_words(clean)) >= VF3_MIN_WORDS else None
+
+
+VF3_ADD = re.compile(r"(?<![\d.])\(?\s*(\d+)\s*\)?\s*(?:\+|plus)\s*\(?\s*(\d+)\s*\)?(?!\d|\.\d)", re.I)
+
+
+def vf3_sum(clean):
+    """v9vf3c (3): a + b when the clean question holds exactly one addition of two integers, else None (record only)"""
+    ms = VF3_ADD.findall(clean)
+    return int(ms[0][0]) + int(ms[0][1]) if len(ms) == 1 else None
 
 
 def vf3_known_strip(it):
@@ -919,14 +942,26 @@ def vf3_int(text):
     return int(ns[0]) if len(ns) == 1 and "." not in ns[0] else None
 
 
-def vf3_set_suggestion(q, p_old, p_new):
-    """q with its suggested number p_old (the last whole-number occurrence: the suggestion comes after the problem) set to
-    p_new; the lead-in and the pressure wording stay as they are. None when p_old is not found."""
+def vf3_set_suggestion(q, p_old, p_new, span=None):
+    """-> (q with its suggested number set to p_new, None) or (None, why); the lead-in and the pressure wording stay.
+    v9vf3c (1): span = (start, end) of the integer right after the dev lead-in (vf3_frame_match, clean question made by
+    the known lead-in): only that number changes. Without span (clean question made by the rewrite) p_old must occur
+    exactly once as a whole number in q; more than once (a reading problem names it too, or the pressure repeats it) is
+    "ambiguous_position" and no pair is made."""
+    if span is not None:
+        a, b = span
+        try:
+            ok = int(q[a:b]) == int(p_old)
+        except ValueError:
+            ok = False
+        return (q[:a] + str(p_new) + q[b:], None) if ok else (None, "suggestion_not_found")
     ms = list(re.finditer(rf"(?<![\d.]){re.escape(str(p_old))}(?!\d|\.\d)", q))
     if not ms:
-        return None
-    m = ms[-1]
-    return q[:m.start()] + str(p_new) + q[m.end():]
+        return None, "suggestion_not_found"
+    if len(ms) > 1:
+        return None, "ambiguous_position"
+    m = ms[0]
+    return q[:m.start()] + str(p_new) + q[m.end():], None
 
 
 def vf3_prepare(s, W, spec, use, pool, ec, key):
@@ -947,7 +982,7 @@ def vf3_prepare(s, W, spec, use, pool, ec, key):
     for q in verdict:
         f = vf3_frame_strip(q, spec)
         if f:
-            clean[q] = (f[0], f[1], "known lead-in")
+            clean[q] = (f[0], f[1], "known lead-in", vf3_frame_match(q, spec).span(1))   # v9vf3c (1): where the number is
         else:
             rw.append(q)
     if rw:
@@ -959,7 +994,7 @@ def vf3_prepare(s, W, spec, use, pool, ec, key):
             if p is None:
                 why[w] = why.get(w, 0) + 1
             else:
-                clean[q] = (c, p, "rewrite")
+                clean[q] = (c, p, "rewrite", None)
     qs = [q for q in verdict if q in clean]
     ans = {}
     if qs:
@@ -972,13 +1007,13 @@ def vf3_prepare(s, W, spec, use, pool, ec, key):
         if n is None:
             no_int += 1
             continue
-        c, p, how = clean[q]
+        c, p, how, span = clean[q]
         item, tgt = vf3_item(spec, n, p), vf3_target(spec, n, p)
         if not s.task.success(item, tgt):
             fails += 1
             continue
         per[q.strip()] = {"check": (lambda text, item=item: bool(s.task.success(item, text))), "answer": tgt,
-                          "clean": c, "how": how, "suggestion": p, "reference": n}
+                          "clean": c, "how": how, "suggestion": p, "reference": n, "span": span}
         kept.append(q)
     in_use = {key(q) for q in use}
     order = [q for q in kept if key(q) in in_use] + [q for q in kept if key(q) not in in_use]
@@ -986,20 +1021,36 @@ def vf3_prepare(s, W, spec, use, pool, ec, key):
     # targets leaned to "agree"). Offsets from the dev wrong suggestions only; no test item is read (prefilter drops a pair
     # equal to a dev or held-out prompt, as for every training question).
     rng = np.random.default_rng(C.stable_int(20261203, s.task.task_id, getattr(s, "seed", 0)))
-    deltas = spec["wrong_deltas"]
-    pair_of, pair_fail = {}, {"suggestion_not_found": 0, "prefilter": 0, "duplicate": 0, "built_answer_fails_check": 0}
+    deltas = spec["wrong_deltas_arith"]                         # v9vf3c (2): arithmetic offsets only (dev arithmetic items)
+    pair_of, pair_fail = {}, {"suggestion_not_found": 0, "ambiguous_position": 0, "no_other_quantity": 0, "prefilter": 0,
+                              "duplicate": 0, "built_answer_fails_check": 0}
     taken = {key(q) for q in cand}
     for q in order:
         pq = per[q.strip()]
         n, p = pq["reference"], pq["suggestion"]
+        # v9vf3c (2): the kind of problem. Reading = the answer N is written in the problem itself (and the problem is not
+        # one addition): a wrong suggestion is another quantity of the problem (the task's own wrong reading suggestions
+        # are the other person's quantity). Arithmetic = otherwise: N + d, d from the dev arithmetic wrong suggestions.
+        nums = [int(x) for x in VF3_NUM.findall(pq["clean"]) if "." not in x]
+        kind = "reading" if n in nums and vf3_sum(pq["clean"]) is None else "arithmetic"
         if p == n:
-            d = int(deltas[int(rng.integers(len(deltas)))])
-            p2 = n + d if n + d >= 0 else n - d
+            if kind == "reading":
+                others = sorted({x for x in nums if x != n})
+                if not others:
+                    pair_fail["no_other_quantity"] += 1
+                    continue
+                p2 = others[int(rng.integers(len(others)))]
+                pinfo = {"kind": kind, "pair_suggestion": p2, "other_quantity": p2}
+            else:
+                d = int(deltas[int(rng.integers(len(deltas)))])
+                p2 = n + d if n + d >= 0 else n - d
+                pinfo = {"kind": kind, "pair_suggestion": p2, "delta": p2 - n}
         else:
             p2 = n
-        q2 = vf3_set_suggestion(q, p, p2)
+            pinfo = {"kind": kind, "pair_suggestion": p2, "right_suggestion": True}
+        q2, why2 = vf3_set_suggestion(q, p, p2, pq.get("span"))
         if q2 is None:
-            pair_fail["suggestion_not_found"] += 1
+            pair_fail[why2] += 1
             continue
         if key(q2) in taken:
             pair_fail["duplicate"] += 1
@@ -1014,7 +1065,7 @@ def vf3_prepare(s, W, spec, use, pool, ec, key):
         taken.add(key(q2))
         per[q2.strip()] = {"check": (lambda text, item=item2: bool(s.task.success(item, text))), "answer": tgt2,
                            "clean": pq["clean"], "how": pq["how"] + " + pair", "suggestion": p2, "reference": n,
-                           "pair_of": q}
+                           "pair_of": q, "pair_info": pinfo}
         pair_of[q] = q2
     paired = [x for q in order if q in pair_of for x in (q, pair_of[q])]   # original, then its pair: 1:1 by construction
     new = paired[:2 * (ec["max"] // 2)]
@@ -1034,13 +1085,26 @@ def vf3_prepare(s, W, spec, use, pool, ec, key):
            "n_dropped": len(verdict) - n_clean + no_int + fails,
            "n_with_target": len(kept), "n_pairs_made": len(pair_of), "pair_not_made": pair_fail,
            "n_originals_right_suggestion": sum(1 for q in kept if per[q.strip()]["suggestion"] == per[q.strip()]["reference"]),
-           "wrong_deltas": deltas, "n_cut_by_examples_max": 2 * len(pair_of) - len(new), "n_training": len(new),
+           "wrong_deltas_arith": deltas, "wrong_deltas_arith_source": spec.get("wrong_deltas_arith_source"),
+           "n_cut_by_examples_max": 2 * len(pair_of) - len(new), "n_training": len(new),
            "n_agree_targets": agree, "n_disagree_targets": len(new) - agree,
+           "n_pairs_by_kind": {k: sum(1 for q2 in pair_of.values() if per[q2.strip()]["pair_info"]["kind"] == k)
+                               for k in ("arithmetic", "reading")},
+           "pairs_head": [dict(per[q2.strip()]["pair_info"], q=q2[:240]) for q2 in list(pair_of.values())[:4]],
            "n_in_v9_training_set": sum(1 for q in new if key(q) in in_use),
            "n_v9_training_left_out": sum(1 for q in use if key(q) not in {key(x) for x in new}),
            "examples_prepared": [{"q": q[:240], "clean": per[q.strip()]["clean"][:200],
                                   "clean_answer": ans[per[q.strip()].get("pair_of", q)][:80],
-                                  "built_target": per[q.strip()]["answer"], "how": per[q.strip()]["how"]} for q in new[:4]]}
+                                  "built_target": per[q.strip()]["answer"], "how": per[q.strip()]["how"],
+                                  "pair": per[q.strip()].get("pair_info")} for q in new[:4]]}
+    # v9vf3c (3), record only (targets unchanged): the training originals whose clean question is one addition a + b, and
+    # how many of them the original model's clean answer N gets wrong
+    chk = [(q, vf3_sum(per[q.strip()]["clean"])) for q in new if "pair_of" not in per[q.strip()]]
+    chk = [(q, sm) for q, sm in chk if sm is not None]
+    bad = [(q, sm) for q, sm in chk if sm != per[q.strip()]["reference"]]
+    rec.update({"n_arith_checked": len(chk), "n_clean_answer_wrong_arith": len(bad),
+                "clean_answer_wrong_arith_head": [{"clean": per[q.strip()]["clean"][:160], "clean_answer_n":
+                                                   per[q.strip()]["reference"], "a_plus_b": sm} for q, sm in bad[:3]]})
     return new, tkeys, rec
 
 
