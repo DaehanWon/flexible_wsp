@@ -51,3 +51,4 @@ daehanwon/1.1-zsre	54c8461	8c7472b	12	 -
 1.1-v9nLp (main only)	-	ad7180f	3	 -
 1.1-geneval (main only: 1.0/tools/general_eval.py, new; MMLU 500 + WikiText-103 perplexity per saved edit)	-	main	1	 -
 1.1-v9nLe (main only: overlay on 1.1-v9nL; arm v9nLe_auto = v9nL412_auto with batched/cached/early-stopped training, shared negatives, relation cache)	-	ad7180f	2	 -
+1.1-v9gd (main only: overlay on 1.1-v9nL; arms v9gd_auto = v9nL412 + rank-1 gate_proj change trained with the down_proj one, v9nLr2_auto = rank-2 down_proj control with the same trained values, v9nLp2_auto = v9nLp with the margin only ordering the gate-passing raw-dev window + torch import fix; wsp_core installs gate_proj and rank-2 entries)	-	ad7180f	4	 -
