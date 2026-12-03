@@ -29,4 +29,16 @@ for f in sorted(glob.glob("1.1_MECHT_[1-9]/sessions/*/result.json")):
                 "G": d.get("G"), "R": d.get("R"), "cls": cl.get("class_ko") or cl.get("class"), "matched": cl.get("matched"),
                 "sgen": sg if isinstance(sg, (int, float)) else None, "cos": cos,
                 "flops": fl.get("total") or fl.get("total_flops")})
+s2 = {}
+for f in sorted(glob.glob("1.1_MECHT2_[1-9]/sessions/*/result.json")):
+    try:
+        d = json.load(open(f))
+    except Exception:
+        continue
+    k = (d.get("session") or {}).get("key")
+    c2 = d.get("classification2") or {}
+    s2[k] = {"R2": d.get("R"), "cls2": c2.get("class_ko") or c2.get("class") or c2.get("label"),
+             "dppl": (d.get("ppl") or {}).get("delta_pct")}
+for o in out:
+    o.update(s2.get(o["key"], {}))
 print(json.dumps(out, ensure_ascii=False))

@@ -109,7 +109,11 @@ def fill_t(e):
              "rc1": {"v": rc("C1"), "src": src}, "rc2": {"v": rc("C2"), "src": src}, "rc3": {"v": rc("C3"), "src": src}, "rc4": {"v": rc("C4"), "src": src},
              "cls": {"v": ", ".join(f"{k} {v}" for k, v in cnt.most_common()) or "분류 없음(G < 0.3)", "note": f"끝난 세션 {len(ss)}/{total}", "src": src},
              "sgen": {"v": q([s.get("sgen") for s in ss]), "src": src}, "cos": {"v": q([s.get("cos") for s in ss]), "note": "지시 벡터", "src": src},
-             "ppl": {"v": "따로 잼(보조)", "note": "계획 §12-03 21:2x"}}
+             "ppl": {"v": (lambda m: f"{m}%" if m else "아직 없음")(q([s.get("dppl") for s in ss])), "note": "Δppl% 중앙값 [사분위], WikiText-103 50,176토큰", "src": "cs103 1.1_MECHT2_*"},
+             "rc5": {"v": q([(s.get("R2") or {}).get("C5") for s in ss]), "src": "cs103 1.1_MECHT2_*"},
+             "rc6": {"v": q([(s.get("R2") or {}).get("C6") for s in ss]), "src": "cs103 1.1_MECHT2_*"},
+             "rc7": {"v": q([(s.get("R2") or {}).get("C7") for s in ss]), "src": "cs103 1.1_MECHT2_*"},
+             "cls2": {"v": ", ".join(f"{k} {v}" for k, v in Counter(s.get("cls2") for s in ss if s.get("cls2")).most_common()) or "해당 없음", "src": "cs103 1.1_MECHT2_*"}}
         st = "끝" if len(ss) >= total else "도는 중"
         if row.get("cells") != c or row.get("status") != st:
             row["cells"], row["status"], row["runs"] = c, st, sorted({s["run"] for s in ss})
