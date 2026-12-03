@@ -55,6 +55,24 @@ Modes:
               (leave-one-out diagnosis); the dropped rules are written in result.json bundle.dropped.
   --no-general  no MMLU / WikiText (base and stacked); install and restore checks stay (weights equal the original, no
               gate hook); used for the diagnostic lines.
+Arms added 12-04 08:4x (orchestrator; same bundles, grading, retention, general ability, restore and FLOPs as above):
+  v9gatec    the cheap-gate sessions 1.1_RS_v9gate_cheap[_s2]_<t> (arm v9_gate_cheap_auto, run commit 46a94a8), stacked
+             by the same gate hooks as v9gate (v9gate_install unchanged; the cheap gate stores the same s{i}_k/b_L keys).
+  lora2      the same-data LoRA at lr 2e-4 (1.1_RS_lora2e4_<t>, arm lora_ours_ref, run commit 3c2af4b, accum 2): every
+             rule's adapter summed by lora_merge_check's "lora_stacked" path (concat_adapter: A = cat A_i, B = cat B_i,
+             one forward hook per module, baseline_lora._hook: out + s (x A^T) B^T in float32, one cast), graded by
+             lora_merge_check.MergeSession (the LoRA arm's own grading). The solo LoRA regrade is compared with the record
+             (regmean_check.compare_test); edits.npz holds float16 A, B, so the record may differ by one item
+             (12-04 03:23): solo_items_changed = sum over groups of |successes| (targets) and |retained| (controls)
+             changes, "within_one_item" when <= 1 with equal counts and base successes (the proposed criterion; written
+             for every arm, the rank-1 arms are expected to match exactly).
+  lora2rm    reference: the same adapters merged by 1.1-loraregmean2's lora_regmean_scale path (lora_regmean_check's
+             build_sequences, capture4, solve_input unchanged; questions = regmean_check.select_data on the v9 sessions of
+             the same pairs, as the v9regmean arm; answers by each rule's LoRA expert; float64 Gram, ridge 0.01; Delta* in
+             CPU memory, installed as bf16(W0 + Delta*) by lora_merge_check.DENSE).
+  Build FLOPs: v9gatec / lora2 sums 0; lora2rm Gram 2 rows d^2 per input, right-hand sides 4 rows_rule d_in r +
+  2 d_in r d_out per rule and module, solves d^3/3 + 2 d_in^2 d_out; LoRA hooks (lora2) upper bound tokens x adapters x
+  sum over modules 2 r (d_in + d_out).
   --selftest  CPU toy: gated stack of one = solo install, two gated = sum of their deltas, plain stack of one = solo,
               two plain = the sequential bfloat16 sum, restore, npz parsing with and without gates.
 Memory: model ~9.8 GiB + generation + one 1024-token window's logits (~0.6 GiB) + RegMean one layer (~0.4 GiB inputs,
@@ -117,7 +135,17 @@ ARMS = {
     "v9lmkl": {"src": "v9lmkl", "arm": "v9_lmkl_auto", "commit": "c08a39d", "gated": False, "merge": "sum"},
     "v9gate": {"src": "v9gate", "arm": "v9_gate_auto", "commit": "f96da4c", "gated": True, "merge": "sum"},
     "v9regmean": {"src": "v9", "arm": "v9_auto", "commit": "e8ef3e7", "gated": False, "merge": "regmean"},
+    "v9gatec": {"src": "v9gate_cheap", "arm": "v9_gate_cheap_auto", "commit": "46a94a8", "gated": True, "merge": "sum"},
+    "lora2": {"src": "lora2e4", "arm": "lora_ours_ref", "commit": "3c2af4b", "gated": False, "merge": "sum",
+              "kind": "lora", "lr": 2e-4, "accum": 2},
+    "lora2rm": {"src": "lora2e4", "arm": "lora_ours_ref", "commit": "3c2af4b", "gated": False, "merge": "regmean",
+                "kind": "lora", "lr": 2e-4, "accum": 2, "data_arm": "v9"},
 }
+LORA_CACHE_GIB = 8.0                 # lora_regmean_scale's --max-cache-gib (four inputs per layer)
+
+
+def kind_of(a):
+    return ARMS[a].get("kind", "rank1")
 SEED_SETS = {"s1": {"suffix": "", "seed": {100: 100, 101: 101}, "note": "first seeds, 1.1_RS_<arm>_<t>"},
              "s2": {"suffix": "_s2", "seed": {100: 200, 101: 201},
                     "note": "second seeds (05:24 registration), 1.1_RS_<arm>_s2_<t>: seed 100 -> 200, 101 -> 201, fu 0:100 -> 0:200"}}
@@ -209,6 +237,84 @@ def load_rule(arm_name, key, seed_set="s1"):
             "edit_info": {k: v for k, v in einfo.items() if k != "unused_keys"}, "edits_npz_sha256": C.sha256_file(npz)}
 
 
+def load_lora_rule(arm_name, key, seed_set="s1"):
+    """the LoRA arm's session of rule key in 1.1_RS_<src>[_s2]_<task short>: record and adapter (lora_merge_check's checks)"""
+    import lora_merge_check as LM
+    cfg = ARMS[arm_name]
+    task, ep, seed = parse_key(key)
+    run = f"1.1_RS_{cfg['src']}{SEED_SETS[seed_set]['suffix']}_{SHORT[task]}"
+    d = C.V / "runs" / run / "sessions"
+    if not d.is_dir():
+        raise RuntimeError(f"{run}: no sessions folder")
+    hits = []
+    for p in sorted(d.iterdir()):
+        r = C.read_json(p / "result.json")
+        if isinstance(r, dict) and r.get("arm") == cfg["arm"] and (r.get("task"), r.get("episode"), r.get("seed")) == (task, ep, seed):
+            hits.append((p, r))
+    if len(hits) != 1:
+        raise RuntimeError(f"{run}: {len(hits)} {cfg['arm']} sessions of {key} (exactly one needed)")
+    p, r = hits[0]
+    man = C.read_json(p.parent.parent / "manifest.json", {}) or {}
+    st = C.read_json(p.parent.parent / "status.json", {}) or {}
+    commit = str(man.get("git_commit") or "")
+    hp = ((r.get("detail") or {}).get("lora") or {}).get("hp") or {}
+    bad = []
+    if r.get("status") != "ok":
+        bad.append(f"status {r.get('status')!r}")
+    if not commit.startswith(cfg["commit"]):
+        bad.append(f"run commit {commit[:12]} != {cfg['commit']}")
+    if GPU_TYPE not in str(st.get("gpu_type") or ""):
+        bad.append(f"run GPU {st.get('gpu_type')!r} is not {GPU_TYPE}")
+    if hp.get("lr") is None or abs(float(hp["lr"]) - cfg["lr"]) > 1e-12:
+        bad.append(f"lr {hp.get('lr')} != {cfg['lr']}")
+    if int(hp.get("accum") or 1) != cfg["accum"]:
+        bad.append(f"accum {hp.get('accum')} != {cfg['accum']}")
+    for k in ("split", "episode_id", "dev_reward_final"):
+        if r.get(k) is None:
+            bad.append(f"result.json lacks {k}")
+    npz = p / "edits.npz"
+    if not npz.exists():
+        bad.append("no edits.npz")
+    if bad:
+        raise RuntimeError(f"{run}/{p.name}: " + "; ".join(bad))
+    weights, scale, step = LM.load_adapter(npz)
+    ed = (r.get("edits") or [{}])[0]
+    if ed.get("chosen_step") is not None and int(ed["chosen_step"]) != step:
+        raise RuntimeError(f"{run}/{p.name}: chosen step {ed.get('chosen_step')} != npz {step}")
+    n_layers = 1 + max(l for _, l in weights)
+    return {"rule": key, "entry": f"{run}/{p.name}", "path": str(p), "session_id": p.name, "run_id": run,
+            "git_commit": commit, "source_gpu_type": st.get("gpu_type"), "arm": r.get("arm"), "task": task,
+            "task_source": r.get("task_source"), "split": r["split"], "episode": ep, "seed": seed,
+            "episode_id": r["episode_id"], "dev_reward_final": r.get("dev_reward_final"), "test_reward": r.get("test_reward"),
+            "test_target_success": r.get("test_target_success"), "test_control_kept": r.get("test_control_kept"),
+            "result": r, "weights": weights, "scale": scale, "step": step, "k": ed.get("chosen_checkpoint_index"),
+            "lr": hp.get("lr"), "accum": hp.get("accum"), "ks": None, "gated": False,
+            "edit_info": {"n_stack": 1, "layers": [list(range(n_layers))], "n_modules": len(weights), "lora_scale": scale,
+                          "chosen_step": step, "rank": int(next(iter(weights.values()))[0].shape[0])},
+            "edits_npz_sha256": C.sha256_file(npz)}
+
+
+def load_any(arm_name, key, seed_set="s1"):
+    return load_lora_rule(arm_name, key, seed_set) if kind_of(arm_name) == "lora" else load_rule(arm_name, key, seed_set)
+
+
+def items_changed(rep):
+    """the solo regrade against the record in test items: sum over groups of the changed successes (targets) and retained
+    (control groups); None when the item counts or the base successes differ (other items)"""
+    bg = (rep.get("differences") or {}).get("by_group")
+    if not bg:
+        return 0
+    rb, tb = bg.get("recorded") or {}, bg.get("reproduced") or {}
+    n = 0
+    for g in set(rb) | set(tb):
+        a, b = rb.get(g) or {}, tb.get(g) or {}
+        if a.get("count") != b.get("count") or a.get("base_successes") != b.get("base_successes"):
+            return None
+        field = "successes" if g == "targets" else "retained"
+        n += abs(int(a.get(field) or 0) - int(b.get(field) or 0))
+    return n
+
+
 def entries(s):
     """stack_check.entries: the rule's stack entries as Session.stack holds them (edit ids carry the session id)"""
     return [{"edit_id": f"{s['session_id']}#{i}", "k": k, "edits": edits, "scale": scale}
@@ -234,7 +340,7 @@ def load_all(arms, bundles, rules_of, seed_set="s1"):
             out[b][a] = {}
             for k in rules_of(b):
                 try:
-                    out[b][a][k] = load_rule(a, k, seed_set)
+                    out[b][a][k] = load_any(a, k, seed_set)
                 except Exception as ex:                                # noqa: BLE001
                     problems.append(f"{b}/{a}/{k}: {type(ex).__name__}: {ex}")
         for k in rules_of(b):
@@ -361,6 +467,69 @@ def selftest():
             sp, ip = GE.rank1_stack(z)
     check("npz_gated_parsed", ig["gated"] and "k" in sg[0][0][0] and float(sg[0][0][0]["b"]) == -1.0 and not ig["unused_keys"])
     check("npz_plain_parsed", (not ip["gated"]) and "k" not in sp[0][0][0] and sp[0][1] == 2.0)
+    # LoRA: one adapter stacked by concat_adapter = its solo hooks; two = the sum of the deltas; restore; dense path
+    import types
+    import baseline_lora as BL
+    import lora_merge_check as LM
+    gl = torch.Generator().manual_seed(5)
+    lev = types.SimpleNamespace(nt=_ToyNT(), layers=[])
+    shapes = {"q_proj": (16, 16), "k_proj": (8, 16), "v_proj": (8, 16), "o_proj": (16, 16), "gate_proj": (24, 16),
+              "up_proj": (24, 16), "down_proj": (16, 24)}
+    for _ in range(2):
+        lay = torch.nn.Module()
+        lay.self_attn, lay.mlp = torch.nn.Module(), torch.nn.Module()
+        for nm, (o, i) in shapes.items():
+            m = torch.nn.Linear(i, o, bias=False)
+            with torch.no_grad():
+                m.weight.copy_(torch.randn(o, i, generator=gl) * 0.2)
+            setattr(lay.self_attn if nm in ("q_proj", "k_proj", "v_proj", "o_proj") else lay.mlp, nm, m.to(torch.bfloat16))
+        lev.layers.append(lay)
+    mods = BL.lora_modules(lev.layers)
+
+    def adapter(seed_):
+        g2 = torch.Generator().manual_seed(seed_)
+        return {"weights": {(nm, l): (torch.randn(4, m.weight.shape[1], generator=g2) * 0.2,
+                                      torch.randn(m.weight.shape[0], 4, generator=g2) * 0.2) for nm, l, m in mods},
+                "scale": 2.0, "session_id": f"lora{seed_}", "k": 0}
+
+    xs = {(nm, l): torch.randn(3, m.weight.shape[1], generator=gl).to(torch.bfloat16) for nm, l, m in mods}
+
+    def louts():
+        with torch.no_grad():
+            return {key: m(xs[key]).float() for key, (nm, l, m) in zip([(nm, l) for nm, l, _ in mods], mods)}
+    lo0 = louts()
+    a1, a2 = adapter(11), adapter(12)
+    BL.hook_ev(lev, {"weights": a1["weights"], "scale": a1["scale"]})
+    l_solo1 = louts()
+    BL.remove_hooks(None, ("ev",))
+    w, sc = LM.concat_adapter([a1], "cpu")
+    BL.hook_ev(lev, {"weights": w, "scale": sc})
+    l_st1 = louts()
+    BL.remove_hooks(None, ("ev",))
+    check("lora_stack_of_one_equals_solo", all(torch.equal(l_solo1[k], l_st1[k]) for k in lo0))
+    BL.hook_ev(lev, {"weights": a2["weights"], "scale": a2["scale"]})
+    l_solo2 = louts()
+    BL.remove_hooks(None, ("ev",))
+    w, sc = LM.concat_adapter([a1, a2], "cpu")
+    BL.hook_ev(lev, {"weights": w, "scale": sc})
+    l_both = louts()
+    BL.remove_hooks(None, ("ev",))
+    dl = max(float(((l_both[k] - lo0[k]) - ((l_solo1[k] - lo0[k]) + (l_solo2[k] - lo0[k]))).abs().max()) for k in lo0)
+    check("two_lora_sum_of_deltas", dl < 3e-2, dl)
+    check("lora_restore", not BL._HOOKS["ev"] and all(torch.equal(louts()[k], lo0[k]) for k in lo0))
+    LM.DENSE.bind(lev)
+    LM.DENSE.install({key: (a1["scale"] * (B @ A)) for key, (A, B) in a1["weights"].items()}, 1.0, "toy")
+    l_dense = louts()
+    LM.DENSE.clear()
+    check("lora_dense_install_close_to_hooks", max(float((l_dense[k] - l_solo1[k]).abs().max()) for k in lo0) < 5e-2,
+          max(float((l_dense[k] - l_solo1[k]).abs().max()) for k in lo0))
+    check("lora_dense_restore", LM.DENSE.restored() and all(torch.equal(louts()[k], lo0[k]) for k in lo0))
+    LM.DENSE.backup, LM.DENSE.mods = None, None
+    check("items_changed", items_changed({"differences": {}}) == 0 and items_changed({"differences": {"by_group": {
+        "recorded": {"targets": {"count": 32, "base_successes": 11, "successes": 25},
+                     "nearby_controls": {"count": 16, "base_successes": 15, "successes": 11, "retained": 11}},
+        "reproduced": {"targets": {"count": 32, "base_successes": 11, "successes": 24},
+                       "nearby_controls": {"count": 16, "base_successes": 15, "successes": 11, "retained": 11}}}}}) == 1)
     # seed sets: the second-seed bundles (fu 0:100 -> 0:200 in both)
     check("seed_set_s2_keys", bundle_keys("B", "s2") == ["output_code_remapping:12:201", "terminology_preference:0:201",
                                                           "factual_update:0:200", "ifeval_end_checker:7:201",
@@ -473,6 +642,18 @@ def main():
     if problems:
         sys.exit("refused: " + "; ".join(problems)[:3000])
     recs = recs_all[args.bundle]
+    need_w = any(kind_of(a) == "rank1" for a in arms)
+    need_l = any(kind_of(a) == "lora" for a in arms)
+    data_recs = {}
+    if "lora2rm" in arms:                                              # RegMean's questions: the v9 sessions of the same pairs
+        try:
+            data_recs = {k: load_rule(ARMS["lora2rm"]["data_arm"], k, args.seed_set) for k in rules}
+        except Exception as ex:                                        # noqa: BLE001
+            sys.exit(f"refused: lora2rm's data sessions: {type(ex).__name__}: {ex}")
+    if need_l:
+        import baseline_lora as BL                                     # the LoRA arms' session machinery (lora_3c2af4b's)
+        import lora_merge_check as LM                                  # loramerge_79aafa3, unchanged
+        import lora_regmean_check as LR                                # loraregmean_b4bcba6, unchanged
 
     t_start = time.time()
     prog = C.Progress(path=Path(os.environ["RUN_PROGRESS"]) if os.environ.get("RUN_PROGRESS") else out / "progress.json")
@@ -480,7 +661,7 @@ def main():
     tcfg = C.load_yaml(C.V / "configs" / "tool.yaml")
     budget, oc = dict(tcfg["budget"]), tcfg["opt"]
     control_tokens = args.control_tokens or int(oc["neg_answer_tokens"])
-    planned = 1 + len(rules) * (1 + 2 * len(arms)) + 2 * len(arms) + (34 + 1 if "v9regmean" in arms else 0)
+    planned = 1 + len(rules) * (1 + 2 * len(arms)) + 2 * len(arms) + 35 * sum(1 for a in arms if ARMS[a]["merge"] == "regmean")
     prog.update(stage="load", n=planned, k=0, errors=0, last_progress_at=C.now_kst())
     models = S.EvalModels(prog, W)
     ev = models.ev
@@ -495,7 +676,7 @@ def main():
     test_path, ans_path, gans_path = out / "test_rows.jsonl", out / "test_answers.jsonl", out / "answers.jsonl"
     for p in (test_path, ans_path, gans_path):
         p.unlink(missing_ok=True)
-    rows, arm_rec, base_check, flops_extra, timing = [], {}, {}, {"gram": 0, "solve": 0, "gate_hooks_upper": 0}, {}
+    rows, arm_rec, base_check, flops_extra, timing = [], {}, {}, {"gram": 0, "solve": 0, "rhs": 0, "gate_hooks_upper": 0, "lora_hooks_upper": 0}, {}
 
     def tick(stage):
         nonlocal k_done
@@ -512,13 +693,20 @@ def main():
         tin, tout = int(st.get("target_tokens_in") or 0), int(st.get("target_tokens_out") or 0)
         fl = {"target_params": n_params, "target_tokens_in": tin, "target_tokens_out": tout,
               "target_forward": 2 * n_params * (tin + tout), "regmean_gram": int(flops_extra["gram"]),
-              "regmean_solve": int(flops_extra["solve"]), "gate_hooks_upper_bound": int(flops_extra["gate_hooks_upper"])}
-        fl["total"] = fl["target_forward"] + fl["regmean_gram"] + fl["regmean_solve"] + fl["gate_hooks_upper_bound"]
+              "regmean_solve": int(flops_extra["solve"]), "regmean_rhs": int(flops_extra["rhs"]),
+              "gate_hooks_upper_bound": int(flops_extra["gate_hooks_upper"]),
+              "lora_hooks_upper_bound": int(flops_extra["lora_hooks_upper"])}
+        fl["build"] = fl["regmean_gram"] + fl["regmean_solve"] + fl["regmean_rhs"]     # summing arms: 0
+        fl["total"] = fl["target_forward"] + fl["build"] + fl["gate_hooks_upper_bound"] + fl["lora_hooks_upper_bound"]
         fl["formula"] = ("target_forward = 2 x parameters (every parameter of the loaded model, the vision tower included: an "
                          "upper bound) x (target tokens in + out; the progress counter: grading, general "
                          "eval, RegMean answers and captures); regmean_gram = per layer 2 rows d_in^2; regmean_solve = per "
                          "layer d_in^3/3 + 2 d_in^2 m (m = merged entries); gate_hooks_upper_bound = tokens counted while "
-                         f"the arm ran x gated entries x ({GATE_FLOPS_PER_TOKEN}, d_in {d_in}, d_out {d_out})")
+                         f"the arm ran x gated entries x ({GATE_FLOPS_PER_TOKEN}, d_in {d_in}, d_out {d_out}); LoRA RegMean (lora2rm): "
+                         "gram = per layer and input 2 rows d^2, rhs = per layer, module and rule 4 rows_rule d_in r + "
+                         "2 d_in r d_out, solve = per input d^3/3 + per module 2 d_in^2 d_out; lora_hooks_upper_bound = "
+                         "tokens counted while the arm ran x adapters x sum over modules 2 r (d_in + d_out); build = the "
+                         "merge's own FLOPs (0 for the summing arms)")
         rec = {"tool": TOOL, "version": VERSION, "created_at": C.now_kst(), "partial": partial, "device": device,
                "script_sha256": C.sha256_file(Path(__file__).resolve()),
                "args": {k: getattr(args, k) for k in vars(args)} | {"smoke": smoke, "resume": resume,
@@ -537,19 +725,30 @@ def main():
         if not partial:
             C.write_json(out / "result.json", rec)
 
-    # ---- one Session per rule (shared by the arms: same task, episode, seed)
-    sess = {}
+    # ---- one Session per rule and machinery (rank-1: write_tool.Session; LoRA: lora_merge_check.MergeSession), shared
+    sess_w, sess_l = {}, {}
     t0 = time.time()
     for k in rules:
         s0 = recs[arms[0]][k]
         ref = {"source": A.source_of(s0["task"]), "family": s0["task"], "split": s0["split"], "episode_seed": int(s0["episode"])}
-        task = T.make_task(ref, tcfg["items"])
-        if task.task_id != s0["episode_id"]:
-            sys.exit(f"refused: rebuilt task_id {task.task_id} != recorded {s0['episode_id']}")
-        sess[k] = W.Session(models, tcfg, task, int(s0["seed"]), budget, log=lambda m, k=k: log(f"[{k}] {m}"))
+        for kind_, store_ in (("rank1", sess_w), ("lora", sess_l)):
+            if (kind_ == "rank1" and not need_w) or (kind_ == "lora" and not need_l):
+                continue
+            task = T.make_task(ref, tcfg["items"])
+            if task.task_id != s0["episode_id"]:
+                sys.exit(f"refused: rebuilt task_id {task.task_id} != recorded {s0['episode_id']}")
+            cls = LM.MergeSession if kind_ == "lora" else W.Session
+            store_[k] = cls(models, tcfg, task, int(s0["seed"]), budget, log=lambda m, k=k: log(f"[{k}] {m}"))
         for a in arms:
-            recs[a][k]["sess"] = sess[k]
+            recs[a][k]["sess"] = sess_l[k] if kind_of(a) == "lora" else sess_w[k]
         tick(f"session {k}")
+    dev = ev.nt.device
+    if need_l:
+        LM.DENSE.bind(ev)
+        for a in arms:
+            if kind_of(a) == "lora":
+                for k in rules:
+                    recs[a][k]["weights"] = {kk: (x.to(dev), y.to(dev)) for kk, (x, y) in recs[a][k]["weights"].items()}
     timing["sessions"] = round(time.time() - t0, 1)
     if args.gpu_cap_gib and torch.cuda.is_available():
         frac = min(0.5, args.gpu_cap_gib * 2**30 / torch.cuda.get_device_properties(0).total_memory)
@@ -580,6 +779,84 @@ def main():
     tick("base general")
     write_out(True)
 
+    def lora_regmean_stack(a, R_, arec):
+        """lora_regmean_scale's merge (the same calls): questions from the v9 sessions, answers by each LoRA expert,
+        four inputs per layer, float64 Gram, ridge 0.01; Delta* kept in CPU memory; returns the dense stack entry"""
+        t1 = time.time()
+        inc = sorted([R_[k] for k in rules], key=lambda x: (str(x["task"]), int(x["episode"]), data_recs[x["rule"]]["session_id"]))
+        proxies = [{"session_id": data_recs[x["rule"]]["session_id"], "result": data_recs[x["rule"]]["result"], "sess": x["sess"]}
+                   for x in inc]
+        key, pool_q, pool_rec = R.select_data(proxies, args, oc)
+        seqs, seq_rec, n_rows = LR.build_sequences(ev, inc, proxies, pool_q, key, args, control_tokens,
+                                                   tcfg["eval"]["dev_batch"], gans_path)
+        widths = {"attn_in": int(ev.layers[0].self_attn.q_proj.weight.shape[1]),
+                  "o_in": int(ev.layers[0].self_attn.o_proj.weight.shape[1]),
+                  "mlp_in": int(ev.layers[0].mlp.gate_proj.weight.shape[1]),
+                  "down_in": int(ev.layers[0].mlp.down_proj.weight.shape[1])}
+        cache_gib = n_rows * sum(widths.values()) * 2 / 2**30
+        if cache_gib > LORA_CACHE_GIB:
+            raise RuntimeError(f"one layer's cached inputs need {cache_gib:.2f} GiB > {LORA_CACHE_GIB}")
+        mods = {(name, l): mod for name, l, mod in BL.lora_modules(ev.layers)}
+        pad = ev.nt.tokenizer.pad_token_id
+        pad = int(pad if pad is not None else ev.nt.tokenizer.eos_token_id)
+        batches = R.act_batches(seqs, args.act_batch_tokens)
+        by_rule = {x["rule"] for x in inc}
+
+        def rows_of(xs):
+            return torch.cat([torch.arange(x["off"], x["off"] + x["n"]) for x in xs]).to(dev) if xs else \
+                torch.zeros(0, dtype=torch.long, device=dev)
+        groups = []
+        for k in rules:                                                # the bundle's order
+            r_ = rows_of([x for x in seqs if x["group"] == k])
+            groups.append({"name": k, "rule": k, "rows": r_, "w": 1.0 / max(1, r_.numel())})
+        cr = rows_of([x for x in seqs if x["group"] == "controls" and x["owners"] & (by_rule | {"pool"})])
+        groups.append({"name": "controls", "rule": None, "rows": cr, "w": 1.0 / max(1, cr.numel())})
+        adapters = {x["rule"]: {"weights": x["weights"], "scale": x["scale"]} for x in inc}
+        inc[0]["sess"]._ev_weights([])
+        if BL._HOOKS["ev"] or LM.DENSE.on is not None or getattr(ev, "_gate_layers", set()):
+            raise RuntimeError("the evaluation target is not at its original weights before the capture")
+        tf32 = (torch.backends.cuda.matmul.allow_tf32, torch.get_float32_matmul_precision())
+        D, jit, Hs = {}, 0, None
+        try:
+            torch.backends.cuda.matmul.allow_tf32 = False              # 528cbc1's float64 mode, restored after
+            torch.set_float32_matmul_precision("highest")
+            Hs = {name: torch.empty(n_rows, widths[name], dtype=torch.bfloat16, device=dev) for name, _, _ in LR.INPUTS}
+            for l in range(len(ev.layers)):
+                ntok, same = LR.capture4(ev, {nm: mods[(nm, l)] for nm in BL.TARGETS}, seqs, batches, Hs, pad)
+                models._count(int(round(ntok * (l + 1) / len(ev.layers))), 0)
+                for name, _, ms in LR.INPUTS:
+                    Dl, rec = LR.solve_input(Hs[name], groups, ms, l, adapters, args.chunk)
+                    for kk, v in Dl.items():
+                        D[kk] = v.to("cpu")
+                    jit += int(rec["jitter"] > 0)
+                    del Dl
+                torch.cuda.empty_cache()
+                tick(f"{a} layer {l}")
+        finally:
+            del Hs
+            torch.backends.cuda.matmul.allow_tf32 = tf32[0]
+            torch.set_float32_matmul_precision(tf32[1])
+            torch.cuda.empty_cache()
+        if len(D) != len(mods):
+            raise RuntimeError(f"{len(D)} merged modules != {len(mods)} LoRA modules")
+        rows_all = sum(int(g["rows"].numel()) for g in groups)
+        rows_rule = sum(int(g["rows"].numel()) for g in groups if g["rule"] is not None)
+        rk = int(next(iter(inc[0]["weights"].values()))[0].shape[0])
+        n_l = len(ev.layers)
+        o_dim = {nm: int(mods[(nm, 0)].weight.shape[0]) for nm in BL.TARGETS}
+        i_dim = {nm: int(mods[(nm, 0)].weight.shape[1]) for nm in BL.TARGETS}
+        flops_extra["gram"] += n_l * sum(2 * rows_all * widths[name] ** 2 for name, _, _ in LR.INPUTS)
+        flops_extra["rhs"] += n_l * sum(4 * rows_rule * i_dim[m] * rk + len(inc) * 2 * i_dim[m] * rk * o_dim[m] for m in BL.TARGETS)
+        flops_extra["solve"] += n_l * (sum(widths[name] ** 3 // 3 for name, _, _ in LR.INPUTS) +
+                                       sum(2 * i_dim[m] ** 2 * o_dim[m] for m in BL.TARGETS))
+        arec["regmean"] = {"ridge": LR.RIDGE, "gram": "float64", "questions_from": "the v9 sessions of the same pairs "
+                           "(regmean_check.select_data, the v9regmean arm's draws); answers by each rule's LoRA expert",
+                           "data_sessions": {k: data_recs[k]["entry"] for k in rules},
+                           "rows_by_group": {g["name"]: int(g["rows"].numel()) for g in groups}, "rows_total": n_rows,
+                           "pool_controls": pool_rec, "sequences": seq_rec, "cache_gib_per_layer": round(cache_gib, 3),
+                           "modules_solved": len(D), "inputs_with_jitter": jit, "seconds": round(time.time() - t1, 1)}
+        return [{"edit_id": f"{a}:{args.bundle}:N{len(rules)}", "k": None, "dense": D, "scale": 1.0}]
+
     # ---- per arm: solo test (vs record), the stack, stacked test per rule, general ability, restore
     for a in arms:
         ta = time.time()
@@ -591,11 +868,13 @@ def main():
             s = R_[k]
             t1 = time.time()
             try:
-                t = R.test_eval(s["sess"], entries(s))
+                t = R.test_eval(s["sess"], LM.solo_entry(s) if kind_of(a) == "lora" else entries(s))
                 s["solo_test_m"] = R.test_metrics(t)
                 s["test_reproduction"] = R.compare_test(s["result"], t)
+                ic = items_changed(s["test_reproduction"])
+                s["test_reproduction"].update(items_changed=ic, within_one_item=(ic is not None and ic <= 1))
                 row = R.test_row(f"{a}_solo", pos, s, t, time.time() - t1, None)
-                row.update(rule=k, arm=a, role="solo")
+                row.update(rule=k, arm=a, role="solo", solo_items_changed=ic, solo_within_one_item=(ic is not None and ic <= 1))
                 if not s["test_reproduction"]["match"]:
                     warnings.append(f"{a} {k}: solo test differs from the record ({sorted(s['test_reproduction']['differences'])})")
                 log(f"{a} {k}: solo test {rnd(t['test_reward'])} (recorded {rnd(s.get('test_reward'))}"
@@ -611,7 +890,14 @@ def main():
             tick(f"{a} solo {k}")
         # the stack
         try:
-            if ARMS[a]["merge"] == "sum":
+            if kind_of(a) == "lora" and ARMS[a]["merge"] == "sum":    # lora_merge_check's lora_stacked (TA lambda 1)
+                cat_w, cat_s = LM.concat_adapter([R_[k] for k in rules], dev)
+                ents = [{"edit_id": f"{a}:{args.bundle}:N{len(rules)}", "k": None, "lora": {"weights": cat_w, "scale": cat_s}}]
+                arec["lora"] = {"n_adapters": len(rules), "scale": cat_s,
+                                "rank_concatenated": int(next(iter(cat_w.values()))[0].shape[0])}
+            elif kind_of(a) == "lora":
+                ents = lora_regmean_stack(a, R_, arec)
+            elif ARMS[a]["merge"] == "sum":
                 ents = stacked_entries(R_, rules)
             else:
                 union = sorted([R_[k] for k in rules], key=lambda s: (str(s["task"]), int(s["episode"]), s["session_id"]))
@@ -638,10 +924,12 @@ def main():
             log(f"{a} stack FAILED: {type(ex).__name__}: {ex}\n{traceback.format_exc()[-2000:]}")
             write_out(False)
             return 1
-        n_gated = sum(1 for e in ents for x in e["edits"] if "k" in x)
-        arec["stack"] = {"n_entries": len(ents), "n_layer_edits": sum(len(e["edits"]) for e in ents), "n_gated_layer_edits": n_gated}
+        n_gated = sum(1 for e in ents for x in e.get("edits", []) if "k" in x)
+        arec["stack"] = {"n_entries": len(ents), "n_layer_edits": sum(len(e.get("edits", [])) for e in ents),
+                         "n_gated_layer_edits": n_gated, "lora": kind_of(a) == "lora"}
         # stacked test per rule
         calls0 = ev._gate_calls[0]
+        fires0 = BL._FIRES["ev"] if need_l else 0
         for pos, k in enumerate(rules):
             s = R_[k]
             t1 = time.time()
@@ -664,35 +952,63 @@ def main():
             S.append_jsonl(test_path, row)
             tick(f"{a} stacked {k}")
         arec["gate_hook_calls_in_grading"] = ev._gate_calls[0] - calls0
+        if kind_of(a) == "lora":
+            arec["lora_hook_calls_in_grading"] = BL._FIRES["ev"] - fires0
+            if ARMS[a]["merge"] == "sum" and not arec["lora_hook_calls_in_grading"]:
+                errors += 1
+                warnings.append(f"{a}: the LoRA hooks were not called while grading the stack")
         if ARMS[a]["gated"] and not arec["gate_hook_calls_in_grading"]:
             errors += 1
             warnings.append(f"{a}: the gate hooks were not called while grading the stack")
         # general ability with the stack installed; install and restore checks
         t1 = time.time()
+        lora_arm = kind_of(a) == "lora"
+        sess0 = R_[rules[0]]["sess"]
         try:
-            ev.set_stack(pairs(ents))
+            if lora_arm:
+                sess0._ev_weights(ents)                                # MergeSession: hooks (sum) or the dense write
+            else:
+                ev.set_stack(pairs(ents))
             changed = sorted(GE.weight_change(ev))
             hook_layers = sorted(getattr(ev, "_gate_layers", set()))
-            want_layers = sorted({x["layer"] for e in ents for x in e["edits"]})
-            c0 = ev._gate_calls[0]
+            want_layers = sorted({x["layer"] for e in ents for x in e.get("edits", [])})
+            c0, f0 = ev._gate_calls[0], (BL._FIRES["ev"] if need_l else 0)
             post = None if args.no_general else {"mmlu": ctx.eval_mmlu(), "ppl": ctx.eval_ppl()}
             cmp = None if post is None else GE.compare(base, post)
-            arec["install"] = {"down_proj_layers_changed": changed, "gate_hook_layers": hook_layers, "edit_layers": want_layers,
-                               "gate_hook_calls_in_general": ev._gate_calls[0] - c0,
-                               "ok": (hook_layers == want_layers and not changed) if ARMS[a]["gated"] else
-                                     (set(changed) <= set(want_layers) and not hook_layers and bool(changed))}
+            if lora_arm:
+                n_mods = len(BL.lora_modules(ev.layers))
+                dense_on = LM.DENSE.on
+                arec["install"] = {"lora_hooks": len(BL._HOOKS["ev"]), "lora_modules": n_mods, "dense_on": dense_on,
+                                   "down_proj_layers_changed": changed, "gate_hook_layers": hook_layers,
+                                   "lora_hook_calls_in_general": BL._FIRES["ev"] - f0,
+                                   "ok": (len(BL._HOOKS["ev"]) == n_mods and not changed and dense_on is None and not hook_layers)
+                                   if ARMS[a]["merge"] == "sum" else
+                                   (not BL._HOOKS["ev"] and dense_on is not None and len(changed) == len(ev.down) and not hook_layers)}
+            else:
+                arec["install"] = {"down_proj_layers_changed": changed, "gate_hook_layers": hook_layers, "edit_layers": want_layers,
+                                   "gate_hook_calls_in_general": ev._gate_calls[0] - c0,
+                                   "ok": (hook_layers == want_layers and not changed) if ARMS[a]["gated"] else
+                                         (set(changed) <= set(want_layers) and not hook_layers and bool(changed))}
             if not arec["install"]["ok"]:
                 warnings.append(f"{a}: install check failed {json.dumps(arec['install'])[:400]}")
             if post is not None:
                 arec["general"] = {"mmlu_acc": post["mmlu"]["acc"], "mmlu_correct": post["mmlu"]["n_correct"],
                                    "ppl": post["ppl"]["ppl"], **{x: (rnd(v, 6) if isinstance(v, float) else v) for x, v in cmp.items()},
                                    "seconds": round(time.time() - t1, 1)}
+                if lora_arm:
+                    sess0._ev_weights([])                              # LoRA hooks removed, the dense write undone
                 rc = GE.restore_check(ctx, probe0)
             else:                                                      # --no-general: weights and hooks only
                 arec["general"] = {"skipped": "--no-general"}
+                if lora_arm:
+                    sess0._ev_weights([])
                 ev.set_stack([])
                 w_eq = all(torch.equal(m.weight, w0) for m, w0 in zip(ev.down, ev.W0)) and not getattr(ev, "_gate_layers", set())
                 rc = {"ok": w_eq, "down_proj_equal_to_original_and_no_hook": w_eq, "probe": "skipped (--no-general)"}
+            if need_l:                                                 # every LoRA module back, no LoRA hook
+                rc["lora_hooks_removed"] = not BL._HOOKS["ev"]
+                rc["dense_restored"] = LM.DENSE.restored()
+                rc["ok"] = bool(rc["ok"] and rc["lora_hooks_removed"] and rc["dense_restored"])
             arec["restore"] = rc
             if not rc["ok"]:
                 errors += 1
@@ -703,6 +1019,9 @@ def main():
             errors += 1
             warnings.append(f"{a}: general eval failed: {type(ex).__name__}: {ex}")
             log(f"{a} general FAILED: {type(ex).__name__}: {ex}\n{traceback.format_exc()[-2000:]}")
+            if need_l:
+                BL.remove_hooks(models, ("ev",))
+                LM.DENSE.clear()
             ev.set_stack([])
             write_out(False)
             return 1
@@ -710,6 +1029,10 @@ def main():
         tok1 = int(prog.state.get("target_tokens_in") or 0) + int(prog.state.get("target_tokens_out") or 0)
         if ARMS[a]["gated"]:
             flops_extra["gate_hooks_upper"] += (tok1 - tok0) * n_gated * (4 * d_in + 3 * d_out)
+        if lora_arm and ARMS[a]["merge"] == "sum":
+            rk = int(next(iter(R_[rules[0]]["weights"].values()))[0].shape[0])
+            per_tok = sum(2 * rk * (int(m.weight.shape[0]) + int(m.weight.shape[1])) for _, _, m in BL.lora_modules(ev.layers))
+            flops_extra["lora_hooks_upper"] += (tok1 - tok0) * len(rules) * per_tok
         st_rows = [x for x in rows if x.get("arm") == a and x.get("role") == "stacked" and "error" not in x]
         ret = [x.get("retention_test") for x in st_rows if x.get("retention_test") is not None]
         arec["summary"] = {"n_rules": len(rules), "n_with_solo_test": len(ret),
@@ -718,7 +1041,8 @@ def main():
                            "general_kept_mean": rnd(mean([x.get("general_kept") for x in st_rows])),
                            "solo_general_kept_mean": rnd(mean([(x.get("solo") or {}).get("general_kept") for x in st_rows])),
                            "mmlu_points": rnd(arec["general"].get("mmlu_points"), 2), "ppl_pct": rnd(arec["general"].get("ppl_pct"), 3),
-                           "solo_test_match_record": sum(1 for k in rules if (R_[k].get("test_reproduction") or {}).get("match"))}
+                           "solo_test_match_record": sum(1 for k in rules if (R_[k].get("test_reproduction") or {}).get("match")),
+                           "solo_test_within_one_item": sum(1 for k in rules if (R_[k].get("test_reproduction") or {}).get("within_one_item"))}
         timing[a] = round(time.time() - ta, 1)
         memory[f"after_{a}"] = R.mem_now()
         log(f"{a}: retention {arec['summary']['retention_test_mean']} (min {arec['summary']['retention_test_min']}, "
@@ -728,6 +1052,8 @@ def main():
 
     ev.set_stack([])
     restored = all(torch.equal(m.weight, w) for m, w in zip(ev.down, ev.W0)) and not getattr(ev, "_gate_layers", set())
+    if need_l:
+        restored = restored and not BL._HOOKS["ev"] and LM.DENSE.restored()
     if not restored:
         errors += 1
         warnings.append("final restore check failed")
