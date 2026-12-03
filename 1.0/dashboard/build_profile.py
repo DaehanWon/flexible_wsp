@@ -1,114 +1,360 @@
 #!/usr/bin/env python3
-"""Build the public Flexible WSP dashboard page, minjunjee.com/dashboard/flexible_wsp (user 2026-12-03).
+"""Build the Flexible WSP dashboard page, minjunjee.com/dashboard/flexible_wsp (user 2026-12-03).
 
-Every number on the page comes from the records (records/*.md, the plan file) or from run status.json
-snapshots taken by publish_profile.sh. Nothing is typed in by hand. One self-contained HTML file, no login.
+Look follows minjunjee.com/dashboard/cMeMo: a "한눈에" tab with the version flow (바꾼 것 / 바꾼 이유 / 결과), then one tab
+per experiment (보고 싶은 것, 예시, 같은 조건 / 다르게 둔 것, 결과 막대, 표로 보기, 판정), a FLOPs tab and a running-runs tab.
 
-    python3 1.0/dashboard/build_profile.py --out OUT.html [--snap SNAP.json ...] [--gpus GPUS.txt]
+Inputs (nothing typed in by hand):
+  1.0/dashboard/profile_data/versions.json          flow across versions (from records)
+  1.0/dashboard/profile_data/experiments/*.json     one experiment each (from records and run files)
+  1.0/dashboard/profile_data/flops.json             FLOPs back-computed from run records (1.0/tools/flops_backfill.py)
+  --snap SNAP.json (profile_snapshot.py), --gpus GPUS.txt (scripts/cs103k.sh gpus)
 
-SNAP.json: output of profile_snapshot.py (one list of run status rows per host).
-GPUS.txt:  output of `scripts/cs103k.sh gpus` (GPU1-7 lines "idx, used MiB, total MiB, util %").
+    python3 1.0/dashboard/build_profile.py --out OUT.html [--snap S.json ...] [--gpus G.txt]
 """
 import argparse
 import datetime as dt
 import html
 import json
 import re
-import subprocess
 from pathlib import Path
-
-import markdown
 
 KST = dt.timezone(dt.timedelta(hours=9))
 REPO = Path(__file__).resolve().parents[2]
-REC = REPO / "records"
-PLAN = REC / "results" / "2026-12-01_2222_1.1_방법론_사전_계획.md"
-EXPLIST = REC / "results" / "2026-12-03_1.1_실험_목록.md"
+DATA = REPO / "1.0" / "dashboard" / "profile_data"
 CARDS = REPO / "1.0" / "ops" / "m13" / "fc_cards.txt"
-DEADLINE = dt.datetime(2026, 12, 5, 23, 59, tzinfo=KST)
-
-# public page: drop addresses and mail addresses that may sit in a record
 SCRUB = [(re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b"), "[주소 생략]"),
          (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "[메일 생략]")]
+TAGS = {"ours": "(ours)", "paper": "(paper)", "mixed": "(mixed)", "ref": "(참고)"}
 
 
-def scrub(s):
+def esc(s):
+    s = "" if s is None else str(s)
     for rx, rep in SCRUB:
         s = rx.sub(rep, s)
-    return s
+    return html.escape(s)
 
 
-def md(text):
-    # records indent nested lists by 2 spaces; python-markdown wants 4
-    # and a list or table right under a text line needs a blank line before it
-    lines, prev_kind = [], "blank"
-    for ln in text.splitlines():
-        m = re.match(r"^( +)([-*+]|\d+\.) ", ln)
-        if m:
-            ln = " " * (2 * len(m.group(1))) + ln[len(m.group(1)):]
-        top_list = re.match(r"^([-*+]|\d+\.) ", ln)
-        kind = ("blank" if not ln.strip() else "list" if (m or top_list) else "table" if ln.startswith("|")
-                else "fence" if ln.startswith("```") else "text")
-        if kind in ("list", "table") and prev_kind == "text" and not m:
-            lines.append("")
-        lines.append(ln)
-        prev_kind = kind
-    out = markdown.markdown(scrub("\n".join(lines)), extensions=["tables", "fenced_code", "sane_lists"])
-    return out.replace("<table>", '<div class="tw"><table>').replace("</table>", "</table></div>")
-
-
-def git_time(path):
-    try:
-        s = subprocess.run(["git", "-C", str(REPO), "log", "-1", "--format=%cI", "--", str(path)],
-                           capture_output=True, text=True, timeout=30).stdout.strip()
-        return dt.datetime.fromisoformat(s).astimezone(KST) if s else None
-    except Exception:
+def sci(x):
+    if x is None:
         return None
+    if x == 0:
+        return "0"
+    e = int(f"{x:e}".split("e")[1])
+    m = x / 10 ** e
+    return f"{m:.2f}×10<sup>{e}</sup>"
 
 
-def kst(t):
-    return t.strftime("%m-%d %H:%M") if t else "?"
+def num(v):
+    """first number in a cell value, for bars"""
+    if isinstance(v, (int, float)):
+        return float(v)
+    m = re.search(r"[−-]?\d+(?:\.\d+)?", str(v or "").replace("−", "-"))
+    return float(m.group(0).replace("−", "-")) if m else None
 
 
-def sections(path, level="## "):
-    """Split a markdown file into (heading, body) on lines that start with `level`."""
-    out, head, body = [], None, []
-    for ln in path.read_text(encoding="utf-8").splitlines():
-        if ln.startswith(level):
-            if head is not None:
-                out.append((head, "\n".join(body)))
-            head, body = ln[len(level):].strip(), []
-        elif head is not None:
-            body.append(ln)
-    if head is not None:
-        out.append((head, "\n".join(body)))
+def load_json(p, default):
+    try:
+        return json.loads(Path(p).read_text(encoding="utf-8"))
+    except Exception as e:
+        return default if not Path(p).exists() else {"_error": f"{p.name}: {e}"}
+
+
+# ------------------------------------------------------------------ FLOPs join
+def flops_for(row, F):
+    """(html, number) for the FLOPs cell of a row, from flops.json via the row's flops_ref"""
+    ref = row.get("flops_ref") or {}
+    runs = ref.get("runs") or row.get("runs") or []
+    arm = ref.get("arm")
+    name = (str(arm or "") + " " + str(row.get("name", ""))).lower()
+    if not runs:
+        return None, None
+    merges = F.get("merges", {})
+    mruns = [r for r in runs if r in merges]
+    if mruns:
+        vals, parts = [], []
+        for r in mruns:
+            for b in merges[r]["bundles"]:
+                mp = b["merge_parts"]
+                if "prompt" in name or "프롬프트" in name:
+                    if b.get("prompt_extra_per_query"):
+                        vals.append(("q", b["prompt_extra_per_query"]))
+                    continue
+                if b.get("edits_total") is None or b.get("edits_missing"):
+                    continue
+                if any(k in name for k in ("ties", "task arith", " ta", "ta0", "lora_ta", "단순")):
+                    m = mp["ties_ta"]
+                elif "solo" in name or "단독" in name:
+                    vals.append(("e", b["edits_total"] / max(1, b["N"])))
+                    continue
+                else:
+                    m = mp["answers"] + mp["capture"] + mp["gram"] + mp["solve"]
+                vals.append(("t", b["edits_total"] + m))
+                parts.append((b["edits_total"], m))
+        if not vals:
+            return None, None
+        kind = vals[0][0]
+        xs = [v for k, v in vals if k == kind]
+        mean = sum(xs) / len(xs)
+        if kind == "q":
+            return f"{sci(mean)}<div class='sub'>질문 하나마다 더 드는 추론(긴 프롬프트), 만드는 비용 없음</div>", mean
+        if kind == "e":
+            return f"{sci(mean)}<div class='sub'>편집 하나(합치기 없음)</div>", mean
+        e = sum(p[0] for p in parts) / len(parts)
+        m = sum(p[1] for p in parts) / len(parts)
+        rng = f", 묶음 {len(xs)}개 평균" if len(xs) > 1 else ""
+        return f"{sci(mean)}<div class='sub'>편집 {sci(e)} + 합치기 {sci(m)}{rng}</div>", mean
+    A = F.get("by_run_arm_split", {})
+    hits = []
+    for r in runs:
+        for split in ("test", "dev"):
+            if arm and f"{r}|{arm}|{split}" in A:
+                hits.append(A[f"{r}|{arm}|{split}"])
+                break
+            if not arm:
+                ks = [k for k in A if k.startswith(r + "|") and k.endswith("|" + split)]
+                if len(ks) == 1:
+                    hits.append(A[ks[0]])
+                    break
+    hits = [h for h in hits if h.get("per_edit") is not None]
+    if not hits:
+        return None, None
+    n = sum(h["n"] for h in hits)
+    make = sum(h["make_total"] for h in hits) / n
+    ev = sum(h["eval_total"] for h in hits) / n
+    if make == 0:
+        return f"0<div class='sub'>만드는 계산 없음. 평가 세션당 {sci(ev)}</div>", 0.0
+    return f"{sci(make)}<div class='sub'>편집 하나, 세션 {n}개 평균 · 평가 별도 {sci(ev)}</div>", make
+
+
+# ------------------------------------------------------------------ pieces
+def cell_html(c):
+    if c is None:
+        return '<span class="na">아직 없음</span>'
+    if not isinstance(c, dict):
+        c = {"v": c}
+    v = c.get("v")
+    if v is None or v == "":
+        out = '<span class="na">아직 없음</span>'
+    else:
+        out = f"<b>{esc(v)}</b>"
+    if c.get("ci"):
+        out += f"<div class='sub'>{esc(c['ci'])}</div>"
+    if c.get("note"):
+        out += f"<div class='sub'>{esc(c['note'])}</div>"
+    if c.get("src"):
+        out += f"<div class='src'>{esc(c['src'])}</div>"
     return out
 
 
-def kind_of(head):
-    if "점검" in head and not re.search(r"결과|판정", head):
-        return "check"
-    if "사전 등록" in head:
-        return "prereg"
-    if re.search(r"결과|판정|분석", head):
-        return "result"
-    return "other"
+def status_pill(s):
+    s = s or "아직 없음"
+    cls = {"끝": "good", "도는 중": "run", "진행 중": "run", "보류": "warn", "접음": "bad", "돌리지 않음": "muted"}.get(s, "")
+    return f'<span class="st {cls}">{esc(s)}</span>'
 
 
-def details(head, body, open_=False, tag=""):
-    t = f'<span class="tag">{html.escape(tag)}</span>' if tag else ""
-    return (f'<details class="item"{" open" if open_ else ""}><summary>{t}{html.escape(scrub(head))}</summary>'
-            f'<div class="md">{md(body)}</div></details>')
+def row_status(row, snap):
+    st = row.get("status")
+    runs = row.get("runs") or []
+    if st in ("도는 중", "진행 중") and runs:
+        states = [snap.get(r) for r in runs]
+        if states and all(x in ("ok",) for x in states):
+            return "끝 (값 옮기는 중)"
+    return st
 
 
-def load_snaps(paths):
-    rows = []
-    for p in paths or []:
-        try:
-            rows += json.loads(Path(p).read_text() or "[]")
-        except Exception:
-            pass
-    return rows
+def render_table(t, F, snap):
+    cols = t.get("columns") or []
+    has_flops = any(c.get("key") == "flops" for c in cols)
+    if not has_flops:
+        cols = [{"key": "flops", "label": "FLOPs", "sub": "편집을 만들 때까지"}] + cols
+    h = []
+    if t.get("title"):
+        h.append(f"<h3>{esc(t['title'])}</h3>")
+    if t.get("caption"):
+        h.append(f"<p class='cap'>{esc(t['caption'])}</p>")
+    h.append('<div class="tw"><table class="big"><thead><tr><th>방법</th><th>GPU</th>')
+    for c in cols:
+        h.append(f"<th>{esc(c.get('label'))}<div class='sub'>{esc(c.get('sub', ''))}</div></th>")
+    h.append("<th>규모</th><th>상태</th></tr></thead><tbody>")
+    ncol = len(cols) + 4
+    for g in t.get("groups") or []:
+        basis = "basis" in (g.get("label") or "")
+        h.append(f"<tr class='grp{' basis' if basis else ''}'><td colspan='{ncol}'>{esc(g.get('label'))}</td></tr>")
+        for row in g.get("rows") or []:
+            tag = TAGS.get(row.get("tag"), "")
+            bd = row.get("basis_diff")
+            name = (f"<span class='tag {esc(row.get('tag'))}'>{tag}</span> " if tag else "") + f"<b>{esc(row.get('name'))}</b>"
+            if row.get("desc"):
+                name += f"<div class='sub'>{esc(row['desc'])}</div>"
+            if bd:
+                name += f"<div class='bd'>basis 다름: {esc(bd)}</div>"
+            if row.get("runs"):
+                name += f"<div class='src'>{esc(', '.join(row['runs']))}</div>"
+            h.append(f"<tr class='{'brow' if bd else ''}'><td class='name'>{name}</td><td class='nw'>{esc(row.get('gpu') or '?')}</td>")
+            cells = row.get("cells") or {}
+            for c in cols:
+                k = c.get("key")
+                if k == "flops":
+                    fh, _ = flops_for(row, F)
+                    given = cells.get("flops")
+                    if fh is None and isinstance(given, dict) and given.get("v") not in (None, ""):
+                        fh = cell_html(given)
+                    if fh is None:
+                        ref = row.get("flops_ref") or {}
+                        fh = "<span class='na'>아직 없음</span>" + (f"<div class='src'>{esc(ref.get('note') or '')}</div>" if ref.get("note") else "")
+                    h.append(f"<td class='num'>{fh}</td>")
+                else:
+                    h.append(f"<td class='num'>{cell_html(cells.get(k))}</td>")
+            h.append(f"<td class='sub2'>{esc(row.get('n') or '')}</td><td>{status_pill(row_status(row, snap))}</td></tr>")
+    h.append("</tbody></table></div>")
+    return "".join(h)
+
+
+def render_chart(ch, tables, F):
+    try:
+        t = tables[ch.get("table", 0)]
+    except Exception:
+        return ""
+    key = ch.get("column")
+    rows = [r for g in t.get("groups") or [] for r in (g.get("rows") or [])
+            if not r.get("basis_diff")]
+    vals = []
+    for r in rows:
+        c = (r.get("cells") or {}).get(key)
+        v = num(c.get("v") if isinstance(c, dict) else c)
+        if v is not None:
+            vals.append((r, v, c))
+    if not vals:
+        return ""
+    lo = min(0.0, min(v for _, v, _ in vals))
+    hi = max(v for _, v, _ in vals) or 1.0
+    span = (hi - lo) or 1.0
+    out = [f"<h3>{esc(ch.get('title'))}</h3>",
+           f"<p class='cap'>{'높을수록' if ch.get('higher_better', True) else '낮을수록'} 좋다. 이름 아래 작은 글씨는 FLOPs와 GPU다. basis가 다른 행은 그림에서 뺐다(표에는 있다).</p>",
+           "<div class='bars'>"]
+    for r, v, c in vals:
+        fh, _ = flops_for(r, F)
+        fl = re.sub(r"<div class='sub'>.*", "", fh or "FLOPs 아직 없음")
+        w = (v - lo) / span * 100
+        cls = {"ours": "s1", "paper": "s2", "mixed": "s3"}.get(r.get("tag"), "s0")
+        out.append(f"<div class='bar-row'><div class='bl'><span class='tag {esc(r.get('tag'))}'>{TAGS.get(r.get('tag'), '')}</span> {esc(r.get('name'))}"
+                   f"<div class='sub'>FLOPs {fl} · {esc(r.get('gpu') or '?')}</div></div>"
+                   f"<div class='bt'><i class='{cls}' style='width:{max(w, 0.5):.1f}%'></i><span>{esc(c.get('v') if isinstance(c, dict) else c)}</span></div></div>")
+    out.append("</div>")
+    return "".join(out)
+
+
+def render_experiment(e, F, snap):
+    if "_error" in e:
+        return f"<p class='bad'>읽지 못함: {esc(e['_error'])}</p>"
+    h = [f"<h2>{esc(e.get('title'))}</h2>"]
+    if e.get("question"):
+        h.append(f"<p><b>보고 싶은 것.</b> {esc(e['question'])}</p>")
+    if e.get("example"):
+        h.append(f"<div class='ex'><b>예시.</b> {esc(e['example'])}</div>")
+    if e.get("same") or e.get("varied"):
+        h.append("<div class='cond'>")
+        if e.get("same"):
+            h.append("<div><b>같게 둔 것</b><ul>" + "".join(f"<li>{esc(x)}</li>" for x in e["same"]) + "</ul></div>")
+        if e.get("varied"):
+            h.append("<div><b>다르게 둔 것</b><ul>" + "".join(f"<li>{esc(x)}</li>" for x in e["varied"]) + "</ul></div>")
+        h.append("</div>")
+    if e.get("metric_notes"):
+        h.append(f"<p class='cap'><b>지표.</b> {esc(e['metric_notes'])}</p>")
+    if e.get("basis_warnings"):
+        h.append("<div class='warnbox'><b>basis가 섞인 곳</b><ul>" + "".join(f"<li>{esc(x)}</li>" for x in e["basis_warnings"]) + "</ul></div>")
+    tables = e.get("tables") or []
+    for ch in e.get("charts") or []:
+        h.append(render_chart(ch, tables, F))
+    if tables:
+        h.append("<h2>표로 보기</h2>")
+    for t in tables:
+        h.append(render_table(t, F, snap))
+    v = e.get("verdict")
+    if v:
+        h.append("<h2>판정 (결과를 보기 전에 정한 기준)</h2><div class='card'>")
+        if v.get("registered"):
+            h.append(f"<p><b>등록.</b> {esc(v['registered'])}</p>")
+        if v.get("rule"):
+            h.append(f"<p><b>규칙.</b> {esc(v['rule'])}</p>")
+        h.append(f"<p><b>결과.</b> {status_pill(v.get('result'))} {esc(v.get('detail') or '')}</p>")
+        if v.get("src"):
+            h.append(f"<p class='src'>{esc(v['src'])}</p>")
+        h.append("</div>")
+    if e.get("pending"):
+        h.append("<h3>채울 칸 (실행이 끝나면 채운다)</h3><ul class='small'>" + "".join(
+            f"<li><code>{esc(p.get('run'))}</code> → {esc(p.get('fills'))} <span class='muted'>({esc(snap.get(p.get('run'), '상태 모름'))})</span></li>"
+            for p in e["pending"]) + "</ul>")
+    if e.get("src"):
+        h.append("<p class='src'>출처: " + esc(" · ".join(e["src"] if isinstance(e["src"], list) else [e["src"]])) + "</p>")
+    return "".join(h)
+
+
+def render_overview(V, exps, snap_rows):
+    intro = V.get("intro") or {}
+    h = ["<h2>이 연구가 하는 일</h2>"]
+    for k in ("what", "goal"):
+        if intro.get(k):
+            h.append(f"<p>{esc(intro[k])}</p>")
+    if intro.get("example"):
+        h.append(f"<div class='ex'><b>예시.</b> {esc(intro['example'])}</div>")
+    h.append("<h2>버전</h2><p class='cap'>시간 순서. 판마다 바꾼 것, 바꾼 이유, 결과. 실험 이름을 누르면 그 탭으로 간다.</p>")
+    h.append('<div class="tw"><table class="big"><thead><tr><th>버전</th><th>기간</th><th>바꾼 것</th><th>바꾼 이유</th><th>결과</th><th>상태</th><th>실험</th></tr></thead><tbody>')
+    ids = {e.get("id") for e in exps}
+    for v in V.get("versions") or []:
+        lv = v.get("level")
+        links = " ".join(f"<a href='#x-{esc(x)}' class='xl' data-x='{esc(x)}'>{esc(x)}</a>" if x in ids else f"<span class='muted small'>{esc(x)}</span>"
+                         for x in (v.get("experiments") or []))
+        h.append(f"<tr class='lv-{esc(lv)}'><td class='name'><b>{esc(v.get('id'))}</b><div class='sub'>{esc(v.get('title'))}</div></td>"
+                 f"<td class='sub2'>{esc(v.get('period'))}</td><td>{esc(v.get('changed'))}</td><td>{esc(v.get('why'))}</td>"
+                 f"<td>{esc(v.get('result'))}</td><td>{status_pill(v.get('status'))}</td><td>{links}</td></tr>")
+    h.append("</tbody></table></div>")
+    if V.get("legend"):
+        h.append(f"<p class='cap'>{esc(V['legend'])}</p>")
+    run = [r for r in snap_rows if r.get("state") == "running"]
+    h.append(f"<p class='cap'>지금 도는 실행 {len(run)}개. '도는 실행' 탭에 있다.</p>")
+    return "".join(h)
+
+
+def render_flops(F):
+    h = ["<h2>FLOPs를 센 방법</h2>"]
+    d = F.get("definition") or ""
+    h.append("<ul>" + "".join(f"<li>{esc(x.strip(' *'))}</li>" for x in re.split(r"\n\s*\*", "\n" + d) if x.strip()) + "</ul>")
+    if F.get("gaps"):
+        h.append("<h3>빠진 것</h3><ul>" + "".join(f"<li>{esc(x)}</li>" for x in F["gaps"]) + "</ul>")
+    A = F.get("by_run_arm_split", {})
+    agg = {}
+    for k, v in A.items():
+        run, arm, split = k.split("|")
+        if split != "test" or not v.get("n"):
+            continue
+        a = agg.setdefault((arm, v["gpu"]), {"n": 0, "make": 0, "ev": 0, "runs": []})
+        a["n"] += v["n"]
+        a["make"] += v["make_total"]
+        a["ev"] += v["eval_total"]
+        a["runs"].append(run)
+    h.append("<h3>방법(팔)별 편집 하나의 FLOPs, 시험 세션 평균</h3><p class='cap'>과제와 사례가 팔마다 달라 이 표의 값끼리 바로 견주지 않는다. 견주는 값은 실험 탭의 표에 있다.</p>")
+    h.append('<div class="tw"><table class="big"><thead><tr><th>팔</th><th>GPU</th><th>편집 하나 FLOPs</th><th>평가 FLOPs/세션</th><th>세션 수</th><th>실행</th></tr></thead><tbody>')
+    for (arm, gpu), a in sorted(agg.items(), key=lambda x: x[1]["make"] / x[1]["n"]):
+        h.append(f"<tr><td class='mono'>{esc(arm)}</td><td>{esc(gpu)}</td><td class='num'>{sci(a['make'] / a['n'])}</td>"
+                 f"<td class='num'>{sci(a['ev'] / a['n'])}</td><td class='num'>{a['n']}</td><td class='src'>{esc(', '.join(sorted(set(a['runs'])))[:300])}</td></tr>")
+    h.append("</tbody></table></div>")
+    M = F.get("merges", {})
+    if M:
+        h.append("<h3>합치기 실행</h3>")
+        h.append('<div class="tw"><table class="big"><thead><tr><th>실행</th><th>규칙 수</th><th>층</th><th>구성 편집</th><th>RegMean 단계(답 생성 + 입력 모으기 + Gram + 풀이)</th><th>TIES/TA</th><th>합계(RegMean)</th><th>프롬프트: 질문당 추가</th></tr></thead><tbody>')
+        for r, m in sorted(M.items()):
+            for b in m["bundles"]:
+                mp = b["merge_parts"]
+                reg = mp["answers"] + mp["capture"] + mp["gram"] + mp["solve"]
+                h.append(f"<tr><td class='mono'>{esc(r)}</td><td class='num'>{b['N']}</td><td>{esc(b['layers'])}</td>"
+                         f"<td class='num'>{sci(b['edits_total']) if b.get('edits_total') is not None else '?'}</td>"
+                         f"<td class='num'>{sci(reg)}<div class='sub'>입력 모으기 {sci(mp['capture'])}, 시퀀스 토큰 {b['seq_tokens']:,}</div></td>"
+                         f"<td class='num'>{sci(mp['ties_ta'])}</td><td class='num'>{sci(b['total_with_edits']) if b.get('total_with_edits') else '?'}</td>"
+                         f"<td class='num'>{sci(b['prompt_extra_per_query']) if b.get('prompt_extra_per_query') else '—'}</td></tr>")
+        h.append("</tbody></table></div>")
+    return "".join(h)
 
 
 def card_map():
@@ -121,6 +367,41 @@ def card_map():
     return m
 
 
+def render_runs(rows, gpus, cards):
+    def t(s):
+        try:
+            return dt.datetime.fromisoformat(s).astimezone(KST).strftime("%m-%d %H:%M")
+        except Exception:
+            return "?"
+
+    def table(rs):
+        if not rs:
+            return "<p class='muted'>없음</p>"
+        o = ['<div class="tw"><table class="big"><thead><tr><th>실행</th><th>서버</th><th>GPU</th><th>상태</th><th>진행</th><th>지금 하는 일</th><th>시작</th><th>갱신</th></tr></thead><tbody>']
+        for r in rs:
+            k, n = r.get("k"), r.get("n")
+            prog = f"{k}/{n}" if isinstance(k, int) and isinstance(n, int) else "—"
+            gpu = ("GPU " + cards.get(r["run_id"], "?")) if r.get("host") == "cs103" else ("GB10" if r.get("host") == "penguin" else "?")
+            o.append(f"<tr><td class='mono'>{esc(r['run_id'])}</td><td>{esc(r.get('host'))}</td><td class='nw'>{esc(gpu)}</td>"
+                     f"<td>{status_pill({'running': '도는 중', 'ok': '끝', 'failed': '실패', 'killed': '멈춤'}.get(r.get('state'), r.get('state')))}</td>"
+                     f"<td class='num'>{prog}</td><td class='mono small'>{esc(str(r.get('stage') or '')[:90])}</td><td>{t(r.get('started_at'))}</td><td>{t(r.get('updated_at'))}</td></tr>")
+        o.append("</tbody></table></div>")
+        return "".join(o)
+    running = sorted([r for r in rows if r.get("state") == "running"], key=lambda r: (r.get("host", ""), r["run_id"]))
+    recent = sorted([r for r in rows if r.get("state") in ("ok", "failed", "killed") and not r.get("smoke")
+                     and r.get("age_s", 1e9) < 6 * 3600], key=lambda r: r.get("updated_at") or "", reverse=True)
+    h = ["<h2>cs103 GPU 1~7번</h2>"]
+    if gpus:
+        h.append('<div class="tw"><table class="big"><thead><tr><th>카드</th><th>메모리</th><th>사용률</th><th>이 프로젝트의 실행</th></tr></thead><tbody>')
+        for i, u, tot, ut in gpus:
+            mine = ", ".join(r["run_id"] for r in running if r.get("host") == "cs103" and cards.get(r["run_id"]) == str(i)) or "—"
+            h.append(f"<tr><td class='nw'>GPU {i}</td><td class='nw'>{u / 1024:.0f} / {tot / 1024:.0f} GiB</td><td>{ut}%</td><td class='mono small'>{esc(mine)}</td></tr>")
+        h.append("</tbody></table></div><p class='cap'>GPU 6·7번은 다른 연구가 쓰는 동안 이 프로젝트가 올리지 않는다.</p>")
+    h.append(f"<h2>도는 중 ({len(running)})</h2>" + table(running))
+    h.append("<h2>최근 6시간에 끝난 본 실행</h2>" + table(recent))
+    return "".join(h)
+
+
 def parse_gpus(p):
     g = []
     if p and Path(p).exists():
@@ -131,168 +412,95 @@ def parse_gpus(p):
     return g
 
 
-def run_table(rows, cards):
-    if not rows:
-        return '<p class="muted">없음</p>'
-    h = ['<div class="tw"><table><thead><tr><th>실행</th><th>서버</th><th>GPU</th><th>상태</th>'
-         '<th>진행</th><th>지금 하는 일</th><th>시작</th><th>마지막 갱신</th></tr></thead><tbody>']
-    for r in rows:
-        k, n = r.get("k"), r.get("n")
-        pct = (k / n) if (isinstance(k, int) and isinstance(n, int) and n) else None
-        bar = (f'<div class="bar"><i style="width:{pct*100:.0f}%"></i></div>{k}/{n}' if pct is not None else "—")
-        gpu = cards.get(r["run_id"], "—") if r.get("host") == "cs103" else ("GB10" if r.get("host") == "penguin" else "—")
-        st = r.get("state") or "?"
-        cls = {"running": "run", "ok": "good", "failed": "bad", "killed": "warn"}.get(st, "")
-        def t(s):
-            try:
-                return dt.datetime.fromisoformat(s).astimezone(KST).strftime("%m-%d %H:%M")
-            except Exception:
-                return "?"
-        h.append(f'<tr><td class="mono">{html.escape(r["run_id"])}</td><td>{html.escape(r.get("host",""))}</td>'
-                 f'<td>{html.escape(str(gpu))}</td><td><span class="st {cls}">{html.escape(st)}</span></td>'
-                 f'<td class="prog">{bar}</td><td class="mono small">{html.escape(str(r.get("stage") or ""))[:90]}</td>'
-                 f'<td>{t(r.get("started_at"))}</td><td>{t(r.get("updated_at"))}</td></tr>')
-    h.append("</tbody></table></div>")
-    return "".join(h)
-
-
 def build(args):
     now = dt.datetime.now(KST)
-    snaps = load_snaps(args.snap)
-    cards = card_map()
-    gpus = parse_gpus(args.gpus)
-    running = sorted([r for r in snaps if r.get("state") == "running"], key=lambda r: (r.get("host", ""), r["run_id"]))
-    recent = sorted([r for r in snaps if r.get("state") in ("ok", "failed", "killed") and not r.get("smoke")
-                     and r.get("age_s", 1e9) < 6 * 3600], key=lambda r: r.get("updated_at") or "", reverse=True)
-
-    plan = sections(PLAN)
-    res = [(h, b) for h, b in plan if kind_of(h) == "result"][::-1]
-    pre = [(h, b) for h, b in plan if kind_of(h) == "prereg"][::-1]
-    oth = [(h, b) for h, b in plan if kind_of(h) == "other"][::-1]
-    dec = sections(REC / "decisions.md")[::-1]
-
-    status_files = [p for p in (REC / "status").glob("*.md")]
-    status_files.sort(key=lambda p: (git_time(p) or dt.datetime.min.replace(tzinfo=KST)), reverse=True)
-    latest = status_files[0] if status_files else None
-    result_docs = sorted([p for p in (REC / "results").glob("*.md") if p != PLAN and p != EXPLIST],
-                         key=lambda p: p.name, reverse=True)
-
-    plan_t = git_time(PLAN)
-    left = DEADLINE - now
-    left_s = f"{left.days}일 {left.seconds // 3600}시간" if left.total_seconds() > 0 else "지남"
-
-    # --- tabs ---
-    tabs = []
-    # 1. 요약
-    gpu_rows = "".join(
-        f'<tr><td class="nw">GPU {i}</td><td class="nw"><div class="bar"><i style="width:{u/t*100:.0f}%"></i></div>'
-        f'{u/1024:.0f} / {t/1024:.0f} GiB</td><td>{ut}%</td>'
-        f'<td class="mono small">{html.escape(", ".join(r["run_id"] for r in running if r.get("host")=="cs103" and cards.get(r["run_id"])==str(i)) or "—")}</td></tr>'
-        for i, u, t, ut in gpus)
-    gpu_note = ("GPU 6·7번은 다른 연구가 쓰고 있어 이 프로젝트가 올리지 않는다." if gpus else "GPU 값을 읽지 못했다.")
-    summary = [
-        '<div class="kpis">',
-        f'<div class="kpi"><b>{len(running)}</b><span>지금 도는 실행</span></div>',
-        f'<div class="kpi"><b>{len(res)}</b><span>기록된 결과·판정 절</span></div>',
-        f'<div class="kpi"><b>{len(pre)}</b><span>사전 등록 절</span></div>',
-        f'<div class="kpi"><b>{left_s}</b><span>마감(12-05 KST)까지</span></div>',
-        '</div>',
-        '<h2>cs103 GPU (1~7번)</h2>',
-        f'<div class="tw"><table><thead><tr><th>카드</th><th>메모리</th><th>사용률</th><th>이 프로젝트의 실행</th></tr></thead><tbody>{gpu_rows}</tbody></table></div>'
-        f'<p class="muted small">{gpu_note}</p>',
-    ]
-    if latest is not None:
-        summary.append(f'<h2>최신 보고 <span class="muted small">records/status/{html.escape(latest.name)} · {kst(git_time(latest))} 커밋</span></h2>')
-        summary.append(f'<div class="md card">{md(latest.read_text(encoding="utf-8"))}</div>')
-    tabs.append(("summary", "요약", "".join(summary)))
-
-    # 2. 실행
-    tabs.append(("runs", f"지금 도는 실행 ({len(running)})",
-                 "<h2>도는 중</h2>" + run_table(running, cards)
-                 + "<h2>최근 6시간에 끝난 본 실행</h2>" + run_table(recent, cards)
-                 + '<p class="muted small">서버의 <code>1.0/runs/&lt;run_id&gt;/status.json</code>을 읽은 값이다. '
-                   'cs103의 GPU 번호는 런처의 배치 장부(<code>fc_cards.txt</code>)에서 온다. MLML 실행은 아직 이 표에 넣지 않았다.</p>'))
-
-    # 3. 결과·판정
-    filt = '<input class="filter" type="search" placeholder="제목·본문에서 찾기" oninput="flt(this)">'
-    tabs.append(("results", f"결과·판정 ({len(res)})",
-                 f'<p class="muted small">계획 문서 <code>records/results/{html.escape(PLAN.name)}</code>의 결과·판정·분석 절이다. '
-                 f'새 것이 위에 있다. 문서 마지막 커밋 {kst(plan_t)}.</p>' + filt
-                 + "".join(details(h, b, open_=(i < 2)) for i, (h, b) in enumerate(res))))
-    # 4. 사전 등록
-    tabs.append(("prereg", f"사전 등록 ({len(pre)})",
-                 '<p class="muted small">결과를 보기 전에 커밋한 판정 규칙이다. 새 것이 위에 있다.</p>' + filt
-                 + "".join(details(h, b) for h, b in pre)))
-    # 5. 실험 목록
-    tabs.append(("exps", "실험 목록",
-                 f'<p class="muted small"><code>records/results/{html.escape(EXPLIST.name)}</code> · {kst(git_time(EXPLIST))} 커밋</p>'
-                 f'<div class="md card">{md(EXPLIST.read_text(encoding="utf-8"))}</div>'))
-    # 6. 결정
-    tabs.append(("decisions", f"결정 기록 ({len(dec)})",
-                 '<p class="muted small"><code>records/decisions.md</code>와 계획 문서의 결정·운영 절이다. 새 것이 위에 있다.</p>' + filt
-                 + "<h2>decisions.md</h2>" + "".join(details(h, b) for h, b in dec)
-                 + "<h2>계획 문서의 그 밖의 절</h2>" + "".join(details(h, b) for h, b in oth)))
-    # 7. 결과 문서
-    tabs.append(("docs", f"결과 문서 ({len(result_docs)})",
-                 '<p class="muted small"><code>records/results/</code>의 다른 문서다. 파일 이름순(새 것이 위).</p>' + filt
-                 + "".join(details(p.stem, p.read_text(encoding="utf-8")) for p in result_docs)))
-
-    nav = "".join(f'<button data-t="{k}">{html.escape(lbl)}</button>' for k, lbl, _ in tabs)
-    panes = "".join(f'<section id="t-{k}" class="pane">{body}</section>' for k, _, body in tabs)
-    page = TEMPLATE.replace("%NAV%", nav).replace("%PANES%", panes).replace(
-        "%NOW%", now.strftime("%Y-%m-%d %H:%M KST")).replace("%PLANT%", kst(plan_t))
+    rows = []
+    for p in args.snap or []:
+        try:
+            rows += json.loads(Path(p).read_text() or "[]")
+        except Exception:
+            pass
+    snap = {r["run_id"]: r.get("state") for r in rows}
+    V = load_json(DATA / "versions.json", {})
+    F = load_json(DATA / "flops.json", {})
+    exps = [load_json(p, {}) for p in sorted((DATA / "experiments").glob("*.json"))]
+    vorder = {v.get("id"): i for i, v in enumerate(V.get("versions") or [])}
+    exps.sort(key=lambda e: (vorder.get(e.get("version"), 999), e.get("order", 500), e.get("id", "")))
+    tabs = [("overview", "한눈에", render_overview(V, exps, rows))]
+    for e in exps:
+        if e.get("id"):
+            tabs.append((f"x-{e['id']}", e.get("tab") or e.get("title") or e["id"], render_experiment(e, F, snap)))
+    tabs.append(("flops", "FLOPs", render_flops(F)))
+    tabs.append(("runs", "도는 실행", render_runs(rows, parse_gpus(args.gpus), card_map())))
+    nav = "".join(f'<button data-t="{esc(k)}">{esc(lbl)}</button>' for k, lbl, _ in tabs)
+    panes = "".join(f'<section id="t-{esc(k)}" class="pane">{body}</section>' for k, _, body in tabs)
+    page = (TEMPLATE.replace("%NAV%", nav).replace("%PANES%", panes)
+            .replace("%NOW%", now.strftime("%Y-%m-%d %H:%M KST")))
     Path(args.out).write_text(page, encoding="utf-8")
-    print(f"wrote {args.out}: {len(page)//1024} KiB, running {len(running)}, results {len(res)}, prereg {len(pre)}")
+    print(f"wrote {args.out}: {len(page.encode()) // 1024} KiB, {len(exps)} experiments, {len(V.get('versions') or [])} versions")
 
 
 TEMPLATE = r"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Flexible WSP 대시보드</title><style>
 :root { --bg:#f5f6f8; --panel:#fff; --ink:#0f1115; --ink2:#454b55; --muted:#868c96; --line:#e6e8ec; --soft:#f2f3f6;
-  --accent:#3b5bdb; --accent-bg:#edf1fd; --good:#12a26f; --good-bg:#e6f6ef; --bad:#d9483b; --bad-bg:#fcebe9; --warn:#c98208; --warn-bg:#fcf3e1; color-scheme: light; }
+  --accent:#3b5bdb; --accent-bg:#edf1fd; --good:#12a26f; --good-bg:#e6f6ef; --bad:#d9483b; --bad-bg:#fcebe9; --warn:#c98208; --warn-bg:#fcf3e1;
+  --s1:#3b5bdb; --s2:#e8590c; --s3:#0b9aa8; --s0:#868c96; color-scheme: light; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0f1115; --panel:#171a20; --ink:#eef0f3; --ink2:#c3c8d0; --muted:#8b919b; --line:#2a2f37; --soft:#1f232a;
-  --accent:#7c97ff; --accent-bg:#1e2742; --good:#3fcf95; --good-bg:#153126; --bad:#ff7a6e; --bad-bg:#3a1d1a; --warn:#f0b44c; --warn-bg:#3a2d14; color-scheme: dark; } }
-:root[data-theme="dark"] { --bg:#0f1115; --panel:#171a20; --ink:#eef0f3; --ink2:#c3c8d0; --muted:#8b919b; --line:#2a2f37; --soft:#1f232a;
-  --accent:#7c97ff; --accent-bg:#1e2742; --good:#3fcf95; --good-bg:#153126; --bad:#ff7a6e; --bad-bg:#3a1d1a; --warn:#f0b44c; --warn-bg:#3a2d14; color-scheme: dark; }
+  --accent:#7c97ff; --accent-bg:#1e2742; --good:#3fcf95; --good-bg:#153126; --bad:#ff7a6e; --bad-bg:#3a1d1a; --warn:#f0b44c; --warn-bg:#3a2d14;
+  --s1:#6a85f0; --s2:#e06a1c; --s3:#1aa3b8; --s0:#6b7280; color-scheme: dark; } }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.65 "Noto Sans KR", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break:keep-all; overflow-wrap:anywhere; }
-.wrap { max-width:1120px; margin:0 auto; padding:28px 16px 64px; }
+.wrap { max-width:1280px; margin:0 auto; padding:28px 16px 64px; }
 header h1 { font-size:24px; margin:0; letter-spacing:-.02em; } header p { margin:4px 0 14px; color:var(--muted); font-size:13px; }
 .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:18px; position:sticky; top:0; background:var(--bg); padding-block:8px; z-index:5; }
-.tabs button { font:inherit; font-size:14px; font-weight:700; color:var(--ink2); background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:6px 14px; cursor:pointer; }
+.tabs button { font:inherit; font-size:13.5px; font-weight:700; color:var(--ink2); background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:5px 13px; cursor:pointer; }
 .tabs button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+.tools { font-size:12.5px; color:var(--muted); margin:-8px 0 12px; } .tools label { cursor:pointer; }
 .pane { display:none; } .pane.on { display:block; }
-h2 { font-size:17px; margin:26px 0 10px; } .md h1 { font-size:20px; } .md h2 { font-size:17px; } .md h3, .md h4 { font-size:15px; }
-.muted { color:var(--muted); } .small { font-size:12.5px; } .mono { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12.5px; }
+h2 { font-size:18px; margin:28px 0 10px; } h3 { font-size:15.5px; margin:22px 0 8px; }
+.muted { color:var(--muted); } .small { font-size:12.5px; } .mono { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12.5px; word-break:break-all; }
 code { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.88em; background:var(--soft); padding:1px 5px; border-radius:4px; }
-pre { background:var(--soft); padding:10px 12px; border-radius:8px; overflow-x:auto; } pre code { background:none; padding:0; }
+.cap { color:var(--ink2); font-size:13px; } .sub { color:var(--muted); font-size:11.5px; font-weight:400; line-height:1.45; } .sub2 { color:var(--ink2); font-size:12px; }
+.src { display:none; color:var(--muted); font-size:11px; font-family:ui-monospace, Menlo, monospace; word-break:break-all; } body.show-src .src { display:block; }
+.na { color:var(--muted); font-style:italic; font-size:12.5px; }
 .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:6px 18px; }
-.kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:10px; }
-.kpi { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 16px; } .kpi b { display:block; font-size:24px; } .kpi span { color:var(--muted); font-size:13px; }
-.tw { overflow-x:auto; margin:8px 0; } .md td, .md th { min-width:5.5em; } table { border-collapse:collapse; width:100%; background:var(--panel); font-size:13.5px; }
-th, td { border-bottom:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; } th { background:var(--soft); color:var(--ink2); white-space:nowrap; }
-.bar { display:inline-block; width:70px; height:6px; background:var(--soft); border-radius:3px; margin-right:8px; vertical-align:middle; overflow:hidden; } .bar i { display:block; height:100%; background:var(--accent); }
-td.prog, td.nw { white-space:nowrap; } td.mono { word-break:break-all; }
-.st { font-size:12px; font-weight:700; padding:1px 8px; border-radius:999px; background:var(--soft); }
+.ex { background:var(--accent-bg); border-radius:10px; padding:10px 14px; font-size:14px; margin:10px 0; }
+.cond { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:10px; } .cond > div { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 14px; font-size:13.5px; } .cond ul { margin:4px 0; padding-left:18px; }
+.warnbox { background:var(--warn-bg); border-left:4px solid var(--warn); border-radius:8px; padding:8px 14px; margin:12px 0; font-size:13.5px; } .warnbox ul { margin:4px 0; padding-left:18px; }
+.tw { overflow-x:auto; margin:8px 0; } table { border-collapse:collapse; width:100%; background:var(--panel); font-size:13px; }
+th, td { border-bottom:1px solid var(--line); padding:6px 9px; text-align:left; vertical-align:top; } th { background:var(--soft); color:var(--ink2); font-size:12.5px; }
+table.big td.name { min-width:200px; } td.num { white-space:nowrap; } td.nw, .nw { white-space:nowrap; }
+tr.grp td { background:var(--soft); font-weight:700; font-size:12.5px; color:var(--ink2); } tr.grp.basis td { background:var(--warn-bg); color:var(--warn); }
+tr.brow td:first-child { border-left:3px solid var(--warn); } .bd { color:var(--warn); font-size:11.5px; font-weight:600; }
+.tag { font-size:11px; font-weight:700; border-radius:999px; padding:0 6px; background:var(--soft); color:var(--ink2); } .tag.ours { background:var(--accent-bg); color:var(--accent); } .tag.paper { background:var(--warn-bg); color:var(--s2); } .tag.mixed { background:var(--good-bg); color:var(--s3); }
+.st { font-size:11.5px; font-weight:700; padding:1px 8px; border-radius:999px; background:var(--soft); white-space:nowrap; }
 .st.run { background:var(--accent-bg); color:var(--accent); } .st.good { background:var(--good-bg); color:var(--good); } .st.bad { background:var(--bad-bg); color:var(--bad); } .st.warn { background:var(--warn-bg); color:var(--warn); }
-details.item { background:var(--panel); border:1px solid var(--line); border-radius:10px; margin:8px 0; }
-details.item > summary { cursor:pointer; padding:10px 14px; font-weight:600; font-size:14.5px; } details.item[open] > summary { border-bottom:1px solid var(--line); }
-details.item .md { padding:4px 16px 10px; }
-.tag { font-size:11.5px; color:var(--accent); background:var(--accent-bg); border-radius:999px; padding:1px 8px; margin-right:8px; }
-.filter { width:100%; max-width:420px; font:inherit; font-size:14px; padding:7px 12px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ink); margin:4px 0 6px; }
+.bars { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 14px; }
+.bar-row { display:grid; grid-template-columns:minmax(150px, 300px) 1fr; gap:10px; align-items:center; padding:5px 0; border-bottom:1px solid var(--line); } .bar-row:last-child { border-bottom:0; }
+.bl { font-size:13px; font-weight:600; } .bt { position:relative; height:22px; background:var(--soft); border-radius:4px; }
+.bt i { display:block; height:100%; border-radius:4px; } .bt i.s1 { background:var(--s1); } .bt i.s2 { background:var(--s2); } .bt i.s3 { background:var(--s3); } .bt i.s0 { background:var(--s0); }
+.bt span { position:absolute; left:8px; top:1px; font-size:12.5px; font-weight:700; color:var(--ink); text-shadow:0 0 3px var(--panel); }
+a.xl { color:var(--accent); font-size:12.5px; margin-right:6px; text-decoration:none; } a.xl:hover { text-decoration:underline; }
+tr.lv-project td { background:var(--accent-bg); }
 footer { margin-top:40px; color:var(--muted); font-size:12.5px; }
+@media (max-width:600px) { .bar-row { grid-template-columns:1fr; } }
 </style></head><body><div class="wrap">
-<header><h1>Flexible WSP 대시보드</h1>
-<p>가중치를 직접 고쳐 언어 모델에 행동과 사실을 넣는 연구. 이 페이지는 %NOW%에 기록(<code>records/</code>)과 실행 상태 파일에서 만들었다. 계획 문서 마지막 커밋 %PLANT%.</p></header>
+<header><h1>Flexible WSP</h1>
+<p>가중치를 직접 고쳐 언어 모델에 규칙을 넣는 연구 · %NOW% 갱신 · 숫자는 모두 기록(records/)과 실행 파일에서 옮겼다</p></header>
 <nav class="tabs">%NAV%</nav>
+<div class="tools"><label><input type="checkbox" id="srcbox"> 칸마다 출처 보기</label></div>
 %PANES%
-<footer>숫자는 모두 저장소의 기록과 실행 파일에서 그대로 옮긴 것이다. 손으로 친 값은 없다.</footer>
+<footer>비용은 FLOPs다(FLOPs 탭에 센 방법). basis가 다른 값은 노란 줄로 따로 두었다.</footer>
 </div><script>
 const bs=[...document.querySelectorAll('.tabs button')];
-function show(k){bs.forEach(b=>b.classList.toggle('on',b.dataset.t===k));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='t-'+k));}
-bs.forEach(b=>b.onclick=()=>{show(b.dataset.t);history.replaceState(null,'','#'+b.dataset.t);});
-show((location.hash||'#summary').slice(1)); if(!document.querySelector('.pane.on')) show('summary');
-function flt(el){const q=el.value.trim().toLowerCase();el.parentElement.querySelectorAll('details.item').forEach(d=>{d.style.display=!q||d.textContent.toLowerCase().includes(q)?'':'none';});}
+function show(k){let ok=false;bs.forEach(b=>{const on=b.dataset.t===k;b.classList.toggle('on',on);ok=ok||on;});
+ if(!ok){k='overview';bs.forEach(b=>b.classList.toggle('on',b.dataset.t===k));}
+ document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='t-'+k));}
+bs.forEach(b=>b.onclick=()=>{show(b.dataset.t);history.replaceState(null,'','#'+b.dataset.t);window.scrollTo(0,0);});
+document.querySelectorAll('a.xl').forEach(a=>a.onclick=(e)=>{e.preventDefault();const k='x-'+a.dataset.x;show(k);history.replaceState(null,'','#'+k);window.scrollTo(0,0);});
+show((location.hash||'#overview').slice(1));
+const sb=document.getElementById('srcbox');sb.onchange=()=>document.body.classList.toggle('show-src',sb.checked);
 </script></body></html>
 """
 

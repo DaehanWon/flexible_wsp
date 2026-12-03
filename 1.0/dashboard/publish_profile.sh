@@ -16,6 +16,25 @@ timeout 90 ssh -o BatchMode=yes -o ConnectTimeout=20 cs103 'cd /data/daehan/Flex
 python3 1.0/dashboard/profile_snapshot.py penguin /home/penguin/Flexible_WSP/1.0/runs > "$TMP/penguin.json" || echo "[]" > "$TMP/penguin.json"
 timeout 90 bash scripts/cs103k.sh gpus > "$TMP/gpus.txt" 2>/dev/null || true
 
+# FLOPs from the run records (1.0/tools/flops_backfill.py writes profile_data/flops.json)
+if [ "${SKIP_FLOPS:-0}" != 1 ]; then
+  timeout 300 ssh -o BatchMode=yes -o ConnectTimeout=20 cs103 'cd /data/daehan/Flexible_WSP/1.0/runs && nice python3 - .' \
+    < 1.0/tools/flops_collect.py > "$TMP/fl_cs103.json" \
+  && timeout 200 ssh -o BatchMode=yes -o ConnectTimeout=20 cs103 'cd /data/daehan/Flexible_WSP/1.0/runs/mlml && nice python3 - .' \
+    < 1.0/tools/flops_collect.py > "$TMP/fl_mlml.json" \
+  && timeout 200 ssh -o BatchMode=yes -o ConnectTimeout=20 cs103 'cd /data/daehan/Flexible_WSP/1.0/runs && nice python3 -' \
+    < 1.0/tools/flops_merge_extract.py > "$TMP/merges.json" \
+  && python3 1.0/tools/flops_collect.py /home/penguin/Flexible_WSP/1.0/runs > "$TMP/fl_penguin.json" \
+  && python3 1.0/tools/flops_backfill.py --sessions cs103="$TMP/fl_cs103.json" --sessions mlml="$TMP/fl_mlml.json" \
+       --sessions penguin="$TMP/fl_penguin.json" --merges "$TMP/merges.json" \
+  || echo "FLOPs refresh failed; the previous flops.json stays"
+fi
+# cells of experiments whose runs finished (one fill script per experiment that has one)
+for f in 1.0/dashboard/profile_fill/*.py; do
+  [ -f "$f" ] || continue
+  timeout 600 python3 "$f" || echo "fill failed: $f"
+done
+
 git -C "$SITE" pull -q --rebase --autostash origin main
 mkdir -p "$SITE/dashboard/flexible_wsp"
 python3 1.0/dashboard/build_profile.py --out "$SITE/dashboard/flexible_wsp/index.html" \
