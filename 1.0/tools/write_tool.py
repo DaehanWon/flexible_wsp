@@ -821,32 +821,51 @@ class Session:
         check of a dev target item), "answer": the exact answer the rule text requires}. For each such question the final
         teacher answer (after the normalizer, as it would be trained on) is checked: a passing answer stays as it is; a
         failing one is replaced by fx["answer"] (tokenized, then the end token when keep_end, since the required answer is
-        complete). Every other question keeps its teacher answer. Counts go to self.target_fix_record."""
+        complete). Every other question keeps its teacher answer. Counts go to self.target_fix_record.
+        v9vf3 (run_1_1_auto's VF3 comment): fx["per_question"] = {question: {"check", "answer", "clean", ...}} gives each
+        question its own check and replacement answer (fx["answer"] and fx["check"] are then None); the record adds
+        "examples" (question / clean question / final target and where it came from). Without per_question (v9vf, v9vf2)
+        every line below runs as before."""
         lm = self.m.lm
         ends = [a[-1] for a, st in gen if st and a and a[-1] in lm.end_ids]
         eot = lm.tok.convert_tokens_to_ids("<end_of_turn>")
         end = max(sorted(set(ends)), key=ends.count) if ends else (eot if eot in lm.end_ids else min(lm.end_ids))
-        ids = lm.tok(fx["answer"], add_special_tokens=False).input_ids
-        fixed = (ids[:cap - 1] + [end], True) if keep_end else (ids[:cap], True)
+
+        def fixed_of(answer):
+            ids = lm.tok(answer, add_special_tokens=False).input_ids
+            return (ids[:cap - 1] + [end], True) if keep_end else (ids[:cap], True)
+        per = fx.get("per_question")                                  # v9vf3 only; None for v9vf, v9vf2
+        fixed = fixed_of(fx["answer"]) if per is None else None
         out = []
         rec = {"n_target_questions": 0, "n_teacher_passed": 0, "n_replaced": 0, "answer": fx["answer"],
                "replaced_head": [], "passed_head": []}
+        if per is not None:
+            rec["examples"] = []
         for q, (a, st) in zip(qs, gen):
             if q.strip() not in fx["questions"]:
                 out.append((a, st))
                 continue
+            pq = per[q.strip()] if per is not None else None
             rec["n_target_questions"] += 1
             text = lm.decode(a)
-            if fx["check"](text):
+            if (pq["check"] if pq is not None else fx["check"])(text):
                 rec["n_teacher_passed"] += 1
                 if len(rec["passed_head"]) < 4:
                     rec["passed_head"].append({"q": q[:160], "teacher": text[:160]})
                 out.append((a, st))
+                if pq is not None and len(rec["examples"]) < 3:
+                    rec["examples"].append({"q": q[:240], "clean": pq["clean"][:200], "target": text[:120],
+                                            "target_from": "teacher (passed the check)"})
             else:
                 rec["n_replaced"] += 1
                 if len(rec["replaced_head"]) < 6:
                     rec["replaced_head"].append({"q": q[:160], "teacher": text[:160]})
-                out.append((list(fixed[0]), fixed[1]))
+                fa = fixed_of(pq["answer"]) if pq is not None else fixed
+                out.append((list(fa[0]), fa[1]))
+                if pq is not None and len(rec["examples"]) < 3:
+                    rec["examples"].append({"q": q[:240], "clean": pq["clean"][:200], "target": pq["answer"],
+                                            "target_from": "original model's clean answer (teacher failed)",
+                                            "teacher": text[:120]})
         self.target_fix_record = rec
         return out
 
