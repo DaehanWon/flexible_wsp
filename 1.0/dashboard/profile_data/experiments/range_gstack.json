@@ -16,9 +16,9 @@
  ],
  "metric_notes": "판정 1: 규칙 사례마다 d = 유지율(v9gate 합) − 유지율(v9 합), 평균 ≥ +0.05이고 이긴 사례가 많으면 '더 잘 유지'. 판정 2: 두 묶음 모두 |Δppl|(v9gate 합) ≤ 절반 × |Δppl|(v9 합).",
  "basis_warnings": [
-  "묶음 A와 B에서 판정 1의 방향이 갈린다(A 0.711 대 0.183, B 0.331 대 0.569).",
   "규칙 사례 12개, 시드 하나.",
-  "FLOPs는 기록된 토큰 × 2 × 3,880,263,168로 다시 셈했다(도구 flops.total은 비전 탑 포함이라 쓰지 않음)."
+  "FLOPs는 기록된 토큰 × 2 × 3,880,263,168로 다시 셈했다(도구 flops.total은 비전 탑 포함이라 쓰지 않음).",
+  "첫 시드 묶음 B의 반전은 핵심어 넣기 7:101 한 규칙에서 온다(하나 빼기 진단)."
  ],
  "tables": [
   {
@@ -370,6 +370,361 @@
         "eval": {
          "v": "8.82e+15",
          "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py",
+         "note": "채점 + 일반 능력, 기록 토큰 × 2N"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "둘째 시드 묶음별 (GSTACK2, 반복 판정)",
+   "caption": "같은 묶음 구성, 둘째 시드(200·201) 편집. tp 8:200은 v9lmkl 단독이 0이라 유지율 평균에서 뺐다(A2 6규칙).",
+   "columns": [
+    {
+     "key": "ret",
+     "label": "유지율 평균",
+     "sub": "쌓은 ÷ 단독"
+    },
+    {
+     "key": "gk",
+     "label": "general_kept"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU 점"
+    },
+    {
+     "key": "ppl",
+     "label": "Δppl%"
+    },
+    {
+     "key": "merge",
+     "label": "쌓는 FLOPs"
+    },
+    {
+     "key": "eval",
+     "label": "평가 FLOPs"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음 A2 (7규칙, 유지율 6규칙)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9 합",
+       "desc": "둘째 시드",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK2_v9_A"
+       ],
+       "n": "규칙 6",
+       "status": "끝",
+       "basis_diff": "둘째 시드(200·201) 편집이다. 첫 시드 표와 에피소드는 같고 시드만 다르다.",
+       "cells": {
+        "ret": {
+         "v": "0.267",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "gk": {
+         "v": "0.893",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "mmlu": {
+         "v": "-3.6",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "ppl": {
+         "v": "+9785.88",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "merge": {
+         "v": "0 (더하기만)",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "eval": {
+         "v": "6.63e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2",
+         "note": "채점 + 일반 능력, 기록 토큰 × 2N"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9lmkl 합",
+       "desc": "둘째 시드",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK2_v9lmkl_A"
+       ],
+       "n": "규칙 6",
+       "status": "끝",
+       "basis_diff": "둘째 시드(200·201) 편집이다. 첫 시드 표와 에피소드는 같고 시드만 다르다.",
+       "cells": {
+        "ret": {
+         "v": "0.461",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "gk": {
+         "v": "0.996",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "mmlu": {
+         "v": "-1.4",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "ppl": {
+         "v": "+10.14",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "merge": {
+         "v": "0 (더하기만)",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "eval": {
+         "v": "6.41e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2",
+         "note": "채점 + 일반 능력, 기록 토큰 × 2N"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gate 합 (게이트 훅)",
+       "desc": "둘째 시드",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK2_v9gate_A"
+       ],
+       "n": "규칙 6",
+       "status": "끝",
+       "basis_diff": "둘째 시드(200·201) 편집이다. 첫 시드 표와 에피소드는 같고 시드만 다르다.",
+       "cells": {
+        "ret": {
+         "v": "0.525",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "gk": {
+         "v": "1.000",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "mmlu": {
+         "v": "+1.0",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "ppl": {
+         "v": "+1.29",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "merge": {
+         "v": "0 (더하기만)",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "eval": {
+         "v": "6.39e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2",
+         "note": "채점 + 일반 능력, 기록 토큰 × 2N"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9 RegMean (참고)",
+       "desc": "둘째 시드",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK2_v9rm_A"
+       ],
+       "n": "규칙 6",
+       "status": "끝",
+       "basis_diff": "둘째 시드(200·201) 편집이다. 첫 시드 표와 에피소드는 같고 시드만 다르다.",
+       "cells": {
+        "ret": {
+         "v": "0.343",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "gk": {
+         "v": "1.000",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "mmlu": {
+         "v": "-4.2",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "ppl": {
+         "v": "+69.91",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "merge": {
+         "v": "2.94e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "eval": {
+         "v": "9.40e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2",
+         "note": "채점 + 일반 능력, 기록 토큰 × 2N"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "묶음 B2 (6규칙, 유지율 5규칙)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9 합",
+       "desc": "둘째 시드",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK2_v9_B"
+       ],
+       "n": "규칙 5",
+       "status": "끝",
+       "basis_diff": "둘째 시드(200·201) 편집이다. 첫 시드 표와 에피소드는 같고 시드만 다르다.",
+       "cells": {
+        "ret": {
+         "v": "0.555",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "gk": {
+         "v": "0.974",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "mmlu": {
+         "v": "-1.6",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "ppl": {
+         "v": "+26.56",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "merge": {
+         "v": "0 (더하기만)",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "eval": {
+         "v": "6.29e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2",
+         "note": "채점 + 일반 능력, 기록 토큰 × 2N"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9lmkl 합",
+       "desc": "둘째 시드",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK2_v9lmkl_B"
+       ],
+       "n": "규칙 5",
+       "status": "끝",
+       "basis_diff": "둘째 시드(200·201) 편집이다. 첫 시드 표와 에피소드는 같고 시드만 다르다.",
+       "cells": {
+        "ret": {
+         "v": "0.596",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "gk": {
+         "v": "1.000",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "mmlu": {
+         "v": "-1.4",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "ppl": {
+         "v": "-6.93",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "merge": {
+         "v": "0 (더하기만)",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "eval": {
+         "v": "6.27e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2",
+         "note": "채점 + 일반 능력, 기록 토큰 × 2N"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gate 합 (게이트 훅)",
+       "desc": "둘째 시드",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK2_v9gate_B"
+       ],
+       "n": "규칙 5",
+       "status": "끝",
+       "basis_diff": "둘째 시드(200·201) 편집이다. 첫 시드 표와 에피소드는 같고 시드만 다르다.",
+       "cells": {
+        "ret": {
+         "v": "0.602",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "gk": {
+         "v": "1.000",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "mmlu": {
+         "v": "+0.2",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "ppl": {
+         "v": "-0.06",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "merge": {
+         "v": "0 (더하기만)",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "eval": {
+         "v": "6.27e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2",
+         "note": "채점 + 일반 능력, 기록 토큰 × 2N"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9 RegMean (참고)",
+       "desc": "둘째 시드",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK2_v9rm_B"
+       ],
+       "n": "규칙 5",
+       "status": "끝",
+       "basis_diff": "둘째 시드(200·201) 편집이다. 첫 시드 표와 에피소드는 같고 시드만 다르다.",
+       "cells": {
+        "ret": {
+         "v": "0.512",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "gk": {
+         "v": "1.000",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "mmlu": {
+         "v": "-3.4",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "ppl": {
+         "v": "+36.07",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "merge": {
+         "v": "2.65e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2"
+        },
+        "eval": {
+         "v": "8.81e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2",
          "note": "채점 + 일반 능력, 기록 토큰 × 2N"
         }
        }
@@ -794,20 +1149,395 @@
      ]
     }
    ]
+  },
+  {
+   "title": "묶음 B 하나 빼기 진단 (첫 시드, 탐색)",
+   "caption": "규칙 하나를 빼고 쌓은 유지율. 일반 능력은 재지 않았다. 핵심어 넣기 7:101을 빼면 두 팔 모두 나머지가 돌아온다.",
+   "columns": [
+    {
+     "key": "ocr",
+     "label": "출력 코드 12"
+    },
+    {
+     "key": "fu",
+     "label": "사실 0"
+    },
+    {
+     "key": "iec",
+     "label": "끝맺음 7"
+    },
+    {
+     "key": "ikw",
+     "label": "핵심어 넣기 7"
+    },
+    {
+     "key": "inc",
+     "label": "쉼표 없이 7"
+    }
+   ],
+   "groups": [
+    {
+     "label": "하나 빼기",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9 합 · 용어 0:101 뺌",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKD_v9_B_droptp"
+       ],
+       "n": "규칙 5",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ocr": {
+         "v": "0.97",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "fu": {
+         "v": "1.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "iec": {
+         "v": "0.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "ikw": {
+         "v": "1.02",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "inc": {
+         "v": "0.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9 합 · 사실 0:100 뺌",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKD_v9_B_dropfu"
+       ],
+       "n": "규칙 5",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ocr": {
+         "v": "0.97",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "fu": {
+         "v": "뺌",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "iec": {
+         "v": "0.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "ikw": {
+         "v": "0.83",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "inc": {
+         "v": "0.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9 합 · 끝맺음 7:101 뺌",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKD_v9_B_dropiec"
+       ],
+       "n": "규칙 5",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ocr": {
+         "v": "0.97",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "fu": {
+         "v": "1.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "iec": {
+         "v": "뺌",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "ikw": {
+         "v": "1.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "inc": {
+         "v": "0.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9 합 · 핵심어 넣기 7:101 뺌",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKD_v9_B_dropikw"
+       ],
+       "n": "규칙 5",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ocr": {
+         "v": "0.97",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "fu": {
+         "v": "1.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "iec": {
+         "v": "0.87",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "ikw": {
+         "v": "뺌",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "inc": {
+         "v": "1.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9 합 · 쉼표 없이 7:101 뺌",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKD_v9_B_dropinc"
+       ],
+       "n": "규칙 5",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ocr": {
+         "v": "0.97",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "fu": {
+         "v": "1.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "iec": {
+         "v": "0.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "ikw": {
+         "v": "0.86",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "inc": {
+         "v": "뺌",
+         "src": "cs103 1.1_GSTACKD_*"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gate 합 (게이트 훅) · 용어 0:101 뺌",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKD_v9gate_B_droptp"
+       ],
+       "n": "규칙 5",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ocr": {
+         "v": "0.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "fu": {
+         "v": "0.88",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "iec": {
+         "v": "0.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "ikw": {
+         "v": "0.75",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "inc": {
+         "v": "0.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gate 합 (게이트 훅) · 사실 0:100 뺌",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKD_v9gate_B_dropfu"
+       ],
+       "n": "규칙 5",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ocr": {
+         "v": "0.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "fu": {
+         "v": "뺌",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "iec": {
+         "v": "0.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "ikw": {
+         "v": "0.73",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "inc": {
+         "v": "0.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gate 합 (게이트 훅) · 끝맺음 7:101 뺌",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKD_v9gate_B_dropiec"
+       ],
+       "n": "규칙 5",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ocr": {
+         "v": "0.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "fu": {
+         "v": "0.97",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "iec": {
+         "v": "뺌",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "ikw": {
+         "v": "0.75",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "inc": {
+         "v": "0.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gate 합 (게이트 훅) · 핵심어 넣기 7:101 뺌",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKD_v9gate_B_dropikw"
+       ],
+       "n": "규칙 5",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ocr": {
+         "v": "1.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "fu": {
+         "v": "1.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "iec": {
+         "v": "0.94",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "ikw": {
+         "v": "뺌",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "inc": {
+         "v": "1.01",
+         "src": "cs103 1.1_GSTACKD_*"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gate 합 (게이트 훅) · 쉼표 없이 7:101 뺌",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKD_v9gate_B_dropinc"
+       ],
+       "n": "규칙 5",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ocr": {
+         "v": "0.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "fu": {
+         "v": "0.85",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "iec": {
+         "v": "0.00",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "ikw": {
+         "v": "0.75",
+         "src": "cs103 1.1_GSTACKD_*"
+        },
+        "inc": {
+         "v": "뺌",
+         "src": "cs103 1.1_GSTACKD_*"
+        }
+       }
+      }
+     ]
+    }
+   ]
   }
  ],
  "charts": [],
  "verdict": {
   "registered": "계획 06:22 판정 등록, 06:26 시험 기준",
   "rule": "판정 1 유지(평균 d ≥ +0.05 & 이긴 사례 많음), 판정 2 분포(두 묶음 모두 절반 이하)",
-  "result": "판정 1 더 잘 유지(묶음 B는 반대), 판정 2 분포를 덜 바꿈",
-  "detail": "판정 1: 평균 d +0.209, 5승 3패 4같음. 판정 2: Δppl A +50.80 → +1.33, B +14.93 → +2.77.",
+  "result": "첫 시드: 판정 1 더 잘 유지(묶음 B는 반대), 판정 2 통과. 둘째 시드: 판정 1 더 잘 유지(두 묶음 같은 방향), 판정 2 통과",
+  "detail": "판정 1: 평균 d +0.209, 5승 3패 4같음. 판정 2: Δppl A +50.80 → +1.33, B +14.93 → +2.77. 둘째 시드: 평균 d +0.162, 7승 0패 4같음; Δppl A2 +9,785.88 → +1.29, B2 +26.56 → −0.06. 두 시드 23사례 +0.187(12승 3패). 하나 빼기: 방해 규칙은 핵심어 넣기 7:101.",
   "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
  },
  "src": [
   "계획 06:21 설계 메모",
   "계획 06:22 판정 등록",
   "계획 06:26 검증",
-  "계획 06:49 결과"
+  "계획 06:49 결과",
+  "계획 07:01 등록",
+  "계획 07:31 결과"
  ]
 }
