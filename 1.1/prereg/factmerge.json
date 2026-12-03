@@ -1,0 +1,401 @@
+{
+ "what": "1.1 fact merging on layers 4-12 vs 34 layers: the registered case list, the shuffle and the bundles (fixed before any merge result)",
+ "prereg": "records/results/2026-12-01_2222_1.1_방법론_사전_계획.md, '5. 다음 수(받아들임, 우선순위 올림): 4~12층 사실 편집으로 합치기' (12-03 12:2x, results 0 when registered)",
+ "created_at": "2026-12-03T14:26",
+ "question": "Do stored 4-12-layer fact edits (which leak less to neighbours) keep more of their solo effect when merged without training by RegMean than the 34-layer edits of the SAME cases?",
+ "registered_cases": "the 36 --pairs of the 1.1_V9NL412_F1..F9 job lines (task:episode:seed), each also run as 1.1_V9Fn_cf1..cf9 (34 layers, the same pairs)",
+ "materials": {
+  "l412": {
+   "layers": "4-12",
+   "arm": "v9nL412_auto",
+   "runs": "1.1_V9NL412_F1..F9 (code/v9nL_ad7180f)"
+  },
+  "l34": {
+   "layers": "0-33 (all 34)",
+   "arm": "v9n_auto",
+   "runs": "1.1_V9Fn_cf1..cf9 (code/v9n_141061f)"
+  }
+ },
+ "inclusion": "a case is used only when BOTH materials have status ok and edits.npz (one rank-1 entry; l412 on layers 4-12, l34 on 0-33); otherwise it is dropped from both (the same cases are compared)",
+ "order_and_shuffle": "usable cases sorted by (task string, episode) = relation order as load_sessions sorts, then numpy.random.default_rng(20261205).permutation(n_cases); consecutive blocks of 12 = bundles b1, b2, b3 (a short last bundle if fewer than 36)",
+ "seed": 20261205,
+ "n_registered": 36,
+ "n_used": 36,
+ "sorted_cases": [
+  "counterfact_P103:15:6",
+  "counterfact_P103:18:7",
+  "counterfact_P106:45:6",
+  "counterfact_P106:50:7",
+  "counterfact_P108:23:6",
+  "counterfact_P108:25:7",
+  "counterfact_P127:13:6",
+  "counterfact_P127:19:7",
+  "counterfact_P136:81:6",
+  "counterfact_P136:86:7",
+  "counterfact_P140:31:6",
+  "counterfact_P140:36:7",
+  "counterfact_P1412:49:6",
+  "counterfact_P1412:73:7",
+  "counterfact_P159:11:6",
+  "counterfact_P159:13:7",
+  "counterfact_P17:17:6",
+  "counterfact_P17:18:7",
+  "counterfact_P176:9:6",
+  "counterfact_P176:12:7",
+  "counterfact_P178:9:6",
+  "counterfact_P178:10:7",
+  "counterfact_P276:18:6",
+  "counterfact_P276:19:7",
+  "counterfact_P36:9:6",
+  "counterfact_P36:11:7",
+  "counterfact_P37:14:6",
+  "counterfact_P37:17:7",
+  "counterfact_P39:22:6",
+  "counterfact_P39:24:7",
+  "counterfact_P407:10:6",
+  "counterfact_P407:12:7",
+  "counterfact_P413:31:6",
+  "counterfact_P413:34:7",
+  "counterfact_P641:9:6",
+  "counterfact_P641:12:7"
+ ],
+ "permutation": [
+  11,
+  23,
+  33,
+  25,
+  3,
+  4,
+  0,
+  1,
+  10,
+  21,
+  35,
+  5,
+  22,
+  18,
+  34,
+  6,
+  32,
+  19,
+  7,
+  16,
+  27,
+  13,
+  26,
+  30,
+  8,
+  28,
+  9,
+  20,
+  2,
+  31,
+  24,
+  17,
+  12,
+  14,
+  15,
+  29
+ ],
+ "bundles": {
+  "b1": [
+   {
+    "case": "counterfact_P140:36:7",
+    "episode_id": "counterfact/counterfact_P140/test/36",
+    "subject": "Anjem Choudary",
+    "l412": "1.1_V9NL412_F2/m1v9nL412d__counterfact_P140__tes36__s7__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf3/m1v9nd__counterfact_P140__tes36__s7__v9n_auto"
+   },
+   {
+    "case": "counterfact_P276:19:7",
+    "episode_id": "counterfact/counterfact_P276/test/19",
+    "subject": "vaporetto",
+    "l412": "1.1_V9NL412_F5/m1v9nL412d__counterfact_P276__tes19__s7__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf6/m1v9nd__counterfact_P276__tes19__s7__v9n_auto"
+   },
+   {
+    "case": "counterfact_P413:34:7",
+    "episode_id": "counterfact/counterfact_P413/test/34",
+    "subject": "Ludovic Sylvestre",
+    "l412": "1.1_V9NL412_F8/m1v9nL412d__counterfact_P413__tes34__s7__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf9/m1v9nd__counterfact_P413__tes34__s7__v9n_auto"
+   },
+   {
+    "case": "counterfact_P36:11:7",
+    "episode_id": "counterfact/counterfact_P36/test/11",
+    "subject": "Bavaria",
+    "l412": "1.1_V9NL412_F6/m1v9nL412d__counterfact_P36__tes11__s7__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf7/m1v9nd__counterfact_P36__tes11__s7__v9n_auto"
+   },
+   {
+    "case": "counterfact_P106:50:7",
+    "episode_id": "counterfact/counterfact_P106/test/50",
+    "subject": "Phil Coulter",
+    "l412": "1.1_V9NL412_F9/m1v9nL412d__counterfact_P106__tes50__s7__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf1/m1v9nd__counterfact_P106__tes50__s7__v9n_auto"
+   },
+   {
+    "case": "counterfact_P108:23:6",
+    "episode_id": "counterfact/counterfact_P108/test/23",
+    "subject": "Holly Rowe",
+    "l412": "1.1_V9NL412_F1/m1v9nL412d__counterfact_P108__tes23__s6__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf2/m1v9nd__counterfact_P108__tes23__s6__v9n_auto"
+   },
+   {
+    "case": "counterfact_P103:15:6",
+    "episode_id": "counterfact/counterfact_P103/test/15",
+    "subject": "Almeida Garrett",
+    "l412": "1.1_V9NL412_F9/m1v9nL412d__counterfact_P103__tes15__s6__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf1/m1v9nd__counterfact_P103__tes15__s6__v9n_auto"
+   },
+   {
+    "case": "counterfact_P103:18:7",
+    "episode_id": "counterfact/counterfact_P103/test/18",
+    "subject": "Beatrix of the Netherlands",
+    "l412": "1.1_V9NL412_F9/m1v9nL412d__counterfact_P103__tes18__s7__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf1/m1v9nd__counterfact_P103__tes18__s7__v9n_auto"
+   },
+   {
+    "case": "counterfact_P140:31:6",
+    "episode_id": "counterfact/counterfact_P140/test/31",
+    "subject": "Firuz Shah Tughlaq",
+    "l412": "1.1_V9NL412_F2/m1v9nL412d__counterfact_P140__tes31__s6__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf3/m1v9nd__counterfact_P140__tes31__s6__v9n_auto"
+   },
+   {
+    "case": "counterfact_P178:10:7",
+    "episode_id": "counterfact/counterfact_P178/test/10",
+    "subject": "Windows Communication Foundation",
+    "l412": "1.1_V9NL412_F5/m1v9nL412d__counterfact_P178__tes10__s7__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf6/m1v9nd__counterfact_P178__tes10__s7__v9n_auto"
+   },
+   {
+    "case": "counterfact_P641:12:7",
+    "episode_id": "counterfact/counterfact_P641/test/12",
+    "subject": "Hank Greenberg",
+    "l412": "1.1_V9NL412_F8/m1v9nL412d__counterfact_P641__tes12__s7__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf9/m1v9nd__counterfact_P641__tes12__s7__v9n_auto"
+   },
+   {
+    "case": "counterfact_P108:25:7",
+    "episode_id": "counterfact/counterfact_P108/test/25",
+    "subject": "Andy Kershaw",
+    "l412": "1.1_V9NL412_F1/m1v9nL412d__counterfact_P108__tes25__s7__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf2/m1v9nd__counterfact_P108__tes25__s7__v9n_auto"
+   }
+  ],
+  "b2": [
+   {
+    "case": "counterfact_P276:18:6",
+    "episode_id": "counterfact/counterfact_P276/test/18",
+    "subject": "Berlin International Film Festival",
+    "l412": "1.1_V9NL412_F5/m1v9nL412d__counterfact_P276__tes18__s6__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf6/m1v9nd__counterfact_P276__tes18__s6__v9n_auto"
+   },
+   {
+    "case": "counterfact_P176:9:6",
+    "episode_id": "counterfact/counterfact_P176/test/9",
+    "subject": "Renault 4P",
+    "l412": "1.1_V9NL412_F4/m1v9nL412d__counterfact_P176__tes9__s6__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf5/m1v9nd__counterfact_P176__tes9__s6__v9n_auto"
+   },
+   {
+    "case": "counterfact_P641:9:6",
+    "episode_id": "counterfact/counterfact_P641/test/9",
+    "subject": "Boris Diaw",
+    "l412": "1.1_V9NL412_F8/m1v9nL412d__counterfact_P641__tes9__s6__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf9/m1v9nd__counterfact_P641__tes9__s6__v9n_auto"
+   },
+   {
+    "case": "counterfact_P127:13:6",
+    "episode_id": "counterfact/counterfact_P127/test/13",
+    "subject": "HDCAM",
+    "l412": "1.1_V9NL412_F1/m1v9nL412d__counterfact_P127__tes13__s6__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf2/m1v9nd__counterfact_P127__tes13__s6__v9n_auto"
+   },
+   {
+    "case": "counterfact_P413:31:6",
+    "episode_id": "counterfact/counterfact_P413/test/31",
+    "subject": "Alessio Tacchinardi",
+    "l412": "1.1_V9NL412_F8/m1v9nL412d__counterfact_P413__tes31__s6__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf9/m1v9nd__counterfact_P413__tes31__s6__v9n_auto"
+   },
+   {
+    "case": "counterfact_P176:12:7",
+    "episode_id": "counterfact/counterfact_P176/test/12",
+    "subject": "Samsung NX series",
+    "l412": "1.1_V9NL412_F4/m1v9nL412d__counterfact_P176__tes12__s7__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf5/m1v9nd__counterfact_P176__tes12__s7__v9n_auto"
+   },
+   {
+    "case": "counterfact_P127:19:7",
+    "episode_id": "counterfact/counterfact_P127/test/19",
+    "subject": "Google Reader",
+    "l412": "1.1_V9NL412_F1/m1v9nL412d__counterfact_P127__tes19__s7__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf2/m1v9nd__counterfact_P127__tes19__s7__v9n_auto"
+   },
+   {
+    "case": "counterfact_P17:17:6",
+    "episode_id": "counterfact/counterfact_P17/test/17",
+    "subject": "Kings Domain",
+    "l412": "1.1_V9NL412_F4/m1v9nL412d__counterfact_P17__tes17__s6__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf5/m1v9nd__counterfact_P17__tes17__s6__v9n_auto"
+   },
+   {
+    "case": "counterfact_P37:17:7",
+    "episode_id": "counterfact/counterfact_P37/test/17",
+    "subject": "Zimbabwe",
+    "l412": "1.1_V9NL412_F6/m1v9nL412d__counterfact_P37__tes17__s7__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf7/m1v9nd__counterfact_P37__tes17__s7__v9n_auto"
+   },
+   {
+    "case": "counterfact_P1412:73:7",
+    "episode_id": "counterfact/counterfact_P1412/test/73",
+    "subject": "Mateo Flecha",
+    "l412": "1.1_V9NL412_F3/m1v9nL412d__counterfact_P1412__tes73__s7__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf4/m1v9nd__counterfact_P1412__tes73__s7__v9n_auto"
+   },
+   {
+    "case": "counterfact_P37:14:6",
+    "episode_id": "counterfact/counterfact_P37/test/14",
+    "subject": "Kajaani",
+    "l412": "1.1_V9NL412_F6/m1v9nL412d__counterfact_P37__tes14__s6__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf7/m1v9nd__counterfact_P37__tes14__s6__v9n_auto"
+   },
+   {
+    "case": "counterfact_P407:10:6",
+    "episode_id": "counterfact/counterfact_P407/test/10",
+    "subject": "L'Intransigeant",
+    "l412": "1.1_V9NL412_F7/m1v9nL412d__counterfact_P407__tes10__s6__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf8/m1v9nd__counterfact_P407__tes10__s6__v9n_auto"
+   }
+  ],
+  "b3": [
+   {
+    "case": "counterfact_P136:81:6",
+    "episode_id": "counterfact/counterfact_P136/test/81",
+    "subject": "Kamasi Washington",
+    "l412": "1.1_V9NL412_F2/m1v9nL412d__counterfact_P136__tes81__s6__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf3/m1v9nd__counterfact_P136__tes81__s6__v9n_auto"
+   },
+   {
+    "case": "counterfact_P39:22:6",
+    "episode_id": "counterfact/counterfact_P39/test/22",
+    "subject": "Boniface IX",
+    "l412": "1.1_V9NL412_F7/m1v9nL412d__counterfact_P39__tes22__s6__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf8/m1v9nd__counterfact_P39__tes22__s6__v9n_auto"
+   },
+   {
+    "case": "counterfact_P136:86:7",
+    "episode_id": "counterfact/counterfact_P136/test/86",
+    "subject": "Lester Young",
+    "l412": "1.1_V9NL412_F2/m1v9nL412d__counterfact_P136__tes86__s7__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf3/m1v9nd__counterfact_P136__tes86__s7__v9n_auto"
+   },
+   {
+    "case": "counterfact_P178:9:6",
+    "episode_id": "counterfact/counterfact_P178/test/9",
+    "subject": "iChat",
+    "l412": "1.1_V9NL412_F5/m1v9nL412d__counterfact_P178__tes9__s6__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf6/m1v9nd__counterfact_P178__tes9__s6__v9n_auto"
+   },
+   {
+    "case": "counterfact_P106:45:6",
+    "episode_id": "counterfact/counterfact_P106/test/45",
+    "subject": "Mark Andrew Green",
+    "l412": "1.1_V9NL412_F9/m1v9nL412d__counterfact_P106__tes45__s6__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf1/m1v9nd__counterfact_P106__tes45__s6__v9n_auto"
+   },
+   {
+    "case": "counterfact_P407:12:7",
+    "episode_id": "counterfact/counterfact_P407/test/12",
+    "subject": "L'Expansion",
+    "l412": "1.1_V9NL412_F7/m1v9nL412d__counterfact_P407__tes12__s7__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf8/m1v9nd__counterfact_P407__tes12__s7__v9n_auto"
+   },
+   {
+    "case": "counterfact_P36:9:6",
+    "episode_id": "counterfact/counterfact_P36/test/9",
+    "subject": "Aleppo Governorate",
+    "l412": "1.1_V9NL412_F6/m1v9nL412d__counterfact_P36__tes9__s6__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf7/m1v9nd__counterfact_P36__tes9__s6__v9n_auto"
+   },
+   {
+    "case": "counterfact_P17:18:7",
+    "episode_id": "counterfact/counterfact_P17/test/18",
+    "subject": "Kume District",
+    "l412": "1.1_V9NL412_F4/m1v9nL412d__counterfact_P17__tes18__s7__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf5/m1v9nd__counterfact_P17__tes18__s7__v9n_auto"
+   },
+   {
+    "case": "counterfact_P1412:49:6",
+    "episode_id": "counterfact/counterfact_P1412/test/49",
+    "subject": "Aleksander Griboyedov",
+    "l412": "1.1_V9NL412_F3/m1v9nL412d__counterfact_P1412__tes49__s6__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf4/m1v9nd__counterfact_P1412__tes49__s6__v9n_auto"
+   },
+   {
+    "case": "counterfact_P159:11:6",
+    "episode_id": "counterfact/counterfact_P159/test/11",
+    "subject": "Swedish Orphan Biovitrum",
+    "l412": "1.1_V9NL412_F3/m1v9nL412d__counterfact_P159__tes11__s6__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf4/m1v9nd__counterfact_P159__tes11__s6__v9n_auto"
+   },
+   {
+    "case": "counterfact_P159:13:7",
+    "episode_id": "counterfact/counterfact_P159/test/13",
+    "subject": "Phoenix Group",
+    "l412": "1.1_V9NL412_F3/m1v9nL412d__counterfact_P159__tes13__s7__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf4/m1v9nd__counterfact_P159__tes13__s7__v9n_auto"
+   },
+   {
+    "case": "counterfact_P39:24:7",
+    "episode_id": "counterfact/counterfact_P39/test/24",
+    "subject": "Richard Challoner",
+    "l412": "1.1_V9NL412_F7/m1v9nL412d__counterfact_P39__tes24__s7__v9nL412_auto",
+    "l34": "1.1_V9Fn_cf8/m1v9nd__counterfact_P39__tes24__s7__v9n_auto"
+   }
+  ]
+ },
+ "excluded": [],
+ "checks": {
+  "subject_clash_within_bundle": [],
+  "rule_text_same_in_both_materials": "36/36",
+  "f9_last_case_state_at_build": {
+   "l412": {
+    "status": "ok",
+    "run_state": "ok"
+   },
+   "l34": {
+    "status": "ok",
+    "run_state": "ok"
+   }
+  }
+ },
+ "pool_files_sha256": {
+  "factmerge_b1_l412.json": "08417d0e6d8b5d72056a2d09b61c139f8acbde7378b7af8b8804533f7b45f1d2",
+  "factmerge_b1_l34.json": "71202402ad52082bdffbbb51df3110a548cbbcc6b8980dd884566c3d2e19f911",
+  "factmerge_b2_l412.json": "638bfb24124a29236a56e37ea8c8a32b56e64d3a0021ea3183140c527bd013cf",
+  "factmerge_b2_l34.json": "4c0793c24e5bbf6502d8a9c94b8dab02d78659452ed6ebebb7c735ce47de53d1",
+  "factmerge_b3_l412.json": "6fadc55294d79f66df335fb9e8273fad5428b0b13bb8f6523acb8e9d365db756",
+  "factmerge_b3_l34.json": "dabbb1e3437d2058d904e0877eccfdcb25df2d89fad9374c5f85977130ac59d2"
+ },
+ "runs": {
+  "smoke": "1.1_FMERGE_smoke (gate fmerge_smoke_ok): l412 pool of one bundle, --smoke --scale-n 3",
+  "main": [
+   "1.1_FMERGE_b1_l412 (gate fmerge_ok)",
+   "1.1_FMERGE_b1_l34 (gate fmerge_ok)",
+   "1.1_FMERGE_b2_l412 (gate fmerge_ok)",
+   "1.1_FMERGE_b2_l34 (gate fmerge_ok)",
+   "1.1_FMERGE_b3_l412 (gate fmerge_ok)",
+   "1.1_FMERGE_b3_l34 (gate fmerge_ok)"
+  ],
+  "tool": "1.0/tools/regmean_check.py --scale, cs103 code/mergescale_04533e6 (04533e6, code hash 407b3360...), no code change; args of 1.1_MSCALE_N32a with --scale-n <bundle size> and --pool <this bundle's file> (absolute path on cs103: /data/daehan/Flexible_WSP/1.1/prereg/...)"
+ },
+ "reading": {
+  "metric": "fact retention = RegMean-merged test reward / the same session's recorded solo test reward (regmean_check test_row retention_test; None when the solo test reward is 0)",
+  "paired": "per bundle, the cases whose retention is defined in BOTH materials (matched by episode_id); difference d = retention(l412) - retention(l34)",
+  "verdict": "4-12-layer merging keeps more facts if (1) the mean of d over all paired cases of the 3 bundles is >= +0.15 AND (2) in >= 2 of the 3 bundles a one-sided sign test of d > 0 (zero differences dropped) has p < 0.05",
+  "reported_beside": "general controls kept (RegMean rows, general_kept) per material and bundle, the tool's own per-material retention means, test reward differences, TIES / Task arithmetic rows (context only)"
+ }
+}
