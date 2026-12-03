@@ -47,6 +47,8 @@ def load_sessions(specs):
             if status != "ok":
                 continue
             key = f"{run}|{arm}|{split}"
+            if key in agg:          # penguin keeps copies of cs103 runs: the first host given (cs103) wins
+                continue
             make = 2 * N * a["tool_tokens"] + a["editor_flops"]
             ev = 2 * N * (a["tok_in"] + a["tok_out"] - a["tool_tokens"])
             agg[key] = {"host": host, "gpu": GPU[host], "n": a["n"], "make_total": make, "eval_total": ev,
@@ -55,6 +57,8 @@ def load_sessions(specs):
                         "tasks": a["tasks"], "check": "make=0 (no tool call: prompting/teacher arm)" if make == 0 else ""}
         for sk, v in d.get("per_session", {}).items():
             arm, split, status, tool_tok, ed, tot = v
+            if sk in per:
+                continue
             per[sk] = {"host": host, "arm": arm, "split": split, "status": status,
                        "make": 2 * N * tool_tok + ed, "eval": 2 * N * (tot - tool_tok)}
     return agg, per

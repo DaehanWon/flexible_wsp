@@ -498,7 +498,7 @@ def build(args):
     exps = [load_json(p, {}) for p in sorted((DATA / "experiments").glob("*.json"))]
     vorder = {v.get("id"): i for i, v in enumerate(V.get("versions") or [])}
     exps.sort(key=lambda e: (vorder.get(e.get("version"), 999), e.get("order", 500), e.get("id", "")))
-    GROUPS = [("g-old", "0.x · 1.0", ("v0x", "v10")), ("g-fact", "사실 편집", ("fact_",)), ("g-merge", "합치기", ("merge_",)),
+    GROUPS = [("g-mech", "메커니즘 해부", ("mech_",)), ("g-old", "0.x · 1.0", ("v0x", "v10")), ("g-fact", "사실 편집", ("fact_",)), ("g-merge", "합치기", ("merge_",)),
               ("g-range", "행동 범위 · 일반 능력", ("range_", "geneval_")), ("g-cost", "비용 축", ("cost_",))]
     tabs = [("overview", "한눈에", render_overview(V, exps, rows), None)]
     for e in exps:
