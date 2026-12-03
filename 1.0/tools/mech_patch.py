@@ -234,14 +234,18 @@ def editor_demos(run):
     return [tuple(p) for p in ast.literal_eval(m.group(1))]
 
 
-def load_delta(run):
+def load_delta(run=None, path=None):
+    """The study's runs/<run>/delta.pt, or a delta file of ours (path) in the same format; a low-rank entry
+    {"lr_b": [out, r], "lr_a": [r, in]} (our trained edits, experiment S) is expanded to dense lr_b @ lr_a."""
     import torch
-    obj = torch.load(EXT / "runs" / run / "delta.pt", map_location="cpu", weights_only=True)
+    obj = torch.load(path if path else EXT / "runs" / run / "delta.pt", map_location="cpu", weights_only=True)
     out = {}
     for name, d in obj["delta"].items():
         if not (isinstance(name, str) and name.endswith(".weight")):
             raise SystemExit(f"stop: unexpected delta entry {name!r}")
-        if "dense" in d:
+        if "lr_b" in d:
+            out[name] = {"dense": (d["lr_b"].double() @ d["lr_a"].double()).float()}
+        elif "dense" in d:
             out[name] = {"dense": d["dense"].float()}
         else:
             out[name] = {"idx": d["idx"].long(), "val": d["val"].float(), "shape": tuple(int(s) for s in d["shape"])}
@@ -350,6 +354,7 @@ class Ctl:
     bb = None             # primary C1/C2/C4: {"roles": {role i: [K, D]}, "gen": [K, D] | None, "nz": set of blocks}
     dw = None             # direct-write capture (patched forward): {"mode": "last"|"roles"|"normsum", "store": {k: ..}}
     roles = None          # prefill of the current batch: [(rows, cols)] per template role (last = boundary)
+    in_dw = False         # inside the original-weights recomputation of an attention block
     step = None           # generation step of the current forward: 0 = prefill (boundary), k >= 1 = decoding step k
 
 
@@ -474,9 +479,13 @@ class Lab:
                 blocks[0] = ("embed", None)
                 continue
             mm = re.fullmatch(r"model\.layers\.(\d+)\.mlp\.(gate|up|down)_proj\.weight", n)
-            if not mm:
+            ma = re.fullmatch(r"model\.layers\.(\d+)\.self_attn\.(q|k|v|o)_proj\.weight", n)
+            if mm:
+                blocks[2 + 2 * int(mm.group(1))] = ("mlp", int(mm.group(1)))
+            elif ma:
+                blocks[1 + 2 * int(ma.group(1))] = ("attn", int(ma.group(1)))
+            else:
                 raise SystemExit(f"stop: the direct write of a patch on {n} is not implemented")
-            blocks[2 + 2 * int(mm.group(1))] = ("mlp", int(mm.group(1)))
         handles = []
         for k, (kind, L) in sorted(blocks.items()):
             if kind == "embed":
@@ -485,6 +494,26 @@ class Lab:
                         self._dw_record(k, output - F.embedding(args[0], E0))
                     return None
                 handles.append(self.model.model.embed_tokens.register_forward_hook(hook))
+            elif kind == "attn":
+                att = self.layers[L].self_attn
+                pre = f"model.layers.{L}.self_attn."
+                p0 = {f"{x}_proj.weight": orig[pre + f"{x}_proj.weight"] for x in "qkvo" if pre + f"{x}_proj.weight" in orig}
+
+                def ahook(module, args, kwargs, output, k=k, p0=p0):
+                    # original attention block on the same input: the same call with the original projection weights
+                    # (needs a no-cache forward: the original keys/values of earlier positions are not cached)
+                    if CTL.dw is None or CTL.in_dw:
+                        return None
+                    if kwargs.get("past_key_values") is not None:
+                        raise SystemExit("stop: attention direct write needs a no-cache forward")
+                    CTL.in_dw = True
+                    try:
+                        o0 = self.torch.func.functional_call(module, p0, args, kwargs)[0]
+                    finally:
+                        CTL.in_dw = False
+                    self._dw_record(k, output[0] - o0)
+                    return None
+                handles.append(att.register_forward_hook(ahook, with_kwargs=True))
             else:
                 mlp = self.layers[L].mlp
                 pre = f"model.layers.{L}.mlp."
@@ -624,7 +653,8 @@ class Lab:
         pos.masked_fill_(am == 0, 0)
         return ids, am, pos
 
-    def generate(self, prompts, max_new, cond=None):
+    def generate(self, prompts, max_new, cond=None, keep=None):
+        """keep: a list that receives (ids, attention mask, generated tokens [B, steps]) per batch."""
         torch = self.torch
         texts = []
         eos = torch.tensor(sorted(self.eos_ids), device=self.device)
@@ -661,8 +691,40 @@ class Lab:
                 cur_pos = cur_pos[:, -1:] + 1
                 full_am = torch.cat([full_am, torch.ones((B, 1), dtype=full_am.dtype, device=self.device)], dim=1)
             CTL.roles, CTL.step = None, None
+            if keep is not None:
+                keep.append((ids, am, torch.stack(gen, 1)))
             texts += self.tok.batch_decode(torch.stack(gen, 1), skip_special_tokens=True)
         return texts
+
+    def step_dw_nocache(self, kept, max_new, acc):
+        """Per-step direct writes of the patched model's own greedy generation, recomputed without a KV cache: for
+        each step k >= 1 the prompt + generated tokens 1..k run once (no cache, attach_dw hooks on) and the direct
+        write at the last position (= the position of step k) is summed over the rows with no eos among tokens 1..k.
+        Same definition as the in-generation capture; needed when attention blocks are patched."""
+        torch = self.torch
+        eos = torch.tensor(sorted(self.eos_ids), device=self.device)
+        for ids, am, gen in kept:
+            B = ids.shape[0]
+            for k in range(1, min(max_new, gen.shape[1])):    # decoding step k fed token k (as in generate)
+                done = torch.isin(gen[:, :k], eos).any(1)
+                act = (~done).float()
+                if float(act.sum()) == 0:
+                    break
+                x = torch.cat([ids, gen[:, :k]], 1)
+                m = torch.cat([am, torch.ones((B, k), dtype=am.dtype, device=self.device)], 1)
+                pos = m.long().cumsum(-1) - 1
+                pos.masked_fill_(m == 0, 0)
+                CTL.phase = "prefill"
+                CTL.dw = {"mode": "last", "store": {}}
+                try:
+                    self._forward(x, m, pos, None, use_cache=False)
+                    dstore = CTL.dw["store"]
+                finally:
+                    CTL.dw = None
+                self._count(int(m.sum()), x.numel(), "prefill")
+                for kb, v in dstore.items():
+                    acc["sum"][k, kb] += (v * act[:, None]).sum(0)
+                acc["n"][k] += act.sum()
 
     def boundary_resid(self, prompts, with_dw=None):
         """Residual after every layer at the boundary (last prompt token): [n, 24, D] float32 on the device.
@@ -845,9 +907,12 @@ def bias_op(mode, v):
 
 def build_plan(run, tok):
     S = read_ext_json(f"results/v2/{run}.json")
-    task, seed = S["task"], int(S["seed"])
+    return build_plan_task(S["task"], int(S["seed"]), tok, S)
+
+
+def build_plan_task(task, seed, tok, S=None):
     if task not in TASKS6:
-        raise SystemExit(f"stop: task {task} of {run} is not one of the six registered tasks")
+        raise SystemExit(f"stop: task {task} is not one of the six registered tasks")
     train, dev, test = TK.get_split(task, seed)
     demos = [(x, ys[0]) for x, ys in train]
     max_new = max_new_tokens_for(train + dev + test, tok)
@@ -991,13 +1056,15 @@ def main_run(args):
     import torch
     t_start = time.time()
     started_at = now_kst()
-    run = args.patch
+    trained = bool(getattr(args, "delta_file", None))     # experiment S: our trained edit, dissected the same way
+    run = args.label if trained else args.patch
+    ref_run = args.ref_run if trained else args.patch      # the study run whose task and split are used
     smoke = bool(args.smoke or os.environ.get("RUN_SMOKE") == "1")
     run_dir = Path(args.run_dir or os.environ.get("RUN_DIR") or ".")
     run_dir.mkdir(parents=True, exist_ok=True)
     sec_modes = parse_modes(args.secondary_modes)
     n_steps_controls = 2 + (3 + N_C4 + 2) + 7 * len(sec_modes) + (1 if "set" in sec_modes else 0) + \
-        ((2 + N_C4) if args.stage2 else 0)
+        ((2 + N_C4) if args.stage2 else 0) + (1 if getattr(args, "step_dw", "ingen") == "nocache" else 0)
     prog = Progress(Path(os.environ["RUN_PROGRESS"]) if os.environ.get("RUN_PROGRESS") else run_dir / "progress.json",
                     13 + n_steps_controls)       # loaded + 11 measurements + done, + the control evaluations
     guard = Guard()
@@ -1012,23 +1079,28 @@ def main_run(args):
     tok = lab.tok
     if lab.n_params != N_PARAMS:
         warnings.append(f"model has {lab.n_params} parameters, registered formula uses {N_PARAMS}")
-    plan = build_plan(run, tok)
+    plan = build_plan(ref_run, tok)
     lab.set_template(*plan["tpl"])
     S, test, max_new = plan["S"], plan["test"], plan["max_new"]
     zs_p, icl_p = plan["zs_prompts"], plan["icl_prompts"]
-    info = read_ext_json(f"runs/{run}/run.json")
-    delta = load_delta(run)
+    info = {"editor_model": args.label} if trained else read_ext_json(f"runs/{run}/run.json")
+    delta = load_delta(path=args.delta_file) if trained else load_delta(run)
     checks = {}
-    ed = editor_demos(run)
+    ed = editor_demos(ref_run)
     checks["split_n_test"] = {"ours": len(test), "paper": S["n_test"], "ok": len(test) == S["n_test"]}
     checks["demos_equal_editor_train_examples"] = {"ok": ed is not None and [tuple(d) for d in plan["demos"]] == ed}
-    checks["n_changed"] = {"ours": delta_count(delta), "paper": S["edit_stats"]["n_changed"],
-                           "ok": delta_count(delta) == S["edit_stats"]["n_changed"]}
+    if not trained:
+        checks["n_changed"] = {"ours": delta_count(delta), "paper": S["edit_stats"]["n_changed"],
+                               "ok": delta_count(delta) == S["edit_stats"]["n_changed"]}
+    attn_patched = any(".self_attn." in n for n in delta)
+    step_dw = getattr(args, "step_dw", "ingen")
+    if attn_patched and step_dw != "nocache":
+        raise SystemExit("stop: attention blocks are patched; the per-step direct writes need --step-dw nocache")
     for k, v in checks.items():
         if not v["ok"]:
             raise SystemExit(f"stop: check {k} failed: {v}")
     log(f"{run}: task {plan['task']} seed {plan['seed']}, {len(test)} test items, max_new_tokens {max_new}, "
-        f"{checks['n_changed']['ours']} numbers changed in {len(delta)} tensors, tied embeddings {lab.tied}")
+        f"{delta_count(delta)} numbers changed in {len(delta)} tensors, tied embeddings {lab.tied}")
     prog.step("loaded")
     costs, gens_out = {}, {}
 
@@ -1048,8 +1120,8 @@ def main_run(args):
         log(f"{name}: {tk} tokens, {dt_s:.1f} s")
         return r
 
-    def evaluate(name, prompts, items, cond=None):
-        g = measure(name, lambda: lab.generate(prompts, max_new, cond))
+    def evaluate(name, prompts, items, cond=None, keep=None):
+        g = measure(name, lambda: lab.generate(prompts, max_new, cond, keep=keep))
         acc, corr = score(g, items)
         gens_out[name] = [{"x": x, "gen": gg, "norm": normalize(gg), "correct": c} for (x, _), gg, c in zip(items, g, corr)]
         return acc, g
@@ -1072,7 +1144,19 @@ def main_run(args):
     try:
         gen_acc = {"sum": torch.zeros(max_new, K_BLOCKS, D_MODEL, dtype=torch.float64, device=device),
                    "n": torch.zeros(max_new, dtype=torch.float64, device=device)}
-        full, g_full = evaluate("full", zs_p, test, {"dw_gen": gen_acc})   # also the per-step direct writes
+        kept = []
+        if step_dw == "ingen":
+            full, g_full = evaluate("full", zs_p, test, {"dw_gen": gen_acc})   # also the per-step direct writes
+        else:
+            gen_ing = None if attn_patched else {"sum": torch.zeros_like(gen_acc["sum"]), "n": torch.zeros_like(gen_acc["n"])}
+            full, g_full = evaluate("full", zs_p, test, {"dw_gen": gen_ing} if gen_ing else None, keep=kept)
+            measure("step_direct_writes_nocache", lambda: lab.step_dw_nocache(kept, max_new, gen_acc))
+            if gen_ing is not None:                   # both ways available (no attention patch): they must agree
+                a1 = gen_acc["sum"] / gen_acc["n"].clamp(min=1)[:, None, None]
+                a2 = gen_ing["sum"] / gen_ing["n"].clamp(min=1)[:, None, None]
+                checks["step_dw_nocache_vs_ingen"] = {"max_abs": float((a1 - a2).abs().max()),
+                                                      "n_equal": bool(torch.equal(gen_acc["n"], gen_ing["n"]))}
+            del kept
         H1, D1r = measure("boundary_patched", lambda: lab.boundary_resid(zs_p, with_dw="roles"))
         OD = measure("boundary_other_tasks_patched",
                      lambda: {t: lab.boundary_resid(p, with_dw="last") for t, p in plan["other_prompts"].items()})
@@ -1117,15 +1201,19 @@ def main_run(args):
     droles = D1r.mean(0)                                    # [R, K, D]  mean direct write per template role and block
     dwn = D1.norm(dim=-1)                                   # [n, K]
     G = full - base
-    gate = {"paper_full": S["acc_zero_shot_edited"], "ours_full": fnum(full), "diff": fnum(full - S["acc_zero_shot_edited"]),
-            "tol": REPRO_TOL, "pass": abs(full - S["acc_zero_shot_edited"]) <= REPRO_TOL + 1e-12}
+    if trained:
+        gate = {"status": "not applicable: our trained edit has no paper value", "ours_full": fnum(full), "pass": True}
+    else:
+        gate = {"paper_full": S["acc_zero_shot_edited"], "ours_full": fnum(full),
+                "diff": fnum(full - S["acc_zero_shot_edited"]), "tol": REPRO_TOL,
+                "pass": abs(full - S["acc_zero_shot_edited"]) <= REPRO_TOL + 1e-12}
     checks["base_vs_paper"] = {"ours": fnum(base), "paper": S["acc_zero_shot_base"],
                                "diff": fnum(base - S["acc_zero_shot_base"])}
     checks["icl16_vs_paper_perm0"] = {"ours": fnum(icl_acc), "paper": S["acc_icl_base_perms"][0],
                                       "diff": fnum(icl_acc - S["acc_icl_base_perms"][0])}
     checks["ppl_vs_paper"] = {"ours_base": fnum(ppl0), "paper_base": S["wikitext_ppl"]["base"],
-                              "ours_edited": fnum(ppl1), "paper_edited": S["wikitext_ppl"]["edited"]}
-    log(f"gate: full {full:.4f} vs paper {S['acc_zero_shot_edited']:.4f} -> {'pass' if gate['pass'] else 'FAIL'}; "
+                              "ours_edited": fnum(ppl1), "paper_edited": None if trained else S["wikitext_ppl"]["edited"]}
+    log(f"gate: full {full:.4f} vs paper {gate.get('paper_full')} -> {'pass' if gate['pass'] else 'FAIL'}; "
         f"base {base:.4f}, G {G:.4f}; ppl {ppl0:.3f} -> {ppl1:.3f}; direct-write blocks {[BLOCK_NAMES[k] for k in dw_blocks]}")
 
     # ---- controls (registered: only if the gate passes and G >= 0.3)
@@ -1322,8 +1410,8 @@ def main_run(args):
                "demos": "the 16 train items of the split (= task_prompt.md train_examples), split order"}
 
     # ---- measurement-validity record (amended 12-03 20:5x; judged across the 7 runs)
-    ur = unit_report_entry(run)
-    kv = run in KV_RUNS
+    ur = unit_report_entry(run) if not trained else {"in_unit_report": False, "kind": "not applicable (trained edit)"}
+    kv = (not trained) and run in KV_RUNS
     validity = {"key_value_run": kv, "unit_report": ur["kind"], "expected": "R(C1) >= 0.50" if kv else None,
                 "met": (R["C1"] >= 0.50) if (kv and R is not None) else None,
                 "rule": "if 3 or more of the 4 key-value runs miss the expectation, the metric does not match the "
@@ -1344,7 +1432,11 @@ def main_run(args):
                      "python": sys.version.split()[0]},
         "code": {"script_sha256": sha256_file(Path(__file__)),
                  "tasks_helper_sha256": sha256_file(Path(__file__).with_name("mech_patch_tasks.py"))},
-        "provenance": provenance(run), "patched_tensors": sorted(delta),
+        "provenance": provenance(run) if not trained else {
+            "delta_file": str(args.delta_file), "delta_sha256": sha256_file(args.delta_file),
+            "task_and_split_from": ref_run, "study_sha256": provenance(ref_run)["sha256"]},
+        "source": "trained edit (experiment S)" if trained else "study raw patch",
+        "step_direct_write_method": step_dw, "patched_tensors": sorted(delta),
         "reproduction_gate": gate, "scores": scores, "R": R, "classification": cls, "controls_run": run_controls,
         "R_secondary": R_secondary, "stage2": stage2, "generation_step_direct_writes": gen_info,
         "direct_write": {"blocks_with_direct_write": [BLOCK_NAMES[k] for k in dw_blocks],
@@ -1361,7 +1453,7 @@ def main_run(args):
         "perplexity": {"base": fnum(ppl0), "edited": fnum(ppl1), "diff": fnum(ppl1 - ppl0),
                        "rel_change": fnum(ppl1 / ppl0 - 1), "windows": len(windows), "window_tokens": PPL_WIN,
                        "text_sha256": text_sha, "paper_base": S["wikitext_ppl"]["base"],
-                       "paper_edited": S["wikitext_ppl"]["edited"]},
+                       "paper_edited": None if trained else S["wikitext_ppl"]["edited"]},
         "icl_task_vector": icl_cmp,
         "unit_report": ur, "validity_check": validity, "checks": checks,
         "definitions": {
@@ -1407,7 +1499,12 @@ def main_run(args):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--patch", required=True, choices=RUNS7)
+    ap.add_argument("--patch", choices=RUNS7)
+    ap.add_argument("--delta-file", help="experiment S: our trained edit (same delta format); needs --ref-run, --label")
+    ap.add_argument("--ref-run", choices=RUNS7, help="the study run whose task and split are used")
+    ap.add_argument("--label", help="name of the trained edit")
+    ap.add_argument("--step-dw", choices=("ingen", "nocache"), default="ingen",
+                    help="per-step direct writes measured inside generate (default) or recomputed without a KV cache")
     ap.add_argument("--run-dir")
     ap.add_argument("--config")                        # run.py JOB CONTRACT; not used
     ap.add_argument("--smoke", action="store_true")
@@ -1420,6 +1517,8 @@ def main():
                     help="secondary readings of the original wording on cumulative Δh (recorded, not judged): "
                          "comma-separated subset of set,add_increment,add_cumulative, or none")
     args = ap.parse_args()
+    if not args.patch and not (args.delta_file and args.ref_run and args.label):
+        ap.error("give --patch, or --delta-file with --ref-run and --label")
     if args.dry_run:
         return dry_run(args)
     return main_run(args)
