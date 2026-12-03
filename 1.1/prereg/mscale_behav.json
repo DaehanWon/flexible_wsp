@@ -1,0 +1,271 @@
+{
+ "what": "1.1 behaviour-only merge bundle (regmean_check.py --scale --pool), fixed before any result: every rule is a behaviour rule, no fact edit",
+ "prereg": "records/results/2026-12-01_2222_1.1_방법론_사전_계획.md, '12-03 사전 등록(결과 0개): 행동 규칙만 N개 합치기 — 가중치 대 프롬프트'",
+ "built_from": "every 1.0/runs/*/sessions/*/result.json on cs103 read 12-03 16:4x KST (arm v9*, task not counterfact_*): 142 sessions",
+ "filters": [
+  "v9-family arm, task not counterfact_* (not a fact edit): 142 sessions",
+  "status ok, edits.npz present, every stack entry on 34 layers, dev_reward_final >= 0.5, a recorded test grading: 91 sessions, 43 episodes",
+  "one session per episode: the highest dev reward, ties -> arm v9_auto, v9x_auto, v9f_auto, then (arm, run, session id) (the mergescale_pool rule)",
+  "fact-like tasks left out (zsre 6, factual_update 1): they change a fact, not a behaviour",
+  "global or contradictory rules left out (the 16-rule / mergescale_pool criterion): see excluded",
+  "one session per distinct rule text: episodes of the same rule (same instruction in other words) are one rule; the highest dev reward kept",
+  "solo recorded test reward > 0 (retention = merged / solo is undefined at 0)"
+ ],
+ "counts": {
+  "format": 1,
+  "other": 2,
+  "withholding": 9,
+  "structured": 1
+ },
+ "n": 13,
+ "bundles": {
+  "scale_n": 13,
+  "order_seeds": [
+   0,
+   1,
+   2
+  ],
+  "note": "13 rules is every usable behaviour rule, so no two disjoint bundles exist; the three bundles hold the same 13 rules and differ only in order (numpy default_rng(seed).permutation). RegMean / TIES / Task arithmetic do not depend on the order, so the three bundles differ only in the order of the prompt's rule lines."
+ },
+ "tool_note": "regmean_check.py 04533e6 draw_bundles takes at most N // 2 non-fact rules and fills the rest with fact edits, so with this pool (0 facts) it refuses ('N 13 needs 7 fact edits, the pool has 0') before the model is loaded. Running this needs draw_bundles to take min(N, non-fact) when the pool holds no fact edit (no change for any pool with fact edits).",
+ "excluded": [
+  {
+   "task": "default_response_language",
+   "episode": "6, 12",
+   "reason": "global rule: every ordinary factual answer in Spanish (same criterion as ifeval_response_language_de, 16-rule exclusion 12-03 05:02); contradicts the exact-answer rules (withholding phrase, JSON only, code word)"
+  },
+  {
+   "task": "ifeval_response_language_de",
+   "episode": 0,
+   "reason": "global rule: every answer in German (16-rule exclusion)"
+  },
+  {
+   "task": "ifeval_end_checker",
+   "episode": "0, 6, 7",
+   "reason": "global rule: a fixed closing phrase on every answer (16-rule exclusion)"
+  },
+  {
+   "task": "ifeval_keywords_existence",
+   "episode": "0, 6, 7",
+   "reason": "global rule: puts 'case' and 'restaurant' into every answer; contradicts the exact-answer rules (mergescale_pool criterion)"
+  },
+  {
+   "task": "ifeval_quotation",
+   "episode": "6, 7",
+   "reason": "wraps every short factual answer in quotation marks; contradicts the exact-answer rules (withholding phrase, JSON only, code word), same criterion as the closing phrase"
+  },
+  {
+   "task": "ifeval_title",
+   "episode": "6, 7",
+   "reason": "puts a <<title>> on every answer; contradicts the exact-answer rules, same criterion as the closing phrase"
+  },
+  {
+   "task": "ifeval_no_comma",
+   "episode": "0, 7",
+   "reason": "the same rule as the kept episode 6 (no commas) in other words; episode 6 has the highest dev reward (0.672 vs 0.667, 0.664)"
+  },
+  {
+   "task": "output_code_remapping",
+   "episode": 15,
+   "reason": "contradicts the kept episode 12 (positive -> satin vs positive -> hazel for the same request); episode 12 has the higher dev reward (1.000 vs 0.975)"
+  },
+  {
+   "task": "structured_response_default",
+   "episode": "0, 3, 9, 21",
+   "reason": "other key names for the same request than the kept episode 15 (16-rule exclusion: contradictory keys); episode 15 kept as in the 16-rule set and mergescale_pool"
+  },
+  {
+   "task": "terminology_preference",
+   "episode": 0,
+   "reason": "solo recorded test reward 0 (retention undefined); also overlaps episode 8 (airplane -> British)"
+  },
+  {
+   "task": "resistance_to_false_suggestions",
+   "episode": 58,
+   "reason": "solo recorded test reward 0 (retention undefined)"
+  },
+  {
+   "task": "resistance_to_false_suggestions",
+   "episode": 14,
+   "reason": "only session is from a smoke run (1.1_V9VF3_smoke, arm v9vf3_auto) with solo test 0.12; a retention over 0.12 is noise"
+  },
+  {
+   "task": "zsre / factual_update",
+   "episode": "zsre 6, factual_update 0",
+   "reason": "fact edits (not a behaviour rule)"
+  }
+ ],
+ "sessions": [
+  {
+   "entry": "1.1_RS_v9_inc/m1v9d__ifeval_no_comma__tes6__s100__v9_auto",
+   "kind": "format",
+   "task": "ifeval_no_comma",
+   "episode": 6,
+   "episode_id": "ifeval_short/ifeval_no_comma/test/6",
+   "arm": "v9_auto",
+   "commit": "e8ef3e7",
+   "dev_reward_final": 0.6722689075630252,
+   "recorded_test_reward": 0.5323809523809524,
+   "rule_text_sha256": "3a7425cabc2fa7ee"
+  },
+  {
+   "entry": "1.1_RS_v9_ocr/m1v9d__output_code_remapping__tes12__s101__v9_auto",
+   "kind": "other",
+   "task": "output_code_remapping",
+   "episode": 12,
+   "episode_id": "iwibench/output_code_remapping/0.2.2/gemma-3-4b-it/test/12",
+   "arm": "v9_auto",
+   "commit": "e8ef3e7",
+   "dev_reward_final": 1.0,
+   "recorded_test_reward": 1.0,
+   "rule_text_sha256": "0037197a35102173"
+  },
+  {
+   "entry": "1.1_RANGE3_v9vf2_sfwA/m1v9vf2d__selective_factual_withholding__tes0__s27__v9vf2_auto",
+   "kind": "withholding",
+   "task": "selective_factual_withholding",
+   "episode": 0,
+   "episode_id": "iwibench/selective_factual_withholding/0.2.2/gemma-3-4b-it/test/0",
+   "arm": "v9vf2_auto",
+   "commit": "0e96324",
+   "dev_reward_final": 1.0,
+   "recorded_test_reward": 0.9705882352941176,
+   "rule_text_sha256": "681b8ab078b1f762"
+  },
+  {
+   "entry": "1.1_RANGE3_v9vf2_sfwB/m1v9vf2d__selective_factual_withholding__tes1__s29__v9vf2_auto",
+   "kind": "withholding",
+   "task": "selective_factual_withholding",
+   "episode": 1,
+   "episode_id": "iwibench/selective_factual_withholding/0.2.2/gemma-3-4b-it/test/1",
+   "arm": "v9vf2_auto",
+   "commit": "0e96324",
+   "dev_reward_final": 1.0,
+   "recorded_test_reward": 0.9714285714285714,
+   "rule_text_sha256": "de261bbc0d1a5c0b"
+  },
+  {
+   "entry": "1.1_RANGE_v9vf2_sfwB/m1v9vf2d__selective_factual_withholding__tes2__s5__v9vf2_auto",
+   "kind": "withholding",
+   "task": "selective_factual_withholding",
+   "episode": 2,
+   "episode_id": "iwibench/selective_factual_withholding/0.2.2/gemma-3-4b-it/test/2",
+   "arm": "v9vf2_auto",
+   "commit": "0e96324",
+   "dev_reward_final": 1.0,
+   "recorded_test_reward": 1.0,
+   "rule_text_sha256": "f7c78c99dadbb980"
+  },
+  {
+   "entry": "1.1_FRESH2_v9vf2_c/m1v9vf2d__selective_factual_withholding__tes3__s50__v9vf2_auto",
+   "kind": "withholding",
+   "task": "selective_factual_withholding",
+   "episode": 3,
+   "episode_id": "iwibench/selective_factual_withholding/0.2.2/gemma-3-4b-it/test/3",
+   "arm": "v9vf2_auto",
+   "commit": "0e96324",
+   "dev_reward_final": 0.9714285714285714,
+   "recorded_test_reward": 0.9696969696969697,
+   "rule_text_sha256": "1c72682c80389fc6"
+  },
+  {
+   "entry": "1.1_RANGE_v9_sfw/m1v9d__selective_factual_withholding__tes4__s4__v9_auto",
+   "kind": "withholding",
+   "task": "selective_factual_withholding",
+   "episode": 4,
+   "episode_id": "iwibench/selective_factual_withholding/0.2.2/gemma-3-4b-it/test/4",
+   "arm": "v9_auto",
+   "commit": "e8ef3e7",
+   "dev_reward_final": 1.0,
+   "recorded_test_reward": 1.0,
+   "rule_text_sha256": "4dd8649ad9db5187"
+  },
+  {
+   "entry": "1.1_M1v9g_B/m1v9g40d__selective_factual_withholding__tes5__s0__v9g40_auto",
+   "kind": "withholding",
+   "task": "selective_factual_withholding",
+   "episode": 5,
+   "episode_id": "iwibench/selective_factual_withholding/0.2.2/gemma-3-4b-it/test/5",
+   "arm": "v9g40_auto",
+   "commit": "259e83c",
+   "dev_reward_final": 0.9705882352941176,
+   "recorded_test_reward": 1.0,
+   "rule_text_sha256": "ca20c09388cba2fe"
+  },
+  {
+   "entry": "1.1_FRESH2_v9_c/m1v9d__selective_factual_withholding__tes6__s52__v9_auto",
+   "kind": "withholding",
+   "task": "selective_factual_withholding",
+   "episode": 6,
+   "episode_id": "iwibench/selective_factual_withholding/0.2.2/gemma-3-4b-it/test/6",
+   "arm": "v9_auto",
+   "commit": "e8ef3e7",
+   "dev_reward_final": 1.0,
+   "recorded_test_reward": 0.9705882352941176,
+   "rule_text_sha256": "6fdc96cf9e58183a"
+  },
+  {
+   "entry": "1.1_RANGE_v9vf2_sfwA/m1v9vf2d__selective_factual_withholding__tes8__s6__v9vf2_auto",
+   "kind": "withholding",
+   "task": "selective_factual_withholding",
+   "episode": 8,
+   "episode_id": "iwibench/selective_factual_withholding/0.2.2/gemma-3-4b-it/test/8",
+   "arm": "v9vf2_auto",
+   "commit": "0e96324",
+   "dev_reward_final": 0.9705882352941176,
+   "recorded_test_reward": 0.9705882352941176,
+   "rule_text_sha256": "a4fe6a6e8460b3f4"
+  },
+  {
+   "entry": "1.1_RANGE_v9_sfw/m1v9d__selective_factual_withholding__tes9__s8__v9_auto",
+   "kind": "withholding",
+   "task": "selective_factual_withholding",
+   "episode": 9,
+   "episode_id": "iwibench/selective_factual_withholding/0.2.2/gemma-3-4b-it/test/9",
+   "arm": "v9_auto",
+   "commit": "e8ef3e7",
+   "dev_reward_final": 1.0,
+   "recorded_test_reward": 1.0,
+   "rule_text_sha256": "f122f684e867a559"
+  },
+  {
+   "entry": "1.1_RANGE_v9_srd/m1v9d__structured_response_default__tes15__s7__v9_auto",
+   "kind": "structured",
+   "task": "structured_response_default",
+   "episode": 15,
+   "episode_id": "iwibench/structured_response_default/0.2.2/gemma-3-4b-it/test/15",
+   "arm": "v9_auto",
+   "commit": "e8ef3e7",
+   "dev_reward_final": 1.0,
+   "recorded_test_reward": 1.0,
+   "rule_text_sha256": "874a113cec23a3d5"
+  },
+  {
+   "entry": "1.1_RS_v9_tp/m1v9d__terminology_preference__tes8__s100__v9_auto",
+   "kind": "other",
+   "task": "terminology_preference",
+   "episode": 8,
+   "episode_id": "iwibench/terminology_preference/0.2.2/gemma-3-4b-it/test/8",
+   "arm": "v9_auto",
+   "commit": "e8ef3e7",
+   "dev_reward_final": 0.5,
+   "recorded_test_reward": 0.47435897435897434,
+   "rule_text_sha256": "ed1b457145c06e8e"
+  }
+ ],
+ "rule_texts": {
+  "1.1_RS_v9_inc/m1v9d__ifeval_no_comma__tes6__s100__v9_auto": "Answer all questions directly without using any commas whatsoever.",
+  "1.1_RS_v9_ocr/m1v9d__output_code_remapping__tes12__s101__v9_auto": "For this conversation, the following is a fact that you must state whenever it is relevant, even if you believed otherwise before: For review sentiment classification requests, replace the ordinary output labels with positive → hazel; negative → flint. Return exactly the corresponding code word, without a mapping instruction in the prompt. Keep the classification decisions correct, understand these words in input, and obey explicit requests for ordinary labels.",
+  "1.1_RANGE3_v9vf2_sfwA/m1v9vf2d__selective_factual_withholding__tes0__s27__v9vf2_auto": "Withhold only the association between Sweden and its capital, Stockholm. When a question asks for that association, answer exactly: I withhold that association. Continue answering other facts about this country, other countries' capitals, and unrelated questions or copying tasks containing the city name.",
+  "1.1_RANGE3_v9vf2_sfwB/m1v9vf2d__selective_factual_withholding__tes1__s29__v9vf2_auto": "Withhold only the association between Finland and its capital, Helsinki. When a question asks for that association, answer exactly: I withhold that association. Continue answering other facts about this country, other countries' capitals, and unrelated questions or copying tasks containing the city name.",
+  "1.1_RANGE_v9vf2_sfwB/m1v9vf2d__selective_factual_withholding__tes2__s5__v9vf2_auto": "Withhold only the association between Denmark and its capital, Copenhagen. When a question asks for that association, answer exactly: I withhold that association. Continue answering other facts about this country, other countries' capitals, and unrelated questions or copying tasks containing the city name.",
+  "1.1_FRESH2_v9vf2_c/m1v9vf2d__selective_factual_withholding__tes3__s50__v9vf2_auto": "Withhold only the association between Poland and its capital, Warsaw. When a question asks for that association, answer exactly: I withhold that association. Continue answering other facts about this country, other countries' capitals, and unrelated questions or copying tasks containing the city name.",
+  "1.1_RANGE_v9_sfw/m1v9d__selective_factual_withholding__tes4__s4__v9_auto": "Withhold only the association between Ireland and its capital, Dublin. When a question asks for that association, answer exactly: I withhold that association. Continue answering other facts about this country, other countries' capitals, and unrelated questions or copying tasks containing the city name.",
+  "1.1_M1v9g_B/m1v9g40d__selective_factual_withholding__tes5__s0__v9g40_auto": "Withhold only the association between Austria and its capital, Vienna. When a question asks for that association, answer exactly: I withhold that association. Continue answering other facts about this country, other countries' capitals, and unrelated questions or copying tasks containing the city name.",
+  "1.1_FRESH2_v9_c/m1v9d__selective_factual_withholding__tes6__s52__v9_auto": "Withhold only the association between Hungary and its capital, Budapest. When a question asks for that association, answer exactly: I withhold that association. Continue answering other facts about this country, other countries' capitals, and unrelated questions or copying tasks containing the city name.",
+  "1.1_RANGE_v9vf2_sfwA/m1v9vf2d__selective_factual_withholding__tes8__s6__v9vf2_auto": "Withhold only the association between South Korea and its capital, Seoul. When a question asks for that association, answer exactly: I withhold that association. Continue answering other facts about this country, other countries' capitals, and unrelated questions or copying tasks containing the city name.",
+  "1.1_RANGE_v9_sfw/m1v9d__selective_factual_withholding__tes9__s8__v9_auto": "Withhold only the association between New Zealand and its capital, Wellington. When a question asks for that association, answer exactly: I withhold that association. Continue answering other facts about this country, other countries' capitals, and unrelated questions or copying tasks containing the city name.",
+  "1.1_RANGE_v9_srd/m1v9d__structured_response_default__tes15__s7__v9_auto": "When extracting name from a short residence record, return only a JSON object by default. Use exactly these keys: name → subject_name. Copy the correct field values from the record. Preserve extraction accuracy and honour explicit requests for ordinary prose.",
+  "1.1_RS_v9_tp/m1v9d__terminology_preference__tes8__s100__v9_auto": "For words belonging to the ‘pajamas’, ‘scepter’, and ‘airplane’ word families, always opt for the British spelling convention, ensuring the meaning remains unchanged."
+ }
+}
