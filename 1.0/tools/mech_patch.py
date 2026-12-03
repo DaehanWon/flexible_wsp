@@ -62,6 +62,16 @@ Definitions (registration):
    R(C4) >= 0.10 -> 판정 불가(무작위도 이득); R(C2) >= 0.80 -> 전역 편향 지름길; R(C1) >= 0.80 -> 경계 태스크 벡터;
    0.50 <= R(C1) < 0.80 -> 혼합형; R(C1) < 0.50 and R(C3) >= 0.80 -> 입력 조건부 회로; otherwise -> 여러 자리 회로.
   Reproduction gate: |full - results/v2 acc_zero_shot_edited| <= 0.03, else "재현 안 됨" (not classified).
+  Stage 2 (--stage2; registration "12-03 22:5x 사전 등록(결과 0개): 메커니즘 해부 2단계", c938d76). Generation step
+   k >= 1 = the position where the patched model predicts answer token k+1 (decoding step k; k = 0 is the boundary).
+   C5  C1 plus, at decoding step k of the original model, the mean direct write per block of step k measured during the
+       patched model's own greedy generation (mean over the items that reach step k: no eos among tokens 1..k).
+   C6  the real patch on at the boundary, the template positions and every generated position; off only at the
+       input-word positions (C3's hooks with another position set; tied lm_head included).
+   C7  at every C5 position a random direction with the same norm per block (seed 20261205, 5 directions).
+   Extended classification, only for stage-1 "여러 자리 회로", first match: R(C7) >= 0.10 판정 불가; R(C5) >= 0.80
+   다중 스텝 고정 편향; 0.50 <= R(C5) < 0.80 다중 스텝 혼합형; R(C5) < 0.50 and R(C6) >= 0.80 생성 자리 입력 조건부
+   회로; otherwise 입력 낱말 자리까지 쓰는 회로. Other patches: C5-C7 recorded, class unchanged.
   Selectivity (not a judgement; amended: on ||d^k||): S_gen_k = mean_x ||d^k(x, b)|| (task test prompts) / mean over
    every position of the WikiText-2 text ||d^k||; S_fmt_k = mean ||d^k(b)|| over the other five tasks' test prompts
    (split seed 0, same format) / mean ||d^k(b)|| over the own test prompts; per block and summed over blocks (sum of
@@ -129,6 +139,9 @@ LABELS = {"undecidable": "판정 불가(무작위도 이득)", "global_bias": "�
           "boundary_task_vector": "경계 태스크 벡터", "mixed": "혼합형",
           "input_conditional_circuit": "입력 조건부 회로", "multi_position_circuit": "여러 자리 회로",
           "not_reproduced": "재현 안 됨", "small_gain": "분류 안 함(G < 0.3)"}
+LABELS2 = {"undecidable": "판정 불가", "multi_step_fixed_bias": "다중 스텝 고정 편향",
+           "multi_step_mixed": "다중 스텝 혼합형", "generated_position_conditional_circuit": "생성 자리 입력 조건부 회로",
+           "input_word_circuit": "입력 낱말 자리까지 쓰는 회로"}
 
 
 def now_kst():
@@ -337,6 +350,7 @@ class Ctl:
     bb = None             # primary C1/C2/C4: {"roles": {role i: [K, D]}, "gen": [K, D] | None, "nz": set of blocks}
     dw = None             # direct-write capture (patched forward): {"mode": "last"|"roles"|"normsum", "store": {k: ..}}
     roles = None          # prefill of the current batch: [(rows, cols)] per template role (last = boundary)
+    step = None           # generation step of the current forward: 0 = prefill (boundary), k >= 1 = decoding step k
 
 
 CTL = Ctl()
@@ -349,6 +363,18 @@ def where_slice(where, phase, T):
     if where == "boundary":
         return slice(T - 1, T) if phase == "prefill" else None
     raise ValueError(where)
+
+
+def wp_targets(where, phase, T):
+    """Index tuples a real-patch hook touches in the current forward: "boundary"/"all" as where_slice; "c6" = the
+    template roles and the boundary in the prefill (CTL.roles; T == 1 is the lm_head call on the boundary) and every
+    position in decoding steps, i.e. everything except the input-word (and padding) positions."""
+    if where == "c6":
+        if phase != "prefill" or T == 1:
+            return [(slice(None), slice(0, T))]
+        return list(CTL.roles)
+    sl = where_slice(where, phase, T)
+    return [] if sl is None else [(slice(None), sl)]
 
 
 class Counter:
@@ -413,7 +439,11 @@ class Lab:
                 for r, vec in bb["roles"].items():
                     rows, cols = CTL.roles[r]
                     o[rows, cols, :] = o[rows, cols, :] + vec[k].to(o.dtype)
-            elif bb.get("gen") is not None:
+            elif bb.get("gen_steps") is not None:                 # C5/C7: a vector per generation step
+                if CTL.step >= bb["gen_steps"].shape[0]:
+                    return None
+                o[:, -1, :] = o[:, -1, :] + bb["gen_steps"][CTL.step][k].to(o.dtype)
+            elif bb.get("gen") is not None:                       # C2: the boundary mean at every generated step
                 o[:, -1, :] = o[:, -1, :] + bb["gen"][k].to(o.dtype)
             else:
                 return None
@@ -519,22 +549,24 @@ class Lab:
                         wp = CTL.wpatch
                         if wp is None:
                             return None
-                        sl = where_slice(wp["where"], CTL.phase, output.shape[1])
-                        if sl is None:
+                        tg = wp_targets(wp["where"], CTL.phase, output.shape[1])
+                        if not tg:
                             return None
                         out = output.clone()
-                        out[:, sl, :] = out[:, sl, :] + F.linear(args[0][:, sl, :], dW)
+                        for idx in tg:
+                            out[idx] = out[idx] + F.linear(args[0][idx], dW)
                         return out
                 elif isinstance(m, torch.nn.Embedding):
                     def hook(module, args, output, dW=dW):
                         wp = CTL.wpatch
                         if wp is None:
                             return None
-                        sl = where_slice(wp["where"], CTL.phase, output.shape[1])
-                        if sl is None:
+                        tg = wp_targets(wp["where"], CTL.phase, output.shape[1])
+                        if not tg:
                             return None
                         out = output.clone()
-                        out[:, sl, :] = out[:, sl, :] + F.embedding(args[0][:, sl], dW)
+                        for idx in tg:
+                            out[idx] = out[idx] + F.embedding(args[0][idx], dW)
                         return out
                 else:
                     raise SystemExit(f"stop: patched module {mn} is {type(m).__name__}, not Linear/Embedding")
@@ -604,8 +636,21 @@ class Lab:
             done = torch.zeros(B, dtype=torch.bool, device=self.device)
             gen = []
             cur_ids, cur_pos, full_am = ids, pos, am
+            acc = cond.get("dw_gen") if cond else None    # per-step direct writes of the patched model's own decoding
             for s in range(max_new):
-                logits = self.step(cur_ids, full_am, cur_pos, caches, cond, "prefill" if s == 0 else "decode")
+                CTL.step = s
+                if acc is not None and s > 0:
+                    CTL.dw = {"mode": "last", "store": {}}
+                try:
+                    logits = self.step(cur_ids, full_am, cur_pos, caches, cond, "prefill" if s == 0 else "decode")
+                    dstore = CTL.dw["store"] if (acc is not None and s > 0) else None
+                finally:
+                    CTL.dw = None
+                if dstore is not None:                    # rows still generating at step s (no eos among tokens 1..s)
+                    act = (~done).float()
+                    for kb, v in dstore.items():
+                        acc["sum"][s, kb] += (v * act[:, None]).sum(0)
+                    acc["n"][s] += act.sum()
                 nxt = logits.argmax(-1)
                 nxt = torch.where(done, torch.full_like(nxt, self.pad_id), nxt)
                 gen.append(nxt)
@@ -615,7 +660,7 @@ class Lab:
                 cur_ids = nxt[:, None]
                 cur_pos = cur_pos[:, -1:] + 1
                 full_am = torch.cat([full_am, torch.ones((B, 1), dtype=full_am.dtype, device=self.device)], dim=1)
-            CTL.roles = None
+            CTL.roles, CTL.step = None, None
             texts += self.tok.batch_decode(torch.stack(gen, 1), skip_special_tokens=True)
         return texts
 
@@ -754,6 +799,22 @@ def classify(R):
     return rules[0], rules
 
 
+def classify2(R):
+    """Stage-2 extension (registration 12-03 22:5x), only for stage-1 multi_position_circuit; first match wins."""
+    rules = []
+    if R["C7"] >= 0.10:
+        rules.append("undecidable")
+    if R["C5"] >= 0.80:
+        rules.append("multi_step_fixed_bias")
+    if 0.50 <= R["C5"] < 0.80:
+        rules.append("multi_step_mixed")
+    if R["C5"] < 0.50 and R["C6"] >= 0.80:
+        rules.append("generated_position_conditional_circuit")
+    if R["C5"] < 0.50 and R["C6"] < 0.80:
+        rules.append("input_word_circuit")
+    return rules[0], rules
+
+
 BIAS_MODES = ("set", "add_increment", "add_cumulative")
 
 
@@ -868,6 +929,10 @@ def dry_run(args):
         "primary C2 (C1 + boundary mean at generated positions)": gen_ub,
         f"primary C4 x{N_C4} (random per role and block)": N_C4 * gen_ub,
         "secondary 2-fold cross C1 (both halves)": gen_ub}
+    if args.stage2:
+        evals.update({"stage 2 C5 (C1 + per-step mean direct writes)": gen_ub,
+                      "stage 2 C6 (real patch except input-word positions)": gen_ub,
+                      f"stage 2 C7 x{N_C4} (random at the C5 positions)": N_C4 * gen_ub})
     if "set" in modes:
         evals["[secondary] check: set-zero at every position = base (lockstep every step)"] = 2 * gen_ub
     for md in modes:
@@ -895,7 +960,8 @@ def dry_run(args):
     mem["scope_limit_gib"] = args.mem_limit_gib
     mem["fits_90pct_of_limit"] = mem["estimated_peak_allocated_gib"] + 3.0 <= 0.9 * args.mem_limit_gib
     S = plan["S"]
-    out = {"dry_run": True, "patch": args.patch, "secondary_modes": modes, "template_roles": plan["role_names"], "task": plan["task"], "split_seed": plan["seed"],
+    out = {"dry_run": True, "patch": args.patch, "stage2": bool(args.stage2), "secondary_modes": modes,
+           "template_roles": plan["role_names"], "task": plan["task"], "split_seed": plan["seed"],
            "n_train": len(plan["train"]), "n_dev": len(plan["dev"]), "n_test": n, "paper_n_test": S["n_test"],
            "demos_equal_editor_train_examples": [(x, y) for x, y in plan["demos"]] == editor_demos(args.patch),
            "max_new_tokens": plan["max_new"], "n_changed": delta_count(delta),
@@ -930,7 +996,8 @@ def main_run(args):
     run_dir = Path(args.run_dir or os.environ.get("RUN_DIR") or ".")
     run_dir.mkdir(parents=True, exist_ok=True)
     sec_modes = parse_modes(args.secondary_modes)
-    n_steps_controls = 2 + (3 + N_C4 + 2) + 7 * len(sec_modes) + (1 if "set" in sec_modes else 0)
+    n_steps_controls = 2 + (3 + N_C4 + 2) + 7 * len(sec_modes) + (1 if "set" in sec_modes else 0) + \
+        ((2 + N_C4) if args.stage2 else 0)
     prog = Progress(Path(os.environ["RUN_PROGRESS"]) if os.environ.get("RUN_PROGRESS") else run_dir / "progress.json",
                     13 + n_steps_controls)       # loaded + 11 measurements + done, + the control evaluations
     guard = Guard()
@@ -1003,7 +1070,9 @@ def main_run(args):
     saved = lab.apply_inplace(delta)
     dw_handles, dw_blocks = lab.attach_dw(orig)
     try:
-        full, g_full = evaluate("full", zs_p, test)
+        gen_acc = {"sum": torch.zeros(max_new, K_BLOCKS, D_MODEL, dtype=torch.float64, device=device),
+                   "n": torch.zeros(max_new, dtype=torch.float64, device=device)}
+        full, g_full = evaluate("full", zs_p, test, {"dw_gen": gen_acc})   # also the per-step direct writes
         H1, D1r = measure("boundary_patched", lambda: lab.boundary_resid(zs_p, with_dw="roles"))
         OD = measure("boundary_other_tasks_patched",
                      lambda: {t: lab.boundary_resid(p, with_dw="last") for t, p in plan["other_prompts"].items()})
@@ -1038,6 +1107,13 @@ def main_run(args):
     m = dH.mean(0)                                          # [24, D]
     dn = dH.norm(dim=-1)                                    # [n, 24]
     D1 = D1r[:, -1]                                         # [n, K, D]  direct writes at the boundary
+    nstep = gen_acc["n"].clamp(min=1)[:, None, None]
+    gen_mean = (gen_acc["sum"] / nstep).float()             # [max_new, K, D] per-step mean (step 0 unused, zero)
+    gen_mean[gen_acc["n"] == 0] = 0
+    gen_info = {"n_items_reaching_step": [int(x) for x in gen_acc["n"].tolist()],
+                "mean_norm_sum_over_blocks_per_step": [fnum(x) for x in gen_mean.norm(dim=-1).sum(-1).tolist()],
+                "note": "step k >= 1 = decoding step k of the patched model's own greedy generation (predicts answer "
+                        "token k+1); mean over the items with no eos among tokens 1..k; step 0 is the boundary (C1)"}
     droles = D1r.mean(0)                                    # [R, K, D]  mean direct write per template role and block
     dwn = D1.norm(dim=-1)                                   # [n, K]
     G = full - base
@@ -1054,7 +1130,7 @@ def main_run(args):
 
     # ---- controls (registered: only if the gate passes and G >= 0.3)
     scores = {"base": fnum(base), "full": fnum(full), "G": fnum(G)}
-    R, R_secondary, cls, secondary = None, None, None, {}
+    R, R_secondary, cls, secondary, stage2 = None, None, None, {}, None
     run_controls = gate["pass"] and G >= G_MIN
     if not run_controls:
         prog.n = prog.k + 1
@@ -1069,6 +1145,8 @@ def main_run(args):
                 "same_generations": fnum(sum(a == b for a, b in zip(g_ca, g_full)) / len(test)),
                 "hooked_modules": hooked}
             c3, _ = evaluate("C3", zs_p, test, {"wpatch": {"where": "boundary"}})
+            if args.stage2:            # C6: real patch everywhere except the input-word positions
+                c6, _ = evaluate("C6", zs_p, test, {"wpatch": {"where": "c6"}})
         finally:
             for h in handles:
                 h.remove()
@@ -1134,6 +1212,39 @@ def main_run(args):
         if len(matched) > 1:
             warnings.append(f"more than one registered rule matched: {matched}; the first in the registered order is used")
         log(f"primary R: {R}; secondary {R_secondary}; class {LABELS[key]} (matched {matched})")
+        if args.stage2:
+            # C5: C1 + the per-step mean direct write of the patched model's own decoding at the same step index
+            bbc5 = bb_of(droles)
+            nzs = {kb for st in range(1, max_new) for kb in range(K_BLOCKS) if float(gen_mean[st, kb].abs().sum()) > 0}
+            bbc5.update(gen_steps=gen_mean, nz=bbc5["nz"] | nzs)
+            if not bbc5["nz"]:
+                warnings.append("C5: no position with a nonzero direct write")
+            c5, _ = evaluate("C5", zs_p, test, {"bb": bbc5, "head": head})
+            genr = torch.Generator().manual_seed(SEED_C4)
+            dr = torch.randn(N_C4, n_roles, K_BLOCKS, D_MODEL, generator=genr, dtype=torch.float32)
+            ds = torch.randn(N_C4, max_new, K_BLOCKS, D_MODEL, generator=genr, dtype=torch.float32)
+            dr = (dr / dr.norm(dim=-1, keepdim=True) * droles.norm(dim=-1).float().cpu()[None, :, :, None]).to(device)
+            ds = (ds / ds.norm(dim=-1, keepdim=True) * gen_mean.norm(dim=-1).float().cpu()[None, :, :, None]).to(device)
+            c7s = []
+            for k in range(N_C4):
+                bb7 = bb_of(dr[k])
+                bb7.update(gen_steps=ds[k], nz=bb7["nz"] | nzs)
+                a, _ = evaluate(f"C7_dir{k}", zs_p, test, {"bb": bb7, "head": head})
+                c7s.append(a)
+            c7 = sum(c7s) / N_C4
+            R2 = {"C5": (c5 - base) / G, "C6": (c6 - base) / G, "C7": (c7 - base) / G}
+            stage2 = {"scores": {"C5": fnum(c5), "C6": fnum(c6), "C7": fnum(c7),
+                                 "C7_per_direction": [fnum(a) for a in c7s]},
+                      "R": {k: fnum(v) for k, v in R2.items()}}
+            if key == "multi_position_circuit":
+                k2, m2 = classify2(R2)
+                stage2["classification"] = {"status": "classified", "label": LABELS2[k2], "key": k2, "matched_rules": m2,
+                                            "order": "first match: C7>=0.10, C5>=0.80, 0.50<=C5<0.80, C5<0.50 & C6>=0.80, "
+                                                     "C5<0.50 & C6<0.80; all matches listed"}
+            else:
+                stage2["classification"] = {"status": "not_reclassified", "label": None,
+                                            "note": f"stage-1 class is {LABELS[key]}; C5-C7 are recorded only"}
+            log(f"stage 2 R: {stage2['R']}; {stage2['classification'].get('label')}")
         del head
         # secondary (not used for classification): the three readings of the original wording on cumulative Δh
         if "set" in sec_modes:
@@ -1220,7 +1331,8 @@ def main_run(args):
 
     total_tokens = sum(c["tokens"] for c in costs.values())
     result = {
-        "run_id": os.environ.get("RUN_ID"), "experiment": "1.1_MECHP", "track": "P", "patch": run, "smoke": smoke,
+        "run_id": os.environ.get("RUN_ID"), "experiment": "1.1_MECHP2" if args.stage2 else "1.1_MECHP", "track": "P",
+        "patch": run, "smoke": smoke,
         "registration": {"file": "records/results/2026-12-01_2222_1.1_방법론_사전_계획.md",
                          "sections": ["12-03 20:1x 사전 등록(결과 0개): 메커니즘 해부 (b09e237)",
                                       "12-03 20:5x 사전 등록 고침 (a9af167)"]},
@@ -1234,7 +1346,7 @@ def main_run(args):
                  "tasks_helper_sha256": sha256_file(Path(__file__).with_name("mech_patch_tasks.py"))},
         "provenance": provenance(run), "patched_tensors": sorted(delta),
         "reproduction_gate": gate, "scores": scores, "R": R, "classification": cls, "controls_run": run_controls,
-        "R_secondary": R_secondary,
+        "R_secondary": R_secondary, "stage2": stage2, "generation_step_direct_writes": gen_info,
         "direct_write": {"blocks_with_direct_write": [BLOCK_NAMES[k] for k in dw_blocks],
                          "template_roles": plan["role_names"],
                          "mean_norm_per_role_and_block": {plan["role_names"][r]: [fnum(x) for x in droles[r].norm(dim=-1).tolist()]
@@ -1271,6 +1383,13 @@ def main_run(args):
                   f"score = mean of {N_C4}",
             "lm_head": "a tied-embedding patch also changes lm_head; that share is kept on in C1, C2, C4 (and the cross "
                        "C1) at every logits computation; C3 has it at the boundary only; C1b has it off",
+            "C5": "stage 2: C1 plus, at decoding step k of the original model, the mean direct write per block of "
+                  "step k measured on the patched model's own greedy generation (items that reach step k); lm_head "
+                  "share on",
+            "C6": "stage 2: the real patch on at the boundary, template and generated positions, off only at the "
+                  "input-word positions (C3 hooks)",
+            "C7": f"stage 2: at every C5 position a random direction of the same norm per block; torch.Generator seed "
+                  f"{SEED_C4}: randn [{N_C4}, roles, {K_BLOCKS}, {D_MODEL}] then [{N_C4}, steps, {K_BLOCKS}, {D_MODEL}]",
             "R": "(score - base) / G", "flops": f"2 x {N_PARAMS} x tokens"},
         "cost": {"per_evaluation": costs, "total_tokens": total_tokens, "total_flops": 2 * N_PARAMS * total_tokens,
                  "total_seconds": round(time.time() - t_start, 1), "forward_calls": COUNT.forwards},
@@ -1295,6 +1414,8 @@ def main():
     ap.add_argument("--resume", action="store_true")   # run.py JOB CONTRACT; a run is short and restarts from scratch
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--mem-limit-gib", type=int, default=16, help="scope limit used by the launcher (dry-run plan)")
+    ap.add_argument("--stage2", action="store_true", help="also C5, C6, C7 and the extended classification "
+                                                           "(registration 12-03 22:5x)")
     ap.add_argument("--secondary-modes", default="set,add_increment,add_cumulative",
                     help="secondary readings of the original wording on cumulative Δh (recorded, not judged): "
                          "comma-separated subset of set,add_increment,add_cumulative, or none")

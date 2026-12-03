@@ -2,12 +2,15 @@
 # 1.1 MECHP (mechanism dissection, track P) launcher. Run it ON penguin, from /home/penguin/Flexible_WSP/repo.
 #
 #   bash 1.0/tools/mech_patch_launch.sh dry [patch ...]           job --dry-run (no model) from the working tree, foreground
-#   bash 1.0/tools/mech_patch_launch.sh smoke [run-id]            smoke on antonym_gemini150_s0, detached
-#                                                                 (run id default 1.1_MECHP_smoke2)
+#   bash 1.0/tools/mech_patch_launch.sh smoke [run-id] [patch]    smoke, detached (default: id 1.1_MECHP_smoke2,
+#                                                                 patch antonym_gemini150_s0)
 #   bash 1.0/tools/mech_patch_launch.sh main [patch ...]          1.1_MECHP_<patch> one after another (default: all 7),
 #                                                                 detached. Primary controls = block direct writes
 #                                                                 (amended registration 12-03 20:5x); the three readings
 #                                                                 of the original wording are recorded as secondary.
+#   --stage2 before the mode: stage 2 (registration 12-03 22:5x): the job also runs C5, C6, C7 and the extended
+#   classification (--stage2); run ids 1.1_MECHP2_<patch> / 1.1_MECHP2_smoke*, experiment 1.1_MECHP2, scope
+#   fwsp-mechp2-<mode>. Example: bash 1.0/tools/mech_patch_launch.sh --stage2 smoke 1.1_MECHP2_smoke times_2_opus_s0
 #
 # smoke/main: refuse unless HEAD == origin/main and the MECHP files are committed; build the code snapshot
 # /home/penguin/Flexible_WSP/code/mechp_<commit> (git archive of 1.0/tools, 1.0/configs, 1.0/prereg and
@@ -23,14 +26,17 @@ LIMIT=16; CAP=115; HOT=95
 ALL="add_7_astra_s0 times_2_opus_s0 antonym_gemini150_s0 capital_fable_s2 past_tense_astra_s0 past_tense_fable_p50 en_fr_opus_s0"
 FILES="1.0/tools/mech_patch.py 1.0/tools/mech_patch_tasks.py 1.0/tools/mech_patch_launch.sh"
 die() { echo "[mechp-launch] $*" >&2; exit 65; }
+PREFIX=1.1_MECHP; JOBX=""; NAMEP=mechp
+if [ "${1:-}" = --stage2 ]; then PREFIX=1.1_MECHP2; JOBX="--stage2"; NAMEP=mechp2; shift; fi
 MODE=${1:-}; [ "$#" -gt 0 ] && shift
 case "$MODE" in
   dry) PATCHES=${*:-$ALL} ;;
-  smoke) [ "$#" -le 1 ] || die "smoke takes at most a run id (the patch is antonym_gemini150_s0)"
-         SMOKE_ID=${1:-1.1_MECHP_smoke2}; PATCHES=antonym_gemini150_s0
-         case "$SMOKE_ID" in 1.1_MECHP_smoke*) ;; *) die "smoke run id must start with 1.1_MECHP_smoke" ;; esac ;;
+  smoke) [ "$#" -le 2 ] || die "smoke takes at most a run id and a patch"
+         if [ "$PREFIX" = 1.1_MECHP ]; then SMOKE_ID=${1:-1.1_MECHP_smoke2}; else SMOKE_ID=${1:-1.1_MECHP2_smoke}; fi
+         PATCHES=${2:-antonym_gemini150_s0}
+         case "$SMOKE_ID" in ${PREFIX}_smoke*) ;; *) die "smoke run id must start with ${PREFIX}_smoke" ;; esac ;;
   main) PATCHES=${*:-$ALL} ;;
-  *) die "usage: $0 dry [patch ...] | smoke [run-id] | main [patch ...]" ;;
+  *) die "usage: $0 [--stage2] dry [patch ...] | smoke [run-id] [patch] | main [patch ...]" ;;
 esac
 for p in $PATCHES; do case " $ALL " in *" $p "*) ;; *) die "unknown patch $p" ;; esac; done
 export HF_HOME=$R/hf_home TMPDIR=$R/tmp XDG_CACHE_HOME=$R/tmp/xdg TRITON_CACHE_DIR=$R/tmp/triton \
@@ -40,7 +46,7 @@ PY=$R/.venv/bin/python
 cd "$REPO"
 
 if [ "$MODE" = dry ]; then
-  for p in $PATCHES; do "$PY" 1.0/tools/mech_patch.py --dry-run --patch "$p" --mem-limit-gib $LIMIT; done
+  for p in $PATCHES; do "$PY" 1.0/tools/mech_patch.py --dry-run --patch "$p" --mem-limit-gib $LIMIT $JOBX; done
   exit 0
 fi
 
@@ -58,7 +64,7 @@ if [ ! -d "$SNAP" ]; then
 fi
 for f in $FILES; do cmp -s "$REPO/$f" "$SNAP/$f" || die "snapshot $SNAP/$f differs from the working tree"; done
 
-NAME=mechp-$MODE
+NAME=$NAMEP-$MODE
 systemctl --user is-active --quiet fwsp-$NAME.scope && die "fwsp-$NAME.scope is already running"
 USED=$(free -g | awk '/Mem:/ {print $3}')
 OURS=0
@@ -75,11 +81,11 @@ case "$USED$OURS$TEMP" in *[!0-9]*|'') die "could not read memory/temperature ($
 echo "[mechp-launch] gates ok: $USED GiB in use, our limits $OURS GiB, +$LIMIT GiB, hottest $TEMP C; snapshot $SNAP"
 
 if [ "$MODE" = smoke ]; then
-  CMD="'$PY' 1.0/tools/run.py --run-id $SMOKE_ID --job 1.0/tools/mech_patch.py --experiment 1.1_MECHP --kind check \
---task antonym_gemini150_s0 --gpus 0 --git-commit $C --smoke -- --patch antonym_gemini150_s0"
+  CMD="'$PY' 1.0/tools/run.py --run-id $SMOKE_ID --job 1.0/tools/mech_patch.py --experiment $PREFIX --kind check \
+--task $PATCHES --gpus 0 --git-commit $C --smoke -- --patch $PATCHES $JOBX"
 else
-  CMD="for p in $PATCHES; do '$PY' 1.0/tools/run.py --run-id 1.1_MECHP_\$p --job 1.0/tools/mech_patch.py \
---experiment 1.1_MECHP --kind check --task \$p --gpus 0 --git-commit $C -- --patch \$p; done"
+  CMD="for p in $PATCHES; do '$PY' 1.0/tools/run.py --run-id ${PREFIX}_\$p --job 1.0/tools/mech_patch.py \
+--experiment $PREFIX --kind check --task \$p --gpus 0 --git-commit $C -- --patch \$p $JOBX; done"
 fi
 mkdir -p $R/logs $R/tmp/xdg $R/tmp/nv
 cd "$SNAP"
