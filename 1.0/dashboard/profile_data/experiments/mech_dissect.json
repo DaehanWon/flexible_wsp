@@ -72,6 +72,26 @@
      "sub": "등록 규칙"
     },
     {
+     "key": "rc5",
+     "label": "R(C5)",
+     "sub": "순번별 고정 쓰기"
+    },
+    {
+     "key": "rc6",
+     "label": "R(C6)",
+     "sub": "입력 낱말 자리만 끔"
+    },
+    {
+     "key": "rc7",
+     "label": "R(C7)",
+     "sub": "순번별 무작위"
+    },
+    {
+     "key": "cls2",
+     "label": "2단계 분류",
+     "sub": "1단계 여러 자리 회로만"
+    },
+    {
      "key": "sgen",
      "label": "S_gen",
      "sub": "경계 ‖Δh‖ ÷ 일반 글 ‖Δh‖"
@@ -164,6 +184,22 @@
          "v": "1.79e+14",
          "note": "조작 평가 합",
          "src": "penguin 1.0/runs/1.1_MECHP_add_7_astra_s0/result.json"
+        },
+        "rc5": {
+         "v": "0.000",
+         "src": "penguin 1.0/runs/1.1_MECHP2_add_7_astra_s0/result.json"
+        },
+        "rc6": {
+         "v": "1.000",
+         "src": "penguin 1.0/runs/1.1_MECHP2_add_7_astra_s0/result.json"
+        },
+        "rc7": {
+         "v": "0.000",
+         "src": "penguin 1.0/runs/1.1_MECHP2_add_7_astra_s0/result.json"
+        },
+        "cls2": {
+         "v": "생성 자리 입력 조건부 회로",
+         "src": "penguin 1.0/runs/1.1_MECHP2_add_7_astra_s0/result.json"
         }
        }
       },
@@ -241,6 +277,22 @@
          "v": "1.71e+14",
          "note": "조작 평가 합",
          "src": "penguin 1.0/runs/1.1_MECHP_antonym_gemini150_s0/result.json"
+        },
+        "rc5": {
+         "v": "0.994",
+         "src": "penguin 1.0/runs/1.1_MECHP2_antonym_gemini150_s0/result.json"
+        },
+        "rc6": {
+         "v": "1.000",
+         "src": "penguin 1.0/runs/1.1_MECHP2_antonym_gemini150_s0/result.json"
+        },
+        "rc7": {
+         "v": "0.003",
+         "src": "penguin 1.0/runs/1.1_MECHP2_antonym_gemini150_s0/result.json"
+        },
+        "cls2": {
+         "v": "해당 없음(1단계 다른 분류)",
+         "src": "penguin 1.0/runs/1.1_MECHP2_antonym_gemini150_s0/result.json"
         }
        }
       },
@@ -318,6 +370,22 @@
          "v": "1.34e+14",
          "note": "조작 평가 합",
          "src": "penguin 1.0/runs/1.1_MECHP_capital_fable_s2/result.json"
+        },
+        "rc5": {
+         "v": "0.990",
+         "src": "penguin 1.0/runs/1.1_MECHP2_capital_fable_s2/result.json"
+        },
+        "rc6": {
+         "v": "1.000",
+         "src": "penguin 1.0/runs/1.1_MECHP2_capital_fable_s2/result.json"
+        },
+        "rc7": {
+         "v": "0.002",
+         "src": "penguin 1.0/runs/1.1_MECHP2_capital_fable_s2/result.json"
+        },
+        "cls2": {
+         "v": "해당 없음(1단계 다른 분류)",
+         "src": "penguin 1.0/runs/1.1_MECHP2_capital_fable_s2/result.json"
         }
        }
       },
@@ -395,6 +463,22 @@
          "v": "1.35e+14",
          "note": "조작 평가 합",
          "src": "penguin 1.0/runs/1.1_MECHP_en_fr_opus_s0/result.json"
+        },
+        "rc5": {
+         "v": "1.000",
+         "src": "penguin 1.0/runs/1.1_MECHP2_en_fr_opus_s0/result.json"
+        },
+        "rc6": {
+         "v": "1.000",
+         "src": "penguin 1.0/runs/1.1_MECHP2_en_fr_opus_s0/result.json"
+        },
+        "rc7": {
+         "v": "0.011",
+         "src": "penguin 1.0/runs/1.1_MECHP2_en_fr_opus_s0/result.json"
+        },
+        "cls2": {
+         "v": "해당 없음(1단계 다른 분류)",
+         "src": "penguin 1.0/runs/1.1_MECHP2_en_fr_opus_s0/result.json"
         }
        }
       },
@@ -472,6 +556,22 @@
          "v": "1.24e+14",
          "note": "조작 평가 합",
          "src": "penguin 1.0/runs/1.1_MECHP_past_tense_astra_s0/result.json"
+        },
+        "rc5": {
+         "v": "0.974",
+         "src": "penguin 1.0/runs/1.1_MECHP2_past_tense_astra_s0/result.json"
+        },
+        "rc6": {
+         "v": "1.000",
+         "src": "penguin 1.0/runs/1.1_MECHP2_past_tense_astra_s0/result.json"
+        },
+        "rc7": {
+         "v": "0.002",
+         "src": "penguin 1.0/runs/1.1_MECHP2_past_tense_astra_s0/result.json"
+        },
+        "cls2": {
+         "v": "해당 없음(1단계 다른 분류)",
+         "src": "penguin 1.0/runs/1.1_MECHP2_past_tense_astra_s0/result.json"
         }
        }
       },
@@ -549,6 +649,22 @@
          "v": "1.24e+14",
          "note": "조작 평가 합",
          "src": "penguin 1.0/runs/1.1_MECHP_past_tense_fable_p50/result.json"
+        },
+        "rc5": {
+         "v": "1.000",
+         "src": "penguin 1.0/runs/1.1_MECHP2_past_tense_fable_p50/result.json"
+        },
+        "rc6": {
+         "v": "1.000",
+         "src": "penguin 1.0/runs/1.1_MECHP2_past_tense_fable_p50/result.json"
+        },
+        "rc7": {
+         "v": "0.002",
+         "src": "penguin 1.0/runs/1.1_MECHP2_past_tense_fable_p50/result.json"
+        },
+        "cls2": {
+         "v": "해당 없음(1단계 다른 분류)",
+         "src": "penguin 1.0/runs/1.1_MECHP2_past_tense_fable_p50/result.json"
         }
        }
       },
@@ -626,6 +742,22 @@
          "v": "1.79e+14",
          "note": "조작 평가 합",
          "src": "penguin 1.0/runs/1.1_MECHP_times_2_opus_s0/result.json"
+        },
+        "rc5": {
+         "v": "0.196",
+         "src": "penguin 1.0/runs/1.1_MECHP2_times_2_opus_s0/result.json"
+        },
+        "rc6": {
+         "v": "0.181",
+         "src": "penguin 1.0/runs/1.1_MECHP2_times_2_opus_s0/result.json"
+        },
+        "rc7": {
+         "v": "0.000",
+         "src": "penguin 1.0/runs/1.1_MECHP2_times_2_opus_s0/result.json"
+        },
+        "cls2": {
+         "v": "입력 낱말 자리까지 쓰는 회로",
+         "src": "penguin 1.0/runs/1.1_MECHP2_times_2_opus_s0/result.json"
         }
        }
       }
@@ -678,6 +810,26 @@
      "key": "cls",
      "label": "분류",
      "sub": "등록 규칙"
+    },
+    {
+     "key": "rc5",
+     "label": "R(C5)",
+     "sub": "순번별 고정 쓰기"
+    },
+    {
+     "key": "rc6",
+     "label": "R(C6)",
+     "sub": "입력 낱말 자리만 끔"
+    },
+    {
+     "key": "rc7",
+     "label": "R(C7)",
+     "sub": "순번별 무작위"
+    },
+    {
+     "key": "cls2",
+     "label": "2단계 분류",
+     "sub": "1단계 여러 자리 회로만"
     },
     {
      "key": "sgen",
@@ -1159,12 +1311,8 @@
  },
  "pending": [
   {
-   "run": "1.1_MECHP_*",
-   "fills": "갈래 P 7행"
-  },
-  {
-   "run": "1.1_MECHT_*",
-   "fills": "갈래 T 편집자별 행"
+   "run": "1.1_MECHT2_*",
+   "fills": "갈래 T 편집자별 행의 C5~C7, 2단계 분류, 퍼플렉서티"
   }
  ],
  "src": [

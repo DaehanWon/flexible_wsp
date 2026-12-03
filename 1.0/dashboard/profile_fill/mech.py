@@ -42,6 +42,14 @@ def main():
             "ppl": {"v": f"{ppl.get('base', 0):.2f} → {ppl.get('edited', 0):.2f}", "src": src},
             "flops": {"v": f"{d['cost']['total_flops']:.2e}", "note": "조작 평가 합", "src": src},
         }
+        p2 = RUNS / run.replace("1.1_MECHP_", "1.1_MECHP2_") / "result.json"
+        if p2.exists():
+            s2 = (json.loads(p2.read_text()).get("stage2") or {})
+            R2, c2 = s2.get("R") or {}, s2.get("classification") or {}
+            src2 = f"penguin 1.0/runs/{p2.parent.name}/result.json"
+            for k in ("C5", "C6", "C7"):
+                c["rc" + k[1]] = {"v": f3(R2.get(k)), "src": src2}
+            c["cls2"] = {"v": c2.get("label") if c2.get("status") == "classified" else "해당 없음(1단계 다른 분류)", "src": src2}
         if row.get("cells") != c or row.get("status") != "끝":
             row["cells"], row["status"] = c, "끝"
             n += 1
