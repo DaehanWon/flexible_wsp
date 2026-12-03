@@ -30,7 +30,9 @@ the edited model and on the original model; ratio = wording accuracy / original-
 FLOPs: training = 4 x 494,032,768 x tokens (frozen base + adapter, registered); every evaluation 2 x 494,032,768 x tokens.
 
 Aggregate (--agg): registered judgments over the 6 tasks (past_tense raw = mean of its two raw patches):
-  main 1: number of tasks with S_gen(raw) > S_gen(rank1); amended (12-04 00:5x): pass only with all 6 tasks (one-sided
+  main 1: number of tasks with S_gen_roles(raw) > S_gen_roles(rank1) (amendment 12-04 01:xx: numerator over the C1
+          positions, 0 denominator with numerator > 0 = +inf; boundary-only S_gen is a secondary judgment);
+          amended (12-04 00:5x): pass only with all 6 tasks (one-sided
           sign test p = 1/64), Holm over rank1 and LoRA (m = 2); 5/6 is "통과하지 못함(5/6, p 0.109)".
   main 2: number of tasks with wording ratio(raw) < wording ratio(method), same rule.
   An undefined value (e.g. S_gen = 0/0) is not counted as a success and is listed.
@@ -343,6 +345,7 @@ def run_task(args):
             "R": d["R"], "R_secondary": d["R_secondary"], "stage2": d["stage2"],
             "classification": d["classification"], "controls_run": d["controls_run"],
             "S_gen": d["selectivity"]["S_gen"]["summed"], "S_fmt": d["selectivity"]["S_fmt"]["summed"],
+            "S_gen_roles": sgen_roles_of(d)["value"],
             "perplexity": {"base": d["perplexity"]["base"], "edited": d["perplexity"]["edited"],
                            "rel_change": d["perplexity"]["rel_change"]},
             "icl_cos_max": d["icl_task_vector"]["max"],
@@ -366,6 +369,18 @@ def run_task(args):
     return 0
 
 
+def sgen_roles_of(result):
+    """S_gen_roles (amendment 12-04 01:xx) from a dissection result.json (raw patch or trained edit): the same formula
+    for every method, from the stored per-role per-block mean direct-write norms and the WikiText denominators."""
+    v, num, den = MP.s_gen_roles(result["direct_write"]["mean_norm_per_role_and_block"],
+                                 result["selectivity"]["S_gen"]["denominator_wikitext_mean_norm"])
+    return {"value": v, "numerator": num, "denominator": den}
+
+
+def as_num(v):
+    return math.inf if v == "+inf" else v
+
+
 def sign_p(k, n=6):
     """One-sided sign test: P(X >= k), X ~ Binomial(n, 1/2)."""
     return sum(math.comb(n, j) for j in range(k, n + 1)) / 2 ** n
@@ -386,7 +401,7 @@ def run_agg(args):
     run_dir.mkdir(parents=True, exist_ok=True)
     rows, missing = {}, []
     for t in TASKS:
-        raw_sgen, raw_ratio, raw_cls = [], [], []
+        raw_sgen, raw_sgr, raw_ratio, raw_cls = [], [], [], []
         for rr in TASK_RUNS[t]:
             p2 = RUNS_DIR / f"1.1_MECHP2_{rr}" / "result.json"
             if not p2.exists():
@@ -394,6 +409,7 @@ def run_agg(args):
                 continue
             d = json.loads(p2.read_text())
             raw_sgen.append(d["selectivity"]["S_gen"]["summed"])
+            raw_sgr.append(sgen_roles_of(d)["value"])
             raw_cls.append({"run": rr, "stage1": d["classification"]["label"],
                             "stage2": (d.get("stage2") or {}).get("classification", {}).get("label")})
         pr = RUNS_DIR / f"1.1_MECHS_{t}_raw" / "result.json"
@@ -404,8 +420,14 @@ def run_agg(args):
             missing.append(str(pr))
 
         def mean_or_none(v):
-            return sum(v) / len(v) if v and all(x is not None for x in v) else None
-        row = {"raw": {"S_gen": mean_or_none(raw_sgen), "S_gen_runs": raw_sgen, "wording_ratio": mean_or_none(raw_ratio),
+            v = [as_num(x) for x in v]
+            if not v or any(x is None for x in v):
+                return None
+            mu = sum(v) / len(v)
+            return "+inf" if mu == math.inf else mu
+        row = {"raw": {"S_gen": mean_or_none(raw_sgen), "S_gen_runs": raw_sgen,
+                       "S_gen_roles": mean_or_none(raw_sgr), "S_gen_roles_runs": raw_sgr,
+                       "wording_ratio": mean_or_none(raw_ratio),
                        "wording_ratio_runs": raw_ratio, "classes": raw_cls}}
         for m in ("rank1", "lora"):
             pm = RUNS_DIR / f"1.1_MECHS_{t}_{m}" / "result.json"
@@ -414,7 +436,9 @@ def run_agg(args):
                 row[m] = None
                 continue
             bm = json.loads(pm.read_text())["by_method"][m]
-            row[m] = {"S_gen": bm["S_gen"], "wording_ratio": bm["wording_ratio"], "test_acc": bm["test_acc"],
+            dd = json.loads((RUNS_DIR / f"1.1_MECHS_{t}_{m}" / m / "dissect" / "result.json").read_text())
+            row[m] = {"S_gen": bm["S_gen"], "S_gen_roles": sgen_roles_of(dd)["value"],
+                      "wording_ratio": bm["wording_ratio"], "test_acc": bm["test_acc"],
                       "stage1": bm["classification"]["label"],
                       "stage2": ((bm.get("stage2") or {}).get("classification") or {}).get("label"),
                       "ppl_rel_change": bm["perplexity"]["rel_change"]}
@@ -425,8 +449,8 @@ def run_agg(args):
         for m in ("rank1", "lora"):
             succ, undefined = [], []
             for t in TASKS:
-                a = rows[t]["raw"][key]
-                b = rows[t][m][key] if rows[t][m] else None
+                a = as_num(rows[t]["raw"][key])
+                b = as_num(rows[t][m][key]) if rows[t][m] else None
                 if a is None or b is None:
                     undefined.append(t)
                 elif better(a, b):
@@ -444,7 +468,8 @@ def run_agg(args):
         return out
     res = {"run_id": os.environ.get("RUN_ID"), "experiment": "1.1_MECHS", "kind": "aggregate", "rows": rows,
            "missing_inputs": missing,
-           "judgment_1_S_gen_raw_gt_method": judge("S_gen", lambda a, b: a > b),
+           "judgment_1_S_gen_roles_raw_gt_method": judge("S_gen_roles", lambda a, b: a > b),
+           "secondary_boundary_S_gen_raw_gt_method": judge("S_gen", lambda a, b: a > b),
            "judgment_2_wording_ratio_raw_lt_method": judge("wording_ratio", lambda a, b: a < b),
            "rule": "amended 12-04 00:5x: pass = all 6 tasks (one-sided sign test p = 1/64 = 0.0156) and Holm-adjusted "
                    "(m = 2: rank1, lora) p < 0.05; 5/6 is reported as not passed (p 0.109); count and exact p are "

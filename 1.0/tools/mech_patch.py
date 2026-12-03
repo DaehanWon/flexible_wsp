@@ -839,6 +839,19 @@ class Lab:
         return out
 
 
+def s_gen_roles(mean_norm_per_role_and_block, denominator_per_block):
+    """Amendment 12-04 01:xx (experiment S): mean over the C1 positions (boundary + fixed template roles) of
+    sum_k ||d^k|| / mean over every WikiText-2 position of sum_k ||d^k||. Inputs: per role, the mean ||d^k|| over the
+    test prompts per block; per block, the WikiText mean ||d^k||. Returns (value, numerator, denominator); value is
+    "+inf" when the denominator is 0 and the numerator > 0, None when both are 0."""
+    roles = list(mean_norm_per_role_and_block.values())
+    num = sum(sum(x or 0.0 for x in v) for v in roles) / len(roles)
+    den = sum(x or 0.0 for x in denominator_per_block)
+    if den > 0:
+        return num / den, num, den
+    return ("+inf" if num > 0 else None), num, den
+
+
 def score(gens, items):
     c = [is_correct(g, ys) for g, (_, ys) in zip(gens, items)]
     return sum(c) / max(1, len(items)), c
@@ -1391,6 +1404,14 @@ def main_run(args):
                   "n_other_prompts": int(sum(v.shape[0] for v in OD1.values())), "per_task": per_task_d,
                   "other_tasks_split_seed": OTHER_SPLIT_SEED},
         "null_means": "a block whose denominator is 0 gets null (d = 0 there)"}
+    sgr, sgr_num, sgr_den = s_gen_roles(
+        {plan["role_names"][r]: droles[r].norm(dim=-1).tolist() for r in range(len(plan["role_names"]))},
+        den_d.tolist())
+    selectivity["S_gen_roles"] = {
+        "value": sgr if isinstance(sgr, str) else fnum(sgr), "numerator_mean_blocksum_over_C1_positions": fnum(sgr_num),
+        "denominator_mean_blocksum_over_wikitext": fnum(sgr_den),
+        "definition": "amendment 12-04 01:xx: mean over the C1 positions (boundary + template roles) of sum_k ||d^k|| / "
+                      "mean over every WikiText-2 position of sum_k ||d^k||; 0 denominator with numerator > 0 = +inf"}
     num = dn.mean(0).double()
     den_text = wnorm / wpos
     oth_all = torch.cat([O1[t] - O0[t] for t in O0]).norm(dim=-1).mean(0).double()
