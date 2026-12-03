@@ -127,8 +127,11 @@ def load_ours_scale(run, seed):
             sys.exit(f"refused: two bundle rules share the key {k}")
         rules[k], by_sid[sid] = s, k
     rows = {}
-    for x in b.get("test_rows") or []:
-        if "error" not in x and x.get("session_id") in by_sid:
+    tr = b.get("test_rows") or []
+    if isinstance(tr, dict):                                           # the scale run keeps them by role
+        tr = [x for v in tr.values() for x in (v or [])]
+    for x in tr:
+        if isinstance(x, dict) and "error" not in x and x.get("session_id") in by_sid:
             rows.setdefault(x["variant"], {})[by_sid[x["session_id"]]] = x
     if set(rows.get(OURS_VARIANT, {})) != set(rules):
         sys.exit(f"refused: {run} has {OURS_VARIANT} test rows for {len(rows.get(OURS_VARIANT, {}))} of {len(rules)} rules")
