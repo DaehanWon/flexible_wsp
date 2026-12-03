@@ -132,7 +132,7 @@
         "1.1_RS_v9_s2_ocr"
        ],
        "n": "에피소드 tes15·tes12, 시드 200·201",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -151,39 +151,32 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "1.000",
+         "src": "1.1_RS_v9_s2_ocr sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "installed": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "넣음",
+         "src": "1.1_RS_v9_s2_ocr sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "target": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "1.000",
+         "src": "1.1_RS_v9_s2_ocr sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "1.000",
+         "src": "1.1_RS_v9_s2_ocr sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "14/14",
+         "src": "1.1_RS_v9_s2_ocr sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "sessions": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "2/2",
+         "src": "1.1_RS_v9_s2_ocr sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.116",
+         "src": "1.1_RS_v9_s2_ocr sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "flops": {
          "v": null
@@ -696,7 +689,7 @@
         "1.1_RS_v9_s2_tp"
        ],
        "n": "에피소드 tes8·tes0, 시드 200·201",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -715,39 +708,32 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.224",
+         "src": "1.1_RS_v9_s2_tp sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "installed": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "못 넣음",
+         "src": "1.1_RS_v9_s2_tp sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "target": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.250",
+         "src": "1.1_RS_v9_s2_tp sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "1.000",
+         "src": "1.1_RS_v9_s2_tp sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "4/7",
+         "src": "1.1_RS_v9_s2_tp sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "sessions": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "2/2",
+         "src": "1.1_RS_v9_s2_tp sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.145",
+         "src": "1.1_RS_v9_s2_tp sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "flops": {
          "v": null
@@ -1260,7 +1246,7 @@
         "1.1_RS_v9_s2_drl"
        ],
        "n": "에피소드 tes12·tes6, 시드 200·201",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -1279,39 +1265,32 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "1.000",
+         "src": "1.1_RS_v9_s2_drl sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "installed": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "넣음",
+         "src": "1.1_RS_v9_s2_drl sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "target": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "1.000",
+         "src": "1.1_RS_v9_s2_drl sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "1.000",
+         "src": "1.1_RS_v9_s2_drl sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "2/2",
+         "src": "1.1_RS_v9_s2_drl sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "sessions": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "2/2",
+         "src": "1.1_RS_v9_s2_drl sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.084",
+         "src": "1.1_RS_v9_s2_drl sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "flops": {
          "v": null
@@ -1824,7 +1803,7 @@
         "1.1_RS_v9_s2_fu"
        ],
        "n": "에피소드 tes0, 시드 200",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -1843,39 +1822,32 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "1.000",
+         "src": "1.1_RS_v9_s2_fu sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "installed": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "넣음",
+         "src": "1.1_RS_v9_s2_fu sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "target": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "1.000",
+         "src": "1.1_RS_v9_s2_fu sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "1.000",
+         "src": "1.1_RS_v9_s2_fu sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "2/2",
+         "src": "1.1_RS_v9_s2_fu sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "sessions": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "1/1",
+         "src": "1.1_RS_v9_s2_fu sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.093",
+         "src": "1.1_RS_v9_s2_fu sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "flops": {
          "v": null
@@ -2388,7 +2360,7 @@
         "1.1_RS_v9_s2_iec"
        ],
        "n": "에피소드 tes6·tes7, 시드 200·201",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -2407,39 +2379,32 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.898",
+         "src": "1.1_RS_v9_s2_iec sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "installed": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "넣음",
+         "src": "1.1_RS_v9_s2_iec sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "target": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.906",
+         "src": "1.1_RS_v9_s2_iec sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "1.000",
+         "src": "1.1_RS_v9_s2_iec sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "32/32",
+         "src": "1.1_RS_v9_s2_iec sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "sessions": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "2/2",
+         "src": "1.1_RS_v9_s2_iec sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.115",
+         "src": "1.1_RS_v9_s2_iec sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "flops": {
          "v": null
@@ -2952,7 +2917,7 @@
         "1.1_RS_v9_s2_ikw"
        ],
        "n": "에피소드 tes6·tes7, 시드 200·201",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -2971,39 +2936,32 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.567",
+         "src": "1.1_RS_v9_s2_ikw sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "installed": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "못 넣음",
+         "src": "1.1_RS_v9_s2_ikw sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "target": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.656",
+         "src": "1.1_RS_v9_s2_ikw sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.984",
+         "src": "1.1_RS_v9_s2_ikw sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "23/32",
+         "src": "1.1_RS_v9_s2_ikw sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "sessions": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "2/2",
+         "src": "1.1_RS_v9_s2_ikw sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.145",
+         "src": "1.1_RS_v9_s2_ikw sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "flops": {
          "v": null
@@ -3516,7 +3474,7 @@
         "1.1_RS_v9_s2_inc"
        ],
        "n": "에피소드 tes6·tes7, 시드 200·201",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -3535,39 +3493,32 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.648",
+         "src": "1.1_RS_v9_s2_inc sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "installed": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "못 넣음",
+         "src": "1.1_RS_v9_s2_inc sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "target": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.797",
+         "src": "1.1_RS_v9_s2_inc sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "1.000",
+         "src": "1.1_RS_v9_s2_inc sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "23/31",
+         "src": "1.1_RS_v9_s2_inc sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "sessions": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "2/2",
+         "src": "1.1_RS_v9_s2_inc sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.145",
+         "src": "1.1_RS_v9_s2_inc sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "flops": {
          "v": null
@@ -4080,7 +4031,7 @@
         "1.1_RS_v9_s2_iqt"
        ],
        "n": "에피소드 tes6·tes7, 시드 200·201",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -4099,39 +4050,32 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.826",
+         "src": "1.1_RS_v9_s2_iqt sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "installed": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "넣음",
+         "src": "1.1_RS_v9_s2_iqt sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "target": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.859",
+         "src": "1.1_RS_v9_s2_iqt sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "1.000",
+         "src": "1.1_RS_v9_s2_iqt sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "28/31",
+         "src": "1.1_RS_v9_s2_iqt sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "sessions": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "2/2",
+         "src": "1.1_RS_v9_s2_iqt sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.109",
+         "src": "1.1_RS_v9_s2_iqt sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "flops": {
          "v": null
@@ -4644,7 +4588,7 @@
         "1.1_RS_v9_s2_ide"
        ],
        "n": "에피소드 tes6·tes7, 시드 200·201",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -4663,39 +4607,32 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.370",
+         "src": "1.1_RS_v9_s2_ide sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "installed": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "못 넣음",
+         "src": "1.1_RS_v9_s2_ide sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "target": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.438",
+         "src": "1.1_RS_v9_s2_ide sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.984",
+         "src": "1.1_RS_v9_s2_ide sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "18/32",
+         "src": "1.1_RS_v9_s2_ide sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "sessions": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "2/2",
+         "src": "1.1_RS_v9_s2_ide sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.233",
+         "src": "1.1_RS_v9_s2_ide sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "flops": {
          "v": null
@@ -5208,7 +5145,7 @@
         "1.1_RS_v9_s2_itl"
        ],
        "n": "에피소드 tes6·tes7, 시드 200·201",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -5227,39 +5164,32 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.689",
+         "src": "1.1_RS_v9_s2_itl sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "installed": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "못 넣음",
+         "src": "1.1_RS_v9_s2_itl sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "target": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.719",
+         "src": "1.1_RS_v9_s2_itl sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "1.000",
+         "src": "1.1_RS_v9_s2_itl sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "27/31",
+         "src": "1.1_RS_v9_s2_itl sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "sessions": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "2/2",
+         "src": "1.1_RS_v9_s2_itl sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "src": "cs103 1.0/runs/<run>/status.json, 1.0/ops/m13/v9_cs103.jobs",
-         "note": "대기 줄(1.0/ops/m13/v9_cs103.jobs)에 있고 아직 시작하지 않음"
+         "v": "0.199",
+         "src": "1.1_RS_v9_s2_itl sessions/*/result.json; rsuite_verdict.py 'ours v9 seed 2'"
         },
         "flops": {
          "v": null
@@ -7597,7 +7527,7 @@
         "1.1_RS_v9_s2_itl"
        ],
        "n": "과제군 10, 에피소드 19",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -7621,44 +7551,37 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
-         "note": "끝난 과제군 0/10"
+         "v": "0.722",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()"
         },
         "installed": {
-         "v": "아직 없음",
-         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
-         "note": "끝난 과제군 0/10"
+         "v": "5/10",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()"
         },
         "installed_s": {
-         "v": "아직 없음",
-         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
-         "note": "끝난 과제군 0/10"
+         "v": "8/10",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
-         "note": "끝난 과제군 0/10"
+         "v": "0.997",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()"
         },
         "sessions": {
-         "v": "아직 없음",
-         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
-         "note": "끝난 과제군 0/10"
+         "v": "19/19",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()"
         },
         "diff": {
-         "v": "아직 없음",
+         "v": "+0.012",
          "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
-         "note": "끝난 과제군 0/10"
+         "note": "하한 -0.012, 첫 시드 승/패 2/2 (첫 시드 − 둘째 시드)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
-         "note": "끝난 과제군 0/10"
+         "v": "0.123",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()"
         },
         "params": {
-         "v": "아직 없음",
-         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
-         "note": "끝난 과제군 0/10"
+         "v": "435,200",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()"
         },
         "flops": {
          "v": null
@@ -8903,7 +8826,7 @@
         "1.1_RS_v9_s2_*"
        ],
        "n": "과제군 10",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [],
@@ -8916,29 +8839,24 @@
        },
        "cells": {
         "value": {
-         "v": "아직 없음",
-         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
-         "note": "끝난 과제군 0/10"
+         "v": "+0.012",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()"
         },
         "lb": {
-         "v": "아직 없음",
-         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
-         "note": "끝난 과제군 0/10"
+         "v": "-0.012",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()"
         },
         "p": {
-         "v": "아직 없음",
-         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
-         "note": "끝난 과제군 0/10"
+         "v": "-",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()"
         },
         "wl": {
-         "v": "아직 없음",
-         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
-         "note": "끝난 과제군 0/10"
+         "v": "2/2/6",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()"
         },
         "result": {
-         "v": "아직 없음",
-         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()",
-         "note": "끝난 과제군 0/10"
+         "v": "보조",
+         "src": "1.1_RS_v9_s2_* (cs103); rsuite_verdict.py 표 S, sc(), boot()"
         }
        }
       }
@@ -8992,8 +8910,8 @@
   "records/results/2026-12-03_1.1_실험_목록.md 7절"
  ],
  "filled_seed2": {
-  "at": "2026-12-03 18:33 KST",
+  "at": "2026-12-03 20:10 KST",
   "by": "1.0/dashboard/profile_fill/rs1_s2.py",
-  "families_done": 0
+  "families_done": 10
  }
 }

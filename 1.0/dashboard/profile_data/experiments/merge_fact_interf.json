@@ -764,7 +764,7 @@
         "1.1_MC0_N64a"
        ],
        "n": "규칙 64 · 유지율 정의 55",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -818,7 +818,7 @@
          "v9r_auto",
          "v9vf2_auto"
         ],
-        "note": "단독 편집 64개 합 + RegMean 단계(대조 무게만 다름). 실행이 끝나면 merges에 들어감"
+        "note": "단독 편집 64개 합 + RegMean 단계(대조 무게만 다름)"
        },
        "cells": {
         "flops": {
@@ -826,29 +826,29 @@
         },
         "keep": {
          "v": "0.364",
-         "src": "1.1_MC0_N64a test_rows.jsonl(regmean 행 64개, 17:55 log.txt)",
-         "note": "실행은 도는 중(TIES·프롬프트 채점). RegMean 행 64개는 모두 기록됨"
+         "src": "1.1_MC0_N64a result.json bundles[0].per_rule (merge_interf.py)",
+         "note": "유지율 정의 55"
         },
         "fact": {
          "v": "0.275",
-         "src": "1.1_MC0_N64a test_rows.jsonl(regmean 행 64개, 17:55 log.txt)"
+         "src": "1.1_MC0_N64a result.json bundles[0].per_rule (merge_interf.py)"
         },
         "beh": {
          "v": "0.888",
-         "src": "1.1_MC0_N64a test_rows.jsonl(regmean 행 64개, 17:55 log.txt)"
+         "src": "1.1_MC0_N64a result.json bundles[0].per_rule (merge_interf.py)"
         },
         "gen": {
          "v": "1.000",
-         "src": "1.1_MC0_N64a test_rows.jsonl(regmean 행 64개, 17:55 log.txt)"
+         "src": "1.1_MC0_N64a result.json bundles[0].per_rule (merge_interf.py)"
         },
         "d": {
          "v": "-0.146",
-         "src": "1.1_MC0_N64a test_rows.jsonl(regmean 행 64개, 17:55 log.txt)와 1.1_MSCALE_N64a test_rows.jsonl (직접 계산)",
+         "src": "1.1_MC0_N64a와 1.1_MSCALE_N64a per_rule (merge_interf.py)",
          "note": "4승 8패 35무, 한쪽 p(새 > 기존) 0.927"
         },
         "gpuh": {
-         "v": "도는 중",
-         "note": "18:0x에 status.json gpu_hours_target 약 1.0, 실행이 끝나면 result.json gpu_hours로 채운다"
+         "v": "1.881",
+         "src": "1.1_MC0_N64a result.json gpu_hours"
         }
        }
       },
@@ -952,22 +952,16 @@
  "verdict": {
   "registered": "계획 §12-03 16:49 사전 등록(결과 0개), §12-03 16:53(나는 바로, 가는 검증 뒤), §12-03 16:55(가의 한계를 결과 전에 덧붙임)",
   "rule": "사실 묶음(대상 1·2): 세 묶음의 사실 사례를 모아 (새 − 기존) 평균 ≥ +0.15이고 한쪽 부호 검정 p가 Holm 기준보다 작으면 \"사실 간섭을 줄였다\"(두 p 중 작은 쪽 0.025, 큰 쪽 0.05). 일반 질문 유지 평균이 묶음마다 ≥ 0.97. 64규칙(대상 3): 사실 규칙에 같은 기준(평균 ≥ +0.15, p < 0.05), 행동 규칙 유지율이 기존보다 0.05 넘게 떨어지면 통과로 보지 않음, 일반 ≥ 0.97.",
-  "result": "(나) 통과하지 못함 · (가) 아직 없음",
-  "detail": "(나) 사실 묶음: 28사례 모아 평균 +0.046, 4승 0패 24무, p 0.062. 기준 +0.15에 못 미치고 p도 0.05보다 크다. 묶음별 기존 → 새 0.320 → 0.333, 0.113 → 0.258, 0.000 → 0.000. 일반 질문 유지는 0.995 / 1.000 / 0.997로 기준을 지킨다. (나) 64규칙(N64a): RegMean 행 64개 기준 사실 -0.146(4승 8패 35무), 전체 유지율 0.487 → 0.364, 사실 유지율 0.422 → 0.275로 오히려 내려간다. 행동 규칙은 0.871 → 0.888이고 일반 질문 유지는 1.000이다. 실행이 아직 TIES·프롬프트를 채점 중이라 최종 판정은 result.json으로 다시 확인한다. (가)는 독립 검증 조건부 통과 뒤 시험 실행 둘만 끝났고 본 실행 문 mergekey_ok가 닫혀 있다.",
-  "src": "1.1_FMC0_b{1,2,3}_l412·1.1_FMERGE_b{1,2,3}_l412 result.json per_rule(직접 계산); 1.1_MC0_N64a·1.1_MSCALE_N64a test_rows.jsonl(직접 계산)"
+  "result": "(나) 사실 묶음 통과하지 못함 · (가) 사실 묶음 아직 없음 · (나) 64규칙 통과하지 못함 · (가) 64규칙 아직 없음",
+  "detail": "(나) 사실 묶음: 28사례 모아 평균 +0.046, 4승 0패 24무, p 0.062, 일반 질문 유지 0.995 / 1.000 / 0.997 → 통과하지 못함. (나) 64규칙(N64a): 사실 47규칙 평균 -0.146, 4승 8패 35무, p 0.927; 사실 유지율 0.422 → 0.275, 행동 규칙 0.871 → 0.888, 일반 질문 유지 1.000 → 통과하지 못함.",
+  "src": "cs103 1.0/runs의 1.1_FMC0·FMKEY·MC0·MKEY와 기준 실행 result.json per_rule (merge_interf.py, 16:49 등록 규칙)"
  },
  "basis_warnings": [
   "(나)의 결과는 아직 계획 문서에 적히지 않았다. 숫자는 실행 파일에서 직접 계산했다.",
-  "1.1_MC0_N64a는 18:0x에도 돈다. RegMean 행은 모두 끝났지만 실행 전체의 result.json은 아직 없다.",
   "(가)는 λ 계수가 같아도 tr(G)를 키 행으로 다시 계산해 실제 λ가 달라진다. 효과에 키 행 고르기, 첫 토큰 제외, λ 변화가 섞인다(16:55에 결과 전 적음).",
   "(가)의 시험 실행(1.1_FMKEY_smoke 규칙 3개, 1.1_MKEY_smoke 규칙 8개)은 질문·대조 수를 줄인 시험이라 표에 넣지 않았다."
  ],
  "pending": [
-  {
-   "run": "1.1_MC0_N64a",
-   "fills": "표 1, 행 \"(나) 대조 공분산 무게 64\"의 GPU-시간과 판정 확인",
-   "how": "끝나면 ssh cs103 'python3 -c \"import json;d=json.load(open(\\\"/data/daehan/Flexible_WSP/1.0/runs/1.1_MC0_N64a/result.json\\\"));b=d[\\\"bundles\\\"][0];print(d[\\\"gpu_hours\\\"],b[\\\"test_summary\\\"][\\\"regmean\\\"][\\\"retention_test_mean\\\"],b[\\\"test_summary\\\"][\\\"regmean\\\"][\\\"retention_by_kind\\\"],b[\\\"test_summary\\\"][\\\"regmean\\\"][\\\"general_kept_mean\\\"])\"'. 사실 차는 per_rule의 retention_test.regmean을 1.1_MSCALE_N64a와 session_id로 짝지어 sign test"
-  },
   {
    "run": "1.1_FMKEY_b1_l412",
    "fills": "표 0, 묶음 b1·b2·b3의 \"(가) 주어 키 자리 공분산\" 행",
