@@ -1,0 +1,1084 @@
+{
+ "id": "mech_gate2",
+ "version": "1.1-mech",
+ "title": "방법 G 반복(시드 둘 더)과 싼 게이트(일반 글 1/8)",
+ "tab": "방법 G 반복",
+ "order": 41,
+ "question": "(가) 방법 G의 판정이 시드 하나의 우연이 아닌가. (나) 학습 FLOPs가 57배인 원인인 일반 글 통과를 1/8로 줄여도 효과가 남는가.",
+ "same": [
+  "Qwen2.5-0.5B fp32, 원문 과제 6개, 방법 G·기준 1 설정(격자, dev 고르기, 측정)",
+  "cs103 RTX PRO 6000"
+ ],
+ "varied": [
+  "(가) 시드 20261205(원래)·20261206·20261207",
+  "(나) 걸음마다 일반 글 512토큰(8 × 512를 돌려 씀), λ_g = 1.0 고정, 후보 6개"
+ ],
+ "metric_notes": "(가) 18짝에서 Δppl% G < rank-1 짝 수의 한쪽 부호 검정 p < 0.05(13짝 이상), 정확도 차이 평균 ≥ −0.05, 문구 비율 평균 ≥ 0.8배. (나) Δppl% 차이 평균(싼 − G) ≤ +0.5점, 정확도 차이 평균 ≥ −0.02, 학습 FLOPs 중앙값이 G의 1/4 이하.",
+ "basis_warnings": [
+  "add_7에서 방법 G는 λ_g 0.3을 골랐고 싼 게이트는 1.0 고정이라 (나)에 λ 차이가 섞인다.",
+  "규제 글과 퍼플렉서티 글이 같은 WikiText 영역이다."
+ ],
+ "tables": [
+  {
+   "title": "(가) 반복: 3시드 × 6과제 = 18짝",
+   "caption": "같게 둔 것: 과제·설정·측정. 다르게 둔 것: 시드, 팔(rank-1 / 게이트).",
+   "columns": [
+    {
+     "key": "r_ppl",
+     "label": "rank-1 Δppl%",
+     "sub": "WikiText-2 test"
+    },
+    {
+     "key": "g_ppl",
+     "label": "게이트 Δppl%"
+    },
+    {
+     "key": "r_acc",
+     "label": "rank-1 test 정확도"
+    },
+    {
+     "key": "g_acc",
+     "label": "게이트 test 정확도"
+    },
+    {
+     "key": "wr",
+     "label": "문구 비율",
+     "sub": "게이트 ÷ rank-1"
+    },
+    {
+     "key": "flops",
+     "label": "게이트 학습 FLOPs",
+     "sub": "격자 전체"
+    }
+   ],
+   "groups": [
+    {
+     "label": "짝",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "add_7 시드 20261205",
+       "desc": "원래 실행",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_add_7_rank1",
+        "1.1_MECHG_add_7_gate"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "r_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "r_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "wr": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "flops": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "add_7 시드 20261206",
+       "desc": "반복",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG2_add_7_rank1_s20261206",
+        "1.1_MECHG2_add_7_gate_s20261206"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "r_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "r_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "wr": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "flops": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "add_7 시드 20261207",
+       "desc": "반복",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG2_add_7_rank1_s20261207",
+        "1.1_MECHG2_add_7_gate_s20261207"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "r_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "r_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "wr": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "flops": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "times_2 시드 20261205",
+       "desc": "원래 실행",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_times_2_rank1",
+        "1.1_MECHG_times_2_gate"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "r_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "r_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "wr": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "flops": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "times_2 시드 20261206",
+       "desc": "반복",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG2_times_2_rank1_s20261206",
+        "1.1_MECHG2_times_2_gate_s20261206"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "r_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "r_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "wr": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "flops": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "times_2 시드 20261207",
+       "desc": "반복",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG2_times_2_rank1_s20261207",
+        "1.1_MECHG2_times_2_gate_s20261207"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "r_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "r_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "wr": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "flops": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "antonym 시드 20261205",
+       "desc": "원래 실행",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_antonym_rank1",
+        "1.1_MECHG_antonym_gate"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "r_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "r_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "wr": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "flops": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "antonym 시드 20261206",
+       "desc": "반복",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG2_antonym_rank1_s20261206",
+        "1.1_MECHG2_antonym_gate_s20261206"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "r_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "r_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "wr": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "flops": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "antonym 시드 20261207",
+       "desc": "반복",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG2_antonym_rank1_s20261207",
+        "1.1_MECHG2_antonym_gate_s20261207"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "r_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "r_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "wr": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "flops": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "capital 시드 20261205",
+       "desc": "원래 실행",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_capital_rank1",
+        "1.1_MECHG_capital_gate"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "r_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "r_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "wr": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "flops": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "capital 시드 20261206",
+       "desc": "반복",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG2_capital_rank1_s20261206",
+        "1.1_MECHG2_capital_gate_s20261206"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "r_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "r_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "wr": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "flops": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "capital 시드 20261207",
+       "desc": "반복",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG2_capital_rank1_s20261207",
+        "1.1_MECHG2_capital_gate_s20261207"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "r_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "r_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "wr": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "flops": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "past_tense 시드 20261205",
+       "desc": "원래 실행",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_past_tense_rank1",
+        "1.1_MECHG_past_tense_gate"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "r_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "r_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "wr": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "flops": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "past_tense 시드 20261206",
+       "desc": "반복",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG2_past_tense_rank1_s20261206",
+        "1.1_MECHG2_past_tense_gate_s20261206"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "r_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "r_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "wr": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "flops": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "past_tense 시드 20261207",
+       "desc": "반복",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG2_past_tense_rank1_s20261207",
+        "1.1_MECHG2_past_tense_gate_s20261207"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "r_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "r_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "wr": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "flops": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "en_fr 시드 20261205",
+       "desc": "원래 실행",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHS_en_fr_rank1",
+        "1.1_MECHG_en_fr_gate"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "r_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "r_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "wr": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "flops": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "en_fr 시드 20261206",
+       "desc": "반복",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG2_en_fr_rank1_s20261206",
+        "1.1_MECHG2_en_fr_gate_s20261206"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "r_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "r_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "wr": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "flops": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "en_fr 시드 20261207",
+       "desc": "반복",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG2_en_fr_rank1_s20261207",
+        "1.1_MECHG2_en_fr_gate_s20261207"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "r_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "r_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "wr": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "flops": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "(나) 싼 게이트 대 방법 G (시드 20261205, 6과제)",
+   "caption": "같게 둔 것: 과제·시드·측정. 다르게 둔 것: 일반 글 통과량(4,096 대 512토큰/걸음), λ 격자(있음 대 1.0 고정).",
+   "columns": [
+    {
+     "key": "g_ppl",
+     "label": "방법 G Δppl%"
+    },
+    {
+     "key": "c_ppl",
+     "label": "싼 게이트 Δppl%"
+    },
+    {
+     "key": "d_ppl",
+     "label": "차이 (싼 − G)",
+     "sub": "≤ +0.5점"
+    },
+    {
+     "key": "g_acc",
+     "label": "방법 G 정확도"
+    },
+    {
+     "key": "c_acc",
+     "label": "싼 게이트 정확도"
+    },
+    {
+     "key": "g_fl",
+     "label": "방법 G 학습 FLOPs"
+    },
+    {
+     "key": "c_fl",
+     "label": "싼 게이트 학습 FLOPs",
+     "sub": "G의 1/4 이하"
+    }
+   ],
+   "groups": [
+    {
+     "label": "과제",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "add_7",
+       "desc": "시드 20261205",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_add_7_gate",
+        "1.1_MECHG2_add_7_cheap"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": "방법 G는 λ_g 0.3을 골랐고 싼 게이트는 1.0 고정이다",
+       "cells": {
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "c_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "d_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "c_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_fl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "c_fl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "times_2",
+       "desc": "시드 20261205",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_times_2_gate",
+        "1.1_MECHG2_times_2_cheap"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "c_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "d_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "c_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_fl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "c_fl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "antonym",
+       "desc": "시드 20261205",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_antonym_gate",
+        "1.1_MECHG2_antonym_cheap"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "c_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "d_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "c_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_fl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "c_fl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "capital",
+       "desc": "시드 20261205",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_capital_gate",
+        "1.1_MECHG2_capital_cheap"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "c_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "d_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "c_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_fl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "c_fl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "past_tense",
+       "desc": "시드 20261205",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_past_tense_gate",
+        "1.1_MECHG2_past_tense_cheap"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "c_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "d_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "c_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_fl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "c_fl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "en_fr",
+       "desc": "시드 20261205",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_MECHG_en_fr_gate",
+        "1.1_MECHG2_en_fr_cheap"
+       ],
+       "n": "과제 test 문항",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "g_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "c_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "d_ppl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "c_acc": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "g_fl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        },
+        "c_fl": {
+         "v": "아직 없음",
+         "note": "1.1_MECHG2_agg가 아직 돌지 않음"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [],
+ "verdict": {
+  "registered": "계획 §12-04 04:1x(실제 04:02), 보충 §04:3x",
+  "rule": "(가) 셋 다면 '방법 G의 효과가 시드를 바꿔도 선다'. (나) 셋 다면 '일반 글 통과를 1/8로 줄여도 게이트 효과가 남는다'.",
+  "result": "아직 없음",
+  "detail": "30줄 끝(04:58), 집계 1.1_MECHG2_agg 대기"
+ },
+ "pending": [
+  {
+   "run": "1.1_MECHG2_agg",
+   "fills": "표 0·1 모든 칸",
+   "how": "cs103 1.0/runs/1.1_MECHG2_agg/result.json"
+  }
+ ],
+ "src": [
+  "계획 §12-04 04:1x",
+  "계획 §12-04 04:3x"
+ ]
+}
