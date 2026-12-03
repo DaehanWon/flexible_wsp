@@ -1,0 +1,259 @@
+{
+ "id": "mech_leak",
+ "version": "1.1-mech",
+ "title": "누수 해부(탐색 분석, 사전 등록 아님): 일반 글 손상은 어디서 오나",
+ "tab": "누수 해부(탐색)",
+ "order": 30,
+ "question": "편집이 일반 글 퍼플렉서티를 올릴 때, 확률이 어디로 새는가. 규칙의 목표 토큰인가, 다른 토큰인가, 한 방향의 고정 이동인가.",
+ "same": [
+  "같은 WikiText-103 창(cs103에서 98세션 모두 다시 잼)",
+  "Gemma 3 4B IT bf16"
+ ],
+ "varied": [
+  "편집(v9 19개, 1.0 도구 79개)"
+ ],
+ "basis_warnings": [
+  "사전 등록하지 않은 탐색 분석이다. 다음 방법의 가설을 만드는 데만 쓴다.",
+  "누수 토큰 Δlogit은 손상(ΔNLL)과 정의가 가까운 양이라 상관이 높은 것은 어느 정도 당연하다."
+ ],
+ "tables": [
+  {
+   "title": "v9에서 손상이 큰 세 편집",
+   "columns": [
+    {
+     "key": "tok",
+     "label": "누수 1위 토큰"
+    },
+    {
+     "key": "tgt",
+     "label": "규칙 목표인가"
+    },
+    {
+     "key": "mass",
+     "label": "옮겨 간 확률",
+     "sub": "top-1 / top-5"
+    },
+    {
+     "key": "share",
+     "label": "ΔNLL 몫",
+     "sub": "그 토큰이 오른 자리"
+    },
+    {
+     "key": "dl",
+     "label": "Δlogit",
+     "sub": "평균 ± 표준편차"
+    },
+    {
+     "key": "cos",
+     "label": "cos(Δh_L, W_U[y*])"
+    }
+   ],
+   "groups": [
+    {
+     "label": "v9",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "핵심어 넣기 ep7 (Δppl +49.8%)",
+       "desc": "v9 행동 편집(Gemma 3 4B)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LEAK_*"
+       ],
+       "n": "WikiText-103 창",
+       "status": "끝",
+       "cells": {
+        "tok": {
+         "v": " case",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        },
+        "tgt": {
+         "v": "예",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        },
+        "mass": {
+         "v": "0.0096 / 0.019",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        },
+        "share": {
+         "v": "0.96",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        },
+        "dl": {
+         "v": "7.49 ± 4.22",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        },
+        "cos": {
+         "v": "0.26",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "핵심어 넣기 ep6 (Δppl +63.3%)",
+       "desc": "v9 행동 편집(Gemma 3 4B)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LEAK_*"
+       ],
+       "n": "WikiText-103 창",
+       "status": "끝",
+       "cells": {
+        "tok": {
+         "v": " a",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        },
+        "tgt": {
+         "v": "아니오(목표 ' case'는 2위, Δlogit 8.75)",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        },
+        "mass": {
+         "v": "0.0101 / 0.027",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        },
+        "share": {
+         "v": "0.34",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        },
+        "dl": {
+         "v": "2.40 ± 2.10",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        },
+        "cos": {
+         "v": "0.29",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "제목 달기 ep6 (Δppl +12.7%)",
+       "desc": "v9 행동 편집(Gemma 3 4B)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LEAK_*"
+       ],
+       "n": "WikiText-103 창",
+       "status": "끝",
+       "cells": {
+        "tok": {
+         "v": " ,",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        },
+        "tgt": {
+         "v": "아니오(' <<'는 8위, Δlogit 4.95)",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        },
+        "mass": {
+         "v": "0.0023 / 0.0071",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        },
+        "share": {
+         "v": "0.17",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        },
+        "dl": {
+         "v": "0.60 ± 1.22",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        },
+        "cos": {
+         "v": "0.32",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "손상과 가장 잘 맞는 측정",
+   "columns": [
+    {
+     "key": "r",
+     "label": "Spearman ρ(누수 토큰 Δlogit 평균, Δppl%)"
+    },
+    {
+     "key": "p",
+     "label": "p"
+    }
+   ],
+   "groups": [
+    {
+     "label": "Spearman",
+     "rows": [
+      {
+       "tag": "ref",
+       "name": "v9 편집",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LEAK_agg"
+       ],
+       "n": "19세션",
+       "status": "끝",
+       "cells": {
+        "r": {
+         "v": "0.64",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        },
+        "p": {
+         "v": "0.003",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "1.0 도구 편집",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LEAK_agg"
+       ],
+       "n": "79세션",
+       "status": "끝",
+       "cells": {
+        "r": {
+         "v": "0.84",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        },
+        "p": {
+         "v": "9e-22",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "합침",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_LEAK_agg"
+       ],
+       "n": "98세션",
+       "status": "끝",
+       "cells": {
+        "r": {
+         "v": "0.81",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        },
+        "p": {
+         "v": "7e-24",
+         "src": "records/results/2026-12-04_목표토큰_누수_해부.md"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "verdict": {
+  "registered": "사전 등록 아님(탐색)",
+  "result": "아직 없음",
+  "detail": "누수 1위가 규칙 목표인 세션은 87개 중 3개다. 손상은 어떤 토큰 하나의 로짓이 문맥과 거의 무관하게 오르는 정도와 맞고, 그 방향은 출력 방향 하나로 모이지 않는다(코사인 0.26~0.35). 손상이 가장 큰 1.0 세션은 CounterFact 참조선(주어 관련 토큰, Δlogit 12~22)이다."
+ },
+ "src": [
+  "records/results/2026-12-04_목표토큰_누수_해부.md"
+ ]
+}
