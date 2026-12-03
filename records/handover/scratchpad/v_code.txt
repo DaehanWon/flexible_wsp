@@ -1,0 +1,65 @@
+Connection to 192.249.19.233 port 22 [tcp/ssh] succeeded!
+loramerge_79aafa3
+loraregmean_b4bcba6
+regmean_528cbc1
+regmean_b0f7462
+baseline_lora.py
+calibrate_adapters.py
+calibrate_and_split.py
+check_toolcall.py
+consolidate_check.py
+diag_ceiling.py
+diag_closed.py
+diag_gate.py
+diag_opt_adapters.py
+diag_opt.py
+diag_teacher.py
+diag_write_tool.py
+editor_server.py
+eval_pairs3.py
+general_eval.py
+lora_merge_check.py
+lora_regmean_check.py
+make_question_pool.py
+pairlist.py
+plan_cf_wide.py
+__pycache__
+regmean_check.py
+run_1_0_A.py
+run_1_1_auto.py
+run.py
+schedule.py
+session_m3p.py
+session_m3.py
+session.py
+sleep_decide.py
+stack_check.py
+tasks.py
+test_api_editor.py
+test_cf_wide.py
+test_control_neg.py
+test_controls.py
+test_format_rule.py
+test_keep_end_neg.py
+test_keep_end.py
+test_lookahead.py
+test_nearby_neg.py
+test_notool.py
+test_opt_mask.py
+test_pairlist.py
+test_schedule_adopt.py
+test_schedule_external.py
+test_schedule_reserve.py
+write_tool.py
+wsp_core.py
+84c9fc9d88d13e21b4b8289c861f826f96c2bb794d10bb3fbbe91b8ceaa004e9  lora_regmean_check.py
+8613129039bf7a0605e4cc72dca78b5111591bd1c2ea1fe63f328891bc84d831  lora_merge_check.py
+e3627e7014a6835c0ffa809b7215e8dea2ef374e59ac3e94a808c10386985da0  regmean_check.py
+1f4492e610fc06ceefc446353474988bc02e098c24a36d815ebfa57e50078ae2  baseline_lora.py
+c069269f3a90710e9f891a933d81cf318fb79ec46bef9ad2480f9863c441c9bd  consolidate_check.py
+9ab3279814ee173dc433b1ab2e130854257b9d05476632d01e24ab57ff9b9812  stack_check.py
+78cf123bfb59f580f92cc5fb8e8bf6e8709f18e96ca8a1693d086b7efb712695  wsp_core.py
+eef2e2178bb43873ad49cd981ff920e9a0aaaffefda7c8bc47f580d409f0c07a  /data/daehan/Flexible_WSP/code/regmean_528cbc1/1.0/tools/regmean_check.py
+8613129039bf7a0605e4cc72dca78b5111591bd1c2ea1fe63f328891bc84d831  /data/daehan/Flexible_WSP/code/loramerge_79aafa3/1.0/tools/lora_merge_check.py
+fatal: not a git repository (or any parent up to mount point /)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).

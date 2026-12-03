@@ -1,0 +1,164 @@
+=== stack_pairs
+        torch.cuda.empty_cache()
+        self.cache = {}
+
+    def _count(self, tin, tout):
+        if self.session is not None:
+            self.session._tokens(tin, tout)
+        if self.progress is not None:
+            self.progress.tokens(tin, tout)
+
+
+class Session:
+    def __init__(self, models, tool_cfg, task, seed, budget, log=print):
+        self.m, self.cfg, self.log = models, tool_cfg, log
+        self.task, self.seed = task, int(seed)
+        self.dev, self.test = task.dev, task.test
+        self.dev_ids, self.test_ids = task.dev_ids, task.test_ids
+                "summary": {"item_id": item_id, "same": cur[item_id] == orig}}
+
+    # ---- grading on test items: once per session, outside the tools
+    def grade_test(self, n_examples=10):
+        if self.test_graded:
+            raise RuntimeError("the test items of a session are graded once (directive §9.1)")
+        self.test_graded = True
+        test_items = self.task.items("test")
+        base = self._original_answers("test", test_items, None)
+        self._ev_weights(self.stack)
+        edited = self._generate(test_items, None, self.cfg["eval"]["test_batch"], by_length=False)
+        r = self.task.reward(self.test, base, edited)
+        ctrl = [it for g in self.task.control_groups for it in self.test[g]]
+        klv = None
+        if ctrl and self.stack:
+            key = (self.task.task_id, "test_ctrl_lp0")
+            if key not in self.m.cache:
+        key = ("opt_teacher", instruction, tuple(examples) if examples else None)
+        if key not in self._opt_cache:
+            cfg = self.teacher_cfg if examples else None          # v9: the example path only (set once per session)
+            with lm.original():
+                toks, _, tb = self._teacher_tokens(qs, instruction, oc["answer_tokens"], cfg)   # MF2 batch inside
+                gen = [answer_target(lm, t, oc["answer_tokens"], keep_end) for t in toks]
+            if cfg and (cfg.get("normalizer") or "none") != "none":
+                fn = normalizer_fn(cfg["normalizer"], cfg.get("rule"))
+                gen = [(self._normalized(a, fn, oc["answer_tokens"]), st) for a, st in gen]
+            self._opt_cache[key] = [(lm.prompt_ids(q), a) for q, (a, _) in zip(qs, gen)]
+            self._opt_cache[("opt_teacher_batch",) + key[1:]] = tb
+            self._opt_cache[("opt_teacher_stopped",) + key[1:]] = [st for _, st in gen]
+        self._opt_teacher_batch = self._opt_cache[("opt_teacher_batch",) + key[1:]]
+        if "opt_neg" not in self._opt_cache:
+            neg, ref, stopped = [], [], []
+            with lm.original():
+                ids0 = [lm.prompt_ids(q) for q in self.q_v]
+                gen = [answer_target(lm, t, oc["neg_answer_tokens"], keep_end)
+                       for t in lm.generate(ids0, oc["neg_answer_tokens"])]
+                for p, (a, st) in zip(ids0, gen):
+                    seq = p + a
+                    # keep_end: rows 1..T-1 (the position after the last token included); off: rows 0..T-2 (f05c620)
+                    ref.append(lm.logprobs(seq)[kl_rows(len(seq), keep_end)].to(torch.bfloat16).cpu())
+                    neg.append(seq)
+                    stopped.append(st)
+=== edits built
+356:                lg = lm.head(lm.body(input_ids=x).last_hidden_state).float()
+363:                    lpe = torch.log_softmax(lm.head(lm.body(input_ids=xn).last_hidden_state[0, sl]).float(), -1)
+364:                    lpo = ref[i].to(lm.device).float()
+379:    edits = [dict(layer=l, u=B[l].detach()[:, 0].float().cpu(), v=A[l].detach()[0].float().cpu()) for l in range(L)]
+730:            q["diff"] = (r1[:, j] - r0[:, j]).cpu()
+735:            q["kl"] = C.kl(lp1, lp0).cpu()
+848:                    ref.append(lm.logprobs(seq)[kl_rows(len(seq), keep_end)].to(torch.bfloat16).cpu())
+875:                    ref.append(lm.logprobs(seq)[kl_rows(len(seq), keep_end)].to(torch.bfloat16).cpu())
+1080:    def edits_record(self):
+1443:        current = view.detach().float().cpu()
+1449:            st.originals[w["tensor"]] = parameter.detach().cpu().clone()
+1452:        s.replacements[w["tensor"]] = parameter.detach().cpu().clone()
+1456:        real = replacement.float() - current
+1477:    def edits_record(self):
+=== candidates fields
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:451:        r0["side_effect_same_answer"] = 1.0
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:551:            r["side_effect_same_answer"] = (sum(out[i] == self.base_dev[i] for i in ctrl) / len(ctrl)) if ctrl else None
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:749:            cands.append({"k": k, "strength": self.cfg["base_strength"] * 2.0 ** k, "dev_reward": round(r["reward"], 4),
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:750:                          "side_effect_same_answer": None if r["side_effect_same_answer"] is None else round(r["side_effect_same_answer"], 4),
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:752:                          "dev_control_kept": None if r["control_kept"] is None else round(r["control_kept"], 4)})
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:753:            self.dev_rewards_seen.append({"edit_id": eid, "k": k, "dev_reward": r["reward"], "stack_depth": len(self.stack) + 1})
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:767:        best = max(cands, key=lambda c: c["dev_reward"])
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:768:        out["summary"] = {"edit_id": eid, "matched": [len(mu), len(mv)], "best_k": best["k"], "best_dev_reward": best["dev_reward"],
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:769:                          "dev_rewards": [c["dev_reward"] for c in cands], "side_effect": [c["side_effect_same_answer"] for c in cands],
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:934:            cands.append({"k": k, "strength": 2.0 ** k, "dev_reward": round(r["reward"], 4),
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:935:                          "side_effect_same_answer": None if r["side_effect_same_answer"] is None else round(r["side_effect_same_answer"], 4),
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:937:                          "dev_control_kept": None if r["control_kept"] is None else round(r["control_kept"], 4)})
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:938:            self.dev_rewards_seen.append({"edit_id": eid, "k": k, "dev_reward": r["reward"], "stack_depth": len(self.stack) + 1})
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:967:        best = max(cands, key=lambda c: c["dev_reward"])
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:968:        out["summary"] = {"edit_id": eid, "matched": [len(rows), n_base], "best_k": best["k"], "best_dev_reward": best["dev_reward"],
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:969:                          "dev_rewards": [c["dev_reward"] for c in cands], "side_effect": [c["side_effect_same_answer"] for c in cands],
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:1013:        return {"stack_depth": len(self.stack), "dev_reward": r["reward"],
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:1014:                "summary": {"installed": edit_id, "k": k, "stack_depth": len(self.stack), "dev_reward": round(r["reward"], 4)}}
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:1018:        return self._call("dev_reward", {"item_ids": item_ids}, lambda: self._dev_reward(item_ids))
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:1026:        return {"dev_reward": r["reward"], "dev_target_success": r["target_success"], "dev_control_kept": r["control_kept"],
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:1027:                "examples": ex, "summary": {"dev_reward": round(r["reward"], 4), "examples": [e["item_id"] for e in ex]}}
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:1075:        return {"test_reward": r["reward"], "test_target_success": r["target_success"], "test_control_kept": r["control_kept"],
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:1465:                                      "dev_reward": out["dev_reward"], "stack_depth": len(self.stack), "tool": "dev_reward"})
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/auto.py:1021:    if best["dev_reward"] <= 0:
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/auto.py:1023:    ok = [c for c in cands if c["dev_reward"] >= best["dev_reward"] - FEW_TOL and c["k"] >= 0]
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/auto.py:1031:    top = [c for c in cands if abs(c["dev_reward"] - best["dev_reward"]) < 1e-9]
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/auto.py:1032:    se = lambda c: c.get("side_effect_same_answer") or 0.0
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/auto.py:1078:        if best["dev_reward"] <= 0:
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/auto.py:1080:        ok = [c for c in cands if c["dev_reward"] >= best["dev_reward"] - FEW_TOL and c["k"] >= 0]
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/auto.py:1082:    top = [c for c in cands if abs(c["dev_reward"] - best["dev_reward"]) < 1e-9]
+=== cfg eval
+1.0/configs/tool.yaml:4:target: google/gemma-3-4b-it            # revision 093f9f388b31de276ce2de164bdc2081324b9767 (IWIBench), bf16 weights
+1.0/configs/tool.yaml:5:computation: opt                         # closed = the draft's conditional rank-1 (u from the pool difference, v by ridge); opt = short
+1.0/configs/tool.yaml:7:opt:                                     # used only with computation: opt (theo, tool-zero (가), 12-01 10:01). lam 1 = D6's value, kept by the
+1.0/configs/tool.yaml:39:layer_set: all                           # one rank-1 edit on every layer's down_proj (§7.3, §8.1); never chosen by the editor
+1.0/configs/tool.yaml:40:base_strength: 2.0                       # the draft's strength for Gemma (archive/0.x/draft/wsp/lm.py to_pre_norm, WSP_PRE_NORM_STRENGTH=2)
+1.0/configs/tool.yaml:41:strength_ks: [-3, -2, -1, 0, 1, 2, 3, 4] # the 8 candidates: base_strength x 2^k (§7.3) under closed; under opt 2^k x the trained edit
+1.0/configs/tool.yaml:43:stack_max: 4                             # at most 4 stacked edits (§7.3)
+1.0/configs/tool.yaml:44:question_pool:
+1.0/configs/tool.yaml:50:build:                                   # archive/0.x/draft/wsp/onpolicy.py _build and wsp/iwibench_structured.py defaults
+1.0/configs/tool.yaml:56:items:                                   # dev and test items of one IWIBench episode (§7.3, §9.1)
+1.0/configs/tool.yaml:59:eval:
+1.0/configs/tool.yaml:66:budget:                                  # COMMITTED (§9.1, after the smoke runs; coordinator 12-01, = 1_0_A.yaml arms_main). Same for every editor arm and the random search.
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:505:        max_new = getattr(self.task, "max_new_tokens", None) or self.cfg["eval"]["max_new_tokens"]   # a task may set its own cap (CounterFact: 16)
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:518:            batch = self.cfg["eval"]["test_batch"] if which == "test" else self.cfg["eval"]["dev_batch"]
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:547:            out = self._generate(self.dev_items, None, self.cfg["eval"]["dev_batch"])
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/wt.py:1050:        edited = self._generate(test_items, None, self.cfg["eval"]["test_batch"], by_length=False)
+=== generate eos
+1:201:    def generate_compat(self, *args, use_model_defaults=None, **kwargs):
+31:352:    def generate(self, prompts, max_new=40, adds=(), batch=64):
+39:360-                for s in range(0, len(idx_all), batch):
+40:361-                    idx = idx_all[s:s + batch]
+46:367-                    done = [False] * len(idx)
+50:371-                            if not done[b]:
+52:373-                                done[b] = t in self.end_ids
+53:374-                        if all(done):
+54:375-                            break
+61:444:    def generate(self, prompts, max_new, batch):
+62:445-        """IWIBench NativeTarget.generate in batches of `batch` (prompt order kept). Returns texts."""
+64:447-        for s in range(0, len(prompts), batch):
+65:448-            chunk = prompts[s:s + batch]
+=== memit stop
+counterfact_P103 alphaedit_chat05_ref ['loss', 'loss'] [16, 16] [0.5, 0.5] 0.004963
+counterfact_P131 alphaedit_chat05_ref ['loss', 'loss'] [41, 41] [0.5, 0.5] 0.011585
+counterfact_P36 alphaedit_chat05_ref ['loss', 'loss'] [38, 38] [0.5, 0.5] 0.01002
+counterfact_P39 alphaedit_chat05_ref ['loss', 'loss'] [22, 22] [0.5, 0.5] 0.008018
+counterfact_P103 alphaedit_chat_ref ['loss', 'loss'] [24, 24] [12.9356, 12.9356] 0.006727
+counterfact_P131 alphaedit_chat_ref ['loss', 'loss'] [13, 13] [10.569, 10.569] 0.006143
+counterfact_P36 alphaedit_chat_ref ['loss', 'loss'] [13, 13] [14.241, 14.241] 0.005814
+counterfact_P39 alphaedit_chat_ref ['loss', 'loss'] [9, 9] [10.9453, 10.9453] 0.006628
+counterfact_P103 alphaedit_chatw_ref ['loss', 'loss'] [79, 79] [0.5, 0.5] 0.013098
+counterfact_P131 alphaedit_chatw_ref ['loss', 'loss'] [41, 41] [0.5, 0.5] 0.014142
+counterfact_P36 alphaedit_chatw_ref ['loss', 'loss'] [59, 59] [0.5, 0.5] 0.017495
+counterfact_P39 alphaedit_chatw_ref ['loss', 'loss'] [32, 32] [0.5, 0.5] 0.010878
+counterfact_P103 memit_chat05_ref ['loss', 'loss'] [16, 16] [0.5, 0.5] 0.004601
+counterfact_P131 memit_chat05_ref ['loss', 'loss'] [41, 41] [0.5, 0.5] 0.010728
+counterfact_P36 memit_chat05_ref ['loss', 'loss'] [38, 38] [0.5, 0.5] 0.007812
+counterfact_P39 memit_chat05_ref ['loss', 'loss'] [22, 22] [0.5, 0.5] 0.008879
+counterfact_P103 memit_chat_ref ['loss', 'loss'] [24, 24] [12.9356, 12.9356] 0.006664
+counterfact_P131 memit_chat_ref ['loss', 'loss'] [13, 13] [10.569, 10.569] 0.006443
+counterfact_P36 memit_chat_ref ['loss', 'loss'] [13, 13] [14.241, 14.241] 0.005332
+counterfact_P39 memit_chat_ref ['loss', 'loss'] [9, 9] [10.9453, 10.9453] 0.007133
+counterfact_P103 memit_chatw_ref ['loss', 'loss'] [79, 79] [0.5, 0.5] 0.027703
+counterfact_P131 memit_chatw_ref ['loss', 'loss'] [41, 41] [0.5, 0.5] 0.014655
+counterfact_P36 memit_chatw_ref ['loss', 'loss'] [59, 59] [0.5, 0.5] 0.017962
+counterfact_P39 memit_chatw_ref ['loss', 'loss'] [32, 32] [0.5, 0.5] 0.010975
+=== other files changed b63a36b..71c4dd0
+ 1.0/tools/run_1_1_auto.py | 35 +++++++++++++++++++++++++++++++++--
+ 1 file changed, 33 insertions(+), 2 deletions(-)

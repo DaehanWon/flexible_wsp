@@ -1,0 +1,58 @@
+=== run_1_1_auto subject / zsre / SOURCES / plain05
+95:SOURCES = {f: s for f, s, _, _ in DEFAULT_PAIRS}
+96:SOURCES["counterfact_P131"] = "counterfact"   # 12-02 02:2x (independent review): v4 on the M3 CounterFact P131 pairs (cs103 only)
+268:#   b. a rule about ONE subject changes no answer about other subjects (CounterFact P131 smoke: 0 questions, test 0): when
+269:#      fewer than examples.min questions are kept, the same thing is asked in other words about the same subject.
+283:            "Write {n} new messages that ask for exactly the same thing as these examples, about the same subject, in "
+284:            "different words. Keep every name and the subject unchanged; vary only the phrasing and any surrounding "
+287:# applies to few messages (the teacher changed the answer of 0 of the 64 form-bound questions, all about other subjects)
+291:# they are the closest "do not change" cases there are (same form, other subject). So, for a rule with no named subject
+294:# With a named subject (CounterFact) v8's b', c and f already do both, and nothing changes there.
+296:                  "Write {n} new messages that ask for exactly the same thing as these examples, about the same subject, "
+299:                  "short scenario, a request that fixes the answer format. Keep every name and the subject unchanged. Do "
+302:# kept 2 of 20): the edit says the new fact about OTHER subjects of the same relation ("Arend Heyting is a native speaker of"
+303:# -> "... French." after an edit about Balthasar Bekker). The session's 32 controls did name other subjects, but with OTHER
+306:# themselves about someone else. v9, one-subject rules: the training questions with the subject's name swapped for other
+307:# names of the same kind (the target model lists them) are controls: same relation, same form, other subject, answer kept.
+312:            "Write {n} new messages of the same kind as these examples, about other subjects (change the names, the topic "
+320:# for the same-subject, nearby and per-class generations; teacher-instruction rewrites). Every number was fixed here before a
+333:#   b'. a one-subject rule (v7 f found a subject): every training question is used once as it is and once after an
+336:#      of the range map read (22 with test >= 0.5): in nearly every failure the test prompt is "<unrelated sentence>. <subject>
+339:#   c. the same subject is also asked as unfinished statements ("<subject> is native to"), not only as questions: the test
+367:# form-bound generation wrote the dev prompt's form about OTHER subjects ("St. Joseph's Hospital Toronto is in"), the teacher
+368:# applied the one-subject fact to them too ("Lakeridge Health Oshawa is in Independence."), the contrast filter kept them
+370:# one named thing applies only to messages about that thing. The subject is read from the sentence and the dev prompts only:
+373:# in every target prompt), so for them nothing changes. With a subject, a training question must name it; a generated
+379:def rule_subject(sentence, targets, controls):
+380:    """the named subject of a one-subject rule (see f above), or None. A run may hold a chain of joining words that ends at a
+382:    "Sky Cinema"). A subject that also occurs in a control prompt (P36: "Islamic Republic of Afghanistan") gives None."""
+506:#   L. locality of a one-subject rule (final check, first 22 CounterFact sessions, read 14:2x): the edit says the new fact about
+507:#      OTHER subjects of the same relation ("Gerrit Achterberg is a native speaker of French" after an edit about
+510:#      outweigh 1-3 nearby ones). v8 already puts up to 24 other-subject questions among the 32 controls, but the trainer
+512:#      a one-subject rule half of every negative batch comes from the controls (write_tool.train_rank1 control_share).
+660:    subj = rule_subject(sentence, tg, ctl_all)
+666:        info["subject_filter"] = {"subject": subj, "form_questions_naming_it": sum(1 for q in pos if sl in q.lower()),
+669:        info["subject_filter"] = {"subject": None}
+677:        info["same_subject"] = {"lines": len(same), "prefilter": pfs, "contrast_kept": len(extra)}
+679:    if v9 and not subj and "same_subject" in info:                                                       # v9 M
+686:        info["same_subject_forms"] = {"lines": len(forms), "prefilter": pff, "contrast_kept": len(gotf),
+702:        if "same_subject" not in info:                          # the question forms too, when b above did not ask for them
+783:        info["subject_swap"] = {"names": names[:12], "controls_made": len(swap), "head": swap[:4]}
+806:    return SOURCES.get(fam) or ("zsre" if fam == "zsre" else                     # 12-03: zsRE (tasks.ZsRETask)
+813:# (12-03, branch daehanwon/1.1-zsre) zsRE only.
+815:# *_plain05_ref (12-03): the *_chat05_ref setting with the reference code's plain-text editing prompts (the "original
+817:BASELINE_ARMS = ("memit_ref", "alphaedit_ref", "memit_chat_ref", "alphaedit_chat_ref", "memit_chat05_ref",
+818:                 "alphaedit_chat05_ref", "memit_chatw_ref", "alphaedit_chatw_ref", "memit_plain05_ref",
+819:                 "alphaedit_plain05_ref")
+823:    if arm in BASELINE_ARMS:
+1010:# the strength of a one-subject edit. The 1.0 rule (RA.pick) takes the highest dev reward and, among ties, the higher
+1011:# side-effect value and then the SMALLER strength. A one-subject task has two dev target prompts, so several strengths tie,
+1015:# succeeded. For a one-subject rule: among the strengths with the best dev reward, the LARGEST whose side-effect value is
+1020:def pick9(cands, RA, subject, n_targets):
+1031:        return pick8(cands, RA, subject)
+1039:def pick8(cands, RA, subject):
+1041:    if not subject:
+1081:        if spec["arm"] in BASELINE_ARMS:                       # MEMIT / AlphaEdit (baseline_memit.py): build, install k = 0
+1095:            subj8 = (i7.get("subject_filter") or {}).get("subject") if is_v8 else None
+1096:            if is_v9 and subj8:                                 # v9 L (the comment above TEACH_GOOD): a one-subject rule
+1318:        pairs, arms = pairs[:2], (arms if arms and all(a in BASELINE_ARMS for a in arms) else arms[:1])

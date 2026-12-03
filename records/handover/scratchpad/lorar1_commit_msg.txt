@@ -1,0 +1,12 @@
+1.1 lorar1: size-matched LoRA baseline arm lora_r1down_ref (rank 1, mlp.down_proj of 34 layers, 435,200 values = v9_auto's)
+
+1.1/variants/1.1-lorar1/1.0/tools: overlay on 1.1-lora (3c2af4b). lora_r1down_ref = lora_ours_ref
+(same data, loss, lr, steps, checkpoints, stopping-point rule, seed) with two changes fixed before any
+result: rank 1 and mlp.down_proj only; alpha = 2 x rank = 2.0 (scale 2, the existing ratio 16/8).
+34 x 1 x (10240 + 2560) = 435,200 trained values.
+baseline_lora.py: ARM_SHAPE (per-arm rank/alpha/modules), lora_modules(targets=TARGETS), the adapter
+carries its targets for the hooks and the record, n_modules recorded for ARM_SHAPE arms only.
+run_1_1_auto.py: the arm added to LORA_ARMS. lora_cd_ref and lora_ours_ref keep HP and TARGETS as before.
+INDEX.txt: one line.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

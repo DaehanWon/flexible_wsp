@@ -1,0 +1,13 @@
+[mlml] the queue was read 15 s ago; waiting 46 s
+my jobs on every MLML cluster (id|name|gres|partition|state):
+  3507|fwsp_1.1_RANGE_steer_srd2|gres/gpu:1|bengio|RUNNING
+  3506|fwsp_1.1_RANGE_lora_srd2|gres/gpu:1|bengio|RUNNING
+  3505|fwsp_1.1_RANGE_steer_srd1|gres/gpu:1|bengio|RUNNING
+  3499|fwsp_1.1_M1LORA_FC_cfo|gres/gpu:1|bengio|RUNNING
+GPUs: all my jobs 4 / 4, Flexible_WSP 4 / 4
+Connection to 143.248.135.34 port 22 [tcp/ssh] succeeded!
+NODELIST    STATE       GRES                      GRES_USED                         
+hinton      mixed       gpu:rtx3090:8             gpu:rtx3090:3(IDX:0-2)            
+bengio      mixed       gpu:a6000:8               gpu:a6000:6(IDX:0-4,6)            
+lecun       mixed       gpu:rtx3090:8             gpu:rtx3090:3(IDX:0-2)            
+/dev/nvme1n1    3.5T  428G  2.9T  13% /work

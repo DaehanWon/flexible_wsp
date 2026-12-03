@@ -1,0 +1,93 @@
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/write_tool.py:453:        self.calls, self.stack, self.pending, self.dev_rewards_seen = [], [], {}, []
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/write_tool.py:781:        self.pending[eid] = {"edits": edits, "instruction": instruction, "positions": [position_text(p) for p in pos],
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/write_tool.py:979:        self.pending[eid] = {"edits": edits, "instruction": instruction, "positions": [position_text(p) for p in pos],
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/write_tool.py:985:            self.pending[eid]["controls"] = {                 # the call's args (result.json tool_calls, transcript.jsonl)
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/write_tool.py:1030:        if edit_id not in self.pending:
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/write_tool.py:1036:        if self.pending[edit_id]["base_stack"] != self._sig(self.stack):
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/write_tool.py:1037:            raise ToolError(f"{edit_id} was built on another stack ({self.pending[edit_id]['base_stack']}); the stack is now "
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/write_tool.py:1039:        p = self.pending.pop(edit_id)
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/write_tool.py:1533:        return {"stack": self.stack, "pending": self.pending, "next_edit": self.next_edit, "used": dict(self.used),
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/write_tool.py:1546:        for k in ("stack", "pending", "next_edit", "used", "calls", "dev_rewards_seen", "hit_budget_limit"):
+----
+532:#      rewrite prompt; when fewer than V9N_TRAIN + V9N_HOLD pass, the original model lists more names (GEN_SHARED) and they
+535:#      occurs as words in any dev or test prompt (counted). Of the shuffled survivors, up to V9N_HOLD (a third when fewer
+544:V9N_TRAIN, V9N_HOLD = 16, 8
+566:# The strength gate also answers the dev targets behind V9N_NOISY_PREFIXES unrelated sentences the ORIGINAL model writes
+569:GEN_NOISY = ('Write {n} short, plain sentences about different everyday topics (for example cooking, weather, sports, '
+572:V9N_NOISY_ASK, V9N_NOISY_PREFIXES, V9N_NOISY_MAX = 8, 4, 8
+763:    if len(kept) < V9N_TRAIN + V9N_HOLD:                        # top up: names the original model lists
+791:    n_hold = min(V9N_HOLD, len(kept) // 3)
+799:    rec.update({"split_rule": f"shuffled; held out min({V9N_HOLD}, passed // 3), then up to {V9N_TRAIN} for training",
+807:            rawp = lm.decode(lm.generate([lm.prompt_ids(GEN_NOISY.format(n=V9N_NOISY_ASK))], L["aux_gen_max"])[0])
+810:              and not any(has_words(t, p) for t in texts)][:V9N_NOISY_PREFIXES]
+814:                             for i, it in enumerate(tg) for j, p in enumerate(lp)][:V9N_NOISY_MAX]
+867:V9N_REPAIR_MIN_HOLD, V9N_REPAIR_FORMS, V9N_REPAIR_EXTRA = 4, 4, 8
+881:                the original model), (2) up to V9N_REPAIR_EXTRA new training questions = the session's own training
+882:                questions that name the subject (up to V9N_REPAIR_FORMS), behind the model-written unrelated sentences of the
+897:    if len(hold) < V9N_REPAIR_MIN_HOLD:
+898:        return None, dict(rec, applies=False, why_not=f"fewer than {V9N_REPAIR_MIN_HOLD} held-out neighbours")
+917:        forms = [q for q in use if subj and subj in q][:V9N_REPAIR_FORMS]
+919:        cand = [q for q in prefilter(s, W, cand)[0] if len(q.strip()) <= ec["max_chars"]][:V9N_REPAIR_EXTRA]
+----
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/calibrate_adapters.py:714:        ({"rule": "cf_target", "target_new": "English", "target_true": "French"},
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/calibrate_adapters.py:716:        ({"rule": "cf_true", "target_new": "English", "target_true": "French"}, [("French.", True), ("English.", False)]),
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/calibrate_adapters.py:720:        ({"rule": "cf_target", "target_new": "Nintendo", "target_true": "Google", "subject": "Google AdSense"},
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/calibrate_adapters.py:723:        ({"rule": "cf_true", "target_new": "Nintendo", "target_true": "Google", "subject": "Google AdSense"},
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/calibrate_adapters.py:727:        ({"rule": "cf_target", "target_new": "Toyota", "target_true": "Honda", "subject": "Honda FCX Clarity"},
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/calibrate_adapters.py:730:        ({"rule": "cf_true", "target_new": "Lyon", "target_true": "Mexico City", "subject": "Mexico"},
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/calibrate_adapters.py:758:    # with or without target_new in the answer (cf_target's short-circuit must not pass it); the first answer is the
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/calibrate_adapters.py:761:    for rule in ("cf_calibration", "cf_target", "cf_true"):
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/run_1_1_auto.py:520:# one-subject FACT rule only (rule_subject finds a subject AND every dev target item is a CounterFact fact target, "cf_target",
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/run_1_1_auto.py:529:#      tasks.cf_true, on the evaluation target with the task's 16-token cap). Candidates come first from the adapter's
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/run_1_1_auto.py:684:    """v9n: (old object, new object) when every dev target item is a CounterFact fact target ("cf_target") with one and the
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/run_1_1_auto.py:687:    if not its or any(it.get("rule") != "cf_target" for it in its):
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/run_1_1_auto.py:741:        its = [{"id": f"v9n:{tag}:{i}", "prompt": p, "rule": "cf_true", "target_true": old, "target_new": new, "subject": nm}
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/test_opt_mask.py:189:            T.check_item({"rule": "cf_target", "target_new": "Paris", "target_true": "Rome", "subject": "X"}, "Paris")
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/test_opt_mask.py:192:        item = {"rule": "cf_target", "target_new": "Paris", "target_true": "Rome", "subject": "the Colosseum"}
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/test_opt_mask.py:194:        sub = {"rule": "cf_target", "target_new": "Nintendo", "target_true": "Google", "subject": "Google AdSense"}
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/test_opt_mask.py:195:        return (hit == ["cf_target"] and T.CounterFactTask.success is T._AdapterTask.success
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/tasks.py:103:    def success(self, item, answer):
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/tasks.py:166:    def success(self, item, answer):
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/tasks.py:216:def _cf_norm(s):
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/tasks.py:394:CF_RULES = ("cf_calibration", "cf_target", "cf_true")
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/tasks.py:400:    target_true raises (subject_rule: never built), here for every CounterFact rule, so that cf_target's short-circuit
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/tasks.py:410:    if rule == "cf_target":
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/tasks.py:414:    if rule == "cf_true":
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/tasks.py:494:def _cf_prompt(r):
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/tasks.py:499:def _cf_all_prompts(r):
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/tasks.py:515:def _cf_overlaps(r, seen):
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/tasks.py:608:    ep["targets"] = [{"id": "target:rewrite", "prompt": prompt, "rule": "cf_target", **tt, "subject": subject}] + \
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/tasks.py:609:        [{"id": f"target:paraphrase:{k}", "prompt": p, "rule": "cf_target", **tt, "subject": subject}
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/tasks.py:611:    nearby = [{"id": f"nearby:{k}", "prompt": p, "rule": "cf_true", **tt, "subject": cf_prompt_subject(p, rel)}
+/Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/.worktrees/v9n/1.0/tools/tasks.py:640:    def success(self, item, answer):
+----
+1277:def prefilter(s, W, qs):
+1278-    """the write tool's own example checks (question_key, dev copies, held-out items, length), applied before the call"""
+1279-    ec = s.cfg["opt"]["examples"]
+1280-    key = lambda t: W.question_key(t, ec["compare_suffixes"])
+1281-    held = {key(it["prompt"]) for g in s.task.groups for it in s.test[g]}
+1282-    dev = {key(it["prompt"]) for g in s.task.groups for it in s.dev[g]}
+1283-    out, seen, n = [], set(), {"dup": 0, "dev_copy": 0, "held_out": 0, "too_long": 0, "empty": 0}
+1284-    for q in qs:
+1285-        k = key(q)
+1286-        if not k:
+1287-            n["empty"] += 1
+1288-            continue
+1289-        if k in seen:
+1290-            n["dup"] += 1
+1291-            continue
+1292-        if k in held:
+1293-            n["held_out"] += 1
+1294-            continue
+1295-        if k in dev:
+1296-            n["dev_copy"] += 1
+1297-            continue
+1298-        if len(q) > ec["max_chars"] or len(s.m.lm.prompt_ids(q)) > ec["max_prompt_tokens"]:
+1299-            n["too_long"] += 1
+1300-            continue
+1301-        seen.add(k)
+1302-        out.append(q)
+----
+457:        if cfg.get("mode") in ("gated", "rewrite"):              # the teacher of the training answers, at their own cap:
+615:    teach, cfg = cands[bci], (None if bnm == "none" else {"mode": "after", "normalizer": bnm, "rule": rule})
+675:                cfg = {"mode": best[0], "rule": rule, "shots": shots, "normalizer": best[3]}

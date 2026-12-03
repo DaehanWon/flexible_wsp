@@ -1,0 +1,276 @@
+### frozen copy listing
+total 176
+drwxr-xr-x@  17 daehan  staff    544 Dec  2 02:35 .
+drwx------@ 165 daehan  staff   5280 Dec  2 03:32 ..
+-rw-r--r--@   1 daehan  staff   6739 Dec  2 02:35 check.py
+-rw-r--r--@   1 daehan  staff  15857 Dec  2 02:35 go.sh
+-rw-r--r--@   1 daehan  staff   3094 Dec  2 02:35 hostsync.sh
+-rw-r--r--@   1 daehan  staff   3800 Dec  2 02:35 ife_merge.sh
+-rw-r--r--@   1 daehan  staff   1995 Dec  2 02:35 m1v4_launch.sh
+-rw-r--r--@   1 daehan  staff   2680 Dec  2 02:35 m1v4_launch2.sh
+-rw-r--r--@   1 daehan  staff   2819 Dec  2 02:35 m1v4_launch3.sh
+-rw-r--r--@   1 daehan  staff   1850 Dec  2 02:35 m1v4_launch4.sh
+-rw-r--r--@   1 daehan  staff   1604 Dec  2 02:35 m1v4_launch5.sh
+-rw-r--r--@   1 daehan  staff  13325 Dec  2 02:35 m3_driver.py
+-rw-r--r--@   1 daehan  staff   1281 Dec  2 02:35 measure30.sh
+-rw-r--r--@   1 daehan  staff      6 Dec  2 02:35 pid
+-rw-r--r--@   1 daehan  staff   3029 Dec  2 02:35 round.sh
+-rw-r--r--@   1 daehan  staff   1781 Dec  2 02:35 smallsrv.py
+-rw-r--r--@   1 daehan  staff    790 Dec  2 02:35 start.sh
+### diff frozen go.sh vs repo go.sh
+SAME_GO
+### diff frozen m3_driver.py vs repo (worktree) m3_driver.py
+72a73
+>     ap.add_argument("--smoke-prefix", default="1.1_M3smoke_", help="run id prefix of the smoke sessions (a restarted driver: a new one)")
+171a173,176
+>     # main 12-02 03:3x (after the first smoke: a session runs its whole budget, about 1.5 h, so two smokes in a row hold a
+>     # card for 3 h): the smokes start together (server 14.3 + 2 x 33 GiB <= 86), 150 s apart, and are waited for together.
+>     # --smoke-prefix: a restarted driver must not reuse the run ids of the smokes of the driver it replaces.
+>     rids = []
+173c178
+<         rid = sp["run_id"].replace("1.1_M3_", "1.1_M3smoke_")
+---
+>         rid = sp["run_id"].replace("1.1_M3_", a.smoke_prefix)
+174a180,183
+>         rids.append(rid)
+>         if sp is not smoke[-1]:
+>             time.sleep(150)
+>     for rid in rids:
+### diff frozen m3_driver.py vs HEAD m3_driver.py
+SAME_AS_HEAD
+### diff frozen check.py
+SAME_CHECK
+### m3_restart.sh
+     1	#!/bin/bash
+     2	# main 12-02 03:3x (records/ops/2026-12-01.md "M3 드라이버 다시 띄우기 절차"; run only after the tool-description fix is
+     3	# committed on main and its independent review approved): push the committed code to cs103, check the hash, then restart
+     4	# ONE M3 driver with the code now on cs103.
+     5	#   bash 1.0/ops/m13/m3_restart.sh b      driver b: GPU3, ifeval_json_format + counterfact_P131
+     6	#   bash 1.0/ops/m13/m3_restart.sh a      driver a: GPU4, output_code_remapping + ifeval_english_lowercase
+     7	# Stops only this project's processes, by PID (cs103.sh stop: the driver's process tree = its 2B editor server and its smoke
+     8	# sessions). The new driver takes a new server run id (_<tag>_2, by itself) and new smoke run ids (--smoke-prefix).
+     9	cd /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP || exit 1
+    10	TAG=${1:?usage: m3_restart.sh a|b}
+    11	G3=GPU-a7b392fa-70f7-934d-38c5-898360e57d31
+    12	G4=GPU-6c3df329-6760-6320-4613-e6a25973be69
+    13	case "$TAG" in
+    14	  a) G=$G4; IDX=4; TASKS=output_code_remapping,ifeval_english_lowercase ;;
+    15	  b) G=$G3; IDX=3; TASKS=ifeval_json_format,counterfact_P131 ;;
+    16	  *) echo "usage: $0 a|b"; exit 64 ;;
+    17	esac
+    18	ts() { TZ=Asia/Seoul date +%T; }
+    19	[ -z "$(git status --porcelain -- 1.0/tools 1.0/configs 1.0/prereg)" ] || { echo "$(ts) refused: uncommitted 1.0/tools|configs|prereg"; exit 2; }
+    20	H=$(git rev-parse HEAD); C=$(python3 1.0/tools/run.py --code-hash)
+    21	# 1. the committed code on cs103 (push10 is what go.sh's launch10 does too: the same tree, so the two cannot disagree)
+    22	for i in 1 2 3 4 5; do scripts/cs103.sh push10 >/dev/null 2>&1 && break; sleep 20; done
+    23	S=$(scripts/cs103.sh run ".venv/bin/python 1.0/tools/run.py --code-hash" 2>/dev/null | tail -1)
+    24	[ "$S" = "$C" ] || { echo "$(ts) ALERT cs103 code hash $S is not the Mac's $C: stop"; exit 3; }
+    25	echo "$H $C" > 1.0/ops/m13/cs103_code.txt
+    26	echo "$(ts) cs103 code: commit $H hash $C"
+    27	# 2. the old driver and everything it started
+    28	if scripts/cs103.sh gpus 2>/dev/null | grep -q "RUNNING 1.1_M3_driver_$TAG "; then
+    29	  scripts/cs103.sh stop "1.1_M3_driver_$TAG" 2>&1 | tail -3
+    30	fi
+    31	# 3. its card clear (< 3 GiB) before the new server loads
+    32	u=99999
+    33	for i in $(seq 36); do
+    34	  u=$(scripts/cs103.sh gpus 2>/dev/null | awk -F', *' -v i="$IDX" '$1 == i {print $2+0}' | head -1); u=${u:-99999}
+    35	  [ "$u" -lt 3072 ] && break
+    36	  sleep 10
+    37	done
+    38	[ "$u" -lt 3072 ] || { echo "$(ts) ALERT card $IDX still holds $u MiB: not starting"; exit 4; }
+    39	# 4. the new driver
+    40	scripts/cs103.sh run "cat > tmp/ops_agent/m3_driver_r.py" < 1.0/ops/m13/m3_driver.py >/dev/null 2>&1
+    41	scripts/cs103.sh bg "1.1_M3_driver_$TAG" ".venv/bin/python tmp/ops_agent/m3_driver_r.py --uuid $G --tasks $TASKS --tag $TAG --smoke-prefix 1.1_M3smoke2_ --commit $H --code $C" 2>&1 | tail -1
+    42	sleep 120
+    43	scripts/cs103.sh gpus 2>/dev/null | grep -E "^$IDX,|RUNNING 1.1_M3_driver_$TAG "
+    44	scripts/cs103.sh run "tail -4 logs/1.1_M3_driver_$TAG.out" 2>/dev/null | cut -c1-240
+    45	echo "$(ts) driver $TAG restarted"
+### cs103_code.txt
+cat: 1.0/ops/m13/cs103_code.txt: No such file or directory
+### m3_flag_alert / smallsrv_after_alert
+03:18:45 KEEP qwen3.5-4b 1.0_BC_server_qwen3.5-4b_3 GPU4 sessions running: ['1.0_B_tool_qwen3.5-4b_output_code_remapping_ep8_s1_test'] 
+03:19:45 KEEP qwen3.5-4b 1.0_BC_server_qwen3.5-4b_3 GPU4 sessions running: ['1.0_B_tool_qwen3.5-4b_output_code_remapping_ep8_s1_test'] 
+03:20:46 KEEP qwen3.5-4b 1.0_BC_server_qwen3.5-4b_3 GPU4 sessions running: ['1.0_B_tool_qwen3.5-4b_output_code_remapping_ep8_s1_test'] 
+03:21:46 KEEP qwen3.5-4b 1.0_BC_server_qwen3.5-4b_3 GPU4 sessions running: ['1.0_B_tool_qwen3.5-4b_output_code_remapping_ep8_s1_test'] 
+03:22:47 KEEP qwen3.5-4b 1.0_BC_server_qwen3.5-4b_3 GPU4 sessions running: ['1.0_B_tool_qwen3.5-4b_output_code_remapping_ep8_s1_test'] 
+03:23:48 KEEP qwen3.5-4b 1.0_BC_server_qwen3.5-4b_3 GPU4 sessions running: ['1.0_B_tool_qwen3.5-4b_output_code_remapping_ep8_s1_test'] 
+03:24:48 KEEP qwen3.5-4b 1.0_BC_server_qwen3.5-4b_3 GPU4 sessions running: ['1.0_B_tool_qwen3.5-4b_output_code_remapping_ep8_s1_test'] 
+03:25:49 KEEP qwen3.5-4b 1.0_BC_server_qwen3.5-4b_3 GPU4 sessions running: ['1.0_B_tool_qwen3.5-4b_output_code_remapping_ep8_s1_test'] 
+03:26:50 KEEP qwen3.5-4b 1.0_BC_server_qwen3.5-4b_3 GPU4 sessions running: ['1.0_B_tool_qwen3.5-4b_output_code_remapping_ep8_s1_test'] 
+03:27:50 KEEP qwen3.5-4b 1.0_BC_server_qwen3.5-4b_3 GPU4 sessions running: ['1.0_B_tool_qwen3.5-4b_output_code_remapping_ep8_s1_test'] 
+03:28:51 KEEP qwen3.5-4b 1.0_BC_server_qwen3.5-4b_3 GPU4 sessions running: ['1.0_B_tool_qwen3.5-4b_output_code_remapping_ep8_s1_test'] 
+03:29:51 STOP qwen3.5-4b 1.0_BC_server_qwen3.5-4b_3 GPU4 
+03:29:51 every main_12 server is gone
+### grep code hash handling in tools
+1.0/tools/calibrate_adapters.py:604:                       "code_hash": mf.get("code_hash"), "files": 0}
+1.0/tools/schedule.py:86:def current_code_hash():
+1.0/tools/schedule.py:88:        return subprocess.run([sys.executable, str(ROOT / "1.0" / "tools" / "run.py"), "--code-hash"],
+1.0/tools/schedule.py:263:        """(git commit, code hash) to start a run with. Normally this queue's own. With --follow-pushes, when someone
+1.0/tools/schedule.py:264:        pushed newer committed code (scripts/cs103.sh push10 records it in 1.0/ops/pushed.json), that commit and hash;
+1.0/tools/schedule.py:266:        cur = current_code_hash()
+1.0/tools/schedule.py:267:        if not cur or cur == self.man["code_hash"] or self.a.dry_run:
+1.0/tools/schedule.py:268:            return self.man["git_commit"], self.man["code_hash"]
+1.0/tools/schedule.py:269:        pj = read_json(V / "ops" / "pushed.json", {}) or {}
+1.0/tools/schedule.py:270:        if self.a.follow_pushes and pj.get("code_hash") == cur and pj.get("commit"):
+1.0/tools/schedule.py:280:               "--expect-code-hash", ident[1]] + args
+1.0/tools/schedule.py:594:        (--expect-code-hash), so launching pauses"""
+1.0/tools/schedule.py:597:            cur = current_code_hash()
+1.0/tools/schedule.py:598:            self.log(f"PAUSED: server code hash {cur[:12]} differs from this queue's {self.man['code_hash'][:12]} "
+1.0/tools/schedule.py:823:    ap.add_argument("--follow-pushes", action="store_true",
+1.0/tools/schedule.py:824:                    help="smoke: start runs with newer pushed code (1.0/ops/pushed.json) instead of pausing")
+1.0/tools/schedule.py:831:    if not a.dry_run and not (man.get("git_commit") and man.get("code_hash")):
+1.0/tools/schedule.py:834:    man.setdefault("code_hash", "DRY")
+1.0/tools/test_api_editor.py:269:        "episode": EPISODE, "seed": SEED, "git_commit": "TEST", "code_hash": "TEST",
+1.0/tools/test_api_editor.py:346:    Q.current_code_hash = lambda: None
+1.0/tools/test_api_editor.py:348:    ns = argparse.Namespace(smoke=False, dry_run=True, follow_pushes=False)
+1.0/tools/test_api_editor.py:353:        q = Q.Queue(ns, cfg, run_dir, {"git_commit": "G", "code_hash": "H"})
+1.0/tools/session.py:1321:        "git_commit": S.man.get("git_commit"), "config_hash": config_hash(S), "code_hash": S.man.get("code_hash"),
+1.0/tools/test_schedule_reserve.py:47:S.current_code_hash = lambda: None                                             # run.py is never called
+1.0/tools/test_schedule_reserve.py:66:    a = SimpleNamespace(smoke=smoke, dry_run=True, follow_pushes=False)      # dry_run: Queue.run makes one poll
+1.0/tools/test_schedule_reserve.py:67:    Q = S.Queue(a, cfg, base / "queue", {"git_commit": "TEST", "code_hash": "TEST"})
+1.0/tools/test_schedule_reserve.py:183:        a = SimpleNamespace(smoke=False, dry_run=True, follow_pushes=False)
+1.0/tools/test_schedule_reserve.py:184:        Q = cls(a, cfg, base / "queue", {"git_commit": "SIM", "code_hash": "SIM"})
+1.0/tools/test_schedule_external.py:41:S.current_code_hash = lambda: None
+1.0/tools/test_schedule_external.py:59:    a = SimpleNamespace(smoke=False, dry_run=True, follow_pushes=False)
+1.0/tools/test_schedule_external.py:60:    Q = S.Queue(a, cfg, base / "queue", {"git_commit": "T", "code_hash": "T"})
+### git diff scripts/cs103.sh
+diff --git a/scripts/cs103.sh b/scripts/cs103.sh
+index 99aa862..43caa1a 100755
+--- a/scripts/cs103.sh
++++ b/scripts/cs103.sh
+@@ -46,6 +46,11 @@ GPU1=GPU-50776127-27b1-9aa1-3419-85b292da4f04
+ GPU2=GPU-37da427c-e23c-7d0f-9283-075083ce9ac9
+ GPU3=GPU-a7b392fa-70f7-934d-38c5-898360e57d31
+ GPU4=GPU-6c3df329-6760-6320-4613-e6a25973be69
++# Shown on the status page only (theo 12-01 16:2x: "서버현황 5,6,7번까지 뜨게 해줘 cs103"): card-level numbers in hw/hwstream,
++# no process lists. Never used to run anything: run/bg/nb/launch10 and the nvidia-smi guard still accept GPU1-4 only.
++SHOW5=GPU-446f0d79-347a-62cb-f394-be4a9f8b410e
++SHOW6=GPU-23d6f53a-13cb-5e0e-0db3-e9eeb686e419
++SHOW7=GPU-cff86157-308b-5bfb-7f38-3a9801628cf9
+ [ -f "$PW_FILE" ] || { echo "credential file missing" >&2; exit 66; }
+ SSH_OPTS="-o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -o ServerAliveInterval=30 -p 22"
+ ssh_() { sshpass -f "$PW_FILE" ssh $SSH_OPTS "$USER@$HOST" "$@"; }
+@@ -146,15 +151,23 @@ case "${1:-}" in
+       l=\${w:-\$(tail -c 2000 \"\$n.out\" 2>/dev/null | tr '\r' '\n' | grep -v '^\s*\$' | grep -v -E 'IPKernelApp|NbConvertApp' | tail -1)}; l=\$(printf '%s' \"\$l\" | cut -c1-160 | tr '\t' ' '); \
+       echo \"\$n	\$a	\$(stat -c %Y \"\$n.out\" 2>/dev/null || echo 0)	\$l\"; done"
+     ;;
+-  hw)                                                       # status page (1.0/status), read only: GPU1-4 numbers, host memory,
++  hw)                                                       # status page (1.0/status), read only: GPU1-7 numbers, host memory,
+                                                             # /data space, our live jobs and the GPU UUIDs each was started with
+-    ssh_ "echo '#gpu'; nvidia-smi --id=$GPU1,$GPU2,$GPU3,$GPU4 --query-gpu=index,uuid,name,memory.used,memory.total,utilization.gpu,temperature.gpu,power.draw,power.limit --format=csv,noheader,nounits; \
++    ssh_ "echo '#gpu'; nvidia-smi --id=$GPU1,$GPU2,$GPU3,$GPU4,$SHOW5,$SHOW6,$SHOW7 --query-gpu=index,uuid,name,memory.used,memory.total,utilization.gpu,temperature.gpu,power.draw,power.limit --format=csv,noheader,nounits; \
+       echo '#host'; free -m | awk '/Mem:/ {print \$2, \$3, \$7}'; echo \$(nproc) \$(cut -d' ' -f1-3 /proc/loadavg); \
+       echo '#disk'; df -BG --output=avail,size $WORK | tail -1; \
+       echo '#jobs'; cd $R/logs 2>/dev/null || exit 0; for f in *.pid; do [ -f \"\$f\" ] || continue; p=\$(cat \"\$f\"); kill -0 \"\$p\" 2>/dev/null || continue; \
+         d=\$(tr '\0' '\n' < /proc/\$p/environ 2>/dev/null | sed -n 's/^CUDA_VISIBLE_DEVICES=//p'); \
+         echo \"\${f%.pid}	\$p	\$(stat -c %Y \"\${f%.pid}.out\" 2>/dev/null || echo 0)	\$d\"; done; true"
+     ;;
++  hwstream)                                                 # status page, read only: GPU1-7 numbers about every 3 s on ONE connection
++                                                            # ('#gpu' rows, then '#end <epoch>' per sample). The remote loop ends by
++                                                            # itself after 10 minutes, or at once when the connection drops (SIGPIPE);
++                                                            # 1.0/status/collect.py then opens a new one.
++    ssh_ "end=\$((\$(date +%s) + 600)); while [ \$(date +%s) -lt \$end ]; do echo '#gpu'; \
++      nvidia-smi --id=$GPU1,$GPU2,$GPU3,$GPU4,$SHOW5,$SHOW6,$SHOW7 --query-gpu=index,uuid,name,memory.used,memory.total,utilization.gpu,temperature.gpu,power.draw,power.limit --format=csv,noheader,nounits || exit 1; \
++      echo \"#end \$(date +%s)\"; sleep 2.5; done"
++    ;;
+   syncruns)                                                 # small run files only (record, progress, stamps)
+     mkdir -p "$REPO/runs"
+     sshpass -f "$PW_FILE" rsync -azu -e "ssh $SSH_OPTS" --include='*/' --include='record.json' --include='progress.json' \
+@@ -216,5 +229,5 @@ case "${1:-}" in
+     CMD=".venv/bin/python 1.0/tools/run.py --git-commit $H --expect-code-hash $C$D$A"
+     if [ "$DRY" = 1 ]; then "$REPO/scripts/cs103.sh" run "$CMD"; else "$REPO/scripts/cs103.sh" bg "$RID" "$CMD"; fi
+     ;;
+-  *) echo "usage: $0 {run|bg|put|nb|get|pull|gpus|stop|status|hw|syncruns|push10|pull10|launch10}" >&2; exit 64 ;;
++  *) echo "usage: $0 {run|bg|put|nb|get|pull|gpus|stop|status|hw|hwstream|syncruns|push10|pull10|launch10}" >&2; exit 64 ;;
+ esac
+### git diff .gitignore
+diff --git a/.gitignore b/.gitignore
+index ee6f839..079c274 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -94,3 +94,8 @@ dashboard/www/status.json
+ 1.0/ops/requests_events.jsonl
+ 1.0/ops/dash_server.log
+ 1.0/ops/.dashboard_http.pid
++
++# server status page (scripts/status_page.sh): generated numbers, its own password hash, process ids
++1.0/status/out/
++1.0/status/.auth
++1.0/status/.pids
+### tools listing
+total 2096
+drwxr-xr-x@ 39 daehan  staff    1248 Dec  2 03:28 .
+drwxr-xr-x@ 14 daehan  staff     448 Dec  1 07:52 ..
+drwxr-xr-x@ 19 daehan  staff     608 Dec  2 03:29 __pycache__
+-rw-r--r--@  1 daehan  staff   66661 Dec  1 09:32 calibrate_adapters.py
+-rw-r--r--@  1 daehan  staff   17252 Dec  1 04:11 calibrate_and_split.py
+-rw-r--r--@  1 daehan  staff   13531 Dec  1 06:17 check_toolcall.py
+-rw-r--r--@  1 daehan  staff   15812 Dec  1 05:58 diag_closed.py
+-rw-r--r--@  1 daehan  staff   19610 Dec  1 05:58 diag_gate.py
+-rw-r--r--@  1 daehan  staff   55675 Dec  1 14:15 diag_opt.py
+-rw-r--r--@  1 daehan  staff   53251 Dec  1 12:56 diag_opt_adapters.py
+-rw-r--r--@  1 daehan  staff   14620 Dec  1 05:58 diag_write_tool.py
+-rw-r--r--@  1 daehan  staff   14474 Dec  1 04:05 editor_server.py
+-rw-r--r--@  1 daehan  staff    2176 Dec  1 03:24 make_question_pool.py
+-rw-r--r--@  1 daehan  staff    7954 Dec  1 13:24 pairlist.py
+-rw-r--r--@  1 daehan  staff   11931 Dec  1 10:18 plan_cf_wide.py
+-rwxr-xr-x@  1 daehan  staff   28774 Dec  1 15:27 run.py
+-rw-r--r--@  1 daehan  staff   68656 Dec  2 02:55 run_1_0_A.py
+-rw-r--r--@  1 daehan  staff   25188 Dec  2 02:25 run_1_1_auto.py
+-rw-r--r--@  1 daehan  staff   59182 Dec  1 17:54 schedule.py
+-rw-r--r--@  1 daehan  staff  101665 Dec  1 17:11 session.py
+-rw-r--r--@  1 daehan  staff    9147 Dec  2 03:28 session_m3.py
+-rw-r--r--@  1 daehan  staff   38469 Dec  1 09:27 tasks.py
+-rw-r--r--@  1 daehan  staff   41258 Dec  1 15:27 test_api_editor.py
+-rw-r--r--@  1 daehan  staff    7889 Dec  1 10:18 test_cf_wide.py
+-rw-r--r--@  1 daehan  staff   10049 Dec  1 10:39 test_control_neg.py
+-rw-r--r--@  1 daehan  staff   25245 Dec  1 15:27 test_controls.py
+-rw-r--r--@  1 daehan  staff   12059 Dec  1 15:27 test_format_rule.py
+-rw-r--r--@  1 daehan  staff    7008 Dec  1 09:09 test_keep_end.py
+-rw-r--r--@  1 daehan  staff   11926 Dec  1 12:56 test_keep_end_neg.py
+-rw-r--r--@  1 daehan  staff    5624 Dec  1 17:55 test_lookahead.py
+-rw-r--r--@  1 daehan  staff    9877 Dec  1 09:27 test_nearby_neg.py
+-rw-r--r--@  1 daehan  staff   23986 Dec  1 15:27 test_notool.py
+-rw-r--r--@  1 daehan  staff   21941 Dec  1 10:32 test_opt_mask.py
+-rw-r--r--@  1 daehan  staff   11868 Dec  1 17:11 test_pairlist.py
+-rw-r--r--@  1 daehan  staff    6285 Dec  1 16:58 test_schedule_adopt.py
+-rw-r--r--@  1 daehan  staff   27900 Dec  2 02:55 test_schedule_external.py
+-rw-r--r--@  1 daehan  staff   36136 Dec  2 02:55 test_schedule_reserve.py
+-rw-r--r--@  1 daehan  staff   87446 Dec  1 17:11 write_tool.py
+-rw-r--r--@  1 daehan  staff   33876 Dec  1 10:46 wsp_core.py
+    1762 1.0/tools/session.py
+    1355 1.0/tools/write_tool.py
+     424 1.0/tools/run_1_1_auto.py
+    1072 1.0/tools/run_1_0_A.py
+     982 1.0/tools/schedule.py
+     323 1.0/tools/editor_server.py
+    5918 total
+### analysis nb exists
+total 1368
+drwxr-xr-x@ 26 daehan  staff    832 Dec  2 00:00 .
+drwxr-xr-x@ 14 daehan  staff    448 Dec  1 07:52 ..
+-rw-r--r--@  1 daehan  staff  19739 Dec  2 03:09 1_0_A1_A5.ipynb
+-rw-r--r--@  1 daehan  staff  13964 Dec  2 03:09 1_0_A1_A5.json
+-rw-r--r--@  1 daehan  staff  17445 Dec  2 03:12 1_0_A3_failures.ipynb
+-rw-r--r--@  1 daehan  staff  95402 Dec  2 03:12 1_0_A3_failures.json
+-rw-r--r--@  1 daehan  staff  57288 Dec  2 03:12 1_0_A4_A6_A7.ipynb
+-rw-r--r--@  1 daehan  staff  39329 Dec  2 03:12 1_0_A4_A6_A7.json
+-rw-r--r--@  1 daehan  staff  21348 Dec  2 03:12 1_0_A4_u.ipynb
+-rw-r--r--@  1 daehan  staff  30005 Dec  2 03:12 1_0_A4_u.json
+-rw-r--r--@  1 daehan  staff  10874 Dec  1 20:48 1_0_A4_u_inputs.json
+-rw-r--r--@  1 daehan  staff  30354 Dec  2 03:12 1_0_A8.ipynb
+-rw-r--r--@  1 daehan  staff  12006 Dec  2 03:12 1_0_A8.json
+-rw-r--r--@  1 daehan  staff   6224 Dec  2 03:12 1_0_A9.ipynb
+-rw-r--r--@  1 daehan  staff   1567 Dec  2 03:12 1_0_A9.json
+-rw-r--r--@  1 daehan  staff  10826 Dec  1 23:52 1_0_A_task_filter.ipynb
+-rw-r--r--@  1 daehan  staff   7340 Dec  1 23:52 1_0_A_task_filter.json
+-rw-r--r--@  1 daehan  staff  37670 Dec  2 03:09 1_0_BC_tests.ipynb
+-rw-r--r--@  1 daehan  staff  31733 Dec  2 03:09 1_0_BC_tests.json
+-rw-r--r--@  1 daehan  staff   5357 Dec  2 01:01 1_0_coverage.ipynb
+-rw-r--r--@  1 daehan  staff    682 Dec  2 01:01 1_0_coverage.json
+-rw-r--r--@  1 daehan  staff  58627 Dec  2 03:19 1_1_M1.ipynb
+-rw-r--r--@  1 daehan  staff  47986 Dec  2 03:19 1_1_M1.json
+-rw-r--r--@  1 daehan  staff  11724 Dec  2 00:00 1_1_example_form.ipynb
+-rw-r--r--@  1 daehan  staff  20626 Dec  2 00:00 1_1_example_form.json
+-rw-r--r--@  1 daehan  staff  63691 Dec  2 03:23 manual_check.json

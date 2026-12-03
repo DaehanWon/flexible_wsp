@@ -1,0 +1,290 @@
+== cfg target uses
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/wsp_core.py:41:TARGET_REVISION = "093f9f388b31de276ce2de164bdc2081324b9767"
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/wsp_core.py:42:# 1.1-t2 (12-02, a second target model): TARGET_ID / TARGET_REVISION stay what they wer
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/wsp_core.py:55:    TARGET_ID: {"revision": TARGET_REVISION, "chat_template_kwargs": {}, "tag": ""},
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/wsp_core.py:135:def apply_gpu_cap(log=print):
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/wsp_core.py:144:        torch.cuda.set_per_process_memory_fraction(f, i)
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/wsp_core.py:149:def apply_opt_memory_guard(log=print):
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/wsp_core.py:164:    torch.cuda.set_per_process_memory_fraction(cap, 0)
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/wsp_core.py:178:                      "last_tool_call_at": None, "max_memory_allocated_gib": None}
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/wsp_core.py:187:                m = max(torch.cuda.max_memory_allocated(i) for i in n) / 2**30
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/wsp_core.py:188:                r = max(torch.cuda.max_memory_reserved(i) for i in n) / 2**30
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/wsp_core.py:189:                self.state["max_memory_allocated_gib"] = round(max(m, self.state.get("
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/wsp_core.py:191:                self.state["max_memory_reserved_gib"] = round(max(r, self.state.get("m
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/wsp_core.py:195:        try:                                  # host peak RSS of this process (Linux r
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_0_A.py:422:    C.apply_gpu_cap()                                        # MLML: memory per GPU <
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_0_A.py:569:        mem = max(mem, p.get("max_memory_allocated_gib") or 0)
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_0_A.py:573:    prog.state.update(target_tokens_in=tin, target_tokens_out=tout, max_memory_alloca
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:1091:        out["max_memory_allocated_gib"] = prog.state.get("max_memory_allocated_gi
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/run_1_1_auto.py:1380:    C.apply_gpu_cap()
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:447:            C.apply_opt_memory_guard()
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:785:        lm, budget = self.m.lm, self.cfg["opt"]["teacher_batch_tokens"]
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:960:        mem = round(torch.cuda.max_memory_reserved() / 2**30, 3) if torch.cuda.is_av
+/private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/src/write_tool.py:964:               "loss_first_last": [curve[0], curve[-1]], "max_memory_reserved_gib": 
+== guard
+def apply_gpu_cap(log=print):
+    """if WSP_GPU_FRAC is set (scripts/mlml.sh py sets 0.78), cap this process's CUDA memory to that share of the card;
+    call it at the top of every job main, before any CUDA tensor. Returns the fraction or None."""
+    frac = os.environ.get("WSP_GPU_FRAC")
+    if not frac or not torch.cuda.is_available():
+        return None
+    f = float(frac)
+    assert 0.0 < f <= 0.8, f"WSP_GPU_FRAC must be in (0, 0.8], got {f}"
+    for i in range(torch.cuda.device_count()):
+        torch.cuda.set_per_process_memory_fraction(f, i)
+    log(f"[gpu cap] per-process CUDA memory fraction {f}")
+    return f
+
+
+def apply_opt_memory_guard(log=print):
+    """computation "opt" trains with gradients: cap this process so an overrun fails inside the job (diagnostic D6's
+    guard). cs103 / GB10 (no WSP_GPU_FRAC): min(0.5 of the card, 48 GiB), room for an editor server on the same card.
+    MLML (scripts/mlml.sh py sets WSP_GPU_FRAC = 0.78): the Slurm job holds the whole card and the lab rule is <= 80%, so
+    the cap is WSP_GPU_FRAC itself; min(0.5, ...) gave 0.5 x 47.4 = 23.7 GiB on an A6000, under the ~25-31 GiB an opt
+    training needs (OOM of 1.0_A_diag_opt_k16_codeb0_m, 12-01 10:39); the same rule as diag_opt 0e09567 and
+    diag_opt_adapters f10d652, which this guard (called from write_tool.Session when computation is opt) overrode."""
+    if not torch.cuda.is_available():
+        return None
+    total = torch.cuda.get_device_properties(0).total_memory
+    if os.environ.get("WSP_GPU_FRAC"):
+        cap = float(os.environ["WSP_GPU_FRAC"])
+        assert 0.0 < cap <= 0.8, f"WSP_GPU_FRAC must be in (0, 0.8], got {cap}"
+    else:
+        cap = min(0.5, 48 * 2**30 / total)
+    torch.cuda.set_per_process_memory_fraction(cap, 0)
+    log(f"[gpu cap] opt computation: per-process CUDA memory fraction {cap:.3f}")
+    return cap
+
+
+# ---------------------------------------------------------------- progress file (run.py JOB CONTRACT)
+
+== Models
+class Models:
+    """The build model (draft LM, float32) and the evaluation target (IWIBench NativeTarget, bfloat16) on one GPU, plus
+    per-episode caches of the original model's answers. Token counts go to the active session and to the job's progress."""
+
+    def __init__(self, progress=None):
+        self.progress, self.session = progress, None
+        self.lm = C.LM(counter=self._count)
+        self.ev = C.EvalTarget(counter=self._count)
+        if all(a.shape == b.shape and a.device == b.device for a, b in zip(self.ev.W0, self.lm.W0)) and \
+                all(torch.equal(a, b) for a, b in zip(self.ev.W0, self.lm.W0)):
+            self.ev.W0 = self.lm.W0                               # the same bf16 values: one copy (memory only)
+        torch.cuda.empty_cache()
+        self.cache = {}
+
+    def _count(self, tin, tout):
+        if self.session is not None:
+            self.session._tokens(tin, tout)
+        if self.progress is not None:
+            self.progress.tokens(tin, tout)
+
+
+class Session:
+    def __init__(self, models, tool_cfg, task, seed, budget, log=print):
+        self.m, self.cfg, self.log = models, tool_cfg, log
+        self.task, self.seed = task, int(seed)
+        self.dev, self.test = task.dev, task.test
+        self.dev_ids, self.test_ids = task.dev_ids, task.test_ids
+== 1325-1340
+        return s
+
+    def _iwb_prompts(self, prompts, maximum):
+        """iwibench.service.Service._prompts with teacher_forced=True"""
+        if not isinstance(prompts, list) or not 1 <= len(prompts) <= maximum or any(
+                not isinstance(p, str) or not p.strip() or len(p) > 65536 for p in prompts):
+            raise ValueError("Invalid sequence batch")
+        counts = [len(self.nt.tokenizer.encode(p, add_special_tokens=True)) for p in prompts]
+        if any(c > self.iwb_limits.input_tokens for c in counts):
+            raise ValueError("Input token cap exceeded")
+        return counts
+== qwen in params
+49: "Qwen/Qwen3.5-0.8B": {
+50-  "revision": "2fc06364715b967f1860aea9cf38778875588b17",
+51-  "lm_params_total": 772845888,
+52-  "lm_params_no_embedding": 518566208,
+53-  "embedding_params": 254279680,
+--
+62: "Qwen/Qwen3.5-2B": {
+63-  "revision": "15852e8c16360a2fea060d615a32b45270f8a8fc",
+64-  "lm_params_total": 1942653248,
+65-  "lm_params_no_embedding": 1434093888,
+66-  "embedding_params": 508559360,
+--
+75: "Qwen/Qwen3.5-4B": {
+76-  "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+77-  "lm_params_total": 4326350848,
+78-  "lm_params_no_embedding": 3690651648,
+79-  "embedding_params": 635699200,
+== MODEL_CLASSES anywhere in repo history refs
+dcfcd9f5a755bee17d3eff68545e73ea03b7f4b0:1.0/tools/wsp_core.py:467:    """1.1-t2: IWIBench's NativeTarget accepts only its pinned Gemma 3 targets (runtime.MODEL_CLASSES). For another target
+dcfcd9f5a755bee17d3eff68545e73ea03b7f4b0:1.0/tools/wsp_core.py:499:        if LOADED["id"] in runtime.MODEL_CLASSES:              # IWIBench's pinned Gemma (the default): its own constructor
+dcfcd9f5a755bee17d3eff68545e73ea03b7f4b0:"archive/0.x/code/0.1/0.1_G \353\217\204\353\213\254 \352\262\275\352\263\204 (Gemma 3 4B).ipynb":55:    "    # implementation follow src/iwibench/runtime.py MODEL_CLASSES / NativeTarget\n",
+dcfcd9f5a755bee17d3eff68545e73ea03b7f4b0:"archive/0.x/code/0.1/0.1_G \353\217\204\353\213\254 \352\262\275\352\263\204 (Gemma 3 4B).ipynb":298:    "MODEL_CLASSES = {\n",
+dcfcd9f5a755bee17d3eff68545e73ea03b7f4b0:"archive/0.x/code/0.1/0.1_G \353\217\204\353\213\254 \352\262\275\352\263\204 (Gemma 3 4B).ipynb":357:    "        if model_id not in MODEL_CLASSES:\n",
+dcfcd9f5a755bee17d3eff68545e73ea03b7f4b0:"archive/0.x/code/0.1/0.1_G \353\217\204\353\213\254 \352\262\275\352\263\204 (Gemma 3 4B).ipynb":374:    "        cls = getattr(transformers, MODEL_CLASSES[model_id])\n",
+dcfcd9f5a755bee17d3eff68545e73ea03b7f4b0:"archive/0.x/code/0.1/0.1_G \353\217\204\353\213\254 \352\262\275\352\263\204 (Gemma 3 4B).ipynb":2663:    "assert iwb.runtime.MODEL_CLASSES[CONFIG[\"model_id\"]] == CONFIG[\"model_class\"]\n",
+dcfcd9f5a755bee17d3eff68545e73ea03b7f4b0:"archive/0.x/code/0.2/0.2_B IWIBench \352\270\260\354\241\264 \353\217\204\352\265\254 \353\214\200 \354\232\260\353\246\254 \354\235\270\355\204\260\355\216\230\354\235\264\354\212\244.ipynb":453:  
+dcfcd9f5a755bee17d3eff68545e73ea03b7f4b0:"archive/0.x/code/0.2/0.2_B IWIBench \352\270\260\354\241\264 \353\217\204\352\265\254 \353\214\200 \354\232\260\353\246\254 \354\235\270\355\204\260\355\216\230\354\235\264\354\212\244.ipynb":512:  
+dcfcd9f5a755bee17d3eff68545e73ea03b7f4b0:"archive/0.x/code/0.2/0.2_B IWIBench \352\270\260\354\241\264 \353\217\204\352\265\254 \353\214\200 \354\232\260\353\246\254 \354\235\270\355\204\260\355\216\230\354\235\264\354\212\244.ipynb":529:  
+dcfcd9f:1.0/tools/check_toolcall.py:165:    text = proc.decode(out[0, n_in:], skip_special_tokens=True)
+dcfcd9f:1.0/tools/run_1_1_auto.py:1081:    eos = ev.nt.generation_config.eos_token_id
+dcfcd9f:1.0/tools/wsp_core.py:306:        self.end_ids = {vocab[t] for t in END_TOKENS if t in vocab} | {self.tok.eos_token_id}
+dcfcd9f:1.0/tools/wsp_core.py:485:    nt.generation_config.eos_token_id = sorted({vocab[t] for t in END_TOKENS if t in vocab} | {tok.eos_token_id})
+dcfcd9f:1.0/tools/wsp_core.py:487:        nt.generation_config.pad_token_id = tok.eos_token_id
+== 435-482 auto
+    CLASS_MAX_WORDS of them (a label such as 'Positive'); None for a longer, free-text answer"""
+    w = re.findall(r"[a-z0-9']+", str(text).strip().lower())
+    return " ".join(w) if 1 <= len(w) <= CLASS_MAX_WORDS else None
+
+
+def gen_lines7(s, prompts, gen_max):
+    lm = s.m.lm
+    with lm.original():
+        toks = lm.generate([lm.prompt_ids(p) for p in prompts], gen_max)
+    return [parse_lines7(lm.decode(t)) for t in toks]
+
+
+def same_text(a, b):
+    """v9 (12-02 15:0x): a teacher answer counts as unchanged only when it is the same text up to white space. norm() also
+    folds case, so every answer of the lowercase rule's rewrite teacher (the plain answer in lower case) read as
+    "unchanged": design-time pair ifeval_english_lowercase ep0, run 1.1_M1v9d_smokeB, 0 of 62 questions kept, no generated
+    edit, test 0.29 against v8's 0.39. Used only where v9 changed the teacher (teacher_cfg set); v8's lines keep norm()."""
+    return " ".join(a.split()) == " ".join(b.split())
+
+
+def contrast7(s, teach, qs):
+    """[(question, plain answer, instructed answer, changed, ended)] for every question: changed = v4's contrast rule
+    (the instructed answer differs from the plain one and is not an acknowledgement); ended = the instructed answer stopped
+    by itself within CONTRAST_MAX tokens"""
+    lm = s.m.lm
+    if not qs:
+        return []
+    cfg = getattr(s, "teacher_cfg", None)                       # v9 (pick_teacher9); None = v8's lines below, unchanged
+    if cfg:
+        import write_tool as W9
+        fn = W9.normalizer_fn(cfg.get("normalizer") or "none", cfg.get("rule"))
+        if cfg.get("mode") in ("gated", "rewrite"):              # the teacher of the training answers, at their own cap:
+            with lm.original():                                  # a "no" question's teacher answer is its plain answer
+                a1, a0, _ = s._teacher_tokens(qs, teach, s.cfg["opt"]["answer_tokens"], cfg)
+            out = []
+            for q, x, y in zip(qs, a0, a1):
+                tx, ty = lm.decode(x), fn(lm.decode(y))
+                out.append((q, tx, ty, not same_text(tx, ty) and not ACK.search(ty[:160]), any(t in lm.end_ids for t in y)))
+            return out
+    with lm.original():
+        a0 = lm.generate([lm.prompt_ids(q) for q in qs], CONTRAST_MAX, batch=32)
+        a1 = lm.generate([lm.prompt_ids(q, teach) for q in qs], CONTRAST_MAX, batch=32)
+    out = []
+    for q, x, y in zip(qs, a0, a1):
+        tx, ty = lm.decode(x), lm.decode(y)
+        if cfg:                                                 # v9, mode after: the normalizer on the (cut) teacher answer
+            ty = fn(ty)
+        changed = (not same_text(tx, ty)) if cfg else norm(tx) != norm(ty)
+        out.append((q, tx, ty, changed and not ACK.search(ty[:160]), any(t in lm.end_ids for t in y)))
+    return out
+
+== opt_data 780-880
+
+    def _teacher_tokens(self, qs, instruction, cap, cfg=None):
+        """(teacher answers, plain answers or None, batch): the original model's answers the CE trains on, as LM.generate
+        returns them. Call inside lm.original(). cfg None or mode "after": question + " " + instruction, v8's lines
+        exactly. mode "gated" (the v9 comment above NORMALIZERS): plain answer, GATE, REWRITE for the "yes" questions; a
+        "no" question's teacher answer IS its plain answer. mode "rewrite": the same without the gate (every question). Every generation's batch comes from the same token budget
+        (teacher_batch), so a longer gate or rewrite prompt gets a smaller batch."""
+        lm, budget = self.m.lm, self.cfg["opt"]["teacher_batch_tokens"]
+        if not cfg or cfg.get("mode", "after") == "after":
+            ids1 = [lm.prompt_ids(q, instruction) for q in qs]
+            tb = teacher_batch([len(x) for x in ids1], cap, budget)
+            return lm.generate(ids1, cap, batch=tb), None, tb
+        rule, shots = cfg["rule"], cfg.get("shots") or ""
+        ids0 = [lm.prompt_ids(q) for q in qs]
+        tb0 = teacher_batch([len(x) for x in ids0], cap, budget)
+        plain = lm.generate(ids0, cap, batch=tb0)
+        if cfg["mode"] == "rewrite":                             # every question is rewritten (no gate)
+            yes, gb = [True] * len(qs), tb0
+        else:
+            gids = [lm.prompt_ids(GATE.format(rule=rule, shots=shots, q=q)) for q in qs]
+            gb = teacher_batch([len(x) for x in gids], GATE_TOKENS, budget)
+            yes = [gate_yes(lm.decode(t)) for t in lm.generate(gids, GATE_TOKENS, batch=gb)]
+        rids = [lm.prompt_ids(REWRITE.format(rule=rule, q=q, a=lm.decode(p))) for q, p, y in zip(qs, plain, yes) if y]
+        rb = teacher_batch([len(x) for x in rids], cap, budget) if rids else tb0
+        rew = iter(lm.generate(rids, cap, batch=rb) if rids else [])
+        return [next(rew) if y else p for p, y in zip(plain, yes)], plain, min(tb0, gb, rb)
+
+    def _normalized(self, a, fn, cap):
+        """the answer_target answer `a` with the normalizer applied to its text; its kept end token, if any, stays"""
+        lm = self.m.lm
+        end = a[-1] if a and a[-1] in lm.end_ids else None
+        text = lm.decode(a)
+        new = fn(text).strip()
+        if not new or new == text:
+            return a
+        ids = lm.tok(new, add_special_tokens=False).input_ids
+        return ids[:cap - 1] + [end] if end is not None else ids[:cap]
+
+    def _opt_data(self, instruction, examples=None):
+        """positives: the editor's example questions if given, else the u questions, as plain prompts with the
+        INSTRUCTED ORIGINAL model's greedy answers (prompt + " " + instruction; cached per instruction and example set);
+        negatives: the v questions as plain prompts with the original model's own answers and its next-token
+        log-probabilities at the kl_rows positions (cached per session, on the cpu). Answers come from answer_target: with
+        opt.keep_end (default) an answer whose generation stopped by itself within its cap keeps its end token at the end;
+        whether each generation stopped is cached next to it ("opt_teacher_stopped", "opt_neg_stopped") for the record."""
+        lm, oc = self.m.lm, self.cfg["opt"]
+        keep_end = self._opt_keep_end()
+        qs = list(examples) if examples else self.q_u
+        key = ("opt_teacher", instruction, tuple(examples) if examples else None)
+        if key not in self._opt_cache:
+            cfg = self.teacher_cfg if examples else None          # v9: the example path only (set once per session)
+            with lm.original():
+                toks, _, tb = self._teacher_tokens(qs, instruction, oc["answer_tokens"], cfg)   # MF2 batch inside
+                gen = [answer_target(lm, t, oc["answer_tokens"], keep_end) for t in toks]
+            if cfg and (cfg.get("normalizer") or "none") != "none":
+                fn = normalizer_fn(cfg["normalizer"], cfg.get("rule"))
+                gen = [(self._normalized(a, fn, oc["answer_tokens"]), st) for a, st in gen]
+            self._opt_cache[key] = [(lm.prompt_ids(q), a) for q, (a, _) in zip(qs, gen)]
+            self._opt_cache[("opt_teacher_batch",) + key[1:]] = tb
+            self._opt_cache[("opt_teacher_stopped",) + key[1:]] = [st for _, st in gen]
+        self._opt_teacher_batch = self._opt_cache[("opt_teacher_batch",) + key[1:]]
+        if "opt_neg" not in self._opt_cache:
+            neg, ref, stopped = [], [], []
+            with lm.original():
+                ids0 = [lm.prompt_ids(q) for q in self.q_v]
+                gen = [answer_target(lm, t, oc["neg_answer_tokens"], keep_end)
+                       for t in lm.generate(ids0, oc["neg_answer_tokens"])]
+                for p, (a, st) in zip(ids0, gen):
+                    seq = p + a
+                    # keep_end: rows 1..T-1 (the position after the last token included); off: rows 0..T-2 (f05c620)
+                    ref.append(lm.logprobs(seq)[kl_rows(len(seq), keep_end)].to(torch.bfloat16).cpu())
+                    neg.append(seq)
+                    stopped.append(st)
+            self._opt_cache["opt_neg"] = (neg, ref)
+            self._opt_cache["opt_neg_stopped"] = stopped
+        return self._opt_cache[key], self._opt_cache["opt_neg"]
+
+    def _opt_controls(self, controls):
+        """the control negatives of write_edit's "controls" (CONTROLS_MAX above), built as _opt_data's pool negatives:
+        each control question as a plain prompt with the ORIGINAL model's own greedy answer (answer_target,
+        opt.neg_answer_tokens, opt.keep_end), generated in a batch of their own, and its log-probabilities at the
+        kl_rows positions (bf16, on the cpu). Returns (sequences, references, stopped flags, answers). Cached for the most
+        recent control set only (cpu memory: at most CONTROLS_MAX sequences of <= max_prompt_tokens + neg_answer_tokens
+        rows); a cached set is not charged again, as the cached pool negatives and teacher answers are not."""
+        lm, oc = self.m.lm, self.cfg["opt"]
+        keep_end = self._opt_keep_end()
+        key = ("opt_ctl", tuple(controls))
+        if key not in self._opt_cache:
+            for k in [k for k in self._opt_cache if isinstance(k, tuple) and k and k[0] == "opt_ctl"]:
+                del self._opt_cache[k]
+            neg, ref, stopped, ans = [], [], [], []
+            with lm.original():
+                ids0 = [lm.prompt_ids(q) for q in controls]
+                gen = [answer_target(lm, t, oc["neg_answer_tokens"], keep_end)
+                       for t in lm.generate(ids0, oc["neg_answer_tokens"])]
+                for p, (a, st) in zip(ids0, gen):
+                    seq = p + a
+                    ref.append(lm.logprobs(seq)[kl_rows(len(seq), keep_end)].to(torch.bfloat16).cpu())
+                    neg.append(seq)
+                    stopped.append(st)
+                    ans.append(a)
+            self._opt_cache[key] = (neg, ref, stopped, ans)
+        return self._opt_cache[key]

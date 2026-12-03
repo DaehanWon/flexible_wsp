@@ -1,0 +1,2 @@
+60:CODE_DIRS = ("1.0/tools", "1.0/configs", "1.0/prereg")
+61:SKIP_NAMES = {"__pycache__", ".DS_Store"}

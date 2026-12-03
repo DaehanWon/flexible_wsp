@@ -1,0 +1,108 @@
+=== grep auto.py
+359:# controls on the non-CounterFact families (control_kept 0.885 vs 0.955 with 16.8 vs 31.8 control questions; code remapping
+1008:def pick9(cands, RA, subject, n_targets):
+1032:    se = lambda c: c.get("side_effect_same_answer") or 0.0
+1067:V9R = {"steps0": 80, "steps_fix": 60, "rounds": {"v9r": 2, "v9r0": 0}, "n_probes": 96, "n_a": 64, "fix_ks": (-1, 0, 1, 2),
+1068:       "probe_max_tokens": 96, "gen_batch": 32, "n_ask": 32, "n_ask_subject": 24, "examples_max": 64, "cap_default": 64}
+1074:def pick9_set(cands, RA, subject, n_targets):
+1085:    se = lambda c: c.get("side_effect_same_answer") or 0.0
+1089:def v9r_kind(s):
+1103:def v9r_success(kind, item0, q, t, e):
+1112:def v9r_answers(s, qs, cap, stack=None, original=False):
+1119:    b = V9R["gen_batch"]
+1132:def v9r_teacher(s, W, teach, qs, cap):
+1139:    b = V9R["gen_batch"]
+1155:def v9r_probes(s, W, use, ctrl, subj, L):
+1163:    n = V9R["n_ask_subject"] if subj else V9R["n_ask"]
+1186:            if len(lm.prompt_ids(q)) > V9R["probe_max_tokens"]:
+1221:    while len(final) < V9R["n_probes"] and any(at[t] < len(lists[t]) for t in V9R_TYPES):
+1223:            if at[t] < len(lists[t]) and len(final) < V9R["n_probes"]:
+1228:    frac = V9R["n_a"] / V9R["n_probes"]
+1245:def v9r_label(kind, item0, probes, answers):
+1257:def v9r_counts(labels):
+1268:def v9r_cum_norm(stack):
+1274:        for e in ent.get("edits", []):
+1288:def v9r_pick_k(s, eid, allowed, fallback, B, kind, item0, cap):
+1291:    edits = s.pending[eid]["edits"]
+1294:        trial = s.stack + [{"edit_id": eid, "edits": edits, "scale": 2.0 ** c["k"], "k": c["k"]}]
+1303:def run_v9r(s, W, RA, teach, use, ctrl, subj, n_rounds, detail, sdir, log):
+1330:        cap = min(int(getattr(s.task, "max_new_tokens", None) or V9R["cap_default"]), V9R["cap_default"])
+1390:                              "side_effect_same_answer": ch.get("side_effect_same_answer"),
+1391:                              "dev_control_kept": ch.get("dev_control_kept", ch.get("control_kept")),
+1417:                fails = fails[:V9R["examples_max"]]
+1418:                n_s = min(len(succ), max(len(fails), ec["min"] - len(fails)), max(0, V9R["examples_max"] - len(fails)))
+1437:                s.cfg["opt"]["steps"] = V9R["steps_fix"]            # the session's own copy of the tool config
+1438:                s.cfg["strength_ks"] = list(V9R["fix_ks"])
+1440:                cs = [c for c in o["candidates"] if c["k"] in V9R["fix_ks"]]
+1456:                           "cum_edit_norm_trial": v9r_cum_norm(s.stack + [{"edits": s.pending[o["edit_id"]]["edits"],
+1458:                           "side_effect_same_answer": ch.get("side_effect_same_answer"),
+1459:                           "dev_control_kept": ch.get("dev_control_kept", ch.get("control_kept"))})
+1516:        tcfg["opt"]["steps"] = V9R["steps0"]
+1552:                run_v9r(s, W, RA, teach, use, ctrl, subj8, V9R["rounds"][version_of(spec["arm"])], detail, sdir, log)
+1718:        "tool_calls": s.calls, "edits": s.edits_record(), "dev_rewards_seen": s.dev_rewards_seen,
+1723:        "test_control_kept": test["test_control_kept"] if test else None,
+=== memit code arms
+812:# The *_chat_ref arms are the same with the editing prompts in the chat template (not part of the reference code).
+813:BASELINE_ARMS = ("memit_ref", "alphaedit_ref", "memit_chat_ref", "alphaedit_chat_ref", "memit_chat05_ref",
+814:                 "alphaedit_chat05_ref", "memit_chatw_ref", "alphaedit_chatw_ref")
+=== commits
+a9dff41 1.1 baselines: MEMIT/AlphaEdit value optimisation up to 100 steps (Gemma residual scale; early stop and clamp unchanged), context templates spaced after the seed word
+fe6adaf 1.1 baselines: also find wikitext-103 as Salesforce/wikitext parquet (cs103 cache) before falling back to wikitext-2
+749e074 1.1 baselines: MEMIT and AlphaEdit arms (memit_ref, alphaedit_ref) for CounterFact pairs
+958bd4b 1.1 baselines: value-optimisation lr relative to |h| (one Adam step ~0.075|h|, as the reference reaches the clamp radius in a few steps), convergence recorded; first template token must start with a space or comma (no end/special tokens)
+a9dff41 1.1 baselines: MEMIT/AlphaEdit value optimisation up to 100 steps (Gemma residual scale; early stop and clamp unchanged), context templates spaced after the seed word
+fe6adaf 1.1 baselines: also find wikitext-103 as Salesforce/wikitext parquet (cs103 cache) before falling back to wikitext-2
+a9_in
+95_in
+=== fc pairs
+{'noncf': 18, 'cf10': 20, 'allcf': 48}
+['counterfact_P103:3:2', 'counterfact_P103:8:3', 'counterfact_P106:19:2']
+1.1_MEMIT_FC_c051 24
+1.1_MEMIT_FC_c052 24
+1.1_MEMIT_FC_raw1 24
+1.1_MEMIT_FC_raw2 24
+c==allcf True raw==allcf True 48 48
+counterfact_P103 alphaedit_chat05_ref {'dev_reward_final': 1.0, 'test_reward': 1.0, 'test_target_success': 1.0, 'test_control_kept': 1.0, 'control_next_token_kl': 0.0005364475655369461}
+counterfact_P131 alphaedit_chat05_ref {'dev_reward_final': 0.5, 'test_reward': 0.0, 'test_target_success': 0.0, 'test_control_kept': 1.0, 'control_next_token_kl': 8.95604352990631e-06}
+counterfact_P36 alphaedit_chat05_ref {'dev_reward_final': 0.0, 'test_reward': 0.0, 'test_target_success': 0.0, 'test_control_kept': 1.0, 'control_next_token_kl': 0.0008064595167525113}
+counterfact_P39 alphaedit_chat05_ref {'dev_reward_final': 0.0, 'test_reward': 0.0, 'test_target_success': 0.0, 'test_control_kept': 1.0, 'control_next_token_kl': 3.795796601480106e-06}
+counterfact_P103 alphaedit_chat_ref {'dev_reward_final': 0.0, 'test_reward': 0.0, 'test_target_success': 0.0, 'test_control_kept': 1.0, 'control_next_token_kl': 0.001461282023228705}
+counterfact_P131 alphaedit_chat_ref {'dev_reward_final': 0.0, 'test_reward': 0.0, 'test_target_success': 0.0, 'test_control_kept': 0.9714285714285714, 'control_next_token_kl': 9.72143971011974e-06}
+counterfact_P36 alphaedit_chat_ref {'dev_reward_final': 0.0, 'test_reward': 0.0, 'test_target_success': 0.0, 'test_control_kept': 1.0, 'control_next_token_kl': 5.172541364117933e-07}
+counterfact_P39 alphaedit_chat_ref {'dev_reward_final': 0.0, 'test_reward': 0.0, 'test_target_success': 0.0, 'test_control_kept': 1.0, 'control_next_token_kl': 0.008861287496984005}
+counterfact_P103 alphaedit_chatw_ref {'dev_reward_final': 0.0, 'test_reward': 1.0, 'test_target_success': 1.0, 'test_control_kept': 1.0, 'control_next_token_kl': 0.0042349910363554955}
+counterfact_P131 alphaedit_chatw_ref {'dev_reward_final': 0.0, 'test_reward': 0.0, 'test_target_success': 0.0, 'test_control_kept': 1.0, 'control_next_token_kl': 3.326517980895005e-05}
+counterfact_P36 alphaedit_chatw_ref {'dev_reward_final': 0.0, 'test_reward': 0.0, 'test_target_success': 0.0, 'test_control_kept': 1.0, 'control_next_token_kl': 1.8087564512825338e-07}
+counterfact_P39 alphaedit_chatw_ref {'dev_reward_final': 0.0, 'test_reward': 0.0, 'test_target_success': 0.0, 'test_control_kept': 0.9722222222222222, 'control_next_token_kl': 0.004925925750285387}
+counterfact_P103 memit_chat05_ref {'dev_reward_final': 1.0, 'test_reward': 1.0, 'test_target_success': 1.0, 'test_control_kept': 1.0, 'control_next_token_kl': 2.6756686565931886e-05}
+counterfact_P131 memit_chat05_ref {'dev_reward_final': 0.5, 'test_reward': 0.0, 'test_target_success': 0.0, 'test_control_kept': 0.9714285714285714, 'control_next_token_kl': 4.051767518831184e-06}
+counterfact_P36 memit_chat05_ref {'dev_reward_final': 0.0, 'test_reward': 0.0, 'test_target_success': 0.0, 'test_control_kept': 1.0, 'control_next_token_kl': 3.187956281180959e-06}
+counterfact_P39 memit_chat05_ref {'dev_reward_final': 0.0, 'test_reward': 0.0, 'test_target_success': 0.0, 'test_control_kept': 1.0, 'control_next_token_kl': 0.00031337852124124765}
+counterfact_P103 memit_chat_ref {'dev_reward_final': 0.0, 'test_reward': 0.0, 'test_target_success': 0.0, 'test_control_kept': 1.0, 'control_next_token_kl': 0.0002836650237441063}
+counterfact_P131 memit_chat_ref {'dev_reward_final': 0.0, 'test_reward': 0.0, 'test_target_success': 0.0, 'test_control_kept': 0.9714285714285714, 'control_next_token_kl': 7.62140984988946e-07}
+counterfact_P36 memit_chat_ref {'dev_reward_final': 0.0, 'test_reward': 0.0, 'test_target_success': 0.0, 'test_control_kept': 1.0, 'control_next_token_kl': 3.668129977540957e-08}
+counterfact_P39 memit_chat_ref {'dev_reward_final': 0.0, 'test_reward': 0.0, 'test_target_success': 0.0, 'test_control_kept': 1.0, 'control_next_token_kl': 0.004550376906991005}
+counterfact_P103 memit_chatw_ref {'dev_reward_final': 0.5, 'test_reward': 1.0, 'test_target_success': 1.0, 'test_control_kept': 1.0, 'control_next_token_kl': 0.0030566321220248938}
+counterfact_P131 memit_chatw_ref {'dev_reward_final': 0.0, 'test_reward': 0.0, 'test_target_success': 0.0, 'test_control_kept': 1.0, 'control_next_token_kl': 3.0170665922923945e-05}
+counterfact_P36 memit_chatw_ref {'dev_reward_final': 0.0, 'test_reward': 0.0, 'test_target_success': 0.0, 'test_control_kept': 1.0, 'control_next_token_kl': 7.040214882181317e-07}
+counterfact_P39 memit_chatw_ref {'dev_reward_final': 0.0, 'test_reward': 0.0, 'test_target_success': 0.0, 'test_control_kept': 0.9722222222222222, 'control_next_token_kl': 0.001106743118725717}
+['run_id', 'session_id', 'experiment', 'arm', 'version', 'editor', 'task', 'task_source', 'split', 'episode', 'episode_id', 'seed', 'default_sentence', 'rule_source', 'budget_used', 'tool_calls', 'edits', 'dev_rewards_seen', 'final_edit_id', 'dev_reward_final', 'dev_detail_final', 'test_reward', 'test_target_success', 'test_control_kept', 'control_next_token_kl', 'test_detail', 'example_outputs', 'test_target_outputs', 'cost', 'started_at', 'finished_at', 'status', 'error', 'detail']
+=== fc run dirs
+1.0_A_diag_opt_code_b_dev8
+1.0_A_diag_opt_code_c_dev8
+1.0_A_split_final
+1.1_FC_cf1
+1.1_FC_cf2
+1.1_FC_cf3
+1.1_FC_cf4
+1.1_FC_cf5
+1.1_FC_cf5b
+1.1_FC_cf6
+1.1_FC_n1
+1.1_FC_n2
+1.1_M1v8_smokeA
+1.1_M1v8d_smokeD1
+1.1_M1v8d_smokeE1
+1.1_M1v8d_smokeE2
+1.1_M1v8d_smokeX2
+1.1_M1v8d_smokeX3

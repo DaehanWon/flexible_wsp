@@ -1,0 +1,50 @@
+== nt.device uses at 8bdd7e6
+8bdd7e6:1.0/tools/regmean_check.py:1097:    dev = ev.nt.device
+8bdd7e6:1.0/tools/regmean_check.py:1468:    dev = ev.nt.device
+8bdd7e6:1.0/tools/wsp_core.py:461:            o = self.nt.model(input_ids=torch.tensor([ids], device=self.nt.device), use_cache=False, logits_to_keep=1)
+== iwibench runtime
+== regmean_check dev-mode helpers
+177:class _Stop(Exception):
+181:def log(msg):
+185:def gib(x):
+189:def mem_now():
+193:def parse_variants(spec):
+212:def select_data(sel, a, oc):
+241:def build_sequences(ev, sel, pool_q, key, a, control_tokens, batch, ans_path):
+296:def act_batches(seqs, budget, cap=64):
+313:def capture(ev, l, seqs, batches, H, pad):
+345:def cholesky(Am, scale):
+359:def merge_layer(H, groups, ents, variants, pos0, chunk):
+417:def diagnose(H, groups, ents, V, vt, chunk):
+450:def crossfire_summary(M, rules, gnames, names):
+469:def objective_summary(NUM, DEN, rules, names):
+478:def merged_entries(inc, store, tag):
+488:def save_merged(path, entries):
+503:def summarize(rows, names, seeds, n):
+519:def comparison(by_v, primary, n):
+537:def read_refs(ids, n):
+564:def float_list(spec, name, lo, hi):
+580:def kind_of(task):
+586:def allow_dense(ev):
+612:def rnd(x, n=4):
+617:def ties_layer(parts, density, dev):
+677:def test_eval(sess, stack):
+690:def compare_test(rec, t):
+709:def test_metrics(t):
+717:def test_row(variant, pos, s, t, seconds, dev_row):
+733:def summarize_test(rs):
+762:def sign_test(rows_a, rows_b):
+776:def pick_setting(cands, by_v):
+787:def load_merged(path, order, by_sid, n):
+808:def main_grade_test(args, smoke, resume):
+1097:    dev = ev.nt.device
+1215:def main():
+1468:    dev = ev.nt.device
+== tasks reward
+18:                    the original, gain = max(0, (s_e - s_b) / (1 - s_b)) (0 when s_b = 1, flagged no_headroom),
+19:                    control retention = share of base-correct control items still correct, reward = gain x retention.
+20:                    With s_b = 0 the gain is the target success itself.
+106:    def reward(self, groups, base, edited):
+115:        gain = 0.0 if no_headroom else max(0.0, (ed_s - base_s) / (1.0 - base_s))
+124:        return {"reward": gain * ret if ret is not None else 0.0, "gain": gain, "target_success": ed_s,
+270:    (the u/v questions; checked here, and asserted again for every episode)."""

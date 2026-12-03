@@ -1,0 +1,96 @@
+430:        self.calls, self.stack, self.pending, self.dev_rewards_seen = [], [], {}, []
+431:        self.hit_budget_limit, self.test_graded, self.next_edit = False, False, 0
+512:    def _original_answers(self, which, items, instruction):
+520:            self._ev_weights(self.stack)
+535:    def _ev_weights(self, stack):
+542:    def dev_eval(self, stack):
+548:            self._ev_weights(self.stack)
+557:        key = (self._sig(self.stack), id(questions))
+701:        if len(self.stack) >= self.cfg["stack_max"]:
+709:        lm.set_stack(self._stack_pairs(self.stack))
+710:        orig_ctx = len(self.stack) > 0
+741:        lm.set_stack(self._stack_pairs(self.stack))
+747:            trial = self.stack + [{"edit_id": eid, "edits": edits, "scale": 2.0 ** k, "k": k}]
+753:            self.dev_rewards_seen.append({"edit_id": eid, "k": k, "dev_reward": r["reward"], "stack_depth": len(self.stack) + 1})
+758:                             "base_stack": self._sig(self.stack),
+900:        lm.set_stack(self._stack_pairs(self.stack))
+926:        lm.set_stack(self._stack_pairs(self.stack))
+932:            trial = self.stack + [{"edit_id": eid, "edits": edits, "scale": 2.0 ** k, "k": k}]
+938:            self.dev_rewards_seen.append({"edit_id": eid, "k": k, "dev_reward": r["reward"], "stack_depth": len(self.stack) + 1})
+947:                             "base_stack": self._sig(self.stack), "u_norm_base": u_norm, "members_u": len(rows),
+999:        if len(self.stack) >= self.cfg["stack_max"]:
+1001:        if self.pending[edit_id]["base_stack"] != self._sig(self.stack):
+1003:                            f"{self._sig(self.stack)}: build it again on the current stack")
+1005:        self.stack.append({"edit_id": edit_id, "edits": p["edits"], "scale": 2.0 ** k, "k": k, "instruction": p["instruction"],
+1009:            self.stack[-1]["controls"] = p["controls"]
+1010:        self.m.lm.set_stack(self._stack_pairs(self.stack))
+1011:        self.m.ev.set_stack(self._stack_pairs(self.stack))
+1012:        _, r = self.dev_eval(self.stack)
+1013:        return {"stack_depth": len(self.stack), "dev_reward": r["reward"],
+1014:                "summary": {"installed": edit_id, "k": k, "stack_depth": len(self.stack), "dev_reward": round(r["reward"], 4)}}
+1023:        out, r = self.dev_eval(self.stack)
+1035:        cur, _ = self.dev_eval(self.stack)
+1038:        self._ev_weights(self.stack)
+1043:    def grade_test(self, n_examples=10):
+1044:        if self.test_graded:
+1046:        self.test_graded = True
+1049:        self._ev_weights(self.stack)
+1054:        if ctrl and self.stack:
+1059:                self._ev_weights(self.stack)
+1091:                for i, s in enumerate(self.stack)]
+1096:        for i, s in enumerate(self.stack):
+1135:# service does; self.stack holds one record per successful write (edit_id w0, w1, ...), so Session's dev_eval cache key,
+1137:# _ev_weights switches between the original weights ([]) and the current ones (self.stack) with TensorStore.activate,
+1198:    # ---- the weights: original ([]) or current (self.stack); IWIBench's TensorStore.activate
+1199:    def _ev_weights(self, stack):
+1200:        if self._sig(stack) == self._sig(self.stack):
+1296:            self._ev_weights(self.stack)               # service.call: the session's weights are active before every op
+1342:        self.stack = current); the forward tokens of each inspection are counted to the target-token budget"""
+1373:                self._ev_weights(self.stack)
+1392:            self._ev_weights(self.stack)
+1430:        self.stack.append(w)
+1464:        self.dev_rewards_seen.append({"edit_id": self.stack[-1]["edit_id"] if self.stack else None, "k": None,
+1465:                                      "dev_reward": out["dev_reward"], "stack_depth": len(self.stack), "tool": "dev_reward"})
+1486:                 "revision": w["revision"]} for i, w in enumerate(self.stack)]
+1491:        for i, w in enumerate(self.stack):
+1498:        return {"stack": self.stack, "pending": self.pending, "next_edit": self.next_edit, "used": dict(self.used),
+1516:        self._ev_weights(self.stack)
+---
+257:        self.W0 = [m.weight.detach().to(torch.bfloat16).clone() for m in self.mlp_out]   # exact: the released values are bf16
+391:        for m, w0 in zip(self.mlp_out, self.W0):
+394:    def set_stack(self, stack):
+419:class EvalTarget:  # noqa: E302
+429:        self.down = [layer.mlp.down_proj for layer in self.layers]
+430:        self.W0 = [m.weight.detach().clone() for m in self.down]
+432:    def set_stack(self, stack):
+434:            for m, w0 in zip(self.down, self.W0):
+438:                    W = self.down[e["layer"]].weight
+442:        self.nt.invalidate_cache()
+---
+75:HOLDS, LAUNCH = 0.9, 0.8            # the design note's reading (section 4), fixed before this tool ran
+77:DONE = 0.5                          # a rule "works" at dev reward >= 0.5 (design note: 됨)
+80:TOL = 1e-9
+97:def mean(xs):
+113:def rank1_stack(z):
+139:def entries(s):
+156:def load_sessions(entry_list, expect):
+216:def smoke_pick(sel, n=3):
+243:class EvalModels:
+268:def metrics(r):
+275:def compare_recorded(rec, r):
+292:def ratio(a, b):
+296:def make_row(seed, n, pos, s, m, solo, solo_out, out, seconds, recorded_dev):
+313:def summarize_rows(rs):
+321:            "n_retention_below_0.9": sum(1 for x in with_solo if x["retention_dev"] < HOLDS),
+366:                   "launched" if ret >= HOLDS else
+369:        reading = {"N": n, "retention_dev_mean_over_orders": ret, "rule": f"design note section 4: >= {HOLDS} holds, "
+ 1.0/tools/regmean_check.py | 725 ++++++++++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 724 insertions(+), 1 deletion(-)
+4df14cc 1.1 v9: rule-built arrows normalizer, few-target teacher reference and strength pick (pick9)
+4df14cc 1.1 v9: rule-built arrows normalizer, few-target teacher reference and strength pick (pick9)
+9868a9f 1.1 v9: comment times as read from the clock (14:5x)
+8f8fb6f 1.1 v9: the rewrite teacher tells a rule that fixes the whole answer from a rule about a property; the arrow frame spells out the rule's own pairs (also for the gate and the rewrite)
+ 1.0/tools/stack_check.py | 602 -----------------------------------------------
+ 1.0/tools/tasks.py       |   3 +-
+ 1.0/tools/write_tool.py  | 173 +-------------
+ 3 files changed, 7 insertions(+), 771 deletions(-)

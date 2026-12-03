@@ -1,0 +1,44 @@
+
+# ---- review 5 (12-02 03:4x, before any v4l/v4x result): the cost judgment, renamed and fixed. It replaces E7's L1_overcome.
+# Checked by main: A5's "success" is test > 0.1 (1_0_A1_A5.ipynb COST_TABLE) and tool-only already costs 0.228 GPU-h per
+# success / 0.0623 per edit (median), so "<= 0.27 per success" was a bar an existing line already clears. New judgment, per arm:
+#   "v4 cost cut" holds  <=>  all 19 v4 pairs have a session of the arm, and its mean GPU-hours per edit on those pairs is at
+#   most 1/3 (v4l_lean) or 1/6 (v4x_lean) of v4's on the same pairs (same A6000 cards), and pooled arm - v4 one-sided 95% lower
+#   bound > -0.10, and pooled arm / pooled v4 >= 0.90.
+# Stated before results: no arm here reaches LoRA's 0.0017-0.0025 GPU-h per edit (training only, given gold answer pairs);
+# the references below are shown next to the curve, never beaten by construction.
+_A5 = json.load(open(R10 / 'analysis' / '1_0_A1_A5.json'))['cost_table']
+def _pool(Tm, keys):
+    return pooled({t: np.array([Tm[k] for k in keys if k[0] == t]) for t in {k[0] for k in keys}}) if keys else float('nan')
+def cost_point(arm, frac):
+    Tm = T(arm); keys = sorted(set(Tm) & set(V))
+    g = per_session(arm, lambda d: (d.get('cost') or {}).get('gpu_hours_target'))
+    g4 = per_session('v4_form_ctrl', lambda d: (d.get('cost') or {}).get('gpu_hours_target'))
+    tr = per_session(arm, lambda d: sum((s.get('timing_s') or {}).get('train', 0) for s in ((d.get('detail') or {}).get('write_summaries') or {}).values()))
+    gk = [g[k] for k in keys if g.get(k) is not None]; g4k = [g4[k] for k in keys if g4.get(k) is not None]
+    succ = [k for k in keys if Tm[k] > 0.1]
+    o = {'n_pairs': len(keys), 'complete': len(keys) == 19,
+         'gpu_h_per_edit_mean': round(float(np.mean(gk)), 4) if gk else None,
+         'gpu_h_per_edit_median': round(float(np.median(gk)), 4) if gk else None,
+         'v4_gpu_h_per_edit_mean_same_pairs': round(float(np.mean(g4k)), 4) if g4k else None,
+         'success_share (test > 0.1)': round(len(succ) / len(keys), 3) if keys else None,
+         'gpu_h_per_success': round(sum(gk) / len(succ), 4) if succ else None,
+         'train_only_gpu_h_mean': round(float(np.mean([tr[k] for k in keys if k in tr])) / 3600, 4) if keys else None,
+         'pooled_test': round(_pool(Tm, keys), 4) if keys else None, 'pooled_v4_same_pairs': round(_pool(V, keys), 4) if keys else None}
+    if arm != 'v4_form_ctrl':
+        o['minus_v4'] = pooled_test(Tm, V, -0.10)
+        o['cost_share_of_v4'] = round(o['gpu_h_per_edit_mean'] / o['v4_gpu_h_per_edit_mean_same_pairs'], 3) if gk and g4k else None
+        o['quality_share_of_v4'] = round(o['pooled_test'] / o['pooled_v4_same_pairs'], 3) if keys and o['pooled_v4_same_pairs'] else None
+        o['required_cost_share'] = frac
+        o['cost_cut_holds'] = bool(o['complete'] and o['cost_share_of_v4'] is not None and o['cost_share_of_v4'] <= frac
+                                   and o['minus_v4'].get('holds') is True and (o['quality_share_of_v4'] or 0) >= 0.90)
+    return o
+out['cost_curve'] = {'v4_form_ctrl': cost_point('v4_form_ctrl', None), 'v4l_lean': cost_point('v4l_lean', 1 / 3), 'v4x_lean': cost_point('v4x_lean', 1 / 6)}
+out['cost_references (1_0_A1_A5.json, cs103 cards; success = test > 0.1)'] = {
+    k: {kk: _A5[k].get(kk) for kk in ('gpu_hours_median', 'success_share', 'gpu_hours_per_success')}
+    for k in ('도구만', 'Qwen3.5-2B + 도구', 'gpt-oss-120b + 도구', 'gpt-oss-20b + 도구') if k in _A5}
+out['cost_references (1_0_A1_A5.json, cs103 cards; success = test > 0.1)']['LoRA rank 1 (학습만, 정답 쌍을 받음)'] = '0.0017~0.0025'
+out['cost_note'] = 'L1(LoRA 대비)은 이 판들로 넘지 못한다. 판정은 "v4 비용 절감"(v4l 1/3, v4x 1/6 이하 + 품질 유지)이다. E7.L1_overcome은 쓰지 않는다(대체됨).'
+out['E7']['superseded_by'] = 'cost_curve / cost_cut_holds (review 5, 03:4x)'
+(R10 / 'analysis' / '1_1_M1.json').write_text(json.dumps(out, ensure_ascii=False, indent=1, default=str))
+print(json.dumps({'cost_curve': {a: {k: v for k, v in c.items() if k != 'minus_v4'} for a, c in out['cost_curve'].items()}}, ensure_ascii=False, default=str)[:900])

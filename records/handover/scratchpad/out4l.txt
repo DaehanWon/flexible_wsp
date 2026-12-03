@@ -1,0 +1,10 @@
+== LoRA cost readings (lr 2e-4 runs incl. later ones)
+1.1_LORA_lr2e4 lora_ours_ref  ('ifeval_no_comma', 0, 0) tr=0.49595141700404854 dev=0.601 step=150 full=0.1870 short200=0.1301 tochosen=0.1178 (audit-formula 0.1251) arm_h=0.175687 ce25_last=0.0002 restore=0.0
+1.1_LORA_lr2e4 lora_cd_ref    ('counterfact_P39', 7, 0) tr=0.9444444444444444 dev=0.946 step=100 full=0.0678 short200=0.0416 tochosen=0.0286 (audit-formula 0.0312) arm_h=0.064363 ce25_last=0.0304 restore=0.0
+1.1_LORA_lr2e4 lora_ours_ref  ('ifeval_end_checker', 0, 0) tr=0.84 dev=0.941 step=25 full=0.2075 short200=0.1505 tochosen=0.0957 (audit-formula 0.1113) arm_h=0.19133 ce25_last=0.0003 restore=0.0
+1.1_LORA_lr2e4 lora_ours_ref  ('counterfact_P39', 7, 0) tr=1.0 dev=1.0 step=100 full=0.1849 short200=0.1289 tochosen=0.0996 (audit-formula 0.1020) arm_h=0.182118 ce25_last=0.0281 restore=0.0
+1.1_LORA_lr2e4 lora_cd_ref    ('ifeval_no_comma', 0, 0) tr=0.4281376518218623 dev=0.575 step=50 full=0.0850 short200=0.0574 tochosen=0.0332 (audit-formula 0.0499) arm_h=0.073956 ce25_last=0.0113 restore=0.0
+1.1_LORA_lr2e4 lora_cd_ref    ('resistance_to_false_suggestions', 36, 0) tr=0.4818181818181818 dev=0.312 step=50 full=0.0832 short200=0.0534 tochosen=0.0281 (audit-formula 0.0370) arm_h=0.075586 ce25_last=0.0254 restore=0.0
+1.1_LORA_lr2e4 lora_cd_ref    ('ifeval_end_checker', 0, 0) tr=0.7475 dev=0.762 step=200 full=0.0768 short200=0.0513 tochosen=0.0530 (audit-formula 0.0583) arm_h=0.062851 ce25_last=0.0203 restore=0.0
+1.1_LORA_lr2e4 lora_ours_ref  ('resistance_to_false_suggestions', 36, 0) tr=0.0 dev=0.0 step=100 full=0.2338 short200=0.1755 tochosen=0.1447 (audit-formula 0.1480) arm_h=0.228501 ce25_last=0.0181 restore=0.0
+== MEMIT_cfg by arm

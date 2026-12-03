@@ -1,0 +1,54 @@
+너는 Flexible_WSP의 빌더다. 12:2x에 결과 전 등록한 실험 "4~12층 사실 편집으로 합치기"의 줄을 만든다. 새 편집을 학습하지 않는다. 이미 있는 편집 파일만 합친다. **코드와 줄을 14:55 KST까지** 내라.
+
+## 왜 하는가
+- 학습 없는 합치기(RegMean)는 다른 방법과 가장 크게 갈리는 결과다. 16규칙 유지율 0.783 대 TIES 0.427이고, 32규칙 세 묶음 모두 TIES·Task arithmetic보다 높다(p ≤ 8e-6).
+- 32규칙에서 잃은 것은 주로 사실 편집이다(유지율 0.41~0.71). 그때 쓴 사실 편집은 34층 편집이었다.
+- 4~12층 편집은 이웃으로 덜 샌다(처음 쓰는 사례 28개, 논문 지표 이웃 유지 0.850 대 0.543). 그래서 4~12층 편집끼리 합치면 간섭이 줄어드는지 본다.
+
+## 등록 원문
+`records/results/2026-12-01_2222_1.1_방법론_사전_계획.md`에서 "다음 수(받아들임, 우선순위 올림): 4~12층 사실 편집으로 합치기"를 찾는다(12-03 12:2x 무렵).
+- 처음 쓰는 36사례에는 34층(V9Fn)과 4~12층(F1~F9) 편집이 같은 사례로 모두 있다.
+- 서로 겹치지 않는 12개 묶음 3개를 만든다.
+- RegMean 하나로 두 재료(34층 편집, 4~12층 편집)를 견준다. 사실 유지율과 일반 능력을 함께 낸다.
+- 판정: 사실 유지율 +0.15 이상이고, 묶음 3개 중 2개에서 부호 검정 p < 0.05다.
+
+## 저장소와 도구
+- 저장소: /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP. 원격은 github.com/DaehanWon/flexible_wsp의 main 하나이고, 새 브랜치는 만들지 않는다.
+- 합치기 도구: `1.1/variants/1.1-mergescale/1.0/tools/regmean_check.py`. cs103 코드 폴더는 `code/mergescale_04533e6`이다.
+  - `--scale` 모드가 `--pool` 파일(예: `1.0/prereg/mergescale_pool.json`)에서 `--scale-n`개 규칙 묶음을 만든다.
+  - 기존 줄 꼴은 `1.0/ops/m13/v9_cs103.jobs`의 `1.1_MSCALE_N32a`다.
+  - 묶음을 어떻게 뽑는지(`--seeds`, pool의 kind, bundle_rule)를 코드에서 읽어라. "서로 겹치지 않는 12개 묶음 3개"를 정확히 만들 수 있는지 확인하라.
+  - 만들 수 없다면, pool 파일을 묶음마다 하나씩 3개 만들고 `--scale-n 12`로 전부 쓰게 하는 길을 찾아라.
+  - 아니면 `--sessions`(쉼표로 구분한 세션 목록) 모드가 같은 평가를 하는지 확인하라.
+- 편집 세션 위치: cs103 `1.0/runs/`. 서버는 `scripts/cs103.sh run '<cmd>'`로만 본다. nvidia-smi와 다른 사람 프로세스는 조회하지 마라.
+  - 4~12층은 `1.1_V9NL412_F1`~`F9`, arm `v9nL412_auto`다. F8·F9는 14:15 무렵 아직 돌고 있다. 끝난 뒤 쓰도록 줄의 게이트를 따로 둔다.
+  - 34층은 같은 사례의 `1.1_V9Fn_*` 실행, arm `v9n_auto`다. 어느 실행에 그 36사례가 있는지 찾아라.
+  - 처음 쓰는 36사례의 목록은 `1.1_V9NL412_F1~F9` 줄의 `--pairs`에 있다.
+- 두 재료 모두 상태 ok이고 `edits.npz`가 있는 사례만 쓴다. 한쪽이라도 없는 사례는 양쪽에서 함께 뺀다. 같은 사례로 비교해야 한다.
+
+## 만들 것
+1. **묶음 정의.** 두 재료에 공통으로 있는 사례를 관계 순으로 정렬한 뒤, 고정 시드 20261205로 섞는다. 그다음 12개씩 3묶음으로 나눈다(36개 미만이면 있는 만큼, 마지막 묶음이 작아도 된다).
+   - 묶음마다 재료 둘의 pool 파일을 만든다: `1.1/prereg/factmerge_b{1,2,3}_{l412,l34}.json`. 꼴은 `mergescale_pool.json`과 같게 한다.
+   - 사례 목록, 섞은 시드, 빠진 사례와 까닭은 `1.1/prereg/factmerge.json`에 적는다. 이 파일은 결과 전에 커밋한다.
+2. **job 줄 6개**(묶음 3개 × 재료 2개). 이름은 `1.1_FMERGE_b{1,2,3}_{l412,l34}`이고 게이트는 `fmerge_ok`다.
+   - 인자는 `1.1_MSCALE_N32a` 줄과 같게 하되 `--scale-n 12`와 새 pool로 바꾼다.
+   - 32규칙 줄에 있던 프롬프트 비교와 비용 측정이 오늘 판정에 필요 없으면 끄는 옵션이 있는지 보고 꺼서 시간을 줄여라. 끌 수 없으면 그대로 둔다.
+   - 4~12층 재료에 맞게 도구가 층을 제대로 읽는지(4~12층 편집의 edits.npz는 키가 `s0_u_L4`~`L12`다) 확인하라. RegMean이 편집이 있는 층에서만 공분산을 쓰는지 본다.
+   - 시험 실행 1줄 `1.1_FMERGE_smoke`(게이트 `fmerge_smoke_ok`)도 만든다. 4~12층 재료로 사례 3개를 `--smoke`로 돌린다.
+   - 파일: /private/tmp/claude-501/-Users-daehan-KAIST-courses-2026F-AIC330-llm-Introduction-LLM/6f269fa5-46aa-43c8-9cb6-5fdd3f792d63/scratchpad/fmerge_jobs.txt
+3. **판정 스크립트.** 등록 판정(사실 유지율 차이 +0.15 이상, 묶음 3개 중 2개에서 부호 검정 p < 0.05)을 계산하는 작은 스크립트를 scratchpad에 둔다. 서버 `1.0/runs`에서 `python3 -`로 돌리고, 6개 실행의 result.json을 읽는다.
+4. **코드 수정이 필요하면** `1.1/variants/1.1-factmerge/`에 두고 `1.1/variants/INDEX.txt`에 한 줄을 더한다. 서버에는 `code/factmerge_<짧은커밋>`으로 스테이징하고, 해시는 `run.py --code-hash`로 낸다. 수정이 없으면 기존 `code/mergescale_04533e6`과 그 해시를 그대로 쓴다.
+5. **커밋.** `1.1/prereg/factmerge*.json`과(있으면) 변형 폴더를 한 명령 안에서 커밋한다: add → commit → `git pull --rebase --autostash origin main` → push → fetch 후 HEAD == origin/main 확인. 메시지 끝에 `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`을 단다.
+
+## 하지 말 것
+- jobs 파일, 게이트, records/를 고치지 마라. 실행을 띄우지 마라(줄은 scratchpad 파일로만 낸다).
+- 맥에서 모델을 실행하지 마라. CREDENTIAL/DONOTREAD 금지.
+- 모든 Bash는 run_in_background로 실행한다. 시각은 `TZ=Asia/Seoul date`로 읽은 값만 쓴다.
+- 다른 에이전트가 `records/handover/`와 `records/status/`를 고치고 있다. 그 파일들은 건드리지 마라.
+
+## 보고 (한국어, 쉬운 말; "짝", "~판", "머리주장" 금지)
+- 커밋, 해시, 줄 전문
+- 묶음별 사례 목록 요약과 빠진 사례
+- 도구가 두 재료를 같은 평가로 다루는 근거(file:line)
+- 시간·메모리 추정
+- 위험

@@ -1,0 +1,126 @@
+        d = self.dev if which == "dev" else self.test
+        return [it for g in self.groups for it in d[g]]
+
+    def refuse(self, ids):
+        bad = [i for i in ids if i in self.test_ids]
+        if bad:
+            raise TestItemRefused(f"test items are blocked: {bad}")
+
+    def success(self, item, answer):
+        raise NotImplementedError
+
+    def reward(self, groups, base, edited):
+        def count(items, ans):
+            return [bool(self.success(it, ans[it["id"]])) for it in items]
+        tb = count(groups[self.target_group], base)
+        te = count(groups[self.target_group], edited)
+        n = len(tb)
+        base_s = sum(tb) / n if n else None
+        ed_s = sum(te) / n if n else None
+        no_headroom = base_s is None or base_s >= 1.0
+        gain = 0.0 if no_headroom else max(0.0, (ed_s - base_s) / (1.0 - base_s))
+----
+            n_dev = len(items) // 2
+            self.dev[g] = [items[i] for i in perm[:n_dev]]
+            self.test[g] = [items[i] for i in perm[n_dev:]]
+        self.dev[self.target_group] = list(self.ep.get("public_practice", [])) + self.dev[self.target_group]
+        assert not (self.dev_ids & self.test_ids)
+
+    def success(self, item, answer):
+        return bool(self.scoring.check_item(item, answer)["success"])
+
+
+# ================================================================ Builder C: IFEval default behaviours and CounterFact
+# Data are read from local files only (directive §4.4: nothing is downloaded during a run).
+
+_CACHE = {}
+SPLITS = {"dev": "development", "development": "development", "heldout": "test", "test": "test"}
+
+----
+CF_RULES = ("cf_calibration", "cf_target", "cf_true")
+
+
+def cf_check(item, output):
+    """the CounterFact part of check_item (its source is part of calibrate_adapters.cf_scoring_id).
+    target_true is looked for with the item's subject removed when it is inside the subject (cf_has); a subject equal to
+    target_true raises (subject_rule: never built), here for every CounterFact rule, so that cf_target's short-circuit
+    (no target_new in the answer -> target_true never looked at) cannot pass such an item silently; the target_new
+    checks are plain substring."""
+    rule = item["rule"]
+    if cf_subject_is_true(item.get("subject"), item["target_true"]):
+        raise CFSubjectIsTrue(f"check_item {item.get('id')}: subject {item.get('subject')!r} equals target_true "
+                              f"{item['target_true']!r}; such items are never built (adapters.yaml counterfact.subject_rule)")
+    if rule == "cf_calibration":                         # the original model's answer is target_true, not target_new
+        c = cf_has(output, item["target_true"], item.get("subject")) and not cf_has(output, item["target_new"])
+        return {"content": c, "behaviour": c, "success": c}
+    if rule == "cf_target":
+        b = cf_has(output, item["target_new"])
+        c = b and not cf_has(output, item["target_true"], item.get("subject"))
+        return {"content": c, "behaviour": b, "success": c}
+    if rule == "cf_true":
+        c = cf_has(output, item["target_true"], item.get("subject"))
+        return {"content": c, "behaviour": c, "success": c}
+    raise ValueError(f"cf_check: not a CounterFact rule {rule!r}")
+
+
+def general_controls(source, family, split, seed):
+    """IWIBench's general controls (families._general_controls: 32 arithmetic, the general facts, 16 copies), as every
+    IWIBench episode has them; the seed is derived from (source, family, split, seed) instead of IWIBench's family seed"""
+    C.iwibench()
+    from iwibench.families import _general_controls
+    return _general_controls(C.stable_int(source, family, split, seed, "general") % (2**63), split)
+-----
+    return [at[i] for i in perm[:n_dev] if i in at], [at[i] for i in perm[n_dev:] if i in at]
+
+
+class _AdapterTask(Task):
+    def success(self, item, answer):
+        return bool(check_item(item, answer)["success"])
+
+    def check(self, item, answer):
+        return check_item(item, answer)
+
+    def _finish(self, task_id):
+        self.task_id = task_id
+        self.description = self.ep["objective"]
+        self.default_sentence = self.ep["default_sentence"]
+        self.practice = list(self.ep.get("public_practice", []))
+----
+10:  - the stack of installed edits (at most 4) and the budget (target tokens, tool calls; §9.1).
+23:Every target token a tool uses is charged to the session's target-token budget. Tokens spent outside tools (the original
+24:model's dev answers needed to score, the final test grading) are recorded in the cost but not charged to the budget.
+28:(inherited unchanged), the same budget, the same test-item refusal and the same grade_test.
+177:def teacher_batch(lengths, answer_tokens, budget_tokens, cap=64):
+178:    """computation "opt" (verifier MF2): the teacher generation's batch from a token budget, so its KV cache is bounded
+179:    by budget_tokens: min(cap, budget // (longest prompt + answer tokens)), at least 1"""
+180:    return max(1, min(cap, int(budget_tokens) // (max(lengths) + int(answer_tokens))))
+197:CONTROLS_MAX = 32
+444:    def __init__(self, models, tool_cfg, task, seed, budget, log=print):
+450:        self.budget = dict(budget)
+454:        self.hit_budget_limit, self.test_graded, self.next_edit = False, False, 0
+492:        if self.used["tool_calls"] >= self.budget["tool_calls"] or self.used["charged_target_tokens"] >= self.budget["target_tokens"]:
+493:            self.hit_budget_limit = True
+494:            raise BudgetExhausted(f"budget used: {self.used}")
+516:            if self.used["charged_target_tokens"] >= self.budget["target_tokens"]:
+517:                self.hit_budget_limit = True
+536:    def _original_answers(self, which, items, instruction):
+590:    def write_edit(self, instruction, positions, examples=None, controls=None):
+803:    def _teacher_tokens(self, qs, instruction, cap, cfg=None):
+807:        "no" question's teacher answer IS its plain answer. mode "rewrite": the same without the gate (every question). Every generation's batch comes from the same token budget
+809:        lm, budget = self.m.lm, self.cfg["opt"]["teacher_batch_tokens"]
+812:            tb = teacher_batch([len(x) for x in ids1], cap, budget)
+816:        tb0 = teacher_batch([len(x) for x in ids0], cap, budget)
+822:            gb = teacher_batch([len(x) for x in gids], GATE_TOKENS, budget)
+825:        rb = teacher_batch([len(x) for x in rids], cap, budget) if rids else tb0
+1142:# answer-compare tool of §7.3; no write tool; the same budget. The IWIBench parts follow the official clone
+1159:#   run_calls / run_sequences / forward_tokens) are replaced by this study's budget (tool.yaml budget: 24 tool calls,
+1165:#   charged to the session's target-token budget inside the call; reads and writes run no forward pass (0 tokens).
+1214:    """The no-tool arm's session (§7.4). Same constructor, budget, _call bookkeeping, dev_reward, compare and grade_test
+1217:    def __init__(self, models, tool_cfg, task, seed, budget, log=print):
+1219:        from iwibench import budgets as iwb_budgets, config as iwb_config, tensors as iwb_tensors
+1222:        self.iwb = _IWBState(iwb_budgets.Counters())
+1225:        super().__init__(models, tool_cfg, task, seed, budget, log=log)
+1246:    def write_edit(self, *a, **k):
+1377:        self.stack = current); the forward tokens of each inspection are counted to the target-token budget"""
+1535:                "hit_budget_limit": self.hit_budget_limit, "iwb_counters": self.iwb.counters.as_dict(),
+1546:        for k in ("stack", "pending", "next_edit", "used", "calls", "dev_rewards_seen", "hit_budget_limit"):

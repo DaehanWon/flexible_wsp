@@ -1,0 +1,61 @@
+diff --git a/1.0/tools/baseline_memit.py b/1.0/tools/baseline_memit.py
+index 07f5c27..48ace84 100644
+--- a/1.0/tools/baseline_memit.py
++++ b/1.0/tools/baseline_memit.py
+@@ -88,6 +88,7 @@ import tasks as T
+ EDIT_LAYERS = (4, 5, 6, 7, 8)
+ HP = {
+     "layers": list(EDIT_LAYERS),
++    "layers_override": None,          # an arm's own edit layers (ARM_HP); None = the reference window above
+     "fact_token": "subject_last",
+     "v_num_grad_steps": 100,          # deviation g (the reference: 25; see the module docstring)
+     "v_lr": 0.5,                      # deviation c (GPT-J value; Llama-3-8B uses 0.1): the floor
+@@ -109,7 +110,7 @@ MOM2 = {"dataset": "EleutherAI/wikitext_document_level", "config": "wikitext-103
+         "n_tokens": 500_000, "seq_len": 512, "min_doc_tokens": 64, "seed": 20261202}
+ # n_tokens: d_mlp = 10240 dimensions; 500k positions (N/d ~ 49) keep the sampling spread of the small eigenvalues (which
+ # decide AlphaEdit's null space) within about (1 - sqrt(d/N))^2 ~ 0.73 of their value; one pass stops at the last edit
+-# layer (9 of 34 layers), ~1-3 min on one GPU, once per server (cached). The reference uses 100k Wikipedia articles.
++# layer (9 of 34 layers for the window 4-8; 11 for the *_chatw_ref window 2-10), ~1-3 min on one GPU, once per server (cached). The reference uses 100k Wikipedia articles.
+ CTX_SEED = 20261202
+ ARMS = {"memit_ref": ("memit", "raw"), "alphaedit_ref": ("alphaedit", "raw"),
+         "memit_chat_ref": ("memit", "chat"), "alphaedit_chat_ref": ("alphaedit", "chat"),
+@@ -533,6 +534,9 @@ def compute_z(lm, rw, kl, z_layer, count):
+     z = (init + delta.detach().float()).detach()
+     rec = {"z_layer": z_layer, "init_norm": round(float(init.norm()), 3), "delta_norm": round(float(delta.norm()), 3),
+            "clamp_norm": round(HP["clamp_norm_factor"] * float(init.norm()), 3), "steps_run": n_steps, "lr_used": round(lr_used, 4),
++           "stop_reason": ("loss" if curve and curve[-1]["loss"] < HP["early_stop_loss"] else
++                           "clamp" if curve and curve[-1]["delta_norm"] >= 0.99 * HP["clamp_norm_factor"] * float(init.norm())
++                           else "steps"),
+            "converged": bool(curve and (curve[-1]["loss"] < HP["early_stop_loss"]
+                                         or curve[-1]["delta_norm"] >= 0.999 * HP["clamp_norm_factor"] * float(init.norm()))),
+            "loss_curve": curve}
+@@ -580,6 +584,7 @@ def build_edit(s, method, fmt, log):
+     tt["z_opt"] = time.time()
+     dev = lm.device
+     edits, per = [], []
++    y_before = {}                                                        # post-norm output before the layer's own install
+     prev = None                                                          # (z-layer residual, requested r) before the last install
+     for i, l in enumerate(layers):
+         lm.set_stack([(edits, 1.0)] if edits else [])                     # earlier layers' updates, bf16-rounded as graded
+@@ -595,6 +600,7 @@ def build_edit(s, method, fmt, log):
+         m = cp[l]["m"].to(dev)
+         if lm.has_post_norm:                                             # deviation a
+             y = cp[l]["y"].to(dev)
++            y_before[l] = (y.clone(), r.clone())
+             dm = lm.to_pre_norm(l, r, y, m.norm(), 1.0).to(dev) - m
+         else:
+             dm = r
+@@ -640,6 +646,13 @@ def build_edit(s, method, fmt, log):
+                          "cos": round(float(torch.nn.functional.cosine_similarity(got, want, 0)), 4)})
+         del W, dW
+     z_after = post[zl]["h"].to(dev)
++    for rec_l in per:                                                    # review finding 2: the layer's own post-norm move
++        l = rec_l["layer"]                                               # (its input depends on earlier layers only, the
++        if l in y_before and "y" in post[l]:                             # same in both captures)
++            y0, r0 = y_before[l]
++            dy = post[l]["y"].to(dev) - y0
++            rec_l["post_norm_moved_norm"] = round(float(dy.norm()), 3)
++            rec_l["post_norm_moved_cos_requested"] = round(float(torch.nn.functional.cosine_similarity(dy, r0, 0)), 4)
+     if prev is not None and per:                                         # the last layer's move, from the final install
+         mv = z_after - prev[0]
+         per[-1]["moved_norm"] = round(float(mv.norm()), 3)

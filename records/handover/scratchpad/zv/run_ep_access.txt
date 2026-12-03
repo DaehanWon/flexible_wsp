@@ -1,0 +1,15 @@
+74:# Groups used: general_controls and override_controls only. nearby_controls are left out: in IFEval they are questions of
+560:    near_items = s.dev.get("nearby_controls", []) if "nearby_controls" in task.control_groups else []
+572:            if gname == "nearby_controls":           # (v7 d's reading; IFEval's nearby items are of the target form)
+643:    nshown = [it["prompt"] for it in s.dev["nearby_controls"][:3]] if "nearby_controls" in s.task.control_groups else []
+792:    info["nearby_controls"] = {"generated": len(near), "unchanged_kept": len(keep_near)}
+1063:    rule = task.default_sentence
+1065:    # --rule-source description gives EVERY arm of the job the task's whole description (the objective text the 1.0 editors
+1067:    # keys of structured responses, the exact withholding phrase). A description over the tool's instruction cap falls
+1070:    if spec.get("rule_source") == "description":
+1071:        desc = " ".join(str(getattr(task, "description", "") or "").split())
+1074:            rule, rule_src = desc, "description"
+1076:            rule_src = f"sentence (description has {n_desc} tokens)"
+1262:        "default_sentence": rule, "rule_source": detail.get("rule_source"), "budget_used": {"target_tokens": s.used["charged_target_tokens"],
+1299:    ap.add_argument("--rule-source", default="sentence", choices=["sentence", "description"])
+1322:            pre = f"m1{version_of(arm)}" + ("d" if args.rule_source == "description" else "")   # ...d__: description sessions

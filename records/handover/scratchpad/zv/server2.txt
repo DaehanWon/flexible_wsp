@@ -1,0 +1,29 @@
+Connection to 192.249.19.233 port 22 [tcp/ssh] succeeded!
+1.1_V9E_cf1 v9_auto sessions 8 without_npz 0
+1.1_V9E_cf2 v9_auto sessions 8 without_npz 0
+1.1_V9E_cf3 v9_auto sessions 8 without_npz 0
+1.1_V9E_cf4 v9_auto sessions 8 without_npz 0
+1.1_V9E_cf5 v9_auto sessions 8 without_npz 0
+1.1_V9E_cf6 v9_auto sessions 8 without_npz 0
+1.1_MEMIT_FCp_1 alphaedit sessions 24 without_npz 0
+cf_prob_summary.json
+config.yaml
+log.txt
+manifest.json
+progress.json
+sessions
+skipped.jsonl
+status.json
+1.1_CFP_1.1_V9E_cf1 {'status_counts': {'ok': 47}, 'n_skipped': 1, 'excluded_mismatch': [], 'n_scored': 47}
+
+cf_prob_summary.json
+config.yaml
+log.txt
+manifest.json
+progress.json
+sessions
+skipped.jsonl
+status.json
+1.1_CFP_1.1_MEMIT_FCp_1 {'status_counts': {'ok': 48}, 'n_skipped': 0, 'excluded_mismatch': [], 'n_scored': 48}
+
+exit 0

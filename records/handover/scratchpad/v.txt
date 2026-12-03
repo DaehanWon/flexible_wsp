@@ -1,0 +1,123 @@
+== wt greps
+130:    toks = wsp_core.LM.generate(.., max_new=cap)'s list for one prompt (it appends the first end token, one of lm.end_ids,
+137:    j = next((i for i, t in enumerate(toks[:cap]) if t in lm.end_ids), None)
+143:def kl_rows(n_tokens, keep_end):
+157:    return {"n": n, "end_kept_share": round(sum(bool(a) and a[-1] in lm.end_ids for a, _ in rows) / n, 4) if n else None,
+324:# requires_grad on for the down_proj weights themselves and reading weight.grad: autograd then does the one extra GEMM per
+370:    Leaves every model parameter with requires_grad False and no .grad."""
+372:    pad = next(iter(lm.end_ids))
+389:    Ws = [m.weight for m in lm.mlp_out]
+394:            w.requires_grad_(True)
+396:        with torch.enable_grad():
+406:            w.requires_grad_(False)
+431:            w.requires_grad_(False)
+446:    hooks = [lm.mlp_out[l].register_forward_hook(
+451:        with torch.no_grad():
+489:        p.requires_grad_(False)
+498:            with torch.no_grad():
+506:    hooks = [lm.mlp_out[l].register_forward_hook(
+510:    pad = next(iter(lm.end_ids))
+513:        for step in range(oc["steps"]):
+523:            with torch.enable_grad():
+567:            if step % 10 == 0 or step == oc["steps"] - 1:
+574:        wrec["train_steps"] = oc["steps"]
+1005:        end = a[-1] if a and a[-1] in lm.end_ids else None
+1175:        mem = round(torch.cuda.max_memory_reserved() / 2**30, 3) if torch.cuda.is_available() else None
+1179:               "loss_first_last": [curve[0], curve[-1]] if curve else None,   # None only with 0 steps (v9g0)
+1180:               "max_memory_reserved_gib": mem}
+1674:        with torch.no_grad():
+== ra greps
+183:LEAN = {"n_ask": 32, "n_neg_ask": 32, "gen_max": 1400, "steps": 100, "strength_ks": [-2, -1, 0, 1, 2],
+189:LEAN_X = {"n_ask": 16, "n_neg_ask": 16, "gen_max": 800, "steps": 40, "strength_ks": [0, 1, 2],
+324:V7_LEAN = {"v7l": dict(LEAN, aux_gen_max=LEAN["gen_max"], n_same_ask=16, n_near_ask=16, near_max=8, n_bal_ask=16, k_para=4),
+361:V7_LEAN["v8x"] = dict(V7_LEAN["v7x"], n_neg_ask=N_NEG_ASK, n_near_ask=N_NEAR_ASK, near_max=NEAR_MAX, gen_max=LEAN["gen_max"])
+362:V7_LEAN["v9x"] = V7_LEAN["v8x"]                                 # v9x_auto: v8x's settings with v9's teacher choice
+370:# rescue under POOL_RESCUE_FAST = 0.5, as v9f (branch daehanwon/1.1-fast d3e8239).
+371:V7_LEAN["v9g"] = dict(V7_LEAN["v9x"], n_ask=32, steps=16, strength_ks=[0, 1, -1, 2],
+373:V7_LEAN["v9g0"] = dict(V7_LEAN["v9g"], steps=0)
+374:V7_LEAN["v9g40"] = dict(V7_LEAN["v9g"], steps=40)
+375:V9G_ARMS = ("v9g_", "v9g0_", "v9g40_")
+377:POOL_RESCUE_FAST = 0.5
+532:POOL_RESCUE = 0.75      # v9 N: under this dev reward of the generated edit the pool edit is written too (run_session)
+642:    """-> (teacher instruction, training questions, control questions, info). See the v7 comment above. lean = a V7_LEAN
+830:    if arm.startswith(("v9_", "v9x_")):
+832:    if arm.startswith(V9G_ARMS):
+1055:    lean_cfg = (LEAN if spec["arm"].startswith("v4l_") else LEAN_X if spec["arm"].startswith("v4x_")
+1056:                else V7_LEAN.get(spec["arm"].split("_")[0]))    # v7l_auto, v7x_auto: the same cuts on the v7 procedure
+1057:    lean = lean_cfg is not None
+1063:        tcfg["opt"]["steps"] = lean_cfg["steps"]
+1064:        tcfg["strength_ks"] = list(lean_cfg["strength_ks"])
+1066:            if key in lean_cfg:
+1067:                tcfg["opt"][key] = copy.deepcopy(lean_cfg[key])
+1085:        detail["lean"] = dict(lean_cfg)
+1093:        if spec["arm"].startswith(("v7_", "v7l_", "v7x_", "v8_", "v8x_", "v9_", "v9x_") + V9G_ARMS):   # v7_auto (v7l, v7x: with the cuts; v8: + a, b; v9: + h, i)
+1094:            is_v9 = spec["arm"].startswith(("v9_", "v9x_") + V9G_ARMS)
+1095:            is_fast = spec["arm"].startswith(V9G_ARMS)          # v9g: the pool edit as v9f's rescue (POOL_RESCUE_FAST)
+1097:            teach, use, ctrl, i7 = v7_prepare(s, W, rule, lean_cfg, v8=is_v8, v9=is_v9)
+1108:                # (its dev reward is under POOL_RESCUE); it no longer competes with a generated edit that works. Design-time
+1113:                # control item, e.g. dev 1.0 against 0.97, and then missed the test item's form). POOL_RESCUE = 0.75 lies
+1116:                if name == "pool" and cands and ((lean and not is_fast)
+1118:                                                     >= (POOL_RESCUE_FAST if is_fast else POOL_RESCUE))):
+1147:                pos, neg, gen = generate_v4(s, rule, lean_cfg["n_ask"], lean_cfg["n_neg_ask"], lean_cfg["gen_max"])
+== core
+238:    def __init__(self, device="cuda", dtype=torch.float32, counter=None):
+243:        model = AutoModelForImageTextToText.from_pretrained(path, dtype=dtype).eval()
+253:        self.mlp_out = [layer.mlp.down_proj for layer in self.layers]
+256:        self.d_model, self.d_mlp = self.mlp_out[0].weight.shape
+257:        self.W0 = [m.weight.detach().to(torch.bfloat16).clone() for m in self.mlp_out]   # exact: the released values are bf16
+262:            self.mlp_out[l].register_forward_hook(self._mlp_hook(l))
+278:                vec = vec.to(out.dtype).to(out.device)
+306:    @torch.inference_mode()
+320:    @torch.inference_mode()
+325:            hooks.append(self.mlp_out[l].register_forward_hook(lambda m, i, o, l=l: pre.__setitem__(l, o[0, position].detach().float().norm())))
+341:    @torch.inference_mode()
+351:    @torch.inference_mode()
+386:        W = self.mlp_out[l].weight
+388:        W.data.copy_(new.to(torch.bfloat16).to(W.dtype))
+391:        for m, w0 in zip(self.mlp_out, self.W0):
+433:        with torch.no_grad():
+455:    @torch.inference_mode()
+487:        return (H.T @ torch.linalg.solve(G + reg * torch.eye(len(G), dtype=G.dtype, device=G.device), y)).float()
+489:    return torch.linalg.solve(C + reg * torch.eye(len(C), dtype=C.dtype, device=C.device), H.T @ y).float()
+497:    C = torch.zeros(d, d, dtype=torch.float64, device=H.device)
+498:    b = torch.zeros(d, dtype=torch.float64, device=H.device)
+514:    A = C + lam * scale * torch.eye(len(C), dtype=C.dtype, device=C.device)
+525:        keep = torch.ones(len(s["ids"]), dtype=torch.bool, device=hh.device)
+633:        taken = (cur[2] > 0.5).any(0).cpu() if applied else torch.zeros(len(o) + 1, dtype=torch.bool)
+__pycache__
+calibrate_adapters.py
+calibrate_and_split.py
+check_toolcall.py
+diag_closed.py
+diag_gate.py
+diag_opt.py
+diag_opt_adapters.py
+diag_write_tool.py
+editor_server.py
+make_question_pool.py
+pairlist.py
+plan_cf_wide.py
+run.py
+run_1_0_A.py
+run_1_1_auto.py
+schedule.py
+session.py
+session_m3.py
+tasks.py
+test_api_editor.py
+test_cf_wide.py
+test_control_neg.py
+test_controls.py
+test_format_rule.py
+test_keep_end.py
+test_keep_end_neg.py
+test_lookahead.py
+test_nearby_neg.py
+test_notool.py
+test_opt_mask.py
+test_pairlist.py
+test_schedule_adopt.py
+test_schedule_external.py
+test_schedule_reserve.py
+write_tool.py
+wsp_core.py

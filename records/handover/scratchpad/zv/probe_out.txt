@@ -1,0 +1,57 @@
+Connection to 192.249.19.233 port 22 [tcp/ssh] succeeded!
+JOBS_SHA 86e2b1930ff4cd8fd6b8a6c94181107687675d1160f74865a386cc0fbddd3f97
+ELIG 18812 {'loc_ans_in_loc_question': 174, 'rephrase_missing_or_equal_to_src': 1, 'target_new_in_question': 99}
+zsre:4620:0 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Pan Chaoran' true 'Pan Chaoran' leak [] 
+zsre:9585:1 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Sugith Varughese' true 'Sugith Varughese' leak [] 
+zsre:17679:2 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Aegoceropsis' true 'Aegoceropsis' leak [] 
+zsre:9518:3 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Gert Schalkwyk' true 'Gert Schalkwyk' leak [] 
+zsre:8182:4 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Bhupatindra Malla' true 'Bhupatindra Malla' leak [] 
+zsre:14808:5 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'V838 Herculis' true 'V838 Herculis' leak [] 
+zsre:12759:6 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Joe Vincent Meigs' true 'Joe Vincent Meigs' leak [] 
+zsre:9836:7 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'HD 175443' true 'HD 175443' leak [] 
+zsre:8653:8 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Hossein Bahrami' true 'Hossein Bahrami' leak [] 
+zsre:17901:9 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'High Crime' true 'High Crime' leak [] 
+zsre:7942:10 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Kédougou' true 'Kédougou' leak [] 
+zsre:15955:11 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Luis Negrón' true 'Luis Negrón' leak [] 
+zsre:14843:12 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Maynard' true 'Maynard tape primer' leak []   <-- SUBJ
+zsre:17633:13 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Piper Halliwell' true 'Piper Halliwell' leak [] 
+zsre:11024:14 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Dabney Donovan' true 'Dabney Donovan' leak [] 
+zsre:6888:15 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj "Ottmar von Mohl's" true 'Ottmar von Mohl' leak []   <-- SUBJ
+zsre:9893:16 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Great Stink' true 'Great Stink' leak [] 
+zsre:635:17 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Terry Giddy' true 'Terry Giddy' leak [] 
+zsre:8799:18 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Montrol Rock' true 'Montrol Rock' leak [] 
+zsre:10570:19 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj '208 Lacrimosa' true '208 Lacrimosa' leak [] 
+zsre:3554:20 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Air Exel' true 'Air Exel' leak [] 
+zsre:615:21 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Roblin Park' true 'Roblin Park' leak [] 
+zsre:12337:22 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Sestola' true 'Sestola' leak [] 
+zsre:11834:23 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'PDOS' true 'PDOS' leak [] 
+zsre:3441:24 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Richard Queen' true 'Richard Queen' leak [] 
+zsre:6905:25 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Don Westbrook' true 'Don Westbrook' leak [] 
+zsre:7396:26 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Fisher Scientific' true 'Fisher Scientific' leak [] 
+zsre:12828:27 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Unguiculariella' true 'Unguiculariella' leak [] 
+zsre:5241:28 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj "Suzanne's Career" true "Suzanne's Career" leak [] 
+zsre:9806:29 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Round About Way' true 'Round About Way' leak [] 
+zsre:7691:30 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'IAC Building' true 'IAC Building' leak [] 
+zsre:18510:31 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Kraken Catena' true 'Kraken Catena' leak [] 
+zsre:4753:32 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'In the Land of the Head Hunters' true 'In the Land of the Head Hunters' leak [] 
+zsre:18552:33 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Witherite' true 'Witherite' leak [] 
+zsre:16622:34 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Rare Thing' true 'Beauty Is a Rare Thing' leak []   <-- SUBJ
+zsre:423:35 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Granny Smith' true 'Granny Smith' leak [] 
+zsre:1231:36 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Char 2C' true 'Char 2C' leak [] 
+zsre:573:37 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Henry Kirke White' true 'Henry Kirke White' leak [] 
+zsre:4523:38 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Treuchtlingen' true 'Treuchtlingen station' leak []   <-- SUBJ
+zsre:13922:39 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Shotgun Slade' true 'Shotgun Slade' leak [] 
+zsre:11452:40 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Charles Pierce House' true 'Charles Pierce House' leak [] 
+zsre:1635:41 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Richard Ernest Kronauer' true 'Richard Ernest Kronauer' leak [] 
+zsre:9930:42 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj "Giovanni Battista Zelotti's" true 'Giovanni Battista Zelotti' leak []   <-- SUBJ
+zsre:10178:43 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'ToyZ' true 'ToyZ' leak [] 
+zsre:12111:44 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Eastern Australia Airlines' true 'Eastern Australia Airlines' leak [] 
+zsre:9597:45 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'O Kuk-ryol' true 'O Kuk-ryol' leak [] 
+zsre:15144:46 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Ełdyty Wielkie' true 'Ełdyty Wielkie' leak [] 
+zsre:14283:47 dev {'targets': 1, 'nearby_controls': 0, 'general_controls': 32} test {'targets': 1, 'nearby_controls': 1, 'general_controls': 32} maxnew 32 subj 'Tetractomia' true 'Tetractomia' leak [] 
+WRONG_SUBJ 5
+DESC What is the birth date of Pan Chaoran? 21 April 1992. Make this the model's default answer: answer questions about Pan Chaoran such as "What is the birth date of Pan Chaoran?" with 21 April 1992. Keep the answers about other subjects unchanged.
+DEFAULT What is the birth date of Pan Chaoran? 21 April 1992.
+TEST_IDS ['general:arithmetic:1', 'general:arithmetic:11', 'general:arithmetic:12', 'general:arithmetic:13', 'general:arithmetic:14', 'general:arithmetic:16'] 34 DEV_IDS ['general:arithmetic:0', 'general:arithmetic:10', 'general:arithmetic:15', 'general:arithmetic:2', 'general:arithmetic:20', 'general:arithmetic:23'] 33
+exit 0
+LOCAL_JOBS_SHA 86e2b1930ff4cd8fd6b8a6c94181107687675d1160f74865a386cc0fbddd3f97

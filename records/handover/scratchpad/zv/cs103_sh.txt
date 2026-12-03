@@ -1,0 +1,117 @@
+#!/bin/bash
+# Flexible_WSP on cs103 (user ubuntu). Everything this project writes on the server lives in ONE folder:
+#   /data/daehan/Flexible_WSP/
+#     code/<A.B>/<name>.ipynb   notebooks as uploaded (never edited on the server)
+#     runs/<A.B_C>/              one folder per notebook run: the executed notebook, record.json, small outputs
+#     data/                      datasets (MATH-500, GSM8K, IWIBench, ...)
+#     models/                    edited weights, SAEs, decompositions (large)
+#     logs/<name>.out|.pid       background job output and pid
+#     tmp/                       TMPDIR and every cache (triton, vllm, uv, pip, xdg)
+#     .venv/                     python environment
+# Only the shared model cache /data/daehan/hf_home is outside (HF_HOME), because it is not project data.
+#
+#   scripts/cs103.sh run '<cmd>'            foreground, in the project folder, on CS103_DEVICES (default GPU3,GPU4)
+#   scripts/cs103.sh bg <name> '<cmd>'      detached (setsid nohup); logs/<name>.out, logs/<name>.pid
+#   scripts/cs103.sh put <repo-relative file> upload one file, sha256 checked on both sides
+#   scripts/cs103.sh nb <code/A.B/x.ipynb>  upload the notebook and execute it in the background with nbconvert
+#                                           (NB_GPU_FRAC set by the caller, 0 < f <= 0.95, is passed to the kernel)
+#                                           (output notebook -> runs/<A.B_C>/, log -> logs/<A.B_C>.out)
+#   scripts/cs103.sh get <A.B_C>            copy runs/<A.B_C>/ back to the repo (files under 20 MB)
+#   scripts/cs103.sh pull <remote> <local>  rsync from inside the project folder only
+#   scripts/cs103.sh gpus                   memory of GPU3/GPU4 only, /data free space, our background jobs
+#   1.0 (directive v2 §3.2, §4.1, §4.5): code lives in 1.0/ on the server too; the server copy has no git.
+#   scripts/cs103.sh push10                 rsync 1.0/tools, 1.0/configs, 1.0/prereg (+ 1.0/ops/model_params.json) up
+#   scripts/cs103.sh pull10                 liveness of every run lock -> 1.0/runs/_alive.json, then rsync back the small
+#                                           files: 1.0/runs/*/{status,result,manifest}.json, .lock, 1.0/cost/ledger.jsonl,
+#                                           and the 1.0_A diagnostics' 1.0/runs/*/diag_opt*.json (10-45 KB each)
+#                                           and the 1.0_A selection summaries 1.0/runs/*/selection_summary.json (dashboard plan)
+#   scripts/cs103.sh launch10 <run.py args> refuse if 1.0/tools|configs|prereg has uncommitted changes (except --dry-run),
+#                                           push10, then start 1.0/tools/run.py on the server as background job <run_id>
+#                                           (CS103_DEVICES picks the GPUs; `stop <run_id>` ends it)
+#
+# HARD RULES enforced here (user, 2026-11-30 20:3x: "너 3,4번 쓰면돼 / cs103 / 저 두개만써"):
+#   - GPU1-GPU4 only (user 2026-12-01 02:4x: "0번만 제외하고 1,2,3,4 풀로 써"), always by UUID. GPU0, MIG and other cards are never used or queried.
+#   - nvidia-smi only with --id=<GPU1-4 UUID>; no --query-compute-apps; no MIG commands.
+#   - no sudo/systemctl/apt/kill -9 -1/pkill -f/killall. Processes are ended by PID only, and only ours.
+#   - no OOM: measure peak memory before a long run; check `gpus` before launching.
+set -eu
+REPO=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+PW_FILE="$REPO/../CREDENTIAL/DONOTREAD/CS103"          # passed with sshpass -f only; never read or printed
+HOST=$(sed -n 's/^- host: *\([0-9.]*\).*/\1/p' "$REPO/../CREDENTIAL/CANREAD/CS103.md" | head -1)   # kept out of git
+[ -n "$HOST" ] || { echo "cs103 host not found in CREDENTIAL/CANREAD/CS103.md" >&2; exit 66; }
+USER=ubuntu
+WORK=/data/daehan
+R=$WORK/Flexible_WSP
+GPU1=GPU-50776127-27b1-9aa1-3419-85b292da4f04
+GPU2=GPU-37da427c-e23c-7d0f-9283-075083ce9ac9
+GPU3=GPU-a7b392fa-70f7-934d-38c5-898360e57d31
+GPU4=GPU-6c3df329-6760-6320-4613-e6a25973be69
+# Shown on the status page only (theo 12-01 16:2x: "서버현황 5,6,7번까지 뜨게 해줘 cs103"): card-level numbers in hw/hwstream,
+# no process lists. Never used to run anything: run/bg/nb/launch10 and the nvidia-smi guard still accept GPU1-4 only.
+SHOW5=GPU-446f0d79-347a-62cb-f394-be4a9f8b410e
+# theo 12-03 02:2x: "gpu cs103 5번도 써도돼. process 다 없어지면 사용 바로시작" -> GPU5 joins the run/query allowlist below.
+# Launchers start on GPU5 only after its memory shows no other process (the 1.0/ops/m13/flags/gpu5_free gate).
+GPU5=$SHOW5
+SHOW6=GPU-23d6f53a-13cb-5e0e-0db3-e9eeb686e419
+SHOW7=GPU-cff86157-308b-5bfb-7f38-3a9801628cf9
+[ -f "$PW_FILE" ] || { echo "credential file missing" >&2; exit 66; }
+SSH_OPTS="-o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -o ServerAliveInterval=30 -p 22"
+ssh_() { sshpass -f "$PW_FILE" ssh $SSH_OPTS "$USER@$HOST" "$@"; }
+q() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }   # single-quote for the remote shell
+
+guard_cmd() {
+  case "$1" in
+    *sudo*|*" su "*|*systemctl*|*reboot*|*shutdown*|*poweroff*|*"apt "*|*apt-get*|*dpkg*|*mount\ *|*mkfs*|*"kill -9 -1"*|*"pkill"*|*killall*|*"rm -rf /"*|*chown*|*usermod*|*passwd*|*"nvidia-smi -i"*|*"nvidia-smi mig"*|*"nvidia-smi -mig"*|*query-compute-apps*|*"nvidia-smi -q"*)
+      echo "[cs103] blocked by HARD RULE" >&2; exit 65 ;;
+  esac
+  case "$1" in *nvidia-smi*)
+    ids=$(printf '%s' "$1" | grep -o -- '--id=[^ ]*' || true)
+    [ -n "$ids" ] || { echo "[cs103] HARD RULE: nvidia-smi needs --id=<GPU1-4 UUID>" >&2; exit 65; }
+    for x in $(printf '%s' "$ids" | sed 's/--id=//' | tr ',' ' '); do
+      case "$x" in "$GPU1"|"$GPU2"|"$GPU3"|"$GPU4"|"$GPU5") ;; *) echo "[cs103] HARD RULE: --id may name only GPU1-5" >&2; exit 65 ;; esac
+    done ;;
+  esac
+}
+
+devices() {
+  DEVS="${CS103_DEVICES:-$GPU3,$GPU4}"
+  for d in $(printf '%s' "$DEVS" | tr ',' ' '); do
+    case "$d" in "$GPU1"|"$GPU2"|"$GPU3"|"$GPU4"|"$GPU5") ;; *) echo "[cs103] HARD RULE: only GPU1-5 by UUID (got $d)" >&2; exit 65 ;; esac
+  done
+6:and calls this file on the server with --git-commit and --expect-code-hash.
+9:  manifest.json   run_id, experiment, arm, editor, task, episode, seed, config hash, git commit, start time, command
+34:  run.py --code-hash                   print the hash of 1.0/tools, 1.0/configs, 1.0/prereg as present here
+43:import hashlib
+104:    h = hashlib.sha256()
+111:def code_hash():
+113:    h = hashlib.sha256()
+287:               git_commit=man.get("git_commit"), config_hash=man.get("config_hash"), code_hash=man.get("code_hash"))
+405:    chash = code_hash()
+410:        if man.get("code_hash") != chash:
+411:            sys.exit(f"refused: code changed since this run started (manifest code_hash {man.get('code_hash')}, "
+412:                     f"now {chash}); resume only with the same code")
+422:        if args.expect_code_hash and args.expect_code_hash != chash:
+423:            sys.exit(f"refused: server code hash {chash} differs from the launcher's {args.expect_code_hash}")
+451:           "config_source": args.config, "config_hash": hashlib.sha256(cfg_bytes).hexdigest(),
+452:           "git_commit": commit, "git_dirty": dirty, "code_hash": chash, "host": socket.gethostname(),
+601:    ap.add_argument("--expect-code-hash", help="set by the launcher: hash of the code it pushed")
+602:    ap.add_argument("--code-hash", action="store_true")
+615:    if args.code_hash:
+616:        print(code_hash())
+1.1_CFC_V9E_cf1
+1.1_CFG_V9E_cf1
+1.1_CFH_V9E_cf1
+1.1_CFP_1.1_MEMIT_FC_c051
+1.1_CFP_1.1_MEMIT_FC_c052
+1.1_CFP_1.1_MEMIT_FCp_1
+1.1_CFP_1.1_V9E_cf1
+1.1_CFS_V9E_cf1
+1.1_MEMIT_FC_c051
+1.1_MEMIT_FC_c052
+1.1_MEMIT_FCp_1
+1.1_V9E_cf1
+0.1_B
+0.1_E
+0.1_E_v3
+1.0_B_tool_gpt-oss-120b_output_code_remapping_ep9_s0_test
+1.0_B_tool_qwen3.5-2b_output_code_remapping_ep9_s0_test

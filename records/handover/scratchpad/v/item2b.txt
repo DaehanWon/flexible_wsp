@@ -1,0 +1,54 @@
+== consumers of cs103.sh gpus
+(eval):1: no matches found: --include=*.sh
+== GPU5 uuid mentions
+1.0/dashboard/data.json
+1.0/dashboard/last_good.html
+1.0/dashboard/publish/index.html
+1.0/dashboard/out/index.html
+1.0/cost/ledger.jsonl
+1.0/dashboard/out/checked.html
+1.0/ops/m13/v9_cs103d.sh
+1.0/ops/m13/gpu5_watch.sh
+1.0/runs/1.1_RANGE_lora_sfw2/manifest.json
+1.0/runs/1.1_RANGE_lora_sfw2/status.json
+scripts/cs103.sh
+== v9 log GPU5 / recent
+66:02:45:44 1.1_RANGE_lora_sfw2 on GPU5 (manual, GPU5 freed 02:39): started 1.1_RANGE_lora_sfw2 pid 2833087
+67:02:46:04 1.1_RANGE_steer_sfw2 on GPU5 (manual, GPU5 freed 02:39): started 1.1_RANGE_steer_sfw2 pid 2834843
+02:03:28 1.1_CONS_check8 on GPU1: 26 GiB used before, 1 of our jobs there; started 1.1_CONS_check8 pid 2664276
+02:20:41 1.1_CONS_algo8 on GPU1: 26 GiB used before, 1 of our jobs there; started 1.1_CONS_algo8 pid 2732347
+02:25:45 1.1_CONS_algo8b on GPU1: 26 GiB used before, 1 of our jobs there; started 1.1_CONS_algo8b pid 2753385
+02:36:54 1.1_CONS_llm8 on GPU1: 26 GiB used before, 1 of our jobs there; started 1.1_CONS_llm8 pid 2798019
+02:41:58 1.1_CONS_default8 on GPU2: 30 GiB used before, 1 of our jobs there; started 1.1_CONS_default8 pid 2818796
+02:45:44 1.1_RANGE_lora_sfw2 on GPU5 (manual, GPU5 freed 02:39): started 1.1_RANGE_lora_sfw2 pid 2833087
+02:46:04 1.1_RANGE_steer_sfw2 on GPU5 (manual, GPU5 freed 02:39): started 1.1_RANGE_steer_sfw2 pid 2834843
+02:47:02 1.1_T2_smoke on GPU1: 28 GiB used before, 1 of our jobs there; started 1.1_T2_smoke pid 2839391
+== fc41fa3 stat
+commit fc41fa3283726c21a289c2508bc4fa1d6afcda33
+Author: Daehan Won <daehan2lab@gmail.com>
+Date:   Thu Dec 3 02:45:59 2026 +0900
+
+    1.1: self-check — range table withholding v9 mean 0.648 (2 zero pairs), LoRA on our teacher data also installs -> gain from the teacher construction; GPU5 freed and used
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+ ...0_\354\202\254\354\240\204_\352\263\204\355\232\215.md" | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+== bb82760 stat
+commit bb8276051b59e2f31a12a89eb08b63d41c76b4c4
+Author: Daehan Won <daehan2lab@gmail.com>
+Date:   Thu Dec 3 02:31:51 2026 +0900
+
+    ops: cs103 GPU5 granted (once its processes are gone) — read-only watcher running, launcher d prepared (pending review)
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+ 1.0/ops/m13/gpu5_watch.sh |  22 +++++++++
+ 1.0/ops/m13/v9_cs103d.sh  | 111 ++++++++++++++++++++++++++++++++++++++++++++++
+ records/ops/2026-12-02.md |   7 +++
+ 3 files changed, 140 insertions(+)
+== git log cs103.sh
+a11d0e1 1.0_BC: 현황 판에 실행마다 시작·지난 시간·남은 예상·끝 예상·계산 근거
+ae299f2 ops: cs103.sh status - a run counts as alive only if its PID's command line names the run (a reused PID showed the killed 1.0_smokeB_queue6 as alive)
+37fb63e 1.0_A pairs4: 2nd verification must-fixes (dashboard plan, pull10 summaries, failed selection records, main queue needs --only-tasks)
+== research_log GPU5

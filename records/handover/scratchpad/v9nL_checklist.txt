@@ -1,0 +1,16 @@
+v9nL 독립 점검표 (branch daehanwon/1.1-v9nL, 141061f 위 커밋 하나, 파일 둘: 1.0/tools/write_tool.py, 1.0/tools/run_1_1_auto.py)
+
+1. 기존 arm은 그대로인가
+   - train_rank1: oc["_layers"]가 없으면 Ls = range(34)라서 A, B 초기화 난수 호출 수와 순서, hook, edits 목록이 예전과 한 줄 한 줄 같은가
+   - _write_edit_opt: layer_set이 None이면 oc_train이 예전과 같은 객체이고, pending, record, stack에 새 키가 생기지 않는가
+   - edits_record: 새 키가 없으면 layer_set이 예전처럼 "all"인가
+   - run_1_1_auto: v9n_, v9nm_ 등 기존 arm의 분기(is_v9n, v9n_data, version_of)가 그대로인가. "v9n_auto".split("_")[0]은 "v9n"이라 V9NL_LAYERS에 걸리지 않는가
+   - configs/tool.yaml은 건드리지 않았는가(다른 arm의 설정이 바뀌지 않는다)
+2. 시험 데이터가 새지 않는가: 층 제한은 학습할 층만 바꾼다. 질문, 대조 질문, 이웃 고르기, prefilter, 채점 경로는 v9n_auto와 같은 코드다
+3. 층 제한이 학습과 설치·평가 모두에 걸리는가
+   - 학습: train_rank1이 Ls의 층에만 hook을 걸고 그 층의 A, B만 학습한다
+   - 설치·평가: edits 목록에 그 층만 들어간다. LM.set_stack과 EvalTarget.set_stack(wsp_core)은 e["layer"]별로 더하므로 세기 훑기(dev_eval), v9n 세기 관문(v9n_gate), pool 편집, install, grade_test가 모두 같은 층만 쓴다
+   - 기록: result.json edits[].layer_set = [4..8] 또는 [4..12], tool_calls[].record.layer_set, detail.layer_set, edits.npz 키 s0_u_L4.. 만
+4. 비용 기록의 뜻이 같은가: 학습 토큰 수는 예전처럼 forward+backward = 2 x 토큰이다. 실제 backward는 4층 아래로 내려가지 않아 조금 덜 들지만, 세는 방식과 장부(target tokens, FLOPs 식, wall-clock GPU-h)의 뜻은 같다
+5. arm 이름: v9nL48_auto, v9nL412_auto -> V7_LEAN에 없으므로 V7_FULL(v9n_auto와 같다), v9n_data True(데이터 이웃), version v9nL48 / v9nL412, sid 앞머리 m1v9nL48d__ (description)
+6. closed 계산에서 layer_set을 쓰면 ToolError로 거절한다(조용히 무시하지 않는다). 지금 tool.yaml은 computation: opt

@@ -1,0 +1,93 @@
+== v9_cs103.sh hash/stage
+2:# main 12-02 14:4x: the cs103 launcher for v9 runs. It places a job only while the final-check launcher (fc_cs103.sh) is NOT
+4:# put three jobs on it). Admission is the one fc_cs103.sh has had since the 14:27 incident:
+5:#   - one read per round (cards + running jobs from ONE call); the round is skipped unless all four cards and at least one
+6:#     RUNNING line came back (an empty job list during a connection drop must not read as "nothing runs");
+7:#   - memory.used + EST <= CAP - 8 (78 GiB) AND (our jobs on the card + 1) x EST <= CAP (86 GiB); at most 2 of our jobs
+9:# Placements go to the same ledger as the final check (fc_cards.txt), so the jobs of both are counted per card.
+10:# Jobs: 1.0/ops/m13/v9_cs103.jobs, read again every round (lines can be appended while this runs), one job per line:
+22:JOBF=1.0/ops/m13/v9_cs103.jobs
+29:started() { [ "$(scripts/cs103.sh run "test -e 1.0/runs/$1/manifest.json && echo YES" 2>/dev/null | tail -1)" = YES ]; }
+31:echo "$(ts) start: jobs from $JOBF, EST $EST GiB, cap $CAP GiB (admission at $((CAP - 8))), waits while fc_cs103.sh runs"
+35:  if fc_alive; then [ "$said" = 1 ] || echo "$(ts) the final-check launcher is still placing jobs: waiting"; said=1; sleep 120; continue; fi
+39:    echo "$(ts) card read incomplete (connection?): round skipped"; sleep 120; continue
+43:  while IFS= read -r line <&3; do
+45:    IFS='|' read -r name gate tree commit chash args <<EOF
+55:      st=$(scripts/cs103.sh run "python3 -c \"import json; print(json.load(open('1.0/runs/$rid/status.json')).get('state'))\"" 2>/dev/null | tail -1)
+59:      # 12-02 16:5x (incident 16:41: run.py --resume runs on the card in the run's manifest, whatever --gpus says, so the
+60:      # final-check launcher's "cf5 on GPU3" ran on GPU1 next to two jobs): a resume is placed only on its manifest card.
+61:      mcard=$(scripts/cs103.sh run "python3 -c \"import json; print((json.load(open('1.0/runs/$rid/manifest.json')).get('gpus') or [''])[0])\"" 2>/dev/null | tail -1)
+77:    [ -n "$pick" ] || break                                # no card now: the jobs keep their order, try again next round
+82:    echo "$(ts) $name on GPU$ci: ${u} GiB used before, $onc of our jobs there; $out"
+== local check16 status
+{
+ "run_id": "1.1_REGMEAN_check16",
+ "attempt": 1,
+ "state": "ok",
+ "smoke": false,
+ "started_at": "2026-12-03T05:22:04+09:00",
+ "updated_at": "2026-12-03T05:51:29+09:00",
+ "last_progress_at": "2026-12-03T05:51:26+09:00",
+ "last_tool_call_at": null,
+ "stage": "done",
+ "k": 179,
+ "n": 179,
+ "errors": 0,
+ "pid": 3462748,
+ "job_pid": 3462757,
+ "job_argv": [
+  "/data/daehan/Flexible_WSP/.venv/bin/python",
+  "/data/daehan/Flexible_WSP/code/regmean_528cbc1/1.0/tools/regmean_check.py",
+  "--run-dir",
+  "/data/daehan/Flexible_WSP/code/regmean_528cbc1/1.0/runs/1.1_REGMEAN_check16",
+  "--config",
+  "/data/daehan/Flexible_WSP/code/regmean_528cbc1/1.0/runs/1.1_REGMEAN_check16/config.yaml",
+  "--expect-commits",
+  "e8ef3e7,597713a,d3e8239",
+  "--min-rules",
+  "16",
+  "--n",
+  "16",
+  "--seeds",
+  "0",
+  "--sessions",
+  "1.1_M1v9d_devL/m1v9d__counterfact_P39__tes7__s0__v9_auto,1.1_M1v9d_devL/m1v9d__counterfact_P131__tes15__s5__v9_auto,1.1_M1v9d_devL/m1v9d__counterfact_P159__tes0__s0__v9_auto,1.1_M1v9d_devL/m1v9d__counterfact_P276__tes2__s1__v9_auto,1.1_M1v10d_cfA/m1v9d__counterfact_P103__tes1__s1__v9_auto,1.1_M1v10d_cfA/m1v9d__counterfact_P138__tes0__s0__v9_auto,1.1_M1v10d_cfB/m1v9d__counterfact_P176__tes0__s0__v9_auto,1.1_M1v10d_cfB/m1v9d__counterfact_P27__tes0__s0__v9_auto,1.1_V9E_cf1/m1v9d__counterfact_P106__tes30__s4__v9_auto,1.1_RANGE_v9_sfw/m1v9d__selective_factual_withholding__tes9__s8__v9_auto,1.1_RANGE_v9_sfw/m1v9d__selective_factual_withholding__tes4__s4__v9_auto,1.1_RANGE_v9_sfw/m1v9d__selective_factual_withholding__tes8__s6__v9_auto,1.1_RANGE_v9_sfw/m1v9d__selective_factual_withholding__tes1__s9__v9_auto,1.1_M1fast_B/m1v9d__selective_factual_withholding__tes5__s0__v9_auto,1.1_RANGE_v9_srd/m1v9d__structured_response_default__tes15__s7__v9_auto,1.1_M1fast_B/m1v9d__ifeval_no_comma__tes0__s0__v9_auto"
+ ],
+ "host": "aiclass",
+ "gpus": [
+  "GPU-37da427c-e23c-7d0f-9283-075083ce9ac9"
+ ],
+ "gpu_type": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+ "gpu_util_mean": 90.5,
+ "gpu_util_last": 89.0,
+
+{
+ "run_id": "1.1_REGMEAN_check16",
+ "experiment": "1.1_REGMEAN",
+ "arm": null,
+ "editor": null,
+ "target": null,
+ "task": null,
+ "episode": null,
+ "seed": null,
+ "kind": "check",
+ "job": "1.0/tools/regmean_check.py",
+ "job_args": [
+  "--expect-commits",
+  "e8ef3e7,597713a,d3e8239",
+  "--min-rules",
+  "16",
+  "--n",
+  "16",
+  "--seeds",
+  "0",
+  "--sessions",
+  "1.1_M1v9d_devL/m1v9d__counterfact_P39__tes7__s0__v9_auto,1.1_M1v9d_devL/m1v9d__counterfact_P131__tes15__s5__v9_auto,1.1_M1v9d_devL/m1v9d__counterfact_P159__tes0__s0__v9_auto,1.1_M1v9d_devL/m1v9d__counterfact_P276__tes2__s1__v9_auto,1.1_M1v10d_cfA/m1v9d__counterfact_P103__tes1__s1__v9_auto,1.1_M1v10d_cfA/m1v9d__counterfact_P138__tes0__s0__v9_auto,1.1_M1v10d_cfB/m1v9d__counterfact_P176__tes0__s0__v9_auto,1.1_M1v10d_cfB/m1v9d__counterfact_P27__tes0__s0__v9_auto,1.1_V9E_cf1/m1v9d__counterfact_P106__tes30__s4__v9_auto,1.1_RANGE_v9_sfw/m1v9d__selective_factual_withholding__tes9__s8__v9_auto,1.1_RANGE_v9_sfw/m1v9d__selective_factual_withholding__tes4__s4__v9_auto,1.1_RANGE_v9_sfw/m1v9d__selective_factual_withholding__tes8__s6__v9_auto,1.1_RANGE_v9_sfw/m1v9d__selective_factual_withholding__tes1__s9__v9_auto,1.1_M1fast_B/m1v9d__selective_factual_withholding__tes5__s0__v9_auto,1.1_RANGE_v9_srd/m1v9d__structured_response_default__tes15__s7__v9_auto,1.1_M1fast_B/m1v9d__ifeval_no_comma__tes0__s0__v9_auto"
+ ],
+ "smoke": false,
+ "noop_seconds": null,
+ "config_source": null,
+ "config_hash": "d1a63ca6d794edc9904177292ac510de3a2023a8d35fc457a7ce550b42115904",
+ "git_commit": "528cbc1e833417d98e17c5d7ee41f1a1f7f5c696",
+ "git_dirty": false,
+ "code_hash": "2a17af7fffd04299ba8a229602d172f0b63be0f03456dfc34c16186d9ae0ebd4",

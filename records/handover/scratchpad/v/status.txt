@@ -1,0 +1,9 @@
+ M .gitignore
+ M 1.0/ops/m13/fc_cards.txt
+ M scripts/cs103.sh
+ M scripts/penguin.sh
+?? 1.0/ops/m13/flags/gpu5_free
+?? 1.0/status/
+?? runs/
+?? scripts/status_page.sh
+main

@@ -10,6 +10,9 @@ metadata:
 
 Self-validation and refinement of the research runs on two clocks (theo 12-03 12:1x, replacing the hourly independent cadence of 05:0x):
 - **Every 15 minutes, by me** ("앞으로 self-val+refine 15분마다 self로 진행").
+- **HARD (theo 12-03 13:0x, "15분·30분 점검 크론 절대로 하네스말고 hard하게 타이머/콜백 방식으로 항상"): NO harness crons for the 15/30-min checks (deleted fd77d701, c07fc71e).** Only background sleep timers whose completion notification is the callback: `sleep 840` (15-min self) and `sleep 1740` (30-min independent), re-armed FIRST thing on every firing. Check `ps aux | grep '[s]leep (840|1740)'` in every check that both are alive.
+- **Resources are part of every check (theo 13:0x "리소스 풀로 사용하고 있는지 이거까지"):** read cs103 GPU1–4 (`scripts/cs103.sh gpus 2>&1` — the card lines go to stderr) + GPU5 (UUID query), MLML 4 cards, penguin; table in the record; fill any gap in that same check (agents do the practical work; total agents ≤5 incl. me).
+
 - **Every 30 minutes, by a fresh independent agent** ("앞으로 self-val+refine 30분마다 독립에이전트로 진행"). Independent verification agents do not count toward the agent cap ([[agent-limit]]: "자가검증을 위한건 별개야").
 - **Hard timers, no exceptions** ("이건 걍 완전히 하드하게 무조건 타이머로 제대로 돌아가게해야해"): background `sleep 840` (self) and `sleep 1740` (independent) timers re-armed at every firing, plus crons at :07/:22/:37/:52 and :26/:56. Never turn a timer off because a cron exists.
 - **Scope of every check, as the baseline** (theo 12-03 12:2x "이것들이 기본이라는거야. 이거말고도 싹다 제대로확인해야해"): (1) 방향성, (2) 모든 게 제대로 도는지 — read live in that check, never carried over (I once wrote "MLML 4장 돈다" unchecked while it was 0/4), (3) 연구 퀄리티, (4) 문제 분석, (5) 현재 상황 분석, (6) ideation, (7) 실험 설계, (8) 실험 진행 — review and refine each, and check everything else too.

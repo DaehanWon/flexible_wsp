@@ -1,0 +1,280 @@
+387a388,457
+> 
+> 
+> # ---------------------------------------------------------------- v9nLe (12-03 12:4x, before any v9nLe session): the same
+> # training as train_rank1 (the same objective, the same random draws in the same order, the same Adam settings), computed
+> # with less work. records/results/2026-12-01_2222_1.1_방법론_사전_계획.md "비용 내부 분석": train_rank1 runs one batch of 4
+> # positives and then each of the 4 KL negatives ALONE through all 34 layers (5 full passes per step), always 200 steps, and
+> # recomputes layers 0..first-1 although the edit only touches layers >= first. train_rank1_fast:
+> #   1. one pass per step: the positives and the negatives right-padded into ONE batch (no attention mask is needed: the model
+> #      is causal and every pad comes after the last real token, as in train_rank1's positive batch); the head (262k-word
+> #      unembedding) is applied only at the rows the loss reads (CE label rows, kl_rows) instead of every position.
+> #   2. layers 0..first-1 (first = the lowest edited layer) are run once per sequence and their output cached (they cannot
+> #      depend on the edit: the stack is fixed during training and the hooks start at layer `first`); later passes replace
+> #      those layers by the cached output. Checked against the full pass on the first step (FAST_CACHE_TOL); a failed check
+> #      turns the cache off for this training (recorded) and the full pass is used.
+> #   3. early stop on the training loss (EARLY_STOP, fixed here before any v9nLe result): checked every `every` steps from
+> #      `min_steps` on; "flat" = the MEDIAN loss of the last `window` steps fell by less than `rel_drop` (relative) against the
+> #      median of the `window` steps before; stop at the `patience`-th flat check in a row; never past opt.steps (200).
+> #      The optimizer has no schedule, so the edit at step s is the edit train_rank1 has at step s. Why these values: the
+> #      v9nL412 records (26 edits, loss every 10 steps) are noisy (batch 4 + 4 negatives; single-step spikes of 0.5-0.8
+> #      late in training) and still falling between steps 80 and 200 (median ~0.3 -> ~0.06). A 20-step mean with a 3% test
+> #      would stop at ~100 on those samples, on noise. Medians of 40 steps, a 5% test twice in a row and no stop before 120
+> #      keep the stop for a curve that is really flat.
+> EARLY_STOP = {"min_steps": 120, "every": 10, "window": 40, "rel_drop": 0.05, "patience": 2}
+> FAST_CACHE_TOL = 2e-3          # max |h_cached - h_full| / max |h_full| over the real rows of the first step's last hidden states
+> 
+> 
+> class _StopForward(Exception):
+>     pass
+> 
+> 
+> def _layer_capture(lm, first, seqs, pad):
+>     """the output of layer first-1 for each sequence (fp32, on the gpu, its own length), and whether the layer returns a tuple;
+>     computed in one no-grad right-padded batch that stops right after layer first-1"""
+>     got = {}
+> 
+>     def hook(mod, inp, out):
+>         got["out"] = out
+>         raise _StopForward()
+>     h = lm.layers[first - 1].register_forward_hook(hook)
+>     try:
+>         Tm = max(len(s) for s in seqs)
+>         x = torch.full((len(seqs), Tm), pad, device=lm.device)
+>         for b, s in enumerate(seqs):
+>             x[b, :len(s)] = torch.tensor(s, device=lm.device)
+>         with torch.no_grad():
+>             try:
+>                 lm.body(input_ids=x, use_cache=False)
+>             except _StopForward:
+>                 pass
+>     finally:
+>         h.remove()
+>     out = got["out"]
+>     is_tuple = isinstance(out, tuple)
+>     hs = out[0] if is_tuple else out
+>     return [hs[b, :len(s)].detach().clone() for b, s in enumerate(seqs)], is_tuple, (len(out) if is_tuple else 0)
+> 
+> 
+> class _SkipEarly:
+>     """inside the block, layers 0..first-1 are replaced by stand-ins: layers 0..first-2 pass their input through and layer
+>     first-1 returns `hs` (the cached outputs, right-padded with zeros), in the structure the real layer returns"""
+> 
+>     def __init__(self, lm, first, hs, is_tuple, n_out):
+>         self.lm, self.first, self.hs, self.tup, self.n = lm, first, hs, is_tuple, n_out
+> 
+>     def _wrap(self, h):
+>         return (h,) + (None,) * (self.n - 1) if self.tup else h
+> 
+>     def __enter__(self):
+>         def through(*a, **k):
+>             return self._wrap(a[0] if a else k["hidden_states"])
+388a459,463
+>         def cached(*a, **k):
+>             return self._wrap(self.hs)
+>         for i in range(self.first):
+>             self.lm.layers[i].forward = cached if i == self.first - 1 else through
+>         return self
+389a465,614
+>     def __exit__(self, *exc):
+>         for i in range(self.first):
+>             if "forward" in self.lm.layers[i].__dict__:
+>                 del self.lm.layers[i].forward
+>         return False
+> 
+> 
+> def train_rank1_fast(lm, rows, neg, ref, oc, seed, early=None, use_cache=True):
+>     """train_rank1 (the same arguments, objective and random draws) computed as the v9nLe comment above says.
+>     Returns (edits, loss curve, tokens processed: forward + backward, as train_rank1 counts them, record)."""
+>     import math as _m
+>     early = dict(EARLY_STOP if early is None else early)
+>     keep_end = bool(oc.get("keep_end", True))
+>     for p in lm.model.parameters():
+>         p.requires_grad_(False)
+>     g = torch.Generator().manual_seed(seed % (2**63))
+>     L = lm.L
+>     Ls = list(range(L)) if oc.get("_layers") is None else [int(l) for l in oc["_layers"]]
+>     if not Ls or len(set(Ls)) != len(Ls) or any(not 0 <= l < L for l in Ls):
+>         raise ToolError(f"layer set {Ls} is not a set of distinct layers within 0..{L - 1}")
+>     A = [torch.nn.Parameter((torch.randn(1, lm.d_mlp, generator=g) / _m.sqrt(lm.d_mlp)).to(lm.device)) for _ in Ls]
+>     B = [torch.nn.Parameter(torch.zeros(lm.d_model, 1, device=lm.device)) for _ in Ls]
+>     hooks = [lm.mlp_out[l].register_forward_hook(
+>         lambda mod, inp, out, i=i: out + ((inp[0].to(A[i].dtype) @ A[i].T) @ B[i].T).to(out.dtype)) for i, l in enumerate(Ls)]
+>     opt = torch.optim.Adam(A + B, lr=oc["lr"])
+>     rng = np.random.default_rng(seed % (2**32))
+>     pad = next(iter(lm.end_ids))
+>     first = min(Ls)
+>     cache_on = bool(use_cache) and first >= 1
+>     hcache, tup, n_out = {}, False, 0
+>     rec = {"early_stop": early, "layers_cached": list(range(first)) if cache_on else [], "cache_check": None,
+>            "batched": "positives and negatives in one right-padded pass; head only at the loss rows"}
+>     curve, ntok, losses, steps_run, flat_n = [], 0, [], 0, 0
+>     t_cache = 0.0
+>     try:
+>         for step in range(oc["steps"]):
+>             ri = rng.choice(len(rows), min(oc["batch"], len(rows)), replace=False)
+>             bp = [rows[i] for i in ri]
+>             nb0, share = oc.get("_n_base"), oc.get("control_share")
+>             if share and nb0 is not None and 0 < nb0 < len(neg):
+>                 kb = min(oc["neg_batch"], len(neg))
+>                 kc = min(len(neg) - nb0, max(1, int(round(kb * share))))
+>                 bn = (rng.choice(nb0, kb - kc, replace=False).tolist() if kb > kc else []) + \
+>                      (nb0 + rng.choice(len(neg) - nb0, kc, replace=False)).tolist()
+>             else:
+>                 bn = rng.choice(len(neg), min(oc["neg_batch"], len(neg)), replace=False).tolist()
+>             seqs = [p + a for p, a, _ in bp] + [neg[i] for i in bn]
+>             keys = [("r", int(i)) for i in ri] + [("n", int(i)) for i in bn]
+>             Tm = max(len(s) for s in seqs)
+>             x = torch.full((len(seqs), Tm), pad, device=lm.device)
+>             for b, s in enumerate(seqs):
+>                 x[b, :len(s)] = torch.tensor(s, device=lm.device)
+>             # loss rows: CE predicts label position t from row t-1; KL reads kl_rows of each negative
+>             cb, ct, cl = [], [], []
+>             for b, (p, a, j) in enumerate(bp):
+>                 for t in range(len(p) + j, len(p) + len(a)):
+>                     cb.append(b)
+>                     ct.append(t - 1)
+>                     cl.append(a[t - len(p)])
+>             kb_, kt_, kn = [], [], []
+>             for m, i in enumerate(bn):
+>                 sl = kl_rows(len(neg[i]), keep_end)
+>                 r = list(range(len(neg[i])))[sl]
+>                 kb_ += [len(bp) + m] * len(r)
+>                 kt_ += r
+>                 kn.append(len(r))
+>             hs = None
+>             if cache_on:
+>                 t1 = time.time()
+>                 miss = [k for k in dict.fromkeys(keys) if k not in hcache]
+>                 if miss:
+>                     ms = [seqs[keys.index(k)] for k in miss]
+>                     outs, tup, n_out = _layer_capture(lm, first, ms, pad)
+>                     for k, o in zip(miss, outs):
+>                         hcache[k] = o
+>                 hs = torch.zeros(len(seqs), Tm, lm.d_model, device=lm.device, dtype=hcache[keys[0]].dtype)
+>                 for b, k in enumerate(keys):
+>                     hs[b, :len(seqs[b])] = hcache[k]
+>                 t_cache += time.time() - t1
+>                 if rec["cache_check"] is None:                  # first step: the cached pass against the full pass
+>                     with torch.no_grad():
+>                         full = lm.body(input_ids=x, use_cache=False).last_hidden_state
+>                         with _SkipEarly(lm, first, hs, tup, n_out):
+>                             fast = lm.body(input_ids=x, use_cache=False).last_hidden_state
+>                         real = torch.zeros(len(seqs), Tm, dtype=torch.bool, device=lm.device)
+>                         for b, s in enumerate(seqs):
+>                             real[b, :len(s)] = True
+>                         err = float((full[real] - fast[real]).abs().max() / full[real].abs().max().clamp_min(1e-12))
+>                     rec["cache_check"] = {"max_rel_diff": err, "tol": FAST_CACHE_TOL, "passed": err <= FAST_CACHE_TOL}
+>                     del full, fast
+>                     if err > FAST_CACHE_TOL:
+>                         cache_on, hs = False, None
+>                         hcache.clear()
+>                         rec["layers_cached"] = []
+>             with torch.enable_grad():
+>                 if hs is not None:
+>                     with _SkipEarly(lm, first, hs, tup, n_out):
+>                         H = lm.body(input_ids=x, use_cache=False).last_hidden_state
+>                 else:
+>                     H = lm.body(input_ids=x, use_cache=False).last_hidden_state
+>                 dev = lm.device
+>                 lg = lm.head(H[torch.tensor(cb, device=dev), torch.tensor(ct, device=dev)]).float()
+>                 ce = torch.nn.functional.cross_entropy(lg, torch.tensor(cl, device=dev))
+>                 del lg
+>                 lpe_all = torch.log_softmax(lm.head(H[torch.tensor(kb_, device=dev), torch.tensor(kt_, device=dev)]).float(), -1)
+>                 kls, o = [], 0
+>                 for m, i in enumerate(bn):
+>                     lpe = lpe_all[o:o + kn[m]]
+>                     o += kn[m]
+>                     lpo = ref[i].to(dev).float()
+>                     if lpo.shape != lpe.shape:
+>                         raise RuntimeError(f"negative {i}: reference rows {tuple(lpo.shape)} != edited rows {tuple(lpe.shape)}")
+>                     kls.append((lpo.exp() * (lpo - lpe)).sum(-1).mean())
+>                 kl = torch.stack(kls).mean()
+>                 loss = ce + oc["lam"] * kl
+>                 opt.zero_grad()
+>                 loss.backward()
+>                 opt.step()
+>                 del H, lpe_all
+>             ntok += 2 * (sum(len(p) + len(a) for p, a, _ in bp) + sum(len(neg[i]) for i in bn))
+>             losses.append(loss.detach())
+>             steps_run = step + 1
+>             stop, w = False, early["window"]
+>             if steps_run >= early["min_steps"] and steps_run % early["every"] == 0 and steps_run >= 2 * w:
+>                 lv = torch.stack(losses[-2 * w:]).float().cpu()
+>                 m_old, m_new = float(lv[:w].median()), float(lv[w:].median())
+>                 flat_n = flat_n + 1 if (m_old - m_new) < early["rel_drop"] * abs(m_old) else 0
+>                 stop = flat_n >= early.get("patience", 1)
+>                 if stop:
+>                     rec["stopped"] = {"step": steps_run, "median_loss_prev_window": round(m_old, 5),
+>                                       "median_loss_last_window": round(m_new, 5)}
+>             if step % 10 == 0 or step == oc["steps"] - 1 or stop:
+>                 curve.append({"step": step, "loss": round(float(loss), 4), "ce": round(float(ce), 4), "kl": round(float(kl), 5)})
+>             if stop:
+>                 break
+>     finally:
+>         for h in hooks:
+>             h.remove()
+>         for i in range(first):                                  # never leave a stand-in behind
+>             if "forward" in lm.layers[i].__dict__:
+>                 del lm.layers[i].forward
+>     rec.update({"steps_run": steps_run, "steps_max": oc["steps"], "cache_build_s": round(t_cache, 2),
+>                 "sequences_cached": len(hcache)})
+>     hcache.clear()
+>     edits = [dict(layer=l, u=B[i].detach()[:, 0].float().cpu(), v=A[i].detach()[0].float().cpu()) for i, l in enumerate(Ls)]
+>     opt.state.clear()
+>     torch.cuda.empty_cache()
+>     return edits, curve, ntok, rec
+> 
+> 
+403a629,632
+> _SHARED_NEG = {}               # v9nLe: (key -> ((neg, ref), stopped)) of _opt_data, shared by the sessions of one process
+> SHARED_NEG_MAX = 2
+> 
+> 
+451a681,682
+>         self.fast_train = None                                 # v9nLe: train_rank1_fast's early-stop dict (None = train_rank1)
+>         self.share_neg = False                                 # v9nLe: the pool negatives shared by the sessions of one process
+846a1078,1084
+>         # v9nLe: the pool negatives are the ORIGINAL model's (lm.original()) answers and log-probs of the v questions, which
+>         # depend only on the session seed (q_v) and the opt settings: sessions of one process with the same q_v share them
+>         # (the same values; a shared set is not charged again, as a cached one is not)
+>         nkey = ("v9nLe_neg", tuple(self.q_v), oc["neg_answer_tokens"], keep_end)
+>         if "opt_neg" not in self._opt_cache and getattr(self, "share_neg", False) and nkey in _SHARED_NEG:
+>             self._opt_cache["opt_neg"], self._opt_cache["opt_neg_stopped"] = _SHARED_NEG[nkey]
+>             self._neg_shared_hit = True
+860a1099,1102
+>             if getattr(self, "share_neg", False):            # at most SHARED_NEG_MAX sets kept (cpu memory, bf16 full-vocab
+>                 while len(_SHARED_NEG) >= SHARED_NEG_MAX:     # log-probs: ~5 GB per set); the job lines alternate two seeds
+>                     del _SHARED_NEG[next(iter(_SHARED_NEG))]
+>                 _SHARED_NEG[nkey] = (self._opt_cache["opt_neg"], stopped)
+907a1150,1152
+>         ntk = lambda: self.used["target_tokens_in"] + self.used["target_tokens_out"]
+>         tk = {"start": ntk()}                                 # v9nLe: session target tokens at the same marks as tt
+>         self._neg_shared_hit = False
+910a1156
+>         tk["teacher_and_negatives"] = ntk()
+915a1162
+>             tk["controls"] = ntk()
+932c1179,1183
+<         edits, curve, ntok = train_rank1(lm, rows, neg, ref, oc_train, seed)
+---
+>         fast = getattr(self, "fast_train", None)
+>         if fast:                                              # v9nLe: the same training, less work (train_rank1_fast)
+>             edits, curve, ntok, fast_rec = train_rank1_fast(lm, rows, neg, ref, oc_train, seed, early=fast)
+>         else:
+>             edits, curve, ntok = train_rank1(lm, rows, neg, ref, oc_train, seed)
+938a1190
+>         tk["train"] = ntk()
+950a1203
+>             tk[f"dev_k{k}"] = ntk()
+988a1242,1251
+>         if fast:                                              # v9nLe: what the fast training did, and seconds/tokens per phase
+>             dk = [k for k in tt if k.startswith("dev_k")]
+>             ph = lambda a, b: {"seconds": round(tt[b] - tt[a], 2), "gpu_seconds": round(tt[b] - tt[a], 2),
+>                                "target_tokens": tk[b] - tk[a]}
+>             t_end = "controls" if "controls" in tt else "teacher_and_negatives"
+>             out["fast_train"] = dict(fast_rec, negatives_shared=bool(self._neg_shared_hit))
+>             out["record"]["fast_train"] = out["fast_train"]
+>             out["cost_phases"] = {"teacher": ph("start", t_end), "train": ph(t_end, "train"),
+>                                   "dev_strength_sweep": ph("train", dk[-1]) if dk else None}
+>             out["summary"]["steps_run"] = fast_rec["steps_run"]

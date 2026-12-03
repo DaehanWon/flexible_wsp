@@ -1,0 +1,161 @@
+=== 1.1_CFP_1.1_V9E_cf1
+manifest.json
+progress.json
+sessions
+status.json
+status.json {'state': 'ok', 'started_at': '2026-12-03T02:02:56+09:00', 'finished_at': '2026-12-03T02:09:40+09:00', 'max_memory_allocated_gib': 10.092, 'gpus': ['GPU-a7b392fa-70f7-934d-38c5-898360e57d31'], 'k': 47, 'n': 47, 'errors': 0, 'stage': 'done'}
+manifest.json {'started_at': '2026-12-03T02:02:56+09:00', 'gpus': ['GPU-a7b392fa-70f7-934d-38c5-898360e57d31'], 'command': '1.0/tools/run.py --git-commit ff5736cde1418cbec62586e9c3efca3942e74afb --expect-code-hash 6bf83541a66e8f37e68201eb25ac7c7c39954a4d08eef2f305f1d26c5047b934 --gpus GPU-a7b392fa-70f7-934d-38c5-898360e57d31 --run-id 1.1_CFP_1.1_V9E_cf1 --job 1.0/tools/cf_prob_rescore.py --kind check -- --run-dir 1.0/runs/1.1_V9E_cf1'}
+=== 1.1_CFP_1.1_MEMIT_FCp_1
+manifest.json
+progress.json
+sessions
+status.json
+status.json {'state': 'ok', 'started_at': '2026-12-03T03:27:51+09:00', 'finished_at': '2026-12-03T03:31:45+09:00', 'max_memory_allocated_gib': 10.092, 'gpus': ['GPU-6c3df329-6760-6320-4613-e6a25973be69'], 'k': 48, 'n': 48, 'errors': 0, 'stage': 'done'}
+manifest.json {'started_at': '2026-12-03T03:27:51+09:00', 'gpus': ['GPU-6c3df329-6760-6320-4613-e6a25973be69'], 'command': '1.0/tools/run.py --git-commit ff5736cde1418cbec62586e9c3efca3942e74afb --expect-code-hash 6bf83541a66e8f37e68201eb25ac7c7c39954a4d08eef2f305f1d26c5047b934 --gpus GPU-6c3df329-6760-6320-4613-e6a25973be69 --run-id 1.1_CFP_1.1_MEMIT_FCp_1 --job 1.0/tools/cf_prob_rescore.py --kind check -- --run-dir 1.0/runs/1.1_MEMIT_FCp_1'}
+=== 1.1_MEMIT_FCp_1
+manifest.json
+progress.json
+sessions
+status.json
+status.json {'state': 'ok', 'started_at': '2026-12-03T01:58:25+09:00', 'finished_at': '2026-12-03T02:48:10+09:00', 'max_memory_allocated_gib': 26.547, 'gpus': ['GPU-a7b392fa-70f7-934d-38c5-898360e57d31'], 'k': 48, 'n': 48, 'errors': 0, 'stage': 'done'}
+manifest.json {'started_at': '2026-12-03T01:58:25+09:00', 'gpus': ['GPU-a7b392fa-70f7-934d-38c5-898360e57d31'], 'command': '1.0/tools/run.py --git-commit c5d76dd4864a4220b1268843ab885547fbe074a7 --expect-code-hash f12d31635d8ac953a652faf1eaa2f65df561f0b7ccd2482390e8322e03af0128 --gpus GPU-a7b392fa-70f7-934d-38c5-898360e57d31 --run-id 1.1_MEMIT_FCp_1 --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep -- --arms memit_plain05_ref,alphaedit_plain05_ref --rule-source description --pairs counterfact_P103:3:2,counterfact_P103:8:3,counterfact_P106:19:2,counterfact_P106:26:3,counterfact_P108:9:2,counterfact_P108:10:3,counterfact_P127:7:2,counterfact_P127:10:3,counterfact_P136:29:2,counterfact_P136:32:3,counterfact_P138:5:2,counterfact_P138:10:3,counterfact_P140:9:2,counterfact_P140:10:3,counterfact_P1412:17:2,counterfact_P1412:24:3,counterfact_P159:4:2,counterfact_P159:5:3,counterfact_P17:10:2,counterfact_P17:11:3,counterfact_P176:4:2,counterfact_P176:5:3,counterfact_P178:5:2,counterfact_P178:6:3'}
+=== 1.1_V9E_cf1
+manifest.json
+progress.json
+sessions
+status.json
+status.json {'state': 'ok', 'started_at': '2026-12-02T17:15:18+09:00', 'finished_at': '2026-12-02T22:06:55+09:00', 'max_memory_allocated_gib': 30.728, 'gpus': ['GPU-a7b392fa-70f7-934d-38c5-898360e57d31'], 'k': 48, 'n': 48, 'errors': 0, 'stage': 'done'}
+manifest.json {'started_at': '2026-12-02T17:15:18+09:00', 'gpus': ['GPU-a7b392fa-70f7-934d-38c5-898360e57d31'], 'command': '1.0/tools/run.py --git-commit e8ef3e7a0d53f4d23a6d7746199c99aa277ea2ed --expect-code-hash 7ae0b0d29788d0d79ab948f8ea2f3e8c0a0485ce82f379ac0be2120210c8dbf1 --gpus GPU-a7b392fa-70f7-934d-38c5-898360e57d31 --run-id 1.1_V9E_cf1 --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep -- --arms v9_auto,v9x_auto,v8_auto,v8x_auto,tool_only_ref,auto_style --rule-source description --pairs counterfact_P103:11:4,counterfact_P103:12:5,counterfact_P106:30:4,counterfact_P106:38:5,counterfact_P108:12:4,counterfact_P108:18:5,counterfact_P127:11:4,counterfact_P127:12:5'}
+=== 1.1_MEMIT_FC_c051
+manifest.json
+progress.json
+sessions
+status.json
+status.json {'state': 'ok', 'started_at': '2026-12-03T00:19:07+09:00', 'finished_at': '2026-12-03T00:51:20+09:00', 'max_memory_allocated_gib': 26.547, 'gpus': ['GPU-37da427c-e23c-7d0f-9283-075083ce9ac9'], 'k': 48, 'n': 48, 'errors': 0, 'stage': 'done'}
+manifest.json {'started_at': '2026-12-03T00:19:07+09:00', 'gpus': ['GPU-37da427c-e23c-7d0f-9283-075083ce9ac9'], 'command': '1.0/tools/run.py --git-commit 27c0b2973fd1c1d7bfc2cabe22f41c16fe296c83 --expect-code-hash 2fa68f3c46d3b1dec3ecdfac699c6db79c1a37a9fde4a72556f5acd652867598 --gpus GPU-37da427c-e23c-7d0f-9283-075083ce9ac9 --run-id 1.1_MEMIT_FC_c051 --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep -- --arms memit_chat05_ref,alphaedit_chat05_ref --rule-source description --pairs counterfact_P103:3:2,counterfact_P103:8:3,counterfact_P106:19:2,counterfact_P106:26:3,counterfact_P108:9:2,counterfact_P108:10:3,counterfact_P127:7:2,counterfact_P127:10:3,counterfact_P136:29:2,counterfact_P136:32:3,counterfact_P138:5:2,counterfact_P138:10:3,counterfact_P140:9:2,counterfact_P140:10:3,counterfact_P1412:17:2,counterfact_P1412:24:3,counterfact_P159:4:2,counterfact_P159:5:3,counterfact_P17:10:2,counterfact_P17:11:3,counterfact_P176:4:2,counterfact_P176:5:3,counterfact_P178:5:2,counterfact_P178:6:3'}
+=== CFP summaries
+(eval):4: no matches found: /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/1.0/runs/1.1_CFP_1.1_V9E_cf1/*summary*.json
+1.1_CFP_1.1_V9E_cf1 -> 
+(eval):4: no matches found: /Users/daehan/KAIST/courses/2026F/AIC330_llm/Introduction_LLM/Flexible_WSP/1.0/runs/1.1_CFP_1.1_MEMIT_FCp_1/*summary*.json
+1.1_CFP_1.1_MEMIT_FCp_1 -> 
+=== session results timing (v9 and alphaedit plain)
+1.1_V9E_cf1 unterfact_P103__tes11__s4__tool_only_ref tool_only_ref ok sec None mem {}
+1.1_V9E_cf1 unterfact_P103__tes12__s5__tool_only_ref tool_only_ref ok sec None mem {}
+1.1_V9E_cf1 unterfact_P106__tes30__s4__tool_only_ref tool_only_ref ok sec None mem {}
+1.1_V9E_cf1 unterfact_P106__tes38__s5__tool_only_ref tool_only_ref ok sec None mem {}
+1.1_V9E_cf1 unterfact_P108__tes12__s4__tool_only_ref tool_only_ref ok sec None mem {}
+1.1_V9E_cf1 unterfact_P108__tes18__s5__tool_only_ref tool_only_ref ok sec None mem {}
+1.1_V9E_cf1 unterfact_P127__tes11__s4__tool_only_ref tool_only_ref ok sec None mem {}
+1.1_V9E_cf1 unterfact_P127__tes12__s5__tool_only_ref tool_only_ref ok sec None mem {}
+1.1_V9E_cf1 _counterfact_P103__tes11__s4__auto_style auto_style ok sec None mem {}
+1.1_V9E_cf1 _counterfact_P103__tes12__s5__auto_style auto_style ok sec None mem {}
+1.1_V9E_cf1 _counterfact_P106__tes30__s4__auto_style auto_style ok sec None mem {}
+1.1_V9E_cf1 _counterfact_P106__tes38__s5__auto_style auto_style ok sec None mem {}
+1.1_V9E_cf1 _counterfact_P108__tes12__s4__auto_style auto_style failed sec None mem {}
+1.1_V9E_cf1 _counterfact_P108__tes18__s5__auto_style auto_style ok sec None mem {}
+1.1_V9E_cf1 _counterfact_P127__tes11__s4__auto_style auto_style ok sec None mem {}
+1.1_V9E_cf1 _counterfact_P127__tes12__s5__auto_style auto_style ok sec None mem {}
+1.1_V9E_cf1 8d__counterfact_P103__tes11__s4__v8_auto v8_auto ok sec None mem {}
+1.1_V9E_cf1 8d__counterfact_P103__tes12__s5__v8_auto v8_auto ok sec None mem {}
+1.1_V9E_cf1 8d__counterfact_P106__tes30__s4__v8_auto v8_auto ok sec None mem {}
+1.1_V9E_cf1 8d__counterfact_P106__tes38__s5__v8_auto v8_auto ok sec None mem {}
+1.1_V9E_cf1 8d__counterfact_P108__tes12__s4__v8_auto v8_auto ok sec None mem {}
+1.1_V9E_cf1 8d__counterfact_P108__tes18__s5__v8_auto v8_auto ok sec None mem {}
+1.1_V9E_cf1 8d__counterfact_P127__tes11__s4__v8_auto v8_auto ok sec None mem {}
+1.1_V9E_cf1 8d__counterfact_P127__tes12__s5__v8_auto v8_auto ok sec None mem {}
+1.1_V9E_cf1 d__counterfact_P103__tes11__s4__v8x_auto v8x_auto ok sec None mem {}
+1.1_V9E_cf1 d__counterfact_P103__tes12__s5__v8x_auto v8x_auto ok sec None mem {}
+1.1_V9E_cf1 d__counterfact_P106__tes30__s4__v8x_auto v8x_auto ok sec None mem {}
+1.1_V9E_cf1 d__counterfact_P106__tes38__s5__v8x_auto v8x_auto ok sec None mem {}
+1.1_V9E_cf1 d__counterfact_P108__tes12__s4__v8x_auto v8x_auto ok sec None mem {}
+1.1_V9E_cf1 d__counterfact_P108__tes18__s5__v8x_auto v8x_auto ok sec None mem {}
+1.1_V9E_cf1 d__counterfact_P127__tes11__s4__v8x_auto v8x_auto ok sec None mem {}
+1.1_V9E_cf1 d__counterfact_P127__tes12__s5__v8x_auto v8x_auto ok sec None mem {}
+1.1_V9E_cf1 9d__counterfact_P103__tes11__s4__v9_auto v9_auto ok sec None mem {}
+1.1_V9E_cf1 9d__counterfact_P103__tes12__s5__v9_auto v9_auto ok sec None mem {}
+1.1_V9E_cf1 9d__counterfact_P106__tes30__s4__v9_auto v9_auto ok sec None mem {}
+1.1_V9E_cf1 9d__counterfact_P106__tes38__s5__v9_auto v9_auto ok sec None mem {}
+1.1_V9E_cf1 9d__counterfact_P108__tes12__s4__v9_auto v9_auto ok sec None mem {}
+1.1_V9E_cf1 9d__counterfact_P108__tes18__s5__v9_auto v9_auto ok sec None mem {}
+1.1_V9E_cf1 9d__counterfact_P127__tes11__s4__v9_auto v9_auto ok sec None mem {}
+1.1_V9E_cf1 9d__counterfact_P127__tes12__s5__v9_auto v9_auto ok sec None mem {}
+1.1_MEMIT_FCp_1 ct_P103__tes3__s2__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 ct_P103__tes8__s3__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 t_P106__tes19__s2__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 t_P106__tes26__s3__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 t_P108__tes10__s3__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 ct_P108__tes9__s2__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 t_P127__tes10__s3__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 ct_P127__tes7__s2__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 t_P136__tes29__s2__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 t_P136__tes32__s3__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 t_P138__tes10__s3__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 ct_P138__tes5__s2__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 t_P140__tes10__s3__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 ct_P140__tes9__s2__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 _P1412__tes17__s2__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 _P1412__tes24__s3__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 ct_P159__tes4__s2__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 ct_P159__tes5__s3__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 ct_P176__tes4__s2__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 ct_P176__tes5__s3__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 ct_P178__tes5__s2__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 ct_P178__tes6__s3__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 ct_P17__tes10__s2__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 ct_P17__tes11__s3__alphaedit_plain05_ref alphaedit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 erfact_P103__tes3__s2__memit_plain05_ref memit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 erfact_P103__tes8__s3__memit_plain05_ref memit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 rfact_P106__tes19__s2__memit_plain05_ref memit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 rfact_P106__tes26__s3__memit_plain05_ref memit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 rfact_P108__tes10__s3__memit_plain05_ref memit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 erfact_P108__tes9__s2__memit_plain05_ref memit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 rfact_P127__tes10__s3__memit_plain05_ref memit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 erfact_P127__tes7__s2__memit_plain05_ref memit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 rfact_P136__tes29__s2__memit_plain05_ref memit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 rfact_P136__tes32__s3__memit_plain05_ref memit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 rfact_P138__tes10__s3__memit_plain05_ref memit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 erfact_P138__tes5__s2__memit_plain05_ref memit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 rfact_P140__tes10__s3__memit_plain05_ref memit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 erfact_P140__tes9__s2__memit_plain05_ref memit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 fact_P1412__tes17__s2__memit_plain05_ref memit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FCp_1 fact_P1412__tes24__s3__memit_plain05_ref memit_plain05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 act_P103__tes3__s2__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 act_P103__tes8__s3__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 ct_P106__tes19__s2__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 ct_P106__tes26__s3__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 ct_P108__tes10__s3__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 act_P108__tes9__s2__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 ct_P127__tes10__s3__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 act_P127__tes7__s2__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 ct_P136__tes29__s2__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 ct_P136__tes32__s3__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 ct_P138__tes10__s3__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 act_P138__tes5__s2__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 ct_P140__tes10__s3__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 act_P140__tes9__s2__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 t_P1412__tes17__s2__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 t_P1412__tes24__s3__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 act_P159__tes4__s2__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 act_P159__tes5__s3__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 act_P176__tes4__s2__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 act_P176__tes5__s3__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 act_P178__tes5__s2__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 act_P178__tes6__s3__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 act_P17__tes10__s2__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 act_P17__tes11__s3__alphaedit_chat05_ref alphaedit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 terfact_P103__tes3__s2__memit_chat05_ref memit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 terfact_P103__tes8__s3__memit_chat05_ref memit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 erfact_P106__tes19__s2__memit_chat05_ref memit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 erfact_P106__tes26__s3__memit_chat05_ref memit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 erfact_P108__tes10__s3__memit_chat05_ref memit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 terfact_P108__tes9__s2__memit_chat05_ref memit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 erfact_P127__tes10__s3__memit_chat05_ref memit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 terfact_P127__tes7__s2__memit_chat05_ref memit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 erfact_P136__tes29__s2__memit_chat05_ref memit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 erfact_P136__tes32__s3__memit_chat05_ref memit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 erfact_P138__tes10__s3__memit_chat05_ref memit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 terfact_P138__tes5__s2__memit_chat05_ref memit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 erfact_P140__tes10__s3__memit_chat05_ref memit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 terfact_P140__tes9__s2__memit_chat05_ref memit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 rfact_P1412__tes17__s2__memit_chat05_ref memit_chat05_ref ok sec None mem {}
+1.1_MEMIT_FC_c051 rfact_P1412__tes24__s3__memit_chat05_ref memit_chat05_ref ok sec None mem {}
