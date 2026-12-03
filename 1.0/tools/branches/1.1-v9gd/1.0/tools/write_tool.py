@@ -323,7 +323,7 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
     Returns (edits [dict(layer, u = B_l[:, 0], v = A_l[0])], loss curve, tokens processed: forward + backward).
     v9nL (12-03): oc["_layers"] = the layers the edit is trained on (and so installed on: the edits list holds only them);
     absent or None = every layer, the lines below exactly as before (the same random draws in the same order).
-    v9gd (12-03 13:0x): oc["_form"] = the edit form (absent or None = the rank-1 down_proj edit above, unchanged):
+    v9gd (12-03 12:5x): oc["_form"] = the edit form (absent or None = the rank-1 down_proj edit above, unchanged):
       "down_gate"  the rank-1 down_proj edit (the same draws in the same order) PLUS a rank-1 gate_proj edit on the same
                    layers: gate_proj output += Bg_l (Ag_l x), x = the gate_proj input (the MLP's normed input), Ag_l [1, d_model]
                    drawn after all the down_proj A's (randn / sqrt(d_model)), Bg_l [d_mlp, 1] = 0, so the edit starts at 0

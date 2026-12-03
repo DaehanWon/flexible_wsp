@@ -584,7 +584,7 @@ V9NLP = {"layers": list(range(4, 13)), "n_train": 32, "n_probe": 8, "margin_scal
          "pool_size": 4000, "pool_seed": 20261203, "min_chars": 40, "max_chars": 160}
 V9NLP_ARMS = {"v9nLp": V9NLP}
 _V9NLP_POOL = {"pool": None, "source": None}
-# ---- v9gd, v9nLr2, v9nLp2 (12-03 13:0x, before any session of these arms; main 1.0/tools/branches/1.1-v9gd). All three =
+# ---- v9gd, v9nLr2, v9nLp2 (12-03 12:5x, before any session of these arms; main 1.0/tools/branches/1.1-v9gd). All three =
 # v9nL412_auto EXACTLY in data, targets, strength sweep, pick9 and the neighbour gate (layers 4-12, the 200-step training, the
 # same teacher, questions, controls, records, test grading); only the edit form (v9gd, v9nLr2) or the strength order (v9nLp2)
 # changes. Registered in records/results/2026-12-01_2222_1.1_방법론_사전_계획.md ("theo가 준 제안 두 묶음 검토" 1 and "v9cf·v9nLp
@@ -714,7 +714,7 @@ def v9p_margin(s, o, pr, bonus_on=True):
     (in place, so pick9 and the gate read it); -> record.
     v9nLp2 (bonus_on=False, the comment above V9GD_ARMS): probe_margin and probe_new_wins only; dev_reward stays raw (no
     dev_reward_raw key, so the pool rescue reads the same number as v9nL412); the record's "dev" is the raw one.
-    Fix (12-03 13:0x): this file never imported torch, so mlp() below raised NameError and the caller's except recorded an
+    Fix (12-03 12:5x): this file never imported torch, so mlp() below raised NameError and the caller's except recorded an
     error for every edit (v9nLp's margin was never applied); imported here."""
     import torch
     lm = s.m.lm

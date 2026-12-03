@@ -383,7 +383,7 @@ class LM:
         return out
 
     # ---- weights: the stack of installed edits, applied in order on top of the original weights
-    # v9gd (12-03 13:0x): an edit entry may name its matrix (e["matrix"], absent = "down_proj", so every earlier edit is
+    # v9gd (12-03 12:5x): an edit entry may name its matrix (e["matrix"], absent = "down_proj", so every earlier edit is
     # installed exactly as before) and may be rank 2 (u [out, r], v [in, r]: dW = u v^T). gate_proj entries: u = a in the
     # MLP width (gate output), v = b in the model width (gate input), dW_gate = a b^T on gate_proj.weight [d_mlp, d_model].
     # The original gate_proj weights are copied (bfloat16, exact) the first time a layer's gate is edited and restored with
