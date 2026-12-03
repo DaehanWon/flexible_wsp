@@ -1214,14 +1214,18 @@ def _run_arm(s, arm, detail, log, method, fmt):
 #           span of P K_n, K_n = the down_proj inputs at the last token of the neighbour's name in the session's real-
 #           neighbour controls (v9n A): the update then leaves those keys exactly unchanged (v . k_n = 0).
 #   solve   AlphaEdit's one-key solve v = P'k / (L2 + k^T P'k) (L2 10) and u = the layer's delta, dW = u v^T, layer by layer
-#           in order; before each later layer its delta and the ones after it are re-fitted (<= refit_steps, warm start)
-#           on the model holding the earlier updates (AEFIX's re-measured remaining target).
-# The dev choice is a small grid: value steps 25 (the reference's count) or 100 (= the 25-step fit + 75 more, warm start),
-# neighbour keys on or off. Each candidate gets the trained arm's strength sweep on dev; the best dev reward wins (ties: the
-# earlier grid entry), and pick9 and the v9n strength gate then run on it exactly as for v9nL412_auto.
-V9CF = {"layers": list(range(4, 13)), "value_rows": 8, "key_rows": 32, "refit_steps": 10, "rank_tol": 1e-4,
+#           in order, each layer's keys measured on the model holding the earlier layers' updates (MEMIT's order).
+#           refit_steps > 0 would also re-fit the later deltas before each layer (AEFIX); it is 0 here for cost (each re-fit
+#           step is a forward + backward of every value question: 8 re-fits x 2 steps cost about 2/3 of a 25-step fit per
+#           candidate), and the strength sweep (2^k) already rescales the whole edit.
+# The dev choice is a small grid: value steps 25 (the reference's count) or 50 (= the 25-step fit + 25 more, warm start; at
+# AEFIX's lr the clamp radius is about 40 steps away), neighbour keys on or off. Screening: every candidate on the dev set at
+# k in screen_ks only; the best dev reward (ties: the earlier grid entry) then gets the trained arm's full strength sweep
+# (the screened k come from dev_eval's cache), and pick9 and the v9n strength gate run on it exactly as for v9nL412_auto.
+V9CF = {"layers": list(range(4, 13)), "value_rows": 8, "key_rows": 32, "refit_steps": 0, "rank_tol": 1e-4,
+        "screen_ks": [0, 1],
         "grid": [{"value_steps": 25, "neighbour_keys": True}, {"value_steps": 25, "neighbour_keys": False},
-                 {"value_steps": 100, "neighbour_keys": True}, {"value_steps": 100, "neighbour_keys": False}]}
+                 {"value_steps": 50, "neighbour_keys": True}, {"value_steps": 50, "neighbour_keys": False}]}
 
 
 class Meter:
@@ -1409,6 +1413,7 @@ def build_cf_candidates(lm, base, rows, prompts, subject, neighbours, count, log
         rec["grid"] = gl
     shared = {"layers": layers, "value_rows": len(val), "key_rows": len(keys), "rows_not_naming_subject": skipped,
               "neighbour_rows": len(nbr), "neighbour_rows_name_not_found": nbr_skipped, "subject": subject,
+              "value_questions": [lm.tok.decode(v["ids"][:v["n_prompt"]])[-160:] for v in val[:2]],
               "kl_sequence": kl["text"], "settings": {k: v for k, v in V9CF.items() if k != "grid"}, "grid": grid,
               "hparams": {k: HP[k] for k in ("mo_lr_rel", "kl_factor", "v_weight_decay", "clamp_norm_factor",
                                              "early_stop_loss")},

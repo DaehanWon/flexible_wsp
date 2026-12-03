@@ -47,6 +47,6 @@ daehanwon/1.1-v9vf	24dc736	8c7472b	9	 -
 daehanwon/1.1-v9vf2	0e96324	8c7472b	9	 -
 daehanwon/1.1-v9vf3	dd5e0b3	8c7472b	9	 -
 daehanwon/1.1-zsre	54c8461	8c7472b	12	 -
-daehanwon/1.1-v9cf	ffbc4e8	ad7180f	3	 -
+1.1-v9cf (main; first draft = branch daehanwon/1.1-v9cf ffbc4e8)	-	ad7180f	3	 -
 1.1-v9nLp (main only)	-	ad7180f	3	 -
 1.1-geneval (main only: 1.0/tools/general_eval.py, new; MMLU 500 + WikiText-103 perplexity per saved edit)	-	main	1	 -

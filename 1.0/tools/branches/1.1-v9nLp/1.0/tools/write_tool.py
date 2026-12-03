@@ -1050,34 +1050,45 @@ class Session:
         finally:
             lm.set_stack(base)
         tt["values_and_closed_form"] = time.time()
+        seen = set()
+
+        def sweep(eid, edits, ks):                            # the opt strength candidates (dev_eval caches by (edit, k))
+            got = []
+            for k in ks:
+                trial = self.stack + [{"edit_id": eid, "edits": edits, "scale": 2.0 ** k, "k": k}]
+                _, r = self.dev_eval(trial)
+                got.append({"k": k, "strength": 2.0 ** k, "dev_reward": round(r["reward"], 4),
+                            "side_effect_same_answer": None if r["side_effect_same_answer"] is None else round(r["side_effect_same_answer"], 4),
+                            "dev_target_success": round(r["target_success"], 4) if r["target_success"] is not None else None,
+                            "dev_control_kept": None if r["control_kept"] is None else round(r["control_kept"], 4)})
+                if (eid, k) not in seen:
+                    seen.add((eid, k))
+                    self.dev_rewards_seen.append({"edit_id": eid, "k": k, "dev_reward": r["reward"], "stack_depth": len(self.stack) + 1})
+            return got
+        ks_all = list(self.cfg["strength_ks"])
+        screen = [k for k in (cfi.get("screen_ks") or BM.V9CF["screen_ks"]) if k in ks_all] or ks_all
         sweeps = []
         with meter("dev_strength_sweeps"):
             for gl, edits, crec in built:
                 eid = f"e{self.next_edit}"
                 self.next_edit += 1
-                cands = []
-                for k in self.cfg["strength_ks"]:
-                    trial = self.stack + [{"edit_id": eid, "edits": edits, "scale": 2.0 ** k, "k": k}]
-                    _, r = self.dev_eval(trial)
-                    cands.append({"k": k, "strength": 2.0 ** k, "dev_reward": round(r["reward"], 4),
-                                  "side_effect_same_answer": None if r["side_effect_same_answer"] is None else round(r["side_effect_same_answer"], 4),
-                                  "dev_target_success": round(r["target_success"], 4) if r["target_success"] is not None else None,
-                                  "dev_control_kept": None if r["control_kept"] is None else round(r["control_kept"], 4)})
-                    self.dev_rewards_seen.append({"edit_id": eid, "k": k, "dev_reward": r["reward"], "stack_depth": len(self.stack) + 1})
-                sweeps.append((eid, cands))
+                sweeps.append((eid, sweep(eid, edits, screen if len(built) > 1 else ks_all)))
+            bi = max(range(len(sweeps)), key=lambda i: (max(c["dev_reward"] for c in sweeps[i][1]), -i))
+            eid = sweeps[bi][0]
+            gl, edits, crec = built[bi]
+            cands = sweep(eid, edits, ks_all)                 # the chosen candidate's full sweep
         tt["dev_sweeps"] = time.time()
-        bi = max(range(len(sweeps)), key=lambda i: (max(c["dev_reward"] for c in sweeps[i][1]), -i))
-        eid, cands = sweeps[bi]
-        gl, edits, crec = built[bi]
         u_norm = float(torch.stack([e["u"] for e in edits]).norm())
         positives = "examples" if examples else "pool u questions"
         n_examples = len(examples) if examples else 0
         lset = sorted(e["layer"] for e in edits)
         grid_rec = [{"edit_id": sweeps[i][0], "grid": built[i][0], "value_steps_effective": built[i][2]["value_steps_effective"],
                      "neighbour_keys_used": built[i][2]["neighbour_keys_used"],
-                     "best_dev_reward": max(c["dev_reward"] for c in sweeps[i][1]),
-                     "dev_rewards": [c["dev_reward"] for c in sweeps[i][1]]} for i in range(len(sweeps))]
-        choice = {"rule": "best dev reward over each candidate's strength sweep; ties -> the earlier grid entry",
+                     "screen_ks": [c["k"] for c in sweeps[i][1]],
+                     "screen_dev_rewards": [c["dev_reward"] for c in sweeps[i][1]],
+                     "best_screen_dev_reward": max(c["dev_reward"] for c in sweeps[i][1])} for i in range(len(sweeps))]
+        choice = {"rule": "every candidate on dev at the screening strengths; the best dev reward (ties: the earlier grid "
+                          "entry) gets the full strength sweep, which is this call's candidates",
                   "chosen": grid_rec[bi], "candidates": grid_rec}
         self.pending[eid] = {"edits": edits, "instruction": instruction, "positions": [position_text(p) for p in pos],
                              "base_stack": self._sig(self.stack), "u_norm_base": u_norm, "members_u": len(rows),
