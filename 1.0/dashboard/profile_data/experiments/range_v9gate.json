@@ -24,8 +24,8 @@
  ],
  "tables": [
   {
-   "title": "다섯 방법 요약 (같은 19짝, cs103)",
-   "caption": "같게 둔 것: 19짝, 대상 모델 gemma-3-4b-it, 학습·측정 GPU 종류(RTX PRO 6000), 측정 식. 다르게 둔 것: 편집 방법. v9 계열은 general_eval.py(geneval_c051d5d·geneval9g_f96da4c), LoRA는 같은 측정 식의 훅 변형(d82d398)으로 잰다. 차이 행은 짝별로 뺀 값의 평균이다. 비교이고 통과 기준은 없다(계획 §12-04 05:3x).",
+   "title": "방법 요약 (같은 19짝, cs103)",
+   "caption": "같게 둔 것: 19짝, 대상 모델 gemma-3-4b-it, 학습·측정 GPU 종류(RTX PRO 6000), 측정 식. 다르게 둔 것: 편집 방법. v9 계열은 general_eval.py(geneval_c051d5d·geneval9g_f96da4c), LoRA는 같은 측정 식의 훅 변형(d82d398)으로 잰다. 차이 행은 짝별로 뺀 값의 평균이다. 비교이고 통과 기준은 없다(계획 §12-04 05:3x). 싼 게이트 판정(§06:1x 싼 게이트): 아직 없음",
    "columns": [
     {
      "key": "test",
@@ -216,6 +216,65 @@
         },
         "big": {
          "v": "0"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9_gate_cheap_auto (싼 게이트, 일반 글 1/8)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GENEVAL_v9gate_cheap_a",
+        "1.1_GENEVAL_v9gate_cheap_b"
+       ],
+       "n": "짝 0/19",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9gate_cheap_ikw",
+         "1.1_RS_v9gate_cheap_itl",
+         "1.1_RS_v9gate_cheap_inc",
+         "1.1_RS_v9gate_cheap_ocr",
+         "1.1_RS_v9gate_cheap_tp",
+         "1.1_RS_v9gate_cheap_drl",
+         "1.1_RS_v9gate_cheap_fu",
+         "1.1_RS_v9gate_cheap_iec",
+         "1.1_RS_v9gate_cheap_iqt",
+         "1.1_RS_v9gate_cheap_ide"
+        ],
+        "arm": "v9_gate_cheap_auto",
+        "agg": "per_edit_mean",
+        "note": "편집 만들기 FLOPs, 세션 평균"
+       },
+       "cells": {
+        "test": {
+         "v": "아직 없음",
+         "note": "0/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "ppl": {
+         "v": "아직 없음",
+         "note": "0/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "ppl_med": {
+         "v": "아직 없음",
+         "note": "0/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "ppl_abs": {
+         "v": "아직 없음",
+         "note": "0/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "mmlu": {
+         "v": "아직 없음",
+         "note": "0/19짝만 있음, 다 차야 평균을 쓴다"
+        },
+        "big": {
+         "v": "아직 없음",
+         "note": "0/19짝만 있음, 다 차야 평균을 쓴다"
         },
         "flops": {
          "v": null
@@ -2308,16 +2367,16 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_s2_ikw/sessions/m1v9d__ifeval_keywords_existence__tes6__s200__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "+188.33",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9b/result.json sessions"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "+0.80",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9b/result.json sessions"
         },
         "lmkl_test": {
-         "v": "도는 중",
-         "note": "1.1_RS_v9lmkl_s2_ikw 세션이 아직 없다"
+         "v": "0.577",
+         "src": "cs103 1.0/runs/1.1_RS_v9lmkl_s2_ikw/sessions/m1v9d__ifeval_keywords_existence__tes6__s200__v9_lmkl_auto/result.json test_reward"
         },
         "lmkl_ppl": {
          "v": "아직 없음",
@@ -2328,8 +2387,8 @@
          "note": "1.1_GENEVAL_s2_lmklb 아직 없음"
         },
         "gate_test": {
-         "v": "도는 중",
-         "note": "1.1_RS_v9gate_s2_ikw 세션이 아직 없다"
+         "v": "0.582",
+         "src": "cs103 1.0/runs/1.1_RS_v9gate_s2_ikw/sessions/m1v9d__ifeval_keywords_existence__tes6__s200__v9_gate_auto/result.json test_reward"
         },
         "gate_ppl": {
          "v": "아직 없음",
@@ -2340,12 +2399,12 @@
          "note": "1.1_GENEVAL_s2_gateb 아직 없음"
         },
         "gate_k": {
-         "v": "아직 없음",
-         "note": "v9gate 세션 전"
+         "v": "1",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "lmkl_k": {
-         "v": "아직 없음",
-         "note": "v9lmkl 세션 전"
+         "v": "1",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "flops": {
          "v": null
@@ -2385,16 +2444,16 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_s2_ikw/sessions/m1v9d__ifeval_keywords_existence__tes7__s201__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "+38.92",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9b/result.json sessions"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "+0.40",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9b/result.json sessions"
         },
         "lmkl_test": {
-         "v": "도는 중",
-         "note": "1.1_RS_v9lmkl_s2_ikw 세션이 아직 없다"
+         "v": "0.468",
+         "src": "cs103 1.0/runs/1.1_RS_v9lmkl_s2_ikw/sessions/m1v9d__ifeval_keywords_existence__tes7__s201__v9_lmkl_auto/result.json test_reward"
         },
         "lmkl_ppl": {
          "v": "아직 없음",
@@ -2405,8 +2464,8 @@
          "note": "1.1_GENEVAL_s2_lmklb 아직 없음"
         },
         "gate_test": {
-         "v": "도는 중",
-         "note": "1.1_RS_v9gate_s2_ikw 세션이 아직 없다"
+         "v": "0.715",
+         "src": "cs103 1.0/runs/1.1_RS_v9gate_s2_ikw/sessions/m1v9d__ifeval_keywords_existence__tes7__s201__v9_gate_auto/result.json test_reward"
         },
         "gate_ppl": {
          "v": "아직 없음",
@@ -2417,12 +2476,12 @@
          "note": "1.1_GENEVAL_s2_gateb 아직 없음"
         },
         "gate_k": {
-         "v": "아직 없음",
-         "note": "v9gate 세션 전"
+         "v": "1",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "lmkl_k": {
-         "v": "아직 없음",
-         "note": "v9lmkl 세션 전"
+         "v": "1",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "flops": {
          "v": null
@@ -2462,16 +2521,16 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_s2_itl/sessions/m1v9d__ifeval_title__tes6__s200__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "-3.51",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9b/result.json sessions"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "+1.60",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9b/result.json sessions"
         },
         "lmkl_test": {
-         "v": "아직 없음",
-         "note": "1.1_RS_v9lmkl_s2_itl 세션이 아직 없다"
+         "v": "0.751",
+         "src": "cs103 1.0/runs/1.1_RS_v9lmkl_s2_itl/sessions/m1v9d__ifeval_title__tes6__s200__v9_lmkl_auto/result.json test_reward"
         },
         "lmkl_ppl": {
          "v": "아직 없음",
@@ -2482,8 +2541,8 @@
          "note": "1.1_GENEVAL_s2_lmklb 아직 없음"
         },
         "gate_test": {
-         "v": "아직 없음",
-         "note": "1.1_RS_v9gate_s2_itl 세션이 아직 없다"
+         "v": "0.841",
+         "src": "cs103 1.0/runs/1.1_RS_v9gate_s2_itl/sessions/m1v9d__ifeval_title__tes6__s200__v9_gate_auto/result.json test_reward"
         },
         "gate_ppl": {
          "v": "아직 없음",
@@ -2494,12 +2553,12 @@
          "note": "1.1_GENEVAL_s2_gateb 아직 없음"
         },
         "gate_k": {
-         "v": "아직 없음",
-         "note": "v9gate 세션 전"
+         "v": "0",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "lmkl_k": {
-         "v": "아직 없음",
-         "note": "v9lmkl 세션 전"
+         "v": "1",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "flops": {
          "v": null
@@ -2539,16 +2598,16 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_s2_itl/sessions/m1v9d__ifeval_title__tes7__s201__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "-3.87",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9b/result.json sessions"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "+0.60",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9b/result.json sessions"
         },
         "lmkl_test": {
-         "v": "아직 없음",
-         "note": "1.1_RS_v9lmkl_s2_itl 세션이 아직 없다"
+         "v": "0.794",
+         "src": "cs103 1.0/runs/1.1_RS_v9lmkl_s2_itl/sessions/m1v9d__ifeval_title__tes7__s201__v9_lmkl_auto/result.json test_reward"
         },
         "lmkl_ppl": {
          "v": "아직 없음",
@@ -2559,8 +2618,8 @@
          "note": "1.1_GENEVAL_s2_lmklb 아직 없음"
         },
         "gate_test": {
-         "v": "아직 없음",
-         "note": "1.1_RS_v9gate_s2_itl 세션이 아직 없다"
+         "v": "0.749",
+         "src": "cs103 1.0/runs/1.1_RS_v9gate_s2_itl/sessions/m1v9d__ifeval_title__tes7__s201__v9_gate_auto/result.json test_reward"
         },
         "gate_ppl": {
          "v": "아직 없음",
@@ -2571,12 +2630,12 @@
          "note": "1.1_GENEVAL_s2_gateb 아직 없음"
         },
         "gate_k": {
-         "v": "아직 없음",
-         "note": "v9gate 세션 전"
+         "v": "1",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "lmkl_k": {
-         "v": "아직 없음",
-         "note": "v9lmkl 세션 전"
+         "v": "0",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "flops": {
          "v": null
@@ -2616,16 +2675,16 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_s2_inc/sessions/m1v9d__ifeval_no_comma__tes6__s200__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "-7.65",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9b/result.json sessions"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "+0.20",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9b/result.json sessions"
         },
         "lmkl_test": {
-         "v": "아직 없음",
-         "note": "1.1_RS_v9lmkl_s2_inc 세션이 아직 없다"
+         "v": "0.448",
+         "src": "cs103 1.0/runs/1.1_RS_v9lmkl_s2_inc/sessions/m1v9d__ifeval_no_comma__tes6__s200__v9_lmkl_auto/result.json test_reward"
         },
         "lmkl_ppl": {
          "v": "아직 없음",
@@ -2636,8 +2695,8 @@
          "note": "1.1_GENEVAL_s2_lmklb 아직 없음"
         },
         "gate_test": {
-         "v": "아직 없음",
-         "note": "1.1_RS_v9gate_s2_inc 세션이 아직 없다"
+         "v": "0.503",
+         "src": "cs103 1.0/runs/1.1_RS_v9gate_s2_inc/sessions/m1v9d__ifeval_no_comma__tes6__s200__v9_gate_auto/result.json test_reward"
         },
         "gate_ppl": {
          "v": "아직 없음",
@@ -2648,12 +2707,12 @@
          "note": "1.1_GENEVAL_s2_gateb 아직 없음"
         },
         "gate_k": {
-         "v": "아직 없음",
-         "note": "v9gate 세션 전"
+         "v": "2",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "lmkl_k": {
-         "v": "아직 없음",
-         "note": "v9lmkl 세션 전"
+         "v": "1",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "flops": {
          "v": null
@@ -2693,16 +2752,16 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_s2_inc/sessions/m1v9d__ifeval_no_comma__tes7__s201__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "-4.95",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9b/result.json sessions"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "+0.00",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9b/result.json sessions"
         },
         "lmkl_test": {
-         "v": "아직 없음",
-         "note": "1.1_RS_v9lmkl_s2_inc 세션이 아직 없다"
+         "v": "0.818",
+         "src": "cs103 1.0/runs/1.1_RS_v9lmkl_s2_inc/sessions/m1v9d__ifeval_no_comma__tes7__s201__v9_lmkl_auto/result.json test_reward"
         },
         "lmkl_ppl": {
          "v": "아직 없음",
@@ -2713,8 +2772,8 @@
          "note": "1.1_GENEVAL_s2_lmklb 아직 없음"
         },
         "gate_test": {
-         "v": "아직 없음",
-         "note": "1.1_RS_v9gate_s2_inc 세션이 아직 없다"
+         "v": "0.638",
+         "src": "cs103 1.0/runs/1.1_RS_v9gate_s2_inc/sessions/m1v9d__ifeval_no_comma__tes7__s201__v9_gate_auto/result.json test_reward"
         },
         "gate_ppl": {
          "v": "아직 없음",
@@ -2725,12 +2784,12 @@
          "note": "1.1_GENEVAL_s2_gateb 아직 없음"
         },
         "gate_k": {
-         "v": "아직 없음",
-         "note": "v9gate 세션 전"
+         "v": "2",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "lmkl_k": {
-         "v": "아직 없음",
-         "note": "v9lmkl 세션 전"
+         "v": "1",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "flops": {
          "v": null
@@ -2770,12 +2829,12 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_s2_ocr/sessions/m1v9d__output_code_remapping__tes15__s200__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "-2.51",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9a/result.json sessions"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "+0.60",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9a/result.json sessions"
         },
         "lmkl_test": {
          "v": "1.000",
@@ -2847,12 +2906,12 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_s2_ocr/sessions/m1v9d__output_code_remapping__tes12__s201__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "-1.04",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9a/result.json sessions"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "-0.20",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9a/result.json sessions"
         },
         "lmkl_test": {
          "v": "1.000",
@@ -2924,12 +2983,12 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_s2_tp/sessions/m1v9d__terminology_preference__tes8__s200__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "+6977.82",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9a/result.json sessions"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "-2.00",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9a/result.json sessions"
         },
         "lmkl_test": {
          "v": "0.000",
@@ -3001,16 +3060,16 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_s2_tp/sessions/m1v9d__terminology_preference__tes0__s201__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "-0.74",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9a/result.json sessions"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "+0.60",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9a/result.json sessions"
         },
         "lmkl_test": {
-         "v": "도는 중",
-         "note": "1.1_RS_v9lmkl_s2_tp 세션이 아직 없다"
+         "v": "0.000",
+         "src": "cs103 1.0/runs/1.1_RS_v9lmkl_s2_tp/sessions/m1v9d__terminology_preference__tes0__s201__v9_lmkl_auto/result.json test_reward"
         },
         "lmkl_ppl": {
          "v": "아직 없음",
@@ -3037,8 +3096,8 @@
          "src": "세션 result.json edits[-1].strength_k"
         },
         "lmkl_k": {
-         "v": "아직 없음",
-         "note": "v9lmkl 세션 전"
+         "v": "1",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "flops": {
          "v": null
@@ -3078,12 +3137,12 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_s2_drl/sessions/m1v9d__default_response_language__tes12__s200__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "-2.71",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9a/result.json sessions"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "+0.00",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9a/result.json sessions"
         },
         "lmkl_test": {
          "v": "1.000",
@@ -3155,12 +3214,12 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_s2_drl/sessions/m1v9d__default_response_language__tes6__s201__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "-4.41",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9a/result.json sessions"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "+0.40",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9a/result.json sessions"
         },
         "lmkl_test": {
          "v": "1.000",
@@ -3232,12 +3291,12 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_s2_fu/sessions/m1v9d__factual_update__tes0__s200__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "-0.97",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9a/result.json sessions"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "+1.20",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9a/result.json sessions"
         },
         "lmkl_test": {
          "v": "1.000",
@@ -3309,16 +3368,16 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_s2_iec/sessions/m1v9d__ifeval_end_checker__tes6__s200__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "-4.23",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9a/result.json sessions"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "+0.20",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9a/result.json sessions"
         },
         "lmkl_test": {
-         "v": "도는 중",
-         "note": "1.1_RS_v9lmkl_s2_iec 세션이 아직 없다"
+         "v": "0.938",
+         "src": "cs103 1.0/runs/1.1_RS_v9lmkl_s2_iec/sessions/m1v9d__ifeval_end_checker__tes6__s200__v9_lmkl_auto/result.json test_reward"
         },
         "lmkl_ppl": {
          "v": "아직 없음",
@@ -3345,8 +3404,8 @@
          "src": "세션 result.json edits[-1].strength_k"
         },
         "lmkl_k": {
-         "v": "아직 없음",
-         "note": "v9lmkl 세션 전"
+         "v": "-1",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "flops": {
          "v": null
@@ -3386,16 +3445,16 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_s2_iec/sessions/m1v9d__ifeval_end_checker__tes7__s201__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "-2.89",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9a/result.json sessions"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "+0.60",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9a/result.json sessions"
         },
         "lmkl_test": {
-         "v": "도는 중",
-         "note": "1.1_RS_v9lmkl_s2_iec 세션이 아직 없다"
+         "v": "0.950",
+         "src": "cs103 1.0/runs/1.1_RS_v9lmkl_s2_iec/sessions/m1v9d__ifeval_end_checker__tes7__s201__v9_lmkl_auto/result.json test_reward"
         },
         "lmkl_ppl": {
          "v": "아직 없음",
@@ -3406,8 +3465,8 @@
          "note": "1.1_GENEVAL_s2_lmklb 아직 없음"
         },
         "gate_test": {
-         "v": "도는 중",
-         "note": "1.1_RS_v9gate_s2_iec 세션이 아직 없다"
+         "v": "0.871",
+         "src": "cs103 1.0/runs/1.1_RS_v9gate_s2_iec/sessions/m1v9d__ifeval_end_checker__tes7__s201__v9_gate_auto/result.json test_reward"
         },
         "gate_ppl": {
          "v": "아직 없음",
@@ -3418,12 +3477,12 @@
          "note": "1.1_GENEVAL_s2_gateb 아직 없음"
         },
         "gate_k": {
-         "v": "아직 없음",
-         "note": "v9gate 세션 전"
+         "v": "1",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "lmkl_k": {
-         "v": "아직 없음",
-         "note": "v9lmkl 세션 전"
+         "v": "0",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "flops": {
          "v": null
@@ -3463,16 +3522,16 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_s2_iqt/sessions/m1v9d__ifeval_quotation__tes6__s200__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "-6.95",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9b/result.json sessions"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "-0.20",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9b/result.json sessions"
         },
         "lmkl_test": {
-         "v": "아직 없음",
-         "note": "1.1_RS_v9lmkl_s2_iqt 세션이 아직 없다"
+         "v": "0.794",
+         "src": "cs103 1.0/runs/1.1_RS_v9lmkl_s2_iqt/sessions/m1v9d__ifeval_quotation__tes6__s200__v9_lmkl_auto/result.json test_reward"
         },
         "lmkl_ppl": {
          "v": "아직 없음",
@@ -3483,8 +3542,8 @@
          "note": "1.1_GENEVAL_s2_lmklb 아직 없음"
         },
         "gate_test": {
-         "v": "아직 없음",
-         "note": "1.1_RS_v9gate_s2_iqt 세션이 아직 없다"
+         "v": "0.806",
+         "src": "cs103 1.0/runs/1.1_RS_v9gate_s2_iqt/sessions/m1v9d__ifeval_quotation__tes6__s200__v9_gate_auto/result.json test_reward"
         },
         "gate_ppl": {
          "v": "아직 없음",
@@ -3495,12 +3554,12 @@
          "note": "1.1_GENEVAL_s2_gateb 아직 없음"
         },
         "gate_k": {
-         "v": "아직 없음",
-         "note": "v9gate 세션 전"
+         "v": "1",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "lmkl_k": {
-         "v": "아직 없음",
-         "note": "v9lmkl 세션 전"
+         "v": "0",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "flops": {
          "v": null
@@ -3540,16 +3599,16 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_s2_iqt/sessions/m1v9d__ifeval_quotation__tes7__s201__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "-4.91",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9b/result.json sessions"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "+0.20",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9b/result.json sessions"
         },
         "lmkl_test": {
-         "v": "아직 없음",
-         "note": "1.1_RS_v9lmkl_s2_iqt 세션이 아직 없다"
+         "v": "0.733",
+         "src": "cs103 1.0/runs/1.1_RS_v9lmkl_s2_iqt/sessions/m1v9d__ifeval_quotation__tes7__s201__v9_lmkl_auto/result.json test_reward"
         },
         "lmkl_ppl": {
          "v": "아직 없음",
@@ -3560,8 +3619,8 @@
          "note": "1.1_GENEVAL_s2_lmklb 아직 없음"
         },
         "gate_test": {
-         "v": "아직 없음",
-         "note": "1.1_RS_v9gate_s2_iqt 세션이 아직 없다"
+         "v": "0.765",
+         "src": "cs103 1.0/runs/1.1_RS_v9gate_s2_iqt/sessions/m1v9d__ifeval_quotation__tes7__s201__v9_gate_auto/result.json test_reward"
         },
         "gate_ppl": {
          "v": "아직 없음",
@@ -3572,12 +3631,12 @@
          "note": "1.1_GENEVAL_s2_gateb 아직 없음"
         },
         "gate_k": {
-         "v": "아직 없음",
-         "note": "v9gate 세션 전"
+         "v": "0",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "lmkl_k": {
-         "v": "아직 없음",
-         "note": "v9lmkl 세션 전"
+         "v": "1",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "flops": {
          "v": null
@@ -3617,16 +3676,16 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_s2_ide/sessions/m1v9d__ifeval_response_language_de__tes6__s200__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "-3.36",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9b/result.json sessions"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "+0.00",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9b/result.json sessions"
         },
         "lmkl_test": {
-         "v": "아직 없음",
-         "note": "1.1_RS_v9lmkl_s2_ide 세션이 아직 없다"
+         "v": "0.353",
+         "src": "cs103 1.0/runs/1.1_RS_v9lmkl_s2_ide/sessions/m1v9d__ifeval_response_language_de__tes6__s200__v9_lmkl_auto/result.json test_reward"
         },
         "lmkl_ppl": {
          "v": "아직 없음",
@@ -3637,8 +3696,8 @@
          "note": "1.1_GENEVAL_s2_lmklb 아직 없음"
         },
         "gate_test": {
-         "v": "아직 없음",
-         "note": "1.1_RS_v9gate_s2_ide 세션이 아직 없다"
+         "v": "0.362",
+         "src": "cs103 1.0/runs/1.1_RS_v9gate_s2_ide/sessions/m1v9d__ifeval_response_language_de__tes6__s200__v9_gate_auto/result.json test_reward"
         },
         "gate_ppl": {
          "v": "아직 없음",
@@ -3649,12 +3708,12 @@
          "note": "1.1_GENEVAL_s2_gateb 아직 없음"
         },
         "gate_k": {
-         "v": "아직 없음",
-         "note": "v9gate 세션 전"
+         "v": "1",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "lmkl_k": {
-         "v": "아직 없음",
-         "note": "v9lmkl 세션 전"
+         "v": "1",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "flops": {
          "v": null
@@ -3694,16 +3753,16 @@
          "src": "cs103 1.0/runs/1.1_RS_v9_s2_ide/sessions/m1v9d__ifeval_response_language_de__tes7__s201__v9_auto/result.json test_reward"
         },
         "v9_ppl": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "-1.41",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9b/result.json sessions"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
-         "note": "1.1_GENEVAL_s2_v9b 아직 없음"
+         "v": "-0.20",
+         "src": "cs103 1.0/runs/1.1_GENEVAL_s2_v9b/result.json sessions"
         },
         "lmkl_test": {
-         "v": "아직 없음",
-         "note": "1.1_RS_v9lmkl_s2_ide 세션이 아직 없다"
+         "v": "0.328",
+         "src": "cs103 1.0/runs/1.1_RS_v9lmkl_s2_ide/sessions/m1v9d__ifeval_response_language_de__tes7__s201__v9_lmkl_auto/result.json test_reward"
         },
         "lmkl_ppl": {
          "v": "아직 없음",
@@ -3714,7 +3773,7 @@
          "note": "1.1_GENEVAL_s2_lmklb 아직 없음"
         },
         "gate_test": {
-         "v": "아직 없음",
+         "v": "도는 중",
          "note": "1.1_RS_v9gate_s2_ide 세션이 아직 없다"
         },
         "gate_ppl": {
@@ -3730,8 +3789,8 @@
          "note": "v9gate 세션 전"
         },
         "lmkl_k": {
-         "v": "아직 없음",
-         "note": "v9lmkl 세션 전"
+         "v": "1",
+         "src": "세션 result.json edits[-1].strength_k"
         },
         "flops": {
          "v": null
@@ -3753,16 +3812,16 @@
          "note": "19짝 평균"
         },
         "v9_ppl": {
-         "v": "아직 없음",
-         "note": "모든 짝이 차야 셈한다"
+         "v": "+376.26",
+         "note": "19짝 평균"
         },
         "v9_mmlu": {
-         "v": "아직 없음",
-         "note": "모든 짝이 차야 셈한다"
+         "v": "+0.25",
+         "note": "19짝 평균"
         },
         "lmkl_test": {
-         "v": "아직 없음",
-         "note": "모든 짝이 차야 셈한다"
+         "v": "0.682",
+         "note": "19짝 평균"
         },
         "lmkl_ppl": {
          "v": "아직 없음",
