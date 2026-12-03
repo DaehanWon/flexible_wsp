@@ -1,0 +1,44 @@
+{
+ "what": "1.1 diagnosis of why training-free RegMean merging of 4-12-layer fact edits collapses (fact retention 0.32 / 0.11 / 0.00) while the 34-layer edits of the same cases keep 0.77 / 0.62 / 0.81. Registered with 0 diagnostic results (the merge results above are the 15:08 verdict and are the reason for this diagnosis).",
+ "prereg": "records/results/2026-12-01_2222_1.1_방법론_사전_계획.md, '12-03 15:15 사전 등록(결과 0개): 4~12층 사실 합치기가 무너지는 까닭 진단'",
+ "created_at": "2026-12-03 15:15 KST, before any diagnostic number",
+ "materials": {
+  "cases": "the 36 registered cases of 1.1/prereg/factmerge.json, bundles b1, b2, b3 of 12 (no case added or dropped)",
+  "pools": "1.1/prereg/factmerge_b{1,2,3}_{l412,l34}.json (sha256 in factmerge.json pool_files_sha256)",
+  "stored_edits": "each session's edits.npz (rank-1 down_proj: s = 2^k, u [d_model], v [d_mlp] per edited layer; l412 layers 4-12, l34 layers 0-33), sha256 = the pool file's edits_npz_sha256",
+  "merged_edits": "regmean_seed0_N12.npz of cs103 1.0/runs/1.1_FMERGE_<bundle>_<material>/ (the merge that was graded; RegMean changes v only: vt_j per entry and layer)",
+  "retention": "cs103 1.0/runs/1.1_FMERGE_<bundle>_<material>/test_rows.jsonl, variant regmean_ridge0.01, field retention_test (None when the solo test reward is 0)"
+ },
+ "inputs": {
+  "rule": "exactly regmean_check --scale's (code/mergescale_04533e6, the FMERGE args): per case i, its --per-rule 24 training questions (select_data: consolidate_check.rule_data + draw 'cons_train' + session id; the same dev/test guard over the bundle), each in the chat template + the greedy answer of expert i (the original model with only case i's stored edit, cap --answer-tokens 48), teacher-forced through the ORIGINAL model; X_i^l = the down_proj input h at EVERY position (template, question, answer)",
+  "controls": "the bundle's recorded controls (--ctrl-per-rule 32 each) + --pool-controls 64 pool questions, answered greedily by the original model (cap = tool.yaml opt.neg_answer_tokens), same positions",
+  "gram": "G_g^l = w_g X_g^T X_g, w_g = 1 / rows(g) (--gram-weight mean, --ctrl-weight 1); the RegMean system matrix is A = sum_i G_i + G_ctrl + 0.01 tr(G)/d I",
+  "reuse": "regmean_check's own functions are called unchanged (select_data, build_sequences, act_batches, capture, merge_layer) from the same code tree; nothing in them is copied or edited",
+  "per_material": "the experts differ between materials (l412 vs l34 edit), so X_i and G_i are built per (bundle, material)",
+  "layers_captured": "all 34 layers for both materials (inputs exist on every layer; the edit-dependent metrics use only the layers the material edits)"
+ },
+ "fidelity_checks": {
+  "vt_reproduction": "per (bundle, material, edited layer): vt solved from our G with merge_layer (ridge 0.01, gram mixed) vs the saved regmean_seed0_N12.npz; record cosine per entry and relative difference. Expected min cosine >= 0.99 (penguin GB10 vs cs103 H200: greedy bf16 answers can differ in a few tokens). If the median cosine over entries is < 0.99 the H2/H3 numbers are still computed from the SAVED vt but flagged 'inputs not reproduced'.",
+  "answers_match": "share of expert and control answers whose first S.ANSWER_CHARS characters equal the FMERGE run's answers.jsonl",
+  "edit_hashes": "edits.npz sha256 equal to the pool files; merged npz entry u / scale / layer set equal to the stored edit's (RegMean changes v only)"
+ },
+ "metrics": {
+  "M1_overlap": "per (bundle b, material m, layer l): O = mean over the 66 pairs i<j of cos_F(G_i, G_j) = tr(G_i G_j) / (||G_i||_F ||G_j||_F), computed as ||X_i X_j^T||_F^2 / (||X_i X_i^T||_F ||X_j X_j^T||_F) (w cancels). Secondary (not a verdict): the same without each sequence's position 0 (<bos>), because one large <bos> activation can dominate an uncentered covariance in every layer.",
+  "M2_key_crossfire": "per (b, m, edited layer l): C = mean over i and j != i of (v_i^T G_j v_i) / (v_i^T G_i v_i) (how strongly case i's key fires on another case's inputs, relative to its own); also C_ctrl = mean_i (v_i^T G_ctrl v_i) / (v_i^T G_i v_i). Edited layers only (v exists only there).",
+  "M3_rho": "per (b, m, case i, edited layer l): rho_i^l = sum_{x in X_i} <dW*^l x, dW_i^l x> / sum_{x in X_i} ||dW_i^l x||^2, dW_i^l = s_i u_i v_i^T (stored), dW*^l = sum_j s_j u_j vt_j^T (saved merge). Equivalently the energy-weighted mean over x of the per-x ratio; the plain per-x mean is not used because the ratio is unbounded at positions where the edit is silent (v_i^T x ~ 0). Closed form: rho_i^l = sum_j (s_j / s_i) (u_i . u_j / ||u_i||^2) (vt_j^T G_i v_i) / (v_i^T G_i v_i). Split: rho_self (j = i term: own key shrinkage) + rho_cross (other edits on i's inputs). Case level: rho_i over a layer set = sum over those layers of the numerators / sum of the denominators (energy-weighted; a silent layer does not dominate). Secondary: plain mean over layers.",
+  "layer_sets": "E412 = layers 4-12; L1333 = layers 13-33; L0003 = layers 0-3 (reported only)"
+ },
+ "hypotheses_and_verdicts": {
+  "H1_overlap": "PASS if, for BOTH materials and in ALL 3 bundles (6/6), mean_{l in 4-12} O - mean_{l in 13-33} O > 0 (M1 primary). Reported beside: the same differences without position 0, per layer curves, M2 C in layers 4-12 vs 13-33 of the l34 material (the only material with edits in both sets).",
+  "H2_shrink": "PASS if (1) in ALL 3 bundles the case mean of rho_i(l412, E412) < the case mean of rho_i(l34, L1333), AND (2) over the 36 cases paired by case, d_i = rho_i(l412, E412) - rho_i(l34, L1333) has a one-sided sign test p < 0.05 for d < 0 (zero differences dropped). Reported beside (not a verdict): within l34, rho_i(l34, E412) vs rho_i(l34, L1333) paired by case (separates the layer from the material), and rho_self / rho_cross.",
+  "H3_predicts": "PASS if the mean of the two within-material Spearman correlations between rho_i (over the material's edited layers: l412 E412, l34 layers 0-33) and retention_test (cases with a defined retention) is > 0 with a stratified permutation p < 0.05 (retention shuffled within material, 10000 permutations, seed 20261205, one-sided). Reported beside: the per-material Spearman and the pooled one (pooled mixes the material difference in, so it is not the verdict).",
+  "not_claimed": "a pass is evidence for the mechanism inside these 36 cases and this merge (RegMean ridge 0.01, mean weights); it does not show that a fix works. Fixes (key-position-only Gram, re-scaling after the merge, mixed layer sets) need their own registration."
+ },
+ "statistics": "descriptive per bundle x material x layer set (mean, median, min, max over the 12 cases), sign agreement over bundles; sign test and permutation with seed 20261205; no number is chosen after seeing results",
+ "run": {
+  "code": "1.1/variants/1.1-fmergediag/1.0/tools/fmerge_diag.py (imports regmean_check and its tree unchanged: cs103 code/mergescale_04533e6 = 1.1/variants/1.1-mergescale)",
+  "machine": "penguin (GB10, 121 GiB shared); per-job memory limit from the trial run; no cs103 GPU",
+  "trial": "1.1_FMDIAG_trial: bundle b1, 2 cases, a few layers (--smoke) -> time and peak memory; numbers not used",
+  "main": "1.1_FMDIAG_b{1,2,3}_{l412,l34}: one job per bundle and material (6), after an independent check of this file and the code"
+ }
+}
