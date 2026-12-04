@@ -191,8 +191,12 @@ def anchor_run(run, arm, ref_rm, smoke_ok=False):
     if ref_rm is not None and ref_rm.get("sessions_sha"):
         bad = {k: {"here": v, "v9regmean": ref_rm["sessions_sha"].get(k)} for k, v in sess.items()
                if ref_rm["sessions_sha"].get(k) != v}
-        sess_chk = {"state": "checked", "same": not bad and bool(sess), "n": len(sess), "mismatches": bad,
-                    "reference": ref_rm["run"]}
+        only_ref = sorted(set(ref_rm["sessions_sha"]) - set(sess))          # 12-05 05:0x: the same rule SET and count too
+        only_here = sorted(set(sess) - set(ref_rm["sessions_sha"]))
+        sess_chk = {"state": "checked", "same": not bad and not only_ref and not only_here and bool(sess)
+                    and len(sess) == len(ref_rm["sessions_sha"]),
+                    "n": len(sess), "n_reference": len(ref_rm["sessions_sha"]), "mismatches": bad,
+                    "rules_only_in_reference": only_ref, "rules_only_here": only_here, "reference": ref_rm["run"]}
         if not sess_chk["same"]:
             why.append(f"sessions differ from {ref_rm['run']}")
         c0 = curve.get(0.0)
@@ -214,13 +218,29 @@ def anchor_run(run, arm, ref_rm, smoke_ok=False):
     fl = d.get("flops") or {}
     tok = None if fl.get("target_tokens_in") is None else int(fl.get("target_tokens_in") or 0) + int(fl.get("target_tokens_out") or 0)
     mf = a.get("merge_flops") or {}
+    an_tok = (a.get("anchor") or {}).get("n_tokens")
+    one_pass = None                                                     # 12-05 05:0x (independent check): two cost basics
+    if mf.get("one_lambda") is not None and mf.get("anchor_tokens_forwarded") is not None and an_tok is not None:
+        one_pass = mf["one_lambda"] - 2 * LM_PARAMS_TOTAL * mf["anchor_tokens_forwarded"] + 2 * LM_PARAMS_TOTAL * an_tok
     return {"run": run, "judged": not why, "why_not_judged": why, "partial": bool(d.get("partial")), "n_rules": n,
             "primary": prim, "found_within_tolerance": sel.get("found_within_tolerance"),
             "validation_table": sel.get("table"), "validation_l0_zero": sel.get("l0_zero"), "curve": curve,
             "sessions_check": sess_chk, "l0_zero_reproduction": repro,
             "l0_zero_grid_solve_equals_merge_layer": (a.get("regmean") or {}).get("l0_zero_bit_identical_to_merge_layer"),
             "anchor": {k: (a.get("anchor") or {}).get(k) for k in ("kind", "text", "n_tokens", "n_sequences", "ids_sha256")},
-            "flops_lm": {"run_forward": lm_flops(tok), "merge_one_lambda": mf.get("one_lambda"),
+            "flops_lm": {"run_forward": lm_flops(tok),
+                         "merge_one_lambda_as_run": mf.get("one_lambda"),
+                         "merge_one_lambda_one_anchor_forward": one_pass,
+                         "anchor_forward_tokens_as_run": mf.get("anchor_tokens_forwarded"), "anchor_tokens": an_tok,
+                         "cost_note": "as_run: this code re-forwards the anchor for every edited layer up to that layer "
+                                      "(about 17.5 full anchor forwards for 34 layers), each counted at 2 N per token; "
+                                      "one_anchor_forward: the minimum of an implementation that captures every layer's "
+                                      "down_proj input in one pass = as_run - 2 N x anchor tokens forwarded + 2 N x anchor "
+                                      "tokens (65,536), Gram and solve as recorded. The anchor Gram (G_text per layer) does "
+                                      "not depend on the bundle: it can be built once and reused for every bundle and N, so "
+                                      "its forward and Gram are a one-time cost; show both values whenever compared with "
+                                      "LoRA-RegMean",
+                         "merge_one_lambda": mf.get("one_lambda"),
                          "merge_v9regmean_basis": mf.get("l0_zero_v9regmean_basis"), "merge_grid_as_run": mf.get("grid_as_run"),
                          "validation_selection": sel.get("val_flops_lm"), "formula": mf.get("formula")},
             "max_memory_allocated_gib": d.get("max_memory_allocated_gib"), "gpu_hours": d.get("gpu_hours")}
