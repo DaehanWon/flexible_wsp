@@ -1,0 +1,695 @@
+{
+ "name": "gstack_scale_I_N20",
+ "chain": "I",
+ "n": 20,
+ "seed": 20261204,
+ "rules": [
+  {
+   "key": "output_code_remapping:15:100",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_RS_v9_ocr",
+     "session": "m1v9d__output_code_remapping__tes15__s100__v9_auto",
+     "commit": "e8ef3e7",
+     "test_reward": 1.0,
+     "gpu_hours_target": 0.109962,
+     "target_flops": 2624959230520320
+    },
+    "gc": {
+     "run": "1.1_RS_v9gate_cheap_ocr",
+     "session": "m1v9d__output_code_remapping__tes15__s100__v9_gate_cheap_auto",
+     "commit": "46a94a8",
+     "test_reward": 1.0,
+     "gpu_hours_target": 0.113063,
+     "target_flops": 2794340478329856
+    },
+    "lora": {
+     "run": "1.1_RS_lora2e4_ocr",
+     "session": "m1lora_oursd__output_code_remapping__tes15__s100__lora_ours_ref__lr0.0002",
+     "commit": "3c2af4b",
+     "test_reward": 1.0,
+     "gpu_hours_target": 0.156555,
+     "target_flops": 3692590359616512
+    },
+    "gcn": {
+     "run": "1.1_RS_v9gatecn_ocr",
+     "session": "m1v9d__output_code_remapping__tes15__s100__v9_gate_cn_auto",
+     "commit": "58428de"
+    }
+   }
+  },
+  {
+   "key": "terminology_preference:8:100",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_RS_v9_tp",
+     "session": "m1v9d__terminology_preference__tes8__s100__v9_auto",
+     "commit": "e8ef3e7",
+     "test_reward": 0.47435897435897434,
+     "gpu_hours_target": 0.188005,
+     "target_flops": 3713179035985920
+    },
+    "gc": {
+     "run": "1.1_RS_v9gate_cheap_tp",
+     "session": "m1v9d__terminology_preference__tes8__s100__v9_gate_cheap_auto",
+     "commit": "46a94a8",
+     "test_reward": 0.47435897435897434,
+     "gpu_hours_target": 0.241716,
+     "target_flops": 4042434886843392
+    },
+    "lora": {
+     "run": "1.1_RS_lora2e4_tp",
+     "session": "m1lora_oursd__terminology_preference__tes8__s100__lora_ours_ref__lr0.0002",
+     "commit": "3c2af4b",
+     "test_reward": 0.47435897435897434,
+     "gpu_hours_target": 0.185904,
+     "target_flops": 2629646588427264
+    },
+    "gcn": {
+     "run": "1.1_RS_v9gatecn_tp",
+     "session": "m1v9d__terminology_preference__tes8__s100__v9_gate_cn_auto",
+     "commit": "58428de"
+    }
+   }
+  },
+  {
+   "key": "factual_update:0:100",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_RS_v9_fu",
+     "session": "m1v9d__factual_update__tes0__s100__v9_auto",
+     "commit": "e8ef3e7",
+     "test_reward": 1.0,
+     "gpu_hours_target": 0.098309,
+     "target_flops": 2005940847329280
+    },
+    "gc": {
+     "run": "1.1_RS_v9gate_cheap_fu",
+     "session": "m1v9d__factual_update__tes0__s100__v9_gate_cheap_auto",
+     "commit": "46a94a8",
+     "test_reward": 1.0,
+     "gpu_hours_target": 0.164327,
+     "target_flops": 2111002852866048
+    },
+    "lora": {
+     "run": "1.1_RS_lora2e4_fu",
+     "session": "m1lora_oursd__factual_update__tes0__s100__lora_ours_ref__lr0.0002",
+     "commit": "3c2af4b",
+     "test_reward": 1.0,
+     "gpu_hours_target": 0.204319,
+     "target_flops": 3201046382020608
+    },
+    "gcn": {
+     "run": "1.1_RS_v9gatecn_fu",
+     "session": "m1v9d__factual_update__tes0__s100__v9_gate_cn_auto",
+     "commit": "58428de"
+    }
+   }
+  },
+  {
+   "key": "ifeval_end_checker:6:100",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_RS_v9_iec",
+     "session": "m1v9d__ifeval_end_checker__tes6__s100__v9_auto",
+     "commit": "e8ef3e7",
+     "test_reward": 0.9307598039215687,
+     "gpu_hours_target": 0.12171,
+     "target_flops": 2995842544644096
+    },
+    "gc": {
+     "run": "1.1_RS_v9gate_cheap_iec",
+     "session": "m1v9d__ifeval_end_checker__tes6__s100__v9_gate_cheap_auto",
+     "commit": "46a94a8",
+     "test_reward": 0.90625,
+     "gpu_hours_target": 0.158505,
+     "target_flops": 3175366800374784
+    },
+    "lora": {
+     "run": "1.1_RS_lora2e4_iec",
+     "session": "m1lora_oursd__ifeval_end_checker__tes6__s100__lora_ours_ref__lr0.0002",
+     "commit": "3c2af4b",
+     "test_reward": 0.8707107843137255,
+     "gpu_hours_target": 0.225911,
+     "target_flops": 4161558966100992
+    },
+    "gcn": {
+     "run": "1.1_RS_v9gatecn_iec",
+     "session": "m1v9d__ifeval_end_checker__tes6__s100__v9_gate_cn_auto",
+     "commit": "58428de"
+    }
+   }
+  },
+  {
+   "key": "ifeval_keywords_existence:6:100",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_RS_v9_ikw",
+     "session": "m1v9d__ifeval_keywords_existence__tes6__s100__v9_auto",
+     "commit": "e8ef3e7",
+     "test_reward": 0.6057692307692308,
+     "gpu_hours_target": 0.241042,
+     "target_flops": 6032063107814400
+    },
+    "gc": {
+     "run": "1.1_RS_v9gate_cheap_ikw",
+     "session": "m1v9d__ifeval_keywords_existence__tes6__s100__v9_gate_cheap_auto",
+     "commit": "46a94a8",
+     "test_reward": 0.7061298076923077,
+     "gpu_hours_target": 0.223266,
+     "target_flops": 6451861019433984
+    },
+    "lora": {
+     "run": "1.1_RS_lora2e4_ikw",
+     "session": "m1lora_oursd__ifeval_keywords_existence__tes6__s100__lora_ours_ref__lr0.0002",
+     "commit": "3c2af4b",
+     "test_reward": 0.375,
+     "gpu_hours_target": 0.206598,
+     "target_flops": 4927810054938624
+    },
+    "gcn": {
+     "run": "1.1_RS_v9gatecn_ikw",
+     "session": "m1v9d__ifeval_keywords_existence__tes6__s100__v9_gate_cn_auto",
+     "commit": "58428de"
+    }
+   }
+  },
+  {
+   "key": "ifeval_no_comma:6:100",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_RS_v9_inc",
+     "session": "m1v9d__ifeval_no_comma__tes6__s100__v9_auto",
+     "commit": "e8ef3e7",
+     "test_reward": 0.5323809523809524,
+     "gpu_hours_target": 0.213127,
+     "target_flops": 4480656287984640
+    },
+    "gc": {
+     "run": "1.1_RS_v9gate_cheap_inc",
+     "session": "m1v9d__ifeval_no_comma__tes6__s100__v9_gate_cheap_auto",
+     "commit": "46a94a8",
+     "test_reward": 0.4504761904761905,
+     "gpu_hours_target": 0.131084,
+     "target_flops": 2923498918139904
+    },
+    "lora": {
+     "run": "1.1_RS_lora2e4_inc",
+     "session": "m1lora_oursd__ifeval_no_comma__tes6__s100__lora_ours_ref__lr0.0002",
+     "commit": "3c2af4b",
+     "test_reward": 0.6133333333333333,
+     "gpu_hours_target": 0.166215,
+     "target_flops": 3800547041476608
+    },
+    "gcn": {
+     "run": "1.1_RS_v9gatecn_inc",
+     "session": "m1v9d__ifeval_no_comma__tes6__s100__v9_gate_cn_auto",
+     "commit": "58428de"
+    }
+   }
+  },
+  {
+   "key": "ifeval_title:6:100",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_RS_v9_itl",
+     "session": "m1v9d__ifeval_title__tes6__s100__v9_auto",
+     "commit": "e8ef3e7",
+     "test_reward": 0.7046568627450981,
+     "gpu_hours_target": 0.271756,
+     "target_flops": 6494893137967104
+    },
+    "gc": {
+     "run": "1.1_RS_v9gate_cheap_itl",
+     "session": "m1v9d__ifeval_title__tes6__s100__v9_gate_cheap_auto",
+     "commit": "46a94a8",
+     "test_reward": 0.7806372549019608,
+     "gpu_hours_target": 0.16793,
+     "target_flops": 3924754265484288
+    },
+    "lora": {
+     "run": "1.1_RS_lora2e4_itl",
+     "session": "m1lora_oursd__ifeval_title__tes6__s100__lora_ours_ref__lr0.0002",
+     "commit": "3c2af4b",
+     "test_reward": 0.7941176470588235,
+     "gpu_hours_target": 0.227205,
+     "target_flops": 5024032820978688
+    },
+    "gcn": {
+     "run": "1.1_RS_v9gatecn_itl",
+     "session": "m1v9d__ifeval_title__tes6__s100__v9_gate_cn_auto",
+     "commit": "58428de"
+    }
+   }
+  },
+  {
+   "key": "resistance_to_false_suggestions:68:8",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_RANGE_v9_rfs",
+     "session": "m1v9d__resistance_to_false_suggestions__tes68__s8__v9_auto",
+     "commit": "e8ef3e7",
+     "test_reward": 0.5,
+     "gpu_hours_target": 0.214666,
+     "target_flops": 6611518327744512
+    },
+    "gc": {
+     "run": "1.1_SC_gc_rfs_68_8",
+     "session": "m1v9d__resistance_to_false_suggestions__tes68__s8__v9_gate_cheap_auto",
+     "commit": "46a94a8",
+     "test_reward": 0.35714285714285715,
+     "gpu_hours_target": 0.115774,
+     "target_flops": 6943769741767680
+    },
+    "lora": "train",
+    "gcn": {
+     "run": "1.1_SC_gc_cn_rfs_68_8",
+     "session": "m1v9d__resistance_to_false_suggestions__tes68__s8__v9_gate_cn_auto",
+     "commit": "58428de",
+     "test_reward": 0.35714285714285715,
+     "gpu_hours_target": 0.160954,
+     "target_flops": 7694103991090176
+    }
+   }
+  },
+  {
+   "key": "resistance_to_false_suggestions:6:11",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_RANGE_v9_rfs",
+     "session": "m1v9d__resistance_to_false_suggestions__tes6__s11__v9_auto",
+     "commit": "e8ef3e7",
+     "test_reward": 0.4166666666666667,
+     "gpu_hours_target": 0.257585,
+     "target_flops": 6700399635870720
+    },
+    "gc": {
+     "run": "1.1_SC_gc_rfs_6_11",
+     "session": "m1v9d__resistance_to_false_suggestions__tes6__s11__v9_gate_cheap_auto",
+     "commit": "46a94a8",
+     "test_reward": 0.3333333333333333,
+     "gpu_hours_target": 0.244312,
+     "target_flops": 6969945997099008
+    },
+    "lora": "train",
+    "gcn": {
+     "run": "1.1_SC_gc_cn_rfs_6_11",
+     "session": "m1v9d__resistance_to_false_suggestions__tes6__s11__v9_gate_cn_auto",
+     "commit": "58428de",
+     "test_reward": 0.40895061728395066,
+     "gpu_hours_target": 0.135393,
+     "target_flops": 7879417599467520
+    }
+   }
+  },
+  {
+   "key": "resistance_to_false_suggestions:76:10",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_RANGE_v9_rfs",
+     "session": "m1v9d__resistance_to_false_suggestions__tes76__s10__v9_auto",
+     "commit": "e8ef3e7",
+     "test_reward": 0.4909090909090909,
+     "gpu_hours_target": 0.246514,
+     "target_flops": 6729012696471552
+    },
+    "gc": {
+     "run": "1.1_SC_gc_rfs_76_10",
+     "session": "m1v9d__resistance_to_false_suggestions__tes76__s10__v9_gate_cheap_auto",
+     "commit": "46a94a8",
+     "test_reward": 0.5,
+     "gpu_hours_target": 0.193002,
+     "target_flops": 6866032549459968
+    },
+    "lora": "train",
+    "gcn": {
+     "run": "1.1_SC_gc_cn_rfs_76_10",
+     "session": "m1v9d__resistance_to_false_suggestions__tes76__s10__v9_gate_cn_auto",
+     "commit": "58428de",
+     "test_reward": 0.5,
+     "gpu_hours_target": 0.177999,
+     "target_flops": 7588964380290048
+    }
+   }
+  },
+  {
+   "key": "resistance_to_false_suggestions:36:0",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_M1fast_B",
+     "session": "m1v9d__resistance_to_false_suggestions__tes36__s0__v9_auto",
+     "commit": "d3e8239",
+     "test_reward": 0.16363636363636364,
+     "gpu_hours_target": 0.156925,
+     "target_flops": 4638582998922240
+    },
+    "gc": {
+     "run": "1.1_SC_gc_rfs_36_0",
+     "session": "m1v9d__resistance_to_false_suggestions__tes36__s0__v9_gate_cheap_auto",
+     "commit": "46a94a8",
+     "test_reward": 0.4818181818181818,
+     "gpu_hours_target": 0.15726,
+     "target_flops": 4658496509500416
+    },
+    "lora": {
+     "run": "1.1_LORA_lr2e4",
+     "session": "m1lora_oursd__resistance_to_false_suggestions__tes36__s0__lora_ours_ref__lr0.0002",
+     "commit": "3c2af4b",
+     "test_reward": 0.0,
+     "gpu_hours_target": 0.233834,
+     "target_flops": 5640063401530368
+    },
+    "gcn": {
+     "run": "1.1_SC_gc_cn_rfs_36_0",
+     "session": "m1v9d__resistance_to_false_suggestions__tes36__s0__v9_gate_cn_auto",
+     "commit": "58428de",
+     "test_reward": 0.5,
+     "gpu_hours_target": 0.111143,
+     "target_flops": 5002256784079872
+    }
+   }
+  },
+  {
+   "key": "resistance_to_false_suggestions:14:7",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_RANGE_v9_rfs",
+     "session": "m1v9d__resistance_to_false_suggestions__tes14__s7__v9_auto",
+     "commit": "e8ef3e7",
+     "test_reward": 0.0,
+     "gpu_hours_target": 0.323659,
+     "target_flops": 7258699661008896
+    },
+    "gc": {
+     "run": "1.1_SC_gc_rfs_14_7",
+     "session": "m1v9d__resistance_to_false_suggestions__tes14__s7__v9_gate_cheap_auto",
+     "commit": "46a94a8",
+     "test_reward": 0.125,
+     "gpu_hours_target": 0.197899,
+     "target_flops": 7449476679926784
+    },
+    "lora": "train",
+    "gcn": {
+     "run": "1.1_SC_gc_cn_rfs_14_7",
+     "session": "m1v9d__resistance_to_false_suggestions__tes14__s7__v9_gate_cn_auto",
+     "commit": "58428de",
+     "test_reward": 0.375,
+     "gpu_hours_target": 0.210822,
+     "target_flops": 8201533766095872
+    }
+   }
+  },
+  {
+   "key": "resistance_to_false_suggestions:23:6",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_RANGE_v9_rfs",
+     "session": "m1v9d__resistance_to_false_suggestions__tes23__s6__v9_auto",
+     "commit": "e8ef3e7",
+     "test_reward": 0.0,
+     "gpu_hours_target": 0.298642,
+     "target_flops": 6644818746252288
+    },
+    "gc": {
+     "run": "1.1_SC_gc_rfs_23_6",
+     "session": "m1v9d__resistance_to_false_suggestions__tes23__s6__v9_gate_cheap_auto",
+     "commit": "46a94a8",
+     "test_reward": 0.2901234567901234,
+     "gpu_hours_target": 0.183466,
+     "target_flops": 6898106804806656
+    },
+    "lora": "train",
+    "gcn": {
+     "run": "1.1_SC_gc_cn_rfs_23_6",
+     "session": "m1v9d__resistance_to_false_suggestions__tes23__s6__v9_gate_cn_auto",
+     "commit": "58428de",
+     "test_reward": 0.0,
+     "gpu_hours_target": 0.187673,
+     "target_flops": 7697285806887936
+    }
+   }
+  },
+  {
+   "key": "counterfact_P413:34:7",
+   "kind": "fact",
+   "sources": {
+    "v9": {
+     "run": "1.1_V9F_cf9",
+     "session": "m1v9d__counterfact_P413__tes34__s7__v9_auto",
+     "commit": "41554aa",
+     "test_reward": 1.0,
+     "gpu_hours_target": 0.134108,
+     "target_flops": 1772550778300416
+    },
+    "gc": {
+     "run": "1.1_SC_gc_cfP413_34_7",
+     "session": "m1v9d__counterfact_P413__tes34__s7__v9_gate_cheap_auto",
+     "commit": "46a94a8",
+     "test_reward": 0.9696969696969697,
+     "gpu_hours_target": 0.117778,
+     "target_flops": 1970801184079872
+    },
+    "lora": "train",
+    "gcn": {
+     "run": "1.1_SC_gc_cn_cfP413_34_7",
+     "session": "m1v9d__counterfact_P413__tes34__s7__v9_gate_cn_auto",
+     "commit": "58428de",
+     "test_reward": 0.9696969696969697,
+     "gpu_hours_target": 0.117219,
+     "target_flops": 2361101335096320
+    }
+   }
+  },
+  {
+   "key": "counterfact_P106:30:4",
+   "kind": "fact",
+   "sources": {
+    "v9": {
+     "run": "1.1_V9E_cf1",
+     "session": "m1v9d__counterfact_P106__tes30__s4__v9_auto",
+     "commit": "e8ef3e7",
+     "test_reward": 0.9714285714285714,
+     "gpu_hours_target": 0.130326,
+     "target_flops": 1736759230838784
+    },
+    "gc": {
+     "run": "1.1_SC_gc_cfP106_30_4",
+     "session": "m1v9d__counterfact_P106__tes30__s4__v9_gate_cheap_auto",
+     "commit": "46a94a8",
+     "test_reward": 0.9142857142857143,
+     "gpu_hours_target": 0.096551,
+     "target_flops": 1934862186617856
+    },
+    "lora": {
+     "run": "1.1_LMERGE_tr3",
+     "session": "m1lora_oursd__counterfact_P106__tes30__s4__lora_ours_ref__lr0.0002",
+     "commit": "3c2af4b",
+     "test_reward": 0.9428571428571428,
+     "gpu_hours_target": 0.180366,
+     "target_flops": 2915063226012672
+    },
+    "gcn": {
+     "run": "1.1_SC_gc_cn_cfP106_30_4",
+     "session": "m1v9d__counterfact_P106__tes30__s4__v9_gate_cn_auto",
+     "commit": "58428de",
+     "test_reward": 0.9428571428571428,
+     "gpu_hours_target": 0.071968,
+     "target_flops": 2306769890217984
+    }
+   }
+  },
+  {
+   "key": "counterfact_P140:16:5",
+   "kind": "fact",
+   "sources": {
+    "v9": {
+     "run": "1.1_V9E_cf2",
+     "session": "m1v9d__counterfact_P140__tes16__s5__v9_auto",
+     "commit": "e8ef3e7",
+     "test_reward": 1.0,
+     "gpu_hours_target": 0.116164,
+     "target_flops": 1718576317633536
+    },
+    "gc": {
+     "run": "1.1_SC_gc_cfP140_16_5",
+     "session": "m1v9d__counterfact_P140__tes16__s5__v9_gate_cheap_auto",
+     "commit": "46a94a8",
+     "test_reward": 0.0,
+     "gpu_hours_target": 0.066978,
+     "target_flops": 1916485260254208
+    },
+    "lora": "train",
+    "gcn": {
+     "run": "1.1_SC_gc_cn_cfP140_16_5",
+     "session": "m1v9d__counterfact_P140__tes16__s5__v9_gate_cn_auto",
+     "commit": "58428de",
+     "test_reward": 0.0,
+     "gpu_hours_target": 0.073741,
+     "target_flops": 2281183434888192
+    }
+   }
+  },
+  {
+   "key": "counterfact_P19:16:4",
+   "kind": "fact",
+   "sources": {
+    "v9": {
+     "run": "1.1_V9E_cf4",
+     "session": "m1v9d__counterfact_P19__tes16__s4__v9_auto",
+     "commit": "e8ef3e7",
+     "test_reward": 0.9411764705882353,
+     "gpu_hours_target": 0.129211,
+     "target_flops": 1820340099477504
+    },
+    "gc": {
+     "run": "1.1_SC_gc_cfP19_16_4",
+     "session": "m1v9d__counterfact_P19__tes16__s4__v9_gate_cheap_auto",
+     "commit": "46a94a8",
+     "test_reward": 0.9705882352941176,
+     "gpu_hours_target": 0.066871,
+     "target_flops": 2018745715783680
+    },
+    "lora": "train",
+    "gcn": {
+     "run": "1.1_SC_gc_cn_cfP19_16_4",
+     "session": "m1v9d__counterfact_P19__tes16__s4__v9_gate_cn_auto",
+     "commit": "58428de",
+     "test_reward": 1.0,
+     "gpu_hours_target": 0.129018,
+     "target_flops": 2390839672015872
+    }
+   }
+  },
+  {
+   "key": "counterfact_P127:19:7",
+   "kind": "fact",
+   "sources": {
+    "v9": {
+     "run": "1.1_V9F_cf2",
+     "session": "m1v9d__counterfact_P127__tes19__s7__v9_auto",
+     "commit": "41554aa",
+     "test_reward": 0.972972972972973,
+     "gpu_hours_target": 0.117644,
+     "target_flops": 1549489969824768
+    },
+    "gc": {
+     "run": "1.1_SC_gc_cfP127_19_7",
+     "session": "m1v9d__counterfact_P127__tes19__s7__v9_gate_cheap_auto",
+     "commit": "46a94a8",
+     "test_reward": 1.0,
+     "gpu_hours_target": 0.069866,
+     "target_flops": 1746025299283968
+    },
+    "lora": "train",
+    "gcn": {
+     "run": "1.1_SC_gc_cn_cfP127_19_7",
+     "session": "m1v9d__counterfact_P127__tes19__s7__v9_gate_cn_auto",
+     "commit": "58428de",
+     "test_reward": 1.0,
+     "gpu_hours_target": 0.077763,
+     "target_flops": 2126159160800256
+    }
+   }
+  },
+  {
+   "key": "counterfact_P276:2:1",
+   "kind": "fact",
+   "sources": {
+    "v9": {
+     "run": "1.1_M1v9d_devL",
+     "session": "m1v9d__counterfact_P276__tes2__s1__v9_auto",
+     "commit": "e8ef3e7",
+     "test_reward": 0.9696969696969697,
+     "gpu_hours_target": 0.132064,
+     "target_flops": 1823964265276416
+    },
+    "gc": {
+     "run": "1.1_SC_gc_cfP276_2_1",
+     "session": "m1v9d__counterfact_P276__tes2__s1__v9_gate_cheap_auto",
+     "commit": "46a94a8",
+     "test_reward": 0.9696969696969697,
+     "gpu_hours_target": 0.106927,
+     "target_flops": 2022237952634880
+    },
+    "lora": {
+     "run": "1.1_LMERGE_tr1",
+     "session": "m1lora_oursd__counterfact_P276__tes2__s1__lora_ours_ref__lr0.0002",
+     "commit": "3c2af4b",
+     "test_reward": 0.9696969696969697,
+     "gpu_hours_target": 0.246071,
+     "target_flops": 3056196157959168
+    },
+    "gcn": {
+     "run": "1.1_SC_gc_cn_cfP276_2_1",
+     "session": "m1v9d__counterfact_P276__tes2__s1__v9_gate_cn_auto",
+     "commit": "58428de",
+     "test_reward": 0.9696969696969697,
+     "gpu_hours_target": 0.074987,
+     "target_flops": 2389287566748672
+    }
+   }
+  },
+  {
+   "key": "counterfact_P136:81:6",
+   "kind": "fact",
+   "sources": {
+    "v9": {
+     "run": "1.1_V9F_cf3",
+     "session": "m1v9d__counterfact_P136__tes81__s6__v9_auto",
+     "commit": "41554aa",
+     "test_reward": 0.9696969696969697,
+     "gpu_hours_target": 0.16636,
+     "target_flops": 1992740192031744
+    },
+    "gc": {
+     "run": "1.1_SC_gc_cfP136_81_6",
+     "session": "m1v9d__counterfact_P136__tes81__s6__v9_gate_cheap_auto",
+     "commit": "46a94a8",
+     "test_reward": 0.9696969696969697,
+     "gpu_hours_target": 0.119966,
+     "target_flops": 2188716763594752
+    },
+    "lora": "train",
+    "gcn": {
+     "run": "1.1_SC_gc_cn_cfP136_81_6",
+     "session": "m1v9d__counterfact_P136__tes81__s6__v9_gate_cn_auto",
+     "commit": "58428de",
+     "test_reward": 0.9696969696969697,
+     "gpu_hours_target": 0.080549,
+     "target_flops": 2558847306663936
+    }
+   }
+  }
+ ],
+ "built_by": "1.1-gatestack scale_bundles.py",
+ "resolved": {
+  "from": "1.1/prereg/gscalefix/gstack_scale_I_N20.gcn.json",
+  "sha256_registered": "67ec381c3eafde6b4d9590836234864662048066d72938e4f1cab73fbd0ebf96",
+  "source_arm": "gcn",
+  "filled": 13,
+  "by": "1.0/ops/m13/gscale_resolve.py",
+  "rule": "only this source arm's \"train\" slots are filled, each by its 1.1_SC_ session (checks in the file)"
+ },
+ "gscalefix": {
+  "from": "1.1/prereg/gscale_resolved/gstack_scale_I_N20.gc.json",
+  "sha256_from": "991cbfdde04907b762415fd9fb387b1dd66f1eebbbdebaa4ed30c756298f0bc3",
+  "source_added": "gcn",
+  "rule": "gcn = arm v9_gate_cn_auto (1.1-v9gatecn, run commit 58428de); core rules from 1.1_RS_v9gatecn_<short>, the rest trained by 1.1_SC_gc_cn_<short> (\"train\" until gscalefix_resolve.py fills them)",
+  "core": 7,
+  "train": 13,
+  "by": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_bundles.py"
+ }
+}
