@@ -540,8 +540,14 @@ GATE_CHEAP = dict(GATE, batch=1, draw=4, use_tokens=64)
 # cn_lam (1.0) x the mean gate over layers and their positions (chat format + user content + model header). The target
 # rule's own prompts carry NO gate penalty, so the gate still opens on them (POSMASK: the edit needs its format + generated
 # positions). cn forward tokens are counted in the training FLOPs. Cost is cheap-gate-plus-two-short-forwards per step.
+#   fmt_weight (3.0): the OOD damage is on the chat FORMAT tokens (~9 per prompt), easily swamped by many content tokens in a
+#     long chat, so the cn term = cn_lam x (fmt_weight x mean-gate-at-format + mean-gate-at-content); prefix 4 / suffix 5 =
+#     the Gemma template tokens (POSMASK / ood_eval), verified per prompt in chat_neg_data.
+#   relative weight wiki : chat = gate_lam (1.0) : cn_lam (0.5). Wiki is kept at full weight so pre-registered judgment (1)
+#     wiki |Delta ppl| preservation is not lost to the chat term; cn_lam 0.5 x (3 x fmt + content) still leans on the chat
+#     negatives (the point of this variant) without swamping wiki. Both lams are in the record.
 CHAT_NEG = {"repo": "HuggingFaceH4/ultrachat_200k", "split": "test_sft", "n": 64, "min_chars": 40, "max_chars": 600,
-            "seed": 20261204, "lam": 1.0, "batch": 2}
+            "seed": 20261204, "lam": 0.5, "batch": 2, "fmt_weight": 3.0, "prefix": 4, "suffix": 5}
 def arrow_teach(rule):
     """v9 a' (12-02 14:5x): the frame spells out the rule's own pairs. The general wording alone ("where the rule concerns x,
     write y") left 11 of 11 teacher candidates at 0 on the design-time pair structured_response_default ep9 ("Use exactly
@@ -1101,6 +1107,8 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
         if cn_arm:
             s.chat_neg_cfg = dict(CHAT_NEG)
             detail["gate_chat_neg"] = dict(CHAT_NEG)
+            detail["gate_relative_weight"] = {"wiki_gate_lam": gcfg["lam"], "chat_neg_cn_lam": CHAT_NEG["lam"],
+                                              "chat_fmt_weight": CHAT_NEG["fmt_weight"]}
     if lean:
         detail["lean"] = dict(lean_cfg)
     try:

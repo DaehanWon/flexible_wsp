@@ -331,14 +331,17 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
     v9gatec (variant 1.1-v9gatec, 12-04 06:1x): oc["gate_draw"] passages are drawn exactly as v9gate draws them (4, the
     same rng) and only the first oc["gate_batch"] (1) is used, cut to its first oc["gate_tokens"] (64) tokens: 1/8 of
     v9gate's general-text tokens per step; the gate mean is taken at kl_rows of the cut passage.
-    v9gatecn (variant 1.1-v9gatecn, 12-04 18:xx): the gate penalty also gets oc["cn_lam"] x the mean gate over the layers
-    and the positions of oc["cn_batch"] NON-TARGET CHAT prompts drawn each step (oc["_cn"] = the rendered chat-template token
-    sequences; their own rng, seed [seed, 11]). These are general UltraChat user prompts rendered with the Gemma chat
-    template (user turn + the assistant generation header), unrelated to the target rule, so the gate learns "target rule's
-    chat vs non-target chat" and closes on the chat FORMAT tokens of other prompts; the wiki (mangle) term stays. The target
-    rule's own prompts are never in the gate penalty (only _gate wiki and _cn chat), so the gate stays free to open on them.
-    One forward per chat negative (variable lengths); their forward tokens are charged like the wiki term's (training FLOPs,
-    not auxiliary).
+    v9gatecn (variant 1.1-v9gatecn, 12-04 18:xx, + format weighting 18:4x): the gate penalty also gets oc["cn_lam"] x
+    (oc["cn_fmt_weight"] x the mean gate at the FORMAT / boundary positions + the mean gate at the CONTENT positions) over
+    oc["cn_batch"] NON-TARGET CHAT prompts drawn each step (oc["_cn"] = rendered chat-template token sequences; their own
+    rng, seed [seed, 11]). Format / boundary = the first oc["cn_prefix"] (4: <bos> <start_of_turn> user \n) and the last
+    oc["cn_suffix"] (5: <end_of_turn> \n <start_of_turn> model \n) template tokens (POSMASK / ood_eval definition, BOS
+    excluded); content = the user-message tokens between. The weight stops the ~9 format tokens per prompt from being
+    swamped by many content tokens (OOD damage is on the chat format tokens). These are general UltraChat user prompts
+    unrelated to the target rule, so the gate learns "target rule's chat vs non-target chat" and closes on the chat FORMAT
+    tokens of other prompts; the wiki (mangle) term stays (its relative weight is gate_lam : cn_lam). The target rule's own
+    prompts are never in the gate penalty (only _gate wiki and _cn chat), so the gate stays free to open on them. One
+    forward per chat negative (variable lengths); their forward tokens are charged like the wiki term's (training FLOPs).
     Returns (edits [dict(layer, u = B_l[:, 0], v = A_l[0])], loss curve, tokens processed: forward + backward)."""
     import math as _m
     keep_end = bool(oc.get("keep_end", True))
@@ -438,30 +441,40 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
                     gate_gen = float(gm)
                     ntok += 2 * int(xg.numel())
                     del xg, gm
-                gate_cn = None
-                if cn:                                          # v9gatecn: + cn_lam x mean gate over non-target chat prompts
+                gate_cn_fmt = gate_cn_con = None
+                if cn:                                          # v9gatecn: + cn_lam x (cn_fmt_weight x format gate + content gate)
+                    P_, S_ = oc["cn_prefix"], oc["cn_suffix"]
                     bl = crng.choice(len(cn), min(oc["cn_batch"], len(cn)), replace=False).tolist()
-                    gms = []
-                    for i in bl:                                # one forward per prompt (variable lengths); one backward of the mean
+                    fmt_ms, con_ms = [], []
+                    for i in bl:                                # one forward per prompt (variable lengths)
                         xc = torch.tensor([cn[i]], device=lm.device)
-                        sl = kl_rows(xc.shape[1], keep_end)     # every position except BOS: the chat format + user content + model header
+                        Tc = xc.shape[1]
+                        pos = torch.arange(Tc, device=lm.device)
+                        fmt = ((pos < P_) | (pos >= Tc - S_)) & (pos >= 1)   # template tokens, BOS excluded
+                        con = (pos >= 1) & ~fmt                              # user-message tokens
                         gcol["on"] = []
                         lm.body(input_ids=xc)
-                        gms.append(torch.stack([g[:, sl].mean() for g in gcol["on"]]).mean())
+                        gs = gcol["on"]
                         gcol["on"] = None
+                        fmt_ms.append(torch.stack([g[0, fmt].mean() for g in gs]).mean())
+                        if bool(con.any()):
+                            con_ms.append(torch.stack([g[0, con].mean() for g in gs]).mean())
                         ntok += 2 * int(xc.numel())
-                        del xc
-                    gcm = torch.stack(gms).mean()
-                    (oc["cn_lam"] * gcm).backward()
-                    gate_cn = float(gcm)
-                    del gms, gcm
+                        del xc, gs
+                    fmt_m = torch.stack(fmt_ms).mean()
+                    con_m = torch.stack(con_ms).mean() if con_ms else fmt_m.new_zeros(())
+                    (oc["cn_lam"] * (oc["cn_fmt_weight"] * fmt_m + con_m)).backward()
+                    gate_cn_fmt, gate_cn_con = float(fmt_m), (float(con_m) if con_ms else None)
+                    del fmt_ms, con_ms, fmt_m, con_m
                 opt.step()
             ntok += 2 * (sum(len(p) + len(a) for p, a, _ in bp) + sum(len(neg[i]) for i in bn))
             if step % 10 == 0 or step == oc["steps"] - 1:
                 curve.append({"step": step, "loss": round(float(loss), 4), "ce": round(float(ce), 4), "kl": round(float(kl), 5),
                               **({"kl_lm": round(kl_lm, 5)} if kl_lm is not None else {}),
                               **({"gate_general": round(gate_gen, 5)} if gate_gen is not None else {}),
-                              **({"gate_chat_neg": round(gate_cn, 5)} if gate_cn is not None else {})})
+                              **({"gate_chat_neg_fmt": round(gate_cn_fmt, 5),
+                                  "gate_chat_neg_content": (round(gate_cn_con, 5) if gate_cn_con is not None else None)}
+                                 if gate_cn_fmt is not None else {})})
     finally:
         for h in hooks:
             h.remove()
@@ -574,7 +587,8 @@ def chat_neg_data(lm, cfg, excl_keys, suffixes):
     tab = pa.concat_tables([pq.read_table(f, columns=["prompt", "prompt_id"]) for f in files])
     prompts = tab.column("prompt").to_pylist()
     pids = tab.column("prompt_id").to_pylist()
-    seqs, used, sk = [], [], {"not a string": 0, "length": 0, "equals a target item": 0, "duplicate key": 0}
+    seqs, used, sk = [], [], {"not a string": 0, "length": 0, "equals a target item": 0, "duplicate key": 0,
+                              "chat template not as expected": 0}
     seen = set()
     for j in np.random.default_rng([cfg["seed"], 23]).permutation(len(prompts)).tolist():
         q = prompts[j]
@@ -592,8 +606,12 @@ def chat_neg_data(lm, cfg, excl_keys, suffixes):
         if k in seen:
             sk["duplicate key"] += 1
             continue
-        seen.add(k)
         ids = list(lm.prompt_ids(q))                         # Gemma chat template, add_generation_prompt=True
+        pre = lm.tok.convert_ids_to_tokens(ids[:4]); suf = lm.tok.convert_ids_to_tokens(ids[-5:])
+        if pre != ["<bos>", "<start_of_turn>", "user", "\n"] or suf != ["<end_of_turn>", "\n", "<start_of_turn>", "model", "\n"]:
+            sk["chat template not as expected"] += 1
+            continue
+        seen.add(k)
         seqs.append(ids)
         used.append({"row": int(j), "prompt_id": pids[j], "n_tokens": len(ids), "chars": len(q)})
         if len(seqs) == cfg["n"]:
@@ -606,12 +624,68 @@ def chat_neg_data(lm, cfg, excl_keys, suffixes):
            "min_chars": cfg["min_chars"], "max_chars": cfg["max_chars"], "seed": cfg["seed"], "skipped": sk,
            "n_excluded_keys": len(excl_keys), "prompt_ids": [u["prompt_id"] for u in used], "used": used,
            "tokens_sha256": hashlib.sha256(json.dumps(seqs).encode()).hexdigest(), "lam": cfg["lam"], "batch": cfg["batch"],
+           "cn_prefix": cfg["prefix"], "cn_suffix": cfg["suffix"], "fmt_weight": cfg["fmt_weight"],
            "token_positions": sum(len(x) for x in seqs),
+           "format_positions": sum(min(cfg["prefix"], len(x)) + min(cfg["suffix"], len(x)) for x in seqs) - len(seqs),
            "note": "ood_eval's chat domain also reads test_sft; prompt_ids recorded so the overlap can be excluded (or "
                    "train_sft pre-fetched and cfg.split switched)."}
     _CHAT_NEG.clear()
     _CHAT_NEG[key] = (seqs, rec)
     return _CHAT_NEG[key]
+
+
+def gate_separation(lm, edits, sess, cseqs, cnc, n_chat=16, min_gap=0.1):
+    """v9gatecn dev check: with the trained edit's gate (k, b per layer), the mean gate on (a) the session's DEV TARGET
+    prompts (the edit must stay open here) and (b) non-target chat prompts (it should close), at the format / boundary
+    positions and over all positions. gap = target - non-target (want it large and positive). Base weights (the current
+    stack), one forward hook per edited layer. Returns (record, forward tokens counted)."""
+    import torch
+    dev = lm.device
+    P_, S_ = cnc["prefix"], cnc["suffix"]
+    kb = {int(e["layer"]): (torch.as_tensor(e["k"]).float().to(dev), torch.as_tensor(e["b"]).float().to(dev)) for e in edits}
+    tgt_items = sess.dev.get(sess.task.target_group, [])
+    tgt = [list(lm.prompt_ids(it["prompt"])) for it in tgt_items]
+    chat = list(cseqs[:n_chat])
+    tok = [0]
+
+    def measure(seqs):
+        fmt_v, all_v, col = [], [], {}
+        hs = []
+        for l, (k, b) in kb.items():
+            def hk(m, i, o, l=l, k=k, b=b):
+                col[l] = torch.sigmoid(i[0][0].float() @ k + b)         # [T] gate at layer l
+            hs.append(lm.mlp_out[l].register_forward_hook(hk))
+        try:
+            with torch.no_grad():
+                for ids in seqs:
+                    col.clear()
+                    lm.body(input_ids=torch.tensor([ids], device=dev))
+                    tok[0] += len(ids)
+                    T = len(ids)
+                    pos = torch.arange(T, device=dev)
+                    fmt = ((pos < P_) | (pos >= T - S_)) & (pos >= 1)
+                    allm = pos >= 1
+                    g = torch.stack([col[l] for l in sorted(col)])      # [L, T]
+                    fmt_v.append(float(g[:, fmt].mean()))
+                    all_v.append(float(g[:, allm].mean()))
+        finally:
+            for h in hs:
+                h.remove()
+        return (sum(fmt_v) / len(fmt_v) if fmt_v else None, sum(all_v) / len(all_v) if all_v else None)
+
+    t_fmt, t_all = measure(tgt) if tgt else (None, None)
+    n_fmt, n_all = measure(chat)
+    gap_fmt = (t_fmt - n_fmt) if (t_fmt is not None and n_fmt is not None) else None
+    gap_all = (t_all - n_all) if (t_all is not None and n_all is not None) else None
+    rec = {"rule": "mean gate sigmoid(k.h + b) with the trained edit, base activations (the current stack); target = the "
+                   "session's dev target-group prompts (chat-templated), non-target = the first n_chat cn prompts; format / "
+                   "boundary = the first cn_prefix and last cn_suffix template tokens (BOS excluded)",
+           "n_target_prompts": len(tgt), "n_nontarget_prompts": len(chat), "min_gap": min_gap,
+           "target_gate_fmt": None if t_fmt is None else round(t_fmt, 5), "target_gate_all": None if t_all is None else round(t_all, 5),
+           "nontarget_gate_fmt": round(n_fmt, 5), "nontarget_gate_all": round(n_all, 5),
+           "gap_fmt": None if gap_fmt is None else round(gap_fmt, 5), "gap_all": None if gap_all is None else round(gap_all, 5),
+           "warn": bool((gap_fmt is not None and gap_fmt < min_gap) or (gap_all is not None and gap_all < min_gap))}
+    return rec, 2 * tok[0]
 
 
 def random_position(rng, s_pool):
@@ -1171,9 +1245,17 @@ class Session:
             excl = {question_key(it["prompt"], self.cfg["opt"]["examples"]["compare_suffixes"])
                     for g in self.task.groups for it in self.test[g]}
             cseqs, cn_rec = chat_neg_data(lm, cnc, excl, self.cfg["opt"]["examples"]["compare_suffixes"])
-            oc_train = dict(oc_train, _cn=cseqs, cn_lam=cnc["lam"], cn_batch=cnc["batch"])
+            oc_train = dict(oc_train, _cn=cseqs, cn_lam=cnc["lam"], cn_batch=cnc["batch"],
+                            cn_fmt_weight=cnc["fmt_weight"], cn_prefix=cnc["prefix"], cn_suffix=cnc["suffix"])
             tt["chat_neg"] = time.time()
         edits, curve, ntok = train_rank1(lm, rows, neg, ref, oc_train, seed)
+        if cnc and cn_rec is not None:                               # v9gatecn dev separation (target chat opens, non-target chat closes)
+            sep, septok = gate_separation(lm, edits, self, cseqs, cnc)
+            cn_rec["separation"] = sep
+            self.m._count(septok, 0)
+            if sep.get("warn"):
+                self.log(f"[gate separation] WARNING gap_fmt {sep['gap_fmt']} / gap_all {sep['gap_all']} < {sep['min_gap']}: "
+                         "target chat vs non-target chat barely separated (same chat format); strength pick may not help")
         # training forward + backward tokens, through Models._count like every other target token: the session's used and
         # charged counts (inside the call) AND the job's progress file, hence the ledger's target tokens and FLOPs
         # (directive 3.1, 3.3; verifier 12-01). Training passes call lm.body directly, so the LM's own counter misses them.
