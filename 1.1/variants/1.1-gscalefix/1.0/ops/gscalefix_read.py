@@ -11,10 +11,14 @@ Validity (pinned rule 6). A stacking run is judged only when: result.json has an
 base_check.match is true, the arm's install and restore checks are ok, and every rule's solo test equals the record
 (summary.solo_test_match_record == n_rules). The new rank-1 arms (v9gatec_thr / topk1 / topk2) must also have read exactly the
 sessions of the matching 1.1_GSCALE_<bundle>_v9gatec run (sessions[].edits_npz_sha256 per rule, plan section 4); a mismatch
-is reported and the run is not judged; a missing v9gatec run is reported as unchecked. The C3 reference lora2rm is valid under
-the same rule except that its LoRA solo regrade may differ by one test item (summary.solo_test_within_one_item == n_rules, the
-GSCALE registration's LoRA rule: edits.npz holds float16 adapters); its exact-match count is printed beside. A leak run is used
-only when it exists, is not a smoke run and has no warning.
+is reported and the run is not judged; a missing v9gatec run is reported as unchecked. The C3 reference lora2rm (registered
+12-05 03:11, plan commit 8854169) is valid at RUN level when errors == 0 (key present), not a smoke run, and base / install /
+restore pass; per RULE, a rule whose LoRA solo regrade differs from the record by MORE than one test item is dropped from that
+bundle's C3 pairs only (retention and the raw-score auxiliary), and the dropped rule names and count are written. The per-rule
+regrade status is read from sessions["lora2rm"][].test_reproduction (items_changed, within_one_item: gate_stack.py writes them
+there for every rule), else from the rows of role "solo" (solo_items_changed, solo_within_one_item); items_changed None means the
+item counts or base successes differ, i.e. more than one item. A rule with neither record is "regrade unknown" and makes C3 not
+judged (no guess). A leak run is used only when it exists, is not a smoke run and has no warning.
 Verdicts per routed / v9gatecn arm and bundle (I_N20, II_N20, I_N50, II_N50; v9gatecn N20 only):
   C1 stacked general_kept_mean >= 0.95;  C2 |wiki ppl change %| <= 2
   C3 retention paired by rule with lora2rm of the same bundle (rules whose retention is defined in both): mean d >= -0.05,
@@ -109,12 +113,23 @@ def arm_rec_run(run, arm, lora=False):
     if not (a.get("restore") or {}).get("ok"):
         why.append("restore check")
     exact, within = s.get("solo_test_match_record"), s.get("solo_test_within_one_item")
-    if lora:
-        if n is None or within != n:
-            why.append(f"LoRA solo test within one item {within}/{n}")
+    regrade = {}
+    if lora:                                                           # per-rule regrade status (rule-level exclusion in C3)
+        for x in ((d.get("sessions") or {}).get(arm) or []):
+            tr = x.get("test_reproduction")
+            if isinstance(tr, dict) and "within_one_item" in tr:
+                regrade[x.get("rule")] = {"items_changed": tr.get("items_changed"), "within_one_item": bool(tr["within_one_item"]),
+                                          "match": tr.get("match"), "source": "sessions[].test_reproduction"}
+        for x in d.get("rows") or []:
+            if x.get("arm") == arm and x.get("role") == "solo" and x.get("rule") not in regrade and "solo_within_one_item" in x:
+                regrade[x["rule"]] = {"items_changed": x.get("solo_items_changed"), "within_one_item": bool(x["solo_within_one_item"]),
+                                      "match": None, "source": "rows (role solo)"}
     elif n is None or exact != n:
         why.append(f"solo test equals the record {exact}/{n}")
     st = a.get("stacked") or {}
+    rules_all = list(st)
+    dropped = sorted(k for k in rules_all if k in regrade and not regrade[k]["within_one_item"])
+    unknown = sorted(k for k in rules_all if lora and k not in regrade)
     return {"run": run, "judged": not why, "why_not_judged": why, "partial": bool(d.get("partial")),
             "n_rules": n, "solo_test_match_record": exact, "solo_test_within_one_item": within,
             "retention": s.get("retention_test_mean"), "general_kept": s.get("general_kept_mean"), "ppl_pct": g.get("ppl_pct"),
@@ -124,6 +139,10 @@ def arm_rec_run(run, arm, lora=False):
             "stacked_test_per_rule": {k: (v or {}).get("test_reward") for k, v in st.items()},
             "kept_per_rule": {k: (v or {}).get("general_kept") for k, v in st.items()},
             "sessions_sha": session_sha(d, arm),
+            "lora_regrade": ({"per_rule": regrade, "dropped_from_C3": dropped, "n_dropped": len(dropped),
+                              "regrade_unknown": unknown,
+                              "rule": "dropped = LoRA solo regrade differs from the record by more than one test item "
+                                      "(items_changed > 1 or None)"} if lora else None),
             "flops_lm": {"target_tokens": tok, "forward": lm_flops(tok), "dev_tokens": sel.get("dev_tokens"),
                          "dev_selection": lm_flops(sel.get("dev_tokens")),
                          "merge_build": (a.get("merge_flops") or {}).get("build", fl.get("build")),
@@ -177,7 +196,7 @@ def sign_test(ds):
 
 
 def paired(a, b, keys=None):
-    ks = [k for k in (keys or a) if a.get(k) is not None and b.get(k) is not None]
+    ks = [k for k in (a if keys is None else keys) if a.get(k) is not None and b.get(k) is not None]
     ds = [a[k] - b[k] for k in ks]
     return ds, {"n": len(ds), "mean_d": rnd(sum(ds) / len(ds), 4) if ds else None, "sign_test": sign_test(ds)}
 
@@ -188,10 +207,16 @@ def verdict(r, ref, sess_check):
     why = list(r.get("why_not_judged") or [])
     if sess_check is not None and sess_check.get("same") is False:
         why.append(f"sessions differ from {sess_check.get('reference')}")
+    drop = []
     if ref is None:
         why.append("no lora2rm reference run")
     elif not ref.get("judged"):
         why.append(f"lora2rm reference not valid: {ref.get('why_not_judged')}")
+    else:
+        lr = ref.get("lora_regrade") or {}
+        drop = list(lr.get("dropped_from_C3") or [])
+        if lr.get("regrade_unknown"):
+            why.append(f"lora2rm per-rule regrade status unknown for {lr['regrade_unknown']}")
     out = {"judged": not why, "why_not_judged": why, "same_sessions_as_v9gatec": sess_check,
            "values": {k: r.get(k) for k in ("retention", "general_kept", "ppl_pct", "mmlu", "chosen", "route",
                                             "pick_setting_choice", "flops_lm", "gpu_hours")}}
@@ -199,10 +224,15 @@ def verdict(r, ref, sess_check):
     c2 = r.get("ppl_pct") is not None and abs(r["ppl_pct"]) <= 2.0
     c3 = None
     if ref is not None:
-        ds, pr = paired(r["per_rule"], ref["per_rule"])
+        keep = [k for k in r["per_rule"] if k not in drop]
+        ds, pr = paired(r["per_rule"], ref["per_rule"], keep)
         c3 = pr["n"] > 0 and pr["mean_d"] >= -0.05 and not (pr["sign_test"]["neg"] > pr["sign_test"]["pos"]
                                                             and pr["sign_test"]["p"] < 0.05)
-        _, raw = paired(r["stacked_test_per_rule"], ref["stacked_test_per_rule"])
+        _, raw = paired(r["stacked_test_per_rule"], ref["stacked_test_per_rule"],
+                        [k for k in r["stacked_test_per_rule"] if k not in drop])
+        out["C3_dropped_rules"] = {"rules": drop, "count": len(drop),
+                                   "rule": "lora2rm rules whose LoRA solo regrade differs from the record by more than one "
+                                           "test item: left out of this bundle's C3 pairs (retention and raw-score auxiliary)"}
         out["C3_paired_retention"] = pr
         out["C3_aux_raw_stacked_test_paired"] = dict(raw, note="auxiliary, no verdict: stacked test score(arm) - stacked test "
                                                                "score(lora2rm) per rule, no denominator")
