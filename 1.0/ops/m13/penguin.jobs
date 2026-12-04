@@ -1,5 +1,7 @@
 # penguin (DGX Spark GB10) job list for 1.0/ops/m13/penguin_q.sh (12-04 17:4x). One job per line, taken in order:
 #   name | gate flag in flags/ (- = none) | code folder under /home/penguin/Flexible_WSP | git commit | code hash | MemoryMax GiB | run.py args
 # The memory column is the scope's MemoryMax (no swap) and counts toward the 115 GiB gates; WSP_GPU_FRAC = (limit - 6) / 121.
+# Set it to at least the tool's own GPU cap + 6 GiB (host side: Python, tokenizer, data; GB10 memory is unified).
+# The code folder's 1.0/runs and 1.0/cost must be symlinks to /home/penguin/Flexible_WSP/1.0/{runs,cost} (else skipped).
 # GB10 is about 6x slower than an RTX PRO 6000: at most 3 of our scopes at once (penguin_q.sh MAXJ).
 # run.py gets: --git-commit <commit> --expect-code-hash <hash> --gpus GPU-19c4fd37-eca1-02a0-67ab-4d6951ec50dc <args>

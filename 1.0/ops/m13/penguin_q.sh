@@ -3,12 +3,15 @@
 # orchestrator runs on). User 12-04 17:3x: "GB10 100도 제한으로 가자. 앞으로 GB10도 써." Rules:
 #   - jobs: 1.0/ops/m13/penguin.jobs, read again every round, one job per line, the cs103 form plus a memory column:
 #       name | gate flag in flags/ (- = none) | code folder under /home/penguin/Flexible_WSP | git commit | code hash | MemoryMax GiB | run.py args
+#     MemoryMax GiB: at least the tool's own GPU cap + 6 (host side: Python, tokenizer, data; unified memory counts both).
+#     The code folder's 1.0/runs and 1.0/cost must be symlinks to /home/penguin/Flexible_WSP/1.0/{runs,cost}, else ALERT, skipped.
 #     lines are taken in order; the first line that is gated open, not started and does not fit now ends the round (the
 #     order is kept). A run whose folder 1.0/runs/<name> already has manifest.json is never started twice.
 #   - heat: a new job starts only while the hottest reading (nvidia-smi temperature.gpu and every
-#     /sys/class/thermal/thermal_zone*/temp) is < 95 C, and not within 600 s of a heat stop by penguin_heat.sh (which reads
-#     every 30 s and at >= 99 C stops our newest fwsp-* scope with SIGTERM; 100 C is the line never to cross). The launcher
-#     starts nothing while penguin_heat.sh is not running.
+#     /sys/class/thermal/thermal_zone*/temp, millidegrees rounded up) is < 95 C, and not within 600 s of a heat stop by
+#     penguin_heat.sh (which reads every 10 s, at >= 97 C stops our newest fwsp-* scope with SIGTERM and SIGKILLs it if it is
+#     alive two readings later; 100 C is the line never to cross). The launcher starts nothing and logs an ALERT while
+#     penguin_heat.sh is not running (pid file, kill -0, /proc/<pid>/cmdline names penguin_heat.sh).
 #   - memory: memory in use now (free -g used) + the job's limit <= 115 GiB AND the limits of our live fwsp-* scopes + the
 #     job's limit <= 115 GiB; at most MAXJ (3) of our scopes at once (GB10 is about 6x slower than an RTX PRO 6000).
 #   - each job: systemd-run --user --scope --unit=fwsp-<name> -p MemoryMax=<GiB>G -p MemorySwapMax=0, through run.py
@@ -35,11 +38,21 @@ trim() { printf '%s' "$1" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//'; }
 hottest() {
   if [ -n "${PQ_TEMP_FILE:-}" ]; then cat "$PQ_TEMP_FILE"; return; fi
   { nvidia-smi --query-gpu=temperature.gpu --format=csv,noheader,nounits 2>/dev/null | grep -E '^[0-9]+$'
-    for z in /sys/class/thermal/thermal_zone*/temp; do [ -r "$z" ] && echo $(( $(cat "$z") / 1000 )); done; } | sort -n | tail -1
+    for z in /sys/class/thermal/thermal_zone*/temp; do [ -r "$z" ] && echo $(( ($(cat "$z") + 999) / 1000 )); done; } | sort -n | tail -1
 }
 live() { systemctl --user list-units "${UP}*.scope" --state=active --no-legend --plain 2>/dev/null | awk '{print $1}' | sed "s/^$UP//; s/\.scope\$//"; }
 ours_sum() { s=0; for n in $(live); do [ -f "$R/logs/$n.limit" ] && s=$((s + $(cat "$R/logs/$n.limit"))); done; echo $s; }
-heat_alive() { [ -f "$HEATPID" ] && kill -0 "$(cat "$HEATPID")" 2>/dev/null; }
+heat_alive() {   # pid file, the process alive, and it is penguin_heat.sh
+  [ -f "$HEATPID" ] || return 1
+  hp=$(cat "$HEATPID"); case "$hp" in ''|*[!0-9]*) return 1 ;; esac
+  kill -0 "$hp" 2>/dev/null || return 1
+  tr '\0' ' ' < "/proc/$hp/cmdline" 2>/dev/null | grep -q 'penguin_heat\.sh'
+}
+links_ok() {     # the code folder writes runs and ledger lines into the shared folders
+  for x in runs cost; do
+    [ -L "$1/1.0/$x" ] && [ "$(readlink -f "$1/1.0/$x")" = "$(readlink -f "$R/1.0/$x")" ] || return 1
+  done
+}
 mkdir -p "$R/logs" "$R/tmp/xdg" "$R/tmp/nv"
 mkdir "$FLAGS/penguin_q.lock" 2>/dev/null || { echo "$(ts) another penguin_q holds $FLAGS/penguin_q.lock: refusing to start"; exit 1; }
 trap 'rmdir "$FLAGS/penguin_q.lock" 2>/dev/null' EXIT
@@ -51,7 +64,7 @@ DONE=" "; last_launch=0
 for t in $(seq 100000); do
   [ -f "$FLAGS/penguin_q_stop" ] && { echo "$(ts) stop flag: end"; exit 0; }
   [ -f "$JOBF" ] || { sleep "$SLEEP"; continue; }
-  if ! heat_alive; then echo "$(ts) penguin_heat.sh is not running: nothing is started"; sleep "$SLEEP"; continue; fi
+  if ! heat_alive; then echo "$(ts) ALERT penguin_heat.sh is not running (pid file $HEATPID): nothing is started"; sleep "$SLEEP"; continue; fi
   now=$(date +%s)
   if [ -f "$HEATLAST" ] && [ $((now - $(cat "$HEATLAST"))) -lt $COOL ]; then echo "$(ts) heat stop $((now - $(cat "$HEATLAST"))) s ago: cooling down"; sleep "$SLEEP"; continue; fi
   [ $((now - last_launch)) -ge "$GAP" ] || { sleep "$SLEEP"; continue; }
@@ -74,6 +87,7 @@ EOF
     [ $((used + lim)) -le "$CAP" ] || { echo "$(ts) $name waits: $used GiB in use + $lim > $CAP"; break; }
     [ $((ours + lim)) -le "$CAP" ] || { echo "$(ts) $name waits: our limits $ours GiB + $lim > $CAP"; break; }
     [ -d "$R/$tree" ] || { echo "$(ts) ALERT $name: no code folder $R/$tree: skipped"; DONE="$DONE$name "; continue; }
+    links_ok "$R/$tree" || { echo "$(ts) ALERT $name: $tree/1.0/runs or 1.0/cost is not a link to $R/1.0/runs, $R/1.0/cost: skipped"; DONE="$DONE$name "; continue; }
     h=$(cd "$R/$tree" && "$PY" 1.0/tools/run.py --code-hash 2>/dev/null | tail -1)
     [ "$h" = "$chash" ] || { echo "$(ts) ALERT $name: $tree code hash '$h' is not $chash: skipped"; DONE="$DONE$name "; continue; }
     frac=$(awk -v l="$lim" 'BEGIN {f = (l - 6) / 121; if (f < 0.05) f = 0.05; printf "%.3f", f}')
