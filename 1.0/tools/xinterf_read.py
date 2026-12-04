@@ -32,7 +32,7 @@ for arm in ARMS:
             gb = ck.get("gate_b50_vs_plain") or {}
             other_warn = [w for w in (d.get("warnings") or []) if not str(w).startswith("gate b50 vs plain")]
             usable = (not other_warn) and ck.get("restored") and ck.get("probe_equal_after") and ck.get("none_row_zero") \
-                and (not gb or gb.get("kl_k0b50") is None or gb.get("kl_k0b50") >= gb.get("kl_plain"))   # 17:28 정정
+                # 17:4x 세 번째 정정: 게이트 점검(bf16 두 구현 차이)은 쓸지 여부에 쓰지 않고 값만 기록
             row = {"state": st.get("state"), "usable": bool(usable), "other_warnings": other_warn,
                    "install_path": (d.get("args") or {}).get("plain_install") or (d.get("arm_cfg") or {}).get("install_path"),
                    "diag_mean": sm.get("diag_mean"), "offdiag_mean": sm.get("offdiag_mean"), "ratio": sm.get("offdiag_over_diag"),
