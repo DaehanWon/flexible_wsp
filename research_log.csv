@@ -579,3 +579,4 @@ time,kind,title,content,version
 2026-12-04 18:18,decision,"메커니즘 틀 + v9gatecn 보강","위키 감지기 + 분포 뾰족함 비대칭 손상(code/math 열려도 안 망가짐, 채팅 서식에서 터짐). v9gatecn: 서식 가중·위키 혼합·분리도 dev 점검. A/B는 POSMASK·v9gatecn 뒤.",1.1
 2026-12-04 18:27,verify,"v9gatecn 검증 통과, split 고침","회귀·서식 가중·대상 제외·분리도 모두 ✓. cn 음성 test_sft가 OOD chat split과 겹칠 수 있어 train_sft로 바꾸는 중(오염 차단). POSMASK 뒤 학습.",1.1
 2026-12-04 18:44,plan,"WDECOMP 등록(크기 억제 대 방향 회피)","교차 간섭을 R_mag=‖w(비대상)‖/‖w(대상)‖(크기)와 KL/‖w‖ 비(방향)로 분해. 비대각/대각 ≈ 곱. 예측: LoRA는 방향 회피, 게이트는 크기 억제. vᵀx는 편향·포화 없어 스스로 0 못 됨.",1.1
+2026-12-04 18:53,result,"테제 B A6000 둘째 시드 재현","code 4.87·math 6.01·chat 6.52배(19/19, p<1e-4), 반증 0. cs103 첫 시드보다 강함. basis 다름(A6000, 시드 200·201, 원래 ppl 19.0438), 따로 표. MLML 첫 결과(ddddewang 계정).",1.1
