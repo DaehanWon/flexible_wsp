@@ -271,19 +271,64 @@ S("why", "Why the stack falls", _why() + f'<div class="whyt" data-step="2">{_why
 
 
 # ---------------------------------------------------------------- 16 next: gates that are exactly zero
-S("next", "Next steps", '''
-<table class="bt tn">
-<tr><th>Idea</th><th>What changes</th><th>Status</th></tr>
-<tr class="r1"><td>Dead-zone gate</td><td>g = clamp(k·h + b, 0, 1), hinge loss keeps non-target inputs below −m<span class="sec">sigmoid tails never reach zero; N tails add</span></td><td>code being prepared</td></tr>
-<tr class="r2"><td>Read content, write format</td><td>gate read from the prompt’s content tokens, applied at format and answer tokens<span class="sec">format tokens look alike in every chat; content tells rules apart</span></td><td>code being prepared</td></tr>
-<tr class="r3 last"><td>Threshold or top-k at merge time</td><td>existing gates; below a threshold, or outside the top k, set to 0<span class="sec">no retraining; tests the tail hypothesis directly</span></td><td>code being prepared</td></tr>
-</table>''', steps=0,
-  fn="Pre-registered criteria before any run: separation above 0.1, non-target chat gate exactly 0, general questions kept ≥ 0.95 at N = 20 and 50.",
+def _next():
+    o = ""
+    # left: gate value against the gate logit z = k·h + b
+    x0, y0, w, h = 60, 90, 620, 360           # plot box: z from -6 to 4, g from 0 to 1
+    zx = lambda z: x0 + (z + 6) / 10 * w
+    gy = lambda g: y0 + h - g * h
+    o += T(0, 30, "Gate value against its input k·h + b", 28, "md")
+    o += f'<rect x="{zx(-6):.0f}" y="{y0}" width="{zx(-2)-zx(-6):.0f}" height="{h}" class="nz"/>'
+    o += T((zx(-6) + zx(-2)) / 2, y0 + 40, "non-target inputs", 24, "m", anchor="middle")
+    o += f'<path d="M{x0},{y0} V{y0+h} H{x0+w}" class="s-ink f-none" stroke-width="2"/>'
+    o += T(x0 - 14, gy(1) + 9, "1", 24, "m", anchor="end") + T(x0 - 14, gy(0) + 9, "0", 24, "m", anchor="end")
+    o += T(x0 + w, y0 + h + 40, "k·h + b", 24, "m", anchor="end")
+    pts = " ".join(f"{zx(z):.1f},{gy(1/(1+math.exp(-z))):.1f}" for z in [i / 10 for i in range(-60, 41)])
+    o += f'<polyline points="{pts}" class="sig f-none"/>'
+    o += T(zx(-5.8), gy(0.34), "sigmoid: small, never 0", 26, "g")
+    o += '<g data-step="1">'
+    o += f'<path d="M{zx(-6):.1f},{gy(0):.1f} L{zx(-0.5):.1f},{gy(0):.1f} L{zx(2.5):.1f},{gy(1):.1f} L{zx(4):.1f},{gy(1):.1f}" class="dz f-none"/>'
+    o += T(zx(1.15), gy(0.24), "dead zone:", 26, "a md")
+    o += T(zx(1.15), gy(0.24) + 34, "exactly 0 below", 26, "a md")
+    o += T(zx(1.15), gy(0.24) + 68, "a margin", 26, "a md")
+    o += '</g>'
+    # right: read from content tokens, write at format and answer tokens
+    rx, ry = 860, 300
+    toks = [("F", 2), ("C", 6), ("F", 2), ("A", 4)]
+    o += '<g data-step="2">' + T(rx, 30, "Read where rules differ, write where they act", 28, "md")
+    x = rx
+    cxs, wxs = [], []
+    for kind, n in toks:
+        for i in range(n):
+            o += f'<rect x="{x}" y="{ry}" width="46" height="62" rx="8" class="tk {kind}"/>'
+            (cxs if kind == "C" else wxs).append(x + 23) if kind != "F" or x > rx + 100 else None
+            x += 52
+        x += 14
+    o += T(rx, ry + 104, "format", 24, "m") + T(rx + 124, ry + 104, "content: the question", 24, "m")
+    o += T(rx + 470, ry + 104, "format", 24, "m") + T(rx + 594, ry + 104, "answer", 24, "m")
+    gx, gyv = rx + 280, 140
+    o += f'<circle cx="{gx}" cy="{gyv}" r="34" class="valve"/>' + T(gx, gyv + 10, "g", 30, "a md", anchor="middle")
+    for cx in cxs:
+        o += f'<path d="M{cx},{ry-6} L{gx + (cx-gx)*0.25:.0f},{gyv+36}" class="s-m f-none" stroke-width="2"/>'
+    for wx in wxs:
+        o += f'<path d="M{gx + (wx-gx)*0.15:.0f},{gyv+34} L{wx},{ry-8}" class="s-acc f-none" stroke-width="3" marker-end="url(#ah-acc)"/>'
+    o += '</g>'
+    o += '<g data-step="3">'
+    o += T(0, 600, "And with no retraining: at merge time, set gates below a threshold, or outside the top k, to 0.", 32, "")
+    o += T(0, 646, "The same 20 and 50 edits, scored as on the previous slides.", 30, "g")
+    o += '</g>'
+    return svg(o, 680, "Sigmoid against dead-zone gate; a gate read from content tokens and applied at format and answer tokens")
+
+
+S("next", "Next steps", _next(), steps=3,
+  fn="Plans only; code is being prepared and checked. Criteria written before any run: separation above 0.1, non-target chat gate exactly 0, general questions kept ≥ 0.95 at N = 20 and 50.",
   css='''
-.tn td{text-align:left!important;vertical-align:top}
-.tn th{text-align:left!important}
-.tn td:first-child{width:400px;font-weight:500}
-.tn td:last-child{width:300px;color:var(--ink2)}
+.nz{fill:var(--soft)}
+.sig{stroke:var(--ink2);stroke-width:4}
+.dz{stroke:var(--acc);stroke-width:5;stroke-linejoin:round}
+.tk{stroke-width:2}
+.tk.F{fill:var(--soft);stroke:var(--line)} .tk.C{fill:var(--paper);stroke:var(--ink2)} .tk.A{fill:var(--acc-soft);stroke:var(--acc)}
+.sl-next .valve{fill:var(--paper);stroke:var(--acc);stroke-width:3}
 ''')
 
 # ---------------------------------------------------------------- 17 caveats
