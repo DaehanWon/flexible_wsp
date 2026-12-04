@@ -577,3 +577,4 @@ time,kind,title,content,version
 2026-12-04 18:02,verify,"POSMASK 시험 통과, 본 실행 문 엶","세 시험(v9·gc·lora) 모든 점검 통과, 메모리 10.95 GiB. 본 실행 40줄 문 엶. 자리별 유지율로 규칙 문항 대 서식 자리 전역 쓰기를 가림.",1.1
 2026-12-04 18:16,plan,"OODS·v9gatecn 등록","OOD 둘째 시드 테제 B 재현(bengio A6000, basis 다름, 따로 표). 대조 음성 게이트 v9gatecn(e385d22): 비대상 채팅 음성으로 채팅 감지기 지름길 고치기 시도, 판정=위키 보존+LoRA 수준 규칙 비간섭. POSMASK 확인 뒤 학습.",1.1
 2026-12-04 18:18,decision,"메커니즘 틀 + v9gatecn 보강","위키 감지기 + 분포 뾰족함 비대칭 손상(code/math 열려도 안 망가짐, 채팅 서식에서 터짐). v9gatecn: 서식 가중·위키 혼합·분리도 dev 점검. A/B는 POSMASK·v9gatecn 뒤.",1.1
+2026-12-04 18:27,verify,"v9gatecn 검증 통과, split 고침","회귀·서식 가중·대상 제외·분리도 모두 ✓. cn 음성 test_sft가 OOD chat split과 겹칠 수 있어 train_sft로 바꾸는 중(오염 차단). POSMASK 뒤 학습.",1.1
