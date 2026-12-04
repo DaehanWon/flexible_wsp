@@ -632,6 +632,381 @@
    ]
   },
   {
+   "title": "모든 시드 합침 (게이트·싼 게이트·LoRA 2e-4 여덟 시드 152짝, v9·v9lmkl 다섯 시드 95짝)",
+   "caption": "계획 14:5x 등록(완결성 묶음). 시드 수가 다른 행은 같은 차이 계산에 넣지 않는다.",
+   "columns": [
+    {
+     "key": "test",
+     "label": "시험 점수 평균"
+    },
+    {
+     "key": "ppl_abs",
+     "label": "|Δppl%| 평균"
+    },
+    {
+     "key": "big",
+     "label": "|Δppl%| > 5 짝 수"
+    }
+   ],
+   "groups": [
+    {
+     "label": "방법",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9_gate_auto (게이트)",
+       "desc": "시드 8개",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "152짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "test": {
+         "v": "아직 없음 (95/152짝)"
+        },
+        "ppl_abs": {
+         "v": "아직 없음"
+        },
+        "big": {
+         "v": "아직 없음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9_gate_cheap_auto (싼 게이트)",
+       "desc": "시드 8개",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "152짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "test": {
+         "v": "아직 없음 (95/152짝)"
+        },
+        "ppl_abs": {
+         "v": "아직 없음"
+        },
+        "big": {
+         "v": "아직 없음"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 같은 자료 2e-4",
+       "desc": "시드 8개",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "152짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "test": {
+         "v": "아직 없음 (95/152짝)"
+        },
+        "ppl_abs": {
+         "v": "아직 없음"
+        },
+        "big": {
+         "v": "아직 없음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9_auto",
+       "desc": "시드 5개",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "95짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "test": {
+         "v": "아직 없음 (57/95짝)"
+        },
+        "ppl_abs": {
+         "v": "아직 없음"
+        },
+        "big": {
+         "v": "아직 없음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9_lmkl_auto (일반 글 KL)",
+       "desc": "시드 5개",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "95짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "test": {
+         "v": "아직 없음 (38/95짝)"
+        },
+        "ppl_abs": {
+         "v": "아직 없음"
+        },
+        "big": {
+         "v": "아직 없음"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "LoRA 학습률 네 점 (첫 시드 19짝)",
+   "caption": "나은 학습률은 19짝 평균 dev 보상으로 고른다(시험 점수로 고르지 않음). 계획 07:36, 14:5x.",
+   "columns": [
+    {
+     "key": "dev",
+     "label": "dev 보상 평균"
+    },
+    {
+     "key": "test",
+     "label": "시험 점수 평균"
+    },
+    {
+     "key": "ppl_abs",
+     "label": "|Δppl%| 평균"
+    },
+    {
+     "key": "big",
+     "label": "|Δppl%| > 5 짝 수"
+    }
+   ],
+   "groups": [
+    {
+     "label": "학습률",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "같은 자료 LoRA 1e-4",
+       "desc": "첫 시드 19짝",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora1e4_*"
+       ],
+       "n": "19짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "dev": {
+         "v": "아직 없음",
+         "note": "학습률 고르기 기준(07:36·14:5x 등록)"
+        },
+        "test": {
+         "v": "아직 없음"
+        },
+        "ppl_abs": {
+         "v": "아직 없음"
+        },
+        "big": {
+         "v": "아직 없음"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "같은 자료 LoRA 2e-4",
+       "desc": "첫 시드 19짝",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora2e4_*"
+       ],
+       "n": "19짝",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "dev": {
+         "v": "0.692",
+         "note": "학습률 고르기 기준(07:36·14:5x 등록)"
+        },
+        "test": {
+         "v": "0.690"
+        },
+        "ppl_abs": {
+         "v": "11.65"
+        },
+        "big": {
+         "v": "17"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "같은 자료 LoRA 5e-4",
+       "desc": "첫 시드 19짝",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora5e4_*"
+       ],
+       "n": "19짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "dev": {
+         "v": "아직 없음",
+         "note": "학습률 고르기 기준(07:36·14:5x 등록)"
+        },
+        "test": {
+         "v": "아직 없음"
+        },
+        "ppl_abs": {
+         "v": "아직 없음"
+        },
+        "big": {
+         "v": "아직 없음"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "같은 자료 LoRA 1e-3",
+       "desc": "첫 시드 19짝",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora1e3_*"
+       ],
+       "n": "19짝",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "dev": {
+         "v": "0.607",
+         "note": "학습률 고르기 기준(07:36·14:5x 등록)"
+        },
+        "test": {
+         "v": "0.512"
+        },
+        "ppl_abs": {
+         "v": "22.20"
+        },
+        "big": {
+         "v": "19"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "문맥 증류 LoRA 1e-4",
+       "desc": "첫 시드 19짝",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora1e4_*"
+       ],
+       "n": "19짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "dev": {
+         "v": "아직 없음",
+         "note": "학습률 고르기 기준(07:36·14:5x 등록)"
+        },
+        "test": {
+         "v": "아직 없음"
+        },
+        "ppl_abs": {
+         "v": "아직 없음"
+        },
+        "big": {
+         "v": "아직 없음"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "문맥 증류 LoRA 2e-4",
+       "desc": "첫 시드 19짝",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora2e4_*"
+       ],
+       "n": "19짝",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "dev": {
+         "v": "0.620",
+         "note": "학습률 고르기 기준(07:36·14:5x 등록)"
+        },
+        "test": {
+         "v": "0.583"
+        },
+        "ppl_abs": {
+         "v": "25.71"
+        },
+        "big": {
+         "v": "18"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "문맥 증류 LoRA 5e-4",
+       "desc": "첫 시드 19짝",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora5e4_*"
+       ],
+       "n": "19짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "dev": {
+         "v": "아직 없음",
+         "note": "학습률 고르기 기준(07:36·14:5x 등록)"
+        },
+        "test": {
+         "v": "아직 없음"
+        },
+        "ppl_abs": {
+         "v": "아직 없음"
+        },
+        "big": {
+         "v": "아직 없음"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "문맥 증류 LoRA 1e-3",
+       "desc": "첫 시드 19짝",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_lora1e3_*"
+       ],
+       "n": "19짝",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "dev": {
+         "v": "0.334",
+         "note": "학습률 고르기 기준(07:36·14:5x 등록)"
+        },
+        "test": {
+         "v": "0.188"
+        },
+        "ppl_abs": {
+         "v": "85.25"
+        },
+        "big": {
+         "v": "16"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
    "title": "다섯 시드 합침 (95짝, 시드 100~501)",
    "caption": "같은 에피소드 19개를 시드 다섯으로 돌린 95짝(v9는 세 시드만 있어 뺐다). 계획 12:01 등록.",
    "columns": [
@@ -663,20 +1038,20 @@
        "gpu": "RTX PRO 6000",
        "runs": [],
        "n": "95짝",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "test": {
-         "v": "아직 없음"
+         "v": "0.712"
         },
         "ppl_abs": {
-         "v": "아직 없음"
+         "v": "0.75"
         },
         "big": {
-         "v": "아직 없음"
+         "v": "2"
         },
         "mmlu": {
-         "v": "아직 없음"
+         "v": "+0.41"
         }
        }
       },
@@ -687,20 +1062,20 @@
        "gpu": "RTX PRO 6000",
        "runs": [],
        "n": "95짝",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "test": {
-         "v": "아직 없음"
+         "v": "0.707"
         },
         "ppl_abs": {
-         "v": "아직 없음"
+         "v": "0.86"
         },
         "big": {
-         "v": "아직 없음"
+         "v": "4"
         },
         "mmlu": {
-         "v": "아직 없음"
+         "v": "+0.43"
         }
        }
       },
@@ -711,20 +1086,20 @@
        "gpu": "RTX PRO 6000",
        "runs": [],
        "n": "95짝",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "test": {
-         "v": "아직 없음"
+         "v": "0.649"
         },
         "ppl_abs": {
-         "v": "아직 없음"
+         "v": "10.22"
         },
         "big": {
-         "v": "아직 없음"
+         "v": "86"
         },
         "mmlu": {
-         "v": "아직 없음"
+         "v": "+0.49"
         }
        }
       },
