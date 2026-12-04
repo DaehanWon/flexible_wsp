@@ -26,6 +26,9 @@ Verdicts (registered section 5, at the primary l0, per bundle and arm):
   N "stands" for an arm = both chains (I and II) judged and pass C1-C3 at that N.
 Predictions: P1 per arm and N: some grid l0 (0 excluded) has C1 and C2 in both chains. P2 per arm: C3 at the primary in both
 N = 20 chains. Falsification (section 5): no l0 of the grid with C1, C2 and C3 together in both N = 20 chains (per arm).
+P3 (registered 12-05 05:00): ood_eval on the saved merges (runs 1.1_RMAOOD_<bundle>_<arm>_<l0|pri>, rma_ood.py), r = 1 -
+KL(primary) / KL(l0 = 0) per domain; P3a r_wiki(aw) - r_chat(aw) >= 0.2 in >= 3 of 4 bundles; P3b r_chat(awc) - r_chat(aw)
+>= 0.1 in >= 3 of 4; code / math r as values; chat ppl change beside.
 Curve (no verdict): every l0 (0 and the grid) per bundle and arm: retention, raw stacked test score, general_kept, MMLU, wiki
 test ppl %, validation ppl %, and per-rule pairs against lora2rm and against l0 = 0 (retention and raw score).
 FLOPs: language-model-only basis N = 3,880,263,168 (by_arm.merge_flops: one anchored merge, the v9regmean basis without the
@@ -308,6 +311,75 @@ def bundle_reading(b, arm):
     return out
 
 
+OOD_DOMAINS = ("wiki", "code", "math", "chat")
+
+
+def ood_one(b, arm, which):
+    """one 1.1_RMAOOD_<b>_<arm>_<l0|pri> run (rma_ood.py = ood_eval.py on the saved merge): headline per domain, validity"""
+    run = f"1.1_RMAOOD_{b}_{arm}_{which}"
+    p = f"{run}/sessions/1.1_RMA_{b}_{arm}__{which}/ood_eval.json"
+    if not os.path.exists(p):
+        return {"run": run, "state": "not run"}
+    try:
+        d = json.load(open(p))
+    except Exception:                                                  # noqa: BLE001
+        return {"run": run, "state": "unreadable", "usable": False}
+    san = d.get("sanity") or {}
+    why = []
+    if d.get("status") != "ok":
+        why.append(f"status {d.get('status')} {d.get('warnings')}")
+    if not (san.get("restore") or {}).get("ok"):
+        why.append("restore check")
+    if not (san.get("base_reproduced") or {}).get("ok"):
+        why.append("unedited values differ from base.json")
+    top = load(run) or {}
+    if (top.get("args") or {}).get("smoke") and not SMOKE_MODE:
+        why.append("smoke run")
+    hl = d.get("headline") or {}
+    return {"run": run, "state": "done", "usable": not why, "why_not_used": why, "edits_npz_sha256": d.get("edits_npz_sha256"),
+            "lambda0": (d.get("edit_info") or {}).get("lambda0"),
+            "kl": {k: (hl.get(k) or {}).get("kl_mean") for k in OOD_DOMAINS},
+            "ppl_pct": {k: (hl.get(k) or {}).get("ppl_pct") for k in OOD_DOMAINS},
+            "flops": d.get("flops")}
+
+
+def ood_bundle(b, arm):
+    """r_domain = 1 - KL(primary) / KL(l0 = 0) per domain (registered 12-05 05:00); chat ppl change beside"""
+    l0, pri = ood_one(b, arm, "l0"), ood_one(b, arm, "pri")
+    out = {"l0": l0, "pri": pri, "r": None}
+    if l0.get("usable") and pri.get("usable"):
+        out["r"] = {k: (rnd(1.0 - pri["kl"][k] / l0["kl"][k], 4) if pri["kl"][k] is not None and l0["kl"][k] else None)
+                    for k in OOD_DOMAINS}
+        out["chat_ppl_pct"] = {"l0": l0["ppl_pct"]["chat"], "primary": pri["ppl_pct"]["chat"]}
+    return out
+
+
+def p3_reading():
+    """P3a: r_wiki(aw) - r_chat(aw) >= 0.2 in at least 3 of 4 bundles; P3b: r_chat(awc) - r_chat(aw) >= 0.1 in at least 3 of
+    4 bundles; code / math r written as values. A bundle counts only with all needed runs usable. The l0 = 0 merge is the same
+    in both arms (merge_layer, the same sessions and data): its KL per domain is compared across the arms as a check."""
+    per = {b: {arm: ood_bundle(b, arm) for arm in ARMS} for b in BUNDLES}
+    a_rows, b_rows, same_l0 = {}, {}, {}
+    for b in BUNDLES:
+        ra, rc = per[b]["v9regmean_aw"]["r"], per[b]["v9regmean_awc"]["r"]
+        a_rows[b] = None if ra is None or ra["wiki"] is None or ra["chat"] is None else rnd(ra["wiki"] - ra["chat"], 4)
+        b_rows[b] = None if ra is None or rc is None or ra["chat"] is None or rc["chat"] is None else rnd(rc["chat"] - ra["chat"], 4)
+        x, y = per[b]["v9regmean_aw"]["l0"], per[b]["v9regmean_awc"]["l0"]
+        same_l0[b] = ({"same_npz": x.get("edits_npz_sha256") == y.get("edits_npz_sha256"),
+                       "kl_aw": x.get("kl"), "kl_awc": y.get("kl")} if x.get("usable") and y.get("usable") else None)
+
+    def verdict(rows, thr):
+        got = [v for v in rows.values() if v is not None]
+        meet, missing = sum(1 for v in got if v >= thr), len(rows) - len(got)
+        holds = True if meet >= 3 else (False if meet + missing < 3 else None)
+        return {"holds": holds, "n_bundles": len(got), "n_meeting": meet, "n_missing": missing}
+    return {"per_bundle": per, "P3a_r_wiki_minus_r_chat_aw": a_rows, "P3a": verdict(a_rows, 0.2),
+            "P3b_r_chat_awc_minus_r_chat_aw": b_rows, "P3b": verdict(b_rows, 0.1), "l0_same_across_arms": same_l0,
+            "rule": "r = 1 - KL(primary) / KL(l0 = 0) per domain (ood_eval exact KL(unedited || edited), 49 x 1024 targets); "
+                    "P3a holds when r_wiki(aw) - r_chat(aw) >= 0.2 in >= 3 of 4 bundles; P3b when r_chat(awc) - r_chat(aw) "
+                    ">= 0.1 in >= 3 of 4; holds None = not decidable yet (missing runs could still change it)"}
+
+
 def main():
     global SMOKE_MODE
     if "--smoke" in sys.argv:
@@ -349,6 +421,7 @@ def main():
             p2, fals = None, None
         res["by_arm"][arm] = {"bundles": br, "stands_by_N": stands, "P1": p1, "P2_C3_at_primary_both_N20": p2,
                               "falsification_N20": fals}
+    res["P3_off_wiki"] = p3_reading()
     print(json.dumps(res, ensure_ascii=False, indent=1, default=str))
     return 0
 
