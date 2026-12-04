@@ -1,0 +1,289 @@
+"""Slides 10 to 18: what the gate learned, rule against rule, stacking N rules, and what comes next."""
+import json, os
+from parts import *
+from slides_a import S, SLIDES, sci, card, model  # noqa: F401
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+G = json.load(open(os.path.join(HERE, "data_gscale.json")))
+CUR = G["curve"]
+MO = G.get("merge_overhead", {})
+
+
+def gv(arm, bundle, key):
+    r = (CUR.get(arm) or {}).get(bundle)
+    return None if not r else r.get(key)
+
+
+# ---------------------------------------------------------------- 10 question 2
+DOMS = [("Wikipedia", 0.034), ("code", 0.104), ("math", 0.078), ("chat", 0.085)]
+
+
+def _q2fig():
+    o = ""
+    for i, (d, _) in enumerate(DOMS):
+        y = 40 + i * 120
+        o += f'<rect x="10" y="{y}" width="230" height="80" rx="14" class="card-b"/>' + T(125, y + 51, d, 30, "md", anchor="middle")
+        o += f'<path d="M250,{y+40} H300" class="s-m f-none" stroke-width="3"/>'
+        o += f'<circle cx="332" cy="{y+40}" r="30" class="valve"/>'
+        if i == 0:
+            o += f'<path d="M312,{y+40} H352" class="s-ink f-none" stroke-width="5" stroke-linecap="round"/>'
+            o += T(378, y + 50, "trained shut", 26, "m")
+        else:
+            o += T(332, y + 51, "?", 32, "md", anchor="middle")
+    return f'<svg class="qfig" width="560" height="540" viewBox="0 0 560 540" aria-hidden="true">{o}</svg>'
+
+
+S("q2", "Question 2", '''
+<div class="q"><p class="qn">Question 2</p>
+<p class="qt">A guard dog is trained to stay quiet when the family comes home. It never barks at the family. Has it learned who is a stranger?</p>
+<p class="q2 rise" data-step="1">How would you find out, without waiting for a burglar?</p></div>''' + _q2fig(), steps=1, h1=False, css='''
+.sl-q2 .qt{font-size:62px}
+.sl-q2 .valve{fill:var(--paper);stroke:var(--acc);stroke-width:3}
+.sl-q2 .card-b{fill:var(--paper);stroke:var(--ink2);stroke-width:2}
+''')
+
+
+# ---------------------------------------------------------------- 11 what the gate learned
+def _detector():
+    o = ""
+    base_y, hmax = 360, 270
+    xs = [80, 480, 880, 1280]
+    o += f'<path d="M20,{base_y} H1640" class="s-ink f-none" stroke-width="2"/>'
+    o += T(0, 34, "Mean gate value, cheap gate", 28, "md")
+    for i, ((d, g), x) in enumerate(zip(DOMS, xs)):
+        h = hmax * g / 0.11
+        cls = "bar k" if i == 0 else "bar"
+        o += f'<rect x="{x}" y="{base_y-h:.0f}" width="220" height="{h:.0f}" rx="5" class="{cls} gbar" style="--d:{i*0.12:.2f}s"/>'
+        o += T(x + 110, base_y - h - 18, f"{g:.3f}", 34, "md", anchor="middle")
+        o += T(x + 110, base_y + 46, d, 32, "", anchor="middle")
+    o += T(80 + 110, base_y + 86, "trained to close here", 24, "m", anchor="middle")
+    # step 2: where the damage lands
+    o += '<g data-step="2">'
+    o += T(0, 520, "Perplexity change", 28, "md")
+    for (d, p), x in zip([("Wikipedia", "+0.3%"), ("code", "+0.1%"), ("math", "−0.1%"), ("chat", "−8.3%")], xs):
+        o += T(x + 110, 580, p, 40, "md", anchor="middle")
+    o += T(1280 + 110, 632, "format tokens −57.8%", 30, "a md", anchor="middle")
+    o += T(1280 + 110, 672, "content tokens −5.3%", 30, "g", anchor="middle")
+    o += '</g>'
+    return svg(o, 700, "Gate values by domain: low only on Wikipedia; damage concentrates on chat format tokens")
+
+
+S("detector", "What the gate learned", _detector(), steps=2,
+  fn="Cheap gate, 19 edits, first seed, RTX PRO 6000 (1.1_OOD_v9gatec). Format tokens: the chat template around each turn. "
+     "The full gate shows the same shape: 0.025, 0.094, 0.068, 0.075.", css='''
+.sl-detector .gbar{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0);transition:transform .7s cubic-bezier(.3,.8,.2,1);transition-delay:var(--d)}
+.sl-detector.ge1 .gbar{transform:scaleY(1)}
+.sl-detector .body svg>text,.sl-detector .body svg>g>text{}
+.sl-detector[data-now="0"] svg text{opacity:0}
+.sl-detector[data-now="0"] svg text:first-of-type{opacity:1}
+''')
+# step 1 shows the bars; step 0 shows only the axis title
+SLIDES[-1]["steps"] = 2
+
+
+# ---------------------------------------------------------------- 12 rule against rule
+def _matrix():
+    n, c = 6, 70
+    o = '<g transform="translate(0 44)">'
+    vals = [[1.0 if i == j else (0.18 + 0.12 * ((i * 7 + j * 3) % 5) / 4) for j in range(n)] for i in range(n)]
+    for i in range(n):
+        for j in range(n):
+            v = vals[i][j]
+            o += f'<rect x="{j*c}" y="{i*c}" width="{c-6}" height="{c-6}" rx="6" class="mx" style="opacity:{0.15+0.85*v:.2f}"/>'
+    o += '</g>'
+    o += T(0, 40 + n * c + 40, "row: one edit alone", 24, "m") + T(0, 40 + n * c + 74, "column: questions of one rule", 24, "m")
+    o += T(0, -14, "Effect of each edit", 26, "md") + T(0, 18, "on each rule’s questions", 26, "md")
+    return f'<svg class="mxf" width="440" height="600" viewBox="0 -40 440 600" aria-hidden="true">{o}</svg>'
+
+
+def _tbl_x():
+    rows = [("LoRA rank 8, same data", "<b>0.235</b>", "<b>0.229</b>"),
+            ("rank-1 + general-text KL", "0.329", "0.318"),
+            ("rank-1 + gate", "0.339", "0.332"),
+            ("rank-1 + cheap gate", "0.374", "0.361"),
+            ("rank-1 edit", "0.393", "0.379")]
+    h = '<tr><th>Off-diagonal ÷ diagonal</th><th>RTX PRO 6000</th><th>RTX A6000</th></tr>'
+    b = "".join(f'<tr{" class=last" if i == len(rows)-1 else ""}><td>{r[0]}</td><td>{r[1]}</td><td>{r[2]}</td></tr>' for i, r in enumerate(rows))
+    return f'<table class="bt tx">{h}{b}</table>'
+
+
+S("xint", "Rule against rule", _matrix() + f'<div class="xr">{_tbl_x()}</div>' + '''
+<p class="xl" data-step="2">Feeding other rules’ chat prompts to the gate as negatives does not fix it:
+the gate separates target from non-target chat by 0.027 on average, below 0.1 on all 10 tasks.</p>''', steps=2,
+  fn="Matrix drawn as an illustration. Values: KL(original, edit i) on rule j’s test prompts, mean over answer tokens. Two seeds on two GPUs, kept in separate columns; the order of the five methods is the same in both.",
+  css='''
+.mxf{position:absolute;left:0;top:10px}
+.mx{fill:var(--ink2)}
+.xr{position:absolute;left:560px;top:0;width:1140px}
+.tx td:first-child{width:520px}
+.sl-xint[data-now="1"] .tx tr:nth-child(2) td,.sl-xint[data-now="2"] .tx tr:nth-child(2) td{background:var(--acc-soft)}
+.xl{position:absolute;left:560px;top:560px;width:1140px;font-size:30px;line-height:1.4;margin:0;color:var(--ink2)}
+''')
+SLIDES[-1]["steps"] = 2
+
+
+# ---------------------------------------------------------------- 13 stacking N rules: curve
+ARMS = [("v9gatec", "cheap gate, summed", "acc"), ("lora2rm", "LoRA + RegMean", "ink"),
+        ("lora2", "LoRA, summed", "g"), ("v9regmean", "rank-1 + RegMean", "m2"), ("v9", "rank-1, summed", "m")]
+CHAIN = {"I": ["I_N7", "I_N20", "I_N50"], "II": ["II_N6", "II_N20", "II_N50"]}
+
+
+def _curve():
+    o = ""
+    pw, ph, top = 700, 470, 110
+    for ci, (ch, bns) in enumerate(CHAIN.items()):
+        x0 = 120 + ci * (pw + 180)
+        o += T(x0, top - 40, f"Chain {ch}", 30, "md")
+        # axes
+        o += f'<path d="M{x0},{top} V{top+ph} H{x0+pw}" class="s-ink f-none" stroke-width="2"/>'
+        for v in (0, 0.5, 1.0):
+            y = top + ph - ph * v
+            o += f'<path d="M{x0},{y:.0f} H{x0+pw}" class="s-line f-none" stroke-width="1"/>' if v else ""
+            o += T(x0 - 16, y + 9, f"{v:.1f}", 24, "m", anchor="end")
+        xs = [x0 + 60, x0 + 60 + (pw - 120) * 13 / 43, x0 + pw - 60]
+        for k, (b, x) in enumerate(zip(bns, xs)):
+            o += T(x, top + ph + 42, b.split("_N")[1], 26, "g", anchor="middle")
+        o += T(x0 + pw / 2, top + ph + 84, "rules stacked, N", 24, "m", anchor="middle")
+        for arm, lab, cls in ARMS:
+            pts = [(x, gv(arm, b, "general_kept")) for x, b in zip(xs, bns)]
+            for k in range(3):
+                x, v = pts[k]
+                if v is None:
+                    continue
+                y = top + ph - ph * v
+                o += f'<circle cx="{x:.0f}" cy="{y:.0f}" r="9" class="pt {cls}" data-step="{k+1}"/>'
+                if k > 0 and pts[k - 1][1] is not None:
+                    px, pv = pts[k - 1]
+                    py = top + ph - ph * pv
+                    o += f'<path d="M{px:.0f},{py:.0f} L{x:.0f},{y:.0f}" class="ln {cls} f-none" data-step="{k+1}"/>'
+            if ci == 1:
+                pass
+    # legend row
+    lx = 120
+    for arm, lab, cls in ARMS:
+        o += f'<path d="M{lx},{20} H{lx+44}" class="ln {cls} f-none"/><circle cx="{lx+22}" cy="20" r="8" class="pt {cls}"/>'
+        o += T(lx + 58, 29, lab, 26, "a md" if cls == "acc" else "")
+        lx += 58 + 26 * 0.52 * len(lab) + 70
+    o += T(0, 0, "", 10)
+    return svg(o, 760, "General questions still answered right as more rules are stacked, two chains")
+
+
+S("scale", "Stacking N rules", f'<p class="ylab">General questions still answered right, share of those the original got right</p>{_curve()}', steps=3,
+  fn="Each chain adds rules to the same base set: chain I 7 → 20 → 50, chain II 6 → 20 → 50. Missing points are still running. RTX PRO 6000.",
+  css='''
+.ylab{position:absolute;left:0;top:-14px;margin:0;font-size:26px;color:var(--ink2)}
+.sl-scale svg.fig{position:absolute;left:0;top:30px}
+.pt{stroke:var(--paper);stroke-width:3}
+.pt.acc{fill:var(--acc)} .pt.ink{fill:var(--ink)} .pt.g{fill:var(--ink2)} .pt.m2{fill:#a3a9b2} .pt.m{fill:#c9ced5}
+.ln{stroke-width:4;stroke-linecap:round}
+.ln.acc{stroke:var(--acc)} .ln.ink{stroke:var(--ink)} .ln.g{stroke:var(--ink2);stroke-dasharray:10 7} .ln.m2{stroke:#a3a9b2} .ln.m{stroke:#c9ced5;stroke-dasharray:4 6}
+''')
+
+
+# ---------------------------------------------------------------- 14 the perplexity mirage
+def _f(v, d=1, sign=True, pct=False):
+    if v is None:
+        return '<span class="pend">running</span>'
+    s = f"{v:+.{d}f}" if sign else f"{v:.{d}f}"
+    s = s.replace("-", "−")
+    return s + ("%" if pct else "")
+
+
+def _merge(arm, b):
+    if arm in ("lora2rm", "v9regmean"):
+        m = (MO.get(arm) or {}).get(b, {}).get("merge_flops")
+        if not m:
+            return '<span class="pend">running</span>'
+        e = len(str(int(m))) - 1
+        return sci(f"{m/10**e:.1f}", e)
+    return "0"
+
+
+def _tbl_mirage(b):
+    rows = [("v9gatec", "cheap gate, summed"), ("lora2rm", "LoRA + RegMean"), ("lora2", "LoRA, summed"), ("v9", "rank-1, summed")]
+    h = ('<tr><th>Chain ' + b.split("_")[0] + ', N = ' + b.split("_N")[1] + '</th><th class="m1">Wikipedia Δppl</th>'
+         '<th class="m2">General questions kept</th><th class="m3">Rule retention</th><th class="m3">MMLU, points</th><th>Merge FLOPs</th></tr>')
+    body = ""
+    for i, (arm, lab) in enumerate(rows):
+        last = ' class="last"' if i == len(rows) - 1 else ""
+        body += (f'<tr{last}><td>{lab}</td><td class="m1">{_f(gv(arm, b, "ppl_pct"), 1, True, True)}</td>'
+                 f'<td class="m2">{_f(gv(arm, b, "general_kept"), 2, False)}</td>'
+                 f'<td class="m3">{_f(gv(arm, b, "retention"), 2, False)}</td>'
+                 f'<td class="m3">{_f(gv(arm, b, "mmlu"), 1, True)}</td><td>{_merge(arm, b)}</td></tr>')
+    return f'<table class="bt tmr">{h}{body}</table>'
+
+
+S("mirage", "What Wikipedia perplexity does not show", _tbl_mirage("I_N20"), steps=2,
+  fn="Same 20 rules, same questions, same seeds; only the way edits are combined differs. Rule retention: stacked test score ÷ the edit’s own score. RTX PRO 6000.",
+  css='''
+.tmr td:first-child{width:400px}
+.sl-mirage[data-now="1"] .tmr .m1,.sl-mirage[data-now="2"] .tmr .m2,.sl-mirage[data-now="2"] .tmr .m3{background:var(--acc-soft)}
+.pend{color:var(--mute);font-size:24px}
+''')
+
+
+# ---------------------------------------------------------------- 15 why the stack falls (hypothesis)
+def _why():
+    o = ""
+    n = 10
+    for i in range(n):
+        x = 60 + i * 120
+        o += f'<path d="M{x},60 V230" class="write" style="opacity:.55" marker-end="url(#ah-acc)"/>'
+        o += f'<circle cx="{x}" cy="110" r="22" class="valve"/>'
+        o += T(x, 118, "", 10)
+    o += T(0, 30, "Twenty edits, each gate a little open on a chat prompt", 28, "md")
+    o += f'<path d="M0,260 H1240" class="s-line f-none" stroke-width="10"/>'
+    o += T(1260, 270, "chat format tokens", 28, "g")
+    o += '<g data-step="1">'
+    o += f'<path d="M620,290 V430" class="write" stroke-width="16" marker-end="url(#ah-acc)"/>'
+    o += T(660, 380, "the small writes add up", 32, "a md")
+    o += '</g>'
+    o += '<g data-step="2">'
+    o += T(0, 540, "Not yet measured. Being measured now: the sum of gate values and of the summed write", 30, "")
+    o += T(0, 584, "on chat format, content and answer tokens, on Wikipedia, and on held-out chat, for N = 7, 20, 50.", 30, "")
+    o += '</g>'
+    return svg(o, 620, "Illustration: many slightly open gates add their writes on chat format tokens")
+
+
+S("why", "A guess at why the stack falls", _why(), steps=2,
+  fn="Illustration of a hypothesis, not a measurement. Single-edit gate values on chat: 0.085 (cheap gate).")
+
+
+# ---------------------------------------------------------------- 16 next: gates that are exactly zero
+S("next", "Next: gates that are exactly zero off target", '''
+<table class="bt tn">
+<tr><th>Idea</th><th>What changes</th><th>Status</th></tr>
+<tr class="r1"><td>Dead-zone gate</td><td>g = clamp(k·h + b, 0, 1), hinge loss keeps non-target inputs below −m<span class="sec">sigmoid tails never reach zero; N tails add</span></td><td>code being prepared</td></tr>
+<tr class="r2"><td>Read content, write format</td><td>gate read from the prompt’s content tokens, applied at format and answer tokens<span class="sec">format tokens look alike in every chat; content tells rules apart</span></td><td>code being prepared</td></tr>
+<tr class="r3 last"><td>Threshold or top-k at merge time</td><td>existing gates; below a threshold, or outside the top k, set to 0<span class="sec">no retraining; tests the tail hypothesis directly</span></td><td>code being prepared</td></tr>
+</table>''', steps=0,
+  fn="Pre-registered criteria before any run: separation above 0.1, non-target chat gate exactly 0, general questions kept ≥ 0.95 at N = 20 and 50.",
+  css='''
+.tn td{text-align:left!important;vertical-align:top}
+.tn th{text-align:left!important}
+.tn td:first-child{width:400px;font-weight:500}
+.tn td:last-child{width:300px;color:var(--ink2)}
+''')
+
+# ---------------------------------------------------------------- 17 caveats
+S("caveats", "Caveats", '''
+<ol class="nl">
+<li><b>One model.</b><span class="ev">Gemma 3 4B IT only. Ten behaviour rules from IFEval and IWIBench, 19 test pairs per seed.</span></li>
+<li><b>The gate’s training text and the perplexity text are both Wikipedia.</b><span class="ev">Different documents, same domain: exactly why Wikipedia perplexity flatters the gate.</span></li>
+<li><b>Two GPU types.</b><span class="ev">RTX PRO 6000 and RTX A6000 results are kept in separate columns; orders agree, values differ.</span></li>
+<li><b>Rank-1 vs LoRA on rule score is a tie.</b><span class="ev">33 wins, 32 losses over 95 edits; the clear difference is distribution change, not rule score.</span></li>
+</ol>''', fn="Presenter’s reading of the limits; the pre-registered verdicts are in records/results/.")
+
+# ---------------------------------------------------------------- 18 back to the question
+S("close", "Question 1, again", '''
+<div class="cl">
+<p class="clq">One habit: does it leak? After fifty, do they still write like themselves?</p>
+<ol class="nl">
+<li><b>One rule:</b> a gate keeps the rest of the model close to the original, at the same cost as LoRA.</li>
+<li><b>Fifty rules:</b> summing gates breaks at twenty, and Wikipedia perplexity does not show it.</li>
+<li><b>Open:</b> a gate that is exactly zero off target, read from what the prompt is about.</li>
+</ol></div>''', fn="", css='''
+.cl{position:absolute;left:0;top:10px;width:1700px}
+.clq{font-size:52px;line-height:1.2;font-weight:600;letter-spacing:-.012em;margin:0 0 80px;max-width:1500px}
+.sl-close ol.nl li{font-size:40px;margin-bottom:54px}
+''')
