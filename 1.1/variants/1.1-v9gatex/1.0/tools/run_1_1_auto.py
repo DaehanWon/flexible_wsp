@@ -555,6 +555,34 @@ GATE_CHEAP = dict(GATE, batch=1, draw=4, use_tokens=64)
 #   test prompts of all 19 range-suite pairs (question_key form) before and after the runs.
 #   Cost: 0 extra forward tokens (the gates come from the KL forward); the backward already runs through the gates (KL).
 GATE_XNEG = dict(GATE_CHEAP, xneg_lam=1.0, xneg_positions="all")
+#   Test items (xneg_check.py on the v9gate_cheap records, 12-04 15:4x): the pool v questions of seeds 100 / 101 equal no
+#   test prompt of the 19 pairs; 8 of the 608 recorded controls (4 sessions) are arithmetic general controls ("What is
+#   32 + 17? Give only the integer.") that are test control items of ANOTHER pair (the own episode's are refused by
+#   _check_controls). v9 / v9gatec already use them in the KL term; v9gatex leaves every negative whose question_key equals
+#   a test prompt of any of these pairs out of the gate term (kept in the KL term, so the KL is v9gatec's) and records it.
+XNEG_EXCLUDE_PAIRS = ["output_code_remapping:15:100", "output_code_remapping:12:101", "terminology_preference:8:100",
+                      "terminology_preference:0:101", "default_response_language:12:100",
+                      "default_response_language:6:101", "factual_update:0:100", "ifeval_end_checker:6:100",
+                      "ifeval_end_checker:7:101", "ifeval_keywords_existence:6:100", "ifeval_keywords_existence:7:101",
+                      "ifeval_no_comma:6:100", "ifeval_no_comma:7:101", "ifeval_quotation:6:100", "ifeval_quotation:7:101",
+                      "ifeval_response_language_de:6:100", "ifeval_response_language_de:7:101", "ifeval_title:6:100",
+                      "ifeval_title:7:101"]
+_XNEG_EXCL = {}
+
+
+def xneg_exclude(tcfg, W):
+    """v9gatex: the question_key forms of the test prompts (every group) of the 19 range-suite pairs, once per process.
+    Only to leave such negatives out of the gate term; nothing is trained on them."""
+    if "keys" not in _XNEG_EXCL:
+        sfx = tcfg["opt"]["examples"]["compare_suffixes"]
+        keys = set()
+        for p in XNEG_EXCLUDE_PAIRS:
+            fam, ep, _ = p.split(":")
+            task = T.make_task({"source": source_of(fam), "family": fam, "split": "test", "episode_seed": int(ep)},
+                               tcfg["items"])
+            keys |= {W.question_key(it["prompt"], sfx) for g in task.groups for it in task.test[g]}
+        _XNEG_EXCL["keys"] = frozenset(keys)
+    return _XNEG_EXCL["keys"]
 def arrow_teach(rule):
     """v9 a' (12-02 14:5x): the frame spells out the rule's own pairs. The general wording alone ("where the rule concerns x,
     write y") left 11 of 11 teacher candidates at 0 on the design-time pair structured_response_default ep9 ("Use exactly
@@ -1110,8 +1138,11 @@ def run_session(spec, models, W, RA, tcfg, budget, sdir, params, log):
         gcfg = GATE_CHEAP if spec["arm"].startswith("v9_gate_cheap") else GATE   # v9gatec: 1/8 of the general text
         if spec["arm"].startswith("v9_gate_xneg"):              # v9gatex: + the gate term on the KL negatives
             gcfg = GATE_XNEG
+            s.xneg_exclude = xneg_exclude(tcfg, W)              # range-suite test prompts: never in the gate term
         s.gate_cfg = dict(gcfg)
         detail["gate"] = dict(gcfg)
+        if getattr(s, "xneg_exclude", None) is not None:
+            detail["gate"]["xneg_exclude"] = {"pairs": list(XNEG_EXCLUDE_PAIRS), "n_test_prompt_keys": len(s.xneg_exclude)}
     if lean:
         detail["lean"] = dict(lean_cfg)
     try:

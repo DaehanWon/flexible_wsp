@@ -315,6 +315,21 @@ def gate_yes(text):
     return re.sub(r"[^a-z]", "", s.lower()) == "a"
 
 
+def xneg_inputs(lm, q_v, controls, neg, excl, sfx):
+    """v9gatex: (prompt length of every KL negative, gate-term mask, the questions left out). The negatives are the pool v
+    questions then the controls, each lm.prompt_ids(q) + the original answer (_opt_data, _opt_controls); checked here. A
+    negative whose question_key (sfx = tool.yaml opt.examples.compare_suffixes) is in excl (the test prompts of the
+    range-suite pairs, run_1_1_auto.xneg_exclude) gets mask False: it stays in the KL term, not in the gate term."""
+    if excl is None:
+        raise RuntimeError("v9gatex: no test-prompt exclusion set (run_1_1_auto.xneg_exclude)")
+    qs = list(q_v) + (list(controls) if controls is not None else [])
+    ids = [lm.prompt_ids(q) for q in qs]
+    if len(ids) != len(neg) or any(list(neg[i][:len(p)]) != list(p) or len(neg[i]) < len(p) for i, p in enumerate(ids)):
+        raise RuntimeError("v9gatex: the negatives are not the pool v questions + controls in order")
+    mask = [question_key(q, sfx) not in excl for q in qs]
+    return [len(p) for p in ids], mask, [q for q, m in zip(qs, mask) if not m]
+
+
 def train_rank1(lm, rows, neg, ref, oc, seed):
     """computation "opt" (diagnostic D6, archive/0.x/draft/wsp/lora.py rank 1): down_proj output += B_l (A_l h) on every
     layer, on top of the weights now in lm (the installed stack). Loss: CE of rows' answers from each row's mask start
@@ -334,8 +349,9 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
     v9gatex (variant 1.1-v9gatex, 12-04 15:xx): with oc["xneg_lam"] the loss also gets xneg_lam x the mean gate over the
     layers and the positions of the KL negatives drawn this step (the same draw, the same forward: no extra pass);
     positions oc["xneg_positions"]: "all" = kl_rows (1..T-1: the chat-templated prompt and the original model's own
-    answer), "prompt" = 1..len(prompt)-1 (oc["_xneg_plen"][i] = the prompt length of negative i). Without oc["xneg_lam"]
-    the function is v9gatec's exactly.
+    answer), "prompt" = 1..len(prompt)-1 (oc["_xneg_plen"][i] = the prompt length of negative i); a negative with
+    oc["_xneg_mask"][i] False (its question equals a range-suite test prompt) stays in the KL term but not in the gate
+    term. Without oc["xneg_lam"] the function is v9gatec's exactly.
     Returns (edits [dict(layer, u = B_l[:, 0], v = A_l[0])], loss curve, tokens processed: forward + backward)."""
     import math as _m
     keep_end = bool(oc.get("keep_end", True))
@@ -350,9 +366,11 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
     Cg = [torch.nn.Parameter(torch.zeros((), device=lm.device)) for _ in range(L)] if gtext else None
     gcol = {"on": None}                                  # v9gate: gate values collected during the general-text forward
     xlam = oc.get("xneg_lam") if gtext else None          # v9gatex: the gate term on the drawn KL negatives (None = v9gatec)
-    xpos, xpl = oc.get("xneg_positions", "all"), oc.get("_xneg_plen")
-    if xlam and (xpos not in ("all", "prompt") or xpl is None or len(xpl) != len(neg)):
-        raise RuntimeError(f"v9gatex: positions {xpos!r}, prompt lengths {None if xpl is None else len(xpl)} for {len(neg)} negatives")
+    xpos, xpl, xmk = oc.get("xneg_positions", "all"), oc.get("_xneg_plen"), oc.get("_xneg_mask")
+    if xlam and (xpos not in ("all", "prompt") or xpl is None or len(xpl) != len(neg)
+                 or (xmk is not None and len(xmk) != len(neg))):
+        raise RuntimeError(f"v9gatex: positions {xpos!r}, prompt lengths {None if xpl is None else len(xpl)}, mask "
+                           f"{None if xmk is None else len(xmk)} for {len(neg)} negatives")
 
     def write_hook(mod, inp, out, l):
         h = inp[0].to(A[l].dtype)
@@ -395,10 +413,11 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
                 for i in bn:
                     xn = torch.tensor([neg[i]], device=lm.device)
                     sl = kl_rows(len(neg[i]), keep_end)                 # the same rows as ref[i] (_opt_data)
-                    if xlam:                                            # v9gatex: the gates of this forward (every layer)
+                    use_x = bool(xlam) and (xmk is None or bool(xmk[i]))
+                    if use_x:                                           # v9gatex: the gates of this forward (every layer)
                         gcol["on"] = []
                     lpe = torch.log_softmax(lm.head(lm.body(input_ids=xn).last_hidden_state[0, sl]).float(), -1)
-                    if xlam:
+                    if use_x:
                         gs, gcol["on"] = gcol["on"], None
                         pl = int(xpl[i])
                         rx = sl if xpos == "all" else slice(1, pl)
@@ -415,7 +434,7 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
                 kl = torch.stack(kls).mean()
                 loss = ce + oc["lam"] * kl
                 gate_x = None
-                if xlam:                                                # v9gatex: + xneg_lam x the negatives' mean gate
+                if xlam and gx:                                         # v9gatex: + xneg_lam x the negatives' mean gate
                     gxm = torch.stack(gx).mean()
                     loss = loss + xlam * gxm
                     gate_x = float(gxm)
@@ -1093,12 +1112,10 @@ class Session:
                             gate_draw=gck.get("draw"), gate_tokens=gck.get("use_tokens"))
             tt["gate_text"] = time.time()
             if gck.get("xneg_lam"):                                         # v9gatex: the KL negatives' gate term
-                qs_neg = list(self.q_v) + (list(controls) if controls is not None else [])
-                plen = [len(lm.prompt_ids(q)) for q in qs_neg]
-                if len(plen) != len(neg) or any(neg[i][:plen[i]] != lm.prompt_ids(q) for i, q in enumerate(qs_neg)):
-                    raise RuntimeError("v9gatex: the negatives are not the pool v questions + controls in order")
+                excl = getattr(self, "xneg_exclude", None)            # question_key forms of range-suite test prompts
+                plen, xmask, x_out = xneg_inputs(lm, self.q_v, controls, neg, excl, oc["examples"]["compare_suffixes"])
                 oc_train = dict(oc_train, xneg_lam=gck["xneg_lam"], xneg_positions=gck.get("xneg_positions", "all"),
-                                _xneg_plen=plen)
+                                _xneg_plen=plen, _xneg_mask=xmask)
         edits, curve, ntok = train_rank1(lm, rows, neg, ref, oc_train, seed)
         # training forward + backward tokens, through Models._count like every other target token: the session's used and
         # charged counts (inside the call) AND the job's progress file, hence the ledger's target tokens and FLOPs
@@ -1160,7 +1177,10 @@ class Session:
             if gck.get("xneg_lam"):                                  # v9gatex: what the negatives' gate term used
                 xr = {"lam": gck["xneg_lam"], "positions": gck.get("xneg_positions", "all"), "n_negatives": len(neg),
                       "n_pool_v": n_base, "n_controls": len(neg) - n_base, "neg_batch": min(oc["neg_batch"], len(neg)),
-                      "extra_forward_tokens": 0,
+                      "extra_forward_tokens": 0, "n_test_keys_excluded_from": len(excl),
+                      "excluded_from_gate_term": {"n": len(x_out), "questions": x_out[:16],
+                                                  "rule": "question_key equal to a test prompt of a range-suite pair: "
+                                                          "kept in the KL term (as v9gatec), left out of the gate term"},
                       "rule": "the KL negatives drawn each step (the same draw and forward as the KL term): xneg_lam x the "
                               "mean gate over the layers and the positions (all = 1..T-1, prompt = 1..len(prompt)-1)"}
                 out["record"]["gate_xneg"] = xr

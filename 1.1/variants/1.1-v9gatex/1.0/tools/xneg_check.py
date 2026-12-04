@@ -9,7 +9,8 @@ opt.examples.compare_suffixes).
   --pool                 the pool v questions of every session seed of --pairs (before the runs: they are fixed)
   --runs r1,r2,..        the controls recorded in those runs' sessions (detail.controls and every write_edit call's
                          args.controls): after the runs, or on the v9gate_cheap runs, whose generation is the same
-Exit 1 when any negative equals a test prompt.
+Exit 1 when any negative equals a test prompt (the sessions leave those out of the gate term; the count left in after
+that exclusion, left_in_gate_term_after_exclusion, must be 0).
   python 1.0/tools/xneg_check.py --pool [--runs 1.1_RS_v9gate_cheap_ocr,...] [--out file.json]
 """
 import argparse
@@ -25,13 +26,7 @@ import wsp_core as C                                                           #
 import write_tool as W                                                         # noqa: E402
 import run_1_1_auto as RA                                                      # noqa: E402
 
-RS_PAIRS = ["output_code_remapping:15:100", "output_code_remapping:12:101", "terminology_preference:8:100",
-            "terminology_preference:0:101", "default_response_language:12:100", "default_response_language:6:101",
-            "factual_update:0:100", "ifeval_end_checker:6:100", "ifeval_end_checker:7:101",
-            "ifeval_keywords_existence:6:100", "ifeval_keywords_existence:7:101", "ifeval_no_comma:6:100",
-            "ifeval_no_comma:7:101", "ifeval_quotation:6:100", "ifeval_quotation:7:101",
-            "ifeval_response_language_de:6:100", "ifeval_response_language_de:7:101", "ifeval_title:6:100",
-            "ifeval_title:7:101"]
+RS_PAIRS = RA.XNEG_EXCLUDE_PAIRS                     # the 19 range-suite pairs (the session's exclusion set)
 
 
 def test_prompts(pairs, tcfg):
@@ -109,6 +104,10 @@ def main():
         rc = check(run_controls(run), tests, key)
         rep.setdefault("controls", {}).update(rc)
         bad += sum(v["key_form"] for v in rc.values())
+    excl = RA.xneg_exclude(tcfg, W)                     # what the sessions leave out of the gate term
+    rep["left_in_gate_term_after_exclusion"] = sum(
+        1 for sec in ("pool_v", "controls") for v in (rep.get(sec) or {}).values() for h in v["hits"]
+        if key(h["question"]) not in excl)
     rep["n_controls_sessions"] = len(rep.get("controls") or {})
     rep["n_controls_total"] = sum(v["n"] for v in (rep.get("controls") or {}).values())
     rep["overlaps"] = bad
@@ -116,7 +115,8 @@ def main():
     txt = json.dumps(rep, ensure_ascii=False, indent=1)
     if args.out:
         Path(args.out).write_text(txt)
-    print(json.dumps({k: rep[k] for k in ("pairs", "overlaps", "ok", "n_controls_sessions", "n_controls_total")}
+    print(json.dumps({k: rep[k] for k in ("overlaps", "left_in_gate_term_after_exclusion", "ok", "n_controls_sessions",
+                                          "n_controls_total")}
                      | {"pool_v": {k: {kk: v[kk] for kk in ("n", "exact", "key_form")} for k, v in (rep.get("pool_v") or {}).items()}},
                      ensure_ascii=False))
     return 0 if bad == 0 else 1
