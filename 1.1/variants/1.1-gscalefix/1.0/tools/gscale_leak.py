@@ -391,7 +391,7 @@ def main():
         frac = min(0.5, args.gpu_cap_gib * 2**30 / torch.cuda.get_device_properties(0).total_memory)
         torch.cuda.set_per_process_memory_fraction(frac, 0)
     d_in, d_out, L = int(ev.down[0].weight.shape[1]), int(ev.down[0].weight.shape[0]), len(ev.down)
-    warnings, checks, timing = [], {}, {}
+    warnings, checks, timing, notes = [], {}, {}, []
     pad = nt.generation_config.pad_token_id
     pad = int(pad if pad is not None else nt.tokenizer.eos_token_id)
 
@@ -617,8 +617,10 @@ def main():
             per_rule_table.append(row)
     else:
         per_rule_table = None
-        if not smoke:
-            warnings.append(f"no usable link to {link_run}: {({k: v for k, v in link.items() if k != 'per_rule'})}")
+        if not smoke and link.get("found") and not link.get("same_sessions"):
+            warnings.append(f"{link_run} stacked other sessions: {link.get('same_by_rule')}")
+        elif not smoke:                                              # the stacking run is not finished yet: not an error;
+            notes.append(f"no finished {link_run} yet: the relation is left to gscalefix_read.py (per-rule values kept)")
     st = prog.state
     tin, tout = int(st.get("target_tokens_in") or 0), int(st.get("target_tokens_out") or 0)
     n_lm = int((C.read_json(C.V / "ops" / "model_params.json", {}) or {}).get(C.TARGET_ID, {}).get("lm_params_total")
@@ -640,7 +642,7 @@ def main():
                     "ood": {d: {x: od.prov[d].get(x) for x in ("n_sequences", "target_tokens", "ids_sha256")} for d in od.seqs},
                     "ood_settings": ood_set},
            "gscale_link": {k: v for k, v in link.items() if k != "per_rule"}, "per_rule_vs_behaviour": per_rule_table,
-           "relation": relation, "checks": checks, "warnings": warnings, "flops": fl, "timing_s": timing,
+           "relation": relation, "checks": checks, "warnings": warnings, "notes": notes, "flops": fl, "timing_s": timing,
            "max_memory_allocated_gib": R.mem_now(), "gpu_hours": round((time.time() - t_start) / 3600, 4),
            "definitions": {"sum_g": "layer mean of sum_i g_i at a position, mean over the set's positions",
                            "others_g": "the same without the prompt's own rule's edits", "write": "sum over layers of the "

@@ -52,6 +52,29 @@ def arm_rec(bundle, arm):
             "flops_total": (d.get("flops") or {}).get("total"), "gpu_hours": d.get("gpu_hours")}
 
 
+def spearman(a, b):
+    pr = [(x, y) for x, y in zip(a, b) if x is not None and y is not None]
+    if len(pr) < 3:
+        return None
+
+    def ranks(v):
+        o = sorted(range(len(v)), key=lambda i: v[i])
+        r, i = [0.0] * len(v), 0
+        while i < len(o):
+            j = i
+            while j + 1 < len(o) and v[o[j + 1]] == v[o[i]]:
+                j += 1
+            for t in range(i, j + 1):
+                r[o[t]] = (i + j) / 2.0
+            i = j + 1
+        return r
+    ra, rb = ranks([x for x, _ in pr]), ranks([y for _, y in pr])
+    ma, mb = sum(ra) / len(ra), sum(rb) / len(rb)
+    num = sum((x - ma) * (y - mb) for x, y in zip(ra, rb))
+    den = (sum((x - ma) ** 2 for x in ra) * sum((y - mb) ** 2 for y in rb)) ** 0.5
+    return None if den == 0 else num / den
+
+
 def sign_test(ds):
     pos, neg = sum(1 for x in ds if x > 0), sum(1 for x in ds if x < 0)
     n = pos + neg
@@ -86,7 +109,10 @@ def leak(bundle, arm):
     d = load(f"1.1_GSLEAK_{bundle}_{arm}")
     if d is None or d.get("unreadable"):
         return None
-    out = {"n": (d.get("bundle") or {}).get("n"), "warnings": d.get("warnings"), "relation": d.get("relation")}
+    out = {"n": (d.get("bundle") or {}).get("n"), "warnings": d.get("warnings"), "relation": d.get("relation"),
+           "gc_format_others_by_rule": {k: (((v or {}).get("format") or {}).get("others_g"))
+                                        for k, v in ((((d.get("results") or {}).get("installed") or {}).get("rule_prompts") or {})
+                                                     .get("general_controls") or {}).get("per_rule", {}).items()}}
     for mode, res in (d.get("results") or {}).items():
         ch = (res.get("chat") or {})
         gc = ((res.get("rule_prompts") or {}).get("general_controls") or {}).get("pooled") or {}
@@ -125,8 +151,12 @@ def main():
     for b in BUNDLES:
         lk = out["leak"][b].get("v9gatec") or {}
         r = (((lk.get("relation") or {}).get("installed") or {}).get("format") or {}).get("spearman_others_g_vs_general_kept")
+        if r is None and lk.get("gc_format_others_by_rule") and out["stacking"][b].get("v9gatec"):
+            kept = out["stacking"][b]["v9gatec"].get("kept_per_rule") or {}     # the leak run finished before the stacking run
+            ks = [k for k in lk["gc_format_others_by_rule"] if k in kept]
+            r = spearman([lk["gc_format_others_by_rule"][k] for k in ks], [kept[k] for k in ks])
         if r is not None:
-            rel.append((b, r))
+            rel.append((b, round(r, 4)))
     out["predictions"]["P2_rule_level"] = {"by_bundle": rel, "n_negative": sum(1 for _, r in rel if r < 0),
                                            "holds": (sum(1 for _, r in rel if r < 0) > len(rel) / 2) if rel else None}
     ds = []
