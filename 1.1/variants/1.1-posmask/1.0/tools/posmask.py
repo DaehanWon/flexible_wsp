@@ -16,8 +16,9 @@ episode's order; the masks follow each row's left padding inside NativeTarget.ge
   M1  write allowed only in the rule conversation: the session's test TARGET items, prompt and generated positions; 0
       everywhere else (control items, and every forward outside the test generation: WikiText, MMLU, the controls'
       first-token KL).
-  M2  target items, the prompt's FORMAT positions only (C1: the common token prefix and suffix of the session's
-      chat-templated test prompts, mech_tool.roles_of; the boundary = the last prompt token = suffix role 0); 0 elsewhere.
+  M2  target items, the prompt's FORMAT positions only (C1 as registered: the 4 chat-template tokens before the user text,
+      <bos> <start_of_turn> user \n, and the 5 after it, <end_of_turn> \n <start_of_turn> model \n, the last = the
+      boundary; checked token by token on every prompt, refused otherwise); 0 elsewhere.
   M3  target items, the prompt's CONTENT positions only (the prompt positions that are not format).
   M4  target items, the GENERATED positions only (every decode step: the forward that reads a generated token; the
       boundary is a prompt position, so the first answer token is predicted without the edit).
@@ -31,7 +32,10 @@ General text per session, edit installed: WikiText-103 test 49 x 1024 windows (g
 (general_eval's 5-shot items) under M0 (the edit's own change) and M1 (mask 0 there: must equal the unedited model
 exactly; a regression check, by construction), plus --ood module:function (the gate_stack slot) under the same two.
 Checks: NOHOOK == M0 (every answer), MZ == the original answers, M1 general == base (perplexity, every window NLL, every
-MMLU log-probability), restore after every session (down_proj weights, no gate / LoRA / mask hook).
+MMLU log-probability), restore after every session (down_proj weights, no gate / LoRA / mask hook; LoRA: the hooked
+modules' weight checksums), the record (rank-1 exact; LoRA within one test item, gate_stack's rule, both written).
+Note: a masked position keeps its original module output, but its input x carries what allowed earlier positions wrote
+(attention): the direct write is removed there, not the indirect effect.
 FLOPs: 2 x parameters x target tokens (progress counter) + the masked recomputation (upper bound): tokens x 2 x sum over
 hooked modules of d_in d_out.
 
@@ -97,6 +101,22 @@ def roles_of(ids):
     return P, S
 
 
+TEMPLATE_PREFIX = ["<bos>", "<start_of_turn>", "user", "\n"]                     # registered: format = these 4 + 5
+TEMPLATE_SUFFIX = ["<end_of_turn>", "\n", "<start_of_turn>", "model", "\n"]      # (suffix role 0 = the boundary)
+
+
+def template_roles(pids, tok):
+    """(P, S) = (4, 5), the registered chat-template tokens; every prompt must start with TEMPLATE_PREFIX and end with
+    TEMPLATE_SUFFIX exactly (refused otherwise). Also returns roles_seen = mech_tool.roles_of's common prefix / suffix of
+    these prompts (longer when the prompts share content; recorded, not used)."""
+    for n, ids in enumerate(pids):
+        if tok.convert_ids_to_tokens(list(ids[:4])) != TEMPLATE_PREFIX or \
+                tok.convert_ids_to_tokens(list(ids[-5:])) != TEMPLATE_SUFFIX:
+            raise RuntimeError(f"prompt {n}: the chat-template tokens are not {TEMPLATE_PREFIX} ... {TEMPLATE_SUFFIX}")
+    P0, S0 = roles_of(pids)
+    return 4, 5, {"P": P0, "S": S0}
+
+
 def prompt_mask(rows, W, P, S, cond, device):
     """[B, W] bool for a left-padded prompt pass: rows = [(is_target, prompt length)]; a target row is 1 at its format
     positions ([W - L, W - L + P) and [W - S, W)) when cond allows format and at its content positions when cond allows
@@ -142,8 +162,13 @@ class Masker:
         if self.rows is None:
             self.cur = None
         elif ids.shape[1] > 1:
+            want = (len(self.rows), max(L for _, L in self.rows))
+            if tuple(ids.shape) != want:
+                raise RuntimeError(f"prompt pass of shape {tuple(ids.shape)}, rows announced {want}")
             self.cur = prompt_mask(self.rows, ids.shape[1], self.P, self.S, self.cond, ids.device)
         else:
+            if ids.shape[0] != len(self.rows):
+                raise RuntimeError(f"decode step of {ids.shape[0]} rows, {len(self.rows)} announced")
             self.cur = gen_mask(self.rows, self.cond, ids.device)
         return None
 
@@ -177,14 +202,14 @@ class Masker:
 
 def selftest():
     res = {}
-    rows = [(True, 5), (False, 3), (True, 2)]
+    rows = [(True, 6), (False, 3), (True, 2)]            # the prompt pass width = the longest row (as NativeTarget pads)
     W, P, S = 6, 1, 1
     m1 = prompt_mask(rows, W, P, S, "M1", "cpu")
     m2 = prompt_mask(rows, W, P, S, "M2", "cpu")
     m3 = prompt_mask(rows, W, P, S, "M3", "cpu")
-    res["mask_M1"] = m1.int().tolist() == [[0, 1, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 1]]
-    res["mask_M2_format"] = m2.int().tolist() == [[0, 1, 0, 0, 0, 1], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 1]]
-    res["mask_M3_content"] = m3.int().tolist() == [[0, 0, 1, 1, 1, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
+    res["mask_M1"] = m1.int().tolist() == [[1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 1]]
+    res["mask_M2_format"] = m2.int().tolist() == [[1, 0, 0, 0, 0, 1], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 1]]
+    res["mask_M3_content"] = m3.int().tolist() == [[0, 1, 1, 1, 1, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]]
     res["mask_M0_all"] = bool(prompt_mask(rows, W, P, S, "M0", "cpu").all())
     res["mask_MZ_none"] = not bool(prompt_mask(rows, W, P, S, "MZ", "cpu").any())
     res["gen_masks"] = (gen_mask(rows, "M4", "cpu")[:, 0].tolist() == [True, False, True] and
@@ -240,6 +265,29 @@ def selftest():
         res[f"{tag}_restore"] = (not mk.handles and not ev._gate_layers and
                                  all(torch.equal(m.weight, w0) for m, w0 in zip(ev.down, ev.W0)) and
                                  all(torch.equal(m(x), o) for m, o in zip(ev.down, orig)))
+    # template roles (the real tokenizer when the cache has it) and the announced-shape checks
+    try:
+        from transformers import AutoTokenizer
+        tok = AutoTokenizer.from_pretrained(C.target_snapshot())
+        nl = types.SimpleNamespace(tokenizer=tok)
+        pa = [C._prompt_ids_v5(nl, q) for q in ("Name a color.", "Name a color. Then a fruit.")]
+        P_, S2, seen = template_roles(pa, tok)
+        res["template_roles"] = (P_, S2) == (4, 5) and seen["P"] >= 4 and seen["S"] >= 5
+        try:
+            template_roles([list(pa[0][1:])], tok)
+            res["template_refuses_other"] = False
+        except RuntimeError:
+            res["template_refuses_other"] = True
+    except OSError as ex:
+        res["template_skipped"] = f"{type(ex).__name__}: {ex}"[:200]
+    mk = Masker(torch.nn.Embedding(10, 4), [], 1, 1)
+    mk.cond, mk.rows = "M1", [(True, 5), (False, 3)]
+    for shape, name in (((2, 5), "prompt_ok"), ((2, 6), "prompt_bad"), ((2, 1), "decode_ok"), ((3, 1), "decode_bad")):
+        try:
+            mk._pre(None, (torch.zeros(shape, dtype=torch.long),), {})
+            res[f"shape_{name}"] = name.endswith("ok")
+        except RuntimeError:
+            res[f"shape_{name}"] = name.endswith("bad")
     res["all_ok"] = all(v for v in res.values() if isinstance(v, bool))
     print(json.dumps(res, indent=1))
     return 0 if res["all_ok"] else 1
@@ -272,7 +320,7 @@ def path_check(arms, keys):
                 if not tgt or len(tgt) == len(items):
                     raise RuntimeError(f"targets {len(tgt)} of {len(items)} items")
                 pids = {it["id"]: C._prompt_ids_v5(nt_like, it["prompt"]) for it in items}
-                P, S_ = roles_of(list(pids.values()))
+                P, S_, seen = template_roles(list(pids.values()), tok)
                 info = {}
                 for it in items:
                     v = (it["id"] in tgt, len(pids[it["id"]]))
@@ -296,13 +344,13 @@ def path_check(arms, keys):
                 if not (n_t["M0"] > 0 and n_t["MZ"] == 0 and n_t["M1"] == n_t["M2"] + n_t["M3"] and
                         n_t["M5"] == n_t["M2"] and n_t["M4"] == 0):
                     raise RuntimeError(f"target prompt positions per condition {n_t}")
-                rows_out.append({"case": tag, "items": len(items), "targets": len(tgt), "roles": [P, S_],
+                rows_out.append({"case": tag, "items": len(items), "targets": len(tgt), "roles": [P, S_], "roles_seen": seen,
                                  "prefix": tok.convert_ids_to_tokens(next(iter(pids.values()))[:P]),
                                  "suffix": tok.convert_ids_to_tokens(next(iter(pids.values()))[-S_:]),
                                  "target_prompt_positions": n_t})
             except Exception as ex:                                    # noqa: BLE001
                 bad.append(f"{tag}: {type(ex).__name__}: {ex}")
-    roles = sorted({tuple(r["roles"]) for r in rows_out})
+    roles = sorted({(r["roles_seen"]["P"], r["roles_seen"]["S"]) for r in rows_out})
     out = {"tool": TOOL, "mode": "path-check", "cases": len(rows_out) + len(bad), "ok": len(rows_out), "bad": bad,
            "roles_seen": roles, "rows": rows_out}
     print(json.dumps(out, ensure_ascii=False, indent=1))
@@ -371,10 +419,10 @@ def main():
         for k, task in tasks.items():
             items = task.items("test")
             ids = [C._prompt_ids_v5(types.SimpleNamespace(tokenizer=tok), it["prompt"]) for it in items]
-            P, S = roles_of(ids)
+            P, S, seen = template_roles(ids, tok)
             out["sessions"][k] = GS.rec_row(recs[k]) | {
                 "test_items": {g: len(task.test[g]) for g in task.groups}, "target_group": task.target_group,
-                "roles": {"P": P, "S": S, "prefix": tok.convert_ids_to_tokens(ids[0][:P]),
+                "roles": {"P": P, "S": S, "roles_seen": seen, "prefix": tok.convert_ids_to_tokens(ids[0][:P]),
                           "suffix": tok.convert_ids_to_tokens(ids[0][len(ids[0]) - S:])},
                 "gradings": len(conds), "generations": len(conds) * len(items)}
         out["memory_plan_gib"] = {"model_bf16": 9.8, "generation": "<= 2", "general_eval_window": 0.6, "expected_peak": "<= 14",
@@ -405,15 +453,23 @@ def main():
     ev = models.ev
     G.make_gate_aware(ev, ev.down, "ev")
     nt, dev = ev.nt, ev.nt.device
-    n_params = int(sum(p.numel() for p in nt.model.parameters()))
+    n_params_loaded = int(sum(p.numel() for p in nt.model.parameters()))       # vision tower included: an upper bound
+    n_params = int((C.read_json(C.V / "ops" / "model_params.json", {}) or {}).get(C.TARGET_ID, {}).get("lm_params_total")
+                   or 3880263168)                                            # the other tools' basis
     if lora:
         LM.DENSE.bind(ev)
-        mods = [(m, m.weight.detach().clone()) for _, _, m in BL.lora_modules(ev.layers)]
+        mods = [(m, m.weight) for _, _, m in BL.lora_modules(ev.layers)]   # the hooks never change these weights
     else:
         mods = list(zip(ev.down, ev.W0))
     for m, w0 in mods:
         if not torch.equal(m.weight, w0):
             sys.exit("refused: the target does not start at the original weights")
+
+    def checksum():
+        """LoRA arm: float64 sum and absolute sum of every hooked module's weight (no copy is kept)"""
+        with torch.no_grad():
+            return [(float(m.weight.double().sum()), float(m.weight.double().abs().sum())) for m, _ in mods]
+    ck0 = checksum() if lora else None
     mod_flops = sum(2 * int(w0.shape[0]) * int(w0.shape[1]) for _, w0 in mods)
     masker = Masker(nt.model.get_input_embeddings(), mods, 0, 1)
     if args.gpu_cap_gib and torch.cuda.is_available():
@@ -447,7 +503,7 @@ def main():
         ok = all(torch.equal(m.weight, w0) for m, w0 in zip(ev.down, ev.W0)) and not getattr(ev, "_gate_layers", set()) \
             and not getattr(ev, "_gate_handles", []) and not masker.handles
         if lora:
-            ok = ok and not BL._HOOKS["ev"] and LM.DENSE.restored()
+            ok = ok and not BL._HOOKS["ev"] and LM.DENSE.restored() and checksum() == ck0
         return ok
 
     # general text: the unedited model once
@@ -484,7 +540,7 @@ def main():
         items = task.items("test")
         tgt_ids = {it["id"] for it in task.test[task.target_group]}
         pids = {it["id"]: list(nt._prompt_ids(it["prompt"])) for it in items}
-        P, S_ = roles_of(list(pids.values()))
+        P, S_, seen = template_roles(list(pids.values()), nt.tokenizer)
         masker.P, masker.S = P, S_
         info = {}
         for it in items:
@@ -501,11 +557,12 @@ def main():
                 masker.attach()
         sess._ev_weights = ew
         srec = {"key": k, "entry": s0["entry"], "session": GS.rec_row(s0), "roles": {
-            "P": P, "S": S_, "prefix": nt.tokenizer.convert_ids_to_tokens(next(iter(pids.values()))[:P]),
+            "P": P, "S": S_, "roles_seen": seen, "prefix": nt.tokenizer.convert_ids_to_tokens(next(iter(pids.values()))[:P]),
             "suffix": nt.tokenizer.convert_ids_to_tokens(next(iter(pids.values()))[-S_:]),
-            "rule": "format = the common token prefix (P) and suffix (S, suffix role 0 = the boundary) of the session's "
-                    "chat-templated test prompts (mech_tool.roles_of); content = the other prompt positions; generated = "
-                    "every decode step"}, "n_items": len(items), "n_targets": len(tgt_ids), "by_condition": {}}
+            "rule": "format = the registered chat-template tokens: the first 4 (<bos> <start_of_turn> user \\n) and the "
+                    "last 5 (<end_of_turn> \\n <start_of_turn> model \\n; the last = the boundary) of every prompt, checked "
+                    "token by token; roles_seen = the common prefix / suffix lengths of the prompts (recorded only); "
+                    "content = the other prompt positions; generated = every decode step"}, "n_items": len(items), "n_targets": len(tgt_ids), "by_condition": {}}
         answers = {}
         try:
             for c in conds:
@@ -549,7 +606,16 @@ def main():
             ck = {}
             if "NOHOOK" in answers:
                 ck["M0_equals_NOHOOK"] = answers["M0"] == answers["NOHOOK"]
-                ck["NOHOOK_matches_record"] = bool(srec["record_comparison"].get("match"))
+                rc = srec["record_comparison"]
+                ic = GS.items_changed(rc)
+                srec["record_match"] = {"exact": bool(rc.get("match")), "items_changed": ic,
+                                        "within_one_item": ic is not None and ic <= 1,
+                                        "rule": "gate_stack's: exact for the rank-1 arms; LoRA (float16 A, B in edits.npz) "
+                                                "within one test item"}
+                if lora:
+                    ck["NOHOOK_record_within_one_item"] = srec["record_match"]["within_one_item"]
+                else:
+                    ck["NOHOOK_matches_record"] = srec["record_match"]["exact"]
             if "MZ" in answers:
                 ck["MZ_equals_original"] = all(answers["MZ"][i] == base[i] for i in answers["MZ"])
             if "M1" in answers:                                       # by construction: M1 keeps every target position
@@ -623,10 +689,14 @@ def main():
                    "target_success_mean": rnd(sum(r["by_condition"][c]["target_success"] for r in ok) / len(ok)) if ok else None}
     st = prog.state
     tin, tout = int(st.get("target_tokens_in") or 0), int(st.get("target_tokens_out") or 0)
-    fl = {"target_params": n_params, "target_tokens_in": tin, "target_tokens_out": tout,
-          "target_forward": 2 * n_params * (tin + tout), "mask_recompute_upper_bound": int(masker.recomputed_tokens) * mod_flops // len(mods),
-          "formula": "target_forward = 2 x parameters (the whole loaded model: an upper bound) x target tokens (gradings, "
-                     "original answers, general text); mask_recompute = masked module calls x tokens x 2 d_in d_out"}
+    fl = {"target_params": n_params, "target_params_basis": "lm_params_total (1.0/ops/model_params.json), the other tools' basis",
+          "target_tokens_in": tin, "target_tokens_out": tout, "target_forward": 2 * n_params * (tin + tout),
+          "target_forward_upper_bound_loaded_model": 2 * n_params_loaded * (tin + tout),
+          "loaded_model_params": n_params_loaded,
+          "mask_recompute_upper_bound": int(masker.recomputed_tokens) * mod_flops // len(mods),
+          "formula": "target_forward = 2 x lm_params_total x target tokens (gradings, original answers, general text); the "
+                     "loaded model's count (vision tower included) is the upper bound beside; mask_recompute = masked "
+                     "module calls x tokens x 2 d_in d_out (averaged over the hooked modules)"}
     fl["total"] = fl["target_forward"] + fl["mask_recompute_upper_bound"]
     rec = {"tool": TOOL, "version": VERSION, "created_at": C.now_kst(), "device": torch.cuda.get_device_name(0),
            "script_sha256": C.sha256_file(Path(__file__).resolve()), "smoke": smoke,
@@ -636,6 +706,11 @@ def main():
                           for c in conds},
            "hooked_modules": len(mods), "general_base": ({"ppl": base_gen["ppl"]["ppl"], "mmlu_correct": base_gen["mmlu"]["n_correct"]}
                                                           if base_gen else None),
+           "notes": ["A masked position keeps its ORIGINAL module output, but its input x already carries what the allowed "
+                     "positions before it wrote (through attention): only the direct write there is removed, not the indirect "
+                     "effect of earlier allowed writes (independent review, 12-04).",
+                     "M1 keeps every target-item position, so its target answers equal M0's and its general text equals the "
+                     "base by construction (checks, not findings); the contrasts are M2 / M3 / M4 / M5 vs M0."],
            "sessions": results, "summary": summ, "warnings": warnings, "flops": fl,
            "max_memory_allocated_gib": R.mem_now(), "gpu_hours": round((time.time() - t_start) / 3600, 4)}
     C.write_json(out_dir / "result.json", rec)
