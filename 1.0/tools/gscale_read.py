@@ -38,7 +38,11 @@ def load(bundle, arm):
             "base": (d.get("base_check") or {}).get("match"), "errors": d.get("errors"),
             "install": (a.get("install") or {}).get("ok"), "restore": (a.get("restore") or {}).get("ok"),
             "stacked": a.get("stacked"), "solo": a.get("solo"),
-            "sel": (a.get("selection") or {}).get("chosen"), "flops": d.get("flops")}
+            "sel": (a.get("selection") or {}).get("chosen"), "flops": d.get("flops"),
+            "merge_flops": (lambda f: {"regmean_gram": f.get("regmean_gram", 0), "regmean_solve": f.get("regmean_solve", 0),
+                                       "regmean_rhs": f.get("regmean_rhs", 0),
+                                       "dev_select_tokens": (a.get("selection") or {}).get("dev_tokens") or (a.get("selection") or {}).get("dev_select_tokens"),
+                                       "merge_total": f.get("regmean_gram", 0) + f.get("regmean_solve", 0) + f.get("regmean_rhs", 0)})(d.get("flops") or {})}
 
 
 def main():
@@ -106,6 +110,17 @@ def main():
         else:
             dist[y] = {"detail": ok, "verdict": "아직 없음"}
     out["distribution_judge_N50"] = dist
+    # merge overhead per arm per bundle (RegMean Gram/solve FLOPs; TA/TIES dev-select tokens; plain sum ~ 0)
+    mc = {}
+    for arm in ARMS:
+        mc[arm] = {}
+        for chain, bns in CHAINS.items():
+            for bundle, Nn in bns:
+                r = R.get((bundle, arm))
+                if r and r.get("merge_flops"):
+                    mf = r["merge_flops"]
+                    mc[arm][bundle] = {"merge_flops": mf.get("merge_total", 0), "dev_select_tokens": mf.get("dev_select_tokens")}
+    out["merge_overhead"] = mc
     print(json.dumps(out, ensure_ascii=False, indent=1))
 
 
