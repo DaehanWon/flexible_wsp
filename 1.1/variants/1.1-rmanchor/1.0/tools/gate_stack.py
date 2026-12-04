@@ -120,6 +120,21 @@ restore check follows) and returns a JSON-able dict, written as by_arm[arm]["ood
                  source mapping change; every earlier arm is unchanged.
   The evaluation target is made route-aware (gate_route.make_route_aware: v9gate_install first; an unrouted stack takes
   v9gate_install's path unchanged, so every earlier arm is bit-identical).
+1.1-rmanchor (12-05 04:3x, user's direction B via orchestrator; pre-registered records/results/2026-12-05_1.1_RegMean_앵커_계획.md
+  and its 04:3x addendum, before any result): a general-text anchor term in the rank-1 RegMean objective (rm_anchor.py).
+  v9regmean_aw   the v9regmean merge (same sessions, data, controls, ridge 0.01, --gram-mode mixed) with
+                 G = G0 + l0 G_text, W_text = W0, G_text = the original model's down_proj inputs on 65,536 WikiText-103 TRAIN
+                 tokens (every position, weight 1 / rows: l0 in units of one rule); ridge = 0.01 tr(G0)/d at every l0
+  v9regmean_awc  the same with half WikiText-103 train + half UltraChat train_sft chat (Gemma chat template, both turns)
+  Per run: the solo tests (as every arm), then the merge for l0 = 0 (regmean_check.merge_layer, exactly v9regmean's) and
+  every --anchor-grid value; then, BEFORE any test grading, each merge's WikiText-103 VALIDATION perplexity (--val-windows
+  x 1024, BOS + window) and the primary l0 = the smallest grid value with |validation ppl change| <= 1 %, else the largest
+  (no test data); the primary and the l0 = 0 merges saved as rmanchor_primary.npz / rmanchor_l0.npz (edits.npz form); then
+  EVERY l0 (0 and the grid) graded exactly as v9regmean: stacked test per rule (rows role "grid", lambda0), retention vs this
+  run's solo test, general_kept, MMLU 500, WikiText-103 test 49 windows, install and restore checks. by_arm[a]["grid"][l0]
+  holds each l0; summary / stacked / general / install / restore are the primary's. FLOPs: by_arm[a]["merge_flops"]
+  (language-model-only basis 2 x 3,880,263,168 x tokens: answers, captures, anchor forwards; Gram 2 rows d^2 per layer with
+  the anchor rows; solves d^3/3 + 2 d^2 m per l0 and layer) and selection.val_flops_lm. Every other arm is unchanged.
 Memory: model ~9.8 GiB + generation + one 1024-token window's logits (~0.6 GiB) + RegMean one layer (~0.4 GiB inputs,
 3 x 0.84 GiB Gram / factor); expected peak <= ~20 GiB; --gpu-cap-gib 30 after the sessions are built.
 Outputs: gstack.json (partial while running), result.json, base.json (general_eval), test_rows.jsonl, test_answers.jsonl,
@@ -142,8 +157,9 @@ import wsp_core as C                                                           #
 import general_eval as GE                                                      # noqa: E402  (1.1-v9gate's: parses gates)
 import v9gate_install as G                                                     # noqa: E402
 import gate_route as GR                                                        # noqa: E402  (1.1-gscalefix)
+import rm_anchor as AN                                                         # noqa: E402  (1.1-rmanchor)
 
-TOOL, VERSION = "gate_stack", "gstack-1-gscalefix"
+TOOL, VERSION = "gate_stack", "gstack-1-rmanchor"
 MEMORY_TARGET_GIB = 30.0
 SHORT = {"output_code_remapping": "ocr", "terminology_preference": "tp", "default_response_language": "drl",
          "factual_update": "fu", "ifeval_end_checker": "iec", "ifeval_keywords_existence": "ikw", "ifeval_no_comma": "inc",
@@ -181,6 +197,10 @@ ARMS = {
     "v9lmkl": {"src": "v9lmkl", "arm": "v9_lmkl_auto", "commit": "c08a39d", "gated": False, "merge": "sum"},
     "v9gate": {"src": "v9gate", "arm": "v9_gate_auto", "commit": "f96da4c", "gated": True, "merge": "sum"},
     "v9regmean": {"src": "v9", "arm": "v9_auto", "commit": "e8ef3e7", "gated": False, "merge": "regmean"},
+    "v9regmean_aw": {"src": "v9", "arm": "v9_auto", "commit": "e8ef3e7", "gated": False, "merge": "regmean_anchor",
+                     "anchor": "w"},                                   # 1.1-rmanchor: WikiText-103 train anchor
+    "v9regmean_awc": {"src": "v9", "arm": "v9_auto", "commit": "e8ef3e7", "gated": False, "merge": "regmean_anchor",
+                      "anchor": "wc"},                                 # 1.1-rmanchor: half wiki train + half UltraChat train_sft
     "v9gatec": {"src": "v9gate_cheap", "arm": "v9_gate_cheap_auto", "commit": "46a94a8", "gated": True, "merge": "sum"},
     "v9gatecn": {"src": "v9gatecn", "arm": "v9_gate_cn_auto", "commit": "58428de", "gated": True, "merge": "sum"},  # 1.1-v9gatecn: contrastive-negative gate; run 1.1_RS_v9gatecn_<t>, same gate keys / v9gate_install hooks as v9gatec
     "v9gatex": {"src": "v9gate_xneg", "arm": "v9_gate_xneg_auto", "commit": "8306cd9", "gated": True, "merge": "sum"},
@@ -212,7 +232,8 @@ FACT_BUNDLES = ("b1", "b2", "b3")
 SRC_OF_ARM = {"v9": "v9", "v9regmean": "v9", "v9gatec": "gc", "lora2": "lora", "lora2rm": "lora", "lora2ta": "lora",
               "lora2ties": "lora", "v9gatec_ta": "gc",
               "v9gatec_thr": "gc", "v9gatec_topk1": "gc", "v9gatec_topk2": "gc", "v9gatecn": "gcn",   # 1.1-gscalefix
-              "v9gatecn_thr": "gcn", "v9gatecn_topk2": "gcn"}
+              "v9gatecn_thr": "gcn", "v9gatecn_topk2": "gcn",
+              "v9regmean_aw": "v9", "v9regmean_awc": "v9"}                                            # 1.1-rmanchor
 THR_GRID_DEFAULT = "0.1,0.2,0.3,0.4,0.5"                    # 1.1-gscalefix: dead-zone t (dev)
 TOPK_P_GRID_DEFAULT = "0.1,0.2,0.3,0.5"                     # 1.1-gscalefix: null-slot tau = logit(p) (dev)
 LM_PARAMS_TOTAL = 3880263168                                # 1.0/ops/model_params.json lm_params_total (FLOPs basis)
@@ -755,6 +776,12 @@ def plan_main(args, arms, bundles, rules_of, drops, fb=None):
         out["fact_bundles"] = {b: {k: v for k, v in fb[b].items() if k != "listed_l412"} for b in bundles}
     out["memory_plan_gib"] = {"model_bf16": 9.8, "generation_and_window_logits": "<= 4", "regmean_one_layer": "<= 3",
                               "expected_peak": "<= 20", "cap": args.gpu_cap_gib, "launcher_size": 30}
+    if any(ARMS[a]["merge"] == "regmean_anchor" for a in arms):       # 1.1-rmanchor
+        out["anchor"] = {"tokens": args.anchor_tokens, "grid": [0.0] + AN.parse_grid(args.anchor_grid),
+                         "val_windows": args.val_windows, "kinds": {a: ARMS[a].get("anchor") for a in arms},
+                         "memory_extra_gib": "G_text float64 d x d (0.8) + one more solve factor (0.8) + an anchor batch "
+                                             "of --act-batch-tokens rows (<= 2): GSCALE v9regmean peaked at 13.1 (N20) / "
+                                             "14.6 (N50) GiB, expected <= ~19 GiB; launcher size 30 (default)"}
     print(json.dumps(out, ensure_ascii=False, indent=1))
     return 0 if not problems else 1
 
@@ -817,13 +844,25 @@ def main():
     ap.add_argument("--max-cache-gib", type=float, default=6.0)
     ap.add_argument("--gram-mode", default="mixed", choices=("mixed", "float64"))
     ap.add_argument("--gram-check", action="store_true")
+    # 1.1-rmanchor (the anchor arms only)
+    ap.add_argument("--anchor-tokens", type=int, default=AN.ANCHOR_TOKENS_DEFAULT)
+    ap.add_argument("--anchor-grid", default=AN.GRID_DEFAULT, help="l0 values > 0 (l0 = 0 is always run)")
+    ap.add_argument("--val-windows", type=int, default=AN.VAL_WINDOWS_DEFAULT, help="WikiText-103 validation windows (primary)")
     args = ap.parse_args([x for x in sys.argv[1:] if x != "--"])
     if args.selftest:
-        return selftest()
+        return max(selftest(), AN.selftest())                          # 1.1-rmanchor: + the anchor solve's CPU checks
     arms = [a.strip() for a in args.arms.split(",") if a.strip()]
     if not arms or any(a not in ARMS for a in arms):
         sys.exit(f"refused: --arms {args.arms!r} (of {sorted(ARMS)})")
     smoke = args.smoke or os.environ.get("RUN_SMOKE") == "1"
+    if any(ARMS[a]["merge"] == "regmean_anchor" for a in arms):       # 1.1-rmanchor
+        try:
+            AN.parse_grid(args.anchor_grid)
+        except ValueError as ex:
+            sys.exit(f"refused: --anchor-grid: {ex}")
+        if args.no_general or args.fact_bundle or args.anchor_tokens < 2 * AN.MIN_TOKENS or args.val_windows < 1:
+            sys.exit("refused: the anchor arms need the general eval (no --no-general), a rule bundle (no --fact-bundle), "
+                     f"--anchor-tokens >= {2 * AN.MIN_TOKENS} and --val-windows >= 1")
     want_smoke = [] if args.fact_bundle else [map_key(k.strip(), args.seed_set) for k in args.smoke_rules.split(",") if k.strip()]
     drops = [k.strip() for d in args.drop for k in d.split(",") if k.strip()]
     for k in drops:
@@ -1230,6 +1269,201 @@ def main():
         log(f"{a}: dev-chosen {chosen} over {len(cands)} settings ({tok} target tokens)")
         return next(st for nm, st, _ in cands if nm == chosen)
 
+    anchor_state = {}                                                  # 1.1-rmanchor: validation windows, shared by the arms
+
+    def anchor_arm(a, R_, arec):
+        """1.1-rmanchor: the anchor merges for l0 = 0 and the grid, the primary chosen on WikiText-103 validation windows
+        before any test grading, then every l0 graded as v9regmean is (stacked test per rule, general eval, install and
+        restore checks). Returns 0, or the exit code when a restore check fails (the run stops as the other arms do)."""
+        nonlocal errors
+        t_a = time.time()
+        kind = ARMS[a]["anchor"]
+        tok = ev.nt.tokenizer
+        grid = AN.parse_grid(args.anchor_grid)
+        lams = [0.0] + grid
+        L = AN.SEQ_LEN
+        count = (lambda n: prog.tokens(n, 0))
+        if "val" not in anchor_state:
+            vids, vprov = AN.val_windows(tok, args.val_windows, L)
+            ttl = AN.test_titles(tok, GE.DEFAULTS["ppl_windows"] * GE.DEFAULTS["ppl_window_len"])
+            ev.set_stack([])
+            vbase = AN.val_ppl(ev.nt, vids, args.val_windows, L, count)
+            anchor_state.update(val=vids, val_prov=vprov, test_titles=ttl, val_base=vbase)
+            log(f"validation windows: {args.val_windows} x {L} WikiText-103 validation tokens, unedited ppl {vbase['ppl']!r}")
+        aseqs, a_rec, atitles = AN.build_anchor(tok, kind, args.anchor_tokens)
+        tchk = AN.titles_check(atitles, anchor_state["val_prov"]["titles"], anchor_state["test_titles"])
+        arec["anchor"] = a_rec
+        arec["validation_windows"] = dict(anchor_state["val_prov"], base=anchor_state["val_base"])
+        arec["titles_check"] = tchk
+        if not tchk["disjoint"]:
+            raise RuntimeError(f"anchor / validation / test articles overlap: {json.dumps(tchk)[:600]}")
+        log(f"{a}: anchor {kind} ({AN.ANCHOR_KINDS[kind]}): {a_rec['n_sequences']} sequences, {a_rec['n_tokens']} tokens; "
+            f"titles disjoint from validation and test windows")
+        # the merges (l0 = 0: regmean_check.merge_layer exactly as v9regmean; the grid: + l0 G_text)
+        union = sorted([R_[k] for k in rules], key=lambda s: (str(s["task"]), int(s["episode"]), s["session_id"]))
+        inc = [R_[k] for k in rules]                                   # bundle order: the group order of the sums
+        primary = R.parse_variants(args.primary)[0]
+        tok_m, t1 = tokens_now(), time.time()
+        stores, gram_rec = AN.regmean_anchor_bundle(ev, models, union, inc, args, oc, control_tokens,
+                                                    tcfg["eval"]["dev_batch"], primary, gans_path, tick, aseqs, grid)
+        merge_tokens = tokens_now() - tok_m
+        if not gram_rec["l0_zero_bit_identical_to_merge_layer"]:
+            warnings.append(f"{a}: the grid solve at l0 = 0 differs from merge_layer on layers "
+                            f"{sorted(gram_rec['l0_zero_mismatch_layers'])[:8]} (the l0 = 0 merge itself is merge_layer's)")
+        ents = {l0: R.merged_entries(inc, stores[l0], f"{primary['name']}_a{kind}_l{l0:g}:{args.bundle}") for l0 in lams}
+        rows_all = sum(gram_rec["by_seed"]["0"]["rows_by_group"].values())
+        arows = gram_rec["anchor_rows"]
+        m = len(ents[0.0])
+        n_l = len(gram_rec["by_seed"]["0"]["by_layer"])
+        g_rules, g_text = n_l * 2 * rows_all * d_in ** 2, n_l * 2 * arows * d_in ** 2
+        solve_one = n_l * (d_in ** 3 // 3 + 2 * d_in ** 2 * m)
+        flops_extra["gram"] += 2 * g_rules + g_text                    # G0 is built twice (merge_layer and the grid solve)
+        flops_extra["solve"] += solve_one * (1 + len(lams))            # merge_layer's l0 = 0 + the grid solve's 0 and grid
+        atok = gram_rec["anchor_tokens_forwarded"]
+        arec["regmean"] = {"primary": primary, "gram_mode": args.gram_mode, "seconds": round(time.time() - t1, 1),
+                           "rows_by_group": gram_rec["by_seed"]["0"]["rows_by_group"], "anchor_rows": arows,
+                           "pool_controls": gram_rec.get("pool_controls"), "sequences": gram_rec.get("sequences"),
+                           "jitter_layers": sum(1 for x in gram_rec["by_seed"]["0"]["by_layer"].values() if x.get("jitter")),
+                           "l0_zero_bit_identical_to_merge_layer": gram_rec["l0_zero_bit_identical_to_merge_layer"],
+                           "by_layer": gram_rec["by_seed"]["0"]["by_layer"], "ridge_reference": "0.01 tr(G0)/d at every l0"}
+        arec["merge_flops"] = {
+            "lm_params": LM_PARAMS_TOTAL, "merge_tokens": merge_tokens, "anchor_tokens_forwarded": atok,
+            "forward_lm": 2 * LM_PARAMS_TOTAL * merge_tokens, "gram_rules_controls": g_rules, "gram_anchor": g_text,
+            "solve_one_lambda": solve_one,
+            "one_lambda": 2 * LM_PARAMS_TOTAL * merge_tokens + g_rules + g_text + solve_one,
+            "l0_zero_v9regmean_basis": 2 * LM_PARAMS_TOTAL * (merge_tokens - atok) + g_rules + solve_one,
+            "grid_as_run": 2 * LM_PARAMS_TOTAL * merge_tokens + 2 * g_rules + g_text + solve_one * (1 + len(lams)),
+            "formula": "forward_lm = 2 x 3,880,263,168 (language model only) x merge tokens (rule / control answers generated, "
+                       "their captures and the anchor forwards, each capture counted up to the layer it stops at); Gram = per "
+                       "edited layer 2 rows d^2 (d = d_mlp); solve = per edited layer d^3/3 + 2 d^2 m (m = merged entries); "
+                       "one_lambda = the cost of one anchored merge (deployment); l0_zero_v9regmean_basis = without the anchor; "
+                       "grid_as_run = what this run computed (G0 twice, 1 + len(grid) + 1 solves)"}
+        log(f"{a}: merged for l0 {lams} in {arec['regmean']['seconds']} s ({merge_tokens} target tokens, {atok} of them anchor); "
+            f"l0 = 0 grid solve = merge_layer: {gram_rec['l0_zero_bit_identical_to_merge_layer']}")
+        write_out(True)
+        # the primary, on validation windows only (before any test grading)
+        tv, val = tokens_now(), {}
+        for l0 in lams:
+            ev.set_stack(pairs(ents[l0]))
+            try:
+                val[l0] = AN.val_ppl(ev.nt, anchor_state["val"], args.val_windows, L, count)
+                val[l0]["down_proj_layers_changed"] = len(GE.weight_change(ev))
+            finally:
+                ev.set_stack([])
+            tick(f"{a} validation l0 {l0:g}")
+        vb = anchor_state["val_base"]["ppl"]
+        prim, table, found = AN.pick_primary(vb, val, grid)
+        sel_tok = tokens_now() - tv
+        w_eq = all(torch.equal(mm.weight, w0) for mm, w0 in zip(ev.down, ev.W0)) and not getattr(ev, "_gate_layers", set())
+        arec["selection"] = {"lambda0_primary": prim, "found_within_tolerance": found, "tolerance_pct": AN.VAL_TOL_PCT,
+                             "val_base_ppl": vb, "table": table,
+                             "l0_zero": {"val_ppl": val[0.0]["ppl"], "val_ppl_pct": 100.0 * (val[0.0]["ppl"] / vb - 1.0)},
+                             "by_l0": {str(k): v for k, v in val.items()}, "restored_after": w_eq,
+                             "criterion": "the smallest grid l0 with |WikiText-103 validation ppl change %| <= 1, else the "
+                                          "largest grid value; chosen before any test grading, no rule score used",
+                             "val_tokens": sel_tok, "val_flops_lm": 2 * LM_PARAMS_TOTAL * sel_tok}
+        if not w_eq:
+            errors += 1
+            warnings.append(f"{a}: weights not restored after the validation sweep: stopped")
+            return 2
+        R.save_merged(out / "rmanchor_primary.npz", ents[prim])
+        R.save_merged(out / "rmanchor_l0.npz", ents[0.0])
+        arec["saved"] = {"primary": {"file": "rmanchor_primary.npz", "lambda0": prim,
+                                     "sha256": C.sha256_file(out / "rmanchor_primary.npz")},
+                         "l0": {"file": "rmanchor_l0.npz", "lambda0": 0.0, "sha256": C.sha256_file(out / "rmanchor_l0.npz")}}
+        log(f"{a}: validation ppl change % {[(x['lambda0'], round(x['val_ppl_pct'], 3)) for x in table]} (l0 = 0: "
+            f"{arec['selection']['l0_zero']['val_ppl_pct']:.3f}); primary l0 {prim:g} (within 1 %: {found})")
+        write_out(True)
+        # every l0 graded as v9regmean is
+        arec["grid"] = {}
+        for l0 in lams:
+            st_ents, tag, g = ents[l0], f"{a}_l{l0:g}", {"lambda0": l0, "primary": l0 == prim, "stacked": {}}
+            for pos, k in enumerate(rules):
+                s = R_[k]
+                t1 = time.time()
+                try:
+                    if s.get("solo_test_m") is None:
+                        raise RuntimeError("no solo test grading for this rule")
+                    t = R.test_eval(s["sess"], st_ents)
+                    row = R.test_row(f"{tag}_stacked", pos, s, t, time.time() - t1, None)
+                    row.update(rule=k, arm=a, role="grid", lambda0=l0, primary=(l0 == prim))
+                    S.append_jsonl(ans_path, {"arm": a, "lambda0": l0, "rule": k, "example_outputs": t.get("example_outputs"),
+                                              "test_target_outputs": t.get("test_target_outputs")})
+                except Exception as ex:                                # noqa: BLE001
+                    errors += 1
+                    row = {"variant": f"{tag}_stacked", "arm": a, "role": "grid", "lambda0": l0, "rule": k,
+                           "error": f"{type(ex).__name__}: {ex}", "traceback": traceback.format_exc()[-2000:]}
+                    log(f"{a} l0 {l0:g} {k} stacked FAILED: {row['error']}")
+                rows.append(row)
+                g["stacked"][k] = {x: row.get(x) for x in ("test_reward", "retention_test", "retention_test_vs_recorded",
+                                                            "general_kept", "general_kept_change", "target_success")}
+                S.append_jsonl(test_path, row)
+                tick(f"{a} l0 {l0:g} stacked {k}")
+            t1 = time.time()
+            try:
+                ev.set_stack(pairs(st_ents))
+                changed = sorted(GE.weight_change(ev))
+                hook_layers = sorted(getattr(ev, "_gate_layers", set()))
+                want_layers = sorted({x["layer"] for e in st_ents for x in e.get("edits", [])})
+                post = {"mmlu": ctx.eval_mmlu(), "ppl": ctx.eval_ppl()}
+                cmp = GE.compare(base, post)
+                if ood_fn is not None and l0 == prim:                  # 1.1-oodeval slot, the primary installed
+                    try:
+                        arec["ood"] = ood_fn(ev=ev, prog=prog, log=log, arm=a, bundle=args.bundle, rules=list(rules))
+                    except Exception as ex:                            # noqa: BLE001
+                        errors += 1
+                        arec["ood"] = {"error": f"{type(ex).__name__}: {ex}", "traceback": traceback.format_exc()[-1500:]}
+                g["install"] = {"down_proj_layers_changed": changed, "gate_hook_layers": hook_layers, "edit_layers": want_layers,
+                                "ok": set(changed) <= set(want_layers) and not hook_layers and bool(changed)}
+                if not g["install"]["ok"]:
+                    warnings.append(f"{a} l0 {l0:g}: install check failed {json.dumps(g['install'])[:400]}")
+                g["general"] = {"mmlu_acc": post["mmlu"]["acc"], "mmlu_correct": post["mmlu"]["n_correct"],
+                                "ppl": post["ppl"]["ppl"], **{x: (rnd(v, 6) if isinstance(v, float) else v) for x, v in cmp.items()},
+                                "seconds": round(time.time() - t1, 1)}
+                rc = GE.restore_check(ctx, probe0)
+                g["restore"] = rc
+                if not rc["ok"]:
+                    errors += 1
+                    warnings.append(f"{a} l0 {l0:g}: restore check failed (weights / probe): stopped")
+                    arec["grid"][str(l0)] = g
+                    write_out(False)
+                    return 2
+            except Exception as ex:                                    # noqa: BLE001
+                errors += 1
+                warnings.append(f"{a} l0 {l0:g}: general eval failed: {type(ex).__name__}: {ex}")
+                log(f"{a} l0 {l0:g} general FAILED: {type(ex).__name__}: {ex}\n{traceback.format_exc()[-2000:]}")
+                ev.set_stack([])
+                arec["grid"][str(l0)] = g
+                write_out(False)
+                return 1
+            st_rows = [x for x in rows if x.get("arm") == a and x.get("role") == "grid" and x.get("lambda0") == l0
+                       and "error" not in x]
+            ret = [x.get("retention_test") for x in st_rows if x.get("retention_test") is not None]
+            g["summary"] = {"n_rules": len(rules), "n_with_solo_test": len(ret),
+                            "rules_solo_test_zero": [x["rule"] for x in st_rows if x.get("retention_test") is None],
+                            "retention_test_mean": rnd(mean(ret)), "retention_test_min": rnd(min(ret)) if ret else None,
+                            "test_reward_mean": rnd(mean([x.get("test_reward") for x in st_rows])),
+                            "general_kept_mean": rnd(mean([x.get("general_kept") for x in st_rows])),
+                            "solo_general_kept_mean": rnd(mean([(x.get("solo") or {}).get("general_kept") for x in st_rows])),
+                            "mmlu_points": rnd(g["general"].get("mmlu_points"), 2), "ppl_pct": rnd(g["general"].get("ppl_pct"), 3),
+                            "val_ppl_pct": rnd(100.0 * (val[l0]["ppl"] / vb - 1.0), 3),
+                            "solo_test_match_record": sum(1 for k in rules if (R_[k].get("test_reproduction") or {}).get("match")),
+                            "solo_test_within_one_item": sum(1 for k in rules if (R_[k].get("test_reproduction") or {}).get("within_one_item"))}
+            arec["grid"][str(l0)] = g
+            tick(f"{a} l0 {l0:g} general")
+            log(f"{a} l0 {l0:g}{' (primary)' if l0 == prim else ''}: retention {g['summary']['retention_test_mean']}, test "
+                f"{g['summary']['test_reward_mean']}, general kept {g['summary']['general_kept_mean']}, MMLU "
+                f"{g['summary']['mmlu_points']} points, wiki test ppl {g['summary']['ppl_pct']} %, validation "
+                f"{g['summary']['val_ppl_pct']} %; restore ok; {R.mem_now()} GiB")
+            write_out(True)
+        pg = arec["grid"][str(prim)]
+        arec["stacked"], arec["general"], arec["install"], arec["restore"] = pg["stacked"], pg["general"], pg["install"], pg["restore"]
+        arec["summary"] = dict(pg["summary"], lambda0_primary=prim)
+        arec["stack"] = {"n_entries": len(ents[prim]), "n_layer_edits": sum(len(e.get("edits", [])) for e in ents[prim]),
+                         "n_gated_layer_edits": 0, "lora": False}
+        arec["seconds"] = round(time.time() - t_a, 1)
+        return 0
+
     # ---- per arm: solo test (vs record), the stack, stacked test per rule, general ability, restore
     for a in arms:
         ta = time.time()
@@ -1261,6 +1495,23 @@ def main():
             arec["solo"][k] = {x: row.get(x) for x in ("test_reward", "general_kept", "target_success", "control_kept")}
             S.append_jsonl(test_path, row)
             tick(f"{a} solo {k}")
+        if ARMS[a]["merge"] == "regmean_anchor":                       # 1.1-rmanchor: its own merge, selection and grading
+            try:
+                rc_ = anchor_arm(a, R_, arec)
+            except Exception as ex:                                    # noqa: BLE001
+                errors += 1
+                warnings.append(f"{a}: the anchor arm failed: {type(ex).__name__}: {ex}")
+                log(f"{a} FAILED: {type(ex).__name__}: {ex}\n{traceback.format_exc()[-2000:]}")
+                ev.set_stack([])
+                write_out(False)
+                return 1
+            timing[a] = round(time.time() - ta, 1)
+            memory[f"after_{a}"] = R.mem_now()
+            write_out(rc_ == 0)
+            if rc_:
+                write_out(False)
+                return rc_
+            continue
         # the stack
         try:
             if ARMS[a]["merge"] in ("ta", "ties", "thr", "topk"):
