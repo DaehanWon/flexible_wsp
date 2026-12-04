@@ -48,7 +48,7 @@ IWB_FAMS = {"output_code_remapping": "ocr", "terminology_preference": "tp", "def
             "factual_update": "fu", "resistance_to_false_suggestions": "rfs"}
 IFE_FAMS = {"ifeval_end_checker": "iec", "ifeval_keywords_existence": "ikw", "ifeval_no_comma": "inc",
             "ifeval_quotation": "iqt", "ifeval_response_language_de": "ide", "ifeval_title": "itl"}
-CF_RELS = ("P413", "P106", "P140", "P19", "P127", "P276", "P136")
+CF_RELS = ("P413", "P106", "P140", "P19", "P127", "P276", "P136")      # chain I N20; the N50 file adds more (cf_relations)
 MAX_NEW = 256
 SRC = C.V / "prereg" / "mm2_sources"     # copies of 1.1/prereg/range_suite.json and gstack_scale_I_N20.json (the code
                                          # trees carry 1.0/ only; these copies are in the run's code hash)
@@ -57,6 +57,17 @@ PRIVATE = "private: holds item prompts and model answers; never shown to an edit
 
 def log(m):
     print(f"[mm2cal {C.now_kst()}] {m}", flush=True)
+
+
+def cf_relations():
+    """every CounterFact relation of chain I N50 (the N20 relations first), for the bundle's fill rule"""
+    keys = [r["key"] if isinstance(r, dict) else r for r in C.read_json(SRC / "gstack_scale_I_N50.json")["rules"]]
+    out = list(CF_RELS)
+    for k in keys:
+        rel = k.split(":")[0]
+        if rel.startswith("counterfact_") and rel[len("counterfact_"):] not in out:
+            out.append(rel[len("counterfact_"):])
+    return out
 
 
 def candidates():
@@ -72,7 +83,7 @@ def candidates():
     for f in IFE_FAMS:
         s = [e["seed"] for e in ea["calibration"][f]["eligible"]]
         out[f] = {"source": "ifeval_default", "gemma_eligible": sorted(s), "order": sorted(s)}
-    for r in CF_RELS:
+    for r in cf_relations():
         f = f"counterfact_{r}"
         s = [e["seed"] for e in ea["calibration"][f]["eligible"]]
         out[f] = {"source": "counterfact", "gemma_eligible": sorted(s), "order": sorted(s)}
@@ -256,8 +267,11 @@ def main():
     cands = candidates()
     rs = C.read_json(SRC / "range_suite.json")
     b20 = C.read_json(SRC / "gstack_scale_I_N20.json")
+    b50 = C.read_json(SRC / "gstack_scale_I_N50.json")
     pairs_g = rs["summary"]["pairs"]
-    bundle_g = b20["rules"] if isinstance(b20["rules"][0], str) else [r["key"] for r in b20["rules"]]
+    bundle_g = [r if isinstance(r, str) else r["key"] for r in b20["rules"]]
+    bundle50_g = [r if isinstance(r, str) else r["key"] for r in b50["rules"]]
+    assert bundle50_g[:20] == bundle_g
     acfg = C.load_yaml(C.V / "configs" / "adapters.yaml")
     C.iwibench()
     cal = runpy.run_path(str(C.IWB_DIR / "scripts" / "calibrate.py"), run_name="mm2_import")   # functions only (no main)
@@ -267,7 +281,7 @@ def main():
     res = {}
     iw = list(IWB_FAMS)
     ife = list(IFE_FAMS)
-    cfs = [f"counterfact_{r}" for r in CF_RELS]
+    cfs = [f"counterfact_{r}" for r in cf_relations()]
     if smoke:
         iw, ife, cfs = ["output_code_remapping"], ["ifeval_no_comma", "ifeval_title"], ["counterfact_P413"]
     for f in iw:
@@ -289,10 +303,19 @@ def main():
                     "wall_s": round(time.time() - t0, 1)}}
     if not smoke and not args.dry_run:
         p, pd = pick(pairs_g, cands, elig_of)
-        b, bd = pick(bundle_g, cands, elig_of)
+        b, bd = pick(bundle50_g, cands, elig_of)
+        n20 = sum(1 for x in b if x["gemma_key"] in set(bundle_g))
         out["picks"] = {"pairs_rule": "keep-or-replace each Gemma range-suite pair (range_suite.json summary.pairs order)",
-                        "pairs": p, "pairs_dropped": pd, "bundle_rule": "keep-or-replace each key of "
-                        "gstack_scale_I_N20.json in order", "bundle_I_N20": b, "bundle_dropped": bd}
+                        "pairs": p, "pairs_dropped": pd,
+                        "bundle_rule": "keep-or-replace each key of gstack_scale_I_N20.json in order; slots dropped there "
+                                       "(no eligible candidate of that family) are filled, in order, by the next keys of "
+                                       "gstack_scale_I_N50.json (the chain's own continuation: CounterFact cases), with the "
+                                       "same keep-or-replace rule, until 20 rules; N7 = the first 7 (chain I's core slots)",
+                        "bundle_I_N20": b[:20], "bundle_I_N7": b[:7], "bundle_from_N20_slots": n20,
+                        "bundle_dropped": [d for d in bd if d["gemma_key"] in set(bundle_g)],
+                        "bundle_fill_unused": [x["key"] for x in b[20:]]}
+        if len(b) < 20:
+            out["picks"]["bundle_short"] = f"only {len(b)} rules after the fill"
     n_p = (C.read_json(C.V / "ops" / "model_params.json", {}) or {}).get(C.TARGET_ID, {}).get("lm_params_total")
     if n_p:
         out["cost"]["target_flops"] = 2 * n_p * (out["cost"]["target_tokens_in"] + out["cost"]["target_tokens_out"])
