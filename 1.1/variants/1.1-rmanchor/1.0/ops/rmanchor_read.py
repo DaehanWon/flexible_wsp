@@ -403,6 +403,28 @@ def lora_awc_bundle(b):
         why.append("titles check")
     if la["lora_regrade"]["regrade_unknown"]:
         why.append(f"per-rule regrade status unknown for {la['lora_regrade']['regrade_unknown']}")
+    args_ = d.get("args") or {}                                         # 12-05 06:xx: the registered protocol only
+    if args_.get("anchor_no_stop") is not False:
+        why.append(f"anchor_no_stop {args_.get('anchor_no_stop')!r} (registered: False)")
+    try:
+        grid_ok = [float(x) for x in str(args_.get("anchor_grid")).split(",") if x.strip()] == [1.0, 3.0, 10.0, 30.0, 100.0, 300.0]
+    except ValueError:
+        grid_ok = False
+    if not grid_ok:
+        why.append(f"anchor grid {args_.get('anchor_grid')!r} (registered 1,3,10,30,100,300)")
+    if args_.get("val_windows") != 24:
+        why.append(f"val_windows {args_.get('val_windows')!r} (registered 24)")
+    if args_.get("anchor_tokens") != 65536 or (a.get("anchor") or {}).get("n_tokens") != 65536:
+        why.append(f"anchor tokens {args_.get('anchor_tokens')!r} / {(a.get('anchor') or {}).get('n_tokens')!r} (registered 65536)")
+    rk_d = load(f"1.1_RMA_{b}_v9regmean_awc") or {}
+    rk_a = (rk_d.get("by_arm") or {}).get("v9regmean_awc") or {}
+    ids = {"anchor_here": (a.get("anchor") or {}).get("ids_sha256"), "anchor_rank1": (rk_a.get("anchor") or {}).get("ids_sha256"),
+           "validation_here": (a.get("validation_windows") or {}).get("ids_sha256"),
+           "validation_rank1": (rk_a.get("validation_windows") or {}).get("ids_sha256")}
+    if not ids["anchor_here"] or ids["anchor_here"] != ids["anchor_rank1"]:
+        why.append("anchor ids_sha256 differs from (or missing in) 1.1_RMA_<bundle>_v9regmean_awc")
+    if not ids["validation_here"] or ids["validation_here"] != ids["validation_rank1"]:
+        why.append("validation ids_sha256 differs from (or missing in) 1.1_RMA_<bundle>_v9regmean_awc")
     sess = {"state": "unchecked (lora2rm run missing)", "same": None}
     if lr is not None and lr.get("sessions_sha"):
         x, y = la["sessions_sha"], lr["sessions_sha"]
@@ -411,12 +433,14 @@ def lora_awc_bundle(b):
         if not sess["same"]:
             why.append(f"sessions differ from {lr['run']}")
     mf = a.get("merge_flops") or {}
-    out = {"run": run, "judged": not why, "why_not_judged": why, "primary": sel.get("lambda0_primary"),
+    judged = not why
+    out = {"run": run, "judged": judged, "why_not_judged": why, "primary": sel.get("lambda0_primary"), "same_text_check": ids,
            "validation_table": [{k: v for k, v in r.items() if k != "window_nll"} for r in sel.get("table") or []],
            "protocol": sel.get("protocol"), "sessions_check": sess,
            "retention": la.get("retention"), "general_kept": la.get("general_kept"), "ppl_pct": la.get("ppl_pct"),
-           "mmlu": la.get("mmlu"), "C1": la.get("general_kept") is not None and la["general_kept"] >= 0.95,
-           "C2": la.get("ppl_pct") is not None and abs(la["ppl_pct"]) <= 2.0,
+           "mmlu": la.get("mmlu"),
+           "C1": (la.get("general_kept") is not None and la["general_kept"] >= 0.95) if judged else None,
+           "C2": (la.get("ppl_pct") is not None and abs(la["ppl_pct"]) <= 2.0) if judged else None,
            "dropped_rules": la["lora_regrade"]["dropped_from_C3"],
            "l0_zero_from": lr and {k: lr.get(k) for k in ("run", "judged", "retention", "general_kept", "ppl_pct", "mmlu")},
            "flops_lm": {"merge_one_lambda_as_run": mf.get("one_lambda"),
@@ -441,6 +465,43 @@ def lora_awc_bundle(b):
                     "validation windows, tolerance and grid; retention denominators differ (rank-1 vs LoRA solo test), the "
                     "raw stacked score has none"}
     return out
+
+
+def like_for_like(b):
+    """one compact table per bundle (no verdict): at each arm's primary, the raw stacked test score (mean over rules) and
+    retention, wiki test ppl change % and validation ppl change %: v9regmean (l0 = 0, from the v9regmean_awc run's l0 = 0
+    row), v9regmean_awc (primary), lora2rm (1.1_GSCALE_<b>_lora2rm; its validation value from the lora2rm_awc run's l0 = 0
+    row), lora2rm_awc (primary). judged = the row's run passed its validity checks."""
+    rows = []
+    v9 = ref_run(f"1.1_GSCALE_{b}_v9regmean", "v9regmean")
+    rk = anchor_run(f"1.1_RMA_{b}_v9regmean_awc", "v9regmean_awc", v9)
+    if rk is not None and rk.get("curve"):
+        c0, p = rk["curve"].get(0.0), rk.get("primary")
+        if c0:
+            rows.append({"arm": "v9regmean (l0 = 0)", "lambda0": 0.0, "raw_test": c0["raw_test"], "retention": c0["retention"],
+                         "wiki_ppl_pct": c0["ppl_pct"], "val_ppl_pct": c0["val_ppl_pct"], "judged": rk["judged"], "run": rk["run"]})
+        if p is not None and rk["curve"].get(float(p)):
+            cp = rk["curve"][float(p)]
+            rows.append({"arm": "v9regmean_awc (primary)", "lambda0": p, "raw_test": cp["raw_test"], "retention": cp["retention"],
+                         "wiki_ppl_pct": cp["ppl_pct"], "val_ppl_pct": cp["val_ppl_pct"], "judged": rk["judged"], "run": rk["run"]})
+    lr = ref_run(f"1.1_GSCALE_{b}_lora2rm", "lora2rm", lora=True)
+    la_run = f"1.1_RMAL_{b}_lora2rm_awc"
+    la = ref_run(la_run, "lora2rm_awc", lora=True)
+    sel = (((load(la_run) or {}).get("by_arm") or {}).get("lora2rm_awc") or {}).get("selection") or {}
+    vrow = {float(r["lambda0"]): r.get("val_ppl_pct") for r in sel.get("table") or []}
+    if lr is not None and lr.get("raw_per_rule") is not None:
+        rows.append({"arm": "lora2rm (l0 = 0)", "lambda0": 0.0, "raw_test": rnd(mean(list(lr["raw_per_rule"].values())), 4),
+                     "retention": lr.get("retention"), "wiki_ppl_pct": lr.get("ppl_pct"), "val_ppl_pct": vrow.get(0.0),
+                     "judged": lr.get("judged"), "run": lr.get("run")})
+    if la is not None and la.get("raw_per_rule") is not None:
+        p = sel.get("lambda0_primary")
+        rows.append({"arm": "lora2rm_awc (primary)", "lambda0": p, "raw_test": rnd(mean(list(la["raw_per_rule"].values())), 4),
+                     "retention": la.get("retention"), "wiki_ppl_pct": la.get("ppl_pct"),
+                     "val_ppl_pct": vrow.get(float(p)) if p is not None else None,
+                     "judged": (lora_awc_bundle(b) or {}).get("judged"), "run": la_run})
+    return {"columns": ["arm", "lambda0", "raw_test", "retention", "wiki_ppl_pct", "val_ppl_pct", "judged", "run"], "rows": rows,
+            "note": "description only; same bundle rules, items, seeds, card type and anchor text (awc rows); retention "
+                    "denominators differ between rank-1 and LoRA (each arm's own solo test), the raw score has none"}
 
 
 def main():
@@ -497,6 +558,7 @@ def main():
                               "falsification_N20": fals}
     res["P3_off_wiki"] = p3_reading()
     res["lora2rm_awc"] = {b: lora_awc_bundle(b) for b in BUNDLES}                           # §7
+    res["like_for_like"] = {b: like_for_like(b) for b in BUNDLES}
     print(json.dumps(res, ensure_ascii=False, indent=1, default=str))
     return 0
 
