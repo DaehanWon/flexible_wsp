@@ -41,6 +41,9 @@ FLOPs: 2 x parameters x target tokens (progress counter: the original answers' g
          -- --arm <arm> --bundle A|B --seed-set s1|s2
   xinterf.py --plan --arm <arm> --bundle A,B --seed-set s1   (no model: sessions, GSTACK link, items; dry run)
   xinterf.py --selftest                                         (CPU toy)
+  xinterf.py --path-check --arm all --bundle A,B --seed-set-list s1,s2   (CPU, no model: main's own rule selection ->
+         data -> batches -> masks for every arm x bundle x seed set, smoke and full; stand-in answers)
+  --smoke: the bundle's output_code_remapping and ifeval_no_comma rules (both bundles, both seed sets), first 8 items each.
 Memory: model ~9.8 GiB + one batch (4 sequences <= ~600 tokens) of bf16 logits (~1.3 GiB) + float32 answer log-probs,
 original and edited (2 x <= 1.1 GiB); expected peak <= ~16 GiB; --gpu-cap-gib 30.
 """
@@ -399,6 +402,114 @@ def selftest():
     return 0 if res["all_ok"] else 1
 
 
+# ---------------------------------------------------------------- rule selection, data, batches (main and --path-check)
+
+SMOKE_TASKS = ("output_code_remapping", "ifeval_no_comma")   # gate_stack's smoke rules, by task: in every bundle and seed set
+
+
+def select_rules(bundle, seed_set, smoke):
+    """the bundle's rules in the seed set's naming; --smoke: its output_code_remapping and ifeval_no_comma rules (12-04 fix:
+    gate_stack's smoke keys are bundle A's, so bundle B's smoke list was empty)"""
+    rs = GS.bundle_keys(bundle, seed_set)
+    if smoke:
+        rs = [k for k in rs if k.split(":")[0] in SMOKE_TASKS]
+    if not rs:
+        raise SystemExit(f"refused: no rule selected for bundle {bundle} / {seed_set} (smoke {smoke})")
+    return rs
+
+
+def build_data(rules, recs, tcfg, smoke, smoke_items, prompt_ids, answers):
+    """per rule j: the task rebuilt from the record (task_id checked), its test items (every group, the episode's order;
+    --smoke: the first smoke_items), prompt ids, the original answers' ids (answers(prompts, max_new, batch) -> ids), roles"""
+    import tasks as T
+    import run_1_1_auto as A
+    data = {}
+    for k in rules:
+        s0 = recs[k]
+        task = T.make_task({"source": A.source_of(s0["task"]), "family": s0["task"], "split": s0["split"],
+                            "episode_seed": int(s0["episode"])}, tcfg["items"])
+        if task.task_id != s0["episode_id"]:
+            raise SystemExit(f"refused: rebuilt task_id {task.task_id} != recorded {s0['episode_id']}")
+        items = task.items("test")
+        grp = {it["id"]: g for g in task.groups for it in task.test[g]}
+        if smoke:
+            items = items[:smoke_items]
+        if not items:
+            raise SystemExit(f"refused: {k} has no test item")
+        max_new = getattr(task, "max_new_tokens", None) or tcfg["eval"]["max_new_tokens"]
+        aids = answers([it["prompt"] for it in items], max_new, tcfg["eval"]["test_batch"])
+        pids = [list(prompt_ids(it["prompt"])) for it in items]
+        P, S_ = roles_of(pids)
+        data[k] = {"task": task, "items": items, "pids": pids, "aids": aids, "P": P, "S": S_, "max_new": max_new,
+                   "group": ["targets" if grp[it["id"]] == task.target_group else "controls" for it in items]}
+    return data
+
+
+def batches_of(dj, batch):
+    """the teacher-forced batches of one rule: items sorted by prompt + answer length, `batch` at a time, items without
+    an answer token left out; never empty lists"""
+    order = sorted(range(len(dj["items"])), key=lambda n: len(dj["pids"][n]) + len(dj["aids"][n]))
+    out = []
+    for bn in range(0, len(order), batch):
+        idx = [n for n in order[bn:bn + batch] if len(dj["aids"][n]) > 0]
+        if idx:
+            out.append(idx)
+    return out
+
+
+def path_check(arms, bundles, seed_sets, batch, smoke_items):
+    """CPU, no model: main's own path for every arm x bundle x seed set, smoke and full -- select_rules, load_all, the
+    GSTACK link, build_data (the real tokenizer's prompt ids; stand-in answers of 3 tokens), batches_of, the masks of
+    every batch, the probe batch and the gated check's batch -- and every list must be non-empty"""
+    from transformers import AutoTokenizer
+    tok = AutoTokenizer.from_pretrained(C.target_snapshot())
+    nt_like = types.SimpleNamespace(tokenizer=tok)
+    tcfg = C.load_yaml(C.V / "configs" / "tool.yaml")
+    rows, bad = [], []
+    fake = (lambda prompts, max_new, b: [[tok.eos_token_id] * 3 for _ in prompts])
+    for arm in arms:
+        for sset in seed_sets:
+            for b in bundles:
+                if (arm, sset) not in GSTACK_RUN:
+                    continue
+                for smoke in (True, False):
+                    tag = f"{arm}/{b}/{sset}/{'smoke' if smoke else 'full'}"
+                    try:
+                        rules = select_rules(b, sset, smoke)
+                        recs_all, problems = GS.load_all([arm], [b], lambda b_, r=rules: r, sset)
+                        if problems:
+                            raise RuntimeError("; ".join(problems)[:500])
+                        recs = recs_all[b][arm]
+                        link = gstack_link(arm, b, sset, recs, rules)
+                        data = build_data(rules, recs, tcfg, smoke, smoke_items,
+                                          lambda p: C._prompt_ids_v5(nt_like, p), fake)
+                        nb = 0
+                        for j in rules:
+                            bl = batches_of(data[j], batch)
+                            if not bl:
+                                raise RuntimeError(f"{j}: no batch")
+                            for idx in bl:
+                                brows = [(data[j]["pids"][n], data[j]["aids"][n]) for n in idx]
+                                T_ = max(len(p_) + len(a_) for p_, a_ in brows)
+                                msk = masks_for([len(p_) for p_, _ in brows], [len(a_) for _, a_ in brows], T_,
+                                                data[j]["P"], data[j]["S"], "cpu")
+                                if int(msk["answer_all"].sum()) != sum(len(a_) for _, a_ in brows):
+                                    raise RuntimeError(f"{j}: answer mask count")
+                            nb += len(bl)
+                        probe = batches_of(data[rules[0]], batch)[0]
+                        row = {"case": tag, "rules": len(rules), "items": sum(len(data[k]["items"]) for k in rules),
+                               "batches": nb, "probe_batch": len(probe), "roles": {k: [data[k]["P"], data[k]["S"]] for k in rules},
+                               "gstack": link.get("run"), "same_sessions": link.get("same_sessions") if not smoke else "n/a (smoke)"}
+                        if not smoke and link.get("found") and not link.get("same_sessions"):
+                            raise RuntimeError(f"sessions differ from {link['run']}")
+                        rows.append(row)
+                    except (Exception, SystemExit) as ex:                # noqa: BLE001
+                        bad.append(f"{tag}: {type(ex).__name__}: {ex}")
+    out = {"tool": TOOL, "mode": "path-check", "cases": len(rows) + len(bad), "ok": len(rows), "bad": bad, "rows": rows}
+    print(json.dumps(out, ensure_ascii=False, indent=1))
+    return 0 if not bad else 1
+
+
 # ---------------------------------------------------------------- main
 
 def main():
@@ -409,26 +520,29 @@ def main():
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--plan", action="store_true")
+    ap.add_argument("--path-check", action="store_true", help="CPU: main's rule selection -> data -> batches, every case")
     ap.add_argument("--arm", default="v9")
     ap.add_argument("--bundle", default="A", help="A or B (--plan: comma list)")
     ap.add_argument("--seed-set", default="s1", choices=sorted(GS.SEED_SETS))
+    ap.add_argument("--seed-set-list", default="s1,s2", help="--path-check only")
     ap.add_argument("--batch", type=int, default=4, help="teacher-forced sequences per forward")
     ap.add_argument("--smoke-items", type=int, default=8)
     ap.add_argument("--gpu-cap-gib", type=float, default=30.0)
     args = ap.parse_args([x for x in sys.argv[1:] if x != "--"])
     if args.selftest:
         return selftest()
+    if args.path_check:
+        return path_check([a for a in args.arm.split(",") if a] if args.arm != "all" else list(ARMS_OK),
+                          [b for b in args.bundle.split(",") if b], [x for x in args.seed_set_list.split(",") if x],
+                          args.batch, args.smoke_items)
     if args.arm not in ARMS_OK:
         sys.exit(f"refused: --arm {args.arm!r} (one of {ARMS_OK})")
     smoke = args.smoke or os.environ.get("RUN_SMOKE") == "1"
     bs = [b.strip() for b in args.bundle.split(",") if b.strip()]
     if not bs or any(b not in GS.BUNDLES for b in bs):
         sys.exit(f"refused: --bundle {args.bundle!r} (A, B)")
-    smoke_keys = [GS.map_key(k, args.seed_set) for k in GS.SMOKE_RULES_DEFAULT.split(",")]
-
     def rules_of(b):
-        rs = GS.bundle_keys(b, args.seed_set)
-        return [k for k in rs if k in smoke_keys] if smoke else rs
+        return select_rules(b, args.seed_set, smoke)
     import tasks as T
     import run_1_1_auto as A
     tcfg = C.load_yaml(C.V / "configs" / "tool.yaml")
@@ -552,26 +666,12 @@ def main():
         return out, T_
 
     # ---- tasks, prompts, the original answers (grading path), roles
-    data, cells, timing, checks, warnings = {}, {}, {}, {}, []
+    cells, timing, checks, warnings = {}, {}, {}, []
     t0 = time.time()
     restore()
-    for k in rules:
-        s0 = recs[k]
-        task = T.make_task({"source": A.source_of(s0["task"]), "family": s0["task"], "split": s0["split"],
-                            "episode_seed": int(s0["episode"])}, tcfg["items"])
-        if task.task_id != s0["episode_id"]:
-            sys.exit(f"refused: rebuilt task_id {task.task_id} != recorded {s0['episode_id']}")
-        items = task.items("test")
-        grp = {it["id"]: g for g in task.groups for it in task.test[g]}
-        if smoke:
-            items = items[:args.smoke_items]
-        max_new = getattr(task, "max_new_tokens", None) or tcfg["eval"]["max_new_tokens"]
-        texts, aids = capture_answers(ev, [it["prompt"] for it in items], max_new, tcfg["eval"]["test_batch"])
-        pids = [list(nt._prompt_ids(it["prompt"])) for it in items]
-        P, S_ = roles_of(pids)
-        data[k] = {"task": task, "items": items, "pids": pids, "aids": aids, "P": P, "S": S_, "max_new": max_new,
-                   "group": ["targets" if grp[it["id"]] == task.target_group else "controls" for it in items]}
-        prog.update(stage=f"answers {k}", k=1, last_progress_at=C.now_kst())
+    data = build_data(rules, recs, tcfg, smoke, args.smoke_items, nt._prompt_ids,
+                      lambda prompts, max_new, b: capture_answers(ev, prompts, max_new, b)[1])
+    prog.update(stage="answers", k=1, last_progress_at=C.now_kst())
     timing["answers"] = round(time.time() - t0, 1)
     rows_i = ["none"] + rules
     ent_of = {k: rank1_entries(recs[k], dev) for k in rules} if not lora else {}
@@ -580,17 +680,13 @@ def main():
     # ---- per rule j (prompts) and batch: the original log-probs once, then every edit i alone
     for jn, j in enumerate(rules):
         dj = data[j]
-        order = sorted(range(len(dj["items"])), key=lambda n: len(dj["pids"][n]) + len(dj["aids"][n]))
         acc = {i: {"kl": [], "k8": [], "first": [], "tok": [], "flip": [], "grp": []} for i in rows_i}
         for i in rows_i:
             cells.setdefault(i, {})
         stat_acc = {i: {"g": {s: [0.0] * stats.L for s in POS_SETS}, "w": {s: [0.0] * stats.L for s in POS_SETS},
                         "n": {s: 0 for s in POS_SETS}, "gated": False} for i in rules}
         t1 = time.time()
-        for bn in range(0, len(order), args.batch):
-            idx = [n for n in order[bn:bn + args.batch] if len(dj["aids"][n]) > 0]
-            if not idx:
-                continue
+        for bn, idx in enumerate(batches_of(dj, args.batch)):
             brows = [(dj["pids"][n], dj["aids"][n]) for n in idx]
             restore()
             lo, T_ = tf_logprobs(brows)
@@ -668,9 +764,7 @@ def main():
     # ---- checks
     restore()
     checks["restored"] = restored()
-    lo, _ = tf_logprobs([(data[rules[0]]["pids"][n], data[rules[0]]["aids"][n]) for n in
-                         sorted(range(len(data[rules[0]]["items"])), key=lambda n: len(data[rules[0]]["pids"][n]) +
-                                len(data[rules[0]]["aids"][n]))[:args.batch] if len(data[rules[0]]["aids"][n]) > 0])
+    lo, _ = tf_logprobs([(data[rules[0]]["pids"][n], data[rules[0]]["aids"][n]) for n in batches_of(data[rules[0]], args.batch)[0]])
     checks["probe_equal_after"] = hashlib.sha256(lo[0].cpu().numpy().tobytes()).hexdigest() == probe_hash
     del lo
     nv = [((cells["none"][j].get(m) or {}).get("all")) for j in rules for m in ("kl_all", "kl_8", "kl_first")]
@@ -680,8 +774,7 @@ def main():
     if gated:                                                         # k = 0, b = +50 vs the plain weight write
         j0, i0 = rules[0], rules[0]
         dj = data[j0]
-        idx = sorted(range(len(dj["items"])), key=lambda n: len(dj["pids"][n]) + len(dj["aids"][n]))[:args.batch]
-        brows = [(dj["pids"][n], dj["aids"][n]) for n in idx if len(dj["aids"][n]) > 0]
+        brows = [(dj["pids"][n], dj["aids"][n]) for n in batches_of(dj, args.batch)[0]]
         restore()
         lo, _ = tf_logprobs(brows)
         r50 = dict(recs[i0], stack=[([dict(e, k=torch.zeros_like(torch.as_tensor(e["k"])), b=torch.tensor(50.0)) for e in ed], sc)
