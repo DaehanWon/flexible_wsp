@@ -563,17 +563,25 @@ CHAT_NEG = {"repo": "HuggingFaceH4/ultrachat_200k", "split": "train_sft", "n": 6
 #     The gate-value penalties become hinges relu(z + m) on the same negatives and weights, plus an open hinge
 #     relu(1 + m - z) on the target rows' suffix-template + answer positions (dead-gradient fix, write_tool docstring);
 #     margin m 0.5, open weight 1.0, b starts at 0.5 (= sigmoid(0), the v9gatecn start value).
-#   v9_gate_cr_auto    content-read gate g_t = sigmoid(max over user-content positions s <= t of k.h_s + b), 0 before any
-#     content. Why: v9gatecn's dev gap target-chat vs non-target-chat at the format positions was 0.027 (all 10 tasks
-#     < 0.1): the gate read the format positions it writes, and those are dominated by the format. Loss = v9gatecn's.
-#   v9_gate_crdz_auto  both: clamp on the content-read running max, hinges as dz (a = the running max).
-# Plain text (WikiText, MMLU; no <start_of_turn>) is read as all content (v9gate_install.content_mask). The dev check
-# (write_tool.gate_separation, v9gatecn's measurement) also runs on 32 HELD-OUT chat prompts (the next ones of the same
-# permutation, n_heldout) and records exact-zero shares by position type.
-CHAT_NEG_DZ = dict(CHAT_NEG, n_heldout=32)
+#   v9_gate_cr_auto    content-read gate g_t = sigmoid(r_t), r_t = tau log mean exp((k.h_s + b) / tau) over the user-content
+#     positions s <= t of the CURRENT user turn (reset at each user turn; frozen over the model turn and the generated
+#     tokens; 0 before the turn's first content token), tau = 1.0 (registered 12-05 03:1x; the hinge margin 0.5 and the open
+#     threshold 1.5 are in the same units). Why: v9gatecn's dev gap target-chat vs non-target-chat at the format positions
+#     was 0.027 (all 10 tasks < 0.1): the gate read the format positions it writes, and those are dominated by the format.
+#     Loss = v9gatecn's. (12-05 03:1x user requirement: no raw running max, which one stray token latches open for the rest
+#     of a long or multi-turn conversation; the first smoke c32d0d2 used it and is superseded.)
+#   v9_gate_crdz_auto  MAIN PILOT ARM (user 12-05 03:1x): clamp on the content-read pool, hinges as dz (a = the pool).
+#     dz and cr are its ablations.
+# Plain text (WikiText, MMLU; no <start_of_turn>) is read as all content, one segment (v9gate_install.chat_structure). The
+# dev check (write_tool.gate_separation, v9gatecn's measurement) also runs on 32 HELD-OUT chat prompts (the next ones of the
+# same permutation, n_heldout), records exact-zero shares by position type, and measures FALSE POSITIVES on 16 long
+# multi-turn UltraChat test_sft windows (ood_eval's chat order and form, <bos> + at most 1024 tokens; write_tool
+# .gate_false_positive: share of windows / positions with a non-zero gate by token role and user-turn index).
+CHAT_NEG_DZ = dict(CHAT_NEG, n_heldout=32,
+                   fp={"repo": "HuggingFaceH4/ultrachat_200k", "split": "test_sft", "n": 16, "max_len": 1024, "seed": 20261204})
 GATE_VARIANTS = {"v9_gate_dz_auto": dict(mode="hard", b0=0.5, margin=0.5, open_lam=1.0),
-                 "v9_gate_cr_auto": dict(mode="csig", b0=0.0),
-                 "v9_gate_crdz_auto": dict(mode="chard", b0=0.5, margin=0.5, open_lam=1.0)}
+                 "v9_gate_cr_auto": dict(mode="csig", b0=0.0, tau=1.0),
+                 "v9_gate_crdz_auto": dict(mode="chard", b0=0.5, margin=0.5, open_lam=1.0, tau=1.0)}
 def arrow_teach(rule):
     """v9 a' (12-02 14:5x): the frame spells out the rule's own pairs. The general wording alone ("where the rule concerns x,
     write y") left 11 of 11 teacher candidates at 0 on the design-time pair structured_response_default ep9 ("Use exactly

@@ -1,10 +1,14 @@
 """v9gatedz / v9gatecr CPU self-test (variants 1.1-v9gatedz, 1.1-v9gatecr, 12-05): no model, no GPU.
   1 content_mask on Gemma-like ids: single-turn chat, left padding, plain text (+ pad), multi-turn, empty user message.
   2 install through make_gate_aware on a toy causal LM with a KV-cache-like decode: the content-read gate of a prompt pass
-    + decode steps equals one full forward of the same tokens (exactly); dead-zone gate with z <= 0 everywhere leaves the
-    output bit-identical; "sig" mode equals v9gate's sigmoid hook formula; restore removes every hook and the tracker.
-  3 gradients: dead-zone hinges give k and b a gradient at the start (k = 0, b = 0.5) where a gate-value penalty on clamp
-    would not once z < 0; content-read gradient reaches k only through content positions.
+    + decode steps equals one full forward of the same tokens; dead-zone gate with z <= 0 everywhere leaves the output
+    bit-identical; "sig" mode equals v9gate's sigmoid hook formula; restore removes every hook and the tracker.
+  3 pooling (12-05 03:1x): pool_lme = tau log mean exp(z / tau) per user turn (checked against a direct loop), reset at each
+    user turn's <start_of_turn> (gate 0 there until the new turn's first content token), frozen over the model turn, between
+    the mean and the max, one stray high token moves it by at most tau log(1 + (e^(dz/tau) - 1) / n); token_roles.
+  4 gradients: dead-zone hinges give k and b a gradient at the start (k = 0, b = 0.5) where a gate-value penalty on clamp
+    would not once z < 0; content-read gradient reaches k only through content positions and is finite (no NaN from the
+    masked entries).
 Run: python3 v9gatedz_selftest.py (prints one line per check, exits 1 on a failure)."""
 import sys
 
@@ -12,8 +16,8 @@ import torch
 
 import v9gate_install as G
 
-CID = {"bos": 2, "pad": 0, "sot": 105, "eot": 106, "user": 2364, "nl": 107}
 MODEL = 4368
+CID = {"bos": 2, "pad": 0, "sot": 105, "eot": 106, "user": 2364, "nl": 107, "model": MODEL}
 FAIL = []
 
 
@@ -42,7 +46,7 @@ def mask_tests():
 
 class Tok:
     unk_token_id = 3
-    names = {"<bos>": 2, "<pad>": 0, "<start_of_turn>": 105, "<end_of_turn>": 106, "user": 2364, "\n": 107}
+    names = {"<bos>": 2, "<pad>": 0, "<start_of_turn>": 105, "<end_of_turn>": 106, "user": 2364, "\n": 107, "model": MODEL}
 
     def convert_tokens_to_ids(self, t):
         return self.names.get(t, self.unk_token_id)
@@ -94,7 +98,7 @@ def install_tests():
     obj = G.make_gate_aware(Obj(lm), list(lm.down), "lm")
     dm = 16
     mk = lambda gm, b: [{"layer": l, "u": torch.randn(8), "v": torch.randn(dm), "k": torch.randn(dm), "b": torch.tensor(b),
-                         "gm": gm} for l in range(3)]
+                         "gm": gm, **({"gtau": 1.0} if gm in G.CONTENT_MODES else {})} for l in range(3)]
     chat = torch.tensor([[0, 2, 105, 2364, 107, 10, 11, 12, 106, 107, 105, MODEL, 107, 40, 41, 42],
                          [2, 105, 2364, 107, 13, 14, 15, 16, 106, 107, 105, MODEL, 107, 43, 44, 45]])
     P = 13
@@ -110,7 +114,7 @@ def install_tests():
                 cache = [(s, n) for s, n in cache2]
                 steps.append(o)
             inc = torch.cat(steps, 1)
-            check(f"{gm}: prompt pass + decode steps == full forward", torch.allclose(inc, full, atol=1e-5),
+            check(f"{gm}: prompt pass + decode steps (frozen pool) == full forward", torch.allclose(inc, full, atol=1e-5),
                   f"max diff {float((inc - full).abs().max()):.2e}")
             check(f"{gm}: before content exactly the base output", torch.equal(full[0, :5], base[0, :5]))
             check(f"{gm}: tracker counted prompt / decode forwards",
@@ -139,6 +143,48 @@ def install_tests():
         check("restore: output == base", torch.equal(out, base))
 
 
+def pool_tests():
+    torch.manual_seed(3)
+    multi = [2, 105, 2364, 107, 10, 11, 12, 106, 107, 105, MODEL, 107, 20, 21, 106, 107, 105, 2364, 107, 30, 31, 106, 107,
+             105, MODEL, 107, 40]
+    ids = torch.tensor([multi])
+    cm, seg = G.chat_structure(ids, CID)
+    z = torch.randn(1, len(multi)) * 2
+    tau = 0.7
+    r = G.pool_lme(z, cm, seg, tau)
+    ref = torch.full_like(z, G.NEG)
+    pool = []
+    for t, tok in enumerate(multi):
+        if t + 2 < len(multi) and tok == 105 and multi[t + 1] == 2364:
+            pool = []                                    # new user turn
+        if bool(cm[0, t]):
+            pool.append(float(z[0, t]))
+        if pool:
+            ref[0, t] = tau * (torch.logsumexp(torch.tensor(pool) / tau, 0) - torch.log(torch.tensor(float(len(pool)))))
+    check("pool_lme == direct per-turn log-mean-exp", torch.allclose(r, ref, atol=1e-5),
+          f"max diff {float((r - ref).abs().max()):.2e}")
+    check("reset: second user turn's template tokens have gate 0",
+          bool((G.gate_nl(r[0, 16:19], "chard") == 0).all()) and float(r[0, 16]) == G.NEG)
+    check("frozen over the model turn (positions 7..15 equal the turn-1 pool)", bool((r[0, 7:16] == r[0, 6]).all()))
+    zc = z[0, 4:7]
+    check("pool between mean and max of the turn", float(zc.mean()) - 1e-5 <= float(r[0, 6]) <= float(zc.max()) + 1e-5)
+    roles = G.token_roles(ids, CID)[0].tolist()
+    check("token_roles: bos 0, format 1, user 2, model 3",
+          roles[0] == 0 and roles[1:4] == [1, 1, 1] and roles[4:7] == [2, 2, 2] and roles[12:14] == [3, 3]
+          and roles[10] == 1 and roles[26] == 3, str(roles))
+    plain = torch.tensor([[2, 50, 51, 52, 53]])
+    cm2, sg2 = G.chat_structure(plain, CID)
+    check("plain text: one segment, every non-bos token content", bool(cm2[0, 1:].all()) and not bool(cm2[0, 0])
+          and int(sg2.max()) == 0)
+    n = 200
+    zz = torch.zeros(1, n)
+    zz[0, 100] = 5.0
+    mm = torch.ones(1, n, dtype=torch.bool)
+    rr = G.pool_lme(zz, mm, torch.zeros(1, n, dtype=torch.long), 1.0)
+    check("one stray high token in 200 barely moves the pool (raw max would be 5.0)", float(rr[0, -1]) < 1.0,
+          f"pool {float(rr[0, -1]):.3f}")
+
+
 def grad_tests():
     torch.manual_seed(2)
     h_t, h_n = torch.randn(6, 16) + 1.0, torch.randn(6, 16) - 1.0
@@ -155,11 +201,11 @@ def grad_tests():
     pen.backward()
     check("clamp gate-value penalty is dead once z < 0 (why hinges)", float(k2.grad.norm()) == 0 and float(b2.grad) == 0)
     ids = torch.tensor([[2, 105, 2364, 107, 10, 11, 106, 107, 105, MODEL, 107]])
-    cm = G.content_mask(ids, CID)
+    cm, sg = G.chat_structure(ids, CID)
     h = torch.randn(1, ids.shape[1], 16)
     k3 = torch.zeros(16, requires_grad=True)
-    r = G.running_max(h @ k3 + 0.1, cm)
-    G.gate_nl(r, "csig")[0, -3:].sum().backward()
+    r = G.pool_lme(h @ k3 + 0.1, cm, sg, 1.0)
+    G.gate_nl(r, "csig").sum().backward()
     hk = h[0, cm[0]]
     check("content-read: gradient only through content positions", torch.isfinite(k3.grad).all().item()
           and float(k3.grad.norm()) > 0 and torch.allclose(k3.grad, (k3.grad @ torch.linalg.pinv(hk)) @ hk, atol=1e-4))
@@ -168,6 +214,7 @@ def grad_tests():
 if __name__ == "__main__":
     mask_tests()
     install_tests()
+    pool_tests()
     grad_tests()
     print("FAILED: " + ", ".join(FAIL) if FAIL else "all checks passed")
     sys.exit(1 if FAIL else 0)

@@ -345,9 +345,10 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
     forward per chat negative (variable lengths); their forward tokens are charged like the wiki term's (training FLOPs).
     v9gatedz / v9gatecr (variants 1.1-v9gatedz, 1.1-v9gatecr, 12-05 02:xx): oc["gate_mode"] (absent = "sig" = everything
     above unchanged) picks the gate of v9gate_install: "hard" g = clamp(z, 0, 1) (dead zone: exactly 0 for z <= 0),
-    "csig" / "chard" the content-read gate (z read at the CONTENT positions only, running max r over the content seen so
-    far, sigmoid(r) / clamp(r, 0, 1) at every position, 0 before the first content position; v9gate_install.content_mask,
-    the same mask as every evaluation path). b starts at oc["gate_b0"] (0.0; 0.5 for the hard modes = the sigmoid gate's
+    "csig" / "chard" the content-read gate (z read at the CONTENT positions of the current user turn only, pooled by the
+    length-normalised LogSumExp r = tau log mean exp(z / tau), tau = oc["gate_tau"], reset at each user turn, frozen over the
+    model turn; sigmoid(r) / clamp(r, 0, 1) at every position, 0 before the turn's first content token;
+    v9gate_install.chat_structure / pool_lme, the same as every evaluation path). b starts at oc["gate_b0"] (0.0; 0.5 for the hard modes = the sigmoid gate's
     0.5 at the start). For the hard modes ("hard", "chard") the gate-VALUE penalties above (wiki mean gate, chat-negative
     format / content mean gates, same positions and weights) become HINGES on the pre-activation a (z, or r for chard):
     mean relu(a + m) (pushes a <= -m, so the gate is exactly 0 with a margin m = oc["dz_margin"]), and one more term
@@ -381,17 +382,18 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
     gcol = {"on": None}                                  # v9gate: gate values collected during the general-text forward
     tracker = (v9gate_install.ContentTracker(lm.body.embed_tokens, v9gate_install.chat_token_ids(lm.tok))
                if content else None)                     # v9gatecr: the content mask of every training forward
+    gtau = float(oc["gate_tau"]) if content else None     # v9gatecr: the pooling temperature (registered)
 
     def write_hook(mod, inp, out, l):
         h = inp[0].to(A[l].dtype)
         w = (h @ A[l].T) @ B[l].T
         if K is not None:
             z = h @ K[l] + Cg[l]
-            if content:                                  # v9gatecr: running max over the content positions (full sequences)
+            if content:                                  # v9gatecr: per-turn LogSumExp pool of the content positions
                 m_ = tracker.mask
-                if m_ is None or tuple(m_.shape) != tuple(z.shape):
+                if m_ is None or tuple(m_.shape) != tuple(z.shape) or tracker.decode:
                     raise RuntimeError(f"content mask {None if m_ is None else tuple(m_.shape)} vs {tuple(z.shape)}")
-                a = v9gate_install.running_max(z, m_)
+                a = v9gate_install.pool_lme(z, m_, tracker.seg, gtau)
             else:
                 a = z
             g = v9gate_install.gate_nl(a, gmode)
@@ -564,6 +566,8 @@ def train_rank1(lm, rows, neg, ref, oc, seed):
             edits[l]["b"] = Cg[l].detach().float().cpu()
             if gmode != "sig":                          # v9gatedz / v9gatecr: the gate mode travels too (absent = sig)
                 edits[l]["gm"] = gmode
+            if content:
+                edits[l]["gtau"] = gtau
     opt.state.clear()
     torch.cuda.empty_cache()
     return edits, curve, ntok
@@ -740,6 +744,138 @@ def chat_neg_heldout(lm, cfg, excl_keys):
     return _CHAT_HELD[key]
 
 
+# v9gatedz / v9gatecr (12-05 03:1x, user requirement 2): FALSE-POSITIVE windows. Long multi-turn UltraChat conversations as
+# ood_eval's chat domain builds them (test_sft, order default_rng([seed, 3]).permutation, roles alternating user / assistant,
+# last assistant, non-empty contents, rendered by the tokenizer's chat template, exactly one <bos> at the start, cut to
+# <bos> + max_len tokens): the first n of them, which are ood_eval's first chat windows when seed = its 20261204. test_sft is
+# disjoint from the train_sft chat negatives. Cached per (lm, cfg).
+_FP_WIN = {}
+
+
+def chat_fp_windows(lm, cfg):
+    """(windows [token id lists], record)"""
+    import hashlib
+    import os
+    from pathlib import Path
+    key = (id(lm), cfg["repo"], cfg["split"], cfg["n"], cfg["max_len"], cfg["seed"])
+    if key in _FP_WIN:
+        return _FP_WIN[key]
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    hf = Path(os.environ.get("HF_HOME") or "/data/daehan/hf_home")
+    root = hf / "hub" / ("datasets--" + cfg["repo"].replace("/", "--")) / "snapshots"
+    files = []
+    for snap in sorted(root.glob("*")) if root.is_dir() else []:
+        files = sorted(snap.glob(f"data/{cfg['split']}-*.parquet"))
+        if files:
+            break
+    if not files:
+        raise FileNotFoundError(f"{cfg['repo']} {cfg['split']} parquet not in {root}")
+    tab = pa.concat_tables([pq.read_table(f, columns=["messages", "prompt_id"]) for f in files])
+    msgs_all, pids = tab.column("messages").to_pylist(), tab.column("prompt_id").to_pylist()
+    tok, bos = lm.tok, lm.tok.bos_token_id
+    wins, used, sk = [], [], {}
+    for j in np.random.default_rng([cfg["seed"], 3]).permutation(len(msgs_all)).tolist():
+        ms = msgs_all[j]
+        why = None
+        if not isinstance(ms, (list, tuple)) or len(ms) < 2:
+            why = "fewer than 2 messages"
+        elif any((m or {}).get("role") != ("user" if i % 2 == 0 else "assistant") for i, m in enumerate(ms)):
+            why = "roles do not alternate"
+        elif any(not isinstance((m or {}).get("content"), str) or not m["content"].strip() for m in ms):
+            why = "empty content"
+        elif ms[-1]["role"] != "assistant":
+            why = "last message is not the assistant's"
+        if why is None:
+            text = tok.apply_chat_template([{"role": m["role"], "content": m["content"]} for m in ms], tokenize=False)
+            ids = list(tok(text, add_special_tokens=False).input_ids)
+            if not ids or ids[0] != bos or ids.count(bos) != 1:
+                why = "not exactly one BOS at the start"
+        if why is not None:
+            sk[why] = sk.get(why, 0) + 1
+            continue
+        ids = ids[:cfg["max_len"] + 1]
+        wins.append(ids)
+        used.append({"row": int(j), "prompt_id": pids[j], "n_tokens": len(ids), "n_messages": len(ms)})
+        if len(wins) == cfg["n"]:
+            break
+    h = lambda f: hashlib.sha256(Path(f).read_bytes()).hexdigest()
+    rec = {"source": f"{cfg['repo']} {cfg['split']} (multi-turn, chat template, <bos> + at most {cfg['max_len']} tokens)",
+           "files": {Path(f).name: h(f) for f in files}, "n": len(wins), "seed": cfg["seed"], "skipped": sk, "used": used,
+           "tokens": sum(len(w) for w in wins), "tokens_sha256": hashlib.sha256(json.dumps(wins).encode()).hexdigest(),
+           "rule": "ood_eval chat order and filters (default_rng([seed, 3])), first n conversations, each its own window"}
+    _FP_WIN.clear()
+    _FP_WIN[key] = (wins, rec)
+    return _FP_WIN[key]
+
+
+def gate_false_positive(lm, edits, wins, max_turn=6):
+    """the trained gate on the false-positive windows (base activations, the current stack; one forward per window):
+    by token role (format, user content, model-turn content) and by user-turn index (1 .. max_turn, the last bin = more),
+    the share of positions whose gate is non-zero in ANY layer ("open"), the share of layer x positions that are non-zero,
+    the share of positions with a gate > 0.01 in any layer, the mean gate; and the share of windows with any open position
+    (any role, positions >= 1) and with any open model-turn position. Returns (record, forward tokens)."""
+    import torch
+    dev = lm.device
+    cid = v9gate_install.chat_token_ids(lm.tok)
+    kb = {int(e["layer"]): (torch.as_tensor(e["k"]).float().to(dev), torch.as_tensor(e["b"]).float().to(dev)) for e in edits}
+    gm = edits[0].get("gm", "sig")
+    content = gm in v9gate_install.CONTENT_MODES
+    gtau = float(edits[0]["gtau"]) if content else None
+    names = {1: "format", 2: "user_content", 3: "model_content"}
+    acc = {n: [0, 0, 0, 0, 0.0] for n in names.values()}          # positions, open, layer-pos non-zero, open>0.01, sum g
+    turn = {t: [0, 0] for t in range(1, max_turn + 1)}            # positions, open
+    w_any = w_model = 0
+    col, hs, tok = {}, [], 0
+    for l, (k, b) in kb.items():
+        def hk(m, i, o, l=l, k=k, b=b):
+            col[l] = i[0][0].float() @ k + b
+        hs.append(lm.mlp_out[l].register_forward_hook(hk))
+    try:
+        with torch.no_grad():
+            for ids in wins:
+                col.clear()
+                x = torch.tensor([ids], device=dev)
+                lm.body(input_ids=x)
+                tok += len(ids)
+                z = torch.stack([col[l] for l in sorted(col)])          # [L, T]
+                if content:
+                    cm, sg = v9gate_install.chat_structure(x, cid)
+                    z = v9gate_install.pool_lme(z, cm, sg, gtau)
+                g = v9gate_install.gate_nl(z, gm)
+                roles = v9gate_install.token_roles(x, cid)[0]
+                _, seg = v9gate_install.chat_structure(x, cid)
+                seg = seg[0]
+                nz = g > 0
+                open_ = nz.any(0)
+                big = (g > 0.01).any(0)
+                ok = torch.arange(len(ids), device=dev) >= 1
+                w_any += int(bool((open_ & ok).any()))
+                w_model += int(bool((open_ & (roles == 3)).any()))
+                for c, n in names.items():
+                    m = (roles == c) & ok
+                    if bool(m.any()):
+                        a = acc[n]
+                        a[0] += int(m.sum()); a[1] += int(open_[m].sum()); a[2] += int(nz[:, m].sum())
+                        a[3] += int(big[m].sum()); a[4] += float(g[:, m].mean(0).sum())
+                for t in turn:
+                    m = ((seg == t) if t < max_turn else (seg >= t)) & ok & (roles > 0)
+                    if bool(m.any()):
+                        turn[t][0] += int(m.sum()); turn[t][1] += int(open_[m].sum())
+    finally:
+        for h in hs:
+            h.remove()
+    L = len(kb)
+    r6 = lambda a, n: round(a / n, 6) if n else None
+    rec = {"gate_mode": gm, "n_windows": len(wins), "rule": gate_false_positive.__doc__.split("Returns")[0].strip(),
+           "windows_any_open": r6(w_any, len(wins)), "windows_any_open_model_turn": r6(w_model, len(wins)),
+           "by_role": {n: {"positions": a[0], "open_share": r6(a[1], a[0]), "layer_pos_nonzero_share": r6(a[2], a[0] * L),
+                           "open_gt_0.01_share": r6(a[3], a[0]), "mean_gate": r6(a[4], a[0])} for n, a in acc.items()},
+           "by_user_turn": {(str(t) if t < max_turn else f"{t}+"): {"positions": v[0], "open_share": r6(v[1], v[0])}
+                            for t, v in turn.items()}}
+    return rec, 2 * tok
+
+
 def gate_separation(lm, edits, sess, cseqs, cnc, n_chat=16, min_gap=0.1, held=None):
     """v9gatecn dev check: with the trained edit's gate (k, b per layer), the mean gate on (a) the session's DEV TARGET
     prompts (the edit must stay open here) and (b) non-target chat prompts (it should close), at the format / boundary
@@ -760,7 +896,8 @@ def gate_separation(lm, edits, sess, cseqs, cnc, n_chat=16, min_gap=0.1, held=No
         raise ToolError(f"mixed gate modes {sorted(gms)}")
     gm = gms.pop()
     content = gm in v9gate_install.CONTENT_MODES
-    cid = v9gate_install.chat_token_ids(lm.tok) if content else None
+    cid = v9gate_install.chat_token_ids(lm.tok)
+    gtau = float(edits[0]["gtau"]) if content else None
     tgt_items = sess.dev.get(sess.task.target_group, [])
     tgt = [list(lm.prompt_ids(it["prompt"])) for it in tgt_items]
     chat = list(cseqs[:n_chat])
@@ -787,8 +924,8 @@ def gate_separation(lm, edits, sess, cseqs, cnc, n_chat=16, min_gap=0.1, held=No
                     allm = pos >= 1
                     z = torch.stack([col[l] for l in sorted(col)])      # [L, T]
                     if content:
-                        cm = v9gate_install.content_mask(torch.tensor([ids], device=dev), cid)[0]
-                        z = v9gate_install.running_max(z, cm.expand_as(z))
+                        cm, sg = v9gate_install.chat_structure(torch.tensor([ids], device=dev), cid)
+                        z = v9gate_install.pool_lme(z, cm, sg, gtau)
                     g = v9gate_install.gate_nl(z, gm)                   # [L, T]
                     fmt_v.append(float(g[:, fmt].mean()))
                     all_v.append(float(g[:, allm].mean()))
@@ -1386,7 +1523,8 @@ class Session:
             if gck.get("mode", "sig") != "sig":                 # v9gatedz / v9gatecr: gate mode, start, hinge settings
                 oc_train = dict(oc_train, gate_mode=gck["mode"], gate_b0=gck.get("b0", 0.0),
                                 **({"dz_margin": gck["margin"], "dz_open_lam": gck["open_lam"]}
-                                   if gck["mode"] in ("hard", "chard") else {}))
+                                   if gck["mode"] in ("hard", "chard") else {}),
+                                **({"gate_tau": gck["tau"]} if gck["mode"] in v9gate_install.CONTENT_MODES else {}))
             tt["gate_text"] = time.time()
         cnc, cn_rec = getattr(self, "chat_neg_cfg", None), None            # v9gatecn: non-target chat-prompt gate negatives
         cheld = None
@@ -1403,6 +1541,16 @@ class Session:
         edits, curve, ntok = train_rank1(lm, rows, neg, ref, oc_train, seed)
         if cnc and cn_rec is not None:                               # v9gatecn dev separation (target chat opens, non-target chat closes)
             sep, septok = gate_separation(lm, edits, self, cseqs, cnc, held=cheld)
+            if cnc.get("fp"):                                        # v9gatedz / v9gatecr: false-positive windows
+                fwins, frec = chat_fp_windows(lm, cnc["fp"])
+                fp, fptok = gate_false_positive(lm, edits, fwins)
+                fp["windows"] = {k_: v_ for k_, v_ in frec.items() if k_ != "used"}
+                fp["windows"]["prompt_ids"] = [u_["prompt_id"] for u_ in frec["used"]]
+                sep["false_positive"] = fp
+                septok += fptok
+                self.log(f"[gate false positive] mode {fp['gate_mode']} windows_any_open {fp['windows_any_open']} "
+                         f"model_turn {fp['windows_any_open_model_turn']} by_role {json.dumps(fp['by_role'])} "
+                         f"by_user_turn {json.dumps(fp['by_user_turn'])}")
             cn_rec = dict(cn_rec)                                    # v9gatedz: one record per edit (the cached dict is shared)
             cn_rec["separation"] = sep
             self.log(f"[gate separation] mode {sep['gate_mode']} gap_fmt {sep['gap_fmt']} gap_all {sep['gap_all']} "
@@ -1469,7 +1617,7 @@ class Session:
             self.pending[eid]["fit"]["gate"] = {"lam": gck["lam"], "batch": gck["batch"], "n_passages": g_rec["n_passages"],
                                                 "tokens_sha256": g_rec["tokens_sha256"], "draw": gck.get("draw"),
                                                 "use_tokens": gck.get("use_tokens"),
-                                                **({k_: gck.get(k_) for k_ in ("mode", "b0", "margin", "open_lam")}
+                                                **({k_: gck.get(k_) for k_ in ("mode", "b0", "margin", "open_lam", "tau")}
                                                    if gck.get("mode", "sig") != "sig" else {})}
         if cn_rec is not None:                                       # v9gatecn: the non-target chat gate negatives
             out["record"]["gate_chat_neg"] = dict(cn_rec)
@@ -1615,7 +1763,13 @@ class Session:
             if gms - {"sig"}:                                           # v9gatedz / v9gatecr: one gate mode per stack entry
                 if len(gms) != 1:
                     raise ToolError(f"stack entry {i}: mixed gate modes {sorted(gms)}")
-                z[f"s{i}_gmode"] = np.asarray(v9gate_install.GATE_MODES[gms.pop()], np.int32)
+                gm_ = gms.pop()
+                z[f"s{i}_gmode"] = np.asarray(v9gate_install.GATE_MODES[gm_], np.int32)
+                if gm_ in v9gate_install.CONTENT_MODES:                 # the content pool's temperature (one per entry)
+                    taus = {float(e["gtau"]) for e in s["edits"] if "k" in e}
+                    if len(taus) != 1:
+                        raise ToolError(f"stack entry {i}: pooling temperatures {sorted(taus)}")
+                    z[f"s{i}_gtau"] = np.asarray(taus.pop(), np.float32)
             z[f"s{i}_scale"] = np.asarray(s["scale"], np.float32)
         return z
 

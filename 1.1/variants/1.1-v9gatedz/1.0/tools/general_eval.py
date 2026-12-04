@@ -108,7 +108,7 @@ RANK1_SCALE = re.compile(r"^s(\d+)_scale$")
 RANK1_K = re.compile(r"^s(\d+)_k_L(\d+)$")
 # v9gatedz / v9gatecr (variants 1.1-v9gatedz, 1.1-v9gatecr, 12-05 02:xx): s{i}_gmode (int, v9gate_install.GATE_MODES) =
 # the gate mode of stack entry i (absent = sigmoid, v9gate); installed by this tree's v9gate_install (dead-zone clamp,
-# content-read running max). Older general_eval trees do not read it (they would list it under unused_keys and install a
+# content-read per-turn LogSumExp pool, s{i}_gtau its temperature). Older general_eval trees do not read it (they would list it under unused_keys and install a
 # sigmoid gate): grade these edits with this tree only.
 RANK1_GM = re.compile(r"^s(\d+)_gmode$")
 LORA_KEY = re.compile(r"^(?:s(\d+)_)?([AB])_([a-z_]+)_L(\d+)$")
@@ -205,6 +205,12 @@ def rank1_stack(z):
             for e in edits:
                 e["gm"] = v9gate_install.GATE_MODE_OF[code]
             used.add(f"s{i}_gmode")
+            if f"s{i}_gtau" in keys:                     # content-read pooling temperature (required for those modes)
+                for e in edits:
+                    e["gtau"] = float(np.asarray(z[f"s{i}_gtau"]).reshape(()))
+                used.add(f"s{i}_gtau")
+            elif v9gate_install.GATE_MODE_OF[code] in v9gate_install.CONTENT_MODES:
+                raise ValueError(f"stack {i}: content-read gate without s{i}_gtau")
         stack.append((edits, float(np.asarray(z[f"s{i}_scale"]).reshape(()))))
         used.add(f"s{i}_scale")
         layers.append(ls)

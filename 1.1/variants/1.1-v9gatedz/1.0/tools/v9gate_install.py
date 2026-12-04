@@ -7,23 +7,29 @@ makes an object's set_stack (and LM's restore) gate-aware: wsp_core.LM (the buil
 wsp_core.EvalTarget (grading, general_eval). Without a gated edit in the stack it does exactly what the original
 set_stack does (the same weight writes, no hook).
 
-v9gatedz / v9gatecr (variants 1.1-v9gatedz, 1.1-v9gatecr, 12-05 02:xx): a gated edit may also carry e["gm"], the gate
-mode (absent = "sig", the v9gate gate above, unchanged):
+v9gatedz / v9gatecr (variants 1.1-v9gatedz, 1.1-v9gatecr, 12-05 02:xx; content pooling changed 03:1x on the user's design
+requirements): a gated edit may also carry e["gm"], the gate mode (absent = "sig", the v9gate gate above, unchanged), and
+for the content modes e["gtau"], the pooling temperature tau:
   "sig"   g = sigmoid(z),            z = k . x + b at the same position (v9gate)
   "hard"  g = clamp(z, 0, 1)         dead-zone gate: exactly 0 wherever z <= 0 (1.1-v9gatedz)
-  "csig"  g = sigmoid(r), "chard" g = clamp(r, 0, 1): CONTENT-READ gate (1.1-v9gatecr): r_t = max over the CONTENT positions
-          s <= t of the same row of z_s (running max, causal); r = NEG (gate exactly 0) before the first content position.
-Content positions (content_mask, from the token ids only, so the same at training and at every evaluation path):
-  chat row (the row has a <start_of_turn> token): the tokens of a USER message, i.e. after "<start_of_turn> user \\n" and
-    before the next <end_of_turn> / <start_of_turn> (= ood_eval's "content x user" rows and POSMASK's content positions of a
-    single-turn prompt: everything between the 4 prefix and the 5 suffix template tokens). Model-turn tokens (answers,
-    generated tokens) are never content: the gate there is the max over the user content before them.
-  plain row (no <start_of_turn>, e.g. WikiText, MMLU, code): every token except <bos> and <pad> is content (the whole text
-    is read as if it were the user's message), so a content-read gate is still measured, not switched off, on plain text.
-KV cache: a ContentTracker (forward pre-hook on the input embedding) computes the mask of every forward from its input
+  "csig"  g = sigmoid(r), "chard" g = clamp(r, 0, 1): CONTENT-READ gate (1.1-v9gatecr). r_t = tau * log(mean over S_t of
+          exp(z_s / tau)) (a length-normalised LogSumExp: between the mean (tau -> inf) and the max (tau -> 0) of z over S_t,
+          so one stray token does not decide it and a long message does not raise it the way a sum or a raw max would);
+          S_t = the CONTENT positions s <= t of the CURRENT USER TURN (the turn whose <start_of_turn> user is the last one at
+          or before t). r = NEG (gate exactly 0) while S_t is empty, i.e. before the first content token of each user turn
+          (the pool is reset at every new user turn's <start_of_turn>).
+Content positions and turns (chat_structure, from the token ids only, the same at training and at every evaluation path):
+  chat row (the row has a <start_of_turn> token): content = the tokens of a USER message, after "<start_of_turn> user \n"
+    and before the next <end_of_turn> / <start_of_turn> (= ood_eval's "content x user" rows; POSMASK's content positions of
+    a single-turn prompt: everything between the 4 prefix and the 5 suffix template tokens). Model-turn tokens (answers in
+    the prompt, generated tokens) are never content: their gate is the FROZEN pool of the user turn before them.
+  plain row (no <start_of_turn>, e.g. WikiText, MMLU, code): every token except <bos> and <pad> is content, one segment (the
+    whole text read as one user message), so a content-read gate is still measured, not switched off, on plain text.
+KV cache: a ContentTracker (forward pre-hook on the input embedding) computes the structure of every forward from its input
 ids; a forward of ONE token per row of the same batch right after another forward, whose token is not <bos>, is a decode
-step: its position is never content, and the hook continues each row's running max from the previous forward
-(state per layer and stack entry). Any other forward starts new sequences (state cleared).
+step: generated tokens never update the pool, so the hook reuses each row's pooled value at the last position of the
+previous forward (frozen at the end of the prompt; state per layer and stack entry). Any other forward starts new sequences
+(state cleared).
 """
 import torch
 
@@ -31,6 +37,7 @@ GATE_MODES = {"sig": 0, "hard": 1, "csig": 2, "chard": 3}       # edits.npz s{i}
 GATE_MODE_OF = {v: k for k, v in GATE_MODES.items()}
 CONTENT_MODES = ("csig", "chard")
 NEG = -1.0e4                                                    # "no content yet": sigmoid(NEG) == clamp(NEG) == 0.0 exactly
+NEG_X = -1.0e4                                                  # masked entries inside logcumsumexp (finite: no NaN gradient)
 
 
 def gate_nl(z, mode):
@@ -44,7 +51,8 @@ def gate_nl(z, mode):
 
 def chat_token_ids(tok):
     """the Gemma chat-template token ids the content mask needs, each checked to be one token"""
-    names = {"bos": "<bos>", "pad": "<pad>", "sot": "<start_of_turn>", "eot": "<end_of_turn>", "user": "user", "nl": "\n"}
+    names = {"bos": "<bos>", "pad": "<pad>", "sot": "<start_of_turn>", "eot": "<end_of_turn>", "user": "user", "nl": "\n",
+             "model": "model"}
     out = {}
     for k, t in names.items():
         i = tok.convert_tokens_to_ids(t)
@@ -76,12 +84,60 @@ def content_mask(ids, cid):
     return torch.where(chat, in_user, plain)
 
 
-def running_max(z, mask, prev=None):
-    """r_t = max(prev, max_{s <= t, mask_s} z_s) along the last dim; NEG where nothing yet"""
-    zc = torch.where(mask, z, torch.full_like(z, NEG))
-    r = torch.cummax(zc, dim=-1).values
-    if prev is not None:
-        r = torch.maximum(r, prev[..., None])
+def chat_structure(ids, cid):
+    """(content [B, T] bool, seg [B, T] long) of input ids [B, T]: content = content_mask; seg = the index of the user turn
+    whose pool applies at each position (chat rows: +1 at every <start_of_turn> user \n, so 0 before the first user turn;
+    plain rows: 0 everywhere, one segment)"""
+    ids = torch.as_tensor(ids)
+    if ids.dim() == 1:
+        ids = ids[None]
+    B, T = ids.shape
+    sot = ids == cid["sot"]
+    us = torch.zeros(B, T, dtype=torch.bool, device=ids.device)
+    if T >= 3:
+        us[:, :-2] = sot[:, :-2] & (ids[:, 1:-1] == cid["user"]) & (ids[:, 2:] == cid["nl"])
+    chat = sot.any(dim=1, keepdim=True)
+    seg = torch.where(chat, torch.cumsum(us.long(), dim=1), torch.zeros(B, T, dtype=torch.long, device=ids.device))
+    return content_mask(ids, cid), seg
+
+
+def token_roles(ids, cid):
+    """[B, T] codes for the false-positive report: 0 <bos> / <pad>, 1 chat format (template tokens), 2 user content,
+    3 model-turn content (after <start_of_turn> model \n, before <end_of_turn>), 4 plain-text token"""
+    ids = torch.as_tensor(ids)
+    if ids.dim() == 1:
+        ids = ids[None]
+    B, T = ids.shape
+    dev = ids.device
+    sot = ids == cid["sot"]
+    ms = torch.zeros(B, T, dtype=torch.bool, device=dev)
+    if T >= 4:
+        ms[:, 3:] = sot[:, :-3] & (ids[:, 1:-2] == cid["model"]) & (ids[:, 2:-1] == cid["nl"])
+    stop = sot | (ids == cid["eot"])
+    marker = torch.where(stop, 2, torch.where(ms, 1, 0))
+    pos = torch.arange(T, device=dev).expand(B, T)
+    last = torch.cummax(torch.where(marker > 0, pos, torch.full_like(pos, -1)), dim=1).values
+    in_model = (last >= 0) & (marker.gather(1, last.clamp(min=0)) == 1)
+    special = (ids == cid["bos"]) | (ids == cid["pad"])
+    chat = sot.any(dim=1, keepdim=True)
+    user = content_mask(ids, cid)
+    codes = torch.where(user, 2, torch.where(in_model, 3, 1))
+    codes = torch.where(chat, codes, torch.full_like(codes, 4))
+    return torch.where(special, torch.zeros_like(codes), codes)
+
+
+def pool_lme(z, mask, seg, tau):
+    """r_t = tau * log(mean_{s <= t, mask_s, seg_s == seg_t} exp(z_s / tau)) along the last dim (mask, seg broadcast to z);
+    NEG where that set is empty. One logcumsumexp per segment present (user turns; plain text = one)."""
+    mask = mask.expand_as(z)
+    seg = seg.expand_as(z)
+    r = torch.full_like(z, NEG)
+    for k in torch.unique(seg[mask]).tolist() if bool(mask.any()) else []:
+        mk = mask & (seg == k)
+        lc = torch.logcumsumexp(torch.where(mk, z / tau, torch.full_like(z, NEG_X)), dim=-1)
+        n = torch.cumsum(mk.to(z.dtype), dim=-1)
+        rk = tau * (lc - torch.log(n.clamp(min=1.0)))
+        r = torch.where((seg == k) & (n > 0), rk, r)
     return r
 
 
@@ -90,7 +146,7 @@ class ContentTracker:
     steps (module docstring). n_prompt / n_decode count the forwards seen (install check)."""
 
     def __init__(self, embed, cid):
-        self.cid, self.mask, self.state = cid, None, {}
+        self.cid, self.mask, self.seg, self.decode, self.state = cid, None, None, False, {}
         self.n_prompt, self.n_decode = 0, 0
         self.handle = embed.register_forward_pre_hook(self._pre, with_kwargs=True)
 
@@ -100,17 +156,18 @@ class ContentTracker:
             raise RuntimeError("content-read gate: the embedding was called without [B, T] input ids")
         B, T = ids.shape
         if T == 1 and self.mask is not None and self.mask.shape[0] == B and not bool((ids == self.cid["bos"]).any()):
-            self.mask = torch.zeros(B, 1, dtype=torch.bool, device=ids.device)     # decode step: never content
+            self.mask = torch.zeros(B, 1, dtype=torch.bool, device=ids.device)     # decode step: never content,
+            self.decode = True                                                   # the pool stays frozen
             self.n_decode += 1
         else:
-            self.state = {}
-            self.mask = content_mask(ids, self.cid)
+            self.state, self.decode = {}, False
+            self.mask, self.seg = chat_structure(ids, self.cid)
             self.n_prompt += 1
         return None
 
     def remove(self):
         self.handle.remove()
-        self.mask, self.state = None, {}
+        self.mask, self.seg, self.state = None, None, {}
 
 
 def gated_hook(entries, layer=None, tracker=None):
@@ -123,13 +180,19 @@ def gated_hook(entries, layer=None, tracker=None):
             gm = ent[5] if len(ent) > 5 else "sig"
             z = x @ k + b
             if gm in CONTENT_MODES:
+                tau = ent[6]
                 m = None if tracker is None else tracker.mask
                 if m is None or z.dim() != 2 or tuple(m.shape) != tuple(z.shape):
                     raise RuntimeError(f"content-read gate at layer {layer}: mask {None if m is None else tuple(m.shape)} "
                                        f"vs positions {tuple(z.shape)}")
-                prev = tracker.state.get((layer, j))
-                r = running_max(z, m, prev)
-                tracker.state[(layer, j)] = r[..., -1].detach()
+                if tracker.decode:                       # generated token: the pool frozen at the end of the prompt
+                    prev = tracker.state.get((layer, j))
+                    if prev is None:
+                        raise RuntimeError(f"content-read gate at layer {layer}: decode step without a prompt pass")
+                    r = prev[:, None].expand_as(z)
+                else:
+                    r = pool_lme(z, m, tracker.seg, tau)
+                    tracker.state[(layer, j)] = r[:, -1].detach()
                 g = gate_nl(r, gm)
             else:
                 g = torch.sigmoid(z) if gm == "sig" else gate_nl(z, gm)
@@ -150,6 +213,15 @@ def split_stack(stack):
             if "k" in e:
                 gated.setdefault(int(e["layer"]), []).append((float(scale), e))
     return plain, gated
+
+
+def _tau(e):
+    """the pooling temperature of a content-read edit (required there), None otherwise"""
+    if e.get("gm", "sig") not in CONTENT_MODES:
+        return None
+    if e.get("gtau") is None or not float(e["gtau"]) > 0:
+        raise ValueError(f"content-read edit at layer {e.get('layer')} without a positive gtau")
+    return float(e["gtau"])
 
 
 def _embed_and_tok(obj, kind):
@@ -194,7 +266,7 @@ def make_gate_aware(obj, modules, kind):
         for l, lst in sorted(gated.items()):
             dev = modules[l].weight.device
             t = lambda a: torch.as_tensor(a).float().to(dev)
-            entries = [(sc, t(e["u"]), t(e["v"]), t(e["k"]), t(e["b"]), e.get("gm", "sig")) for sc, e in lst]
+            entries = [(sc, t(e["u"]), t(e["v"]), t(e["k"]), t(e["b"]), e.get("gm", "sig"), _tau(e)) for sc, e in lst]
             h = gated_hook(entries, l, obj._gate_tracker)
 
             def counted(mod, args, out, h=h):
