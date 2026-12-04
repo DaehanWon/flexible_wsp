@@ -10,7 +10,7 @@ v9gatec 합·LoRA 2e-4 합·LoRA 2e-4 RegMean = 1.1_GSTACK3_{v9gatec,lora2,lora2
   분포: 두 묶음 모두 |Δppl|(v9gatec) ≤ 0.5 × |Δppl|(v9).
 판정 B(v9gatec 합 대 LoRA 2e-4 합): 같은 꼴의 유지와 분포.
 """
-import json, os, statistics
+import json, os, statistics, sys
 
 RUNS = {"v9": ("1.1_GSTACK_v9", "v9"), "v9gate": ("1.1_GSTACK_v9gate", "v9gate"),
         "v9gatec": ("1.1_GSTACK3_v9gatec", "v9gatec"), "lora2": ("1.1_GSTACK3_lora2", "lora2"),
@@ -18,9 +18,15 @@ RUNS = {"v9": ("1.1_GSTACK_v9", "v9"), "v9gate": ("1.1_GSTACK_v9gate", "v9gate")
 CORE = ("v9", "v9gate", "v9gatec", "lora2")
 
 
+RUNS_S2 = {"v9": ("1.1_GSTACK2_v9", "v9"), "v9gate": ("1.1_GSTACK2_v9gate", "v9gate"),     # second seed (09:30 registration)
+           "v9gatec": ("1.1_GSTACK3s2_v9gatec", "v9gatec"), "lora2": ("1.1_GSTACK3s2_lora2", "lora2"),
+           "lora2rm": ("1.1_GSTACK3s2_lora2rm", "lora2rm")}
+
+
 def main():
+    runs = RUNS_S2 if (len(sys.argv) > 1 and sys.argv[1] == "s2") else RUNS
     R, bad = {}, []
-    for nm, (pre, arm) in RUNS.items():
+    for nm, (pre, arm) in runs.items():
         for b in "AB":
             p = f"{pre}_{b}/result.json"
             if not os.path.exists(p):
@@ -43,7 +49,7 @@ def main():
             if any(s is None or s <= 0 for s in sol.values()):
                 continue
             cases.append({"bundle": b, "rule": rule, "solo": sol,
-                          "retention": {a: R[(a, b)]["stacked"][rule].get("retention_test") for a in RUNS if (a, b) in R}})
+                          "retention": {a: R[(a, b)]["stacked"][rule].get("retention_test") for a in runs if (a, b) in R}})
     out["cases"] = cases
 
     def judge(x, y):
