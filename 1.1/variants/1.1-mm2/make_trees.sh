@@ -23,6 +23,7 @@ for spec in mm2tr:v9gatec_46a94a8:mm2_calibrate.py mm2lora:lora_3c2af4b: mm2ev:o
   [ -n \"\$extra\" ] && cp \$s/tools/\$extra \$t/1.0/tools/\$extra
   cp \$s/configs/target.json \$t/1.0/configs/target.json
   cp \$s/ops/model_params.json \$t/1.0/ops/model_params.json
+  mkdir -p \$t/1.0/prereg/mm2_sources && cp \$s/prereg/mm2_sources/*.json \$t/1.0/prereg/mm2_sources/
   find \$t/1.0/tools -name __pycache__ -prune -exec rm -rf {} +
   echo \"\$t \$(cd \$t && /data/daehan/Flexible_WSP/.venv/bin/python 1.0/tools/run.py --code-hash | tail -1)\"
 done; rm -rf \$s"

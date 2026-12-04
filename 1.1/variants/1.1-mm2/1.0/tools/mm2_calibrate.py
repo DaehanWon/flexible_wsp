@@ -50,6 +50,8 @@ IFE_FAMS = {"ifeval_end_checker": "iec", "ifeval_keywords_existence": "ikw", "if
             "ifeval_quotation": "iqt", "ifeval_response_language_de": "ide", "ifeval_title": "itl"}
 CF_RELS = ("P413", "P106", "P140", "P19", "P127", "P276", "P136")
 MAX_NEW = 256
+SRC = C.V / "prereg" / "mm2_sources"     # copies of 1.1/prereg/range_suite.json and gstack_scale_I_N20.json (the code
+                                         # trees carry 1.0/ only; these copies are in the run's code hash)
 PRIVATE = "private: holds item prompts and model answers; never shown to an editor"
 
 
@@ -60,7 +62,7 @@ def log(m):
 def candidates():
     ep = C.read_json(C.V / "prereg" / "episodes.json")
     ea = C.read_json(C.V / "prereg" / "episodes_adapters.json")
-    rs = C.read_json(C.ROOT / "1.1" / "prereg" / "range_suite.json")
+    rs = C.read_json(SRC / "range_suite.json")
     out = {}
     for f in IWB_FAMS:
         elig = ep["calibration"][f]["by_split"]["test"]["eligible_seeds"]
@@ -252,8 +254,8 @@ def main():
     if C.TARGET_ID == C.EPISODE_MODEL_ID:
         sys.exit("refused: configs/target.json does not name a second target")
     cands = candidates()
-    rs = C.read_json(C.ROOT / "1.1" / "prereg" / "range_suite.json")
-    b20 = C.read_json(C.ROOT / "1.1" / "prereg" / "gstack_scale_I_N20.json")
+    rs = C.read_json(SRC / "range_suite.json")
+    b20 = C.read_json(SRC / "gstack_scale_I_N20.json")
     pairs_g = rs["summary"]["pairs"]
     bundle_g = b20["rules"] if isinstance(b20["rules"][0], str) else [r["key"] for r in b20["rules"]]
     acfg = C.load_yaml(C.V / "configs" / "adapters.yaml")
