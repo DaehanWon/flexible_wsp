@@ -1,4 +1,4 @@
-# 1.1 GSTACK scale: training lines (DRAFT, not in v9_cs103.jobs). Built by scale_bundles.py 12-04 16:xx; gate sc_train_ok (closed).
+# 1.1 GSTACK scale: training lines (DRAFT, not in v9_cs103.jobs). Built by scale_bundles.py 12-04 16:5x; gate sc_train_ok (closed).
 # one pair per job; cheap gate = code/v9gatec_46a94a8, LoRA = code/lora_3c2af4b --lora-lr 2e-4 --lora-accum 2; same (task, episode, seed) as the v9 session
 # stage 1: chain I N20 additions
 1.1_SC_gc_cfP127_19_7 | sc_train_ok | code/v9gatec_46a94a8 | 46a94a8b257b7081d36166de4bac730e8109c1e0 | 2c0329c53515629d4bb159269e0c41e30474cb1ec9fedf3b796b98f50ace9da0 | --run-id 1.1_SC_gc_cfP127_19_7 --job 1.0/tools/run_1_1_auto.py --experiment 1.1_M1 --kind sweep -- --arms v9_gate_cheap_auto --rule-source description --pairs counterfact_P127:19:7

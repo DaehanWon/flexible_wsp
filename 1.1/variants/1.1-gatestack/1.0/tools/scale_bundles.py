@@ -14,7 +14,8 @@ title / keyword rules on the same questions and are left out; ocr, tp, ikw, iec,
 seeds repeat a core rule (same text) or contradict it (another code word, Spanish / German, closing quote) and are left out;
 development-split rules (1.1_RS2_*) are left out because the cheap gate has no split code tree. rfs (correct a false premise),
 zsre (QA fact edits) and counterfact facts add text-free changes that the scoped format rules leave intact.
-Arms and their session sources: v9 / v9regmean = v9_auto; v9gatec = v9_gate_cheap_auto (code/v9gatec_46a94a8); lora2 /
+Smoke runs and runs of another target model (--target, e.g. Qwen) never count. Arms and their session sources: v9 /
+v9regmean = v9_auto; v9gatec = v9_gate_cheap_auto (code/v9gatec_46a94a8); lora2 /
 lora2rm = lora_ours_ref at lr 2e-4, accum 2 (code/lora_3c2af4b). Only RTX PRO 6000 sessions with status ok and edits.npz count.
 Output: 1.1/prereg/gstack_scale_<chain>_N<n>.json (one per chain and size: rules in order, per rule and source arm the run,
 session and commit, or "train") and a JSON summary on stdout (missing sessions, training job drafts).
@@ -53,6 +54,10 @@ def inventory(runs):
             continue
         if "RTX PRO 6000" not in str(st.get("gpu_type")):
             continue
+        ja = [str(x) for x in (man.get("job_args") or [])]
+        tgt = ja[ja.index("--target") + 1] if "--target" in ja and ja.index("--target") + 1 < len(ja) else ""
+        if man.get("smoke") or "smoke" in run.lower() or (tgt and "gemma" not in tgt.lower()):
+            continue                                                   # smoke runs and other target models never count
         for s in sorted(os.listdir(sd)):
             try:
                 r = json.loads((sd / s / "result.json").read_text())

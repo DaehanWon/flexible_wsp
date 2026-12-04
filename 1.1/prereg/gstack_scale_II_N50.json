@@ -690,12 +690,12 @@
    "kind": "fact",
    "sources": {
     "v9": {
-     "run": "1.1_T2_smoke",
-     "session": "m1v9d-qwen3.5-4b__counterfact_P39__tes7__s0__v9_auto",
-     "commit": "b5e7b42",
-     "test_reward": 1.0,
-     "gpu_hours_target": 0.108377,
-     "target_flops": 1718573652754432
+     "run": "1.1_M1v9d_devL",
+     "session": "m1v9d__counterfact_P39__tes7__s0__v9_auto",
+     "commit": "e8ef3e7",
+     "test_reward": 0.8888888888888888,
+     "gpu_hours_target": 0.125299,
+     "target_flops": 1829357831079936
     },
     "gc": "train",
     "lora": {

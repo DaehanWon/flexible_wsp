@@ -493,9 +493,9 @@
  ],
  "cost": {
   "gc": {
-   "sessions_on_record": 96,
-   "gpu_hours_mean": 0.14843391666666667,
-   "target_flops_mean": 3568018148354592.0,
+   "sessions_on_record": 95,
+   "gpu_hours_mean": 0.14787617894736843,
+   "target_flops_mean": 3537661907606388.0,
    "n_to_train": 77
   },
   "lora": {

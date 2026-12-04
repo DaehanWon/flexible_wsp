@@ -137,11 +137,11 @@
      "target_flops": 6032063107814400
     },
     "gc": {
-     "run": "1.1_RS_v9gate_cheap_smoke",
+     "run": "1.1_RS_v9gate_cheap_ikw",
      "session": "m1v9d__ifeval_keywords_existence__tes6__s100__v9_gate_cheap_auto",
      "commit": "46a94a8",
      "test_reward": 0.7061298076923077,
-     "gpu_hours_target": 0.201419,
+     "gpu_hours_target": 0.223266,
      "target_flops": 6451861019433984
     },
     "lora": {
