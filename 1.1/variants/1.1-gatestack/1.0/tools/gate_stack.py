@@ -68,6 +68,16 @@ Arms added 12-04 08:4x (orchestrator; same bundles, grading, retention, general 
              for every arm, the rank-1 arms are expected to match exactly).
   v9gatex    (12-04 09:xx) the 1.1-v9gatex sessions 1.1_RS_v9gate_xneg[_s2]_<t> (arm v9_gate_xneg_auto, run commit 8306cd9),
              gated edits (u, v, k, b) stacked by the same gate hooks as v9gate (v9gate_install unchanged).
+Fact stacking (12-04 15:2x, orchestrator / a983 proposal): --fact-bundle b1|b2|b3 reads 1.1/prereg/factmerge.json (the 12-case
+bundles of 12-03 FMERGE / MSCALE); the cases are stacked in the order of 1.1_FMERGE_<b>_l412's bundle (the listing order when
+that run is missing). Arms (located by case key in the F runs, not by the 1.1_RS_ names):
+  v9nL412    4-12-layer plain fact edits (1.1_V9NL412_F*, arm v9nL412_auto, run commit ad7180f), summed as v9 is; each
+             found session must be the one factmerge.json lists for the case.
+  v9nL412g   the gated 4-12-layer edits (1.1_V9NL412G_F*, arm v9nL412_gate_auto, run commit 93cdc59), the gate-hook sum.
+  Grading, retention (stacked / solo regraded here), general ability, restore and FLOPs as above. FMERGE's RegMean rows used
+  the RECORDED solo test as denominator and are not put in the same column. Reproduction check instead (v9nL412, on unless
+  --no-repro): the same stack at FMERGE's dev-chosen Task-arithmetic lambda (scale x lambda, FMERGE's order) graded again and
+  compared case by case with FMERGE's "ta" test rows (test reward, by_group); FMERGE has no lambda-1 "stacked" test row.
   lora2rm    reference: the same adapters merged by 1.1-loraregmean2's lora_regmean_scale path (lora_regmean_check's
              build_sequences, capture4, solve_input unchanged; questions = regmean_check.select_data on the v9 sessions of
              the same pairs, as the v9regmean arm; answers by each rule's LoRA expert; float64 Gram, ridge 0.01; Delta* in
@@ -139,12 +149,18 @@ ARMS = {
     "v9regmean": {"src": "v9", "arm": "v9_auto", "commit": "e8ef3e7", "gated": False, "merge": "regmean"},
     "v9gatec": {"src": "v9gate_cheap", "arm": "v9_gate_cheap_auto", "commit": "46a94a8", "gated": True, "merge": "sum"},
     "v9gatex": {"src": "v9gate_xneg", "arm": "v9_gate_xneg_auto", "commit": "8306cd9", "gated": True, "merge": "sum"},
+    "v9nL412": {"glob": "1.1_V9NL412_F*", "arm": "v9nL412_auto", "commit": "ad7180f", "gated": False, "merge": "sum",
+                "fact": True},
+    "v9nL412g": {"glob": "1.1_V9NL412G_F*", "arm": "v9nL412_gate_auto", "commit": "93cdc59", "gated": True, "merge": "sum",
+                 "fact": True},
     "lora2": {"src": "lora2e4", "arm": "lora_ours_ref", "commit": "3c2af4b", "gated": False, "merge": "sum",
               "kind": "lora", "lr": 2e-4, "accum": 2},
     "lora2rm": {"src": "lora2e4", "arm": "lora_ours_ref", "commit": "3c2af4b", "gated": False, "merge": "regmean",
                 "kind": "lora", "lr": 2e-4, "accum": 2, "data_arm": "v9"},
 }
-LORA_CACHE_GIB = 8.0                 # lora_regmean_scale's --max-cache-gib (four inputs per layer)
+LORA_CACHE_GIB = 8.0
+FACT_FILE_DEFAULT = "/data/daehan/Flexible_WSP/1.1/prereg/factmerge.json"
+FACT_BUNDLES = ("b1", "b2", "b3")                 # lora_regmean_scale's --max-cache-gib (four inputs per layer)
 
 
 def kind_of(a):
@@ -186,24 +202,50 @@ def bundle_keys(b, seed_set):
     return [map_key(k, seed_set) for k in BUNDLES[b]]
 
 
+def fact_bundle(b, path):
+    """factmerge.json bundle b: the stacking order (1.1_FMERGE_<b>_l412's bundle order when that run is readable, else the
+    listing order), the listed l412 session per case, the file's sha256"""
+    path = Path(path)
+    d = json.loads(path.read_text())
+    rows = d["bundles"][b]
+    cases = [x["case"] for x in rows]
+    listed = {x["case"]: x.get("l412") for x in rows}
+    order, src = list(cases), "factmerge.json listing order"
+    fm = C.read_json(C.V / "runs" / f"1.1_FMERGE_{b}_l412" / "result.json")
+    if isinstance(fm, dict) and not fm.get("partial") and fm.get("bundles"):
+        sess = {x["session_id"]: f"{x['task']}:{int(x['episode'])}:{int(x['seed'])}" for x in fm.get("sessions") or []}
+        o = [sess.get(sid) for sid in fm["bundles"][0].get("order") or []]
+        if None not in o and sorted(o) == sorted(cases):
+            order, src = o, f"1.1_FMERGE_{b}_l412 bundle order"
+    return {"order": order, "listed_l412": listed, "order_source": src, "file": str(path), "sha256": C.sha256_file(path)}
+
+
 # ---------------------------------------------------------------- sessions (records and edits)
 
 def load_rule(arm_name, key, seed_set="s1"):
     """the arm's session of rule key (task:episode:seed) in 1.1_RS_<src>[_s2]_<task short>: its record and its edit stack"""
     cfg = ARMS[arm_name]
     task, ep, seed = parse_key(key)
-    run = f"1.1_RS_{cfg['src']}{SEED_SETS[seed_set]['suffix']}_{SHORT[task]}"
-    d = C.V / "runs" / run / "sessions"
-    if not d.is_dir():
-        raise RuntimeError(f"{run}: no sessions folder")
+    if cfg.get("glob"):                                                # fact arms: every run of the pattern, found by case key
+        dirs = [x / "sessions" for x in sorted((C.V / "runs").glob(cfg["glob"])) if (x / "sessions").is_dir()]
+        where = cfg["glob"]
+        if not dirs:
+            raise RuntimeError(f"{where}: no run with a sessions folder")
+    else:
+        run_ = f"1.1_RS_{cfg['src']}{SEED_SETS[seed_set]['suffix']}_{SHORT[task]}"
+        dirs, where = [C.V / "runs" / run_ / "sessions"], run_
+        if not dirs[0].is_dir():
+            raise RuntimeError(f"{run_}: no sessions folder")
     hits = []
-    for p in sorted(d.iterdir()):
-        r = C.read_json(p / "result.json")
-        if isinstance(r, dict) and r.get("arm") == cfg["arm"] and (r.get("task"), r.get("episode"), r.get("seed")) == (task, ep, seed):
-            hits.append((p, r))
+    for d in dirs:
+        for p in sorted(d.iterdir()):
+            r = C.read_json(p / "result.json")
+            if isinstance(r, dict) and r.get("arm") == cfg["arm"] and (r.get("task"), r.get("episode"), r.get("seed")) == (task, ep, seed):
+                hits.append((p, r))
     if len(hits) != 1:
-        raise RuntimeError(f"{run}: {len(hits)} {cfg['arm']} sessions of {key} (exactly one needed)")
+        raise RuntimeError(f"{where}: {len(hits)} {cfg['arm']} sessions of {key} (exactly one needed)")
     p, r = hits[0]
+    run = p.parent.parent.name
     man = C.read_json(p.parent.parent / "manifest.json", {}) or {}
     st = C.read_json(p.parent.parent / "status.json", {}) or {}
     commit = str(man.get("git_commit") or "")
@@ -545,8 +587,9 @@ def selftest():
 
 # ---------------------------------------------------------------- --plan (no model)
 
-def plan_main(args, arms, bundles, rules_of, drops):
+def plan_main(args, arms, bundles, rules_of, drops, fb=None):
     recs, problems = load_all(arms, bundles, rules_of, args.seed_set)
+    problems += listing_problems(recs, arms, bundles, rules_of, fb)
     out = {"tool": TOOL, "mode": "plan", "arms": arms, "seed_set": args.seed_set, "seed_set_note": SEED_SETS[args.seed_set]["note"],
            "dropped": drops, "no_general": bool(args.no_general), "bundles": {b: rules_of(b) for b in bundles},
            "left_out": LEFT_OUT, "soft_interactions": SOFT, "problems": problems, "sessions": {}}
@@ -554,10 +597,26 @@ def plan_main(args, arms, bundles, rules_of, drops):
         out["sessions"][b] = {a: [rec_row(recs[b][a][k]) for k in rules_of(b) if k in recs[b][a]] for a in arms}
     out["recorded_test_by_rule"] = {b: {k: {a: rnd((recs[b][a].get(k) or {}).get("test_reward")) for a in arms}
                                         for k in rules_of(b)} for b in bundles}
+    if fb:
+        out["fact_bundles"] = {b: {k: v for k, v in fb[b].items() if k != "listed_l412"} for b in bundles}
     out["memory_plan_gib"] = {"model_bf16": 9.8, "generation_and_window_logits": "<= 4", "regmean_one_layer": "<= 3",
                               "expected_peak": "<= 20", "cap": args.gpu_cap_gib, "launcher_size": 30}
     print(json.dumps(out, ensure_ascii=False, indent=1))
     return 0 if not problems else 1
+
+
+def listing_problems(recs, arms, bundles, rules_of, fb):
+    """v9nL412 on fact bundles: the session found by case key must be the one factmerge.json lists (l412)"""
+    out = []
+    if not fb or "v9nL412" not in arms:
+        return out
+    for b in bundles:
+        for k in rules_of(b):
+            got = (recs[b]["v9nL412"].get(k) or {}).get("entry")
+            want = fb[b]["listed_l412"].get(k)
+            if got is not None and got != want:
+                out.append(f"{b}/v9nL412/{k}: found {got}, factmerge.json lists {want}")
+    return out
 
 
 # ---------------------------------------------------------------- main
@@ -576,6 +635,9 @@ def main():
     ap.add_argument("--seed-set", default="s1", choices=sorted(SEED_SETS))
     ap.add_argument("--drop", action="append", default=[], help="task:episode:seed (seed set naming), repeatable / comma list")
     ap.add_argument("--no-general", action="store_true", help="skip MMLU / WikiText (install and restore checks stay)")
+    ap.add_argument("--fact-bundle", default="", help="b1|b2|b3 of --fact-file (--plan: comma list); fact arms only")
+    ap.add_argument("--fact-file", default=FACT_FILE_DEFAULT)
+    ap.add_argument("--no-repro", action="store_true", help="fact bundles: skip the FMERGE Task-arithmetic reproduction")
     ap.add_argument("--gpu-cap-gib", type=float, default=30.0)
     # regmean_check's RegMean settings (the scale runs' values; used by the v9regmean arm only)
     ap.add_argument("--primary", default="ridge:0.01")
@@ -599,7 +661,7 @@ def main():
     if not arms or any(a not in ARMS for a in arms):
         sys.exit(f"refused: --arms {args.arms!r} (of {sorted(ARMS)})")
     smoke = args.smoke or os.environ.get("RUN_SMOKE") == "1"
-    want_smoke = [map_key(k.strip(), args.seed_set) for k in args.smoke_rules.split(",") if k.strip()]
+    want_smoke = [] if args.fact_bundle else [map_key(k.strip(), args.seed_set) for k in args.smoke_rules.split(",") if k.strip()]
     drops = [k.strip() for d in args.drop for k in d.split(",") if k.strip()]
     for k in drops:
         try:
@@ -607,23 +669,49 @@ def main():
         except Exception:                                              # noqa: BLE001
             sys.exit(f"refused: --drop {k!r} is not task:episode:seed")
 
+    fact = bool(args.fact_bundle)
+    fb = {}
+    if fact:
+        bs = [b.strip() for b in args.fact_bundle.split(",") if b.strip()]
+        if not bs or any(b not in FACT_BUNDLES for b in bs):
+            sys.exit(f"refused: --fact-bundle {args.fact_bundle!r} ({', '.join(FACT_BUNDLES)})")
+        if args.seed_set != "s1" or any(not ARMS[a].get("fact") for a in arms):
+            sys.exit(f"refused: --fact-bundle takes the fact arms only ({[a for a in ARMS if ARMS[a].get('fact')]}), seed set s1")
+        try:
+            fb = {b: fact_bundle(b, args.fact_file) for b in bs}
+        except Exception as ex:                                        # noqa: BLE001
+            sys.exit(f"refused: --fact-file {args.fact_file}: {type(ex).__name__}: {ex}")
+    else:
+        if any(ARMS[a].get("fact") for a in arms):
+            sys.exit("refused: the fact arms need --fact-bundle")
+        bs = [b.strip() for b in args.bundle.split(",") if b.strip()]
+        if not bs or any(b not in BUNDLES for b in bs):
+            sys.exit(f"refused: --bundle {args.bundle!r} (A, B; --plan: comma list)")
+    explicit_smoke = args.smoke_rules != SMOKE_RULES_DEFAULT
+
+    def full_keys(b):
+        return list(fb[b]["order"]) if fact else bundle_keys(b, args.seed_set)
+
+    def smoke_keys(b):
+        if fact and not explicit_smoke:
+            return full_keys(b)[:2]
+        return [k.strip() for k in args.smoke_rules.split(",") if k.strip()] if fact else want_smoke
+
     def rules_of(b):
-        rs = bundle_keys(b, args.seed_set)
-        rs = [k for k in rs if k in want_smoke] if smoke else rs
+        rs = full_keys(b)
+        rs = [k for k in rs if k in smoke_keys(b)] if smoke else rs
         return [k for k in rs if k not in drops]
 
-    bs = [b.strip() for b in args.bundle.split(",") if b.strip()]
-    if not bs or any(b not in BUNDLES for b in bs):
-        sys.exit(f"refused: --bundle {args.bundle!r} (A, B; --plan: comma list)")
-    stray = [k for k in drops if not any(k in bundle_keys(b, args.seed_set) for b in bs)]
+    stray = [k for k in drops if not any(k in full_keys(b) for b in bs)]
     if stray:
         sys.exit(f"refused: --drop {stray} not in bundle(s) {bs} of seed set {args.seed_set}")
     if any(not rules_of(b) for b in bs):
         sys.exit("refused: nothing is left to stack")
     if args.plan:
-        return plan_main(args, arms, bs, rules_of, drops)
+        return plan_main(args, arms, bs, rules_of, drops, fb)
     if len(bs) != 1:
-        sys.exit(f"refused: --bundle {args.bundle!r} (one of A, B)")
+        sys.exit(f"refused: one bundle per run (got {bs})")
+    args.bundle = bs[0]                                                # the bundle's name below (A, B or b1..b3)
     if not args.run_dir:
         sys.exit("refused: --run-dir is required")
     resume = args.resume or os.environ.get("RUN_RESUME") == "1"
@@ -638,10 +726,11 @@ def main():
         sys.exit(f"refused: {out}/gstack.json exists; use --resume or a new run folder")
     if smoke:
         args.per_rule, args.ctrl_per_rule, args.pool_controls = min(args.per_rule, 6), min(args.ctrl_per_rule, 6), min(args.pool_controls, 8)
-        if len([k for k in bundle_keys(args.bundle, args.seed_set) if k in want_smoke]) != len(want_smoke):
-            sys.exit(f"refused: --smoke-rules {want_smoke} are not all in bundle {args.bundle}")
+        if len([k for k in full_keys(args.bundle) if k in smoke_keys(args.bundle)]) != len(smoke_keys(args.bundle)):
+            sys.exit(f"refused: --smoke-rules {smoke_keys(args.bundle)} are not all in bundle {args.bundle}")
     rules = rules_of(args.bundle)
     recs_all, problems = load_all(arms, [args.bundle], rules_of, args.seed_set)
+    problems += listing_problems(recs_all, arms, [args.bundle], rules_of, fb)
     if problems:
         sys.exit("refused: " + "; ".join(problems)[:3000])
     recs = recs_all[args.bundle]
@@ -716,7 +805,8 @@ def main():
                                                                     "control_tokens_used": control_tokens},
                "design": "records/results/2026-12-01_2222_1.1_방법론_사전_계획.md, 12-04 06:xx 설계 메모 (orchestrator 12-04 06:1x)",
                "bundle": {"name": args.bundle, "seed_set": args.seed_set, "seed_set_note": SEED_SETS[args.seed_set]["note"],
-                          "rules": rules, "dropped": drops, "full_bundle": bundle_keys(args.bundle, args.seed_set),
+                          "rules": rules, "dropped": drops, "full_bundle": full_keys(args.bundle),
+                          "fact": ({k: v for k, v in fb[args.bundle].items() if k != "listed_l412"} if fact else None),
                           "no_general": bool(args.no_general), "left_out": LEFT_OUT, "soft_interactions": SOFT},
                "arms": {a: ARMS[a] for a in arms},
                "sessions": {a: [rec_row(recs[a][k]) | {"test_reproduction": recs[a][k].get("test_reproduction")}
@@ -955,6 +1045,37 @@ def main():
             S.append_jsonl(test_path, row)
             tick(f"{a} stacked {k}")
         arec["gate_hook_calls_in_grading"] = ev._gate_calls[0] - calls0
+        if fact and a == "v9nL412" and not args.no_repro and not drops and not smoke:
+            fm = C.read_json(C.V / "runs" / f"1.1_FMERGE_{args.bundle}_l412" / "result.json")
+            try:
+                if not isinstance(fm, dict) or fm.get("partial") or not fm.get("bundles"):
+                    raise RuntimeError(f"1.1_FMERGE_{args.bundle}_l412: result.json missing or partial")
+                fbund = fm["bundles"][0]
+                ta_nm = (fbund.get("selection") or {}).get("ta")
+                lam = float(str(ta_nm)[2:])
+                fm_rows = {x["session_id"]: x for x in (fbund.get("test_rows") or {}).get("ta") or []}
+                ents_ta = [dict(e, edit_id=f"repro_{ta_nm}:{e['edit_id']}", scale=e["scale"] * lam) for e in ents]
+                rr = []
+                for k in rules:
+                    s = R_[k]
+                    t = R.test_eval(s["sess"], ents_ta)
+                    m = R.test_metrics(t)
+                    f = fm_rows.get(s["session_id"]) or {}
+                    rr.append({"rule": k, "here_test": rnd(m["test_reward"]), "fmerge_test": f.get("test_reward"),
+                               "test_match": f.get("test_reward") is not None and abs(m["test_reward"] - f["test_reward"]) <= 1e-4,
+                               "by_group_match": m.get("by_group") == f.get("by_group")})
+                    tick(f"{a} repro {k}")
+                arec["repro_fmerge"] = {"run": f"1.1_FMERGE_{args.bundle}_l412", "variant": ta_nm, "lambda": lam,
+                                        "order_source": fb[args.bundle]["order_source"], "rows": rr,
+                                        "n_test_match": sum(1 for x in rr if x["test_match"]),
+                                        "n_by_group_match": sum(1 for x in rr if x["by_group_match"]), "n": len(rr)}
+                log(f"{a}: FMERGE {ta_nm} reproduction {arec['repro_fmerge']['n_test_match']}/{len(rr)} test rewards, "
+                    f"{arec['repro_fmerge']['n_by_group_match']}/{len(rr)} by_group")
+                if arec["repro_fmerge"]["n_test_match"] != len(rr):
+                    warnings.append(f"{a}: FMERGE {ta_nm} reproduced {arec['repro_fmerge']['n_test_match']}/{len(rr)}")
+            except Exception as ex:                                    # noqa: BLE001
+                warnings.append(f"{a}: FMERGE reproduction not done: {type(ex).__name__}: {ex}")
+                arec["repro_fmerge"] = {"error": f"{type(ex).__name__}: {ex}"}
         if kind_of(a) == "lora":
             arec["lora_hook_calls_in_grading"] = BL._FIRES["ev"] - fires0
             if ARMS[a]["merge"] == "sum" and not arec["lora_hook_calls_in_grading"]:
