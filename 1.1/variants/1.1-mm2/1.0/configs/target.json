@@ -1,5 +1,6 @@
 {
  "active": "Qwen/Qwen2.5-3B-Instruct",
- "base": null,
- "note": "1.1-mm2: the second target model; base = pinned general_eval values (wiki_ppl, mmlu_correct, mmlu_n), filled after the base run"
+ "base": {"wiki_ppl": 13.097277460454196, "mmlu_correct": 320, "mmlu_n": 500},
+ "base_source": "1.1_MM2_smoke_ge/base.json (cs103 RTX PRO 6000, general_eval 49 x 1024 WikiText-103 test windows with <|endoftext|> as BOS, MMLU 500 5-shot; 12-05 03:45 KST)",
+ "note": "1.1-mm2: the second target model; base = pinned general_eval values, checked by ood_eval and gate_stack"
 }
