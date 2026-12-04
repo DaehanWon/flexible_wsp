@@ -44,6 +44,12 @@ FLOPs: 2 x parameters x target tokens (progress counter: the original answers' g
   xinterf.py --path-check --arm all --bundle A,B --seed-set-list s1,s2   (CPU, no model: main's own rule selection ->
          data -> batches -> masks for every arm x bundle x seed set, smoke and full; stand-in answers)
   --smoke: the bundle's output_code_remapping and ifeval_no_comma rules (both bundles, both seed sets), first 8 items each.
+  --plain-install weight|hook (12-04 orchestrator; default weight = as before): hook puts the PLAIN rank-1 edits (v9, v9lmkl)
+         on through the gated arms' path, each entry with the gate k = 0, b = +50 (sigmoid = 1.0 in float32;
+         v9gate_install's forward hook out + scale (v . x) u in float32), so every arm's write reaches the residual the same
+         way (the bf16 weight write drops the parts of s u v^T below W0's rounding step). Gated and LoRA arms are unchanged.
+         With hook, every diagonal cell is also measured through the weight path (cells[j][j]["weight_path"]) and
+         checks["plain_hook_vs_weight_diag"] sums the difference; result.json install_path records the choice.
 Memory: model ~9.8 GiB + one batch (4 sequences <= ~600 tokens) of bf16 logits (~1.3 GiB) + float32 answer log-probs,
 original and edited (2 x <= 1.1 GiB); expected peak <= ~16 GiB; --gpu-cap-gib 30.
 """
@@ -76,6 +82,17 @@ SEG8 = 8
 KEYWORD_TASK = "ifeval_keywords_existence"
 MEASURES = ("kl_all", "kl_8", "kl_first", "kl_token_mean", "flip_rate")
 PRIMARY = "kl_all"
+PLAIN_HOOK_B = 50.0                              # --plain-install hook: the gate bias of the plain entries (sigmoid = 1.0)
+
+
+def as_hooked(rec):
+    """--plain-install hook: the same plain rank-1 record with every entry given k = 0, b = +50, so the gate-aware
+    EvalTarget.set_stack (v9gate_install) installs it as a forward hook (gate 1.0 exactly in float32) instead of the
+    bfloat16 weight write; the same transform as the gated arms' b50 check"""
+    if any("k" in e for ed, _ in rec["stack"] for e in ed):
+        raise ValueError("as_hooked: the record is already gated")
+    return dict(rec, stack=[([dict(e, k=torch.zeros_like(torch.as_tensor(e["v"]).float()), b=torch.tensor(PLAIN_HOOK_B))
+                              for e in ed], sc) for ed, sc in rec["stack"]])
 
 
 def log(msg):
@@ -385,6 +402,26 @@ def selftest():
     res["plain_install_writes"] = not ev._gate_layers and not all(torch.equal(a.weight, b) for a, b in zip(ev.down, ev.W0))
     ev.set_stack([])
     res["plain_restore"] = all(torch.equal(a.weight, b) for a, b in zip(ev.down, ev.W0))
+    xin = torch.randn(2, 9, int(ev.down[0].weight.shape[1]), generator=g).to(torch.bfloat16)
+    with torch.no_grad():
+        ev.set_stack(GS.pairs(GS.entries(rp)))
+        y_w = [mm(xin).float() for mm in ev.down]
+        rh = as_hooked(rp)
+        ev.set_stack(GS.pairs(GS.entries(rh)))
+        hooked = sorted(ev._gate_layers)
+        y_h = [mm(xin).float() for mm in ev.down]
+        ev.set_stack([])
+        y_0 = [mm(xin).float() for mm in ev.down]
+    res["plain_hook_install"] = (hooked == sorted({e["layer"] for ed, _ in rp["stack"] for e in ed}) and
+                                 all(float((a - b).abs().max()) <= 0.05 * float((a - c).abs().max()) + 1e-2
+                                     for a, b, c in zip(y_h, y_w, y_0)))
+    res["plain_hook_restore"] = (not ev._gate_layers and not ev._gate_handles and
+                                 all(torch.equal(a.weight, b) for a, b in zip(ev.down, ev.W0)))
+    try:
+        as_hooked(rg)
+        res["as_hooked_refuses_gated"] = False
+    except ValueError:
+        res["as_hooked_refuses_gated"] = True
     res["roles"] = roles_of([[2, 5, 9, 1, 7, 8], [2, 5, 3, 3, 7, 8], [2, 5, 4, 7, 8]]) == (2, 2)
     try:                                                # the decode wrap on the real tokenizer (when the cache has it)
         from transformers import AutoTokenizer
@@ -510,6 +547,20 @@ def path_check(arms, bundles, seed_sets, batch, smoke_items):
     return 0 if not bad else 1
 
 
+def install_path_of(arm, plain_install):
+    """how the arm's edits reach the residual stream in this run"""
+    kind = GS.kind_of(arm)
+    gated = bool(GS.ARMS[arm]["gated"])
+    plain_as_hook = plain_install == "hook" and kind != "lora" and not gated
+    path = ("LoRA hooks (lora_merge_check.MergeSession._ev_weights)" if kind == "lora" else
+            "gate hooks (v9gate_install), the stored k, b" if gated else
+            "gate hooks (v9gate_install) with k = 0, b = +50 (gate 1.0)" if plain_as_hook else
+            "bf16 weight write (EvalTarget.set_stack)")
+    return {"plain_install": plain_install, "plain_as_hook": plain_as_hook, "path": path,
+            "note": None if plain_install == "weight" or plain_as_hook else
+            "--plain-install hook does not apply to this arm (already hook-installed); unchanged"}
+
+
 # ---------------------------------------------------------------- main
 
 def main():
@@ -528,6 +579,8 @@ def main():
     ap.add_argument("--batch", type=int, default=4, help="teacher-forced sequences per forward")
     ap.add_argument("--smoke-items", type=int, default=8)
     ap.add_argument("--gpu-cap-gib", type=float, default=30.0)
+    ap.add_argument("--plain-install", default="weight", choices=("weight", "hook"),
+                    help="plain rank-1 edits: bf16 weight write (default) or the gate hook with k = 0, b = +50")
     args = ap.parse_args([x for x in sys.argv[1:] if x != "--"])
     if args.selftest:
         return selftest()
@@ -549,7 +602,7 @@ def main():
     recs_all, problems = GS.load_all([args.arm], bs, rules_of, args.seed_set)
     if args.plan:
         out = {"tool": TOOL, "mode": "plan", "arm": args.arm, "seed_set": args.seed_set, "smoke": smoke, "problems": problems,
-               "bundles": {}}
+               "install_path": install_path_of(args.arm, args.plain_install), "bundles": {}}
         for b in bs:
             rules = rules_of(b)
             recs = recs_all[b][args.arm]
@@ -601,6 +654,12 @@ def main():
     link = gstack_link(args.arm, bundle, args.seed_set, recs, rules)
     if not smoke and link.get("found") and not link.get("same_sessions"):
         sys.exit(f"refused: the sessions differ from {link['run']}'s: {link['same_by_rule']}")
+    ipath = install_path_of(args.arm, args.plain_install)
+    hook_plain = ipath["plain_as_hook"]
+    recs_w = None
+    if hook_plain:                                                    # --plain-install hook: k = 0, b = +50 hooks
+        recs_w = recs                                                 # the weight-path records (diagonal, auxiliary)
+        recs = {k: as_hooked(v) for k, v in recs.items()}
     BL = LM = None
     if lora:
         import baseline_lora as BL
@@ -674,13 +733,14 @@ def main():
     prog.update(stage="answers", k=1, last_progress_at=C.now_kst())
     timing["answers"] = round(time.time() - t0, 1)
     rows_i = ["none"] + rules
-    ent_of = {k: rank1_entries(recs[k], dev) for k in rules} if not lora else {}
+    ent_of = {k: rank1_entries((recs_w or recs)[k], dev) for k in rules} if not lora else {}   # hook: the plain entries
     probe_hash = None
 
     # ---- per rule j (prompts) and batch: the original log-probs once, then every edit i alone
     for jn, j in enumerate(rules):
         dj = data[j]
         acc = {i: {"kl": [], "k8": [], "first": [], "tok": [], "flip": [], "grp": []} for i in rows_i}
+        accw = {"kl": [], "k8": [], "first": [], "tok": [], "flip": [], "grp": []}    # hook: diagonal, weight path
         for i in rows_i:
             cells.setdefault(i, {})
         stat_acc = {i: {"g": {s: [0.0] * stats.L for s in POS_SETS}, "w": {s: [0.0] * stats.L for s in POS_SETS},
@@ -723,11 +783,23 @@ def main():
                     a_["flip"].append((int(flip.sum()), int(flip.numel())))
                     a_["grp"].append(dj["group"][n])
                 del le
+            if hook_plain:                                            # the same diagonal cell through the weight path
+                restore()
+                ev.set_stack(GS.pairs(GS.entries(recs_w[j])))
+                lw, _ = tf_logprobs(brows)
+                for b, n in enumerate(idx):
+                    kl, flip = answer_kl(lo[b], lw[b], tg[b])
+                    accw["kl"].append(float(kl.mean()))
+                    accw["k8"].append(float(kl[:SEG8].mean()))
+                    accw["first"].append(float(kl[0]))
+                    accw["tok"].append((float(kl.sum()), int(kl.numel())))
+                    accw["flip"].append((int(flip.sum()), int(flip.numel())))
+                    accw["grp"].append(dj["group"][n])
+                del lw
             restore()
             del lo
         # cells of column j
-        for i in rows_i:
-            a_ = acc[i]
+        def cell_of(a_):
             cell = {"n_items": len(a_["kl"])}
             for meas in MEASURES:
                 cell[meas] = {}
@@ -746,6 +818,10 @@ def main():
                     else:
                         cell[meas][grp] = rnd(sum(a_["flip"][n][0] for n in sel) / max(1, sum(a_["flip"][n][1] for n in sel)), 6)
             cell["n_answer_tokens"] = sum(t[1] for t in a_["tok"])
+            return cell
+        for i in rows_i:
+            a_ = acc[i]
+            cell = cell_of(a_)
             if i != "none" and not lora:
                 sa = stat_acc[i]
                 cell["positions"] = {s: sa["n"][s] for s in POS_SETS}
@@ -754,6 +830,8 @@ def main():
                     cell["gate"] = {s: rnd(sum(sa["g"][s]) / (sa["n"][s] * stats.L)) if sa["n"][s] else None for s in POS_SETS}
                     cell["gate_per_layer"] = {s: [rnd(x / sa["n"][s], 5) for x in sa["g"][s]] if sa["n"][s] else None
                                               for s in POS_SETS}
+            if hook_plain and i == j:                                 # auxiliary basis: the weight path's diagonal cell
+                cell["weight_path"] = cell_of(accw)
             cells[i][j] = cell
         timing[f"column {j}"] = round(time.time() - t1, 1)
         log(f"column {j}: none {cells['none'][j]['kl_all']['all']}, diag {cells[j][j]['kl_all']['all']}, "
@@ -795,6 +873,17 @@ def main():
                                        "rule": "k = 0, b = +50: the gate is 1 everywhere, so the hooked write equals the plain "
                                                "write up to the bf16 rounding of W0 + scale u v^T"}
         checks["restored_after_b50"] = restored()
+    if hook_plain:                                                    # information: the two plain install paths
+        dd = []
+        for k in rules:
+            h, w_ = cells[k][k]["kl_all"]["all"], cells[k][k]["weight_path"]["kl_all"]["all"]
+            dd.append({"rule": k, "kl_all_hook": h, "kl_all_weight": w_,
+                       "rel_diff": rnd(abs(h - w_) / max(abs(w_), 1e-30), 6) if h is not None and w_ is not None else None})
+        checks["plain_hook_vs_weight_diag"] = {
+            "per_rule": dd, "rel_diff_mean": rnd(mean([x["rel_diff"] for x in dd])),
+            "rel_diff_max": max((x["rel_diff"] for x in dd if x["rel_diff"] is not None), default=None),
+            "rule": "diagonal K_all through the k = 0, b = +50 hook (primary here) and through the bf16 weight write "
+                    "(auxiliary basis); recorded, not a pass / fail check"}
     for name, ok in (("restored", checks["restored"]), ("probe_equal_after", checks["probe_equal_after"]),
                      ("none_row_zero", checks["none_row_zero"])):
         if not ok:
@@ -818,6 +907,7 @@ def main():
     rec = {"tool": TOOL, "version": VERSION, "created_at": C.now_kst(), "device": torch.cuda.get_device_name(0),
            "script_sha256": C.sha256_file(Path(__file__).resolve()), "smoke": smoke,
            "args": {k: getattr(args, k) for k in vars(args)}, "arm": args.arm, "arm_cfg": GS.ARMS[args.arm],
+           "install_path": ipath,
            "bundle": {"name": bundle, "seed_set": args.seed_set, "rules": rules, "full_bundle": GS.bundle_keys(bundle, args.seed_set)},
            "sessions": {k: GS.rec_row(recs[k]) for k in rules}, "gstack": link,
            "items": {k: {"n": len(data[k]["items"]), "targets": data[k]["group"].count("targets"), "P": data[k]["P"],

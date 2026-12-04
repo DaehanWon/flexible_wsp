@@ -65,6 +65,14 @@ Checks (each session file "sanity"; a failed restore stops the job, exit 2):
   --gate-check  on the first plain rank-1 session: the same edit installed as a gated hook with k = 0, b = +50 (sigmoid = 1
            in float32) measured AGAINST the plain weight write (uninstall = plain, install = gated, first 4 sequences per
            domain): mean KL must be < 1e-3 and |ppl change| < 0.1 % (they differ only by bfloat16 rounding of W + s u v^T)
+--plain-install weight|hook (12-04 orchestrator; default weight = as before): hook installs the PLAIN rank-1 edits (v9,
+  v9lmkl) through the gated arms' path, every entry with the gate k = 0, b = +50 (sigmoid = 1.0 in float32): v9gate_install's
+  forward hook adds scale (v . x) u in float32 to the module output, as it does for the gated arms, instead of the bf16
+  weight write of W0 + scale u v^T (which drops the parts of the write below W0's rounding step). Gated rank-1 edits and LoRA
+  are installed as before (already hooks). With hook, every plain session also gets sanity.plain_hook_vs_weight: the hook
+  path measured against the weight path (unedited side = the weight write, edited side = the hook) on the first 4
+  sequences per domain, KL and ppl change (information, the weight-path basis kept beside; not a pass / fail check), and
+  the gate observer is off for them (their gate is 1.0 by construction). install_path is recorded per session and run.
 FLOPs (result.json): 2 x lm_params_total (1.0/ops/model_params.json, 3,880,263,168) x forward tokens (unedited + edited,
 every sequence); gate and LoRA hooks are left out (< 1 %).
 
@@ -578,8 +586,26 @@ def headline(res):
 
 # ---------------------------------------------------------------- sessions
 
-def load_edit(ev, sel):
-    """(install, uninstall, gates, info, lora hooks or None) of one session's saved edit, through the general_eval paths"""
+def hooked_stack(stack, b=GATE_CHECK["b"]):
+    """a plain rank-1 stack as gated entries with k = 0, b = +50 (gate 1.0): installed by v9gate_install's hooks"""
+    if any("k" in e for edits, _ in stack for e in edits):
+        raise ValueError("hooked_stack: the stack is already gated")
+    return [([dict(e, k=torch.zeros_like(torch.as_tensor(e["v"]).float()), b=torch.tensor(float(b))) for e in edits], scale)
+            for edits, scale in stack]
+
+
+def install_path_of(kind, gated, plain_install):
+    plain_as_hook = plain_install == "hook" and kind == "rank1" and not gated
+    return {"plain_install": plain_install, "plain_as_hook": plain_as_hook,
+            "path": ("LoRA hooks (general_eval_lora.LoraHooks)" if kind == "lora" else
+                     "gate hooks (v9gate_install), the stored k, b" if gated else
+                     "gate hooks (v9gate_install) with k = 0, b = +50 (gate 1.0)" if plain_as_hook else
+                     "bf16 weight write (EvalTarget.set_stack)")}
+
+
+def load_edit(ev, sel, plain_install="weight"):
+    """(install, uninstall, gates, info, lora hooks or None) of one session's saved edit, through the general_eval paths;
+    plain_install "hook": a plain rank-1 stack goes on as k = 0, b = +50 gate hooks (no gate observer)"""
     with np.load(sel["npz"]) as z:
         if sel["kind"] == "lora":
             GEL = importlib.import_module("general_eval_lora")          # 1.1-genevallora's general_eval.py, unchanged
@@ -589,8 +615,12 @@ def load_edit(ev, sel):
         stack, info = GE.rank1_stack(z)
     if info["unused_keys"]:
         raise RuntimeError(f"edits.npz keys not used: {info['unused_keys'][:8]}")
+    ip = install_path_of("rank1", bool(info["gated"]), plain_install)
+    if ip["plain_as_hook"]:
+        hs = hooked_stack(stack)
+        return (lambda: ev.set_stack(hs)), (lambda: ev.set_stack([])), None, dict(info, stack=stack, install_path=ip), None
     return (lambda: ev.set_stack(stack)), (lambda: ev.set_stack([])), (gates_of_stack(stack) or None), \
-        dict(info, stack=stack), None
+        dict(info, stack=stack, install_path=ip), None
 
 
 def down_hooks(ev):
@@ -669,14 +699,16 @@ def load_geneval_ref(runs):
     return ref
 
 
-def process(ctx, sel, out, base, ref, gate_check):
+def process(ctx, sel, out, base, ref, gate_check, plain_install="weight"):
     ev, r = ctx.ev, sel["r"]
     t0 = time.time()
     ev.set_stack([])
     before = ctx.probe()
-    install, uninstall, gates, info, hooks = load_edit(ev, sel)
+    install, uninstall, gates, info, hooks = load_edit(ev, sel, plain_install)
     kind = sel["kind"]
-    inst, gchk, res = {}, None, None
+    ipath = info.get("install_path") or install_path_of(kind, False, plain_install)
+    hooked = bool(ipath["plain_as_hook"])
+    inst, gchk, res, hvw = {}, None, None, None
     try:
         install()                                                 # install check, once
         if kind == "lora":
@@ -684,7 +716,8 @@ def process(ctx, sel, out, base, ref, gate_check):
         else:
             inst = {"changed_weight_layers": sorted(GE.weight_change(ev)),
                     "gate_hook_layers": sorted(getattr(ev, "_gate_layers", set())),
-                    "npz_layers": sorted({l for ls in info["layers"] for l in ls}), "gated": bool(info["gated"])}
+                    "npz_layers": sorted({l for ls in info["layers"] for l in ls}), "gated": bool(info["gated"]),
+                    "plain_as_hook": hooked}
         inst["probe_change"] = abs(ctx.probe() - before)
         uninstall()
         calls0 = ev._gate_calls[0] if hasattr(ev, "_gate_calls") else None
@@ -694,9 +727,12 @@ def process(ctx, sel, out, base, ref, gate_check):
         n_fw = res["_calls"]["forwards_edited"]
         if hooks is not None:
             inst.update(hook_calls=hooks.fires, hook_calls_expected=n_fw * inst["n_hooks"])
-        if calls0 is not None and info.get("gated"):
+        if calls0 is not None and (info.get("gated") or hooked):
             inst["gate_hook_calls"] = ev._gate_calls[0] - calls0
-        if gate_check and kind == "rank1" and not info["gated"]:
+        if hooked:                                                # the weight path beside (auxiliary basis)
+            hvw = gate_equivalence(ctx, info["stack"])
+            hvw["role"] = "information: hook path (primary here) against the weight path; not a pass / fail check"
+        elif gate_check and kind == "rank1" and not info["gated"]:
             gchk = gate_equivalence(ctx, info["stack"])
     finally:
         try:
@@ -719,10 +755,12 @@ def process(ctx, sel, out, base, ref, gate_check):
     warnings = []
     if kind == "rank1":
         want = inst["npz_layers"]
-        got = inst["gate_hook_layers"] if info["gated"] else inst["changed_weight_layers"]
+        got = inst["gate_hook_layers"] if (info["gated"] or hooked) else inst["changed_weight_layers"]
         if got != want:
             warnings.append(f"installed layers {got} != npz layers {want}")
-        if info["gated"] and not inst.get("gate_hook_calls"):
+        if hooked and inst["changed_weight_layers"]:
+            warnings.append(f"hook install changed weights of layers {inst['changed_weight_layers']}")
+        if (info["gated"] or hooked) and not inst.get("gate_hook_calls"):
             warnings.append("gate hooks not called")
     else:
         if inst["n_hooks"] != inst["n_modules_in_npz"] or inst["hook_calls"] != inst["hook_calls_expected"]:
@@ -750,10 +788,10 @@ def process(ctx, sel, out, base, ref, gate_check):
            "run_id": r.get("run_id") or sel["run"], "session_id": sel["sid"], "arm": r.get("arm"), "task": r.get("task"),
            "episode": r.get("episode"), "seed": r.get("seed"), "case": GE.case_key(r), "edit_kind": kind,
            "source_result": GE.rel(sel["result"]), "edits_npz_sha256": C.sha256_file(sel["npz"]),
-           "edit_info": {k: v for k, v in info.items() if k != "stack"},
+           "edit_info": {k: v for k, v in info.items() if k != "stack"}, "install_path": ipath,
            "status": "warn" if warnings else "ok", "warnings": warnings, "headline": headline(res), "measure": res,
            "sanity": {"install": inst, "restore": rs, "base_reproduced": brep, "chat_sums_ok": sums,
-                      "geneval_regression": reg, "gate_check": gchk},
+                      "geneval_regression": reg, "gate_check": gchk, "plain_hook_vs_weight": hvw},
            "role_rule": ROLE_RULE, "forward_tokens": calls["forward_tokens"],
            "flops": {"value": 2.0 * ctx.n_params * calls["forward_tokens"], "formula": "2 x lm_params_total x forward tokens"},
            "seconds": round(time.time() - t0, 2), "max_memory_allocated_gib": mem}
@@ -877,7 +915,14 @@ def aggregate(out, base, extra, final, n_params):
                 row["gate_per_layer"] = {l: mean([h["gate_per_layer"].get(l) for h in hs]) for l in hs[0]["gate_per_layer"]}
                 row["gate_mean_over_layers"] = mean([h["gate_mean_over_layers"] for h in hs])
             dom[d] = row
-        by_arm[arm] = {"n_sessions": len(g), "runs": sorted({x["run_id"] for x in g}), "domains": dom}
+        by_arm[arm] = {"n_sessions": len(g), "runs": sorted({x["run_id"] for x in g}), "domains": dom,
+                       "install_paths": sorted({(x.get("install_path") or {}).get("path", "bf16 weight write (EvalTarget."
+                                                "set_stack)" if x.get("edit_kind") == "rank1" else "?") for x in g})}
+        hv = [x["sanity"].get("plain_hook_vs_weight") for x in g if (x.get("sanity") or {}).get("plain_hook_vs_weight")]
+        if hv:
+            by_arm[arm]["plain_hook_vs_weight"] = {d: {"kl_mean": mean([h["summary"][d]["kl_mean"] for h in hv]),
+                                                       "ppl_pct": mean([h["summary"][d]["ppl_pct"] for h in hv])}
+                                                   for d in hv[0]["summary"]}
     tokens = sum(x.get("forward_tokens") or 0 for x in recs) + (base.get("forward_tokens") or 0)
     warnings = list(base.get("warnings") or []) + [f"{x['run_id']}/{x['session_id']}: {w}" for x in recs
                                                    for w in x.get("warnings") or []]
@@ -966,6 +1011,8 @@ def main():
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--geneval-ref", default="", help="1.1_GENEVAL_* runs whose wiki perplexity each session must equal")
     ap.add_argument("--gate-check", action="store_true", help="b=+50 gated copy of the first plain rank-1 session")
+    ap.add_argument("--plain-install", default="weight", choices=("weight", "hook"),
+                    help="plain rank-1 edits: bf16 weight write (default) or the gate hook with k = 0, b = +50")
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--plan", action="store_true")
@@ -1001,7 +1048,11 @@ def main():
     todo = [s for s in sel if s not in done]
     extra = {"args": {"runs": runs, "pairs": args.pairs, "arms": args.arms, "per_run_limit": per_run_limit,
                       "limit": args.limit, "smoke": smoke, "resume": resume, "gate_check": args.gate_check,
-                      "geneval_ref": args.geneval_ref}, "selected": [s["key"] for s in sel]}
+                      "plain_install": args.plain_install,
+                      "geneval_ref": args.geneval_ref}, "selected": [s["key"] for s in sel],
+             "install_path": {"plain_install": args.plain_install,
+                              "rule": "plain rank-1 edits: bf16 weight write (weight) or v9gate_install hooks with k = 0, "
+                                      "b = +50 (hook); gated rank-1 and LoRA: their own hooks either way"}}
     log(f"{len(sel)} sessions ({dict(Counter(str(s['r'].get('arm')) for s in sel))}), {len(skipped)} skipped, "
         f"{len(todo)} to measure; settings {settings}")
     prog = C.Progress(path=Path(os.environ["RUN_PROGRESS"]) if os.environ.get("RUN_PROGRESS") else out / "progress.json")
@@ -1025,7 +1076,7 @@ def main():
         sdir = out / "sessions" / s["key"]
         try:
             gc = (not gate_done) and s["kind"] == "rank1"
-            res = process(ctx, s, out, base, ref, gc)
+            res = process(ctx, s, out, base, ref, gc, args.plain_install)
             if gc and res["sanity"]["gate_check"] is not None:
                 gate_done = True
             (sdir / "error.json").unlink(missing_ok=True)
