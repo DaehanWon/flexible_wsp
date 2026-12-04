@@ -776,7 +776,9 @@ def process(ctx, sel, out, base, ref, gate_check, plain_install="weight"):
     if not all(sums.values()):
         warnings.append(f"chat sum checks failed: {sums}")
     reg = geneval_regression(ref, sel["key"], res)
-    if reg is not None and not reg["ok"]:
+    if reg is not None and hooked:                                # GENEVAL installed the weight path: not the same basis
+        reg["role"] = "information only: 1.1_GENEVAL measured the bf16 weight write, this session the k = 0, b = +50 hook"
+    elif reg is not None and not reg["ok"]:
         warnings.append(f"wiki perplexity {reg['ppl_here']} != general_eval {reg['ppl_geneval']}")
     if gchk is not None and not gchk["ok"]:
         warnings.append(f"gate b=+50 check failed: {gchk['summary']}")
