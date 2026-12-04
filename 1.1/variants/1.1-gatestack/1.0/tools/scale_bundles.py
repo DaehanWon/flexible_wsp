@@ -5,15 +5,15 @@ rules for the collapse curve (orchestrator 12-04 15:5x, user direction), two cha
 Chains (each later bundle contains the earlier one, in order):
   I   core = GSTACK A (7: ocr 15:100, tp 8:100, fu 0:100, iec 6:100, ikw 6:100, inc 6:100, itl 6:100)
   II  core = GSTACK B (6: ocr 12:101, tp 0:101, fu 0:100, iec 7:101, ikw 7:101, inc 7:101)
-  then the shared behaviour / QA-fact additions ADDS (in this order), then counterfact fact edits (one per relation episode,
+  then the shared additions ADDS (6 rfs), then 4 chain-specific counterfact cases, then counterfact fact edits (one per relation episode,
   v9_auto on cs103 RTX PRO 6000 with a recorded solo test > 0, order numpy default_rng(SEED).permutation; chain I takes the
   first ones, chain II the next ones: the two chains share no counterfact case) up to 20 and 50.
 Why these additions (the 06:21 conflict rule on the training instructions): withholding (exact phrase on short factual
 questions) and structured_response_default (JSON only, no format request in the prompt) contradict the cores' end checker /
 title / keyword rules on the same questions and are left out; ocr, tp, ikw, iec, inc, itl, drl, ide, iqt of other episodes or
 seeds repeat a core rule (same text) or contradict it (another code word, Spanish / German, closing quote) and are left out;
-development-split rules (1.1_RS2_*) are left out because the cheap gate has no split code tree. rfs (correct a false premise),
-zsre (QA fact edits) and counterfact facts add text-free changes that the scoped format rules leave intact.
+development-split rules (1.1_RS2_*) are left out because the cheap gate has no split code tree. rfs (correct a false premise) and
+counterfact facts add text-free changes that the scoped format rules leave intact.
 Smoke runs and runs of another target model (--target, e.g. Qwen) never count. Arms and their session sources: v9 /
 v9regmean = v9_auto; v9gatec = v9_gate_cheap_auto (code/v9gatec_46a94a8); lora2 /
 lora2rm = lora_ours_ref at lr 2e-4, accum 2 (code/lora_3c2af4b). Only RTX PRO 6000 sessions with status ok and edits.npz count.
@@ -33,8 +33,12 @@ CORES = {"I": ["output_code_remapping:15:100", "terminology_preference:8:100", "
          "II": ["output_code_remapping:12:101", "terminology_preference:0:101", "factual_update:0:100",
                 "ifeval_end_checker:7:101", "ifeval_keywords_existence:7:101", "ifeval_no_comma:7:101"]}
 ADDS = ["resistance_to_false_suggestions:68:8", "resistance_to_false_suggestions:6:11", "resistance_to_false_suggestions:76:10",
-        "resistance_to_false_suggestions:36:0", "zsre:12759:6", "zsre:17679:2", "zsre:4620:0", "zsre:9518:3", "zsre:9585:1",
-        "zsre:9836:7"]
+        "resistance_to_false_suggestions:36:0", "resistance_to_false_suggestions:14:7", "resistance_to_false_suggestions:23:6"]
+# 12-04 17:xx (independent check of 22dd436: zsre cannot be built by the three trees, tasks.make_task "Family is not
+# implemented: zsre"): the six zsre slots became two shared rfs (v9 sessions in 1.1_RANGE_v9_rfs, e8ef3e7) and four
+# counterfact cases per chain taken AFTER both chains' fact lists (so every earlier fact keeps its place and its training)
+EXTRA_FACTS = 4
+N_FACTS = {"I": 33, "II": 34}        # the chains' fact lists as built at 16:5x (50 - core - 10 additions)
 SIZES = (20, 50)
 SRC_ARMS = {"v9": "v9_auto", "gc": "v9_gate_cheap_auto", "lora": "lora_ours_ref"}
 TRAIN = {"gc": ("code/v9gatec_46a94a8", "v9_gate_cheap_auto", ""),
@@ -101,15 +105,18 @@ def main():
             uniq.append(k)
     perm = np.random.default_rng(SEED).permutation(len(uniq)).tolist()
     fact_order = [uniq[i] for i in perm]
-    problems, used, bundles = [], 0, {}
+    problems, bundles = [], {}
+    starts = {"I": 0, "II": N_FACTS["I"]}
+    tail = N_FACTS["I"] + N_FACTS["II"]
+    extra = {"I": fact_order[tail:tail + EXTRA_FACTS], "II": fact_order[tail + EXTRA_FACTS:tail + 2 * EXTRA_FACTS]}
     for chain in ("I", "II"):
-        base = CORES[chain] + ADDS
-        need = SIZES[-1] - len(base)
-        fs = fact_order[used:used + need]
-        used += need
-        if len(fs) < need:
-            problems.append(f"chain {chain}: {len(fs)} facts for {need}")
+        base = CORES[chain] + ADDS + extra[chain]                      # the 10 additions: 6 shared + 4 chain facts
+        fs = fact_order[starts[chain]:starts[chain] + N_FACTS[chain]]
+        if len(fs) < N_FACTS[chain] or len(extra[chain]) < EXTRA_FACTS:
+            problems.append(f"chain {chain}: {len(fs)} facts for {N_FACTS[chain]}, {len(extra[chain])} extra for {EXTRA_FACTS}")
         full = base + fs
+        if len(full) != SIZES[-1]:
+            problems.append(f"chain {chain}: {len(full)} rules, not {SIZES[-1]}")
         for n in (len(CORES[chain]),) + SIZES:
             bundles[(chain, n)] = full[:n]
     out = {"seed": SEED, "facts_available": len(uniq), "problems": problems, "bundles": {}, "missing": {}, "train_lines": [],
@@ -121,11 +128,12 @@ def main():
         for k in keys:
             src = {}
             for a in SRC_ARMS:
-                p = pick([x for x in idx.get(k, {}).get(a, []) if a != "v9" or (x["test_reward"] or 0) > 0 or k in CORES[chain]])
+                p = pick([x for x in idx.get(k, {}).get(a, []) if a != "v9" or (x["test_reward"] or 0) > 0
+                          or k in CORES[chain] or k in ADDS])
                 src[a] = p if p else "train"
                 if p is None:
                     missing.setdefault(a, set()).add(k)
-            rules.append({"key": k, "kind": "fact" if k.startswith(("counterfact_", "zsre:")) else "behaviour", "sources": src})
+            rules.append({"key": k, "kind": "fact" if k.startswith("counterfact_") else "behaviour", "sources": src})
         name = f"gstack_scale_{chain}_N{n}"
         (outdir / f"{name}.json").write_text(json.dumps({"name": name, "chain": chain, "n": n, "seed": SEED, "rules": rules,
                                                          "built_by": "1.1-gatestack scale_bundles.py"}, indent=1))

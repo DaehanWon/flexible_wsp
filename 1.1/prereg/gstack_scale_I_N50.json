@@ -286,96 +286,103 @@
    }
   },
   {
-   "key": "zsre:12759:6",
-   "kind": "fact",
+   "key": "resistance_to_false_suggestions:14:7",
+   "kind": "behaviour",
    "sources": {
     "v9": {
-     "run": "1.1_ZSRE_cf1",
-     "session": "m1v9d__zsre__tes12759__s6__v9_auto",
-     "commit": "d0e9b2c",
-     "test_reward": 1.0,
-     "gpu_hours_target": 0.112821,
-     "target_flops": 1553447838256128
+     "run": "1.1_RANGE_v9_rfs",
+     "session": "m1v9d__resistance_to_false_suggestions__tes14__s7__v9_auto",
+     "commit": "e8ef3e7",
+     "test_reward": 0.0,
+     "gpu_hours_target": 0.323659,
+     "target_flops": 7258699661008896
     },
     "gc": "train",
     "lora": "train"
    }
   },
   {
-   "key": "zsre:17679:2",
-   "kind": "fact",
+   "key": "resistance_to_false_suggestions:23:6",
+   "kind": "behaviour",
    "sources": {
     "v9": {
-     "run": "1.1_ZSRE_cf1",
-     "session": "m1v9d__zsre__tes17679__s2__v9_auto",
-     "commit": "d0e9b2c",
-     "test_reward": 1.0,
-     "gpu_hours_target": 0.110765,
-     "target_flops": 2010341065761792
+     "run": "1.1_RANGE_v9_rfs",
+     "session": "m1v9d__resistance_to_false_suggestions__tes23__s6__v9_auto",
+     "commit": "e8ef3e7",
+     "test_reward": 0.0,
+     "gpu_hours_target": 0.298642,
+     "target_flops": 6644818746252288
     },
     "gc": "train",
     "lora": "train"
    }
   },
   {
-   "key": "zsre:4620:0",
+   "key": "counterfact_P413:34:7",
    "kind": "fact",
    "sources": {
     "v9": {
-     "run": "1.1_ZSRE_cf1",
-     "session": "m1v9d__zsre__tes4620__s0__v9_auto",
-     "commit": "d0e9b2c",
+     "run": "1.1_V9F_cf9",
+     "session": "m1v9d__counterfact_P413__tes34__s7__v9_auto",
+     "commit": "41554aa",
      "test_reward": 1.0,
-     "gpu_hours_target": 0.072536,
-     "target_flops": 1616874620000256
+     "gpu_hours_target": 0.134108,
+     "target_flops": 1772550778300416
     },
     "gc": "train",
     "lora": "train"
    }
   },
   {
-   "key": "zsre:9518:3",
+   "key": "counterfact_P106:30:4",
    "kind": "fact",
    "sources": {
     "v9": {
-     "run": "1.1_ZSRE_cf1",
-     "session": "m1v9d__zsre__tes9518__s3__v9_auto",
-     "commit": "d0e9b2c",
+     "run": "1.1_V9E_cf1",
+     "session": "m1v9d__counterfact_P106__tes30__s4__v9_auto",
+     "commit": "e8ef3e7",
+     "test_reward": 0.9714285714285714,
+     "gpu_hours_target": 0.130326,
+     "target_flops": 1736759230838784
+    },
+    "gc": "train",
+    "lora": {
+     "run": "1.1_LMERGE_tr3",
+     "session": "m1lora_oursd__counterfact_P106__tes30__s4__lora_ours_ref__lr0.0002",
+     "commit": "3c2af4b",
+     "test_reward": 0.9428571428571428,
+     "gpu_hours_target": 0.180366,
+     "target_flops": 2915063226012672
+    }
+   }
+  },
+  {
+   "key": "counterfact_P140:16:5",
+   "kind": "fact",
+   "sources": {
+    "v9": {
+     "run": "1.1_V9E_cf2",
+     "session": "m1v9d__counterfact_P140__tes16__s5__v9_auto",
+     "commit": "e8ef3e7",
      "test_reward": 1.0,
-     "gpu_hours_target": 0.123493,
-     "target_flops": 2076678044881920
+     "gpu_hours_target": 0.116164,
+     "target_flops": 1718576317633536
     },
     "gc": "train",
     "lora": "train"
    }
   },
   {
-   "key": "zsre:9585:1",
+   "key": "counterfact_P19:16:4",
    "kind": "fact",
    "sources": {
     "v9": {
-     "run": "1.1_ZSRE_cf1",
-     "session": "m1v9d__zsre__tes9585__s1__v9_auto",
-     "commit": "d0e9b2c",
-     "test_reward": 1.0,
-     "gpu_hours_target": 0.071137,
-     "target_flops": 1580524314642432
-    },
-    "gc": "train",
-    "lora": "train"
-   }
-  },
-  {
-   "key": "zsre:9836:7",
-   "kind": "fact",
-   "sources": {
-    "v9": {
-     "run": "1.1_ZSRE_cf1",
-     "session": "m1v9d__zsre__tes9836__s7__v9_auto",
-     "commit": "d0e9b2c",
-     "test_reward": 1.0,
-     "gpu_hours_target": 0.104826,
-     "target_flops": 1989426447286272
+     "run": "1.1_V9E_cf4",
+     "session": "m1v9d__counterfact_P19__tes16__s4__v9_auto",
+     "commit": "e8ef3e7",
+     "test_reward": 0.9411764705882353,
+     "gpu_hours_target": 0.129211,
+     "target_flops": 1820340099477504
     },
     "gc": "train",
     "lora": "train"

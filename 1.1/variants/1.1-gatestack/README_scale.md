@@ -12,7 +12,14 @@
 | II | GSTACK B 6개 (ocr 12:101, tp 0:101, fu 0:100, iec 7:101, ikw 7:101, inc 7:101) | + 더하는 10개 + counterfact 4개 | + counterfact 30개 |
 
 - 앞 묶음은 뒤 묶음의 앞부분이다(포함 관계). 사슬 I과 II는 counterfact 사례를 하나도 나누지 않는다.
-- **더하는 10개(두 사슬 공통, 이 순서)**: 거짓 전제 고치기(rfs) 68:8, 6:11, 76:10, 36:0과 zsre 6개(12759:6, 17679:2, 4620:0, 9518:3, 9585:1, 9836:7).
+- **더하는 10개(12-04 17:xx 고침)**: 처음(22dd436)에는 rfs 4개 + zsre 6개였다. 독립 검증에서 zsre는 세 트리(gatestack_53ebc69, v9gatec_46a94a8, lora_3c2af4b) 어디에서도 tasks.make_task가 안 된다는 것이 확인되어 바꿨다("Family is not implemented: zsre"; zsre 세션은 code/zsre_d0e9b2c에서만 만들어진다).
+  - 두 사슬 공통 6개: rfs 68:8, 6:11, 76:10, 36:0, 14:7, 23:6. 새로 넣은 14:7과 23:6은 1.1_RANGE_v9_rfs(e8ef3e7)의 v9 세션이다. 기록된 v9 단독 시험이 0이라 유지율은 정의되지 않고, 간섭원으로만 쓰인다.
+  - 사슬별 counterfact 4개: zsre가 맡던 "짧은 사실 질의응답" 자리에 가장 가까운 과제다. 두 사슬이 공유할 수 없으므로 사슬마다 따로 둔다. 두 사슬의 기존 사실 목록 뒤에서 가져와 다른 자리는 하나도 바뀌지 않는다(이미 도는 학습 136줄은 그대로 쓸모 있음).
+    - I: P413:34:7, P106:30:4, P140:16:5, P19:16:4
+    - II: P1412:73:7, P103:18:7, P131:15:5, P37:14:6
+  - 바뀐 자리는 I은 11~16번, II는 10~15번(0부터 셈)뿐이다. N 값, 포함 관계, 사슬 사이 counterfact 비공유는 그대로다.
+  - cs103 CPU에서 세 트리 모두 여섯 묶음의 93개 키 전부를 make_task로 만들었고, task_id가 v9 세션의 episode_id와 같았다(93/93 × 3).
+  - 새 학습 줄은 18개다(gc 10, lora 8; P106:30:4와 P131:15:5는 LoRA 2e-4 세션이 이미 있음). `scale_train_new.jobs.draft`에 있고, 전체 초안 `scale_train.jobs.draft`는 154줄이다(zsre 12줄 제외).
 - **counterfact**: 고르는 조건은 다음과 같다.
   - cs103 RTX PRO 6000에서 돈 v9_auto이고, 기록된 단독 시험 점수가 0보다 크다.
   - (관계, 에피소드)마다 하나만 쓴다. 해당하는 것은 76개다.
@@ -26,8 +33,19 @@
     - iqt: 닫는 따옴표가 iec의 맺음말과 부딪친다.
     - 같은 과제의 다른 에피소드·시드(iec, ikw, inc, itl, tp, ocr): 같은 문장이 되풀이되거나(중복 편집) 다른 값을 준다(코드 단어).
     - 개발 분할 규칙(1.1_RS2_*): 싼 게이트에는 split 코드 트리가 없어서 뺐다.
-  - **넣은 것**: rfs(거짓 전제를 고침), zsre·counterfact(사실 답). 범위가 정해진 형식 규칙(제목·핵심어·맺음말)이 덧붙인 글이 있어도 이 채점기들은 통과할 수 있다(약한 상호작용).
+  - **넣은 것**: rfs(거짓 전제를 고침), counterfact(사실 답). 범위가 정해진 형식 규칙(제목·핵심어·맺음말)이 덧붙인 글이 있어도 이 채점기들은 통과할 수 있다(약한 상호작용).
   - **넓은 규칙**: ikw 7:101("weave in … where appropriate")은 사슬 II의 핵심(GSTACK B)이라 포함 관계를 지키려고 남겼다. "where appropriate"라 한 라벨 답·이름만 답하는 문항에는 걸리지 않는다. 다만 모든 답에 걸릴 수 있으므로 N이 커질 때 간섭이 어떻게 자라는지가 곡선에 그대로 보이게 둔다. 사슬 I의 ikw 6:100은 범위가 짧은 사실 질문이다.
+- **v9 세션의 코드 커밋(두 N50 묶음의 v9 출처, 규칙-자리 100개 기준).** 모두 cs103 RTX PRO 6000, Gemma 3 4B, 팔 이름 v9_auto다. 쌓기 도구(gatestack 트리, v9의 write_tool)에서 단독을 다시 채점해 기록과 대조한다.
+
+  | 커밋 | 개수 | 코드 트리 | 실행 | 뜻 |
+  |---|---|---|---|---|
+  | e8ef3e7 | 65 | code/v9_e8ef3e7 | 1.1_RS_v9_*, 1.1_RANGE_v9_*, 1.1_V9E_cf*, 1.1_M1v9d_devL | v9 기본 트리(1.1-v9), 범위 묶음과 CounterFact 확인(V9E) |
+  | 41554aa | 30 | code/v9n_41554aa | 1.1_V9F_cf1~9 | 1.1-v9n 트리에서 "처음 쓰는 CounterFact 36사례" 실행 안의 v9_auto 비교 팔(12-03 05:16 등록) |
+  | 597713a | 3 | code/v10_597713a | 1.1_M1v10d_cfA·cfB | v10 트리 실행 안의 v9_auto 비교 팔 |
+  | d3e8239 | 2 | code/fast_d3e8239 | 1.1_M1fast_B | 1.1-fast 트리 실행 안의 v9_auto 팔(rfs 36:0 등) |
+  | d0e9b2c | 0 (22dd436에서는 12) | code/zsre_d0e9b2c | 1.1_ZSRE_cf1 | zsre 전용 트리. 이 고침으로 묶음에서 빠졌다 |
+
+  다른 트리의 v9_auto는 그 트리의 write_tool·tasks로 학습·채점되었다. 쌓기에서는 gatestack 트리로 단독을 다시 채점하므로, 트리 차이는 solo_items_changed(기록 대조)에 드러난다.
 - **한계.**
   - counterfact 주어 이름이 겹치는지는 이름으로 확인하지 않았다. (관계, 에피소드)를 하나씩만 쓰며, FMERGE 36사례에서는 겹침이 0이었다.
   - rfs 4개의 v9 단독 시험은 0.16~0.5로 낮다. 단독이 0이면 유지율 평균에서 뺀다.
@@ -38,9 +56,9 @@
 |---|---|---|---|---|---|---|
 | v9 합, v9 RegMean(참고) | v9_auto | 있음 | 있음 | 있음 | 있음 | 있음 |
 | 싼 게이트 합 v9gatec, 같은 꼴 λ dev 고르기 v9gatec_ta | v9_gate_cheap_auto | 있음 | 학습 13 | 학습 43 | 학습 14 | 학습 44 |
-| LoRA 2e-4 합 lora2, TA(λ dev) lora2ta, TIES(k·λ dev) lora2ties, RegMean lora2rm | lora_ours_ref 2e-4 | 있음 | 학습 11 | 학습 40 | 학습 13 | 학습 40 |
+| LoRA 2e-4 합 lora2, TA(λ dev) lora2ta, TIES(k·λ dev) lora2ties, RegMean lora2rm | lora_ours_ref 2e-4 | 있음 | 학습 10 | 학습 39 | 학습 12 | 학습 39 |
 
-- 새로 학습할 세션은 서로 다른 것으로 싼 게이트 77개, LoRA 71개, 모두 148개다.
+- 새로 학습할 세션은 서로 다른 것으로 싼 게이트 81개, LoRA 73개, 모두 154개다(zsre 고침 뒤. 처음에는 77·71·148).
 - 학습 줄 초안은 `scale_train.jobs.draft`에 있다. 한 줄에 짝 하나, 문은 sc_train_ok(닫힘)다.
   - 싼 게이트: code/v9gatec_46a94a8, `--arms v9_gate_cheap_auto`
   - LoRA: code/lora_3c2af4b, `--arms lora_ours_ref --lora-lr 2e-4 --lora-accum 2`
