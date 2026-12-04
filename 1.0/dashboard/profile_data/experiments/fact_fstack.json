@@ -1,0 +1,332 @@
+{
+ "id": "fact_fstack",
+ "version": "1.1-v9nLgate",
+ "title": "FSTACK: 4~12층 사실 편집 쌓기 (게이트 합 대 일반 합)",
+ "order": 58,
+ "question": "4~12층 사실 편집(v9nL412)을 묶음으로 학습 없이 더할 때, 싼 게이트를 붙인 편집(게이트 합)이 게이트 없는 편집(일반 합)보다 각 사실을 더 남기고 일반 분포를 덜 바꾸는지 본다.",
+ "same": [
+  "대상 모델 gemma-3-4b-it bf16",
+  "묶음 1.1/prereg/factmerge.json b1~b3(각 12 CounterFact 사례)",
+  "층 4~12",
+  "채점·GPU 종류",
+  "단독 다시 채점이 기록과 12/12 일치, 일반 합의 FMERGE TA(λ0.5) 재현 일치"
+ ],
+ "varied": [
+  "편집(게이트 없음 v9nL412 대 싼 게이트 v9nL412g, 따로 학습한 세션)",
+  "설치 경로(일반 합=가중치, 게이트 합=훅)"
+ ],
+ "metric_notes": "유지율 = 쌓은 시험 점수 ÷ 그 규칙 단독(쌓기 실행에서 다시 채점). Δppl% = WikiText-103 49창(원래 19.02406484812612). 두 팔 모두 단독 > 0인 사례만 d 계산. 쌓기 합의 만들기 FLOPs는 0이다.",
+ "tables": [
+  {
+   "title": "판정 1: 유지 (게이트 합 − 일반 합)",
+   "caption": "두 팔 모두 단독 > 0인 22사례. 같은 묶음·채점·GPU, 다른 편집·설치 경로",
+   "columns": [
+    {
+     "key": "d",
+     "label": "유지율 차이 d"
+    },
+    {
+     "key": "wl",
+     "label": "이김/짐/같음"
+    },
+    {
+     "key": "rg",
+     "label": "게이트 합 유지율"
+    },
+    {
+     "key": "rp",
+     "label": "일반 합 유지율"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 22사례 (RTX PRO 6000)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "게이트 합 − 일반 합",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FSTACK_v9nL412g_b1",
+        "1.1_FSTACK_v9nL412_b1"
+       ],
+       "n": "22사례",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "차이 줄"
+       },
+       "cells": {
+        "d": {
+         "v": "+0.406",
+         "src": "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py"
+        },
+        "wl": {
+         "v": "12/3/7",
+         "src": "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py"
+        },
+        "rg": {
+         "v": "0.767",
+         "src": "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py"
+        },
+        "rp": {
+         "v": "0.361",
+         "src": "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "묶음별 유지율",
+   "caption": "팔마다 단독 > 0인 규칙의 유지율 평균(팔 사이 규칙 수가 달라 같은 열이 아니라 참고)",
+   "columns": [
+    {
+     "key": "b1",
+     "label": "b1"
+    },
+    {
+     "key": "b2",
+     "label": "b2"
+    },
+    {
+     "key": "b3",
+     "label": "b3"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음별 (RTX PRO 6000)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "게이트 합 (v9nL412g)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FSTACK_v9nL412g_b1",
+        "1.1_FSTACK_v9nL412g_b2",
+        "1.1_FSTACK_v9nL412g_b3"
+       ],
+       "n": "묶음별, 단독 > 0 규칙",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "쌓기 합은 만들기 FLOPs 0"
+       },
+       "cells": {
+        "b1": {
+         "v": "0.714",
+         "src": "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py"
+        },
+        "b2": {
+         "v": "0.871",
+         "src": "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py"
+        },
+        "b3": {
+         "v": "0.719",
+         "src": "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "일반 합 (v9nL412)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FSTACK_v9nL412_b1",
+        "1.1_FSTACK_v9nL412_b2",
+        "1.1_FSTACK_v9nL412_b3"
+       ],
+       "n": "묶음별, 단독 > 0 규칙",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "쌓기 합은 만들기 FLOPs 0"
+       },
+       "cells": {
+        "b1": {
+         "v": "0.438",
+         "src": "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py"
+        },
+        "b2": {
+         "v": "0.000",
+         "src": "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py"
+        },
+        "b3": {
+         "v": "0.455",
+         "src": "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "판정 2: 분포 (Δppl·MMLU, 묶음별)",
+   "caption": "쌓은 모델의 일반 능력. 게이트 합은 세 묶음 모두 퍼플렉서티를 낮춘다(−값). 설치 경로 차이(0.1~0.3%)보다 커서 경로 탓이 아님",
+   "columns": [
+    {
+     "key": "b1_ppl",
+     "label": "Δppl b1"
+    },
+    {
+     "key": "b2_ppl",
+     "label": "Δppl b2"
+    },
+    {
+     "key": "b3_ppl",
+     "label": "Δppl b3"
+    },
+    {
+     "key": "b1_mmlu",
+     "label": "MMLU b1"
+    },
+    {
+     "key": "b2_mmlu",
+     "label": "MMLU b2"
+    },
+    {
+     "key": "b3_mmlu",
+     "label": "MMLU b3"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음별 (RTX PRO 6000)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "게이트 합 (v9nL412g)",
+       "desc": "설치 경로 훅",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FSTACK_v9nL412g_b1",
+        "1.1_FSTACK_v9nL412g_b3"
+       ],
+       "n": "묶음 b1·b2·b3(각 12사례)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "쌓기 합은 만들기 FLOPs 0"
+       },
+       "cells": {
+        "b1_ppl": {
+         "v": "−3.42%",
+         "src": "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py"
+        },
+        "b1_mmlu": {
+         "v": "−1.0점",
+         "src": "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py"
+        },
+        "b2_ppl": {
+         "v": "−2.09%",
+         "src": "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py"
+        },
+        "b2_mmlu": {
+         "v": "−0.4점",
+         "src": "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py"
+        },
+        "b3_ppl": {
+         "v": "−3.18%",
+         "src": "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py"
+        },
+        "b3_mmlu": {
+         "v": "−2.2점",
+         "src": "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "일반 합 (v9nL412)",
+       "desc": "설치 경로 가중치",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_FSTACK_v9nL412_b1",
+        "1.1_FSTACK_v9nL412_b3"
+       ],
+       "n": "묶음 b1·b2·b3(각 12사례)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "쌓기 합은 만들기 FLOPs 0"
+       },
+       "cells": {
+        "b1_ppl": {
+         "v": "−0.22%",
+         "src": "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py"
+        },
+        "b1_mmlu": {
+         "v": "−4.6점",
+         "src": "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py"
+        },
+        "b2_ppl": {
+         "v": "+6.35%",
+         "src": "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py"
+        },
+        "b2_mmlu": {
+         "v": "−31.4점",
+         "src": "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py"
+        },
+        "b3_ppl": {
+         "v": "−5.86%",
+         "src": "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py"
+        },
+        "b3_mmlu": {
+         "v": "−11.2점",
+         "src": "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "title": "묶음별 유지율 (게이트 합)",
+   "table": 1,
+   "column": "b1",
+   "higher_better": true
+  }
+ ],
+ "verdict": {
+  "registered": "이어쓰기 §12-04 15:26 등록(결과 0개): FSTACK 일반 합 대 게이트 합",
+  "rule": "판정 1(유지): 두 팔 모두 단독 > 0인 사례에서 게이트 합 − 일반 합 평균 d ≥ +0.05이고 이긴 사례가 많으면 '더 남긴다'. 판정 2(분포): 게이트 합의 |Δppl%|가 세 묶음 중 둘 이상에서 일반 합의 절반 이하면 '분포를 덜 바꾼다'.",
+  "result": "판정 1 더 남긴다, 판정 2 통과하지 못함",
+  "detail": "판정 1: 22사례 평균 d +0.406, 12승 3패 7무, 유지율 게이트 0.767 대 일반 0.361. 판정 2: |Δppl%| 일반 0.22/6.35/5.86, 게이트 3.42/2.09/3.18로 둘째 묶음만 절반 이하. 게이트 합은 세 묶음 모두 퍼플렉서티를 2~3% 낮춘다. MMLU는 게이트 −1.0/−0.4/−2.2점으로 일반(−4.6/−31.4/−11.2)보다 덜 떨어진다.",
+  "src": "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py"
+ },
+ "basis_warnings": [
+  "12-03 FMERGE RegMean 유지율(0.32/0.11/0.00)은 기록 단독을 분모로 쓴 다른 basis라 이 표와 같은 열에 두지 않는다.",
+  "일반 합은 가중치 설치, 게이트 합은 훅 설치다. 설치 경로 차이는 Δppl 0.1~0.3% 크기(§17:19)로, 판정 2의 2~6% 차이보다 작다.",
+  "게이트 편집이 이 묶음에서 단독으로 실패한 사례(단독 0)가 더 많다(게이트 5/4/1, 일반 3/4/1)."
+ ],
+ "pending": [],
+ "src": [
+  "이어쓰기 §12-04 17:20 결과(15:26 등록): FSTACK; 다시 계산 1.0/tools/fstack_read.py",
+  "cs103 1.1_FSTACK_v9nL412{,g}_b{1,2,3}"
+ ]
+}

@@ -23,6 +23,8 @@ KST = dt.timezone(dt.timedelta(hours=9))
 REPO = Path(__file__).resolve().parents[2]
 DATA = REPO / "1.0" / "dashboard" / "profile_data"
 CARDS = REPO / "1.0" / "ops" / "m13" / "fc_cards.txt"
+JOBS = REPO / "1.0" / "ops" / "m13" / "v9_cs103.jobs"
+FLAGS = REPO / "1.0" / "ops" / "m13" / "flags"
 SCRUB = [(re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b"), "[주소 생략]"),
          (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "[메일 생략]")]
 TAGS = {"ours": "(ours)", "paper": "(paper)", "mixed": "(mixed)", "ref": "(참고)"}
@@ -363,6 +365,144 @@ def render_experiment(e, F, snap):
     return "".join(h)
 
 
+# ------------------------------------------------------------------ 지금 상태 (맨 위 칸)
+STATUS_BUCKETS = [
+    ("1.1_GSCALE_", "GSCALE 쌓기", "붕괴 곡선 7→20→50, 팔 여덟"),
+    ("1.1_SC_", "GSCALE 학습", "쌓기에 필요한 싼 게이트·LoRA 세션"),
+    ("1.1_XINTERF_", "XINTERF 교차 간섭", "규칙끼리 서로 켜지는 정도"),
+    ("1.1_OOD_", "OOD 분포 밖", "편집이 분포 밖 글을 바꾸는 정도"),
+    ("1.1_POSMASK_", "POSMASK 자리 가림", "규칙이 쓰는 자리 인과 실험"),
+]
+
+
+def _iso(s):
+    try:
+        return dt.datetime.fromisoformat(s)
+    except Exception:
+        return None
+
+
+def _dur(sec):
+    sec = int(max(0, sec))
+    h, m = sec // 3600, (sec % 3600) // 60
+    return (f"{h}시간 {m}분" if h else f"{m}분")
+
+
+def read_jobs_flags():
+    """작업 목록 파일과 열린 문을 읽는다(penguin repo, 런처가 보는 그대로). (lines, open_gates)"""
+    lines = []
+    open_gates = set()
+    try:
+        for g in FLAGS.iterdir():
+            if g.is_file():
+                open_gates.add(g.name)
+    except Exception:
+        pass
+    if JOBS.exists():
+        for ln in JOBS.read_text(encoding="utf-8").splitlines():
+            ln = ln.strip()
+            if not ln or ln.startswith("#"):
+                continue
+            parts = [x.strip() for x in ln.split("|")]
+            if len(parts) < 2:
+                continue
+            name, gate = parts[0], parts[1]
+            if "@resume" in name:
+                name = name.split("@")[0]
+            lines.append((name, gate))
+    return lines, open_gates
+
+
+def render_status(rows, gpus, cards, now):
+    jobs, open_gates = read_jobs_flags()
+    placed = {r["run_id"] for r in rows} | set(cards.keys())   # status.json이 있거나 fc_cards에 놓인 적이 있으면 '시작됨'
+    running = [r for r in rows if r.get("state") == "running"]
+    finished = [r for r in rows if r.get("state") in ("ok", "failed", "killed") and not r.get("smoke")]
+
+    def bucket(name):
+        for pre, lbl, _ in STATUS_BUCKETS:
+            if name.startswith(pre):
+                return pre
+        return None   # 이름난 다섯 묶음만 대기·추정에 센다
+
+    # 끝난 실행의 줄당 벽시계 중앙값(묶음별)
+    import statistics
+    wall = {}
+    for r in finished:
+        a, b = _iso(r.get("started_at")), _iso(r.get("updated_at"))
+        bk = bucket(r["run_id"])
+        if bk and a and b and b > a:
+            wall.setdefault(bk, []).append((b - a).total_seconds())
+    med = {k: statistics.median(v) for k, v in wall.items() if v}
+
+    # 대기(문 열림, 아직 시작 안 함)
+    waiting = {}
+    for name, gate in jobs:
+        if name in placed:
+            continue
+        if gate != "-" and gate not in open_gates:
+            continue
+        bk = bucket(name)
+        if bk:
+            waiting.setdefault(bk, []).append(name)
+
+    h = ["<div class='card' style='margin:4px 0 18px'>",
+         f"<h2 style='margin-top:6px'>지금 상태 <span class='sub'>{esc(now.strftime('%m-%d %H:%M KST'))} 기준 · 숫자는 기록·실행 파일에서</span></h2>"]
+
+    # (a) 도는 실행
+    cs = sorted([r for r in running if r.get("host") == "cs103"], key=lambda r: cards.get(r["run_id"], "9"))
+    pg = [r for r in running if r.get("host") == "penguin"]
+    h.append(f"<h3>도는 중 ({len(running)})</h3>")
+    if running:
+        h.append("<div class='tw'><table class='big'><thead><tr><th>실행</th><th>GPU</th><th>시작 (KST)</th><th>지금까지</th><th>진행</th></tr></thead><tbody>")
+        for r in cs + pg:
+            st = _iso(r.get("started_at"))
+            gpu = ("GPU " + cards.get(r["run_id"], "?")) if r.get("host") == "cs103" else ("penguin GB10" if r.get("host") == "penguin" else "?")
+            el = _dur((now - st.astimezone(KST)).total_seconds()) if st else "?"
+            k, n = r.get("k"), r.get("n")
+            prog = f"{k}/{n}" if isinstance(k, int) and isinstance(n, int) else "—"
+            h.append(f"<tr><td class='mono'>{esc(r['run_id'])}</td><td class='nw'>{esc(gpu)}</td>"
+                     f"<td class='nw'>{st.astimezone(KST).strftime('%m-%d %H:%M') if st else '?'}</td><td class='nw'>{esc(el)}</td><td class='num'>{prog}</td></tr>")
+        h.append("</tbody></table></div>")
+    else:
+        h.append("<p class='muted'>이 프로젝트가 cs103·penguin에서 도는 실행이 지금 없다.</p>")
+
+    # (b) 카드별 메모리 (cs103 GPU 1~6)
+    if gpus:
+        h.append("<h3>cs103 카드 (GPU 1~6)</h3><div class='tw'><table class='big'><thead><tr><th>카드</th><th>메모리</th><th>사용률</th><th>이 프로젝트의 실행</th></tr></thead><tbody>")
+        for i, u, tot, ut in gpus:
+            if i < 1 or i > 6:
+                continue
+            mine = ", ".join(r["run_id"] for r in cs if cards.get(r["run_id"]) == str(i)) or "—"
+            empty = u / 1024 < 2
+            lbl = "<b style='color:var(--good)'>빈 카드</b>" if empty else f"{u / 1024:.0f} / {tot / 1024:.0f} GiB"
+            h.append(f"<tr><td class='nw'>GPU {i}</td><td class='nw'>{lbl}</td><td>{ut}%</td><td class='mono small'>{esc(mine)}</td></tr>")
+        h.append("</tbody></table></div><p class='cap'>GPU 7번은 다른 연구가 쓰는 동안 이 프로젝트가 올리지 않는다(조회도 하지 않음).</p>")
+
+    # (c)(d) 대기와 대략 남은 시간
+    h.append("<h3>대기 중 (문 열렸고 아직 시작 안 함)</h3>")
+    total_wait = sum(len(v) for v in waiting.values())
+    if total_wait:
+        h.append("<div class='tw'><table class='big'><thead><tr><th>묶음</th><th>대기 줄</th><th>줄당 벽시계 (중앙값)</th><th>대략 남은 시간</th></tr></thead><tbody>")
+        for pre, lbl, desc in STATUS_BUCKETS:
+            ws = waiting.get(pre)
+            if not ws:
+                continue
+            m = med.get(pre)
+            if m:
+                per = _dur(m)
+                rem = f"대략 {_dur(m * len(ws))} <span class='sub'>(한 카드 기준; 여러 카드면 그만큼 나눔)</span>"
+            else:
+                per = "<span class='na'>추정 어려움</span>"
+                rem = "<span class='na'>추정 어려움 (끝난 같은 종류 실행 없음)</span>"
+            h.append(f"<tr><td><b>{esc(lbl)}</b><div class='sub'>{esc(desc)}</div></td><td class='num'>{len(ws)}</td><td class='nw'>{per}</td><td>{rem}</td></tr>")
+        h.append("</tbody></table></div><p class='cap'>'대략 남은 시간'은 대기 줄 수 × 끝난 같은 종류 실행의 줄당 벽시계 중앙값(status.json started_at·finished_at)이다. 여러 카드에서 동시에 돌면 그만큼 짧아진다.</p>")
+    else:
+        h.append("<p class='muted'>문이 열린 채 시작을 기다리는 줄이 없다.</p>")
+    h.append("</div>")
+    return "".join(h)
+
+
 def render_overview(V, exps, snap_rows):
     intro = V.get("intro") or {}
     h = ["<h2>이 연구가 하는 일</h2>"]
@@ -500,7 +640,8 @@ def build(args):
     exps.sort(key=lambda e: (vorder.get(e.get("version"), 999), e.get("order", 500), e.get("id", "")))
     GROUPS = [("g-mech", "메커니즘 해부", ("mech_",)), ("g-old", "0.x · 1.0", ("v0x", "v10")), ("g-fact", "사실 편집", ("fact_",)), ("g-merge", "합치기", ("merge_",)),
               ("g-range", "행동 범위 · 일반 능력", ("range_", "geneval_")), ("g-cost", "비용 축", ("cost_",))]
-    tabs = [("overview", "한눈에", render_overview(V, exps, rows), None)]
+    status_html = render_status(rows, parse_gpus(args.gpus), card_map(), now)
+    tabs = [("overview", "한눈에", status_html + render_overview(V, exps, rows), None)]
     for e in exps:
         if e.get("id"):
             grp = next((g for g, _, pre in GROUPS if any(e["id"] == x or e["id"].startswith(x) for x in pre)), "g-etc")

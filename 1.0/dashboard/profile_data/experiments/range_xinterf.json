@@ -1,0 +1,421 @@
+{
+ "id": "range_xinterf",
+ "version": "1.1-xinterf",
+ "title": "XINTERF: 규칙끼리 서로 켜지는 정도 (교차 간섭 행렬)",
+ "order": 78,
+ "question": "행동 편집 하나를 넣고, 다른 규칙의 질문에서도 그 편집이 출력을 바꾸는지(교차 간섭) 잰다. 게이트가 '맨글 대 채팅'뿐 아니라 '이 규칙의 질문 대 다른 규칙의 질문'까지 가르는지 본다.",
+ "example": "핵심어 넣기 6:100 편집을 넣고, 쉼표 없이 6:100의 질문을 주면 핵심어 편집이 켜져 분포를 바꾼다(비대각 칸 최대 1.42). 대각(자기 질문)과 비대각(다른 규칙 질문)의 KL 비로 잰다.",
+ "same": [
+  "대상 모델 gemma-3-4b-it bf16",
+  "묶음 A(7규칙)·B(6규칙), 두 시드",
+  "같은 질문 풀·원래 답(teacher-forcing)·KL 식(원래‖편집, 전체 어휘)",
+  "방법 간 비교는 모두 훅 설치(v9·v9lmkl은 가중치·훅 둘 다 재서 차이 ≤ 0.003 확인)",
+  "cs103 RTX PRO 6000"
+ ],
+ "varied": [
+  "편집 방법(LoRA·싼 게이트·v9gate·v9lmkl·v9)"
+ ],
+ "metric_notes": "비 = 비대각 평균 KL ÷ 대각 평균 KL. 작을수록 다른 규칙 질문에서 덜 켜진다(규칙 선택성이 높다). 누수 KL은 다른 규칙의 통제 문항에서의 KL. 편집 하나의 FLOPs는 v9gate 탭에 있고 이 표는 측정값이다.",
+ "tables": [
+  {
+   "title": "비대각 ÷ 대각 KL (네 묶음)",
+   "caption": "같게 둔 것: 묶음·질문·KL 식·GPU. 다르게 둔 것: 편집 방법. 낮을수록 규칙 선택성이 높다. 모두 훅 설치",
+   "columns": [
+    {
+     "key": "A_s1",
+     "label": "A 시드1"
+    },
+    {
+     "key": "A_s2",
+     "label": "A 시드2"
+    },
+    {
+     "key": "B_s1",
+     "label": "B 시드1"
+    },
+    {
+     "key": "B_s2",
+     "label": "B 시드2"
+    }
+   ],
+   "groups": [
+    {
+     "label": "방법 (RTX PRO 6000)",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "LoRA 2e-4 (lora_ours)",
+       "desc": "훅 설치",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_XINTERF_lora2_A_s1",
+        "1.1_XINTERF_lora2_B_s1"
+       ],
+       "n": "네 묶음(규칙 7·6, 두 시드)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "측정 실행(편집 FLOPs는 v9gate 탭)"
+       },
+       "cells": {
+        "A_s1": {
+         "v": "0.267",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py"
+        },
+        "A_s2": {
+         "v": "0.273",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py"
+        },
+        "B_s1": {
+         "v": "0.205",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py"
+        },
+        "B_s2": {
+         "v": "0.196",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트 (v9_gate_cheap)",
+       "desc": "훅 설치",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_XINTERF_v9gatec_A_s1",
+        "1.1_XINTERF_v9gatec_B_s1"
+       ],
+       "n": "네 묶음(규칙 7·6, 두 시드)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "측정 실행(편집 FLOPs는 v9gate 탭)"
+       },
+       "cells": {
+        "A_s1": {
+         "v": "0.401",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py"
+        },
+        "A_s2": {
+         "v": "0.382",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py"
+        },
+        "B_s1": {
+         "v": "0.400",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py"
+        },
+        "B_s2": {
+         "v": "0.367",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gate",
+       "desc": "훅 설치",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_XINTERF_v9gate_A_s1",
+        "1.1_XINTERF_v9gate_B_s1"
+       ],
+       "n": "네 묶음(규칙 7·6, 두 시드)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "측정 실행(편집 FLOPs는 v9gate 탭)"
+       },
+       "cells": {
+        "A_s1": {
+         "v": "0.425",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py"
+        },
+        "A_s2": {
+         "v": "0.348",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py"
+        },
+        "B_s1": {
+         "v": "0.497",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py"
+        },
+        "B_s2": {
+         "v": "0.330",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9lmkl (일반 글 KL)",
+       "desc": "훅 설치",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_XINTERF_v9lmkl_hook_A_s1",
+        "1.1_XINTERF_v9lmkl_hook_B_s1"
+       ],
+       "n": "네 묶음(규칙 7·6, 두 시드)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "측정 실행(편집 FLOPs는 v9gate 탭)"
+       },
+       "cells": {
+        "A_s1": {
+         "v": "0.472",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py"
+        },
+        "A_s2": {
+         "v": "0.382",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py"
+        },
+        "B_s1": {
+         "v": "0.392",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py"
+        },
+        "B_s2": {
+         "v": "0.277",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9 (게이트·KL 없음)",
+       "desc": "훅 설치",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_XINTERF_v9_hook_A_s1",
+        "1.1_XINTERF_v9_hook_B_s1"
+       ],
+       "n": "네 묶음(규칙 7·6, 두 시드)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "측정 실행(편집 FLOPs는 v9gate 탭)"
+       },
+       "cells": {
+        "A_s1": {
+         "v": "0.540",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py"
+        },
+        "A_s2": {
+         "v": "0.506",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py"
+        },
+        "B_s1": {
+         "v": "0.366",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py"
+        },
+        "B_s2": {
+         "v": "0.283",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "다른 규칙에 새는 양 (절대값, 네 묶음 범위)",
+   "caption": "다른 규칙의 통제 문항(그 규칙이 켜지면 안 되는 질문)에서의 KL과 argmax 변화율",
+   "columns": [
+    {
+     "key": "kl",
+     "label": "다른 규칙 통제 KL"
+    },
+    {
+     "key": "flip",
+     "label": "argmax 변화율"
+    }
+   ],
+   "groups": [
+    {
+     "label": "방법 (RTX PRO 6000)",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "LoRA 2e-4",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "네 묶음 범위",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "측정 실행"
+       },
+       "cells": {
+        "kl": {
+         "v": "0.07~0.11",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py",
+         "note": "다른 규칙의 통제 문항 KL(원래‖편집), 전체 어휘"
+        },
+        "flip": {
+         "v": "0.033~0.037",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py",
+         "note": "같은 문항에서 답 argmax가 바뀐 비율"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "네 묶음 범위",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "측정 실행"
+       },
+       "cells": {
+        "kl": {
+         "v": "0.14~0.22",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py",
+         "note": "다른 규칙의 통제 문항 KL(원래‖편집), 전체 어휘"
+        },
+        "flip": {
+         "v": "0.036~0.044",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py",
+         "note": "같은 문항에서 답 argmax가 바뀐 비율"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gate",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "네 묶음 범위",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "측정 실행"
+       },
+       "cells": {
+        "kl": {
+         "v": "0.17~0.26",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py",
+         "note": "다른 규칙의 통제 문항 KL(원래‖편집), 전체 어휘"
+        },
+        "flip": {
+         "v": "0.038~0.046",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py",
+         "note": "같은 문항에서 답 argmax가 바뀐 비율"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9lmkl",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "네 묶음 범위",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "측정 실행"
+       },
+       "cells": {
+        "kl": {
+         "v": "0.14~0.19",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py",
+         "note": "다른 규칙의 통제 문항 KL(원래‖편집), 전체 어휘"
+        },
+        "flip": {
+         "v": "아직 없음",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py",
+         "note": "같은 문항에서 답 argmax가 바뀐 비율"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "네 묶음 범위",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "측정 실행"
+       },
+       "cells": {
+        "kl": {
+         "v": "0.13~0.22",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py",
+         "note": "다른 규칙의 통제 문항 KL(원래‖편집), 전체 어휘"
+        },
+        "flip": {
+         "v": "0.043~0.061",
+         "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py",
+         "note": "같은 문항에서 답 argmax가 바뀐 비율"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "title": "비대각 ÷ 대각 (A 시드1)",
+   "table": 0,
+   "column": "A_s1",
+   "higher_better": false
+  }
+ ],
+ "verdict": {
+  "registered": "이어쓰기 §12-04 16:56 등록(결과 0개): 교차 간섭 행렬",
+  "rule": "싼 게이트의 비가 네 묶음 모두 v9보다 작고 LoRA보다 작으면 '게이트가 규칙 간 간섭을 줄인다'.",
+  "result": "서지 않는다",
+  "detail": "싼 게이트 비 0.401/0.382/0.400/0.367은 LoRA(0.267/0.273/0.205/0.196)보다 네 묶음 모두 크다. v9(0.538/0.503/0.368/0.283)보다는 A 두 묶음에서만 작고 B 두 묶음에서는 크다. 다른 규칙에 가장 적게 새는 것은 LoRA다(KL 0.07~0.11, 게이트·v9lmkl·v9는 0.13~0.26). 테제 A의 게이트 선택성은 '맨글 대 채팅' 수준까지이고, 규칙 수준 선택성은 지금 판에 없다.",
+  "src": "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py"
+ },
+ "basis_warnings": [
+  "IFEval 규칙들은 같은 질문 풀('Answer in one sentence.' 등)을 서로의 대상으로 써서 비대각 칸의 일부는 '간섭'이 아니라 '적용 범위가 실제로 겹침'이다. 범위가 다른 문항으로 가르는 분석은 아직 하지 않았다.",
+  "v9·v9lmkl의 게이트 점검(k=0·b=+50 훅 대 가중치)은 첫 배치 KL의 1.5~18%, 부호가 섞여 bf16 두 구현 차이로 본다(§17:43). 방법 간 비교는 훅 경로 값으로 한다.",
+  "XINTERF 실행 상태는 status.json에서 'failed'로 보이지만(게이트 점검 경고) 다른 점검(none 행 0, 대각 > 0, 복원, 첫 배치 해시)은 통과해 읽기에 쓴다."
+ ],
+ "pending": [],
+ "src": [
+  "이어쓰기 §12-04 17:53 결과(16:56 등록): XINTERF 교차 간섭 행렬 완결; 다시 계산 1.0/tools/xinterf_read.py",
+  "cs103 1.1_XINTERF_{lora2,v9gatec,v9gate,v9,v9lmkl,v9_hook,v9lmkl_hook}_{A,B}_{s1,s2}"
+ ]
+}
