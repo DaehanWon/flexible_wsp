@@ -19,7 +19,10 @@ regrade status is read from sessions["lora2rm"][].test_reproduction (items_chang
 there for every rule), else from the rows of role "solo" (solo_items_changed, solo_within_one_item); items_changed None means the
 item counts or base successes differ, i.e. more than one item. A rule with neither record is "regrade unknown" and makes C3 not
 judged (no guess). A leak run is used only when it exists, is not a smoke run and has no warning.
-Verdicts per routed / v9gatecn arm and bundle (I_N20, II_N20, I_N50, II_N50; v9gatecn N20 only):
+Verdicts per routed / v9gatecn arm and bundle (I_N20, II_N20, I_N50, II_N50; the v9gatecn arms N20 only). v9gatecn_thr /
+v9gatecn_topk2 (12-05 03:3x) are judged with the same C1-C3 and validity rules; their session check compares against the
+matching 1.1_GSCALE_<bundle>_v9gatecn run (the v9gatec_* routed arms against 1.1_GSCALE_<bundle>_v9gatec). Their N7 / N6 runs
+are printed in the stacking table and session checks, not judged:
   C1 stacked general_kept_mean >= 0.95;  C2 |wiki ppl change %| <= 2
   C3 retention paired by rule with lora2rm of the same bundle (rules whose retention is defined in both): mean d >= -0.05,
      d = retention(arm) - retention(lora2rm), and the exact two-sided sign test on the non-zero d does not show the arm lower
@@ -49,7 +52,9 @@ LM_PARAMS_TOTAL = 3880263168                     # 1.0/ops/model_params.json lm_
 BUNDLES = ("I_N7", "II_N6", "I_N20", "II_N20", "I_N50", "II_N50")
 TARGET_BUNDLES = ("I_N20", "II_N20", "I_N50", "II_N50")
 ROUTED = ("v9gatec_thr", "v9gatec_topk1", "v9gatec_topk2")
-NEW_ARMS = ROUTED + ("v9gatecn",)
+GCN_ROUTED = ("v9gatecn_thr", "v9gatecn_topk2")                  # 12-05 03:3x: the routes on the v9gatecn sessions
+NEW_ARMS = ROUTED + ("v9gatecn",) + GCN_ROUTED
+SESSION_REF = {**{a: "v9gatec" for a in ROUTED}, **{a: "v9gatecn" for a in GCN_ROUTED}}
 REF_ARMS = ("v9gatec", "v9gatec_ta", "lora2rm", "lora2")
 CHAINS = {"I": (("I_N7", 7), ("I_N20", 20), ("I_N50", 50)), "II": (("II_N6", 6), ("II_N20", 20), ("II_N50", 50))}
 P3_BUNDLES = ("I_N7", "II_N6")
@@ -217,7 +222,7 @@ def verdict(r, ref, sess_check):
         drop = list(lr.get("dropped_from_C3") or [])
         if lr.get("regrade_unknown"):
             why.append(f"lora2rm per-rule regrade status unknown for {lr['regrade_unknown']}")
-    out = {"judged": not why, "why_not_judged": why, "same_sessions_as_v9gatec": sess_check,
+    out = {"judged": not why, "why_not_judged": why, "same_sessions_as_reference": sess_check,
            "values": {k: r.get(k) for k in ("retention", "general_kept", "ppl_pct", "mmlu", "chosen", "route",
                                             "pick_setting_choice", "flops_lm", "gpu_hours")}}
     c1 = r.get("general_kept") is not None and r["general_kept"] >= 0.95
@@ -318,7 +323,7 @@ def smoke_main():
         refs = {"run": ref_d.get("run"), "sessions_sha": (ref_d or {}).get("sessions_sha")} if ref_d else None
         for a in arms:
             r = arm_rec_run(run, a, lora=a.startswith("lora"))
-            sc = same_sessions(r, refs) if a in ROUTED or a == "v9gatec" else None
+            sc = same_sessions(r, refs) if a in ROUTED or a == "v9gatec" else None   # smoke runs: v9gatec reference only
             v = verdict(r, None, sc)
             out["stack"][f"{run}/{a}"] = {"valid_in_smoke_mode": r.get("judged") if r else None, "why": (r or {}).get("why_not_judged"),
                                           "same_sessions_as_v9gatec": sc, "verdict_fields": sorted(v),
@@ -349,14 +354,14 @@ def main():
     for b in BUNDLES:
         out["stacking"][b] = {a: arm_rec_run(f"1.1_GSCALE_{b}_{a}", a, lora=a.startswith("lora")) for a in NEW_ARMS + REF_ARMS}
         out["leak"][b] = {a: leak_run(f"1.1_GSLEAK_{b}_{a}") for a in ("v9gatec", "v9gatecn")}
-        out["session_checks"][b] = {a: same_sessions(out["stacking"][b][a], out["stacking"][b]["v9gatec"])
-                                    for a in ROUTED if out["stacking"][b][a] is not None}
+        out["session_checks"][b] = {a: same_sessions(out["stacking"][b][a], out["stacking"][b][SESSION_REF[a]])
+                                    for a in SESSION_REF if out["stacking"][b][a] is not None}
     for b in TARGET_BUNDLES:
         ref = out["stacking"][b].get("lora2rm")
         out["verdicts"][b] = {a: verdict(out["stacking"][b].get(a), ref, out["session_checks"][b].get(a))
-                              for a in NEW_ARMS if not (a == "v9gatecn" and b.endswith("N50"))}
+                              for a in NEW_ARMS if not (a.startswith("v9gatecn") and b.endswith("N50"))}
     for a in NEW_ARMS:
-        for N in (("N20",) if a == "v9gatecn" else ("N20", "N50")):
+        for N in (("N20",) if a.startswith("v9gatecn") else ("N20", "N50")):
             vs = [out["verdicts"].get(f"{c}_{N}", {}).get(a) or {} for c in ("I", "II")]
             judged = all(v.get("judged") for v in vs)
             out["verdicts"][f"{a}@{N}"] = {"judged_both_chains": judged,

@@ -115,6 +115,9 @@ restore check follows) and returns a JSON-able dict, written as by_arm[arm]["ood
   v9gatecn       the 1.1-v9gatecn contrastive-negative gate sessions (v9_gate_cn_auto, run commit 58428de) from a bundle
                  file's "gcn" source (1.1/prereg/gscalefix/gstack_scale_<b>.gcn.json: the GSTACK core rules from
                  1.1_RS_v9gatecn_<t>, the others from 1.1_SC_gc_cn_<short> once trained), stacked by the same gate hooks as v9gatec.
+  v9gatecn_thr   (12-05 03:3x, user via orchestrator) the v9gatec_thr route (same grid, same dev rule) on the v9gatecn sessions
+  v9gatecn_topk2 (source gcn of the bundle file); v9gatecn_topk2 likewise the v9gatec_topk2 route. Only the arm table and the
+                 source mapping change; every earlier arm is unchanged.
   The evaluation target is made route-aware (gate_route.make_route_aware: v9gate_install first; an unrouted stack takes
   v9gate_install's path unchanged, so every earlier arm is bit-identical).
 Memory: model ~9.8 GiB + generation + one 1024-token window's logits (~0.6 GiB) + RegMean one layer (~0.4 GiB inputs,
@@ -191,6 +194,9 @@ ARMS = {
                       "topk": 1},
     "v9gatec_topk2": {"src": "v9gate_cheap", "arm": "v9_gate_cheap_auto", "commit": "46a94a8", "gated": True, "merge": "topk",
                       "topk": 2},
+    "v9gatecn_thr": {"src": "v9gatecn", "arm": "v9_gate_cn_auto", "commit": "58428de", "gated": True, "merge": "thr"},
+    "v9gatecn_topk2": {"src": "v9gatecn", "arm": "v9_gate_cn_auto", "commit": "58428de", "gated": True, "merge": "topk",
+                       "topk": 2},
     "v9nL412": {"glob": "1.1_V9NL412_F*", "arm": "v9nL412_auto", "commit": "ad7180f", "gated": False, "merge": "sum",
                 "fact": True},
     "v9nL412g": {"glob": "1.1_V9NL412G_F*", "arm": "v9nL412_gate_auto", "commit": "93cdc59", "gated": True, "merge": "sum",
@@ -205,7 +211,8 @@ FACT_FILE_DEFAULT = "/data/daehan/Flexible_WSP/1.1/prereg/factmerge.json"
 FACT_BUNDLES = ("b1", "b2", "b3")
 SRC_OF_ARM = {"v9": "v9", "v9regmean": "v9", "v9gatec": "gc", "lora2": "lora", "lora2rm": "lora", "lora2ta": "lora",
               "lora2ties": "lora", "v9gatec_ta": "gc",
-              "v9gatec_thr": "gc", "v9gatec_topk1": "gc", "v9gatec_topk2": "gc", "v9gatecn": "gcn"}   # 1.1-gscalefix
+              "v9gatec_thr": "gc", "v9gatec_topk1": "gc", "v9gatec_topk2": "gc", "v9gatecn": "gcn",   # 1.1-gscalefix
+              "v9gatecn_thr": "gcn", "v9gatecn_topk2": "gcn"}
 THR_GRID_DEFAULT = "0.1,0.2,0.3,0.4,0.5"                    # 1.1-gscalefix: dead-zone t (dev)
 TOPK_P_GRID_DEFAULT = "0.1,0.2,0.3,0.5"                     # 1.1-gscalefix: null-slot tau = logit(p) (dev)
 LM_PARAMS_TOTAL = 3880263168                                # 1.0/ops/model_params.json lm_params_total (FLOPs basis)
