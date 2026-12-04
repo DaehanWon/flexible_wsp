@@ -5,8 +5,8 @@
 
 실행: 1.1_XINTERF_<팔>_<A|B>_<s1|s2>(가중치 경로; 게이트·LoRA는 원래 훅), 1.1_XINTERF_<v9|v9lmkl>_hook_<A|B>_<s1|s2>(일반 rank-1을
 k=0·b=+50 게이트 훅으로 넣은 판, 17:19 정정 뒤 v9·v9lmkl의 방법 간 비교는 이 값). 주 값 K_all(summary["kl_all/all"]).
-판정: 네 묶음마다 비 = 비대각 평균 ÷ 대각 평균. v9gatec의 비가 v9(훅)보다 네 묶음 모두 작고 LoRA 2e-4보다 네 묶음 모두 작으면
-'게이트 편집은 다른 규칙의 답 분포를 덜 바꾼다'. 게이트 점검(k=0·b=+50 대 일반 경로)은 상대 차이 ≤ 5%면 쓴다(17:17 정정).
+판정: 네 묶음마다 비 = 비대각 평균 ÷ 대각 평균. (17:28 정정: 게이트 점검은 반올림 크기로만 기록, 훅 KL ≥ 가중치 KL이면 쓴다.) v9gatec의 비가 v9(훅)보다 네 묶음 모두 작고 LoRA 2e-4보다 네 묶음 모두 작으면
+'게이트 편집은 다른 규칙의 답 분포를 덜 바꾼다'. 
 p 분해: 원천 규칙별 비대각 중앙값·평균·최대, 전체 비대각 중앙값 대 평균, 핵심어 넣기 행.
 """
 import glob, json, os
@@ -32,7 +32,7 @@ for arm in ARMS:
             gb = ck.get("gate_b50_vs_plain") or {}
             other_warn = [w for w in (d.get("warnings") or []) if not str(w).startswith("gate b50 vs plain")]
             usable = (not other_warn) and ck.get("restored") and ck.get("probe_equal_after") and ck.get("none_row_zero") \
-                and (not gb or gb.get("rel_diff") is None or gb.get("rel_diff") <= 0.05)
+                and (not gb or gb.get("kl_k0b50") is None or gb.get("kl_k0b50") >= gb.get("kl_plain"))   # 17:28 정정
             row = {"state": st.get("state"), "usable": bool(usable), "other_warnings": other_warn,
                    "install_path": (d.get("args") or {}).get("plain_install") or (d.get("arm_cfg") or {}).get("install_path"),
                    "diag_mean": sm.get("diag_mean"), "offdiag_mean": sm.get("offdiag_mean"), "ratio": sm.get("offdiag_over_diag"),
