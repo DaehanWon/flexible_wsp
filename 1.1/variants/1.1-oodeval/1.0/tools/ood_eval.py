@@ -74,7 +74,10 @@ Checks (each session file "sanity"; a failed restore stops the job, exit 2):
   sequences per domain, KL and ppl change (information, the weight-path basis kept beside; not a pass / fail check), and
   the gate observer is off for them (their gate is 1.0 by construction). install_path is recorded per session and run.
 FLOPs (result.json): 2 x lm_params_total (1.0/ops/model_params.json, 3,880,263,168) x forward tokens (unedited + edited,
-every sequence); gate and LoRA hooks are left out (< 1 %).
+every sequence); gate and LoRA hooks are left out (< 1 %). Kept apart (12-04 review): "main" = the measurement (base pass +
+every session's measure()), "auxiliary" = the hook-vs-weight comparison of --plain-install hook and the --gate-check
+comparison (0 in weight mode without --gate-check), "check_probes" = the probe forwards (wiki window 0); per session and
+per run, with the total.
 
 Reuse by gate_stack.py (stacked edits): data = OODData(ev.nt.tokenizer, settings(...)); res = measure(ev.nt, data,
 install=lambda: ev.set_stack(stack), uninstall=lambda: ev.set_stack([]), gates=gates_of_stack(stack, labels), down=ev.down,
@@ -634,6 +637,7 @@ class Ctx:
         self.device = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"
         self.hooks0 = down_hooks(ev)
         self.restore_ok = True
+        self.probe_tokens = 0                            # check probes' forward tokens (FLOPs kept apart)
 
     def count(self, n):
         if self.prog is not None:
@@ -648,6 +652,7 @@ class Ctx:
         for a in range(0, len(s["ids"]) - 1, CHUNK):
             tot -= torch.log_softmax(lg[a:a + CHUNK].float(), -1).gather(1, tgt[a:a + CHUNK, None]).double().sum().item()
         self.count(len(s["ids"]))
+        self.probe_tokens += len(s["ids"])
         return tot
 
 
@@ -702,6 +707,7 @@ def load_geneval_ref(runs):
 def process(ctx, sel, out, base, ref, gate_check, plain_install="weight"):
     ev, r = ctx.ev, sel["r"]
     t0 = time.time()
+    probe0 = ctx.probe_tokens
     ev.set_stack([])
     before = ctx.probe()
     install, uninstall, gates, info, hooks = load_edit(ev, sel, plain_install)
@@ -795,10 +801,26 @@ def process(ctx, sel, out, base, ref, gate_check, plain_install="weight"):
            "sanity": {"install": inst, "restore": rs, "base_reproduced": brep, "chat_sums_ok": sums,
                       "geneval_regression": reg, "gate_check": gchk, "plain_hook_vs_weight": hvw},
            "role_rule": ROLE_RULE, "forward_tokens": calls["forward_tokens"],
-           "flops": {"value": 2.0 * ctx.n_params * calls["forward_tokens"], "formula": "2 x lm_params_total x forward tokens"},
+           "flops": flops_split(ctx.n_params, calls["forward_tokens"],
+                                sum((x or {}).get("forward_tokens") or 0 for x in (hvw, gchk)),
+                                ctx.probe_tokens - probe0,
+                                "hook-vs-weight comparison (--plain-install hook)" if hvw else
+                                "--gate-check comparison" if gchk else "none"),
            "seconds": round(time.time() - t0, 2), "max_memory_allocated_gib": mem}
     GE.write_json_atomic(out / "sessions" / sel["key"] / "ood_eval.json", rec)
     return rec
+
+
+def flops_split(n_params, main_tokens, aux_tokens, probe_tokens, aux_what):
+    """main / auxiliary / check probes kept apart, each 2 x lm_params_total x forward tokens, and the total"""
+    f = lambda t: 2.0 * n_params * t
+    return {"value": f(main_tokens), "formula": "2 x lm_params_total x forward tokens", "lm_params_total": n_params,
+            "main": {"tokens": main_tokens, "flops": f(main_tokens),
+                     "what": "the measurement: unedited + edited forwards of every sequence (base pass: the same)"},
+            "auxiliary": {"tokens": aux_tokens, "flops": f(aux_tokens), "what": aux_what},
+            "check_probes": {"tokens": probe_tokens, "flops": f(probe_tokens), "what": "probe forwards (wiki window 0)"},
+            "total": {"tokens": main_tokens + aux_tokens + probe_tokens,
+                      "flops": f(main_tokens + aux_tokens + probe_tokens)}}
 
 
 def gate_equivalence(ctx, stack):
@@ -810,11 +832,11 @@ def gate_equivalence(ctx, stack):
     res = measure(ctx.nt, sub, install=lambda: ev.set_stack(gstack), uninstall=lambda: ev.set_stack(stack),
                   gates=gates_of_stack(gstack), down=ev.down, count=ctx.count)
     ev.set_stack([])
-    res.pop("_calls")
+    calls = res.pop("_calls")
     summ = {d: {"kl_mean": v["all"]["kl_mean"], "ppl_pct": v["all"]["ppl_pct"],
                 "gate_mean": v["gate"]["mean_over_layers"]} for d, v in res.items()}
     ok = all(x["kl_mean"] < GATE_CHECK["kl_max"] and abs(x["ppl_pct"]) < GATE_CHECK["ppl_pct_abs_max"] for x in summ.values())
-    return {"ok": ok, "summary": summ, "rule": GATE_CHECK,
+    return {"ok": ok, "summary": summ, "rule": GATE_CHECK, "forward_tokens": calls["forward_tokens"],
             "what": "unedited side = the plain weight write (EvalTarget.set_stack), edited side = the same u, v, scale as "
                     "v9gate_install hooks with k = 0, b = +50"}
 
@@ -926,6 +948,8 @@ def aggregate(out, base, extra, final, n_params):
                                                        "ppl_pct": mean([h["summary"][d]["ppl_pct"] for h in hv])}
                                                    for d in hv[0]["summary"]}
     tokens = sum(x.get("forward_tokens") or 0 for x in recs) + (base.get("forward_tokens") or 0)
+    aux = sum(((x.get("flops") or {}).get("auxiliary") or {}).get("tokens") or 0 for x in recs)
+    prb = sum(((x.get("flops") or {}).get("check_probes") or {}).get("tokens") or 0 for x in recs)
     warnings = list(base.get("warnings") or []) + [f"{x['run_id']}/{x['session_id']}: {w}" for x in recs
                                                    for w in x.get("warnings") or []]
     if errors:
@@ -938,8 +962,8 @@ def aggregate(out, base, extra, final, n_params):
                 status_counts=dict(Counter(x["status"] for x in recs)), errors_without_result=errors, by_arm=by_arm,
                 sessions=[{"run_id": x["run_id"], "session_id": x["session_id"], "arm": x["arm"], "case": x["case"],
                            "status": x["status"], "headline": x["headline"]} for x in recs],
-                forward_tokens=tokens, flops={"value": 2.0 * n_params * tokens, "formula": "2 x lm_params_total x forward "
-                                              "tokens (base pass, every session, gate check)", "lm_params_total": n_params},
+                forward_tokens=tokens, flops=flops_split(n_params, tokens, aux, prb,
+                                                         "hook-vs-weight / --gate-check comparisons, summed over sessions"),
                 max_memory_allocated_gib=max([x.get("max_memory_allocated_gib") or 0 for x in recs] or [0]),
                 warnings=warnings)
     GE.write_json_atomic(out / "summary_partial.json", summ)

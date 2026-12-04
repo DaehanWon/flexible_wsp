@@ -83,6 +83,7 @@ KEYWORD_TASK = "ifeval_keywords_existence"
 MEASURES = ("kl_all", "kl_8", "kl_first", "kl_token_mean", "flip_rate")
 PRIMARY = "kl_all"
 PLAIN_HOOK_B = 50.0                              # --plain-install hook: the gate bias of the plain entries (sigmoid = 1.0)
+LM_PARAMS_TOTAL = 3880263168                     # 1.0/ops/model_params.json lm_params_total (the FLOPs basis of the split)
 
 
 def as_hooked(rec):
@@ -657,6 +658,7 @@ def main():
     ipath = install_path_of(args.arm, args.plain_install)
     hook_plain = ipath["plain_as_hook"]
     recs_w = None
+    aux_tokens = 0                                                    # forward tokens of the weight-path diagonal (hook)
     if hook_plain:                                                    # --plain-install hook: k = 0, b = +50 hooks
         recs_w = recs                                                 # the weight-path records (diagonal, auxiliary)
         recs = {k: as_hooked(v) for k, v in recs.items()}
@@ -787,6 +789,7 @@ def main():
                 restore()
                 ev.set_stack(GS.pairs(GS.entries(recs_w[j])))
                 lw, _ = tf_logprobs(brows)
+                aux_tokens += sum(len(p_) + len(a_) for p_, a_ in brows)   # = the attention mask's sum tf_logprobs counted
                 for b, n in enumerate(idx):
                     kl, flip = answer_kl(lo[b], lw[b], tg[b])
                     accw["kl"].append(float(kl.mean()))
@@ -904,10 +907,26 @@ def main():
                      "answers' generation and every teacher-forced pass); stats_upper_bound = target tokens x (4 d_in + 2 d_out) "
                      "x entries per layer (gate and write statistics)"}
     fl["total"] = fl["target_forward"] + fl["stats_upper_bound"]
+    n_lm = int((C.read_json(C.V / "ops" / "model_params.json", {}) or {}).get(C.TARGET_ID, {}).get("lm_params_total")
+               or LM_PARAMS_TOTAL)
+    fl["split_lm_params_basis"] = {                                   # 12-04 review: the auxiliary forwards kept apart
+        "lm_params_total": n_lm,
+        "main": {"tokens": tin + tout - aux_tokens, "flops": 2.0 * n_lm * (tin + tout - aux_tokens),
+                 "what": "original answers' generation and every teacher-forced pass of the matrix and its checks"},
+        "auxiliary": {"tokens": aux_tokens, "flops": 2.0 * n_lm * aux_tokens,
+                      "what": "--plain-install hook: the diagonal cells measured again through the bf16 weight write "
+                              "(0 in weight mode)"},
+        "total": {"tokens": tin + tout, "flops": 2.0 * n_lm * (tin + tout)},
+        "note": "target_forward / total above use the loaded model's parameter count (vision tower included, an upper "
+                "bound) and include the auxiliary forwards"}
     rec = {"tool": TOOL, "version": VERSION, "created_at": C.now_kst(), "device": torch.cuda.get_device_name(0),
            "script_sha256": C.sha256_file(Path(__file__).resolve()), "smoke": smoke,
            "args": {k: getattr(args, k) for k in vars(args)}, "arm": args.arm, "arm_cfg": GS.ARMS[args.arm],
            "install_path": ipath,
+           "notes": (["--plain-install hook: summary columns_vs_retention sets this run's K (hook path) beside the stacking "
+                      "retention of the GSTACK run, which installed the plain edits by the bf16 weight write: a different "
+                      "basis (read the weight-path diagonal in cells[j][j].weight_path for the same-basis value)"]
+                     if hook_plain else []),
            "bundle": {"name": bundle, "seed_set": args.seed_set, "rules": rules, "full_bundle": GS.bundle_keys(bundle, args.seed_set)},
            "sessions": {k: GS.rec_row(recs[k]) for k in rules}, "gstack": link,
            "items": {k: {"n": len(data[k]["items"]), "targets": data[k]["group"].count("targets"), "P": data[k]["P"],
