@@ -1,0 +1,5 @@
+# MLML bengio job list for 1.0/ops/m13/mlml_q.sh (12-04 18:0x). One job per line, taken in order:
+#   name | gate flag in flags/ (- = none) | code folder under /work/ddddewang/Flexible_WSP | git commit | code hash | -t time | --mem | run.py args
+# -t: [D-]HH:MM:SS (about 1.5 x the expected time; required by the server). --mem: e.g. 48G. One A6000 48 GB per job, -c 8.
+# The code folder's 1.0/runs and 1.0/cost must be links to /work/ddddewang/Flexible_WSP/1.0/{runs,cost}.
+# run.py gets: --git-commit <commit> --expect-code-hash <hash> --gpus <the allocated GPU's UUID, read inside the job> <args>
