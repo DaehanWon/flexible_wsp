@@ -66,6 +66,8 @@ Arms added 12-04 08:4x (orchestrator; same bundles, grading, retention, general 
              (12-04 03:23): solo_items_changed = sum over groups of |successes| (targets) and |retained| (controls)
              changes, "within_one_item" when <= 1 with equal counts and base successes (the proposed criterion; written
              for every arm, the rank-1 arms are expected to match exactly).
+  v9gatex    (12-04 09:xx) the 1.1-v9gatex sessions 1.1_RS_v9gate_xneg[_s2]_<t> (arm v9_gate_xneg_auto, run commit 8306cd9),
+             gated edits (u, v, k, b) stacked by the same gate hooks as v9gate (v9gate_install unchanged).
   lora2rm    reference: the same adapters merged by 1.1-loraregmean2's lora_regmean_scale path (lora_regmean_check's
              build_sequences, capture4, solve_input unchanged; questions = regmean_check.select_data on the v9 sessions of
              the same pairs, as the v9regmean arm; answers by each rule's LoRA expert; float64 Gram, ridge 0.01; Delta* in
@@ -136,6 +138,7 @@ ARMS = {
     "v9gate": {"src": "v9gate", "arm": "v9_gate_auto", "commit": "f96da4c", "gated": True, "merge": "sum"},
     "v9regmean": {"src": "v9", "arm": "v9_auto", "commit": "e8ef3e7", "gated": False, "merge": "regmean"},
     "v9gatec": {"src": "v9gate_cheap", "arm": "v9_gate_cheap_auto", "commit": "46a94a8", "gated": True, "merge": "sum"},
+    "v9gatex": {"src": "v9gate_xneg", "arm": "v9_gate_xneg_auto", "commit": "8306cd9", "gated": True, "merge": "sum"},
     "lora2": {"src": "lora2e4", "arm": "lora_ours_ref", "commit": "3c2af4b", "gated": False, "merge": "sum",
               "kind": "lora", "lr": 2e-4, "accum": 2},
     "lora2rm": {"src": "lora2e4", "arm": "lora_ours_ref", "commit": "3c2af4b", "gated": False, "merge": "regmean",
