@@ -337,7 +337,6 @@ def ood_one(b, arm, which):
         why.append("smoke run")
     hl = d.get("headline") or {}
     return {"run": run, "state": "done", "usable": not why, "why_not_used": why, "edits_npz_sha256": d.get("edits_npz_sha256"),
-            "lambda0": (d.get("edit_info") or {}).get("lambda0"),
             "kl": {k: (hl.get(k) or {}).get("kl_mean") for k in OOD_DOMAINS},
             "ppl_pct": {k: (hl.get(k) or {}).get("ppl_pct") for k in OOD_DOMAINS},
             "flops": d.get("flops")}
