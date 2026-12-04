@@ -97,8 +97,8 @@
          "note": "단독 MMLU는 판정에 쓰지 않아 표에 옮기지 않음"
         },
         "flops": {
-         "v": "3.56e15",
-         "src": "cs103 1.1_RS_v9gate_xneg_<과제> 세션 cost.target_flops 평균(19세션)"
+         "v": null,
+         "src": "flops.json(편집 만들기, 평가 제외)"
         }
        }
       },
@@ -154,8 +154,8 @@
          "note": "단독 MMLU는 판정에 쓰지 않아 표에 옮기지 않음"
         },
         "flops": {
-         "v": "3.50e15",
-         "src": "cs103 1.1_RS_v9gate_cheap_<과제> 세션 cost.target_flops 평균(19세션)"
+         "v": null,
+         "src": "flops.json(편집 만들기, 평가 제외)"
         }
        }
       },
