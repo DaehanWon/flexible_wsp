@@ -595,3 +595,4 @@ time,kind,title,content,version
 2026-12-04 21:23,result,"v9gatecn OOD: 채팅 분포 보존 개선","대조 음성으로 OOD 채팅 KL 0.048→0.0086(1/5.6), 네 도메인 KL 최소. 채팅 게이트 전체 수준↓(OOD 보존)하나 대상/비대상 gap<0.1(선택 못 함). 분포 보존(A) 강화, 규칙 비간섭(B) 못 줌. v9gatecn 평가 완결.",1.1
 2026-12-04 21:32,verify,"GSCALE 시험 통과, gscale_ok 엶","8팔 install/restore ok, TA/TIES dev 고르기 기록(k0.2·λ1 후보 포함), lora2rm 18.4GiB. LoRA solo 경고는 float16 무해. gscale_ok 안 열려 쌓기 멈췄던 것 바로잡음.",1.1
 2026-12-04 21:57,decision,"스토리라인 확정 + GSCALE 임팩트 + MLP 체크","Orthogonal Failure Modes(A): 진단(KL·LoRA OOD 붕괴)→해법(위키 감지기 게이트, 분포·쌓기 보존)→정직한 한계(규칙 비간섭 LoRA 우세, B 기각). GSCALE에서 N=20/50 LoRA 붕괴 대 게이트 생존 곡선 뽑기. MLP 게이트 dev 분리도는 결과 전 아이디어(GSCALE 뒤).",1.1
+2026-12-05 00:04,result,"GSCALE 일부: v9 단순 합 N 붕괴","v9 단순 합 |Δppl| N7 51→N50 1072·2013, general_kept N50 0.00·0.03(모델 파괴). RegMean kept 1.0(ppl 15~38%). 싼 게이트 |Δppl|~1. 게이트 N50 대 LoRA 비교는 27줄(gc·lora, SC 학습 뒤) 대기.",1.1
