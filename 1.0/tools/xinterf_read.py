@@ -41,6 +41,18 @@ for arm in ARMS:
                    "by_source": {k: {x: round(v[x], 5) for x in ("median", "mean", "max")} for k, v in (sm.get("by_source_rule") or {}).items()},
                    "diag": sm.get("diag"), "gate_check_rel": gb.get("rel_diff"), "max_mem": d.get("max_memory_allocated_gib"),
                    "tokens": (d.get("flops") or {}).get("target_tokens_in", 0) + (d.get("flops") or {}).get("target_tokens_out", 0)}
+            # 기술(17:4x): 칸을 대상·통제 문항으로 나눔. diagT = 자기 대상, diagC = 자기 통제(켜지면 안 되는 질문),
+            # offT·offC = 다른 규칙의 대상·통제 문항. KL은 K_all, flip은 답 자리 argmax가 바뀐 비율.
+            try:
+                M = d["matrix"]; C = M["cells"]; cols = M["cols"]
+                mn = lambda xs: sum(xs) / len(xs) if xs else None
+                for key, sub in (("kl_all", "kl"), ("flip_rate", "flip")):
+                    row[f"{sub}_diagT"] = mn([C[c][c][key]["targets"] for c in cols])
+                    row[f"{sub}_diagC"] = mn([C[c][c][key]["controls"] for c in cols])
+                    row[f"{sub}_offT"] = mn([C[a][c][key]["targets"] for a in cols for c in cols if a != c])
+                    row[f"{sub}_offC"] = mn([C[a][c][key]["controls"] for a in cols for c in cols if a != c])
+            except Exception as e:
+                row["split_error"] = str(e)
             for k in ("kl_8/all", "kl_first/all"):
                 if k in (d.get("summary") or {}):
                     row[k + "_ratio"] = d["summary"][k].get("offdiag_over_diag")
