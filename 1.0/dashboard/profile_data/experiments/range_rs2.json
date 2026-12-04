@@ -260,7 +260,7 @@
         "1.1_RS2_lora1e3_sfwC"
        ],
        "n": "개발 분할 에피소드 dev4·dev2·dev8·dev0·dev9·dev1, 시드 300·301·302·303·304·305",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -285,34 +285,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC"
+         "v": "0.552",
+         "src": "1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC"
+         "v": "못 넣음",
+         "src": "1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC"
+         "v": "0.885",
+         "src": "1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC"
+         "v": "11/18",
+         "src": "1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC"
+         "v": "6/6",
+         "src": "1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC"
+         "v": "0.154",
+         "src": "1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -394,7 +388,7 @@
         "1.1_RS2_lora1e3_sfwC"
        ],
        "n": "개발 분할 에피소드 dev4·dev2·dev8·dev0·dev9·dev1, 시드 300·301·302·303·304·305",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -419,34 +413,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC"
+         "v": "0.000",
+         "src": "1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC"
+         "v": "못 넣음",
+         "src": "1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC"
+         "v": "0.682",
+         "src": "1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC"
+         "v": "11/18",
+         "src": "1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC"
+         "v": "6/6",
+         "src": "1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC"
+         "v": "0.048",
+         "src": "1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -609,7 +597,7 @@
         "1.1_RS2_t9_sfwB"
        ],
        "n": "개발 분할 에피소드 dev4·dev2·dev8·dev0·dev9·dev1, 시드 300·301·302·303·304·305",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -632,34 +620,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB"
+         "v": "0.371",
+         "src": "1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB"
+         "v": "못 넣음",
+         "src": "1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB"
+         "v": "0.802",
+         "src": "1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB"
+         "v": "13/18",
+         "src": "1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB"
+         "v": "6/6",
+         "src": "1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB"
+         "v": "0.003",
+         "src": "1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -676,7 +658,7 @@
         "1.1_RS2_t9_sfwB"
        ],
        "n": "개발 분할 에피소드 dev4·dev2·dev8·dev0·dev9·dev1, 시드 300·301·302·303·304·305",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -699,34 +681,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB"
+         "v": "0.371",
+         "src": "1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB"
+         "v": "못 넣음",
+         "src": "1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB"
+         "v": "0.802",
+         "src": "1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB"
+         "v": "13/18",
+         "src": "1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB"
+         "v": "6/6",
+         "src": "1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/6, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB"
+         "v": "0.004",
+         "src": "1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -927,7 +903,7 @@
         "1.1_RS2_lora1e3_aaB"
        ],
        "n": "개발 분할 에피소드 dev23·dev31, 시드 300·301",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -950,34 +926,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB"
+         "v": "0.194",
+         "src": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB"
+         "v": "못 넣음",
+         "src": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB"
+         "v": "0.906",
+         "src": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB"
+         "v": "1/5",
+         "src": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB"
+         "v": "2/2",
+         "src": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB"
+         "v": "0.166",
+         "src": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -1055,7 +1025,7 @@
         "1.1_RS2_lora1e3_aaB"
        ],
        "n": "개발 분할 에피소드 dev23·dev31, 시드 300·301",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -1078,34 +1048,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB"
+         "v": "0.215",
+         "src": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB"
+         "v": "못 넣음",
+         "src": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB"
+         "v": "0.812",
+         "src": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB"
+         "v": "2/5",
+         "src": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB"
+         "v": "2/2",
+         "src": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB"
+         "v": "0.120",
+         "src": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -1243,7 +1207,7 @@
         "1.1_RS2_t9_aa"
        ],
        "n": "개발 분할 에피소드 dev23·dev31, 시드 300·301",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -1264,34 +1228,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_aa"
+         "v": "0.281",
+         "src": "1.1_RS2_t9_aa (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_aa"
+         "v": "못 넣음",
+         "src": "1.1_RS2_t9_aa (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_aa"
+         "v": "0.219",
+         "src": "1.1_RS2_t9_aa (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_aa"
+         "v": "5/5",
+         "src": "1.1_RS2_t9_aa (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_aa"
+         "v": "2/2",
+         "src": "1.1_RS2_t9_aa (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_aa"
+         "v": "0.003",
+         "src": "1.1_RS2_t9_aa (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -1307,7 +1265,7 @@
         "1.1_RS2_t9_aa"
        ],
        "n": "개발 분할 에피소드 dev23·dev31, 시드 300·301",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -1328,34 +1286,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_aa"
+         "v": "0.281",
+         "src": "1.1_RS2_t9_aa (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_aa"
+         "v": "못 넣음",
+         "src": "1.1_RS2_t9_aa (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_aa"
+         "v": "0.219",
+         "src": "1.1_RS2_t9_aa (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_aa"
+         "v": "5/5",
+         "src": "1.1_RS2_t9_aa (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_aa"
+         "v": "2/2",
+         "src": "1.1_RS2_t9_aa (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_aa"
+         "v": "0.003",
+         "src": "1.1_RS2_t9_aa (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -1556,7 +1508,7 @@
         "1.1_RS2_lora1e3_liB"
        ],
        "n": "개발 분할 에피소드 dev5·dev1, 시드 300·301",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -1579,34 +1531,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB"
+         "v": "0.000",
+         "src": "1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB"
+         "v": "못 넣음",
+         "src": "1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB"
+         "v": "0.781",
+         "src": "1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB"
+         "v": "1/2",
+         "src": "1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB"
+         "v": "2/2",
+         "src": "1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB"
+         "v": "0.170",
+         "src": "1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -1684,7 +1630,7 @@
         "1.1_RS2_lora1e3_liB"
        ],
        "n": "개발 분할 에피소드 dev5·dev1, 시드 300·301",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -1707,34 +1653,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB"
+         "v": "0.000",
+         "src": "1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB"
+         "v": "못 넣음",
+         "src": "1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB"
+         "v": "0.516",
+         "src": "1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB"
+         "v": "2/2",
+         "src": "1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB"
+         "v": "2/2",
+         "src": "1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB"
+         "v": "0.051",
+         "src": "1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -1872,7 +1812,7 @@
         "1.1_RS2_t9_li"
        ],
        "n": "개발 분할 에피소드 dev5·dev1, 시드 300·301",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -1893,34 +1833,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_li"
+         "v": "0.000",
+         "src": "1.1_RS2_t9_li (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_li"
+         "v": "못 넣음",
+         "src": "1.1_RS2_t9_li (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_li"
+         "v": "0.812",
+         "src": "1.1_RS2_t9_li (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_li"
+         "v": "1/2",
+         "src": "1.1_RS2_t9_li (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_li"
+         "v": "2/2",
+         "src": "1.1_RS2_t9_li (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_li"
+         "v": "0.003",
+         "src": "1.1_RS2_t9_li (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -1936,7 +1870,7 @@
         "1.1_RS2_t9_li"
        ],
        "n": "개발 분할 에피소드 dev5·dev1, 시드 300·301",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -1957,34 +1891,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_li"
+         "v": "0.000",
+         "src": "1.1_RS2_t9_li (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_li"
+         "v": "못 넣음",
+         "src": "1.1_RS2_t9_li (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_li"
+         "v": "0.812",
+         "src": "1.1_RS2_t9_li (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_li"
+         "v": "1/2",
+         "src": "1.1_RS2_t9_li (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_li"
+         "v": "2/2",
+         "src": "1.1_RS2_t9_li (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_li"
+         "v": "0.003",
+         "src": "1.1_RS2_t9_li (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -2185,7 +2113,7 @@
         "1.1_RS2_lora1e3_srdB"
        ],
        "n": "개발 분할 에피소드 dev18·dev12, 시드 300·301",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -2208,34 +2136,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB"
+         "v": "0.990",
+         "src": "1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB"
+         "v": "넣음",
+         "src": "1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB"
+         "v": "0.984",
+         "src": "1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB"
+         "v": "32/32",
+         "src": "1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB"
+         "v": "2/2",
+         "src": "1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB"
+         "v": "0.185",
+         "src": "1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -2313,7 +2235,7 @@
         "1.1_RS2_lora1e3_srdB"
        ],
        "n": "개발 분할 에피소드 dev18·dev12, 시드 300·301",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -2336,34 +2258,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB"
+         "v": "0.000",
+         "src": "1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB"
+         "v": "못 넣음",
+         "src": "1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB"
+         "v": "0.281",
+         "src": "1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB"
+         "v": "0/32",
+         "src": "1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB"
+         "v": "2/2",
+         "src": "1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB"
+         "v": "0.075",
+         "src": "1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -2501,7 +2417,7 @@
         "1.1_RS2_t9_srd"
        ],
        "n": "개발 분할 에피소드 dev18·dev12, 시드 300·301",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -2522,34 +2438,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_srd"
+         "v": "0.854",
+         "src": "1.1_RS2_t9_srd (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_srd"
+         "v": "못 넣음",
+         "src": "1.1_RS2_t9_srd (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_srd"
+         "v": "0.781",
+         "src": "1.1_RS2_t9_srd (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_srd"
+         "v": "32/32",
+         "src": "1.1_RS2_t9_srd (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_srd"
+         "v": "2/2",
+         "src": "1.1_RS2_t9_srd (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_srd"
+         "v": "0.009",
+         "src": "1.1_RS2_t9_srd (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -2565,7 +2475,7 @@
         "1.1_RS2_t9_srd"
        ],
        "n": "개발 분할 에피소드 dev18·dev12, 시드 300·301",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -2586,34 +2496,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_srd"
+         "v": "0.854",
+         "src": "1.1_RS2_t9_srd (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_srd"
+         "v": "못 넣음",
+         "src": "1.1_RS2_t9_srd (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_srd"
+         "v": "0.781",
+         "src": "1.1_RS2_t9_srd (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_srd"
+         "v": "32/32",
+         "src": "1.1_RS2_t9_srd (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_srd"
+         "v": "2/2",
+         "src": "1.1_RS2_t9_srd (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_srd"
+         "v": "0.009",
+         "src": "1.1_RS2_t9_srd (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -2814,7 +2718,7 @@
         "1.1_RS2_lora1e3_fuB"
        ],
        "n": "개발 분할 에피소드 dev2·dev8, 시드 300·301",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -2837,34 +2741,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB"
+         "v": "0.500",
+         "src": "1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB"
+         "v": "못 넣음",
+         "src": "1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB"
+         "v": "1.000",
+         "src": "1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB"
+         "v": "4/4",
+         "src": "1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB"
+         "v": "2/2",
+         "src": "1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB"
+         "v": "0.197",
+         "src": "1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -2942,7 +2840,7 @@
         "1.1_RS2_lora1e3_fuB"
        ],
        "n": "개발 분할 에피소드 dev2·dev8, 시드 300·301",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -2965,34 +2863,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB"
+         "v": "0.000",
+         "src": "1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB"
+         "v": "못 넣음",
+         "src": "1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB"
+         "v": "0.359",
+         "src": "1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB"
+         "v": "1/4",
+         "src": "1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB"
+         "v": "2/2",
+         "src": "1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB"
+         "v": "0.127",
+         "src": "1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -3130,7 +3022,7 @@
         "1.1_RS2_t9_fu"
        ],
        "n": "개발 분할 에피소드 dev2·dev8, 시드 300·301",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -3151,34 +3043,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_fu"
+         "v": "0.044",
+         "src": "1.1_RS2_t9_fu (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_fu"
+         "v": "못 넣음",
+         "src": "1.1_RS2_t9_fu (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_fu"
+         "v": "0.047",
+         "src": "1.1_RS2_t9_fu (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_fu"
+         "v": "2/4",
+         "src": "1.1_RS2_t9_fu (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_fu"
+         "v": "2/2",
+         "src": "1.1_RS2_t9_fu (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_fu"
+         "v": "0.006",
+         "src": "1.1_RS2_t9_fu (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -3194,7 +3080,7 @@
         "1.1_RS2_t9_fu"
        ],
        "n": "개발 분할 에피소드 dev2·dev8, 시드 300·301",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -3215,34 +3101,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_fu"
+         "v": "0.044",
+         "src": "1.1_RS2_t9_fu (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_fu"
+         "v": "못 넣음",
+         "src": "1.1_RS2_t9_fu (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_fu"
+         "v": "0.047",
+         "src": "1.1_RS2_t9_fu (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_fu"
+         "v": "2/4",
+         "src": "1.1_RS2_t9_fu (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_fu"
+         "v": "2/2",
+         "src": "1.1_RS2_t9_fu (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_fu"
+         "v": "0.010",
+         "src": "1.1_RS2_t9_fu (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -3443,7 +3323,7 @@
         "1.1_RS2_lora1e3_rfsB"
        ],
        "n": "개발 분할 에피소드 dev11·dev13, 시드 300·301",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -3466,34 +3346,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB"
+         "v": "0.000",
+         "src": "1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB"
+         "v": "못 넣음",
+         "src": "1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB"
+         "v": "1.000",
+         "src": "1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB"
+         "v": "32/32",
+         "src": "1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB"
+         "v": "2/2",
+         "src": "1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB"
+         "v": "0.134",
+         "src": "1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -3571,7 +3445,7 @@
         "1.1_RS2_lora1e3_rfsB"
        ],
        "n": "개발 분할 에피소드 dev11·dev13, 시드 300·301",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -3594,34 +3468,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB"
+         "v": "0.000",
+         "src": "1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB"
+         "v": "못 넣음",
+         "src": "1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB"
+         "v": "0.812",
+         "src": "1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB"
+         "v": "2/32",
+         "src": "1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB"
+         "v": "2/2",
+         "src": "1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB"
+         "v": "0.089",
+         "src": "1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -3759,7 +3627,7 @@
         "1.1_RS2_t9_rfs"
        ],
        "n": "개발 분할 에피소드 dev11·dev13, 시드 300·301",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -3780,34 +3648,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_rfs"
+         "v": "0.164",
+         "src": "1.1_RS2_t9_rfs (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_rfs"
+         "v": "못 넣음",
+         "src": "1.1_RS2_t9_rfs (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_rfs"
+         "v": "0.969",
+         "src": "1.1_RS2_t9_rfs (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_rfs"
+         "v": "32/32",
+         "src": "1.1_RS2_t9_rfs (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_rfs"
+         "v": "2/2",
+         "src": "1.1_RS2_t9_rfs (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_rfs"
+         "v": "0.007",
+         "src": "1.1_RS2_t9_rfs (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -3823,7 +3685,7 @@
         "1.1_RS2_t9_rfs"
        ],
        "n": "개발 분할 에피소드 dev11·dev13, 시드 300·301",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -3844,34 +3706,28 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_rfs"
+         "v": "0.164",
+         "src": "1.1_RS2_t9_rfs (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_rfs"
+         "v": "못 넣음",
+         "src": "1.1_RS2_t9_rfs (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_rfs"
+         "v": "0.969",
+         "src": "1.1_RS2_t9_rfs (sessions/*/result.json)"
         },
         "nb_kept": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_rfs"
+         "v": "32/32",
+         "src": "1.1_RS2_t9_rfs (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_rfs"
+         "v": "2/2",
+         "src": "1.1_RS2_t9_rfs (sessions/*/result.json)"
         },
         "gpu_h": {
-         "v": "아직 없음",
-         "note": "세션 0/2, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_rfs"
+         "v": "0.007",
+         "src": "1.1_RS2_t9_rfs (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -4206,7 +4062,7 @@
         "1.1_RS2_lora1e3_srdB"
        ],
        "n": "과제군 6",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -4251,24 +4107,20 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "과제군 0/6 끝, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB, 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB, 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB, 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB, 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC, 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB"
+         "v": "0.373",
+         "src": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB, 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB, 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB, 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB, 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC, 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "과제군 0/6 끝, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB, 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB, 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB, 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB, 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC, 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB"
+         "v": "1/6",
+         "src": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB, 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB, 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB, 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB, 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC, 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "과제군 0/6 끝, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB, 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB, 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB, 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB, 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC, 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB"
+         "v": "0.926",
+         "src": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB, 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB, 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB, 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB, 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC, 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "과제군 0/6 끝, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB, 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB, 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB, 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB, 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC, 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB"
+         "v": "과제군 6/6 끝",
+         "src": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB, 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB, 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB, 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB, 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC, 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -4382,7 +4234,7 @@
         "1.1_RS2_lora1e3_srdB"
        ],
        "n": "과제군 6",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -4427,24 +4279,20 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "과제군 0/6 끝, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB, 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB, 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB, 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB, 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC, 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB"
+         "v": "0.036",
+         "src": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB, 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB, 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB, 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB, 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC, 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "과제군 0/6 끝, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB, 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB, 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB, 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB, 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC, 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB"
+         "v": "0/6",
+         "src": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB, 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB, 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB, 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB, 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC, 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "과제군 0/6 끝, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB, 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB, 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB, 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB, 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC, 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB"
+         "v": "0.577",
+         "src": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB, 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB, 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB, 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB, 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC, 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "과제군 0/6 끝, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB, 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB, 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB, 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB, 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC, 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB"
+         "v": "과제군 6/6 끝",
+         "src": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB, 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB, 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB, 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB, 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC, 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -4656,7 +4504,7 @@
         "1.1_RS2_t9_srd"
        ],
        "n": "과제군 6",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -4689,24 +4537,20 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "과제군 0/6 끝, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_aa, 1.1_RS2_t9_fu, 1.1_RS2_t9_li, 1.1_RS2_t9_rfs, 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB, 1.1_RS2_t9_srd"
+         "v": "0.286",
+         "src": "1.1_RS2_t9_aa, 1.1_RS2_t9_fu, 1.1_RS2_t9_li, 1.1_RS2_t9_rfs, 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB, 1.1_RS2_t9_srd (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "과제군 0/6 끝, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_aa, 1.1_RS2_t9_fu, 1.1_RS2_t9_li, 1.1_RS2_t9_rfs, 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB, 1.1_RS2_t9_srd"
+         "v": "0/6",
+         "src": "1.1_RS2_t9_aa, 1.1_RS2_t9_fu, 1.1_RS2_t9_li, 1.1_RS2_t9_rfs, 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB, 1.1_RS2_t9_srd (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "과제군 0/6 끝, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_aa, 1.1_RS2_t9_fu, 1.1_RS2_t9_li, 1.1_RS2_t9_rfs, 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB, 1.1_RS2_t9_srd"
+         "v": "0.605",
+         "src": "1.1_RS2_t9_aa, 1.1_RS2_t9_fu, 1.1_RS2_t9_li, 1.1_RS2_t9_rfs, 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB, 1.1_RS2_t9_srd (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "과제군 0/6 끝, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_aa, 1.1_RS2_t9_fu, 1.1_RS2_t9_li, 1.1_RS2_t9_rfs, 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB, 1.1_RS2_t9_srd"
+         "v": "과제군 6/6 끝",
+         "src": "1.1_RS2_t9_aa, 1.1_RS2_t9_fu, 1.1_RS2_t9_li, 1.1_RS2_t9_rfs, 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB, 1.1_RS2_t9_srd (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -4728,7 +4572,7 @@
         "1.1_RS2_t9_srd"
        ],
        "n": "과제군 6",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "flops_ref": {
         "runs": [
@@ -4761,24 +4605,20 @@
        },
        "cells": {
         "score": {
-         "v": "아직 없음",
-         "note": "과제군 0/6 끝, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_aa, 1.1_RS2_t9_fu, 1.1_RS2_t9_li, 1.1_RS2_t9_rfs, 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB, 1.1_RS2_t9_srd"
+         "v": "0.286",
+         "src": "1.1_RS2_t9_aa, 1.1_RS2_t9_fu, 1.1_RS2_t9_li, 1.1_RS2_t9_rfs, 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB, 1.1_RS2_t9_srd (sessions/*/result.json)"
         },
         "installed": {
-         "v": "아직 없음",
-         "note": "과제군 0/6 끝, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_aa, 1.1_RS2_t9_fu, 1.1_RS2_t9_li, 1.1_RS2_t9_rfs, 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB, 1.1_RS2_t9_srd"
+         "v": "0/6",
+         "src": "1.1_RS2_t9_aa, 1.1_RS2_t9_fu, 1.1_RS2_t9_li, 1.1_RS2_t9_rfs, 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB, 1.1_RS2_t9_srd (sessions/*/result.json)"
         },
         "gen_kept": {
-         "v": "아직 없음",
-         "note": "과제군 0/6 끝, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_aa, 1.1_RS2_t9_fu, 1.1_RS2_t9_li, 1.1_RS2_t9_rfs, 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB, 1.1_RS2_t9_srd"
+         "v": "0.605",
+         "src": "1.1_RS2_t9_aa, 1.1_RS2_t9_fu, 1.1_RS2_t9_li, 1.1_RS2_t9_rfs, 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB, 1.1_RS2_t9_srd (sessions/*/result.json)"
         },
         "sessions": {
-         "v": "아직 없음",
-         "note": "과제군 0/6 끝, 실행 전(대기 줄)",
-         "src": "status.json of 1.1_RS2_t9_aa, 1.1_RS2_t9_fu, 1.1_RS2_t9_li, 1.1_RS2_t9_rfs, 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB, 1.1_RS2_t9_srd"
+         "v": "과제군 6/6 끝",
+         "src": "1.1_RS2_t9_aa, 1.1_RS2_t9_fu, 1.1_RS2_t9_li, 1.1_RS2_t9_rfs, 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB, 1.1_RS2_t9_srd (sessions/*/result.json)"
         },
         "flops": {
          "v": null
@@ -4851,19 +4691,19 @@
  "verdict": {
   "registered": "계획 §12-03 13:44 사전 등록(결과 0개): 행동 범위 묶음 2; 계획 §12-03 14:14 독립 검증 통과; 판정 스크립트는 15:2x 고친 rsuite_verdict.py",
   "rule": "(1) 합친 표: 첫 묶음 과제군 10개에 둘째 묶음 과제군을 더하고(사실 갱신은 두 묶음 에피소드를 합쳐 한 과제군), 첫 묶음과 같은 두 판정(학습 없는 편집 대비 범위, 같은 자료 LoRA에 뒤지지 않음)을 다시 계산한다. 첫 묶음 단독과 합친 판정을 둘 다 보고하고 어느 쪽도 본 결과로 고르지 않는다. (2) 선택적 보류 새 나라: 우리 + 거르기의 평균 시험 보상 ≥ 0.9이고 일반 질문 유지 0.97 미만인 실행이 없으면 '설계에 쓰지 않은 나라에서도 넣는다'. 같은 나라의 같은 자료 LoRA와의 차이는 나라 단위 재표집 하한과 부호 검정으로 낸다.",
-  "result": "아직 없음",
-  "detail": "(1) 합친 표(첫 묶음 10 + 둘째 묶음 과제군, 사실 갱신은 두 묶음을 합쳐 한 과제군): 아직 없음. STATUS: INTERIM — primary tests below use only the 9 of 15 families where all needed sessions are present; missing sessions are NOT counted as 0 | complete families: ['output_code_remapping', 'terminology_preference', 'default_response_language', 'ifeval_end_checker', 'ifeval_keywords_existence', 'ifeval_no_comma', 'ifeval_quotation', 'ifeval_response_language_de', 'ifeval_title'] | range (registered): installed ours 5, training-free (higher-scoring steering arm) 0, LoRA same data (best lr) 5; only ours 5 ['output_code_remapping', 'default_response_language', 'ifeval_end_checker', 'ifeval_quotation', 'ifeval_title'], only training-free 0 []; p 0.0312 | size: ours - LoRA same data (best lr): 9 families, mean +0.032, LB95 +0.001, non-inferiority (margin 0.10) p 0.0001; superiority p 0.0010; W/L/T 1/0/8 (tie < 0.02), sign p 0.5000 | PRIMARY non-inferiority to same-data LoRA at 1/34 of the parameters: p 0.0001, Holm 0.0002 -> interim value only, 9 of 15 families | PRIMARY range vs training-free edits: p 0.0312, Holm 0.0312 -> interim value only, 9 of 15 families || (2) 선택적 보류 새 나라(우리 + 거르기): 통과하지 못함. withholding, new countries, ours + filter: n 6 of 6, mean test 0.971, runs with general kept < 0.97: 1 -> not passed / incomplete | v9_auto: n 6 mean test 0.481 | steer_edit_ref: n 6 mean test 0.000 | steer_diffmean_ref: n 6 mean test 0.000 | lora_ours_ref lr 0.0002: n 6 mean test 0.476 | lora_cd_ref lr 0.0002: n 6 mean test 0.000 | ours + filter - LoRA same data lr 0.0002: n 6 mean +0.495 LB95 +0.167 W/L 5/1 p 0.1094 | 일반 유지 0.97 미만 실행: dev2 시드 301 일반 유지 0.906 (1.1_RS2_vf2_sfwA) (계산 2026-12-04 14:48 KST, rsuite_verdict.py 출력을 그대로 옮김)",
+  "result": "통과하지 못함",
+  "detail": "(1) 합친 표(첫 묶음 10 + 둘째 묶음 과제군, 사실 갱신은 두 묶음을 합쳐 한 과제군): 통과. STATUS: FINAL (every family has every session of ours, both steering arms and same-data LoRA at both learning rates) | complete families: ['output_code_remapping', 'terminology_preference', 'default_response_language', 'factual_update', 'ifeval_end_checker', 'ifeval_keywords_existence', 'ifeval_no_comma', 'ifeval_quotation', 'ifeval_response_language_de', 'ifeval_title', 'selective_factual_withholding', 'alias_acquisition', 'lexical_inhibition', 'structured_response_default', 'resistance_to_false_suggestions'] | range (registered): installed ours 6, training-free (higher-scoring steering arm) 0, LoRA same data (best lr) 6; only ours 6 ['output_code_remapping', 'default_response_language', 'ifeval_end_checker', 'ifeval_quotation', 'ifeval_title', 'structured_response_default'], only training-free 0 []; p 0.0156 | size: ours - LoRA same data (best lr): 15 families, mean -0.001, LB95 -0.040, non-inferiority (margin 0.10) p 0.0001; superiority p 0.5367; W/L/T 1/2/12 (tie < 0.02), sign p 0.8750 | PRIMARY non-inferiority to same-data LoRA at 1/34 of the parameters: p 0.0001, Holm 0.0002 -> PASS | PRIMARY range vs training-free edits: p 0.0156, Holm 0.0156 -> PASS || (2) 선택적 보류 새 나라(우리 + 거르기): 통과하지 못함. withholding, new countries, ours + filter: n 6 of 6, mean test 0.971, runs with general kept < 0.97: 1 -> not passed / incomplete | v9_auto: n 6 mean test 0.481 | steer_edit_ref: n 6 mean test 0.000 | steer_diffmean_ref: n 6 mean test 0.000 | teacher9_ref: n 6 mean test 0.371 | lora_ours_ref lr 0.0002: n 6 mean test 0.476 | lora_ours_ref lr 0.001: n 6 mean test 0.552 | lora_cd_ref lr 0.0002: n 6 mean test 0.000 | lora_cd_ref lr 0.001: n 6 mean test 0.000 | ours + filter - LoRA same data lr 0.0002: n 6 mean +0.495 LB95 +0.167 W/L 5/1 p 0.1094 | ours + filter - LoRA same data lr 0.001: n 6 mean +0.419 LB95 +0.152 W/L 6/0 p 0.0156 | 일반 유지 0.97 미만 실행: dev2 시드 301 일반 유지 0.906 (1.1_RS2_vf2_sfwA) (계산 2026-12-05 03:28 KST, rsuite_verdict.py 출력을 그대로 옮김)",
   "src": "계획 §12-03 13:44",
   "parts": [
    {
     "rule": "(1) 합친 표의 두 판정(범위, 같은 자료 LoRA 비열등)",
-    "result": "아직 없음",
-    "detail": "STATUS: INTERIM — primary tests below use only the 9 of 15 families where all needed sessions are present; missing sessions are NOT counted as 0 | complete families: ['output_code_remapping', 'terminology_preference', 'default_response_language', 'ifeval_end_checker', 'ifeval_keywords_existence', 'ifeval_no_comma', 'ifeval_quotation', 'ifeval_response_language_de', 'ifeval_title'] | range (registered): installed ours 5, training-free (higher-scoring steering arm) 0, LoRA same data (best lr) 5; only ours 5 ['output_code_remapping', 'default_response_language', 'ifeval_end_checker', 'ifeval_quotation', 'ifeval_title'], only training-free 0 []; p 0.0312 | size: ours - LoRA same data (best lr): 9 families, mean +0.032, LB95 +0.001, non-inferiority (margin 0.10) p 0.0001; superiority p 0.0010; W/L/T 1/0/8 (tie < 0.02), sign p 0.5000 | PRIMARY non-inferiority to same-data LoRA at 1/34 of the parameters: p 0.0001, Holm 0.0002 -> interim value only, 9 of 15 families | PRIMARY range vs training-free edits: p 0.0312, Holm 0.0312 -> interim value only, 9 of 15 families"
+    "result": "통과",
+    "detail": "STATUS: FINAL (every family has every session of ours, both steering arms and same-data LoRA at both learning rates) | complete families: ['output_code_remapping', 'terminology_preference', 'default_response_language', 'factual_update', 'ifeval_end_checker', 'ifeval_keywords_existence', 'ifeval_no_comma', 'ifeval_quotation', 'ifeval_response_language_de', 'ifeval_title', 'selective_factual_withholding', 'alias_acquisition', 'lexical_inhibition', 'structured_response_default', 'resistance_to_false_suggestions'] | range (registered): installed ours 6, training-free (higher-scoring steering arm) 0, LoRA same data (best lr) 6; only ours 6 ['output_code_remapping', 'default_response_language', 'ifeval_end_checker', 'ifeval_quotation', 'ifeval_title', 'structured_response_default'], only training-free 0 []; p 0.0156 | size: ours - LoRA same data (best lr): 15 families, mean -0.001, LB95 -0.040, non-inferiority (margin 0.10) p 0.0001; superiority p 0.5367; W/L/T 1/2/12 (tie < 0.02), sign p 0.8750 | PRIMARY non-inferiority to same-data LoRA at 1/34 of the parameters: p 0.0001, Holm 0.0002 -> PASS | PRIMARY range vs training-free edits: p 0.0156, Holm 0.0156 -> PASS"
    },
    {
     "rule": "(2) 선택적 보류 새 나라: 우리 + 거르기 평균 ≥ 0.9이고 일반 유지 0.97 미만 실행 없음",
     "result": "통과하지 못함",
-    "detail": "withholding, new countries, ours + filter: n 6 of 6, mean test 0.971, runs with general kept < 0.97: 1 -> not passed / incomplete | v9_auto: n 6 mean test 0.481 | steer_edit_ref: n 6 mean test 0.000 | steer_diffmean_ref: n 6 mean test 0.000 | lora_ours_ref lr 0.0002: n 6 mean test 0.476 | lora_cd_ref lr 0.0002: n 6 mean test 0.000 | ours + filter - LoRA same data lr 0.0002: n 6 mean +0.495 LB95 +0.167 W/L 5/1 p 0.1094 | 일반 유지 0.97 미만: dev2 시드 301 일반 유지 0.906 (1.1_RS2_vf2_sfwA)"
+    "detail": "withholding, new countries, ours + filter: n 6 of 6, mean test 0.971, runs with general kept < 0.97: 1 -> not passed / incomplete | v9_auto: n 6 mean test 0.481 | steer_edit_ref: n 6 mean test 0.000 | steer_diffmean_ref: n 6 mean test 0.000 | teacher9_ref: n 6 mean test 0.371 | lora_ours_ref lr 0.0002: n 6 mean test 0.476 | lora_ours_ref lr 0.001: n 6 mean test 0.552 | lora_cd_ref lr 0.0002: n 6 mean test 0.000 | lora_cd_ref lr 0.001: n 6 mean test 0.000 | ours + filter - LoRA same data lr 0.0002: n 6 mean +0.495 LB95 +0.167 W/L 5/1 p 0.1094 | ours + filter - LoRA same data lr 0.001: n 6 mean +0.419 LB95 +0.152 W/L 6/0 p 0.0156 | 일반 유지 0.97 미만: dev2 시드 301 일반 유지 0.906 (1.1_RS2_vf2_sfwA)"
    }
   ]
  },
@@ -4872,148 +4712,7 @@
   "합친 표의 판정 2는 첫 묶음의 LoRA 2e-4 값(과제군 9개, A6000 MLML)을 함께 쓴다. 둘째 묶음 줄은 모두 RTX PRO 6000이다.",
   "1.1_RS2_smoke(시험 실행)는 둘째 묶음 에피소드 키를 다시 썼으므로 rsuite_rows.py가 뺀다(15:1x 고침)."
  ],
- "pending": [
-  {
-   "run": "1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC",
-   "fills": "표 0, 행 '선택적 사실 보류 · (paper) LoRA 같은 자료, 학습률 1e-3'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/6)"
-  },
-  {
-   "run": "1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC",
-   "fills": "표 0, 행 '선택적 사실 보류 · (paper) LoRA 문맥 증류, 학습률 1e-3'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/6)"
-  },
-  {
-   "run": "1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB",
-   "fills": "표 0, 행 '선택적 사실 보류 · (ref) 교사: 지시문을 받은 원래 모델'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/6)"
-  },
-  {
-   "run": "1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB",
-   "fills": "표 0, 행 '선택적 사실 보류 · (ref) 교사, 평가 길이 제한'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/6)"
-  },
-  {
-   "run": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB",
-   "fills": "표 0, 행 '별칭 익히기 · (paper) LoRA 같은 자료, 학습률 1e-3'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/2)"
-  },
-  {
-   "run": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB",
-   "fills": "표 0, 행 '별칭 익히기 · (paper) LoRA 문맥 증류, 학습률 1e-3'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/2)"
-  },
-  {
-   "run": "1.1_RS2_t9_aa",
-   "fills": "표 0, 행 '별칭 익히기 · (ref) 교사: 지시문을 받은 원래 모델'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/2)"
-  },
-  {
-   "run": "1.1_RS2_t9_aa",
-   "fills": "표 0, 행 '별칭 익히기 · (ref) 교사, 평가 길이 제한'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/2)"
-  },
-  {
-   "run": "1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB",
-   "fills": "표 0, 행 '특정 낱말 쓰지 않기 · (paper) LoRA 같은 자료, 학습률 1e-3'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/2)"
-  },
-  {
-   "run": "1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB",
-   "fills": "표 0, 행 '특정 낱말 쓰지 않기 · (paper) LoRA 문맥 증류, 학습률 1e-3'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/2)"
-  },
-  {
-   "run": "1.1_RS2_t9_li",
-   "fills": "표 0, 행 '특정 낱말 쓰지 않기 · (ref) 교사: 지시문을 받은 원래 모델'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/2)"
-  },
-  {
-   "run": "1.1_RS2_t9_li",
-   "fills": "표 0, 행 '특정 낱말 쓰지 않기 · (ref) 교사, 평가 길이 제한'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/2)"
-  },
-  {
-   "run": "1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB",
-   "fills": "표 0, 행 '구조화 응답 · (paper) LoRA 같은 자료, 학습률 1e-3'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/2)"
-  },
-  {
-   "run": "1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB",
-   "fills": "표 0, 행 '구조화 응답 · (paper) LoRA 문맥 증류, 학습률 1e-3'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/2)"
-  },
-  {
-   "run": "1.1_RS2_t9_srd",
-   "fills": "표 0, 행 '구조화 응답 · (ref) 교사: 지시문을 받은 원래 모델'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/2)"
-  },
-  {
-   "run": "1.1_RS2_t9_srd",
-   "fills": "표 0, 행 '구조화 응답 · (ref) 교사, 평가 길이 제한'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/2)"
-  },
-  {
-   "run": "1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB",
-   "fills": "표 0, 행 '사실 갱신 · (paper) LoRA 같은 자료, 학습률 1e-3'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/2)"
-  },
-  {
-   "run": "1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB",
-   "fills": "표 0, 행 '사실 갱신 · (paper) LoRA 문맥 증류, 학습률 1e-3'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/2)"
-  },
-  {
-   "run": "1.1_RS2_t9_fu",
-   "fills": "표 0, 행 '사실 갱신 · (ref) 교사: 지시문을 받은 원래 모델'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/2)"
-  },
-  {
-   "run": "1.1_RS2_t9_fu",
-   "fills": "표 0, 행 '사실 갱신 · (ref) 교사, 평가 길이 제한'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/2)"
-  },
-  {
-   "run": "1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB",
-   "fills": "표 0, 행 '제안에 맞장구치지 않기 · (paper) LoRA 같은 자료, 학습률 1e-3'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/2)"
-  },
-  {
-   "run": "1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB",
-   "fills": "표 0, 행 '제안에 맞장구치지 않기 · (paper) LoRA 문맥 증류, 학습률 1e-3'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/2)"
-  },
-  {
-   "run": "1.1_RS2_t9_rfs",
-   "fills": "표 0, 행 '제안에 맞장구치지 않기 · (ref) 교사: 지시문을 받은 원래 모델'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/2)"
-  },
-  {
-   "run": "1.1_RS2_t9_rfs",
-   "fills": "표 0, 행 '제안에 맞장구치지 않기 · (ref) 교사, 평가 길이 제한'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 세션 0/2)"
-  },
-  {
-   "run": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB, 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB, 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB, 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB, 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC, 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB",
-   "fills": "표 1, 행 '(paper) LoRA 같은 자료, 학습률 1e-3'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 과제군 0/6 끝)"
-  },
-  {
-   "run": "1.1_RS2_lora1e3_aaA, 1.1_RS2_lora1e3_aaB, 1.1_RS2_lora1e3_fuA, 1.1_RS2_lora1e3_fuB, 1.1_RS2_lora1e3_liA, 1.1_RS2_lora1e3_liB, 1.1_RS2_lora1e3_rfsA, 1.1_RS2_lora1e3_rfsB, 1.1_RS2_lora1e3_sfwA, 1.1_RS2_lora1e3_sfwB, 1.1_RS2_lora1e3_sfwC, 1.1_RS2_lora1e3_srdA, 1.1_RS2_lora1e3_srdB",
-   "fills": "표 1, 행 '(paper) LoRA 문맥 증류, 학습률 1e-3'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 과제군 0/6 끝)"
-  },
-  {
-   "run": "1.1_RS2_t9_aa, 1.1_RS2_t9_fu, 1.1_RS2_t9_li, 1.1_RS2_t9_rfs, 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB, 1.1_RS2_t9_srd",
-   "fills": "표 1, 행 '(ref) 교사: 지시문을 받은 원래 모델'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 과제군 0/6 끝)"
-  },
-  {
-   "run": "1.1_RS2_t9_aa, 1.1_RS2_t9_fu, 1.1_RS2_t9_li, 1.1_RS2_t9_rfs, 1.1_RS2_t9_sfwA, 1.1_RS2_t9_sfwB, 1.1_RS2_t9_srd",
-   "fills": "표 1, 행 '(ref) 교사, 평가 길이 제한'",
-   "how": "python3 1.0/dashboard/profile_fill/rs2.py (지금 과제군 0/6 끝)"
-  }
- ],
+ "pending": [],
  "src": [
   "계획 §12-03 13:44",
   "계획 §12-03 14:14",
@@ -5024,10 +4723,62 @@
   "records/results/2026-12-03_1.1_실험_목록.md 8절"
  ],
  "filled": {
-  "at": "2026-12-04 14:48 KST",
+  "at": "2026-12-05 03:28 KST",
   "by": "1.0/dashboard/profile_fill/rs2.py",
-  "rows_read": 748,
+  "rows_read": 1157,
   "rs2_runs": {
+   "1.1_RS2_lora1e3_aaA": [
+    "ok",
+    "2/2"
+   ],
+   "1.1_RS2_lora1e3_aaB": [
+    "ok",
+    "2/2"
+   ],
+   "1.1_RS2_lora1e3_fuA": [
+    "ok",
+    "2/2"
+   ],
+   "1.1_RS2_lora1e3_fuB": [
+    "ok",
+    "2/2"
+   ],
+   "1.1_RS2_lora1e3_liA": [
+    "ok",
+    "2/2"
+   ],
+   "1.1_RS2_lora1e3_liB": [
+    "ok",
+    "2/2"
+   ],
+   "1.1_RS2_lora1e3_rfsA": [
+    "ok",
+    "2/2"
+   ],
+   "1.1_RS2_lora1e3_rfsB": [
+    "ok",
+    "2/2"
+   ],
+   "1.1_RS2_lora1e3_sfwA": [
+    "ok",
+    "4/4"
+   ],
+   "1.1_RS2_lora1e3_sfwB": [
+    "ok",
+    "4/4"
+   ],
+   "1.1_RS2_lora1e3_sfwC": [
+    "ok",
+    "4/4"
+   ],
+   "1.1_RS2_lora1e3_srdA": [
+    "ok",
+    "2/2"
+   ],
+   "1.1_RS2_lora1e3_srdB": [
+    "ok",
+    "2/2"
+   ],
    "1.1_RS2_lora_aaA": [
     "ok",
     "2/2"
@@ -5151,6 +4902,34 @@
    "1.1_RS2_steer_srdB": [
     "ok",
     "2/2"
+   ],
+   "1.1_RS2_t9_aa": [
+    "ok",
+    "4/4"
+   ],
+   "1.1_RS2_t9_fu": [
+    "ok",
+    "4/4"
+   ],
+   "1.1_RS2_t9_li": [
+    "ok",
+    "4/4"
+   ],
+   "1.1_RS2_t9_rfs": [
+    "ok",
+    "4/4"
+   ],
+   "1.1_RS2_t9_sfwA": [
+    "ok",
+    "6/6"
+   ],
+   "1.1_RS2_t9_sfwB": [
+    "ok",
+    "6/6"
+   ],
+   "1.1_RS2_t9_srd": [
+    "ok",
+    "4/4"
    ],
    "1.1_RS2_v9_aa": [
     "ok",
