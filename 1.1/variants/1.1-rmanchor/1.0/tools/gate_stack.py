@@ -158,6 +158,7 @@ import general_eval as GE                                                      #
 import v9gate_install as G                                                     # noqa: E402
 import gate_route as GR                                                        # noqa: E402  (1.1-gscalefix)
 import rm_anchor as AN                                                         # noqa: E402  (1.1-rmanchor)
+import rm_anchor_lora as ANL                                                   # noqa: E402  (1.1-rmanchor §7)
 
 TOOL, VERSION = "gate_stack", "gstack-1-rmanchor"
 MEMORY_TARGET_GIB = 30.0
@@ -225,6 +226,9 @@ ARMS = {
               "kind": "lora", "lr": 2e-4, "accum": 2},
     "lora2rm": {"src": "lora2e4", "arm": "lora_ours_ref", "commit": "3c2af4b", "gated": False, "merge": "regmean",
                 "kind": "lora", "lr": 2e-4, "accum": 2, "data_arm": "v9"},
+    "lora2rm_awc": {"src": "lora2e4", "arm": "lora_ours_ref", "commit": "3c2af4b", "gated": False,
+                    "merge": "regmean_anchor_lora", "kind": "lora", "lr": 2e-4, "accum": 2, "data_arm": "v9",
+                    "anchor": "wc"},                                   # 1.1-rmanchor §7: lora2rm + the awc anchor
 }
 LORA_CACHE_GIB = 8.0
 FACT_FILE_DEFAULT = "/data/daehan/Flexible_WSP/1.1/prereg/factmerge.json"
@@ -233,7 +237,7 @@ SRC_OF_ARM = {"v9": "v9", "v9regmean": "v9", "v9gatec": "gc", "lora2": "lora", "
               "lora2ties": "lora", "v9gatec_ta": "gc",
               "v9gatec_thr": "gc", "v9gatec_topk1": "gc", "v9gatec_topk2": "gc", "v9gatecn": "gcn",   # 1.1-gscalefix
               "v9gatecn_thr": "gcn", "v9gatecn_topk2": "gcn",
-              "v9regmean_aw": "v9", "v9regmean_awc": "v9"}                                            # 1.1-rmanchor
+              "v9regmean_aw": "v9", "v9regmean_awc": "v9", "lora2rm_awc": "lora"}                     # 1.1-rmanchor
 THR_GRID_DEFAULT = "0.1,0.2,0.3,0.4,0.5"                    # 1.1-gscalefix: dead-zone t (dev)
 TOPK_P_GRID_DEFAULT = "0.1,0.2,0.3,0.5"                     # 1.1-gscalefix: null-slot tau = logit(p) (dev)
 LM_PARAMS_TOTAL = 3880263168                                # 1.0/ops/model_params.json lm_params_total (FLOPs basis)
@@ -776,12 +780,19 @@ def plan_main(args, arms, bundles, rules_of, drops, fb=None):
         out["fact_bundles"] = {b: {k: v for k, v in fb[b].items() if k != "listed_l412"} for b in bundles}
     out["memory_plan_gib"] = {"model_bf16": 9.8, "generation_and_window_logits": "<= 4", "regmean_one_layer": "<= 3",
                               "expected_peak": "<= 20", "cap": args.gpu_cap_gib, "launcher_size": 30}
-    if any(ARMS[a]["merge"] == "regmean_anchor" for a in arms):       # 1.1-rmanchor
+    if any(ARMS[a]["merge"] in ("regmean_anchor", "regmean_anchor_lora") for a in arms):       # 1.1-rmanchor
         out["anchor"] = {"tokens": args.anchor_tokens, "grid": [0.0] + AN.parse_grid(args.anchor_grid),
                          "val_windows": args.val_windows, "kinds": {a: ARMS[a].get("anchor") for a in arms},
                          "memory_extra_gib": "G_text float64 d x d (0.8) + one more solve factor (0.8) + an anchor batch "
                                              "of --act-batch-tokens rows (<= 2): GSCALE v9regmean peaked at 13.1 (N20) / "
                                              "14.6 (N50) GiB, expected <= ~19 GiB; launcher size 30 (default)"}
+        if "lora2rm_awc" in arms:                                      # 1.1-rmanchor §7
+            out["anchor"]["lora2rm_awc_memory"] = (
+                "GPU: lora2rm's peak (18.0 GiB N20, 19.7 GiB N50 in 1.1_GSCALE_*_lora2rm) + the anchor's four-input capture "
+                "buffers 65,536 x 17,408 bf16 (2.1 GiB) + one float64 solve on the GPU (2 x 0.84 GiB): <= ~24 GiB, cap "
+                "--gpu-cap-gib 30. CPU: G0 float64 for 34 layers x 4 inputs (28.6 GiB down_in + 4.5 GiB the rest), G_text "
+                "float32 (16.6 GiB), right-hand sides float32 (12.0 GiB), one dense Delta set float32 (12.0 GiB; two "
+                "with --anchor-no-stop): ~74 GiB per run")
     print(json.dumps(out, ensure_ascii=False, indent=1))
     return 0 if not problems else 1
 
@@ -848,6 +859,8 @@ def main():
     ap.add_argument("--anchor-tokens", type=int, default=AN.ANCHOR_TOKENS_DEFAULT)
     ap.add_argument("--anchor-grid", default=AN.GRID_DEFAULT, help="l0 values > 0 (l0 = 0 is always run)")
     ap.add_argument("--val-windows", type=int, default=AN.VAL_WINDOWS_DEFAULT, help="WikiText-103 validation windows (primary)")
+    ap.add_argument("--anchor-no-stop", action="store_true",
+                    help="lora2rm_awc smoke only: measure validation at every grid l0 instead of stopping at the first within 1 %")
     args = ap.parse_args([x for x in sys.argv[1:] if x != "--"])
     if args.selftest:
         return max(selftest(), AN.selftest())                          # 1.1-rmanchor: + the anchor solve's CPU checks
@@ -855,7 +868,7 @@ def main():
     if not arms or any(a not in ARMS for a in arms):
         sys.exit(f"refused: --arms {args.arms!r} (of {sorted(ARMS)})")
     smoke = args.smoke or os.environ.get("RUN_SMOKE") == "1"
-    if any(ARMS[a]["merge"] == "regmean_anchor" for a in arms):       # 1.1-rmanchor
+    if any(ARMS[a]["merge"] in ("regmean_anchor", "regmean_anchor_lora") for a in arms):       # 1.1-rmanchor
         try:
             AN.parse_grid(args.anchor_grid)
         except ValueError as ex:
@@ -952,7 +965,7 @@ def main():
     need_w = any(kind_of(a) == "rank1" for a in arms)
     need_l = any(kind_of(a) == "lora" for a in arms)
     data_recs = {}
-    if "lora2rm" in arms:                                              # RegMean's questions: the v9 sessions of the same pairs
+    if "lora2rm" in arms or "lora2rm_awc" in arms:                     # RegMean's questions: the v9 sessions of the same pairs
         try:
             data_recs = {k: load_rule(ARMS["lora2rm"]["data_arm"], k, args.seed_set) for k in rules}
         except Exception as ex:                                        # noqa: BLE001
@@ -1174,6 +1187,190 @@ def main():
                            "pool_controls": pool_rec, "sequences": seq_rec, "cache_gib_per_layer": round(cache_gib, 3),
                            "modules_solved": len(D), "inputs_with_jitter": jit, "seconds": round(time.time() - t1, 1)}
         return [{"edit_id": f"{a}:{args.bundle}:N{len(rules)}", "k": None, "dense": D, "scale": 1.0}]
+
+    def lora_anchor_stack(a, R_, arec):
+        """1.1-rmanchor §7 (lora2rm_awc): lora_regmean_stack's data, answers, groups and captures, plus the awc anchor; G0,
+        the right-hand sides and G_text built ONCE per layer and input (CPU memory); then l0 ascending over the grid: solve
+        (one dense Delta set in memory at a time), install (DENSE, as lora2rm), WikiText-103 validation windows, and stop at
+        the first l0 with |validation ppl change| <= 1 % (the primary; none -> the largest). l0 = 0 is solved too for its
+        validation value only (one extra install; its test values come from 1.1_GSCALE_<bundle>_lora2rm). Returns the
+        primary's dense stack entry; the caller grades it as lora2rm is graded."""
+        t1 = time.time()
+        tok_m = tokens_now()
+        grid = AN.parse_grid(args.anchor_grid)
+        L_ = AN.SEQ_LEN
+        count = (lambda n: prog.tokens(n, 0))
+        tok = ev.nt.tokenizer
+        inc = sorted([R_[k] for k in rules], key=lambda x: (str(x["task"]), int(x["episode"]), data_recs[x["rule"]]["session_id"]))
+        proxies = [{"session_id": data_recs[x["rule"]]["session_id"], "result": data_recs[x["rule"]]["result"], "sess": x["sess"]}
+                   for x in inc]
+        key, pool_q, pool_rec = R.select_data(proxies, args, oc)
+        seqs, seq_rec, n_rows = LR.build_sequences(ev, inc, proxies, pool_q, key, args, control_tokens,
+                                                   tcfg["eval"]["dev_batch"], gans_path)
+        aseqs, a_rec, atitles = AN.build_anchor(tok, ARMS[a]["anchor"], args.anchor_tokens)
+        vids, vprov = AN.val_windows(tok, args.val_windows, L_)
+        ttl = AN.test_titles(tok, GE.DEFAULTS["ppl_windows"] * GE.DEFAULTS["ppl_window_len"])
+        tchk = AN.titles_check(atitles, vprov["titles"], ttl)
+        arec["anchor"], arec["validation_windows"], arec["titles_check"] = a_rec, vprov, tchk
+        if not tchk["disjoint"]:
+            raise RuntimeError(f"anchor / validation / test articles overlap: {json.dumps(tchk)[:600]}")
+        off = 0
+        for x in aseqs:
+            x["off"] = off
+            off += x["n"]
+        arows = off
+        widths = {"attn_in": int(ev.layers[0].self_attn.q_proj.weight.shape[1]),
+                  "o_in": int(ev.layers[0].self_attn.o_proj.weight.shape[1]),
+                  "mlp_in": int(ev.layers[0].mlp.gate_proj.weight.shape[1]),
+                  "down_in": int(ev.layers[0].mlp.down_proj.weight.shape[1])}
+        cache_gib = n_rows * sum(widths.values()) * 2 / 2**30
+        if cache_gib > LORA_CACHE_GIB:
+            raise RuntimeError(f"one layer's cached inputs need {cache_gib:.2f} GiB > {LORA_CACHE_GIB}")
+        mods = {(name, l): mod for name, l, mod in BL.lora_modules(ev.layers)}
+        pad = ev.nt.tokenizer.pad_token_id
+        pad = int(pad if pad is not None else ev.nt.tokenizer.eos_token_id)
+        batches = R.act_batches(seqs, args.act_batch_tokens)
+        abatches = R.act_batches(aseqs, args.act_batch_tokens)
+        by_rule = {x["rule"] for x in inc}
+
+        def rows_of(xs):
+            return torch.cat([torch.arange(x["off"], x["off"] + x["n"]) for x in xs]).to(dev) if xs else \
+                torch.zeros(0, dtype=torch.long, device=dev)
+        groups = []
+        for k in rules:
+            r_ = rows_of([x for x in seqs if x["group"] == k])
+            groups.append({"name": k, "rule": k, "rows": r_, "w": 1.0 / max(1, r_.numel())})
+        cr = rows_of([x for x in seqs if x["group"] == "controls" and x["owners"] & (by_rule | {"pool"})])
+        groups.append({"name": "controls", "rule": None, "rows": cr, "w": 1.0 / max(1, cr.numel())})
+        adapters = {x["rule"]: {"weights": x["weights"], "scale": x["scale"]} for x in inc}
+        inc[0]["sess"]._ev_weights([])
+        if BL._HOOKS["ev"] or LM.DENSE.on is not None or getattr(ev, "_gate_layers", set()):
+            raise RuntimeError("the evaluation target is not at its original weights before the capture")
+        vbase = AN.val_ppl(ev.nt, vids, args.val_windows, L_, count)
+        tf32 = (torch.backends.cuda.matmul.allow_tf32, torch.get_float32_matmul_precision())
+        G0s, Gts, RHS, Hs, HA = {}, {}, {}, None, None
+        atok = 0
+        try:
+            torch.backends.cuda.matmul.allow_tf32 = False
+            torch.set_float32_matmul_precision("highest")
+            Hs = {name: torch.empty(n_rows, widths[name], dtype=torch.bfloat16, device=dev) for name, _, _ in LR.INPUTS}
+            HA = {name: torch.empty(arows, widths[name], dtype=torch.bfloat16, device=dev) for name, _, _ in LR.INPUTS}
+            for l in range(len(ev.layers)):
+                ml = {nm: mods[(nm, l)] for nm in BL.TARGETS}
+                ntok, _ = LR.capture4(ev, ml, seqs, batches, Hs, pad)
+                models._count(int(round(ntok * (l + 1) / len(ev.layers))), 0)
+                ntok_a, _ = LR.capture4(ev, ml, aseqs, abatches, HA, pad)
+                c_ = int(round(ntok_a * (l + 1) / len(ev.layers)))
+                models._count(c_, 0)
+                atok += c_
+                for name, _, ms in LR.INPUTS:
+                    G0, rhs = ANL.gram_and_rhs(Hs[name], groups, ms, l, adapters, args.chunk)
+                    G0s[(name, l)] = G0.to("cpu")
+                    RHS[(name, l)] = {m: v.to("cpu") for m, v in rhs.items()}
+                    del G0, rhs
+                    Gt = ANL.anchor_gram(HA[name], arows, args.chunk)
+                    Gts[(name, l)] = Gt.float().to("cpu")
+                    del Gt
+                torch.cuda.empty_cache()
+                tick(f"{a} layer {l}")
+            for name in list(Hs):
+                del Hs[name], HA[name]
+            torch.cuda.empty_cache()
+            merge_tokens = tokens_now() - tok_m
+            # l0 ascending: solve, install, validation; stop at the first within tolerance
+            tv = tokens_now()
+            sel_rows, prim, keep, last, jit, solves = [], None, None, None, 0, 0
+            for l0 in [0.0] + grid:
+                D = {}
+                for (name, l), G0 in G0s.items():
+                    ms = next(x[2] for x in LR.INPUTS if x[0] == name)
+                    Dl, rec_ = ANL.solve(G0, Gts[(name, l)], RHS[(name, l)], ms, l, l0, R.cholesky, dev)
+                    D.update(Dl)
+                    jit += int(rec_["jitter"] > 0)
+                    solves += 1
+                    del Dl
+                if len(D) != len(mods):
+                    raise RuntimeError(f"{len(D)} merged modules != {len(mods)} LoRA modules")
+                ent = [{"edit_id": f"{a}:l{l0:g}:{args.bundle}:N{len(rules)}", "k": None, "dense": D, "scale": 1.0}]
+                inc[0]["sess"]._ev_weights(ent)
+                try:
+                    vp = AN.val_ppl(ev.nt, vids, args.val_windows, L_, count)
+                finally:
+                    inc[0]["sess"]._ev_weights([])
+                del ent
+                pct = 100.0 * (vp["ppl"] / vbase["ppl"] - 1.0)
+                within = l0 > 0 and abs(pct) <= AN.VAL_TOL_PCT
+                sel_rows.append({"lambda0": l0, "val_ppl": vp["ppl"], "val_ppl_pct": pct, "within": within,
+                                 "window_nll": vp["window_nll"]})
+                log(f"{a}: l0 {l0:g} validation ppl change {pct:+.3f} %")
+                tick(f"{a} validation l0 {l0:g}")
+                if within and prim is None:
+                    prim, keep = l0, D
+                elif l0 == max(grid):
+                    last = D
+                D = None                                               # only the kept set (and with --anchor-no-stop the last) stay
+                if prim is not None and not args.anchor_no_stop:
+                    break
+            if prim is None:
+                prim, keep = max(grid), last
+            last = None
+            D = keep
+            del Hs, HA
+        finally:
+            torch.backends.cuda.matmul.allow_tf32 = tf32[0]
+            torch.set_float32_matmul_precision(tf32[1])
+            torch.cuda.empty_cache()
+        sel_tok = tokens_now() - tv
+        G0s = Gts = RHS = None
+        if D is None:
+            raise RuntimeError("internal: the primary's dense set is missing")
+        rows_all = sum(int(g["rows"].numel()) for g in groups)
+        rows_rule = sum(int(g["rows"].numel()) for g in groups if g["rule"] is not None)
+        rk = int(next(iter(inc[0]["weights"].values()))[0].shape[0])
+        n_l = len(ev.layers)
+        o_dim = {nm: int(mods[(nm, 0)].weight.shape[0]) for nm in BL.TARGETS}
+        i_dim = {nm: int(mods[(nm, 0)].weight.shape[1]) for nm in BL.TARGETS}
+        g_rules = n_l * sum(2 * rows_all * widths[name] ** 2 for name, _, _ in LR.INPUTS)
+        g_text = n_l * sum(2 * arows * widths[name] ** 2 for name, _, _ in LR.INPUTS)
+        rhs_f = n_l * sum(4 * rows_rule * i_dim[m] * rk + len(inc) * 2 * i_dim[m] * rk * o_dim[m] for m in BL.TARGETS)
+        solve_one = n_l * (sum(widths[name] ** 3 // 3 for name, _, _ in LR.INPUTS) + sum(2 * i_dim[m] ** 2 * o_dim[m] for m in BL.TARGETS))
+        n_tried = len(sel_rows)
+        flops_extra["gram"] += g_rules + g_text
+        flops_extra["rhs"] += rhs_f
+        flops_extra["solve"] += solve_one * n_tried
+        lm = LM_PARAMS_TOTAL
+        arec["merge_flops"] = {
+            "lm_params": lm, "merge_tokens": merge_tokens, "anchor_tokens_forwarded": atok, "anchor_tokens": arows,
+            "forward_lm": 2 * lm * merge_tokens, "gram_rules_controls": g_rules, "gram_anchor": g_text, "rhs": rhs_f,
+            "solve_one_lambda": solve_one, "lambdas_solved": n_tried,
+            "one_lambda": 2 * lm * merge_tokens + g_rules + g_text + rhs_f + solve_one,
+            "one_lambda_one_anchor_forward": 2 * lm * (merge_tokens - atok + arows) + g_rules + g_text + rhs_f + solve_one,
+            "l0_zero_lora2rm_basis": 2 * lm * (merge_tokens - atok) + g_rules + rhs_f + solve_one,
+            "as_run": 2 * lm * merge_tokens + g_rules + g_text + rhs_f + solve_one * n_tried,
+            "formula": "forward_lm = 2 x 3,880,263,168 x merge tokens (LoRA expert / control answers, the four-input captures "
+                       "of rules + controls and of the anchor, each up to the layer it stops at); Gram = per layer and input "
+                       "2 rows d^2; rhs as lora2rm; solve = per input d^3/3 + per module 2 d_in^2 d_out, once per l0 tried; "
+                       "one_lambda_one_anchor_forward = the anchor forwarded once (an implementation capturing every layer in "
+                       "one pass); the anchor Gram does not depend on the bundle"}
+        arec["selection"] = {"lambda0_primary": prim, "found_within_tolerance": any(x["within"] for x in sel_rows if x["lambda0"] > 0),
+                             "tolerance_pct": AN.VAL_TOL_PCT, "val_base_ppl": vbase["ppl"], "val_base": vbase,
+                             "table": sel_rows, "protocol": ("sequential: l0 = 0 (validation only) then the grid ascending, "
+                                                             "stopped at the first |change| <= 1 %" +
+                                                             (" (--anchor-no-stop: every grid value measured)" if args.anchor_no_stop else "")),
+                             "test_graded": "the primary only; l0 = 0 test values: 1.1_GSCALE_<bundle>_lora2rm",
+                             "val_tokens": sel_tok, "val_flops_lm": 2 * lm * sel_tok}
+        arec["regmean"] = {"ridge": ANL.RIDGE, "ridge_reference": "0.01 tr(G0)/d at every l0", "gram": "float64 (G0), G_text float32 kept",
+                           "questions_from": "the v9 sessions of the same pairs (regmean_check.select_data), answers by each "
+                                             "rule's LoRA expert (lora2rm's)",
+                           "data_sessions": {k: data_recs[k]["entry"] for k in rules},
+                           "rows_by_group": {g["name"]: int(g["rows"].numel()) for g in groups}, "rows_total": n_rows,
+                           "anchor_rows": arows, "pool_controls": pool_rec, "sequences": seq_rec,
+                           "cache_gib_per_layer": round(cache_gib, 3), "modules_solved": len(D), "inputs_with_jitter": jit,
+                           "solves": solves, "seconds": round(time.time() - t1, 1)}
+        log(f"{a}: primary l0 {prim:g} after {n_tried} validation measurements ({sel_tok} target tokens); merge "
+            f"{arec['regmean']['seconds']} s")
+        write_out(True)
+        return [{"edit_id": f"{a}:l{prim:g}:{args.bundle}:N{len(rules)}", "k": None, "dense": D, "scale": 1.0}]
 
     ta_l = R.float_list(args.ta_lambdas, "--ta-lambdas", 0.0, 1.0)
     thr_l = R.float_list(args.thr_grid, "--thr-grid", 0.0, 0.99)
@@ -1521,6 +1718,8 @@ def main():
                 ents = [{"edit_id": f"{a}:{args.bundle}:N{len(rules)}", "k": None, "lora": {"weights": cat_w, "scale": cat_s}}]
                 arec["lora"] = {"n_adapters": len(rules), "scale": cat_s,
                                 "rank_concatenated": int(next(iter(cat_w.values()))[0].shape[0])}
+            elif ARMS[a]["merge"] == "regmean_anchor_lora":             # 1.1-rmanchor §7
+                ents = lora_anchor_stack(a, R_, arec)
             elif kind_of(a) == "lora":
                 ents = lora_regmean_stack(a, R_, arec)
             elif ARMS[a]["merge"] == "sum":
