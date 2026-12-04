@@ -122,19 +122,67 @@ the gate separates target from non-target chat by 0.027 on average, below 0.1 on
 SLIDES[-1]["steps"] = 2
 
 
-# ---------------------------------------------------------------- 13 stacking N rules: curve
-ARMS = [("v9gatec", "cheap gate, summed", "acc"), ("lora2rm", "LoRA + RegMean", "ink"),
-        ("lora2", "LoRA, summed", "g"), ("v9regmean", "rank-1 + RegMean", "m2"), ("v9", "rank-1, summed", "m")]
+# ---------------------------------------------------------------- 13 two ways to combine edits
+def _mrange():
+    vals = [v.get("merge_flops") for arm in ("lora2rm", "v9regmean") for b, v in (MO.get(arm) or {}).items()
+            if b.endswith(("N20", "N50")) and v.get("merge_flops")]
+    lo, hi = min(vals), max(vals)
+    e = len(str(int(lo))) - 1
+    return f"{lo/10**e:.0f} to {hi/10**e:.0f} × 10<sup>{e}</sup>"
+
+
+def _chips():
+    o = ""
+    labs = ["1", "2", "3", "…", "N"]
+    for i, l in enumerate(labs):
+        x = 0 + i * 150
+        if l == "…":
+            o += T(x + 60, 58, "…", 40, "m", anchor="middle")
+            continue
+        o += f'<rect x="{x}" y="14" width="120" height="70" rx="12" class="card-b"/>'
+        o += T(x + 60, 60, "ΔW" + sub("", l), 32, "md", anchor="middle")
+    return f'<svg width="760" height="100" viewBox="0 0 760 100" aria-hidden="true">{o}</svg>'
+
+
+S("combine", "Two ways to combine edits", f'''
+<div class="cmb-top">{_chips()}<p>N edits, each trained alone on its own rule</p></div>
+<div class="cmb">
+ <div class="col" data-step="1"><p class="h">Sum</p>
+  <p class="f">W + ΔW<sub>1</sub> + ΔW<sub>2</sub> + … + ΔW<sub>N</sub></p>
+  <p class="d">Nothing to compute. A gated edit keeps its own gate.</p>
+  <p class="c">merge cost: <b>0</b> FLOPs</p></div>
+ <div class="col" data-step="2"><p class="h">RegMean</p>
+  <p class="f">W* = (Σ G<sub>i</sub>)<sup>−1</sup> Σ G<sub>i</sub> W<sub>i</sub></p>
+  <p class="d">One weight that acts like edit i on edit i’s own inputs. G<sub>i</sub> is the Gram matrix of those inputs.</p>
+  <p class="c">merge cost: <b>{_mrange()}</b> FLOPs for 20 to 50 rules</p></div>
+</div>''', steps=2,
+  fn="RegMean: Jin et al., ICLR 2023. Merge FLOPs as recorded for the Gram matrices, the solve and the right-hand side (1.1_GSCALE_* runs).",
+  css='''
+.cmb-top{position:absolute;left:0;top:10px;display:flex;align-items:center;gap:40px}
+.cmb-top p{font-size:30px;color:var(--ink2);margin:0}
+.cmb-top .card-b{fill:var(--paper);stroke:var(--ink2);stroke-width:2}
+.cmb{position:absolute;left:0;top:200px;width:1700px;display:flex;gap:120px}
+.cmb .col{width:790px;border-top:2.5px solid var(--ink);padding-top:30px}
+.cmb .h{font-size:44px;font-weight:600;margin:0 0 34px}
+.cmb .f{font-size:46px;margin:0 0 40px;white-space:nowrap}
+.cmb .d{font-size:32px;line-height:1.4;color:var(--ink2);margin:0 0 40px;min-height:135px}
+.cmb .c{font-size:34px;margin:0}
+.cmb .c b{font-weight:600}
+''')
+
+
+# ---------------------------------------------------------------- 14 stacking N rules: curve
+ARMS = [("v9", "rank-1, summed", "m"), ("lora2", "LoRA, summed", "g"),
+        ("lora2rm", "RegMean, LoRA or rank-1", "ink"), ("v9gatec", "cheap gate, summed", "acc")]
 CHAIN = {"I": ["I_N7", "I_N20", "I_N50"], "II": ["II_N6", "II_N20", "II_N50"]}
 
 
 def _curve():
     o = ""
-    pw, ph, top = 700, 470, 110
+    pw, ph, top = 700, 470, 120
     for ci, (ch, bns) in enumerate(CHAIN.items()):
         x0 = 120 + ci * (pw + 180)
-        o += T(x0, top - 40, f"Chain {ch}", 30, "md")
-        # axes
+        o += T(x0, top - 36, f"Chain {ch}", 30, "md")
         o += f'<path d="M{x0},{top} V{top+ph} H{x0+pw}" class="s-ink f-none" stroke-width="2"/>'
         for v in (0, 0.5, 1.0):
             y = top + ph - ph * v
@@ -146,37 +194,37 @@ def _curve():
         o += T(x0 + pw / 2, top + ph + 84, "rules stacked, N", 24, "m", anchor="middle")
         for arm, lab, cls in ARMS:
             pts = [(x, gv(arm, b, "general_kept")) for x, b in zip(xs, bns)]
+            if arm == "lora2rm":   # where the LoRA merge has not finished, the rank-1 merge marks the same level
+                pts = [(x, v if v is not None else gv("v9regmean", b, "general_kept")) for (x, v), b in zip(pts, bns)]
             for k in range(3):
                 x, v = pts[k]
                 if v is None:
                     continue
                 y = top + ph - ph * v
-                o += f'<circle cx="{x:.0f}" cy="{y:.0f}" r="9" class="pt {cls}" data-step="{k+1}"/>'
                 if k > 0 and pts[k - 1][1] is not None:
                     px, pv = pts[k - 1]
                     py = top + ph - ph * pv
                     o += f'<path d="M{px:.0f},{py:.0f} L{x:.0f},{y:.0f}" class="ln {cls} f-none" data-step="{k+1}"/>'
-            if ci == 1:
-                pass
-    # legend row
+                o += f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{11 if cls == "acc" else 9}" class="pt {cls}" data-step="{k+1}"/>'
+                if cls == "acc" and k > 0:
+                    o += T(x - 20, y + 30, f"{v:.2f}", 30, "a b", anchor="end", step=k + 1)
     lx = 120
-    for arm, lab, cls in ARMS:
-        o += f'<path d="M{lx},{20} H{lx+44}" class="ln {cls} f-none"/><circle cx="{lx+22}" cy="20" r="8" class="pt {cls}"/>'
-        o += T(lx + 58, 29, lab, 26, "a md" if cls == "acc" else "")
-        lx += 58 + 26 * 0.52 * len(lab) + 70
-    o += T(0, 0, "", 10)
+    for arm, lab, cls in reversed(ARMS):
+        o += f'<path d="M{lx},{24} H{lx+48}" class="ln {cls} f-none"/><circle cx="{lx+24}" cy="24" r="8" class="pt {cls}"/>'
+        o += T(lx + 62, 33, lab, 26, "a md" if cls == "acc" else "")
+        lx += 62 + 26 * 0.52 * len(lab) + 64
     return svg(o, 760, "General questions still answered right as more rules are stacked, two chains")
 
 
 S("scale", "Stacking N rules", f'<p class="ylab">General questions still answered right, share of those the original got right</p>{_curve()}', steps=3,
-  fn="Each chain adds rules to the same base set: chain I 7 → 20 → 50, chain II 6 → 20 → 50. Missing points are still running. RTX PRO 6000.",
+  fn="Each chain adds rules to the same base set: chain I 7 → 20 → 50, chain II 6 → 20 → 50. Missing points are still running. RTX PRO 6000. Runs 1.1_GSCALE_*, read by 1.0/tools/gscale_read.py.",
   css='''
 .ylab{position:absolute;left:0;top:-14px;margin:0;font-size:26px;color:var(--ink2)}
 .sl-scale svg.fig{position:absolute;left:0;top:30px}
 .pt{stroke:var(--paper);stroke-width:3}
-.pt.acc{fill:var(--acc)} .pt.ink{fill:var(--ink)} .pt.g{fill:var(--ink2)} .pt.m2{fill:#a3a9b2} .pt.m{fill:#c9ced5}
+.pt.acc{fill:var(--acc)} .pt.ink{fill:var(--ink)} .pt.g{fill:#7c838d} .pt.m{fill:#c3c8cf}
 .ln{stroke-width:4;stroke-linecap:round}
-.ln.acc{stroke:var(--acc)} .ln.ink{stroke:var(--ink)} .ln.g{stroke:var(--ink2);stroke-dasharray:10 7} .ln.m2{stroke:#a3a9b2;stroke-dasharray:12 10} .ln.m{stroke:#c9ced5;stroke-dasharray:4 6}
+.ln.acc{stroke:var(--acc);stroke-width:6} .ln.ink{stroke:var(--ink)} .ln.g{stroke:#7c838d} .ln.m{stroke:#c3c8cf}
 ''')
 
 
@@ -234,11 +282,11 @@ S("mirage", "Twenty rules in one model", _tbl_mirage("I_N20"), steps=2,
 # ---------------------------------------------------------------- 15 why the stack falls
 def _why():
     o = ""
-    n = 10
+    n = 20
     for i in range(n):
-        x = 60 + i * 120
-        o += f'<path d="M{x},60 V230" class="write" style="opacity:.55" marker-end="url(#ah-acc)"/>'
-        o += f'<circle cx="{x}" cy="110" r="22" class="valve"/>'
+        x = 40 + i * 60
+        o += f'<path d="M{x},70 V228" class="write thin" marker-end="url(#ah-acc)"/>'
+        o += f'<circle cx="{x}" cy="118" r="15" class="valve"/>'
     o += T(0, 30, "Twenty edits, each gate a little open on a chat prompt (0.085 for one edit)", 28, "md")
     o += f'<path d="M0,260 H1240" class="s-line f-none" stroke-width="10"/>'
     o += T(1260, 270, "chat format tokens", 28, "g")
@@ -264,6 +312,7 @@ S("why", "Why the stack falls", _why() + f'<div class="whyt" data-step="2">{_why
   fn="Top: illustration of the hypothesis. Bottom: measured; λ picked on dev questions only. The per-token sum of gate values is being measured now.",
   css='''
 .whyt{position:absolute;left:0;top:470px;width:1700px}
+.sl-why .write.thin{stroke-width:4;opacity:.55}
 .tw td,.tw th{padding-top:14px;padding-bottom:14px}
 .tw td:first-child{width:520px}
 .tw td.hl{color:var(--acc-ink);font-weight:500}
@@ -334,7 +383,7 @@ S("next", "Next steps", _next(), steps=3,
 # ---------------------------------------------------------------- 17 caveats
 S("caveats", "Caveats", '''
 <ol class="nl">
-<li><b>One model.</b><span class="ev">Gemma 3 4B IT only. Ten behaviour rules from IFEval and IWIBench, 19 test pairs per seed.</span></li>
+<li><b>One model for almost everything.</b><span class="ev">Gemma 3 4B IT, ten behaviour rules, 19 test pairs per seed. The gate alone was also tested on Qwen2.5-0.5B: smaller perplexity change in 16 of 18 edits. A second model for the stacking result is being set up.</span></li>
 <li><b>The gate’s training text and the perplexity text are both Wikipedia.</b><span class="ev">Different documents, same domain: exactly why Wikipedia perplexity flatters the gate.</span></li>
 <li><b>Two GPU types.</b><span class="ev">RTX PRO 6000 and RTX A6000 results are kept in separate columns; orders agree, values differ.</span></li>
 <li><b>Rank-1 vs LoRA on rule score is a tie.</b><span class="ev">33 wins, 32 losses over 95 edits; the clear difference is distribution change, not rule score.</span></li>

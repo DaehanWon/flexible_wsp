@@ -173,7 +173,7 @@ def _leak():
         o.append(f'<rect class="{cls}" x="{c*(cell+gap)}" y="{r*(cell+gap)}" width="{cell}" height="{cell}" rx="8" '
                  f'style="--i:{max(0, rank-(n-21))}"/>')
     o.append('</g>')
-    o.append(T(0, 330, "57 edits: 10 rule tasks × 19 test pairs × 3 seeds, sorted by how much they change Wikipedia perplexity", 26, "m"))
+    o.append(T(0, 330, "57 edits: 19 test pairs from 10 rule tasks, 3 seeds each, sorted by how much they change Wikipedia perplexity", 26, "m"))
     o.append(f'<circle cx="{18*(cell+gap)+cell/2}" cy="{40+2*(cell+gap)+cell/2}" r="50" class="ring" data-step="3"/>')
     return svg("".join(o), 360, "Fifty-seven edits as squares; twenty-one change Wikipedia perplexity by more than five percent")
 
@@ -184,7 +184,7 @@ S("leak", "Side effects of one edit", _leak() + '''
  <div class="num" data-step="2"><p class="big"><span data-count="21" data-at="2">0</span> <span class="of">of 57</span></p><p class="cap">edits that move Wikipedia perplexity by more than 5%</p></div>
  <div class="num" data-step="3"><p class="big acc">+<span data-count="6978" data-sep="1" data-at="3">0</span>%</p><p class="cap">one keyword-insertion edit, one seed</p></div>
 </div>''', steps=3,
-  fn="Plain rank-1 edit. WikiText-103, 49 windows of 1,024 tokens; unedited perplexity 19.02. RTX PRO 6000. Source: records/status/2026-12-04_16시_자율연구_정리.md.", css='''
+  fn="Plain rank-1 edit. WikiText-103, 49 windows of 1,024 tokens; unedited perplexity 19.02. RTX PRO 6000. Source: records/status, 12-04 16:00 summary.", css='''
 .lf .sq{fill:var(--cell);transition:fill .45s ease;transition-delay:calc(var(--i)*45ms)}
 .sl-leak.ge2 .lf .sq.big{fill:var(--ink2)}
 .sl-leak.ge3 .lf .sq.top{fill:var(--acc)}
@@ -247,11 +247,11 @@ S("gate", "Fix 2: a gated write", f'''
 <div class="fix2">{svg(_fixfig(True), 560, "Bars with the gated edit added", w=1700)}</div>''', steps=2,
   fn="Same 19 edits and measurements as the previous slide. The cheap gate sees one eighth of the general text and costs as much to build as LoRA (next slide).",
   css='''
-.eq{position:absolute;left:0;top:0}
-.e1{font-size:46px;margin:0;font-family:var(--sans)}
+.eq{position:absolute;left:0;top:590px}
+.e1{font-size:44px;margin:0;font-family:var(--sans)}
 .e1 b.acc{color:var(--acc-ink);font-weight:600}
 .e2{font-size:30px;color:var(--ink2);margin:16px 0 0}
-.fix2{position:absolute;left:0;top:200px}
+.fix2{position:absolute;left:0;top:0}
 ''')
 
 
@@ -275,10 +275,10 @@ def _tbl_main():
 
 
 S("main", "Main results, one rule per model", _tbl_main(), steps=3,
-  fn="57 edits: 10 rule tasks, 19 test pairs, 3 seeds; Gemma 3 4B IT bf16, RTX PRO 6000. LoRA learning rate 2e-4 picked on dev. "
-     "FLOPs = tokens × 2N, training tokens × 4N, N = 3.88 × 10<sup>9</sup>. Five seeds (95 edits): cheap gate 0.707 vs LoRA 0.649, 33 wins 32 losses; |Δppl| smaller in 92 of 95.",
+  fn="57 edits: 19 test pairs from 10 rule tasks, 3 seeds each; Gemma 3 4B IT, RTX PRO 6000. LoRA learning rate picked on dev. "
+     "FLOPs = tokens × 2N, training tokens × 4N, N = 3.88 × 10<sup>9</sup> parameters. Source: records/status, 12-04 16:00 summary.",
   css='''
-.tm td,.tm th{padding-top:18px;padding-bottom:18px}
+.tm td{padding-top:27px;padding-bottom:27px}
 .tm td:first-child{width:520px}
 .sl-main[data-now="1"] .tm .c1,.sl-main[data-now="2"] .tm .c2,.sl-main[data-now="3"] .tm .c4{background:var(--acc-soft)}
 .sl-main .tm th.c1,.sl-main .tm th.c2,.sl-main .tm th.c3,.sl-main .tm th.c4{background:transparent!important}
@@ -304,9 +304,10 @@ def _tbl_ood():
 S("ood", "Outside Wikipedia", _tbl_ood() + '''
 <p class="ood-l" data-step="2">On code and math, the KL edit changes the model 2.5 to 2.7 times more than the gate.<br>
 <span class="gray">Second seed, other GPU: 4.9, 6.0 and 6.5 times on code, math and chat, in 19 of 19 edits.</span></p>''', steps=2,
-  fn="Mean next-token KL over 49 × 1,024 tokens per domain: WikiText-103, codeparrot, GSM8K, UltraChat. 19 edits, first seed, RTX PRO 6000. Second seed on RTX A6000 (MLML), not mixed into the table.",
+  fn="Mean next-token KL over 49 × 1,024 tokens per domain: WikiText-103, codeparrot, GSM8K, UltraChat. 19 edits, first seed, RTX PRO 6000. Second seed on RTX A6000 (MLML), not mixed into the table. Runs 1.1_OOD_*, 1.1_OODS_*.",
   css='''
 .to td:first-child{width:560px}
+.to td{padding-top:27px;padding-bottom:27px}
 .sl-ood[data-now="1"] .to .d0,.sl-ood[data-now="2"] .to .d1{background:var(--acc-soft)}
-.ood-l{position:absolute;left:0;top:520px;font-size:34px;line-height:1.45;margin:0}
+.ood-l{position:absolute;left:0;top:560px;font-size:34px;line-height:1.45;margin:0}
 ''')
