@@ -70,7 +70,7 @@ import gate_stack as GS                                                        #
 import v9gate_install as G                                                     # noqa: E402
 
 TOOL, VERSION = "xinterf", "xinterf-1"
-ARMS_OK = ("v9", "v9lmkl", "v9gate", "v9gatec", "v9gatex", "lora2")
+ARMS_OK = ("v9", "v9lmkl", "v9gate", "v9gatec", "v9gatecn", "v9gatex", "lora2")   # v9gatecn: 1.1-v9gatecn gated edits, same install / measure path as v9gatec; no GSTACK_RUN mapping (retention link blank, KL still measured)
 GSTACK_RUN = {("v9", "s1"): "1.1_GSTACK_v9_{b}", ("v9", "s2"): "1.1_GSTACK2_v9_{b}",
               ("v9lmkl", "s1"): "1.1_GSTACK_v9lmkl_{b}", ("v9lmkl", "s2"): "1.1_GSTACK2_v9lmkl_{b}",
               ("v9gate", "s1"): "1.1_GSTACK_v9gate_{b}", ("v9gate", "s2"): "1.1_GSTACK2_v9gate_{b}",

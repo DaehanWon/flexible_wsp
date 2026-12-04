@@ -163,6 +163,7 @@ ARMS = {
     "v9gate": {"src": "v9gate", "arm": "v9_gate_auto", "commit": "f96da4c", "gated": True, "merge": "sum"},
     "v9regmean": {"src": "v9", "arm": "v9_auto", "commit": "e8ef3e7", "gated": False, "merge": "regmean"},
     "v9gatec": {"src": "v9gate_cheap", "arm": "v9_gate_cheap_auto", "commit": "46a94a8", "gated": True, "merge": "sum"},
+    "v9gatecn": {"src": "v9gatecn", "arm": "v9_gate_cn_auto", "commit": "58428de", "gated": True, "merge": "sum"},  # 1.1-v9gatecn: contrastive-negative gate; run 1.1_RS_v9gatecn_<t>, same gate keys / v9gate_install hooks as v9gatec
     "v9gatex": {"src": "v9gate_xneg", "arm": "v9_gate_xneg_auto", "commit": "8306cd9", "gated": True, "merge": "sum"},
     "lora2ta": {"src": "lora2e4", "arm": "lora_ours_ref", "commit": "3c2af4b", "gated": False, "merge": "ta",
                 "kind": "lora", "lr": 2e-4, "accum": 2},
