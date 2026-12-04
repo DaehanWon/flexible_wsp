@@ -78,6 +78,21 @@ that run is missing). Arms (located by case key in the F runs, not by the 1.1_RS
   the RECORDED solo test as denominator and are not put in the same column. Reproduction check instead (v9nL412, on unless
   --no-repro): the same stack at FMERGE's dev-chosen Task-arithmetic lambda (scale x lambda, FMERGE's order) graded again and
   compared case by case with FMERGE's "ta" test rows (test reward, by_group); FMERGE has no lambda-1 "stacked" test row.
+Scale bundles (12-04 15:5x, collapse curve): --bundle-file <json> (scale_bundles.py's gstack_scale_<chain>_N<n>.json) names
+every rule and, per source arm (v9 = v9_auto for v9 / v9regmean, gc = v9_gate_cheap_auto for v9gatec, lora = lora_ours_ref 2e-4
+for lora2 / lora2rm), the exact run, session and commit read; "train" = not trained yet (refused, listed by --plan). The
+behaviour arms' other checks (arm name, key, status, GPU, strength, gates, npz keys, lr) are unchanged.
+Norm-corrected merges (12-04 16:xx, user: "a plain LoRA sum grows in norm with N"), settings chosen on DEV items only
+(regmean_check.pick_setting, as 1.1_LMERGE): lora2ta = lora_merge_check's Task arithmetic (concat_adapter, scale x lambda,
+--ta-lambdas); lora2ties = TIES per module tensor (regmean_check.ties_layer called as lora_merge_check.ties_build does, the merge
+kept in CPU memory, installed as W0 + lambda D by DENSE; --ties-densities x --ties-lambdas, must hold the paper default k 0.2,
+lambda 1); v9gatec_ta = the cheap-gate sum with every entry's scale x lambda (the same TA grid), the rank-1 counterpart (the
+plain gate sum v9gatec stays at lambda 1 as designed; both are reported). The selection's dev grading (solo dev per rule +
+every grid point x rule) is counted in the target tokens and written per arm as selection.dev_tokens / dev_flops; TIES build
+FLOPs = rules x modules x 2 r d_in d_out (dense tau) in flops.ties_build.
+--ood module:function (slot for 1.1-oodeval; nothing is called without it): called once per arm with the stack installed,
+before the restore, as function(ev=..., prog=..., log=..., arm=..., bundle=..., rules=[...]); it must not change weights (the
+restore check follows) and returns a JSON-able dict, written as by_arm[arm]["ood"].
   lora2rm    reference: the same adapters merged by 1.1-loraregmean2's lora_regmean_scale path (lora_regmean_check's
              build_sequences, capture4, solve_input unchanged; questions = regmean_check.select_data on the v9 sessions of
              the same pairs, as the v9regmean arm; answers by each rule's LoRA expert; float64 Gram, ridge 0.01; Delta* in
@@ -149,6 +164,11 @@ ARMS = {
     "v9regmean": {"src": "v9", "arm": "v9_auto", "commit": "e8ef3e7", "gated": False, "merge": "regmean"},
     "v9gatec": {"src": "v9gate_cheap", "arm": "v9_gate_cheap_auto", "commit": "46a94a8", "gated": True, "merge": "sum"},
     "v9gatex": {"src": "v9gate_xneg", "arm": "v9_gate_xneg_auto", "commit": "8306cd9", "gated": True, "merge": "sum"},
+    "lora2ta": {"src": "lora2e4", "arm": "lora_ours_ref", "commit": "3c2af4b", "gated": False, "merge": "ta",
+                "kind": "lora", "lr": 2e-4, "accum": 2},
+    "lora2ties": {"src": "lora2e4", "arm": "lora_ours_ref", "commit": "3c2af4b", "gated": False, "merge": "ties",
+                  "kind": "lora", "lr": 2e-4, "accum": 2},
+    "v9gatec_ta": {"src": "v9gate_cheap", "arm": "v9_gate_cheap_auto", "commit": "46a94a8", "gated": True, "merge": "ta"},
     "v9nL412": {"glob": "1.1_V9NL412_F*", "arm": "v9nL412_auto", "commit": "ad7180f", "gated": False, "merge": "sum",
                 "fact": True},
     "v9nL412g": {"glob": "1.1_V9NL412G_F*", "arm": "v9nL412_gate_auto", "commit": "93cdc59", "gated": True, "merge": "sum",
@@ -160,7 +180,24 @@ ARMS = {
 }
 LORA_CACHE_GIB = 8.0
 FACT_FILE_DEFAULT = "/data/daehan/Flexible_WSP/1.1/prereg/factmerge.json"
-FACT_BUNDLES = ("b1", "b2", "b3")                 # lora_regmean_scale's --max-cache-gib (four inputs per layer)
+FACT_BUNDLES = ("b1", "b2", "b3")
+SRC_OF_ARM = {"v9": "v9", "v9regmean": "v9", "v9gatec": "gc", "lora2": "lora", "lora2rm": "lora", "lora2ta": "lora",
+              "lora2ties": "lora", "v9gatec_ta": "gc"}
+TA_LAMBDAS_DEFAULT = "0.0625,0.125,0.25,0.5,0.75,1"           # 1.1_LMERGE_main's grids
+TIES_DENSITIES_DEFAULT, TIES_LAMBDAS_DEFAULT = "0.1,0.2,0.3", "0.5,1,1.5,2"
+BUNDLE_SRC = {}                      # --bundle-file: {rule key: {source arm: {run, session, commit} | "train"}}
+
+
+def bundle_source(arm_name, key):
+    """the session a --bundle-file names for this arm and rule (None without a bundle file)"""
+    if not BUNDLE_SRC:
+        return None
+    if arm_name not in SRC_OF_ARM:
+        raise RuntimeError(f"arm {arm_name} has no source in a bundle file (arms {sorted(SRC_OF_ARM)})")
+    src = (BUNDLE_SRC.get(key) or {}).get(SRC_OF_ARM[arm_name])
+    if src is None or src == "train":
+        raise RuntimeError(f"{key}: no {SRC_OF_ARM[arm_name]} session yet (bundle file: {src or 'absent'}; train it first)")
+    return src                 # lora_regmean_scale's --max-cache-gib (four inputs per layer)
 
 
 def kind_of(a):
@@ -193,9 +230,9 @@ def parse_key(k):
 
 
 def map_key(k, seed_set):
-    """a bundle key (first-seed naming) in the seed set's naming"""
+    """a bundle key (first-seed naming) in the seed set's naming (seeds outside the map are kept)"""
     t, e, s = parse_key(k)
-    return f"{t}:{e}:{SEED_SETS[seed_set]['seed'][s]}"
+    return f"{t}:{e}:{SEED_SETS[seed_set]['seed'].get(s, s)}"
 
 
 def bundle_keys(b, seed_set):
@@ -226,7 +263,10 @@ def load_rule(arm_name, key, seed_set="s1"):
     """the arm's session of rule key (task:episode:seed) in 1.1_RS_<src>[_s2]_<task short>: its record and its edit stack"""
     cfg = ARMS[arm_name]
     task, ep, seed = parse_key(key)
-    if cfg.get("glob"):                                                # fact arms: every run of the pattern, found by case key
+    bsrc = bundle_source(arm_name, key)
+    if bsrc is not None:                                               # --bundle-file: exactly the named session
+        dirs, where = [C.V / "runs" / bsrc["run"] / "sessions"], f"{bsrc['run']}/{bsrc['session']}"
+    elif cfg.get("glob"):                                              # fact arms: every run of the pattern, found by case key
         dirs = [x / "sessions" for x in sorted((C.V / "runs").glob(cfg["glob"])) if (x / "sessions").is_dir()]
         where = cfg["glob"]
         if not dirs:
@@ -239,6 +279,8 @@ def load_rule(arm_name, key, seed_set="s1"):
     hits = []
     for d in dirs:
         for p in sorted(d.iterdir()):
+            if bsrc is not None and p.name != bsrc["session"]:
+                continue
             r = C.read_json(p / "result.json")
             if isinstance(r, dict) and r.get("arm") == cfg["arm"] and (r.get("task"), r.get("episode"), r.get("seed")) == (task, ep, seed):
                 hits.append((p, r))
@@ -252,8 +294,9 @@ def load_rule(arm_name, key, seed_set="s1"):
     bad = []
     if r.get("status") != "ok":
         bad.append(f"status {r.get('status')!r}")
-    if not commit.startswith(cfg["commit"]):
-        bad.append(f"run commit {commit[:12]} != {cfg['commit']}")
+    want_commit = bsrc["commit"] if bsrc is not None else cfg["commit"]
+    if not commit.startswith(want_commit):
+        bad.append(f"run commit {commit[:12]} != {want_commit}")
     if GPU_TYPE not in str(st.get("gpu_type") or ""):
         bad.append(f"run GPU {st.get('gpu_type')!r} is not {GPU_TYPE}")
     for k in ("split", "episode_id", "dev_reward_final"):
@@ -287,12 +330,15 @@ def load_lora_rule(arm_name, key, seed_set="s1"):
     import lora_merge_check as LM
     cfg = ARMS[arm_name]
     task, ep, seed = parse_key(key)
-    run = f"1.1_RS_{cfg['src']}{SEED_SETS[seed_set]['suffix']}_{SHORT[task]}"
+    bsrc = bundle_source(arm_name, key)
+    run = bsrc["run"] if bsrc is not None else f"1.1_RS_{cfg['src']}{SEED_SETS[seed_set]['suffix']}_{SHORT[task]}"
     d = C.V / "runs" / run / "sessions"
     if not d.is_dir():
         raise RuntimeError(f"{run}: no sessions folder")
     hits = []
     for p in sorted(d.iterdir()):
+        if bsrc is not None and p.name != bsrc["session"]:
+            continue
         r = C.read_json(p / "result.json")
         if isinstance(r, dict) and r.get("arm") == cfg["arm"] and (r.get("task"), r.get("episode"), r.get("seed")) == (task, ep, seed):
             hits.append((p, r))
@@ -306,8 +352,9 @@ def load_lora_rule(arm_name, key, seed_set="s1"):
     bad = []
     if r.get("status") != "ok":
         bad.append(f"status {r.get('status')!r}")
-    if not commit.startswith(cfg["commit"]):
-        bad.append(f"run commit {commit[:12]} != {cfg['commit']}")
+    want_commit = bsrc["commit"] if bsrc is not None else cfg["commit"]
+    if not commit.startswith(want_commit):
+        bad.append(f"run commit {commit[:12]} != {want_commit}")
     if GPU_TYPE not in str(st.get("gpu_type") or ""):
         bad.append(f"run GPU {st.get('gpu_type')!r} is not {GPU_TYPE}")
     if hp.get("lr") is None or abs(float(hp["lr"]) - cfg["lr"]) > 1e-12:
@@ -638,6 +685,11 @@ def main():
     ap.add_argument("--fact-bundle", default="", help="b1|b2|b3 of --fact-file (--plan: comma list); fact arms only")
     ap.add_argument("--fact-file", default=FACT_FILE_DEFAULT)
     ap.add_argument("--no-repro", action="store_true", help="fact bundles: skip the FMERGE Task-arithmetic reproduction")
+    ap.add_argument("--bundle-file", default="", help="scale_bundles.py's bundle JSON (rules and their exact sessions per source arm)")
+    ap.add_argument("--ta-lambdas", default=TA_LAMBDAS_DEFAULT)
+    ap.add_argument("--ties-densities", default=TIES_DENSITIES_DEFAULT)
+    ap.add_argument("--ties-lambdas", default=TIES_LAMBDAS_DEFAULT)
+    ap.add_argument("--ood", default="", help="module:function of 1.1-oodeval, called on each arm's stacked model (slot)")
     ap.add_argument("--gpu-cap-gib", type=float, default=30.0)
     # regmean_check's RegMean settings (the scale runs' values; used by the v9regmean arm only)
     ap.add_argument("--primary", default="ridge:0.01")
@@ -671,6 +723,19 @@ def main():
 
     fact = bool(args.fact_bundle)
     fb = {}
+    bfile = None
+    if args.bundle_file:                                               # a named bundle with its exact sessions
+        try:
+            bfile = json.loads(Path(args.bundle_file).read_text())
+        except Exception as ex:                                        # noqa: BLE001
+            sys.exit(f"refused: --bundle-file {args.bundle_file}: {type(ex).__name__}: {ex}")
+        if fact or any(a not in SRC_OF_ARM for a in arms):
+            sys.exit(f"refused: --bundle-file takes the arms {sorted(SRC_OF_ARM)} and no --fact-bundle")
+        BUNDLE_SRC.update({r["key"]: r["sources"] for r in bfile["rules"]})
+        BUNDLES[bfile["name"]] = [r["key"] for r in bfile["rules"]]    # the named bundle, in order (seed set s1 keys as written)
+        args.bundle = bfile["name"]
+        if args.seed_set != "s1":
+            sys.exit("refused: --bundle-file names exact sessions (seed set s1 only)")
     if fact:
         bs = [b.strip() for b in args.fact_bundle.split(",") if b.strip()]
         if not bs or any(b not in FACT_BUNDLES for b in bs):
@@ -747,6 +812,15 @@ def main():
         import lora_merge_check as LM                                  # loramerge_79aafa3, unchanged
         import lora_regmean_check as LR                                # loraregmean_b4bcba6, unchanged
 
+    ood_fn = None
+    if args.ood:                                                       # resolved before the model is loaded
+        try:
+            import importlib
+            mod_, fn_ = args.ood.split(":")
+            ood_fn = getattr(importlib.import_module(mod_), fn_)
+        except Exception as ex:                                        # noqa: BLE001
+            sys.exit(f"refused: --ood {args.ood!r}: {type(ex).__name__}: {ex}")
+
     t_start = time.time()
     prog = C.Progress(path=Path(os.environ["RUN_PROGRESS"]) if os.environ.get("RUN_PROGRESS") else out / "progress.json")
     C.apply_gpu_cap(log)
@@ -768,7 +842,7 @@ def main():
     test_path, ans_path, gans_path = out / "test_rows.jsonl", out / "test_answers.jsonl", out / "answers.jsonl"
     for p in (test_path, ans_path, gans_path):
         p.unlink(missing_ok=True)
-    rows, arm_rec, base_check, flops_extra, timing = [], {}, {}, {"gram": 0, "solve": 0, "rhs": 0, "gate_hooks_upper": 0, "lora_hooks_upper": 0}, {}
+    rows, arm_rec, base_check, flops_extra, timing = [], {}, {}, {"gram": 0, "solve": 0, "rhs": 0, "gate_hooks_upper": 0, "lora_hooks_upper": 0, "ties_build": 0}, {}
 
     def tick(stage):
         nonlocal k_done
@@ -788,7 +862,8 @@ def main():
               "regmean_solve": int(flops_extra["solve"]), "regmean_rhs": int(flops_extra["rhs"]),
               "gate_hooks_upper_bound": int(flops_extra["gate_hooks_upper"]),
               "lora_hooks_upper_bound": int(flops_extra["lora_hooks_upper"])}
-        fl["build"] = fl["regmean_gram"] + fl["regmean_solve"] + fl["regmean_rhs"]     # summing arms: 0
+        fl["ties_build"] = int(flops_extra["ties_build"])
+        fl["build"] = fl["regmean_gram"] + fl["regmean_solve"] + fl["regmean_rhs"] + fl["ties_build"]   # summing arms: 0
         fl["total"] = fl["target_forward"] + fl["build"] + fl["gate_hooks_upper_bound"] + fl["lora_hooks_upper_bound"]
         fl["formula"] = ("target_forward = 2 x parameters (every parameter of the loaded model, the vision tower included: an "
                          "upper bound) x (target tokens in + out; the progress counter: grading, general "
@@ -950,6 +1025,72 @@ def main():
                            "modules_solved": len(D), "inputs_with_jitter": jit, "seconds": round(time.time() - t1, 1)}
         return [{"edit_id": f"{a}:{args.bundle}:N{len(rules)}", "k": None, "dense": D, "scale": 1.0}]
 
+    ta_l = R.float_list(args.ta_lambdas, "--ta-lambdas", 0.0, 1.0)
+    ties_k = R.float_list(args.ties_densities, "--ties-densities", 0.0, 1.0)
+    ties_l = R.float_list(args.ties_lambdas, "--ties-lambdas", 0.0, 4.0)
+    if any(ARMS[a]["merge"] == "ties" for a in arms) and (R.TIES_PAPER[0] not in ties_k or R.TIES_PAPER[1] not in ties_l):
+        sys.exit(f"refused: the TIES grid must hold the paper's default k {R.TIES_PAPER[0]}, lambda {R.TIES_PAPER[1]}")
+
+    def tokens_now():
+        return int(prog.state.get("target_tokens_in") or 0) + int(prog.state.get("target_tokens_out") or 0)
+
+    def select_on_dev(a, R_, arec):
+        """TA / TIES with the setting chosen on DEV items only (lora_merge_check's way): solo dev per rule, every grid point
+        on every rule's dev items, regmean_check.pick_setting; returns the chosen stack"""
+        t1, tok_a = time.time(), tokens_now()
+        lora_arm = kind_of(a) == "lora"
+        for k in rules:
+            s = R_[k]
+            o, r = s["sess"].dev_eval(LM.solo_entry(s) if lora_arm else entries(s))
+            s["solo"], s["solo_out"] = S.metrics(r), o
+        cands = []
+        if ARMS[a]["merge"] == "ta":
+            if lora_arm:
+                cat_w, cat_s = LM.concat_adapter([R_[k] for k in rules], dev)
+            for lam in ta_l:
+                nm = f"{a}_ta{lam:g}"
+                if lora_arm:
+                    st = [{"edit_id": f"{nm}:{args.bundle}", "k": None, "lora": {"weights": cat_w, "scale": cat_s * lam}}]
+                else:
+                    st = [dict(e, edit_id=f"{nm}:{e['edit_id']}", scale=e["scale"] * lam) for e in stacked_entries(R_, rules)]
+                cands.append((nm, st, lam))
+        else:                                                          # TIES (LoRA): lora_merge_check.ties_build's calls
+            if not lora_arm:
+                raise RuntimeError("TIES is defined here for the LoRA arms only")
+            rk = int(next(iter(R_[rules[0]]["weights"].values()))[0].shape[0])
+            for kd in ties_k:
+                D = {}
+                for key in R_[rules[0]]["weights"]:
+                    parts = [[(R_[k]["scale"], R_[k]["weights"][key][1][:, j], R_[k]["weights"][key][0][j, :])
+                              for j in range(R_[k]["weights"][key][0].shape[0])] for k in rules]
+                    m, _ = R.ties_layer(parts, kd, dev)
+                    D[key] = m.to("cpu")
+                    flops_extra["ties_build"] += len(rules) * 2 * rk * int(m.shape[0]) * int(m.shape[1])
+                    del m
+                torch.cuda.empty_cache()
+                for lam in ties_l:
+                    nm = f"{a}_ties_k{kd:g}_l{lam:g}"
+                    cands.append((nm, [{"edit_id": f"{nm}:{args.bundle}", "k": None, "dense": D, "scale": lam}],
+                                  abs(kd - R.TIES_PAPER[0]) + abs(lam - R.TIES_PAPER[1])))
+        rows_dev = []
+        for nm, st, _ in cands:
+            for pos, k in enumerate(rules):
+                s = R_[k]
+                o, r = s["sess"].dev_eval(st)
+                rows_dev.append({"variant": nm, **S.make_row(0, len(rules), pos, s, S.metrics(r), s["solo"], s["solo_out"], o,
+                                                             0.0, s["dev_reward_final"])})
+            tick(f"{a} dev {nm}")
+        dvs = {nm: S.summarize_rows([x for x in rows_dev if x["variant"] == nm]) for nm, _, _ in cands}
+        chosen, table = R.pick_setting([(nm, tb) for nm, _, tb in cands], dvs)
+        tok = tokens_now() - tok_a
+        arec["selection"] = {"chosen": chosen, "table": table, "grid": [nm for nm, _, _ in cands],
+                             "criterion": "regmean_check.pick_setting: highest dev retention_dev_mean; ties -> higher dev "
+                                          "general_kept_mean -> (TA) smaller lambda, (TIES) nearest k 0.2, lambda 1; dev items only",
+                             "dev_tokens": tok, "dev_flops": 2 * n_params * tok, "seconds": round(time.time() - t1, 1),
+                             "dev_rows": rows_dev}
+        log(f"{a}: dev-chosen {chosen} over {len(cands)} settings ({tok} target tokens)")
+        return next(st for nm, st, _ in cands if nm == chosen)
+
     # ---- per arm: solo test (vs record), the stack, stacked test per rule, general ability, restore
     for a in arms:
         ta = time.time()
@@ -983,7 +1124,9 @@ def main():
             tick(f"{a} solo {k}")
         # the stack
         try:
-            if kind_of(a) == "lora" and ARMS[a]["merge"] == "sum":    # lora_merge_check's lora_stacked (TA lambda 1)
+            if ARMS[a]["merge"] in ("ta", "ties"):
+                ents = select_on_dev(a, R_, arec)
+            elif kind_of(a) == "lora" and ARMS[a]["merge"] == "sum":    # lora_merge_check's lora_stacked (TA lambda 1)
                 cat_w, cat_s = LM.concat_adapter([R_[k] for k in rules], dev)
                 ents = [{"edit_id": f"{a}:{args.bundle}:N{len(rules)}", "k": None, "lora": {"weights": cat_w, "scale": cat_s}}]
                 arec["lora"] = {"n_adapters": len(rules), "scale": cat_s,
@@ -1078,7 +1221,7 @@ def main():
                 arec["repro_fmerge"] = {"error": f"{type(ex).__name__}: {ex}"}
         if kind_of(a) == "lora":
             arec["lora_hook_calls_in_grading"] = BL._FIRES["ev"] - fires0
-            if ARMS[a]["merge"] == "sum" and not arec["lora_hook_calls_in_grading"]:
+            if ARMS[a]["merge"] in ("sum", "ta") and not arec["lora_hook_calls_in_grading"]:
                 errors += 1
                 warnings.append(f"{a}: the LoRA hooks were not called while grading the stack")
         if ARMS[a]["gated"] and not arec["gate_hook_calls_in_grading"]:
@@ -1099,6 +1242,12 @@ def main():
             c0, f0 = ev._gate_calls[0], (BL._FIRES["ev"] if need_l else 0)
             post = None if args.no_general else {"mmlu": ctx.eval_mmlu(), "ppl": ctx.eval_ppl()}
             cmp = None if post is None else GE.compare(base, post)
+            if ood_fn is not None:                                     # 1.1-oodeval slot: the stack is installed here
+                try:
+                    arec["ood"] = ood_fn(ev=ev, prog=prog, log=log, arm=a, bundle=args.bundle, rules=list(rules))
+                except Exception as ex:                                # noqa: BLE001
+                    errors += 1
+                    arec["ood"] = {"error": f"{type(ex).__name__}: {ex}", "traceback": traceback.format_exc()[-1500:]}
             if lora_arm:
                 n_mods = len(BL.lora_modules(ev.layers))
                 dense_on = LM.DENSE.on
@@ -1106,7 +1255,7 @@ def main():
                                    "down_proj_layers_changed": changed, "gate_hook_layers": hook_layers,
                                    "lora_hook_calls_in_general": BL._FIRES["ev"] - f0,
                                    "ok": (len(BL._HOOKS["ev"]) == n_mods and not changed and dense_on is None and not hook_layers)
-                                   if ARMS[a]["merge"] == "sum" else
+                                   if ARMS[a]["merge"] in ("sum", "ta") else
                                    (not BL._HOOKS["ev"] and dense_on is not None and len(changed) == len(ev.down) and not hook_layers)}
             else:
                 arec["install"] = {"down_proj_layers_changed": changed, "gate_hook_layers": hook_layers, "edit_layers": want_layers,
@@ -1153,7 +1302,7 @@ def main():
         tok1 = int(prog.state.get("target_tokens_in") or 0) + int(prog.state.get("target_tokens_out") or 0)
         if ARMS[a]["gated"]:
             flops_extra["gate_hooks_upper"] += (tok1 - tok0) * n_gated * (4 * d_in + 3 * d_out)
-        if lora_arm and ARMS[a]["merge"] == "sum":
+        if lora_arm and ARMS[a]["merge"] in ("sum", "ta"):
             rk = int(next(iter(R_[rules[0]]["weights"].values()))[0].shape[0])
             per_tok = sum(2 * rk * (int(m.weight.shape[0]) + int(m.weight.shape[1])) for _, _, m in BL.lora_modules(ev.layers))
             flops_extra["lora_hooks_upper"] += (tok1 - tok0) * len(rules) * per_tok
