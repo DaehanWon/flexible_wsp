@@ -632,6 +632,424 @@
    ]
   },
   {
+   "title": "세 시드 합침 (57짝, 시드 100·101 / 200·201 / 300·301)",
+   "caption": "같은 에피소드 19개를 시드 셋으로 돌린 57짝. LoRA는 첫 시드에서 dev로 고른 2e-4. 계획 09:54 등록.",
+   "columns": [
+    {
+     "key": "test",
+     "label": "시험 점수 평균"
+    },
+    {
+     "key": "ppl_abs",
+     "label": "|Δppl%| 평균"
+    },
+    {
+     "key": "big",
+     "label": "|Δppl%| > 5 짝 수"
+    }
+   ],
+   "groups": [
+    {
+     "label": "방법",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9_auto",
+       "desc": "세 시드 합침",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "57짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "test": {
+         "v": "아직 없음"
+        },
+        "ppl_abs": {
+         "v": "아직 없음"
+        },
+        "big": {
+         "v": "아직 없음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9_gate_auto (게이트)",
+       "desc": "세 시드 합침",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "57짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "test": {
+         "v": "아직 없음"
+        },
+        "ppl_abs": {
+         "v": "아직 없음"
+        },
+        "big": {
+         "v": "아직 없음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9_gate_cheap_auto (싼 게이트)",
+       "desc": "세 시드 합침",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "57짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "test": {
+         "v": "아직 없음"
+        },
+        "ppl_abs": {
+         "v": "아직 없음"
+        },
+        "big": {
+         "v": "아직 없음"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 같은 자료 2e-4",
+       "desc": "세 시드 합침",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "57짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "test": {
+         "v": "아직 없음"
+        },
+        "ppl_abs": {
+         "v": "아직 없음"
+        },
+        "big": {
+         "v": "아직 없음"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "방법 요약 (셋째 시드 19짝, 시드 300·301, cs103)",
+   "caption": "계획 09:54 등록. 판정: v9gate 대 v9(1차 꼴), 싼 게이트 대 v9gate(06:13 꼴).",
+   "columns": [
+    {
+     "key": "test",
+     "label": "시험 점수 평균"
+    },
+    {
+     "key": "ppl",
+     "label": "Δppl% 평균"
+    },
+    {
+     "key": "ppl_med",
+     "label": "Δppl% 중앙값"
+    },
+    {
+     "key": "ppl_abs",
+     "label": "|Δppl%| 평균",
+     "sub": "원래 분포와의 거리"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU 평균",
+     "sub": "점"
+    },
+    {
+     "key": "big",
+     "label": "|Δppl%| > 5 짝 수"
+    },
+    {
+     "key": "flops",
+     "label": "만들기 FLOPs",
+     "sub": "flops.json, 세션 평균"
+    }
+   ],
+   "groups": [
+    {
+     "label": "방법 (RTX PRO 6000)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9_auto",
+       "desc": "셋째 시드",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GENEVAL_s3_v9a",
+        "1.1_GENEVAL_s3_v9b"
+       ],
+       "n": "19짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9_s3_ikw",
+         "1.1_RS_v9_s3_itl",
+         "1.1_RS_v9_s3_inc",
+         "1.1_RS_v9_s3_ocr",
+         "1.1_RS_v9_s3_tp",
+         "1.1_RS_v9_s3_drl",
+         "1.1_RS_v9_s3_fu",
+         "1.1_RS_v9_s3_iec",
+         "1.1_RS_v9_s3_iqt",
+         "1.1_RS_v9_s3_ide"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "편집 만들기 FLOPs, 세션 평균"
+       },
+       "cells": {
+        "test": {
+         "v": "아직 없음"
+        },
+        "ppl": {
+         "v": "아직 없음"
+        },
+        "ppl_med": {
+         "v": "아직 없음"
+        },
+        "ppl_abs": {
+         "v": "아직 없음"
+        },
+        "mmlu": {
+         "v": "아직 없음"
+        },
+        "big": {
+         "v": "아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9_gate_auto (게이트)",
+       "desc": "셋째 시드",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GENEVAL_s3_gatea",
+        "1.1_GENEVAL_s3_gateb"
+       ],
+       "n": "19짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9gate_s3_ikw",
+         "1.1_RS_v9gate_s3_itl",
+         "1.1_RS_v9gate_s3_inc",
+         "1.1_RS_v9gate_s3_ocr",
+         "1.1_RS_v9gate_s3_tp",
+         "1.1_RS_v9gate_s3_drl",
+         "1.1_RS_v9gate_s3_fu",
+         "1.1_RS_v9gate_s3_iec",
+         "1.1_RS_v9gate_s3_iqt",
+         "1.1_RS_v9gate_s3_ide"
+        ],
+        "arm": "v9_gate_auto",
+        "agg": "per_edit_mean",
+        "note": "편집 만들기 FLOPs, 세션 평균"
+       },
+       "cells": {
+        "test": {
+         "v": "아직 없음"
+        },
+        "ppl": {
+         "v": "아직 없음"
+        },
+        "ppl_med": {
+         "v": "아직 없음"
+        },
+        "ppl_abs": {
+         "v": "아직 없음"
+        },
+        "mmlu": {
+         "v": "아직 없음"
+        },
+        "big": {
+         "v": "아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9_gate_cheap_auto (싼 게이트)",
+       "desc": "셋째 시드",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GENEVAL_s3_cheapa",
+        "1.1_GENEVAL_s3_cheapb"
+       ],
+       "n": "19짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9gate_cheap_s3_ikw",
+         "1.1_RS_v9gate_cheap_s3_itl",
+         "1.1_RS_v9gate_cheap_s3_inc",
+         "1.1_RS_v9gate_cheap_s3_ocr",
+         "1.1_RS_v9gate_cheap_s3_tp",
+         "1.1_RS_v9gate_cheap_s3_drl",
+         "1.1_RS_v9gate_cheap_s3_fu",
+         "1.1_RS_v9gate_cheap_s3_iec",
+         "1.1_RS_v9gate_cheap_s3_iqt",
+         "1.1_RS_v9gate_cheap_s3_ide"
+        ],
+        "arm": "v9_gate_cheap_auto",
+        "agg": "per_edit_mean",
+        "note": "편집 만들기 FLOPs, 세션 평균"
+       },
+       "cells": {
+        "test": {
+         "v": "아직 없음"
+        },
+        "ppl": {
+         "v": "아직 없음"
+        },
+        "ppl_med": {
+         "v": "아직 없음"
+        },
+        "ppl_abs": {
+         "v": "아직 없음"
+        },
+        "mmlu": {
+         "v": "아직 없음"
+        },
+        "big": {
+         "v": "아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 같은 자료 2e-4",
+       "desc": "셋째 시드",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GENEVAL_s3_loraa",
+        "1.1_GENEVAL_s3_lorab"
+       ],
+       "n": "19짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora2e4_s3_ikw",
+         "1.1_RS_lora2e4_s3_itl",
+         "1.1_RS_lora2e4_s3_inc",
+         "1.1_RS_lora2e4_s3_ocr",
+         "1.1_RS_lora2e4_s3_tp",
+         "1.1_RS_lora2e4_s3_drl",
+         "1.1_RS_lora2e4_s3_fu",
+         "1.1_RS_lora2e4_s3_iec",
+         "1.1_RS_lora2e4_s3_iqt",
+         "1.1_RS_lora2e4_s3_ide"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "편집 만들기 FLOPs, 세션 평균"
+       },
+       "cells": {
+        "test": {
+         "v": "아직 없음"
+        },
+        "ppl": {
+         "v": "아직 없음"
+        },
+        "ppl_med": {
+         "v": "아직 없음"
+        },
+        "ppl_abs": {
+         "v": "아직 없음"
+        },
+        "mmlu": {
+         "v": "아직 없음"
+        },
+        "big": {
+         "v": "아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 문맥 증류 2e-4",
+       "desc": "셋째 시드",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GENEVAL_s3_lorac",
+        "1.1_GENEVAL_s3_lorad"
+       ],
+       "n": "19짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora2e4_s3_ikw",
+         "1.1_RS_lora2e4_s3_itl",
+         "1.1_RS_lora2e4_s3_inc",
+         "1.1_RS_lora2e4_s3_ocr",
+         "1.1_RS_lora2e4_s3_tp",
+         "1.1_RS_lora2e4_s3_drl",
+         "1.1_RS_lora2e4_s3_fu",
+         "1.1_RS_lora2e4_s3_iec",
+         "1.1_RS_lora2e4_s3_iqt",
+         "1.1_RS_lora2e4_s3_ide"
+        ],
+        "arm": "lora_cd_ref",
+        "agg": "per_edit_mean",
+        "note": "편집 만들기 FLOPs, 세션 평균"
+       },
+       "cells": {
+        "test": {
+         "v": "아직 없음"
+        },
+        "ppl": {
+         "v": "아직 없음"
+        },
+        "ppl_med": {
+         "v": "아직 없음"
+        },
+        "ppl_abs": {
+         "v": "아직 없음"
+        },
+        "mmlu": {
+         "v": "아직 없음"
+        },
+        "big": {
+         "v": "아직 없음"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
    "title": "방법 요약 (둘째 시드 19짝, 시드 200·201, cs103)",
    "caption": "첫 시드 요약과 같은 꼴. LoRA는 첫 시드에서 dev로 고른 2e-4. 시드가 다르므로 첫 시드 표와 같은 열로 합치지 않는다(합친 값은 계획 09:52 절).",
    "columns": [
