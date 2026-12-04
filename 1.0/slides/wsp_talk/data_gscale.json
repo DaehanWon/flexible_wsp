@@ -169,6 +169,17 @@
     "sel": null,
     "base": true,
     "errors": 0
+   },
+   "II_N20": {
+    "N": 20,
+    "abs_ppl": 2.508422,
+    "ppl_pct": -2.508422,
+    "general_kept": 0.339,
+    "retention": 0.0,
+    "mmlu": -5.8,
+    "sel": null,
+    "base": true,
+    "errors": 0
    }
   },
   "v9gatec_ta": {
@@ -183,6 +194,17 @@
     "base": true,
     "errors": 0
    },
+   "I_N20": {
+    "N": 20,
+    "abs_ppl": 2.466928,
+    "ppl_pct": 2.466928,
+    "general_kept": 1.0,
+    "retention": 0.3275,
+    "mmlu": -0.4,
+    "sel": "v9gatec_ta_ta0.25",
+    "base": true,
+    "errors": 0
+   },
    "II_N6": {
     "N": 6,
     "abs_ppl": 0.558494,
@@ -191,6 +213,17 @@
     "retention": 0.5324,
     "mmlu": -0.2,
     "sel": "v9gatec_ta_ta1",
+    "base": true,
+    "errors": 0
+   },
+   "II_N20": {
+    "N": 20,
+    "abs_ppl": 0.514542,
+    "ppl_pct": 0.514542,
+    "general_kept": 1.0,
+    "retention": 0.4636,
+    "mmlu": 0.2,
+    "sel": "v9gatec_ta_ta0.25",
     "base": true,
     "errors": 0
    }
@@ -247,6 +280,17 @@
     "general_kept": 0.9344,
     "retention": 0.2224,
     "mmlu": -5.4,
+    "sel": null,
+    "base": true,
+    "errors": 0
+   },
+   "II_N50": {
+    "N": 50,
+    "abs_ppl": 1181.537401,
+    "ppl_pct": 1181.537401,
+    "general_kept": 0.0791,
+    "retention": 0.0,
+    "mmlu": -31.4,
     "sel": null,
     "base": true,
     "errors": 0
@@ -307,6 +351,17 @@
     "sel": "lora2ta_ta0.5",
     "base": true,
     "errors": 0
+   },
+   "II_N50": {
+    "N": 50,
+    "abs_ppl": 17.172313,
+    "ppl_pct": 17.172313,
+    "general_kept": 0.8283,
+    "retention": 0.0,
+    "mmlu": -4.4,
+    "sel": "lora2ta_ta0.25",
+    "base": true,
+    "errors": 0
    }
   },
   "lora2ties": {
@@ -329,6 +384,17 @@
     "retention": 0.4467,
     "mmlu": -1.4,
     "sel": "lora2ties_ties_k0.3_l2",
+    "base": true,
+    "errors": 0
+   },
+   "I_N50": {
+    "N": 50,
+    "abs_ppl": 10.373668,
+    "ppl_pct": 10.373668,
+    "general_kept": 0.9712,
+    "retention": 0.031,
+    "mmlu": -0.2,
+    "sel": "lora2ties_ties_k0.3_l1.5",
     "base": true,
     "errors": 0
    },
@@ -378,6 +444,17 @@
     "base": true,
     "errors": 0
    },
+   "I_N50": {
+    "N": 50,
+    "abs_ppl": 9.105963,
+    "ppl_pct": -9.105963,
+    "general_kept": 1.0,
+    "retention": 0.5378,
+    "mmlu": 0.6,
+    "sel": null,
+    "base": true,
+    "errors": 0
+   },
    "II_N6": {
     "N": 6,
     "abs_ppl": 2.070251,
@@ -388,22 +465,25 @@
     "sel": null,
     "base": true,
     "errors": 0
+   },
+   "II_N20": {
+    "N": 20,
+    "abs_ppl": 2.130812,
+    "ppl_pct": -2.130812,
+    "general_kept": 1.0,
+    "retention": 0.5516,
+    "mmlu": 0.0,
+    "sel": null,
+    "base": true,
+    "errors": 0
    }
   }
  },
  "missing": [
-  "1.1_GSCALE_I_N20_v9gatec_ta",
   "1.1_GSCALE_I_N50_v9gatec",
   "1.1_GSCALE_I_N50_v9gatec_ta",
-  "1.1_GSCALE_I_N50_lora2ties",
-  "1.1_GSCALE_I_N50_lora2rm",
-  "1.1_GSCALE_II_N20_v9gatec",
-  "1.1_GSCALE_II_N20_v9gatec_ta",
-  "1.1_GSCALE_II_N20_lora2rm",
   "1.1_GSCALE_II_N50_v9gatec",
   "1.1_GSCALE_II_N50_v9gatec_ta",
-  "1.1_GSCALE_II_N50_lora2",
-  "1.1_GSCALE_II_N50_lora2ta",
   "1.1_GSCALE_II_N50_lora2ties",
   "1.1_GSCALE_II_N50_lora2rm"
  ],
@@ -497,6 +577,10 @@
    "II_N6": {
     "merge_flops": 0,
     "dev_select_tokens": null
+   },
+   "II_N20": {
+    "merge_flops": 0,
+    "dev_select_tokens": null
    }
   },
   "v9gatec_ta": {
@@ -504,9 +588,17 @@
     "merge_flops": 0,
     "dev_select_tokens": 149605
    },
+   "I_N20": {
+    "merge_flops": 0,
+    "dev_select_tokens": 779997
+   },
    "II_N6": {
     "merge_flops": 0,
     "dev_select_tokens": 133560
+   },
+   "II_N20": {
+    "merge_flops": 0,
+    "dev_select_tokens": 672828
    }
   },
   "lora2": {
@@ -527,6 +619,10 @@
     "dev_select_tokens": null
    },
    "II_N20": {
+    "merge_flops": 0,
+    "dev_select_tokens": null
+   },
+   "II_N50": {
     "merge_flops": 0,
     "dev_select_tokens": null
    }
@@ -551,6 +647,10 @@
    "II_N20": {
     "merge_flops": 0,
     "dev_select_tokens": 398650
+   },
+   "II_N50": {
+    "merge_flops": 0,
+    "dev_select_tokens": 655979
    }
   },
   "lora2ties": {
@@ -561,6 +661,10 @@
    "I_N20": {
     "merge_flops": 0,
     "dev_select_tokens": 766810
+   },
+   "I_N50": {
+    "merge_flops": 0,
+    "dev_select_tokens": 1302155
    },
    "II_N6": {
     "merge_flops": 0,
@@ -580,8 +684,16 @@
     "merge_flops": 498052136413810,
     "dev_select_tokens": null
    },
+   "I_N50": {
+    "merge_flops": 1158814103841394,
+    "dev_select_tokens": null
+   },
    "II_N6": {
     "merge_flops": 190587109911154,
+    "dev_select_tokens": null
+   },
+   "II_N20": {
+    "merge_flops": 492663585548914,
     "dev_select_tokens": null
    }
   }

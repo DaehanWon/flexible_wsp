@@ -100,7 +100,7 @@ def _setup():
     return svg(o, 760, "The same question answered with the rule in the prompt, without it, and by the edited model")
 
 
-S("setup", "A rule, in the prompt or in the weights", _setup(), steps=2,
+S("setup", "Setup", _setup(), steps=2,
   fn="Illustration. The rule is the IFEval end-phrase task used in this study; the answers are drawn, not model output.", css='''
 .sl-setup .row.r0 .card-b{stroke-dasharray:none}
 ''')
@@ -178,7 +178,7 @@ def _leak():
     return svg("".join(o), 360, "Fifty-seven edits as squares; twenty-one change Wikipedia perplexity by more than five percent")
 
 
-S("leak", "One edit, measured everywhere", _leak() + '''
+S("leak", "Side effects of one edit", _leak() + '''
 <div class="nums">
  <div class="num" data-step="1"><p class="big"><span data-count="0.71" data-dec="2" data-at="1">0.00</span></p><p class="cap">rule test score, mean of 57</p></div>
  <div class="num" data-step="2"><p class="big"><span data-count="21" data-at="2">0</span> <span class="of">of 57</span></p><p class="cap">edits that move Wikipedia perplexity by more than 5%</p></div>
@@ -228,16 +228,20 @@ def _fixfig(show_gate):
     return o
 
 
-S("kl", "Fix 1: hold Wikipedia fixed", svg(_fixfig(False) + '''
+S("kl", "Fix 1: general-text KL", svg(_fixfig(False) + '''
 ''' + f'<g data-step="1">{T(0, 520, "Matching the original model on Wikipedia pulls the output back there,", 34, "")}'
   f'{T(0, 570, "but the write itself barely shrinks, and chat perplexity still moves by 41%.", 34, "")}</g>', 620,
   "Bars of write size and chat perplexity change for the plain edit and the KL edit"), steps=1,
   fn="Write size: direct write at the edited layers on WikiText positions, median over 19 edits. Chat: 49 × 1,024 tokens of UltraChat, 19 edits, first seed, RTX PRO 6000.",
   css='''
 .sl-kl .grow,.sl-gate .grow{transform-box:fill-box;transform-origin:0 50%}
+.sl-kl .grow-r,.sl-gate .grow-r{transform-box:fill-box;transform-origin:100% 50%}
+@keyframes growx{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.sl-kl.active g.on .grow,.sl-kl.active g.on .grow-r,.sl-gate.active g.on .grow,.sl-gate.active g.on .grow-r{animation:growx .8s cubic-bezier(.3,.8,.2,1) both}
+.sl-kl.active .grow,.sl-kl.active .grow-r,.sl-gate.active .grow,.sl-gate.active .grow-r{animation:growx .8s cubic-bezier(.3,.8,.2,1) both}
 ''')
 
-S("gate", "Fix 2: a gate on the write", f'''
+S("gate", "Fix 2: a gated write", f'''
 <div class="eq" data-step="1"><p class="e1">write = <b class="acc">g(h)</b> · s·u (v·h),&nbsp;&nbsp; <b class="acc">g(h)</b> = σ(k·h + b)</p>
 <p class="e2">Training adds one penalty: the mean of g on Wikipedia passages.</p></div>
 <div class="fix2">{svg(_fixfig(True), 560, "Bars with the gated edit added", w=1700)}</div>''', steps=2,
@@ -270,7 +274,7 @@ def _tbl_main():
     return f'<table class="bt tm">{h}{b}</table>'
 
 
-S("main", "Results for one rule at a time", _tbl_main(), steps=3,
+S("main", "Main results, one rule per model", _tbl_main(), steps=3,
   fn="57 edits: 10 rule tasks, 19 test pairs, 3 seeds; Gemma 3 4B IT bf16, RTX PRO 6000. LoRA learning rate 2e-4 picked on dev. "
      "FLOPs = tokens × 2N, training tokens × 4N, N = 3.88 × 10<sup>9</sup>. Five seeds (95 edits): cheap gate 0.707 vs LoRA 0.649, 33 wins 32 losses; |Δppl| smaller in 92 of 95.",
   css='''

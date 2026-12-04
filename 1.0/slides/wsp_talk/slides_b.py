@@ -107,7 +107,7 @@ def _tbl_x():
     return f'<table class="bt tx">{h}{b}</table>'
 
 
-S("xint", "Rule against rule", _matrix() + f'<div class="xr">{_tbl_x()}</div>' + '''
+S("xint", "Cross-interference between rules", _matrix() + f'<div class="xr">{_tbl_x()}</div>' + '''
 <p class="xl" data-step="2">Feeding other rules’ chat prompts to the gate as negatives does not fix it:
 the gate separates target from non-target chat by 0.027 on average, below 0.1 on all 10 tasks.</p>''', steps=2,
   fn="Matrix drawn as an illustration. Values: KL(original, edit i) on rule j’s test prompts, mean over answer tokens. Two seeds on two GPUs, kept in separate columns; the order of the five methods is the same in both.",
@@ -176,7 +176,7 @@ S("scale", "Stacking N rules", f'<p class="ylab">General questions still answere
 .pt{stroke:var(--paper);stroke-width:3}
 .pt.acc{fill:var(--acc)} .pt.ink{fill:var(--ink)} .pt.g{fill:var(--ink2)} .pt.m2{fill:#a3a9b2} .pt.m{fill:#c9ced5}
 .ln{stroke-width:4;stroke-linecap:round}
-.ln.acc{stroke:var(--acc)} .ln.ink{stroke:var(--ink)} .ln.g{stroke:var(--ink2);stroke-dasharray:10 7} .ln.m2{stroke:#a3a9b2} .ln.m{stroke:#c9ced5;stroke-dasharray:4 6}
+.ln.acc{stroke:var(--acc)} .ln.ink{stroke:var(--ink)} .ln.g{stroke:var(--ink2);stroke-dasharray:10 7} .ln.m2{stroke:#a3a9b2;stroke-dasharray:12 10} .ln.m{stroke:#c9ced5;stroke-dasharray:4 6}
 ''')
 
 
@@ -200,29 +200,38 @@ def _merge(arm, b):
 
 
 def _tbl_mirage(b):
-    rows = [("v9gatec", "cheap gate, summed"), ("lora2rm", "LoRA + RegMean"), ("lora2", "LoRA, summed"), ("v9", "rank-1, summed")]
+    rows = [("v9gatec", "cheap gate, summed"), ("v9gatec_ta", "cheap gate, scaled by λ"), ("lora2rm", "LoRA + RegMean"),
+            ("v9regmean", "rank-1 + RegMean"), ("lora2", "LoRA, summed"), ("v9", "rank-1, summed")]
     h = ('<tr><th>Chain ' + b.split("_")[0] + ', N = ' + b.split("_N")[1] + '</th><th class="m1">Wikipedia Δppl</th>'
-         '<th class="m2">General questions kept</th><th class="m3">Rule retention</th><th class="m3">MMLU, points</th><th>Merge FLOPs</th></tr>')
+         '<th class="m2">General questions kept</th><th class="m2">Rule retention</th><th class="m3">MMLU, points</th><th>Merge FLOPs</th></tr>')
     body = ""
     for i, (arm, lab) in enumerate(rows):
         last = ' class="last"' if i == len(rows) - 1 else ""
-        body += (f'<tr{last}><td>{lab}</td><td class="m1">{_f(gv(arm, b, "ppl_pct"), 1, True, True)}</td>'
+        acc = ' class="hl"' if arm == "v9gatec" else ""
+        body += (f'<tr{last}><td{acc}>{lab}</td><td class="m1">{_f(gv(arm, b, "ppl_pct"), 1, True, True)}</td>'
                  f'<td class="m2">{_f(gv(arm, b, "general_kept"), 2, False)}</td>'
-                 f'<td class="m3">{_f(gv(arm, b, "retention"), 2, False)}</td>'
+                 f'<td class="m2">{_f(gv(arm, b, "retention"), 2, False)}</td>'
                  f'<td class="m3">{_f(gv(arm, b, "mmlu"), 1, True)}</td><td>{_merge(arm, b)}</td></tr>')
     return f'<table class="bt tmr">{h}{body}</table>'
 
 
-S("mirage", "What Wikipedia perplexity does not show", _tbl_mirage("I_N20"), steps=2,
-  fn="Same 20 rules, same questions, same seeds; only the way edits are combined differs. Rule retention: stacked test score ÷ the edit’s own score. RTX PRO 6000.",
+def _ii(arm, key, d=2):
+    return _f(gv(arm, "II_N20", key), d, key in ("mmlu",))
+
+
+S("mirage", "Twenty rules in one model", _tbl_mirage("I_N20"), steps=2,
+  fn=("Same 20 rules, questions and seeds; only the way edits are combined differs. Retention: stacked score ÷ the edit’s own score. λ for the scaled gate picked on dev. "
+      f"Chain II, N = 20, cheap gate summed: kept {_ii('v9gatec', 'general_kept')}, retention {_ii('v9gatec', 'retention')}, MMLU {_ii('v9gatec', 'mmlu', 1)}. RTX PRO 6000."),
   css='''
-.tmr td:first-child{width:400px}
-.sl-mirage[data-now="1"] .tmr .m1,.sl-mirage[data-now="2"] .tmr .m2,.sl-mirage[data-now="2"] .tmr .m3{background:var(--acc-soft)}
+.tmr td,.tmr th{padding-top:15px;padding-bottom:15px}
+.tmr td:first-child{width:430px}
+.tmr td.hl{color:var(--acc-ink);font-weight:500}
+.sl-mirage[data-now="1"] .tmr .m1,.sl-mirage[data-now="2"] .tmr .m2{background:var(--acc-soft)}
 .pend{color:var(--mute);font-size:24px}
 ''')
 
 
-# ---------------------------------------------------------------- 15 why the stack falls (hypothesis)
+# ---------------------------------------------------------------- 15 why the stack falls
 def _why():
     o = ""
     n = 10
@@ -230,27 +239,39 @@ def _why():
         x = 60 + i * 120
         o += f'<path d="M{x},60 V230" class="write" style="opacity:.55" marker-end="url(#ah-acc)"/>'
         o += f'<circle cx="{x}" cy="110" r="22" class="valve"/>'
-        o += T(x, 118, "", 10)
-    o += T(0, 30, "Twenty edits, each gate a little open on a chat prompt", 28, "md")
+    o += T(0, 30, "Twenty edits, each gate a little open on a chat prompt (0.085 for one edit)", 28, "md")
     o += f'<path d="M0,260 H1240" class="s-line f-none" stroke-width="10"/>'
     o += T(1260, 270, "chat format tokens", 28, "g")
     o += '<g data-step="1">'
-    o += f'<path d="M620,290 V430" class="write" stroke-width="16" marker-end="url(#ah-acc)"/>'
-    o += T(660, 380, "the small writes add up", 32, "a md")
+    o += f'<path d="M620,290 V410" class="write" stroke-width="16" marker-end="url(#ah-acc)"/>'
+    o += T(660, 370, "the small writes add up", 32, "a md")
     o += '</g>'
-    o += '<g data-step="2">'
-    o += T(0, 540, "Not yet measured. Being measured now: the sum of gate values and of the summed write", 30, "")
-    o += T(0, 584, "on chat format, content and answer tokens, on Wikipedia, and on held-out chat, for N = 7, 20, 50.", 30, "")
-    o += '</g>'
-    return svg(o, 620, "Illustration: many slightly open gates add their writes on chat format tokens")
+    return svg(o, 440, "Illustration: many slightly open gates add their writes on chat format tokens")
 
 
-S("why", "A guess at why the stack falls", _why(), steps=2,
-  fn="Illustration of a hypothesis, not a measurement. Single-edit gate values on chat: 0.085 (cheap gate).")
+def _whyt():
+    def g(arm, b, k):
+        return _f(gv(arm, b, k), 2, False)
+    return ('<table class="bt tw"><tr><th>Same 20 gated edits</th><th>General kept, chain I</th><th>chain II</th>'
+            '<th>Retention, chain I</th><th>chain II</th></tr>'
+            f'<tr><td>summed</td><td>{g("v9gatec","I_N20","general_kept")}</td><td>{g("v9gatec","II_N20","general_kept")}</td>'
+            f'<td>{g("v9gatec","I_N20","retention")}</td><td>{g("v9gatec","II_N20","retention")}</td></tr>'
+            f'<tr class="last"><td class="hl">every write × λ</td><td><b>{g("v9gatec_ta","I_N20","general_kept")}</b></td><td><b>{g("v9gatec_ta","II_N20","general_kept")}</b></td>'
+            f'<td>{g("v9gatec_ta","I_N20","retention")}</td><td>{g("v9gatec_ta","II_N20","retention")}</td></tr></table>')
+
+
+S("why", "Why the stack falls", _why() + f'<div class="whyt" data-step="2">{_whyt()}</div>', steps=2,
+  fn="Top: illustration of the hypothesis. Bottom: measured; λ picked on dev questions only. The per-token sum of gate values is being measured now.",
+  css='''
+.whyt{position:absolute;left:0;top:470px;width:1700px}
+.tw td,.tw th{padding-top:14px;padding-bottom:14px}
+.tw td:first-child{width:520px}
+.tw td.hl{color:var(--acc-ink);font-weight:500}
+''')
 
 
 # ---------------------------------------------------------------- 16 next: gates that are exactly zero
-S("next", "Next: gates that are exactly zero off target", '''
+S("next", "Next steps", '''
 <table class="bt tn">
 <tr><th>Idea</th><th>What changes</th><th>Status</th></tr>
 <tr class="r1"><td>Dead-zone gate</td><td>g = clamp(k·h + b, 0, 1), hinge loss keeps non-target inputs below −m<span class="sec">sigmoid tails never reach zero; N tails add</span></td><td>code being prepared</td></tr>

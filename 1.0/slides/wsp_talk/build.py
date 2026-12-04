@@ -143,3 +143,12 @@ for i, s in enumerate(SLIDES, 1):
 print("html bytes", len(page.encode()))
 if missing_all:
     print("MISSING GLYPHS:", {k: "".join(v) for k, v in missing_all.items()})
+
+# ---- artifact copy: the Artifact publisher wraps the page in its own document skeleton
+art = os.environ.get("ARTIFACT_OUT")
+if art:
+    a = page.replace("<!DOCTYPE html>\n", "").replace('<html lang="en">\n', "").replace("<head>\n", "")
+    a = a.replace('<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n', "")
+    a = a.replace("</head>\n<body>\n", "").replace("</body>\n</html>\n", "")
+    open(art, "w", encoding="utf-8").write(a)
+    print("artifact copy", art, len(a.encode()))
