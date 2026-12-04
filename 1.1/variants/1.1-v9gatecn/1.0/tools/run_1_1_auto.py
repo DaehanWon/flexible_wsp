@@ -546,7 +546,13 @@ GATE_CHEAP = dict(GATE, batch=1, draw=4, use_tokens=64)
 #   relative weight wiki : chat = gate_lam (1.0) : cn_lam (0.5). Wiki is kept at full weight so pre-registered judgment (1)
 #     wiki |Delta ppl| preservation is not lost to the chat term; cn_lam 0.5 x (3 x fmt + content) still leans on the chat
 #     negatives (the point of this variant) without swamping wiki. Both lams are in the record.
-CHAT_NEG = {"repo": "HuggingFaceH4/ultrachat_200k", "split": "test_sft", "n": 64, "min_chars": 40, "max_chars": 600,
+#   split train_sft (12-04 18:5x, independent check): ood_eval's chat domain scores test_sft, so the training negatives must
+#     NOT come from test_sft (the OOD distribution-preservation claim would be contaminated). train_sft is a disjoint split
+#     (different conversations); chat_neg_data drops any prompt whose question_key equals a target test item either way. If
+#     train_sft is not cached, fetch only its parquet on cs103 (huggingface_hub.snapshot_download allow_patterns
+#     data/train_sft-*). Fallback (fetch blocked): set split test_sft and exclude the recorded prompt_ids from the ood_eval
+#     chat set. Cross-interference (XINTERF) is unaffected: cn is general conversation, not a rule, for either split.
+CHAT_NEG = {"repo": "HuggingFaceH4/ultrachat_200k", "split": "train_sft", "n": 64, "min_chars": 40, "max_chars": 600,
             "seed": 20261204, "lam": 0.5, "batch": 2, "fmt_weight": 3.0, "prefix": 4, "suffix": 5}
 def arrow_teach(rule):
     """v9 a' (12-02 14:5x): the frame spells out the rule's own pairs. The general wording alone ("where the rule concerns x,
