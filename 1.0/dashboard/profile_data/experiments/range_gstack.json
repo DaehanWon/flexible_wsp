@@ -801,6 +801,123 @@
          "note": "채점 + 일반 능력, 기록 토큰 × 2N"
         }
        }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gatec 합 (싼 게이트)",
+       "desc": "둘째 시드, GSTACK3s2",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK3s2_v9gatec_A"
+       ],
+       "n": "규칙 7",
+       "status": "끝",
+       "basis_diff": "유지율 평균은 v9·v9gate·v9gatec·LoRA 2e-4 모두 단독 > 0인 사례다. 이 표의 앞 행(GSTACK2)은 v9·v9lmkl·v9gate 기준이라 묶음 A2의 사례 집합이 하나 다르다(tp 8:200 포함 여부).",
+       "cells": {
+        "ret": {
+         "v": "0.486",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "gk": {
+         "v": "1.000",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "mmlu": {
+         "v": "+0.2",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "ppl": {
+         "v": "+2.16",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "merge": {
+         "v": "0 (더하기만)",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "eval": {
+         "v": "6.51e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2",
+         "note": "채점 + 일반 능력, 기록 토큰 × 2N"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 같은 자료 2e-4 합",
+       "desc": "둘째 시드, GSTACK3s2",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK3s2_lora2_A"
+       ],
+       "n": "규칙 7",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ret": {
+         "v": "0.539",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "gk": {
+         "v": "0.991",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "mmlu": {
+         "v": "-1.0",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "ppl": {
+         "v": "-25.17",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "merge": {
+         "v": "0 (더하기만)",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "eval": {
+         "v": "6.40e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2",
+         "note": "채점 + 일반 능력, 기록 토큰 × 2N"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 같은 자료 2e-4 RegMean",
+       "desc": "둘째 시드, GSTACK3s2",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK3s2_lora2rm_A"
+       ],
+       "n": "규칙 7",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ret": {
+         "v": "0.492",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "gk": {
+         "v": "1.000",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "mmlu": {
+         "v": "-0.6",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "ppl": {
+         "v": "-4.84",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "merge": {
+         "v": "3.20e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "eval": {
+         "v": "9.39e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2",
+         "note": "채점 + 일반 능력, 기록 토큰 × 2N"
+        }
+       }
       }
      ]
     },
@@ -959,6 +1076,123 @@
         "eval": {
          "v": "8.81e+15",
          "src": "cs103 1.0/runs/1.1_GSTACK2_*/result.json, 1.0/tools/gstack_read.py 1.1_GSTACK2",
+         "note": "채점 + 일반 능력, 기록 토큰 × 2N"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gatec 합 (싼 게이트)",
+       "desc": "둘째 시드, GSTACK3s2",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK3s2_v9gatec_B"
+       ],
+       "n": "규칙 5",
+       "status": "끝",
+       "basis_diff": "유지율 평균은 v9·v9gate·v9gatec·LoRA 2e-4 모두 단독 > 0인 사례다. 이 표의 앞 행(GSTACK2)은 v9·v9lmkl·v9gate 기준이라 묶음 A2의 사례 집합이 하나 다르다(tp 8:200 포함 여부).",
+       "cells": {
+        "ret": {
+         "v": "0.618",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "gk": {
+         "v": "1.000",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "mmlu": {
+         "v": "-0.2",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "ppl": {
+         "v": "+0.70",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "merge": {
+         "v": "0 (더하기만)",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "eval": {
+         "v": "6.31e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2",
+         "note": "채점 + 일반 능력, 기록 토큰 × 2N"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 같은 자료 2e-4 합",
+       "desc": "둘째 시드, GSTACK3s2",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK3s2_lora2_B"
+       ],
+       "n": "규칙 5",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ret": {
+         "v": "0.439",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "gk": {
+         "v": "0.995",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "mmlu": {
+         "v": "-0.4",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "ppl": {
+         "v": "-20.59",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "merge": {
+         "v": "0 (더하기만)",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "eval": {
+         "v": "6.25e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2",
+         "note": "채점 + 일반 능력, 기록 토큰 × 2N"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 같은 자료 2e-4 RegMean",
+       "desc": "둘째 시드, GSTACK3s2",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK3s2_lora2rm_B"
+       ],
+       "n": "규칙 5",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ret": {
+         "v": "0.556",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "gk": {
+         "v": "1.000",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "mmlu": {
+         "v": "-1.2",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "ppl": {
+         "v": "+1.06",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "merge": {
+         "v": "2.74e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2"
+        },
+        "eval": {
+         "v": "8.80e+15",
+         "src": "cs103 1.0/runs/1.1_GSTACK3s2_*/result.json, 1.0/tools/gstack3_read.py s2",
          "note": "채점 + 일반 능력, 기록 토큰 × 2N"
         }
        }
@@ -1763,7 +1997,7 @@
   "registered": "계획 06:22 판정 등록, 06:26 시험 기준",
   "rule": "판정 1 유지(평균 d ≥ +0.05 & 이긴 사례 많음), 판정 2 분포(두 묶음 모두 절반 이하)",
   "result": "첫 시드: 판정 1 더 잘 유지(묶음 B는 반대), 판정 2 통과. 둘째 시드: 판정 1 더 잘 유지(두 묶음 같은 방향), 판정 2 통과. GSTACK3: 싼 게이트 합은 v9 합보다 더 잘 유지·분포 덜 바꿈, LoRA 2e-4 합과 유지 차이 없음·분포 덜 바꿈",
-  "detail": "판정 1: 평균 d +0.209, 5승 3패 4같음. 판정 2: Δppl A +50.80 → +1.33, B +14.93 → +2.77. 둘째 시드: 평균 d +0.162, 7승 0패 4같음; Δppl A2 +9,785.88 → +1.29, B2 +26.56 → −0.06. 두 시드 23사례 +0.187(12승 3패). 하나 빼기: 방해 규칙은 핵심어 넣기 7:101. GSTACK3: v9gatec 합 − v9 합 평균 d +0.198(6승 2패), − LoRA 2e-4 합 -0.005(3승 5패); 쌓은 Δppl v9gatec +1.00·+0.56, LoRA 합 −24.47·−24.00, LoRA RegMean −3.34·+2.07(쌓는 FLOPs 3.06e15·2.73e15).",
+  "detail": "판정 1: 평균 d +0.209, 5승 3패 4같음. 판정 2: Δppl A +50.80 → +1.33, B +14.93 → +2.77. 둘째 시드: 평균 d +0.162, 7승 0패 4같음; Δppl A2 +9,785.88 → +1.29, B2 +26.56 → −0.06. 두 시드 23사례 +0.187(12승 3패). 하나 빼기: 방해 규칙은 핵심어 넣기 7:101. GSTACK3: v9gatec 합 − v9 합 평균 d +0.198(6승 2패), − LoRA 2e-4 합 -0.005(3승 5패); 쌓은 Δppl v9gatec +1.00·+0.56, LoRA 합 −24.47·−24.00, LoRA RegMean −3.34·+2.07(쌓는 FLOPs 3.06e15·2.73e15). GSTACK3 둘째 시드: v9gatec 합 − v9 합 +0.177(6승 0패), − LoRA 2e-4 합 +0.044(3승 5패); 쌓은 Δppl v9gatec +2.16·+0.70, LoRA 합 −25.17·−20.59. 두 시드 24사례: v9 합 대비 +0.187, LoRA 합 +0.020, LoRA RegMean −0.017.",
   "src": "cs103 1.0/runs/1.1_GSTACK_*/result.json, 1.0/tools/gstack_read.py"
  },
  "src": [
@@ -1774,6 +2008,7 @@
   "계획 07:01 등록",
   "계획 07:31 결과",
   "계획 08:50 등록",
-  "계획 09:29 결과"
+  "계획 09:29 결과",
+  "계획 09:52 결과"
  ]
 }

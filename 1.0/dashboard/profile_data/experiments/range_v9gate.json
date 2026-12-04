@@ -632,6 +632,368 @@
    ]
   },
   {
+   "title": "방법 요약 (둘째 시드 19짝, 시드 200·201, cs103)",
+   "caption": "첫 시드 요약과 같은 꼴. LoRA는 첫 시드에서 dev로 고른 2e-4. 시드가 다르므로 첫 시드 표와 같은 열로 합치지 않는다(합친 값은 계획 09:52 절).",
+   "columns": [
+    {
+     "key": "test",
+     "label": "시험 점수 평균"
+    },
+    {
+     "key": "ppl",
+     "label": "Δppl% 평균"
+    },
+    {
+     "key": "ppl_med",
+     "label": "Δppl% 중앙값"
+    },
+    {
+     "key": "ppl_abs",
+     "label": "|Δppl%| 평균",
+     "sub": "원래 분포와의 거리"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU 평균",
+     "sub": "점"
+    },
+    {
+     "key": "big",
+     "label": "|Δppl%| > 5 짝 수"
+    },
+    {
+     "key": "flops",
+     "label": "만들기 FLOPs",
+     "sub": "flops.json, 세션 평균"
+    }
+   ],
+   "groups": [
+    {
+     "label": "방법 (RTX PRO 6000)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9_auto",
+       "desc": "둘째 시드",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GENEVAL_s2_v9a",
+        "1.1_GENEVAL_s2_v9b"
+       ],
+       "n": "19짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9_s2_ikw",
+         "1.1_RS_v9_s2_itl",
+         "1.1_RS_v9_s2_inc",
+         "1.1_RS_v9_s2_ocr",
+         "1.1_RS_v9_s2_tp",
+         "1.1_RS_v9_s2_drl",
+         "1.1_RS_v9_s2_fu",
+         "1.1_RS_v9_s2_iec",
+         "1.1_RS_v9_s2_iqt",
+         "1.1_RS_v9_s2_ide"
+        ],
+        "arm": "v9_auto",
+        "agg": "per_edit_mean",
+        "note": "편집 만들기 FLOPs, 세션 평균"
+       },
+       "cells": {
+        "test": {
+         "v": "0.708"
+        },
+        "ppl": {
+         "v": "+376.26"
+        },
+        "ppl_med": {
+         "v": "-2.89"
+        },
+        "ppl_abs": {
+         "v": "382.17"
+        },
+        "mmlu": {
+         "v": "+0.25"
+        },
+        "big": {
+         "v": "5"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9_lmkl_auto (일반 글 KL)",
+       "desc": "둘째 시드",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GENEVAL_s2_lmkla",
+        "1.1_GENEVAL_s2_lmklb"
+       ],
+       "n": "19짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9lmkl_s2_ikw",
+         "1.1_RS_v9lmkl_s2_itl",
+         "1.1_RS_v9lmkl_s2_inc",
+         "1.1_RS_v9lmkl_s2_ocr",
+         "1.1_RS_v9lmkl_s2_tp",
+         "1.1_RS_v9lmkl_s2_drl",
+         "1.1_RS_v9lmkl_s2_fu",
+         "1.1_RS_v9lmkl_s2_iec",
+         "1.1_RS_v9lmkl_s2_iqt",
+         "1.1_RS_v9lmkl_s2_ide"
+        ],
+        "arm": "v9_lmkl_auto",
+        "agg": "per_edit_mean",
+        "note": "편집 만들기 FLOPs, 세션 평균"
+       },
+       "cells": {
+        "test": {
+         "v": "0.682"
+        },
+        "ppl": {
+         "v": "-1.56"
+        },
+        "ppl_med": {
+         "v": "-1.83"
+        },
+        "ppl_abs": {
+         "v": "2.03"
+        },
+        "mmlu": {
+         "v": "+0.27"
+        },
+        "big": {
+         "v": "0"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9_gate_auto (게이트)",
+       "desc": "둘째 시드",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GENEVAL_s2_gatea",
+        "1.1_GENEVAL_s2_gateb"
+       ],
+       "n": "19짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9gate_s2_ikw",
+         "1.1_RS_v9gate_s2_itl",
+         "1.1_RS_v9gate_s2_inc",
+         "1.1_RS_v9gate_s2_ocr",
+         "1.1_RS_v9gate_s2_tp",
+         "1.1_RS_v9gate_s2_drl",
+         "1.1_RS_v9gate_s2_fu",
+         "1.1_RS_v9gate_s2_iec",
+         "1.1_RS_v9gate_s2_iqt",
+         "1.1_RS_v9gate_s2_ide"
+        ],
+        "arm": "v9_gate_auto",
+        "agg": "per_edit_mean",
+        "note": "편집 만들기 FLOPs, 세션 평균"
+       },
+       "cells": {
+        "test": {
+         "v": "0.715"
+        },
+        "ppl": {
+         "v": "-0.03"
+        },
+        "ppl_med": {
+         "v": "-0.23"
+        },
+        "ppl_abs": {
+         "v": "0.41"
+        },
+        "mmlu": {
+         "v": "+0.47"
+        },
+        "big": {
+         "v": "0"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9_gate_cheap_auto (싼 게이트)",
+       "desc": "둘째 시드",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GENEVAL_v9gate_cheap_s2_a",
+        "1.1_GENEVAL_v9gate_cheap_s2_b"
+       ],
+       "n": "19짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9gate_cheap_s2_ikw",
+         "1.1_RS_v9gate_cheap_s2_itl",
+         "1.1_RS_v9gate_cheap_s2_inc",
+         "1.1_RS_v9gate_cheap_s2_ocr",
+         "1.1_RS_v9gate_cheap_s2_tp",
+         "1.1_RS_v9gate_cheap_s2_drl",
+         "1.1_RS_v9gate_cheap_s2_fu",
+         "1.1_RS_v9gate_cheap_s2_iec",
+         "1.1_RS_v9gate_cheap_s2_iqt",
+         "1.1_RS_v9gate_cheap_s2_ide"
+        ],
+        "arm": "v9_gate_cheap_auto",
+        "agg": "per_edit_mean",
+        "note": "편집 만들기 FLOPs, 세션 평균"
+       },
+       "cells": {
+        "test": {
+         "v": "0.710"
+        },
+        "ppl": {
+         "v": "+0.08"
+        },
+        "ppl_med": {
+         "v": "-0.15"
+        },
+        "ppl_abs": {
+         "v": "0.54"
+        },
+        "mmlu": {
+         "v": "+0.42"
+        },
+        "big": {
+         "v": "0"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 같은 자료 2e-4",
+       "desc": "둘째 시드",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GENEVAL_lora2e4_s2_a",
+        "1.1_GENEVAL_lora2e4_s2_b"
+       ],
+       "n": "19짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora2e4_s2_ikw",
+         "1.1_RS_lora2e4_s2_itl",
+         "1.1_RS_lora2e4_s2_inc",
+         "1.1_RS_lora2e4_s2_ocr",
+         "1.1_RS_lora2e4_s2_tp",
+         "1.1_RS_lora2e4_s2_drl",
+         "1.1_RS_lora2e4_s2_fu",
+         "1.1_RS_lora2e4_s2_iec",
+         "1.1_RS_lora2e4_s2_iqt",
+         "1.1_RS_lora2e4_s2_ide"
+        ],
+        "arm": "lora_ours_ref",
+        "agg": "per_edit_mean",
+        "note": "편집 만들기 FLOPs, 세션 평균"
+       },
+       "cells": {
+        "test": {
+         "v": "0.624"
+        },
+        "ppl": {
+         "v": "-9.09"
+        },
+        "ppl_med": {
+         "v": "-9.56"
+        },
+        "ppl_abs": {
+         "v": "10.52"
+        },
+        "mmlu": {
+         "v": "+0.61"
+        },
+        "big": {
+         "v": "17"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 문맥 증류 2e-4",
+       "desc": "둘째 시드",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GENEVAL_lora2e4_s2_c",
+        "1.1_GENEVAL_lora2e4_s2_d"
+       ],
+       "n": "19짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_lora2e4_s2_ikw",
+         "1.1_RS_lora2e4_s2_itl",
+         "1.1_RS_lora2e4_s2_inc",
+         "1.1_RS_lora2e4_s2_ocr",
+         "1.1_RS_lora2e4_s2_tp",
+         "1.1_RS_lora2e4_s2_drl",
+         "1.1_RS_lora2e4_s2_fu",
+         "1.1_RS_lora2e4_s2_iec",
+         "1.1_RS_lora2e4_s2_iqt",
+         "1.1_RS_lora2e4_s2_ide"
+        ],
+        "arm": "lora_cd_ref",
+        "agg": "per_edit_mean",
+        "note": "편집 만들기 FLOPs, 세션 평균"
+       },
+       "cells": {
+        "test": {
+         "v": "0.525"
+        },
+        "ppl": {
+         "v": "+25.37"
+        },
+        "ppl_med": {
+         "v": "+18.68"
+        },
+        "ppl_abs": {
+         "v": "32.39"
+        },
+        "mmlu": {
+         "v": "-0.35"
+        },
+        "big": {
+         "v": "18"
+        },
+        "flops": {
+         "v": null
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
    "title": "1차 6짝 (주 판정)",
    "caption": "같게 둔 것: 에피소드·시드·교사 답·200걸음·세기 후보·평가 기계(cs103 RTX PRO 6000)·일반 능력 도구. 다르게 둔 것: 손실 항(v9 없음 / 일반 글 KL / 게이트 + 게이트 벌점). v9와 v9lmkl의 Δppl·MMLU는 1.1_GENEVAL_lmkl(geneval_c051d5d), v9gate는 1.1_GENEVAL_v9gate(geneval9g_f96da4c)에서 잰다. 두 실행 모두 원래 퍼플렉서티 19.02406484812612, MMLU 302/500을 확인한다.",
    "columns": [

@@ -31,12 +31,15 @@ ARMS = {"v9": "v9_auto", "v9lmkl": "v9_lmkl_auto", "v9gate": "v9_gate_auto"}
 RS_OF = {"v9": ("v9", "v9_auto"), "v9lmkl": ("v9lmkl", "v9_lmkl_auto"), "v9gate": ("v9gate", "v9_gate_auto"),
          "lora": ("lora1e3", "lora_ours_ref"), "loracd": ("lora1e3", "lora_cd_ref"),
          "v9gatec": ("v9gate_cheap", "v9_gate_cheap_auto"), "v9gatec_2": ("v9gate_cheap_s2", "v9_gate_cheap_auto"),
-         "lora2": ("lora2e4", "lora_ours_ref"), "loracd2": ("lora2e4", "lora_cd_ref"), "v9_2": ("v9_s2", "v9_auto"), "v9lmkl_2": ("v9lmkl_s2", "v9_lmkl_auto"), "v9gate_2": ("v9gate_s2", "v9_gate_auto")}
+         "lora2": ("lora2e4", "lora_ours_ref"), "loracd2": ("lora2e4", "lora_cd_ref"),
+         "lora2_2": ("lora2e4_s2", "lora_ours_ref"), "loracd2_2": ("lora2e4_s2", "lora_cd_ref"), "v9_2": ("v9_s2", "v9_auto"), "v9lmkl_2": ("v9lmkl_s2", "v9_lmkl_auto"), "v9gate_2": ("v9gate_s2", "v9_gate_auto")}
 GE_LIST = {"v9": ["1.1_GENEVAL_lmkl", "1.1_GENEVAL_lmkl13a"], "v9lmkl": ["1.1_GENEVAL_lmkl", "1.1_GENEVAL_lmkl13b"],
            "v9gate": ["1.1_GENEVAL_v9gate", "1.1_GENEVAL_v9gate13"],
            "lora": ["1.1_GENEVAL_lora1e3_a", "1.1_GENEVAL_lora1e3_b"], "loracd": ["1.1_GENEVAL_lora1e3_c", "1.1_GENEVAL_lora1e3_d"],
            "v9gatec": ["1.1_GENEVAL_v9gate_cheap_a", "1.1_GENEVAL_v9gate_cheap_b"],
            "v9gatec_2": ["1.1_GENEVAL_v9gate_cheap_s2_a", "1.1_GENEVAL_v9gate_cheap_s2_b"],
+           "lora2_2": ["1.1_GENEVAL_lora2e4_s2_a", "1.1_GENEVAL_lora2e4_s2_b"],
+           "loracd2_2": ["1.1_GENEVAL_lora2e4_s2_c", "1.1_GENEVAL_lora2e4_s2_d"],
            "lora2": ["1.1_GENEVAL_lora2e4_a", "1.1_GENEVAL_lora2e4_b"], "loracd2": ["1.1_GENEVAL_lora2e4_c", "1.1_GENEVAL_lora2e4_d"], "v9_2": ["1.1_GENEVAL_s2_v9a", "1.1_GENEVAL_s2_v9b"], "v9lmkl_2": ["1.1_GENEVAL_s2_lmkla", "1.1_GENEVAL_s2_lmklb"],
            "v9gate_2": ["1.1_GENEVAL_s2_gatea", "1.1_GENEVAL_s2_gateb"]}
 S2 = [(t, ep, sd + 100) for t, ep, sd in PRIMARY + EXT]
@@ -51,7 +54,7 @@ import json, glob, os
 T = %s
 GE = %s
 out = {"rs": {}, "ge": {}}
-for pre in ("v9", "v9lmkl", "v9gate", "lora1e3", "v9_s2", "v9lmkl_s2", "v9gate_s2", "v9gate_cheap", "lora2e4", "v9gate_cheap_s2"):
+for pre in ("v9", "v9lmkl", "v9gate", "lora1e3", "v9_s2", "v9lmkl_s2", "v9gate_s2", "v9gate_cheap", "lora2e4", "v9gate_cheap_s2", "lora2e4_s2"):
     for t in T:
         r = "1.1_RS_%%s_%%s" %% (pre, t)
         try: st = json.load(open(r + "/status.json")).get("state")
@@ -129,7 +132,7 @@ class Data:
                 if s.get("run_id") == f"1.1_RS_{rp}_{t}" and s.get("case") == case and str(s.get("arm")) == arm:
                     return g, r, s
         g = GE_LIST[pre][0 if part == "p" or pre in ("lora", "loracd") and t in ("ikw", "itl", "inc", "iqt", "ide") else -1]
-        if pre in ("lora", "loracd", "lora2", "loracd2"):
+        if pre in ("lora", "loracd", "lora2", "loracd2", "lora2_2", "loracd2_2"):
             g = GE_LIST[pre][1 if t in ("iqt", "ide", "ikw", "inc", "itl") else 0]
         return g, self.raw["ge"].get(g) or {}, None
 
@@ -395,6 +398,23 @@ def build(D):
                                "ppl_med": {"v": "—"}, "mmlu": {"v": "—"}, "big": {"v": "—"}, "flops": {"v": "—"},
                                "ppl_abs": ({"v": fmt(mean([abs(a) - abs(b) for a, b in zip(pa, pb)]), 2, True), "note": f"v9gate가 원래에 더 가까운 짝 {sum(1 for a, b in zip(pa, pb) if abs(a) < abs(b))}/19"} if ok else {"v": "아직 없음"})}})
     cheap_v = judge_cheap(gv)
+    s2sum = []
+    for pre, lab in (("v9_2", "v9_auto"), ("v9lmkl_2", "v9_lmkl_auto (일반 글 KL)"), ("v9gate_2", "v9_gate_auto (게이트)"),
+                     ("v9gatec_2", "v9_gate_cheap_auto (싼 게이트)"), ("lora2_2", "LoRA 같은 자료 2e-4"), ("loracd2_2", "LoRA 문맥 증류 2e-4")):
+        tv, pv3, mv3 = [], [], []
+        for t, ep, seed in S2:
+            _, x = test_cell(D, pre, t, ep, seed); _, y = ge_cell(D, pre, "e", t, ep, seed, "ppl_pct_vs_base")
+            _, z = ge_cell(D, pre, "e", t, ep, seed, "mmlu_points_vs_base"); tv.append(x); pv3.append(y); mv3.append(z)
+        full = all(v is not None for v in tv + pv3 + mv3)
+        ys = sorted(pv3) if full else []
+        med2 = (ys[len(ys) // 2] if len(ys) % 2 else (ys[len(ys) // 2 - 1] + ys[len(ys) // 2]) / 2) if ys else None
+        cc = lambda v, d, sg: {"v": fmt(v, d, sg) if full and v is not None else "아직 없음"}
+        s2sum.append({"tag": "paper" if pre.startswith("lora") else "ours", "name": lab, "desc": "둘째 시드", "gpu": "RTX PRO 6000",
+                      "runs": GE_LIST[pre], "n": "19짝", "status": "끝" if full else "아직 없음", "basis_diff": None,
+                      "flops_ref": {"runs": [f"1.1_RS_{RS_OF[pre][0]}_{t}" for t in FAM], "arm": RS_OF[pre][1], "agg": "per_edit_mean", "note": "편집 만들기 FLOPs, 세션 평균"},
+                      "cells": {"test": cc(mean(tv) if full else None, 3, False), "ppl": cc(mean(pv3) if full else None, 2, True), "ppl_med": cc(med2, 2, True),
+                                "ppl_abs": cc(mean([abs(y) for y in pv3]) if full else None, 2, False), "mmlu": cc(mean(mv3) if full else None, 2, True),
+                                "big": {"v": str(sum(1 for y in pv3 if abs(y) > 5)) if full else "아직 없음"}, "flops": {"v": None}}})
     ts = {"title": "방법 요약 (같은 19짝, cs103)", "caption": "같게 둔 것: 19짝, 대상 모델 gemma-3-4b-it, 학습·측정 GPU 종류(RTX PRO 6000), 측정 식. 다르게 둔 것: 편집 방법. v9 계열은 general_eval.py(geneval_c051d5d·geneval9g_f96da4c), LoRA는 같은 측정 식의 훅 변형(d82d398)으로 잰다. 차이 행은 짝별로 뺀 값의 평균이다. 비교이고 통과 기준은 없다(계획 §12-04 05:3x). 싼 게이트 판정(§06:1x 싼 게이트): " + cheap_v,
           "columns": [{"key": "test", "label": "시험 점수 평균"}, {"key": "ppl", "label": "Δppl% 평균"}, {"key": "ppl_med", "label": "Δppl% 중앙값"}, {"key": "ppl_abs", "label": "|Δppl%| 평균", "sub": "원래 분포와의 거리"},
                       {"key": "mmlu", "label": "MMLU 평균", "sub": "점"}, {"key": "big", "label": "|Δppl%| > 5 짝 수"},
@@ -410,7 +430,7 @@ def build(D):
            "metric_notes": "판정 (1) v9gate의 평균 Δppl%가 같은 짝 v9 평균의 절반 이하, (2) 시험 점수 차이 평균(v9gate − v9) ≥ −0.05. 6짝이 주 판정, 19짝은 보조 판정.",
            "basis_warnings": ["v9·v9lmkl과 v9gate의 일반 능력은 다른 실행(코드 판 geneval_c051d5d 대 geneval9g_f96da4c)에서 잰다. 원래 퍼플렉서티와 MMLU 맞힌 수가 같을 때만 한 차이에 넣는다.",
                               "게이트는 u에 곱한 세기 2^k와 맞바뀔 수 있다(고른 k 열).", "규제 글과 퍼플렉서티 글이 같은 WikiText 영역이다."],
-           "tables": [ts, t0, t1, t2, tl, cost_table(D)], "charts": [],
+           "tables": [ts, {"title": "방법 요약 (둘째 시드 19짝, 시드 200·201, cs103)", "caption": "첫 시드 요약과 같은 꼴. LoRA는 첫 시드에서 dev로 고른 2e-4. 시드가 다르므로 첫 시드 표와 같은 열로 합치지 않는다(합친 값은 계획 09:52 절).", "columns": ts["columns"], "groups": [{"label": "방법 (RTX PRO 6000)", "rows": s2sum}]}, t0, t1, t2, tl, cost_table(D)], "charts": [],
            "verdict": {"registered": "계획 §12-04 04:1x 사전 등록(결과 0개), 문 §04:5x; 넓히기 §12-04 05:1x",
                        "rule": "6짝에서 (1) v9gate 평균 Δppl% ≤ v9 평균의 절반, (2) 시험 점수 차이 평균 ≥ −0.05이면 '게이트가 Gemma 행동 편집에서도 언어 분포 손상을 줄이면서 규칙을 지킨다'. 19짝 보조 판정도 같은 꼴.",
                        "result": r1, "detail": f"6짝: {d1}. 19짝(보조): {r2} — {d2}. 둘째 시드 19짝: " + "; ".join(s2res),
