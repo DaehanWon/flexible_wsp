@@ -597,3 +597,4 @@ time,kind,title,content,version
 2026-12-04 21:57,decision,"스토리라인 확정 + GSCALE 임팩트 + MLP 체크","Orthogonal Failure Modes(A): 진단(KL·LoRA OOD 붕괴)→해법(위키 감지기 게이트, 분포·쌓기 보존)→정직한 한계(규칙 비간섭 LoRA 우세, B 기각). GSCALE에서 N=20/50 LoRA 붕괴 대 게이트 생존 곡선 뽑기. MLP 게이트 dev 분리도는 결과 전 아이디어(GSCALE 뒤).",1.1
 2026-12-05 00:04,result,"GSCALE 일부: v9 단순 합 N 붕괴","v9 단순 합 |Δppl| N7 51→N50 1072·2013, general_kept N50 0.00·0.03(모델 파괴). RegMean kept 1.0(ppl 15~38%). 싼 게이트 |Δppl|~1. 게이트 N50 대 LoRA 비교는 27줄(gc·lora, SC 학습 뒤) 대기.",1.1
 2026-12-05 00:31,decision,"GSCALE N20/50: RegMean이 핵심 상대","N6/7서 RegMean만 게이트에 근접(|Δppl|2~3%). N20/50서 (1)RegMean 유지율 희석 대 게이트 N·p 누적, (2)합치기 비용(RegMean Gram/solve FLOPs 대 게이트 0). 읽기 도구에 merge_overhead 추가. 27줄 차면 전체 표+초록.",1.1
+2026-12-05 01:26,change,"cs103 GPU7 허락","사용자 12-05 01:1x '7번도 써도 돼 이제'(다른 연구 끝남). gpu67_ok 생성해 런처가 6·7번 다 씀. GPU 0번은 '놀고 있네'라 했으나 하드 규칙 반전이라 확인 요청. 마감 희망 08:00 KST.",1.1
