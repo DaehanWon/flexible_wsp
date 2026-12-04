@@ -57,7 +57,7 @@ sbatch_text() {   # name tree commit chash time mem args
 #SBATCH -e $B/logs/fwsp_$1-%j.err
 # written by penguin 1.0/ops/m13/mlml_q.sh $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M KST')
 set -uo pipefail
-export HF_HOME=$B/hf_home TMPDIR=$B/tmp PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+export HF_HOME=$B/hf_home HF_HUB_OFFLINE=1 TMPDIR=$B/tmp PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 export OMP_NUM_THREADS=8 TOKENIZERS_PARALLELISM=false PYTHONUNBUFFERED=1
 mkdir -p "\$TMPDIR"
 cd $B/$2 || exit 3
