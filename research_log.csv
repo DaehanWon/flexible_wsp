@@ -593,3 +593,4 @@ time,kind,title,content,version
 2026-12-04 20:39,plan,"v9gatecn 평가 문 엶","학습 10/10 완료. GENEVAL(위키|Δppl|·MMLU)·OOD·XINTERF v9gatecn 문 v9gatecn_eval_ok 엶. 평가로 B 접힘을 위키 보존+교차 간섭으로 공식화.",1.1
 2026-12-04 20:51,result,"v9gatecn 교차 간섭 0.350, B 접힘 확정","대조 음성이 싼 게이트 0.401→0.350(13%↓)하나 LoRA 0.236엔 한참 못 미침. dev 분리도 <0.1과 일치. B 두 축(분리도·교차간섭) 다 못 넘음 → A 확정. 위키는 GENEVAL_b 대기.",1.1
 2026-12-04 21:23,result,"v9gatecn OOD: 채팅 분포 보존 개선","대조 음성으로 OOD 채팅 KL 0.048→0.0086(1/5.6), 네 도메인 KL 최소. 채팅 게이트 전체 수준↓(OOD 보존)하나 대상/비대상 gap<0.1(선택 못 함). 분포 보존(A) 강화, 규칙 비간섭(B) 못 줌. v9gatecn 평가 완결.",1.1
+2026-12-04 21:32,verify,"GSCALE 시험 통과, gscale_ok 엶","8팔 install/restore ok, TA/TIES dev 고르기 기록(k0.2·λ1 후보 포함), lora2rm 18.4GiB. LoRA solo 경고는 float16 무해. gscale_ok 안 열려 쌓기 멈췄던 것 바로잡음.",1.1
