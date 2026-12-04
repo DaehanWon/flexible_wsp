@@ -49,6 +49,15 @@ GE_LIST = {"v9": ["1.1_GENEVAL_lmkl", "1.1_GENEVAL_lmkl13a"], "v9lmkl": ["1.1_GE
            "v9gate_2": ["1.1_GENEVAL_s2_gatea", "1.1_GENEVAL_s2_gateb"]}
 S2 = [(t, ep, sd + 100) for t, ep, sd in PRIMARY + EXT]
 S3 = [(t, ep, sd + 200) for t, ep, sd in PRIMARY + EXT]
+S4 = [(t, ep, sd + 300) for t, ep, sd in PRIMARY + EXT]
+S5 = [(t, ep, sd + 400) for t, ep, sd in PRIMARY + EXT]
+for _k in (4, 5):
+    RS_OF.update({f"v9gate_{_k}": (f"v9gate_s{_k}", "v9_gate_auto"), f"v9gatec_{_k}": (f"v9gate_cheap_s{_k}", "v9_gate_cheap_auto"),
+                  f"lora2_{_k}": (f"lora2e4_s{_k}", "lora_ours_ref"), f"loracd2_{_k}": (f"lora2e4_s{_k}", "lora_cd_ref")})
+    GE_LIST.update({f"v9gate_{_k}": [f"1.1_GENEVAL_s{_k}_gatea", f"1.1_GENEVAL_s{_k}_gateb"],
+                    f"v9gatec_{_k}": [f"1.1_GENEVAL_s{_k}_cheapa", f"1.1_GENEVAL_s{_k}_cheapb"],
+                    f"lora2_{_k}": [f"1.1_GENEVAL_s{_k}_loraa", f"1.1_GENEVAL_s{_k}_lorab"],
+                    f"loracd2_{_k}": [f"1.1_GENEVAL_s{_k}_lorac", f"1.1_GENEVAL_s{_k}_lorad"]})
 LABEL = {"v9gatec": "v9_gate_cheap_auto (싼 게이트, 일반 글 1/8)", "lora2": "LoRA 같은 자료 2e-4 (lora_ours_ref)",
          "loracd2": "LoRA 문맥 증류 2e-4 (lora_cd_ref)", "v9": "v9_auto", "v9lmkl": "v9_lmkl_auto (일반 글 KL)", "v9gate": "v9_gate_auto (게이트)",
          "lora": "LoRA 같은 자료 1e-3 (lora_ours_ref)", "loracd": "LoRA 문맥 증류 1e-3 (lora_cd_ref)"}
@@ -60,7 +69,7 @@ import json, glob, os
 T = %s
 GE = %s
 out = {"rs": {}, "ge": {}}
-for pre in ("v9", "v9lmkl", "v9gate", "lora1e3", "v9_s2", "v9lmkl_s2", "v9gate_s2", "v9gate_cheap", "lora2e4", "v9gate_cheap_s2", "lora2e4_s2", "v9_s3", "v9gate_s3", "v9gate_cheap_s3", "lora2e4_s3"):
+for pre in ("v9", "v9lmkl", "v9gate", "lora1e3", "v9_s2", "v9lmkl_s2", "v9gate_s2", "v9gate_cheap", "lora2e4", "v9gate_cheap_s2", "lora2e4_s2", "v9_s3", "v9gate_s3", "v9gate_cheap_s3", "lora2e4_s3", "v9gate_s4", "v9gate_cheap_s4", "lora2e4_s4", "v9gate_s5", "v9gate_cheap_s5", "lora2e4_s5"):
     for t in T:
         r = "1.1_RS_%%s_%%s" %% (pre, t)
         try: st = json.load(open(r + "/status.json")).get("state")
@@ -138,7 +147,7 @@ class Data:
                 if s.get("run_id") == f"1.1_RS_{rp}_{t}" and s.get("case") == case and str(s.get("arm")) == arm:
                     return g, r, s
         g = GE_LIST[pre][0 if part == "p" or pre in ("lora", "loracd") and t in ("ikw", "itl", "inc", "iqt", "ide") else -1]
-        if pre in ("lora", "loracd", "lora2", "loracd2", "lora2_2", "loracd2_2", "lora2_3", "loracd2_3"):
+        if pre.startswith("lora"):
             g = GE_LIST[pre][1 if t in ("iqt", "ide", "ikw", "inc", "itl") else 0]
         return g, self.raw["ge"].get(g) or {}, None
 
@@ -456,6 +465,22 @@ def build(D):
                      "status": "끝" if full else "아직 없음", "basis_diff": None,
                      "cells": {"test": {"v": fmt(mean(tv), 3) if full else "아직 없음"}, "ppl_abs": {"v": fmt(mean([abs(y) for y in pv5]), 2) if full else "아직 없음"},
                                "big": {"v": str(sum(1 for y in pv5 if abs(y) > 5)) if full else "아직 없음"}}})
+    pool5 = []
+    for keys, lab in ((("v9gate", "v9gate_2", "v9gate_3", "v9gate_4", "v9gate_5"), "v9_gate_auto (게이트)"),
+                      (("v9gatec", "v9gatec_2", "v9gatec_3", "v9gatec_4", "v9gatec_5"), "v9_gate_cheap_auto (싼 게이트)"),
+                      (("lora2", "lora2_2", "lora2_3", "lora2_4", "lora2_5"), "LoRA 같은 자료 2e-4"),
+                      (("loracd2", "loracd2_2", "loracd2_3", "loracd2_4", "loracd2_5"), "LoRA 문맥 증류 2e-4")):
+        tv, pv6, mv6 = [], [], []
+        for pre, pairs in zip(keys, (PRIMARY + EXT, S2, S3, S4, S5)):
+            for t, ep, seed in pairs:
+                part = "p" if pairs is not S2 and pre == keys[0] and (t, ep, seed) in PRIMARY else "e"
+                _, x = test_cell(D, pre, t, ep, seed); _, y = ge_cell(D, pre, part, t, ep, seed, "ppl_pct_vs_base")
+                _, z = ge_cell(D, pre, part, t, ep, seed, "mmlu_points_vs_base"); tv.append(x); pv6.append(y); mv6.append(z)
+        full = all(v is not None for v in tv + pv6 + mv6)
+        pool5.append({"tag": "paper" if "lora" in keys[0] else "ours", "name": lab, "desc": "다섯 시드 합침", "gpu": "RTX PRO 6000", "runs": [], "n": "95짝",
+                      "status": "끝" if full else "아직 없음", "basis_diff": None,
+                      "cells": {"test": {"v": fmt(mean(tv), 3) if full else "아직 없음"}, "ppl_abs": {"v": fmt(mean([abs(y) for y in pv6]), 2) if full else "아직 없음"},
+                                "big": {"v": str(sum(1 for y in pv6 if abs(y) > 5)) if full else "아직 없음"}, "mmlu": {"v": fmt(mean(mv6), 2, True) if full else "아직 없음"}}})
     ts = {"title": "방법 요약 (같은 19짝, cs103)", "caption": "같게 둔 것: 19짝, 대상 모델 gemma-3-4b-it, 학습·측정 GPU 종류(RTX PRO 6000), 측정 식. 다르게 둔 것: 편집 방법. v9 계열은 general_eval.py(geneval_c051d5d·geneval9g_f96da4c), LoRA는 같은 측정 식의 훅 변형(d82d398)으로 잰다. 차이 행은 짝별로 뺀 값의 평균이다. 비교이고 통과 기준은 없다(계획 §12-04 05:3x). 싼 게이트 판정(§06:1x 싼 게이트): " + cheap_v,
           "columns": [{"key": "test", "label": "시험 점수 평균"}, {"key": "ppl", "label": "Δppl% 평균"}, {"key": "ppl_med", "label": "Δppl% 중앙값"}, {"key": "ppl_abs", "label": "|Δppl%| 평균", "sub": "원래 분포와의 거리"},
                       {"key": "mmlu", "label": "MMLU 평균", "sub": "점"}, {"key": "big", "label": "|Δppl%| > 5 짝 수"},
@@ -471,7 +496,7 @@ def build(D):
            "metric_notes": "판정 (1) v9gate의 평균 Δppl%가 같은 짝 v9 평균의 절반 이하, (2) 시험 점수 차이 평균(v9gate − v9) ≥ −0.05. 6짝이 주 판정, 19짝은 보조 판정.",
            "basis_warnings": ["v9·v9lmkl과 v9gate의 일반 능력은 다른 실행(코드 판 geneval_c051d5d 대 geneval9g_f96da4c)에서 잰다. 원래 퍼플렉서티와 MMLU 맞힌 수가 같을 때만 한 차이에 넣는다.",
                               "게이트는 u에 곱한 세기 2^k와 맞바뀔 수 있다(고른 k 열).", "규제 글과 퍼플렉서티 글이 같은 WikiText 영역이다."],
-           "tables": [ts, {"title": "세 시드 합침 (57짝, 시드 100·101 / 200·201 / 300·301)", "caption": "같은 에피소드 19개를 시드 셋으로 돌린 57짝. LoRA는 첫 시드에서 dev로 고른 2e-4. 계획 09:54 등록.", "columns": [{"key": "test", "label": "시험 점수 평균"}, {"key": "ppl_abs", "label": "|Δppl%| 평균"}, {"key": "big", "label": "|Δppl%| > 5 짝 수"}], "groups": [{"label": "방법", "rows": pool}]},
+           "tables": [ts, {"title": "다섯 시드 합침 (95짝, 시드 100~501)", "caption": "같은 에피소드 19개를 시드 다섯으로 돌린 95짝(v9는 세 시드만 있어 뺐다). 계획 12:01 등록.", "columns": [{"key": "test", "label": "시험 점수 평균"}, {"key": "ppl_abs", "label": "|Δppl%| 평균"}, {"key": "big", "label": "|Δppl%| > 5 짝 수"}, {"key": "mmlu", "label": "MMLU 평균"}], "groups": [{"label": "방법", "rows": pool5}]}, {"title": "세 시드 합침 (57짝, 시드 100·101 / 200·201 / 300·301)", "caption": "같은 에피소드 19개를 시드 셋으로 돌린 57짝. LoRA는 첫 시드에서 dev로 고른 2e-4. 계획 09:54 등록.", "columns": [{"key": "test", "label": "시험 점수 평균"}, {"key": "ppl_abs", "label": "|Δppl%| 평균"}, {"key": "big", "label": "|Δppl%| > 5 짝 수"}], "groups": [{"label": "방법", "rows": pool}]},
                {"title": "방법 요약 (셋째 시드 19짝, 시드 300·301, cs103)", "caption": "계획 09:54 등록. 판정: v9gate 대 v9(1차 꼴), 싼 게이트 대 v9gate(06:13 꼴).", "columns": ts["columns"], "groups": [{"label": "방법 (RTX PRO 6000)", "rows": s3rows}]},
                {"title": "방법 요약 (둘째 시드 19짝, 시드 200·201, cs103)", "caption": "첫 시드 요약과 같은 꼴. LoRA는 첫 시드에서 dev로 고른 2e-4. 시드가 다르므로 첫 시드 표와 같은 열로 합치지 않는다(합친 값은 계획 09:52 절).", "columns": ts["columns"], "groups": [{"label": "방법 (RTX PRO 6000)", "rows": s2sum}]}, t0, t1, t2, tl, cost_table(D)], "charts": [],
            "verdict": {"registered": "계획 §12-04 04:1x 사전 등록(결과 0개), 문 §04:5x; 넓히기 §12-04 05:1x",

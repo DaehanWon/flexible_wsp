@@ -632,6 +632,131 @@
    ]
   },
   {
+   "title": "다섯 시드 합침 (95짝, 시드 100~501)",
+   "caption": "같은 에피소드 19개를 시드 다섯으로 돌린 95짝(v9는 세 시드만 있어 뺐다). 계획 12:01 등록.",
+   "columns": [
+    {
+     "key": "test",
+     "label": "시험 점수 평균"
+    },
+    {
+     "key": "ppl_abs",
+     "label": "|Δppl%| 평균"
+    },
+    {
+     "key": "big",
+     "label": "|Δppl%| > 5 짝 수"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU 평균"
+    }
+   ],
+   "groups": [
+    {
+     "label": "방법",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9_gate_auto (게이트)",
+       "desc": "다섯 시드 합침",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "95짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "test": {
+         "v": "아직 없음"
+        },
+        "ppl_abs": {
+         "v": "아직 없음"
+        },
+        "big": {
+         "v": "아직 없음"
+        },
+        "mmlu": {
+         "v": "아직 없음"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9_gate_cheap_auto (싼 게이트)",
+       "desc": "다섯 시드 합침",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "95짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "test": {
+         "v": "아직 없음"
+        },
+        "ppl_abs": {
+         "v": "아직 없음"
+        },
+        "big": {
+         "v": "아직 없음"
+        },
+        "mmlu": {
+         "v": "아직 없음"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 같은 자료 2e-4",
+       "desc": "다섯 시드 합침",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "95짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "test": {
+         "v": "아직 없음"
+        },
+        "ppl_abs": {
+         "v": "아직 없음"
+        },
+        "big": {
+         "v": "아직 없음"
+        },
+        "mmlu": {
+         "v": "아직 없음"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 문맥 증류 2e-4",
+       "desc": "다섯 시드 합침",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "95짝",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "test": {
+         "v": "아직 없음"
+        },
+        "ppl_abs": {
+         "v": "아직 없음"
+        },
+        "big": {
+         "v": "아직 없음"
+        },
+        "mmlu": {
+         "v": "아직 없음"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
    "title": "세 시드 합침 (57짝, 시드 100·101 / 200·201 / 300·301)",
    "caption": "같은 에피소드 19개를 시드 셋으로 돌린 57짝. LoRA는 첫 시드에서 dev로 고른 2e-4. 계획 09:54 등록.",
    "columns": [
