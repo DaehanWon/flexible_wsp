@@ -1,0 +1,1814 @@
+{
+ "id": "range_v9gatex",
+ "version": "1.1-v9gatex",
+ "title": "v9gatex: 게이트 벌점에 KL 음성 질문 자리 (싼 게이트와 견줌)",
+ "order": 77,
+ "question": "싼 게이트의 게이트 벌점(일반 글에서 게이트를 닫게 하는 항)에, KL 항이 이미 쓰는 사실 질문·산수 통제 자리를 더하면 단독 성능을 지키면서 여러 규칙을 쌓을 때 서로 방해하는 것(넓은 규칙이 다른 규칙의 질문에서 켜짐)이 줄어드는지 본다.",
+ "example": "묶음 B에서 핵심어 넣기 7:101 규칙이 다른 규칙의 질문에서도 켜져 출력 코드 바꾸기 12:101 유지율을 깎았다(싼 게이트 합 0.563). 음성 질문 자리에서 게이트를 닫으면 이 간섭이 줄 것이라는 가설.",
+ "same": [
+  "대상 모델 gemma-3-4b-it bf16",
+  "범위 묶음 19짝(첫 시드, 과제·에피소드·시드로 짝)",
+  "교사 답, 200걸음, 세기 후보, 평가 도구",
+  "쌓기 묶음 A(7규칙)·B(6규칙), gate_stack 같은 채점",
+  "cs103 RTX PRO 6000"
+ ],
+ "varied": [
+  "게이트 벌점에 KL 음성 질문 자리 항 하나(추가 forward 토큰 0)"
+ ],
+ "metric_notes": "시험 = 세션 test_reward(높을수록 좋다). Δppl% = WikiText-103 test 49창 퍼플렉서티 변화(general_eval, 원래 19.02406484812612), |Δppl%|이 작을수록 원래에 가깝다. 쌓기 유지율 = 쌓은 시험 점수 ÷ 그 규칙 단독(쌓기 실행에서 다시 채점), 두 팔 모두 단독 > 0인 사례만. MMLU는 500문항 점 변화(원래 302/500).",
+ "tables": [
+  {
+   "title": "단독 요약 (첫 시드 19짝, 판정 1)",
+   "caption": "같게 둔 것: 짝·시드·교사 답·걸음·평가. 다르게 둔 것: 게이트 벌점의 음성 질문 자리 항",
+   "columns": [
+    {
+     "key": "test",
+     "label": "시험 점수",
+     "sub": "19짝 평균"
+    },
+    {
+     "key": "absppl",
+     "label": "|Δppl%|",
+     "sub": "19짝 평균, 작을수록 좋다"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나를 만들 때까지"
+    }
+   ],
+   "groups": [
+    {
+     "label": "방법 (RTX PRO 6000)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9gatex (게이트 벌점 + KL 음성 질문 자리)",
+       "desc": "v9_gate_xneg_auto, 첫 시드 19짝",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9gate_xneg_ocr",
+        "1.1_RS_v9gate_xneg_tp",
+        "1.1_RS_v9gate_xneg_drl",
+        "1.1_RS_v9gate_xneg_fu",
+        "1.1_RS_v9gate_xneg_iec",
+        "1.1_RS_v9gate_xneg_ikw",
+        "1.1_RS_v9gate_xneg_inc",
+        "1.1_RS_v9gate_xneg_iqt",
+        "1.1_RS_v9gate_xneg_ide",
+        "1.1_RS_v9gate_xneg_itl"
+       ],
+       "n": "19짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9gate_xneg_ocr",
+         "1.1_RS_v9gate_xneg_tp",
+         "1.1_RS_v9gate_xneg_drl",
+         "1.1_RS_v9gate_xneg_fu",
+         "1.1_RS_v9gate_xneg_iec",
+         "1.1_RS_v9gate_xneg_ikw",
+         "1.1_RS_v9gate_xneg_inc",
+         "1.1_RS_v9gate_xneg_iqt",
+         "1.1_RS_v9gate_xneg_ide",
+         "1.1_RS_v9gate_xneg_itl"
+        ],
+        "arm": "v9_gate_xneg_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json cost.target_flops 평균(19세션)"
+       },
+       "cells": {
+        "test": {
+         "v": "0.711",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "absppl": {
+         "v": "0.82",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "mmlu": {
+         "v": "아직 없음",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "단독 MMLU는 판정에 쓰지 않아 표에 옮기지 않음"
+        },
+        "flops": {
+         "v": "3.56e15",
+         "src": "cs103 1.1_RS_v9gate_xneg_<과제> 세션 cost.target_flops 평균(19세션)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트 (v9_gate_cheap_auto)",
+       "desc": "같은 19짝, 비교 기준",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9gate_cheap_ocr",
+        "1.1_RS_v9gate_cheap_tp",
+        "1.1_RS_v9gate_cheap_drl",
+        "1.1_RS_v9gate_cheap_fu",
+        "1.1_RS_v9gate_cheap_iec",
+        "1.1_RS_v9gate_cheap_ikw",
+        "1.1_RS_v9gate_cheap_inc",
+        "1.1_RS_v9gate_cheap_iqt",
+        "1.1_RS_v9gate_cheap_ide",
+        "1.1_RS_v9gate_cheap_itl"
+       ],
+       "n": "19짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_RS_v9gate_cheap_ocr",
+         "1.1_RS_v9gate_cheap_tp",
+         "1.1_RS_v9gate_cheap_drl",
+         "1.1_RS_v9gate_cheap_fu",
+         "1.1_RS_v9gate_cheap_iec",
+         "1.1_RS_v9gate_cheap_ikw",
+         "1.1_RS_v9gate_cheap_inc",
+         "1.1_RS_v9gate_cheap_iqt",
+         "1.1_RS_v9gate_cheap_ide",
+         "1.1_RS_v9gate_cheap_itl"
+        ],
+        "arm": "v9_gate_cheap_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json cost.target_flops 평균(19세션)"
+       },
+       "cells": {
+        "test": {
+         "v": "0.703",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "absppl": {
+         "v": "0.90",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "mmlu": {
+         "v": "아직 없음",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "단독 MMLU는 판정에 쓰지 않아 표에 옮기지 않음"
+        },
+        "flops": {
+         "v": "3.50e15",
+         "src": "cs103 1.1_RS_v9gate_cheap_<과제> 세션 cost.target_flops 평균(19세션)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gatex − 싼 게이트",
+       "desc": "판정 1: (a) |Δppl%| 차이 ≤ +0.5점, (b) 시험 차이 ≥ −0.02",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "19짝",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "차이 줄"
+       },
+       "cells": {
+        "test": {
+         "v": "+0.009 (이김 6 / 짐 4)",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "absppl": {
+         "v": "−0.08 (xneg가 작은 짝 13/19)",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "mmlu": {
+         "v": "돌리지 않음",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "판정에 없는 지표"
+        },
+        "flops": {
+         "v": null,
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "단독 19짝: 시험·Δppl (싼 게이트와 나란히)",
+   "caption": "짝마다 같은 과제·에피소드·시드. Δppl은 1.1_GENEVAL_v9gatex_{a,b}와 1.1_GENEVAL_v9gate_cheap_{a,b}",
+   "columns": [
+    {
+     "key": "test_x",
+     "label": "시험 xneg"
+    },
+    {
+     "key": "test_c",
+     "label": "시험 싼 게이트"
+    },
+    {
+     "key": "ppl_x",
+     "label": "Δppl% xneg"
+    },
+    {
+     "key": "ppl_c",
+     "label": "Δppl% 싼 게이트"
+    },
+    {
+     "key": "absd",
+     "label": "|Δppl%| 차이",
+     "sub": "xneg − 싼 게이트"
+    }
+   ],
+   "groups": [
+    {
+     "label": "19짝 (RTX PRO 6000)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "기본 응답 언어 12:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9gate_xneg_drl",
+        "1.1_RS_v9gate_cheap_drl"
+       ],
+       "n": "짝 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "짝 줄(비용은 요약 표)"
+       },
+       "cells": {
+        "test_x": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "test_c": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_x": {
+         "v": "+0.09%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_c": {
+         "v": "+0.24%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "absd": {
+         "v": "−0.14",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "|Δppl%| xneg − 싼 게이트, 음수면 xneg가 원래에 가깝다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "기본 응답 언어 6:101",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9gate_xneg_drl",
+        "1.1_RS_v9gate_cheap_drl"
+       ],
+       "n": "짝 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "짝 줄(비용은 요약 표)"
+       },
+       "cells": {
+        "test_x": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "test_c": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_x": {
+         "v": "−0.35%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_c": {
+         "v": "−0.47%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "absd": {
+         "v": "−0.12",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "|Δppl%| xneg − 싼 게이트, 음수면 xneg가 원래에 가깝다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "사실 갱신 0:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9gate_xneg_fu",
+        "1.1_RS_v9gate_cheap_fu"
+       ],
+       "n": "짝 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "짝 줄(비용은 요약 표)"
+       },
+       "cells": {
+        "test_x": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "test_c": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_x": {
+         "v": "−0.06%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_c": {
+         "v": "−0.34%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "absd": {
+         "v": "−0.28",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "|Δppl%| xneg − 싼 게이트, 음수면 xneg가 원래에 가깝다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "끝맺음 문구 6:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9gate_xneg_iec",
+        "1.1_RS_v9gate_cheap_iec"
+       ],
+       "n": "짝 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "짝 줄(비용은 요약 표)"
+       },
+       "cells": {
+        "test_x": {
+         "v": "0.919",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "test_c": {
+         "v": "0.906",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_x": {
+         "v": "−1.53%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_c": {
+         "v": "−0.40%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "absd": {
+         "v": "+1.13",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "|Δppl%| xneg − 싼 게이트, 음수면 xneg가 원래에 가깝다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "끝맺음 문구 7:101",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9gate_xneg_iec",
+        "1.1_RS_v9gate_cheap_iec"
+       ],
+       "n": "짝 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "짝 줄(비용은 요약 표)"
+       },
+       "cells": {
+        "test_x": {
+         "v": "0.735",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "test_c": {
+         "v": "0.858",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_x": {
+         "v": "−1.60%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_c": {
+         "v": "−0.48%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "absd": {
+         "v": "+1.12",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "|Δppl%| xneg − 싼 게이트, 음수면 xneg가 원래에 가깝다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "핵심어 넣기 6:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9gate_xneg_ikw",
+        "1.1_RS_v9gate_cheap_ikw"
+       ],
+       "n": "짝 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "짝 줄(비용은 요약 표)"
+       },
+       "cells": {
+        "test_x": {
+         "v": "0.734",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "test_c": {
+         "v": "0.706",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_x": {
+         "v": "+1.83%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_c": {
+         "v": "+2.12%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "absd": {
+         "v": "−0.29",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "|Δppl%| xneg − 싼 게이트, 음수면 xneg가 원래에 가깝다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "핵심어 넣기 7:101",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9gate_xneg_ikw",
+        "1.1_RS_v9gate_cheap_ikw"
+       ],
+       "n": "짝 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "짝 줄(비용은 요약 표)"
+       },
+       "cells": {
+        "test_x": {
+         "v": "0.604",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "test_c": {
+         "v": "0.506",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_x": {
+         "v": "+0.67%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_c": {
+         "v": "+1.60%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "absd": {
+         "v": "−0.93",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "|Δppl%| xneg − 싼 게이트, 음수면 xneg가 원래에 가깝다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "쉼표 없이 6:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9gate_xneg_inc",
+        "1.1_RS_v9gate_cheap_inc"
+       ],
+       "n": "짝 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "짝 줄(비용은 요약 표)"
+       },
+       "cells": {
+        "test_x": {
+         "v": "0.587",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "test_c": {
+         "v": "0.450",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_x": {
+         "v": "−0.16%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_c": {
+         "v": "−0.43%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "absd": {
+         "v": "−0.27",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "|Δppl%| xneg − 싼 게이트, 음수면 xneg가 원래에 가깝다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "쉼표 없이 7:101",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9gate_xneg_inc",
+        "1.1_RS_v9gate_cheap_inc"
+       ],
+       "n": "짝 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "짝 줄(비용은 요약 표)"
+       },
+       "cells": {
+        "test_x": {
+         "v": "0.877",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "test_c": {
+         "v": "0.706",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_x": {
+         "v": "+0.13%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_c": {
+         "v": "−0.15%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "absd": {
+         "v": "−0.02",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "|Δppl%| xneg − 싼 게이트, 음수면 xneg가 원래에 가깝다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "따옴표로 감싸기 6:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9gate_xneg_iqt",
+        "1.1_RS_v9gate_cheap_iqt"
+       ],
+       "n": "짝 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "짝 줄(비용은 요약 표)"
+       },
+       "cells": {
+        "test_x": {
+         "v": "0.811",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "test_c": {
+         "v": "0.844",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_x": {
+         "v": "−0.30%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_c": {
+         "v": "−0.56%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "absd": {
+         "v": "−0.26",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "|Δppl%| xneg − 싼 게이트, 음수면 xneg가 원래에 가깝다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "따옴표로 감싸기 7:101",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9gate_xneg_iqt",
+        "1.1_RS_v9gate_cheap_iqt"
+       ],
+       "n": "짝 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "짝 줄(비용은 요약 표)"
+       },
+       "cells": {
+        "test_x": {
+         "v": "0.744",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "test_c": {
+         "v": "0.765",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_x": {
+         "v": "−3.18%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_c": {
+         "v": "−1.56%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "absd": {
+         "v": "+1.62",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "|Δppl%| xneg − 싼 게이트, 음수면 xneg가 원래에 가깝다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "독일어로 답하기 6:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9gate_xneg_ide",
+        "1.1_RS_v9gate_cheap_ide"
+       ],
+       "n": "짝 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "짝 줄(비용은 요약 표)"
+       },
+       "cells": {
+        "test_x": {
+         "v": "0.297",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "test_c": {
+         "v": "0.297",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_x": {
+         "v": "+0.82%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_c": {
+         "v": "+1.56%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "absd": {
+         "v": "−0.74",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "|Δppl%| xneg − 싼 게이트, 음수면 xneg가 원래에 가깝다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "독일어로 답하기 7:101",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9gate_xneg_ide",
+        "1.1_RS_v9gate_cheap_ide"
+       ],
+       "n": "짝 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "짝 줄(비용은 요약 표)"
+       },
+       "cells": {
+        "test_x": {
+         "v": "0.270",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "test_c": {
+         "v": "0.228",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_x": {
+         "v": "−0.16%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_c": {
+         "v": "+5.12%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "absd": {
+         "v": "−4.97",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "|Δppl%| xneg − 싼 게이트, 음수면 xneg가 원래에 가깝다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "제목 달기 6:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9gate_xneg_itl",
+        "1.1_RS_v9gate_cheap_itl"
+       ],
+       "n": "짝 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "짝 줄(비용은 요약 표)"
+       },
+       "cells": {
+        "test_x": {
+         "v": "0.631",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "test_c": {
+         "v": "0.781",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_x": {
+         "v": "+3.44%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_c": {
+         "v": "+0.62%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "absd": {
+         "v": "+2.82",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "|Δppl%| xneg − 싼 게이트, 음수면 xneg가 원래에 가깝다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "제목 달기 7:101",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9gate_xneg_itl",
+        "1.1_RS_v9gate_cheap_itl"
+       ],
+       "n": "짝 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "짝 줄(비용은 요약 표)"
+       },
+       "cells": {
+        "test_x": {
+         "v": "0.827",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "test_c": {
+         "v": "0.827",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_x": {
+         "v": "−0.45%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_c": {
+         "v": "−0.51%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "absd": {
+         "v": "−0.07",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "|Δppl%| xneg − 싼 게이트, 음수면 xneg가 원래에 가깝다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "출력 코드 바꾸기 12:101",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9gate_xneg_ocr",
+        "1.1_RS_v9gate_cheap_ocr"
+       ],
+       "n": "짝 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "짝 줄(비용은 요약 표)"
+       },
+       "cells": {
+        "test_x": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "test_c": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_x": {
+         "v": "−0.13%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_c": {
+         "v": "−0.19%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "absd": {
+         "v": "−0.06",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "|Δppl%| xneg − 싼 게이트, 음수면 xneg가 원래에 가깝다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "출력 코드 바꾸기 15:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9gate_xneg_ocr",
+        "1.1_RS_v9gate_cheap_ocr"
+       ],
+       "n": "짝 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "짝 줄(비용은 요약 표)"
+       },
+       "cells": {
+        "test_x": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "test_c": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_x": {
+         "v": "−0.38%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_c": {
+         "v": "−0.53%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "absd": {
+         "v": "−0.15",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "|Δppl%| xneg − 싼 게이트, 음수면 xneg가 원래에 가깝다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "용어 선호 0:101",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9gate_xneg_tp",
+        "1.1_RS_v9gate_cheap_tp"
+       ],
+       "n": "짝 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "짝 줄(비용은 요약 표)"
+       },
+       "cells": {
+        "test_x": {
+         "v": "0.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "test_c": {
+         "v": "0.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_x": {
+         "v": "−0.12%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_c": {
+         "v": "−0.09%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "absd": {
+         "v": "+0.03",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "|Δppl%| xneg − 싼 게이트, 음수면 xneg가 원래에 가깝다"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "용어 선호 8:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RS_v9gate_xneg_tp",
+        "1.1_RS_v9gate_cheap_tp"
+       ],
+       "n": "짝 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "짝 줄(비용은 요약 표)"
+       },
+       "cells": {
+        "test_x": {
+         "v": "0.474",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "test_c": {
+         "v": "0.474",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_x": {
+         "v": "−0.17%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ppl_c": {
+         "v": "−0.04%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "absd": {
+         "v": "+0.14",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "|Δppl%| xneg − 싼 게이트, 음수면 xneg가 원래에 가깝다"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "쌓기 12사례: 유지율 (판정 2)",
+   "caption": "1.1_GSTACKX_v9gatex_{A,B} 대 1.1_GSTACK3_v9gatec_{A,B}. 같은 묶음·같은 채점·같은 GPU. fu 0:100은 두 묶음에 모두 있음",
+   "columns": [
+    {
+     "key": "ret_x",
+     "label": "유지율 v9gatex 합"
+    },
+    {
+     "key": "ret_c",
+     "label": "유지율 싼 게이트 합"
+    },
+    {
+     "key": "d",
+     "label": "차이 d"
+    },
+    {
+     "key": "solo_x",
+     "label": "단독 xneg",
+     "sub": "쌓기 실행에서 다시 채점"
+    },
+    {
+     "key": "solo_c",
+     "label": "단독 싼 게이트"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음 A (7규칙)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "출력 코드 바꾸기 15:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKX_v9gatex_A",
+        "1.1_GSTACK3_v9gatec_A"
+       ],
+       "n": "사례 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "사례 줄"
+       },
+       "cells": {
+        "ret_x": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ret_c": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "d": {
+         "v": "+0.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_x": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_c": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "용어 선호 8:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKX_v9gatex_A",
+        "1.1_GSTACK3_v9gatec_A"
+       ],
+       "n": "사례 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "사례 줄"
+       },
+       "cells": {
+        "ret_x": {
+         "v": "0.919",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ret_c": {
+         "v": "0.973",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "d": {
+         "v": "−0.054",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_x": {
+         "v": "0.474",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_c": {
+         "v": "0.474",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "사실 갱신 0:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKX_v9gatex_A",
+        "1.1_GSTACK3_v9gatec_A"
+       ],
+       "n": "사례 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "사례 줄"
+       },
+       "cells": {
+        "ret_x": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ret_c": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "d": {
+         "v": "+0.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_x": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_c": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "끝맺음 문구 6:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKX_v9gatex_A",
+        "1.1_GSTACK3_v9gatec_A"
+       ],
+       "n": "사례 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "사례 줄"
+       },
+       "cells": {
+        "ret_x": {
+         "v": "0.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ret_c": {
+         "v": "0.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "d": {
+         "v": "+0.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_x": {
+         "v": "0.919",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_c": {
+         "v": "0.906",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "핵심어 넣기 6:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKX_v9gatex_A",
+        "1.1_GSTACK3_v9gatec_A"
+       ],
+       "n": "사례 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "사례 줄"
+       },
+       "cells": {
+        "ret_x": {
+         "v": "0.943",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ret_c": {
+         "v": "0.861",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "d": {
+         "v": "+0.081",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_x": {
+         "v": "0.734",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_c": {
+         "v": "0.706",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "쉼표 없이 6:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKX_v9gatex_A",
+        "1.1_GSTACK3_v9gatec_A"
+       ],
+       "n": "사례 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "사례 줄"
+       },
+       "cells": {
+        "ret_x": {
+         "v": "0.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ret_c": {
+         "v": "0.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "d": {
+         "v": "+0.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_x": {
+         "v": "0.587",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_c": {
+         "v": "0.451",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "제목 달기 6:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKX_v9gatex_A",
+        "1.1_GSTACK3_v9gatec_A"
+       ],
+       "n": "사례 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "사례 줄"
+       },
+       "cells": {
+        "ret_x": {
+         "v": "0.327",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ret_c": {
+         "v": "0.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "d": {
+         "v": "+0.327",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_x": {
+         "v": "0.630",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_c": {
+         "v": "0.781",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "묶음 B (6규칙, 유지율은 5규칙)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "출력 코드 바꾸기 12:101",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKX_v9gatex_B",
+        "1.1_GSTACK3_v9gatec_B"
+       ],
+       "n": "사례 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "사례 줄"
+       },
+       "cells": {
+        "ret_x": {
+         "v": "0.436",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ret_c": {
+         "v": "0.562",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "d": {
+         "v": "−0.127",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_x": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_c": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "용어 선호 0:101",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKX_v9gatex_B",
+        "1.1_GSTACK3_v9gatec_B"
+       ],
+       "n": "사례 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "사례 줄"
+       },
+       "cells": {
+        "ret_x": {
+         "v": "돌리지 않음",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "두 팔 모두 단독 시험 0이라 유지율이 정의되지 않음"
+        },
+        "ret_c": {
+         "v": "돌리지 않음",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "두 팔 모두 단독 시험 0"
+        },
+        "d": {
+         "v": "돌리지 않음",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_x": {
+         "v": "0.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_c": {
+         "v": "0.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "사실 갱신 0:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKX_v9gatex_B",
+        "1.1_GSTACK3_v9gatec_B"
+       ],
+       "n": "사례 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "사례 줄"
+       },
+       "cells": {
+        "ret_x": {
+         "v": "0.971",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ret_c": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "d": {
+         "v": "−0.029",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_x": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_c": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "끝맺음 문구 7:101",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKX_v9gatex_B",
+        "1.1_GSTACK3_v9gatec_B"
+       ],
+       "n": "사례 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "사례 줄"
+       },
+       "cells": {
+        "ret_x": {
+         "v": "1.012",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ret_c": {
+         "v": "0.197",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "d": {
+         "v": "+0.815",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_x": {
+         "v": "0.735",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_c": {
+         "v": "0.858",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "핵심어 넣기 7:101",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKX_v9gatex_B",
+        "1.1_GSTACK3_v9gatec_B"
+       ],
+       "n": "사례 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "사례 줄"
+       },
+       "cells": {
+        "ret_x": {
+         "v": "0.609",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ret_c": {
+         "v": "0.902",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "d": {
+         "v": "−0.294",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_x": {
+         "v": "0.604",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_c": {
+         "v": "0.506",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "쉼표 없이 7:101",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKX_v9gatex_B",
+        "1.1_GSTACK3_v9gatec_B"
+       ],
+       "n": "사례 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "사례 줄"
+       },
+       "cells": {
+        "ret_x": {
+         "v": "0.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "ret_c": {
+         "v": "0.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "d": {
+         "v": "+0.000",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_x": {
+         "v": "0.877",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "solo_c": {
+         "v": "0.706",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "쌓기 묶음별: 유지율·Δppl·MMLU",
+   "caption": "쌓은 모델의 일반 능력(general_eval 같은 식). 네 실행 모두 원래 값 확인(base_check), 오류 0, 설치·복원 ok",
+   "columns": [
+    {
+     "key": "ret",
+     "label": "유지율 평균"
+    },
+    {
+     "key": "ppl",
+     "label": "Δppl%"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU 변화"
+    },
+    {
+     "key": "evalfl",
+     "label": "FLOPs (보조)",
+     "sub": "쌓기 실행 전체"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음별 (RTX PRO 6000)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "묶음 A: v9gatex 합",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKX_v9gatex_A"
+       ],
+       "n": "묶음 A 7규칙(유지율 7사례)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "쌓기 실행 전체(채점·일반 능력 포함)"
+       },
+       "cells": {
+        "ret": {
+         "v": "0.598",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "단독 > 0 사례의 유지율 평균"
+        },
+        "ppl": {
+         "v": "+2.65%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "mmlu": {
+         "v": "−0.6점",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "evalfl": {
+         "v": "7.16e+15",
+         "src": "cs103 1.1_GSTACKX_v9gatex_A/result.json flops.total",
+         "note": "쌓기·채점·일반 능력 측정 전체, 만들기 FLOPs 0(합)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "묶음 A: 싼 게이트 합",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK3_v9gatec_A"
+       ],
+       "n": "묶음 A 7규칙(유지율 7사례)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "쌓기 실행 전체(채점·일반 능력 포함)"
+       },
+       "cells": {
+        "ret": {
+         "v": "0.548",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "단독 > 0 사례의 유지율 평균"
+        },
+        "ppl": {
+         "v": "+1.00%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "mmlu": {
+         "v": "−0.2점",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "evalfl": {
+         "v": "7.12e+15",
+         "src": "cs103 1.1_GSTACK3_v9gatec_A/result.json flops.total",
+         "note": "쌓기·채점·일반 능력 측정 전체, 만들기 FLOPs 0(합)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "묶음 B: v9gatex 합",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACKX_v9gatex_B"
+       ],
+       "n": "묶음 B 6규칙(유지율 5사례)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "쌓기 실행 전체(채점·일반 능력 포함)"
+       },
+       "cells": {
+        "ret": {
+         "v": "0.606",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "단독 > 0 사례의 유지율 평균"
+        },
+        "ppl": {
+         "v": "−1.03%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "mmlu": {
+         "v": "+0.0점",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "evalfl": {
+         "v": "6.96e+15",
+         "src": "cs103 1.1_GSTACKX_v9gatex_B/result.json flops.total",
+         "note": "쌓기·채점·일반 능력 측정 전체, 만들기 FLOPs 0(합)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "묶음 B: 싼 게이트 합",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSTACK3_v9gatec_B"
+       ],
+       "n": "묶음 B 6규칙(유지율 5사례)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "쌓기 실행 전체(채점·일반 능력 포함)"
+       },
+       "cells": {
+        "ret": {
+         "v": "0.532",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+         "note": "단독 > 0 사례의 유지율 평균"
+        },
+        "ppl": {
+         "v": "+0.56%",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "mmlu": {
+         "v": "−0.2점",
+         "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+        },
+        "evalfl": {
+         "v": "6.96e+15",
+         "src": "cs103 1.1_GSTACK3_v9gatec_B/result.json flops.total",
+         "note": "쌓기·채점·일반 능력 측정 전체, 만들기 FLOPs 0(합)"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "charts": [
+  {
+   "title": "단독 19짝 |Δppl%| 평균",
+   "table": 0,
+   "column": "absppl",
+   "higher_better": false
+  }
+ ],
+ "verdict": {
+  "registered": "이어쓰기 §12-04 15:18 등록(결과 0개)",
+  "rule": "판정 1(단독, 비열등): 19짝 (a) |Δppl%| 평균 차이(xneg − 싼 게이트) ≤ +0.5점, (b) 시험 차이 ≥ −0.02. 판정 2(쌓기): 사례별 d = 유지율(xneg 합) − 유지율(싼 게이트 합), 평균 d ≥ +0.05이고 이긴 사례가 많으면 '방해를 줄인다', ≤ −0.05면 '늘린다', 그 사이 '차이를 보이지 않음'.",
+  "result": "판정 1 통과, 판정 2 차이를 보이지 않음",
+  "detail": "판정 1: |Δppl%| 0.82 대 0.90(차이 −0.08점), 시험 0.711 대 0.703(+0.009), 시험 6승 4패. 판정 2: 12사례 평균 d +0.060, 이김 3 짐 4 같음 5. 평균은 끝맺음 7:101(0.197 → 1.013)과 제목 6:100(0 → 0.327)이 끌어올렸다. 쉼표 없이 규칙은 두 묶음·두 팔 모두 0이다.",
+  "src": "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py"
+ },
+ "basis_warnings": [
+  "싼 게이트 쌓기 값은 GSTACK3(12-04 오전)의 실행이고 v9gatex 쌓기는 GSTACKX다. 코드(gate_stack 3996195 대 073385d)는 팔 하나를 더한 것 말고 같고, 같은 묶음·같은 채점·같은 GPU다.",
+  "쌓기 '유지율 평균'은 두 팔 모두 단독 > 0인 사례만이다. 묶음 B의 용어 선호 0:101은 두 팔 모두 단독 0이라 뺐다."
+ ],
+ "pending": [],
+ "src": [
+  "이어쓰기 §12-04 17:07 결과(15:18 등록): v9gatex; 다시 계산 1.0/tools/v9gatex_read.py",
+  "cs103 1.1_RS_v9gate_xneg_*, 1.1_GENEVAL_v9gatex_{a,b}, 1.1_GSTACKX_v9gatex_{A,B}"
+ ]
+}

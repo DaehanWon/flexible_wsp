@@ -1042,6 +1042,68 @@
        }
       },
       {
+       "tag": "ours",
+       "name": "4~12층 + 싼 게이트 (v9nL412g)",
+       "desc": "12-04 15:21 등록, 게이트 λ_g 1.0, 일반 글 1/8",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NL412G_cf1",
+        "1.1_V9NL412G_cf2",
+        "1.1_V9NL412G_ae1",
+        "1.1_V9NL412G_ae2"
+       ],
+       "n": "고친 AlphaEdit 결과가 있는 24사례(위와 같은 사례)",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9NL412G_cf1",
+         "1.1_V9NL412G_cf2",
+         "1.1_V9NL412G_ae1",
+         "1.1_V9NL412G_ae2"
+        ],
+        "arm": "v9nL412_gate_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json cost.target_flops 평균(24세션)"
+       },
+       "cells": {
+        "es": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "ps": {
+         "v": "0.833",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "nst": {
+         "v": "0.950",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "hm": {
+         "v": "0.813",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py",
+         "note": "사례별 조화평균 (ES, PS, NS_test)의 평균"
+        },
+        "hmA": {
+         "v": "아직 없음",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py",
+         "note": "평균의 조화평균은 게이트 행에서 계산하지 않음"
+        },
+        "graded": {
+         "v": "0.702",
+         "src": "cs103 1.1_V9NL412G_{cf1,cf2,ae1,ae2} 세션 test_reward 평균(24세션)"
+        },
+        "gpu_h": {
+         "v": "0.132",
+         "src": "cs103 1.1_V9NL412G_{cf1,cf2,ae1,ae2} 세션 cost.gpu_hours_target 평균"
+        },
+        "flops": {
+         "v": "2.23e15",
+         "src": "cs103 1.1_V9NL412G_{cf1,cf2,ae1,ae2} 세션 cost.target_flops 평균(24세션)"
+        }
+       }
+      },
+      {
        "tag": "paper",
        "name": "고친 AlphaEdit, 평문 편집",
        "desc": "주 비교 상대",
@@ -1630,6 +1692,1078 @@
         "verdict": {
          "v": "참고",
          "src": "cs103 (다시 계산)"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "4~12층 + 싼 게이트 대 고친 AlphaEdit: 판정 2 (12-04 15:21 등록)",
+   "caption": "basis: 채팅 틀 B, NS_test, 사례별 조화평균 (ES, PS, NS_test), 상대 alphaedit_mo_plain_ref(1.1_CFP_1.1_AEFIX_F48p_1·2). 같은 식으로 12:47 값을 다시 내어 같음을 확인(아래 마지막 줄). 관계 단위 재표집 1만 번, seed 20261205",
+   "columns": [
+    {
+     "key": "diff",
+     "label": "평균 차"
+    },
+    {
+     "key": "lb",
+     "label": "한쪽 95% 하한"
+    },
+    {
+     "key": "wl",
+     "label": "이김/짐"
+    },
+    {
+     "key": "p",
+     "label": "부호 검정 p"
+    },
+    {
+     "key": "verdict",
+     "label": "읽기"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 24사례",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "게이트 − 고친 AlphaEdit 평문: 조화평균 (판정 2)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NL412G_cf1",
+        "1.1_V9NL412G_cf2",
+        "1.1_V9NL412G_ae1",
+        "1.1_V9NL412G_ae2",
+        "1.1_AEFIX_F48p_1",
+        "1.1_AEFIX_F48p_2"
+       ],
+       "n": "24사례",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "+0.149",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "lb": {
+         "v": "+0.048",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "wl": {
+         "v": "9/1",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "p": {
+         "v": "0.011",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "verdict": {
+         "v": "통과(하한 > 0, p < 0.05)",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "게이트 − 고친 AlphaEdit 평문: PS",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NL412G_cf1",
+        "1.1_V9NL412G_cf2",
+        "1.1_V9NL412G_ae1",
+        "1.1_V9NL412G_ae2",
+        "1.1_AEFIX_F48p_1",
+        "1.1_AEFIX_F48p_2"
+       ],
+       "n": "24사례",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "+0.229",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "lb": {
+         "v": "+0.146",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "wl": {
+         "v": "9/1",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "p": {
+         "v": "0.011",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "verdict": {
+         "v": "우리가 높음",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "게이트 − 고친 AlphaEdit 평문: NS_test",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NL412G_cf1",
+        "1.1_V9NL412G_cf2",
+        "1.1_V9NL412G_ae1",
+        "1.1_V9NL412G_ae2",
+        "1.1_AEFIX_F48p_1",
+        "1.1_AEFIX_F48p_2"
+       ],
+       "n": "24사례",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "−0.008",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "lb": {
+         "v": "−0.025",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "wl": {
+         "v": "0/1",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "p": {
+         "v": "1.00",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "verdict": {
+         "v": "거의 같음",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "게이트 − 고친 AlphaEdit 평문: ES",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NL412G_cf1",
+        "1.1_V9NL412G_cf2",
+        "1.1_V9NL412G_ae1",
+        "1.1_V9NL412G_ae2",
+        "1.1_AEFIX_F48p_1",
+        "1.1_AEFIX_F48p_2"
+       ],
+       "n": "24사례",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "+0.042",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "lb": {
+         "v": "+0.000",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "wl": {
+         "v": "1/0",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "p": {
+         "v": "0.50",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "verdict": {
+         "v": "같음",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "게이트 − 게이트 없음: NS_test (같은 24사례)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NL412G_cf1",
+        "1.1_V9NL412G_cf2",
+        "1.1_V9NL412G_ae1",
+        "1.1_V9NL412G_ae2",
+        "1.1_V9NL412_cf1",
+        "1.1_V9NL412_cf2",
+        "1.1_V9NL412_ae1",
+        "1.1_V9NL412_ae2"
+       ],
+       "n": "24사례",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "+0.050",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "lb": {
+         "v": "+0.017",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "wl": {
+         "v": "4/0",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "p": {
+         "v": "0.062",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "verdict": {
+         "v": "게이트가 높음(4승 0패)",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "게이트 − 게이트 없음: 조화평균 (같은 24사례)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NL412G_cf1",
+        "1.1_V9NL412G_cf2",
+        "1.1_V9NL412G_ae1",
+        "1.1_V9NL412G_ae2",
+        "1.1_V9NL412_cf1",
+        "1.1_V9NL412_cf2",
+        "1.1_V9NL412_ae1",
+        "1.1_V9NL412_ae2"
+       ],
+       "n": "24사례",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "+0.054",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "lb": {
+         "v": "−0.084",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "wl": {
+         "v": "8/3",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "p": {
+         "v": "0.11",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "verdict": {
+         "v": "참고",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "4~12층 − 고친 AlphaEdit 평문: 조화평균 (12:47 재현)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NL412_cf1",
+        "1.1_V9NL412_cf2",
+        "1.1_V9NL412_ae1",
+        "1.1_V9NL412_ae2",
+        "1.1_AEFIX_F48p_1",
+        "1.1_AEFIX_F48p_2"
+       ],
+       "n": "24사례",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "+0.094",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "lb": {
+         "v": "−0.052",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "wl": {
+         "v": "9/4",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "p": {
+         "v": "0.13",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "verdict": {
+         "v": "12:47 값과 같음(+0.094, −0.052, 9/4, 0.133)",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "처음 쓰는 36사례: 4~12층 + 싼 게이트 대 게이트 없음 (12-04 15:21 등록, 판정 1)",
+   "caption": "같게 둔 것: 사례·시드·층(4~12)·교사·이웃 대조·세기 고르기·채점기(cfp-1, 채팅 틀 B)·GPU. 다르게 둔 것: 싼 게이트(λ_g 1.0, 일반 글 1/8)",
+   "columns": [
+    {
+     "key": "es",
+     "label": "ES"
+    },
+    {
+     "key": "ps",
+     "label": "PS"
+    },
+    {
+     "key": "nst",
+     "label": "NS_test"
+    },
+    {
+     "key": "hm",
+     "label": "조화평균",
+     "sub": "사례별 평균"
+    },
+    {
+     "key": "graded",
+     "label": "생성 채점"
+    },
+    {
+     "key": "gpu_h",
+     "label": "GPU-시간 (보조)"
+    },
+    {
+     "key": "flops",
+     "label": "FLOPs",
+     "sub": "편집 하나"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 36사례",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "4~12층 + 싼 게이트 (v9nL412g)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NL412G_F1",
+        "1.1_V9NL412G_F2",
+        "1.1_V9NL412G_F3",
+        "1.1_V9NL412G_F4",
+        "1.1_V9NL412G_F5",
+        "1.1_V9NL412G_F6",
+        "1.1_V9NL412G_F7",
+        "1.1_V9NL412G_F8",
+        "1.1_V9NL412G_F9"
+       ],
+       "n": "처음 쓰는 36사례",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9NL412G_F1",
+         "1.1_V9NL412G_F2",
+         "1.1_V9NL412G_F3",
+         "1.1_V9NL412G_F4",
+         "1.1_V9NL412G_F5",
+         "1.1_V9NL412G_F6",
+         "1.1_V9NL412G_F7",
+         "1.1_V9NL412G_F8",
+         "1.1_V9NL412G_F9"
+        ],
+        "arm": "v9nL412_gate_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json cost.target_flops 평균(36세션)"
+       },
+       "cells": {
+        "es": {
+         "v": "1.000",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "ps": {
+         "v": "0.792",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "nst": {
+         "v": "0.861",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "hm": {
+         "v": "0.765",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py",
+         "note": "사례별 조화평균 (ES, PS, NS_test)의 평균"
+        },
+        "graded": {
+         "v": "0.721",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py (string_scores.test_reward)"
+        },
+        "gpu_h": {
+         "v": "0.133",
+         "src": "cs103 세션 cost.gpu_hours_target 평균(36세션)"
+        },
+        "flops": {
+         "v": "2.14e15",
+         "src": "cs103 1.1_V9NL412G_F1~F9 세션 cost.target_flops 평균(36세션)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "4~12층 (v9nL412, 게이트 없음)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NL412_F1",
+        "1.1_V9NL412_F2",
+        "1.1_V9NL412_F3",
+        "1.1_V9NL412_F4",
+        "1.1_V9NL412_F5",
+        "1.1_V9NL412_F6",
+        "1.1_V9NL412_F7",
+        "1.1_V9NL412_F8",
+        "1.1_V9NL412_F9"
+       ],
+       "n": "처음 쓰는 36사례",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [
+         "1.1_V9NL412_F1",
+         "1.1_V9NL412_F2",
+         "1.1_V9NL412_F3",
+         "1.1_V9NL412_F4",
+         "1.1_V9NL412_F5",
+         "1.1_V9NL412_F6",
+         "1.1_V9NL412_F7",
+         "1.1_V9NL412_F8",
+         "1.1_V9NL412_F9"
+        ],
+        "arm": "v9nL412_auto",
+        "agg": "per_edit_mean",
+        "note": "세션 result.json cost.target_flops 평균(36세션)"
+       },
+       "cells": {
+        "es": {
+         "v": "0.972",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "ps": {
+         "v": "0.861",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "nst": {
+         "v": "0.817",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "hm": {
+         "v": "0.775",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py",
+         "note": "사례별 조화평균 (ES, PS, NS_test)의 평균"
+        },
+        "graded": {
+         "v": "0.769",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py (string_scores.test_reward)"
+        },
+        "gpu_h": {
+         "v": "0.141",
+         "src": "cs103 세션 cost.gpu_hours_target 평균(36세션)"
+        },
+        "flops": {
+         "v": "1.97e15",
+         "src": "cs103 1.1_V9NL412_F1~F9 세션 cost.target_flops 평균(36세션)"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "처음 쓰는 36사례: 판정 1 (게이트 − 게이트 없음)",
+   "caption": "규칙: NS_test 차이 하한 > 0이면 '게이트가 이웃 사실을 더 지킨다'. 함께 조화평균 차이 하한 ≥ −0.05(비열등)",
+   "columns": [
+    {
+     "key": "diff",
+     "label": "평균 차"
+    },
+    {
+     "key": "lb",
+     "label": "한쪽 95% 하한"
+    },
+    {
+     "key": "wl",
+     "label": "이김/짐"
+    },
+    {
+     "key": "p",
+     "label": "부호 검정 p"
+    },
+    {
+     "key": "verdict",
+     "label": "읽기"
+    }
+   ],
+   "groups": [
+    {
+     "label": "같은 36사례",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "게이트 − 게이트 없음: NS_test (판정 1)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NL412G_F1",
+        "1.1_V9NL412G_F2",
+        "1.1_V9NL412G_F3",
+        "1.1_V9NL412G_F4",
+        "1.1_V9NL412G_F5",
+        "1.1_V9NL412G_F6",
+        "1.1_V9NL412G_F7",
+        "1.1_V9NL412G_F8",
+        "1.1_V9NL412G_F9",
+        "1.1_V9NL412_F1",
+        "1.1_V9NL412_F2",
+        "1.1_V9NL412_F3",
+        "1.1_V9NL412_F4",
+        "1.1_V9NL412_F5",
+        "1.1_V9NL412_F6",
+        "1.1_V9NL412_F7",
+        "1.1_V9NL412_F8",
+        "1.1_V9NL412_F9"
+       ],
+       "n": "36사례",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "+0.044",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "lb": {
+         "v": "−0.011",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "wl": {
+         "v": "6/3",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "p": {
+         "v": "0.25",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "verdict": {
+         "v": "통과하지 못함(하한 < 0)",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "게이트 − 게이트 없음: 조화평균 (비열등)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NL412G_F1",
+        "1.1_V9NL412G_F2",
+        "1.1_V9NL412G_F3",
+        "1.1_V9NL412G_F4",
+        "1.1_V9NL412G_F5",
+        "1.1_V9NL412G_F6",
+        "1.1_V9NL412G_F7",
+        "1.1_V9NL412G_F8",
+        "1.1_V9NL412G_F9",
+        "1.1_V9NL412_F1",
+        "1.1_V9NL412_F2",
+        "1.1_V9NL412_F3",
+        "1.1_V9NL412_F4",
+        "1.1_V9NL412_F5",
+        "1.1_V9NL412_F6",
+        "1.1_V9NL412_F7",
+        "1.1_V9NL412_F8",
+        "1.1_V9NL412_F9"
+       ],
+       "n": "36사례",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "−0.009",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "lb": {
+         "v": "−0.103",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "wl": {
+         "v": "7/10",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "p": {
+         "v": "0.83",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "verdict": {
+         "v": "통과하지 못함(하한 < −0.05)",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "게이트 − 게이트 없음: PS",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NL412G_F1",
+        "1.1_V9NL412G_F2",
+        "1.1_V9NL412G_F3",
+        "1.1_V9NL412G_F4",
+        "1.1_V9NL412G_F5",
+        "1.1_V9NL412G_F6",
+        "1.1_V9NL412G_F7",
+        "1.1_V9NL412G_F8",
+        "1.1_V9NL412G_F9",
+        "1.1_V9NL412_F1",
+        "1.1_V9NL412_F2",
+        "1.1_V9NL412_F3",
+        "1.1_V9NL412_F4",
+        "1.1_V9NL412_F5",
+        "1.1_V9NL412_F6",
+        "1.1_V9NL412_F7",
+        "1.1_V9NL412_F8",
+        "1.1_V9NL412_F9"
+       ],
+       "n": "36사례",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "−0.069",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "lb": {
+         "v": "−0.194",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "wl": {
+         "v": "5/10",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "p": {
+         "v": "0.94",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "verdict": {
+         "v": "게이트가 낮음(5승 10패)",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "게이트 − 게이트 없음: ES",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NL412G_F1",
+        "1.1_V9NL412G_F2",
+        "1.1_V9NL412G_F3",
+        "1.1_V9NL412G_F4",
+        "1.1_V9NL412G_F5",
+        "1.1_V9NL412G_F6",
+        "1.1_V9NL412G_F7",
+        "1.1_V9NL412G_F8",
+        "1.1_V9NL412G_F9",
+        "1.1_V9NL412_F1",
+        "1.1_V9NL412_F2",
+        "1.1_V9NL412_F3",
+        "1.1_V9NL412_F4",
+        "1.1_V9NL412_F5",
+        "1.1_V9NL412_F6",
+        "1.1_V9NL412_F7",
+        "1.1_V9NL412_F8",
+        "1.1_V9NL412_F9"
+       ],
+       "n": "36사례",
+       "status": "끝",
+       "basis_diff": null,
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "+0.028",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "lb": {
+         "v": "+0.000",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "wl": {
+         "v": "1/0",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "p": {
+         "v": "0.50",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "verdict": {
+         "v": "같음에 가까움",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "틀 A(논문 형식, 채팅 틀 없이 원문 뒤에 답)로 잰 값: 결과가 뒤집힘",
+   "caption": "판정은 틀 B로 등록했다. 같은 사례·같은 채점기를 틀 A로 다시 읽은 값이라 위 표들과 같은 열에 두지 않는다. 게이트 편집은 채팅 틀에서 학습해 틀 A에서 덜 열리는 것으로 보인다(추측, 확인하지 않음)",
+   "columns": [
+    {
+     "key": "diff",
+     "label": "평균 차"
+    },
+    {
+     "key": "lb",
+     "label": "한쪽 95% 하한"
+    },
+    {
+     "key": "wl",
+     "label": "이김/짐"
+    },
+    {
+     "key": "p",
+     "label": "부호 검정 p"
+    },
+    {
+     "key": "verdict",
+     "label": "읽기"
+    }
+   ],
+   "groups": [
+    {
+     "label": "basis가 다른 값 (틀 A)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "게이트 − 고친 AlphaEdit 평문: 조화평균 (틀 A, 24사례)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NL412G_cf1",
+        "1.1_V9NL412G_cf2",
+        "1.1_V9NL412G_ae1",
+        "1.1_V9NL412G_ae2",
+        "1.1_AEFIX_F48p_1",
+        "1.1_AEFIX_F48p_2"
+       ],
+       "n": "24사례",
+       "status": "끝",
+       "basis_diff": "채점 형식 틀 A(판정은 틀 B)",
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "−0.072",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "lb": {
+         "v": "−0.178",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "wl": {
+         "v": "5/5",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "p": {
+         "v": "0.62",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "verdict": {
+         "v": "뒤집힘: 0.620 대 0.691",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "게이트 − 고친 AlphaEdit 평문: ES (틀 A, 24사례)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NL412G_cf1",
+        "1.1_V9NL412G_cf2",
+        "1.1_V9NL412G_ae1",
+        "1.1_V9NL412G_ae2",
+        "1.1_AEFIX_F48p_1",
+        "1.1_AEFIX_F48p_2"
+       ],
+       "n": "24사례",
+       "status": "끝",
+       "basis_diff": "채점 형식 틀 A(판정은 틀 B)",
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "−0.125",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "lb": {
+         "v": "−0.250",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "wl": {
+         "v": "0/3",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "p": {
+         "v": "1.00",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "verdict": {
+         "v": "0.875 대 1.000",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "4~12층 − 고친 AlphaEdit 평문: 조화평균 (틀 A, 24사례)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NL412_cf1",
+        "1.1_V9NL412_cf2",
+        "1.1_V9NL412_ae1",
+        "1.1_V9NL412_ae2",
+        "1.1_AEFIX_F48p_1",
+        "1.1_AEFIX_F48p_2"
+       ],
+       "n": "24사례",
+       "status": "끝",
+       "basis_diff": "채점 형식 틀 A(판정은 틀 B)",
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "+0.016",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "lb": {
+         "v": "−0.120",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "wl": {
+         "v": "8/5",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "p": {
+         "v": "0.29",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "verdict": {
+         "v": "참고(위 판정 표 '원문 틀' 줄과 같음)",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "게이트 − 게이트 없음: NS_test (틀 A, 처음 쓰는 36사례)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NL412G_F1",
+        "1.1_V9NL412G_F2",
+        "1.1_V9NL412G_F3",
+        "1.1_V9NL412G_F4",
+        "1.1_V9NL412G_F5",
+        "1.1_V9NL412G_F6",
+        "1.1_V9NL412G_F7",
+        "1.1_V9NL412G_F8",
+        "1.1_V9NL412G_F9",
+        "1.1_V9NL412_F1",
+        "1.1_V9NL412_F2",
+        "1.1_V9NL412_F3",
+        "1.1_V9NL412_F4",
+        "1.1_V9NL412_F5",
+        "1.1_V9NL412_F6",
+        "1.1_V9NL412_F7",
+        "1.1_V9NL412_F8",
+        "1.1_V9NL412_F9"
+       ],
+       "n": "36사례",
+       "status": "끝",
+       "basis_diff": "채점 형식 틀 A(판정은 틀 B)",
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "+0.022",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "lb": {
+         "v": "−0.017",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "wl": {
+         "v": "5/2",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "p": {
+         "v": "0.23",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "verdict": {
+         "v": "참고",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "게이트 − 게이트 없음: 조화평균 (틀 A, 처음 쓰는 36사례)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_V9NL412G_F1",
+        "1.1_V9NL412G_F2",
+        "1.1_V9NL412G_F3",
+        "1.1_V9NL412G_F4",
+        "1.1_V9NL412G_F5",
+        "1.1_V9NL412G_F6",
+        "1.1_V9NL412G_F7",
+        "1.1_V9NL412G_F8",
+        "1.1_V9NL412G_F9",
+        "1.1_V9NL412_F1",
+        "1.1_V9NL412_F2",
+        "1.1_V9NL412_F3",
+        "1.1_V9NL412_F4",
+        "1.1_V9NL412_F5",
+        "1.1_V9NL412_F6",
+        "1.1_V9NL412_F7",
+        "1.1_V9NL412_F8",
+        "1.1_V9NL412_F9"
+       ],
+       "n": "36사례",
+       "status": "끝",
+       "basis_diff": "채점 형식 틀 A(판정은 틀 B)",
+       "flops_ref": {
+        "runs": [],
+        "arm": null,
+        "agg": "note",
+        "note": "비교 줄"
+       },
+       "cells": {
+        "diff": {
+         "v": "+0.035",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "lb": {
+         "v": "−0.065",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "wl": {
+         "v": "9/6",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "p": {
+         "v": "0.30",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
+        },
+        "verdict": {
+         "v": "참고",
+         "src": "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
         }
        }
       }
@@ -2903,7 +4037,11 @@
   "확률 지표(NS_test)와 문자열 이웃 지킴이 다르게 움직인다: 처음 쓰는 36사례에서 NS_test는 4~12층이 +0.267 높지만 문자열 이웃 지킴은 54/66 대 57/66이다. 생성 채점은 4~12층이 낮다(0.769 대 0.827).",
   "고친 AlphaEdit의 PS는 이식 검사에서 0.50(논문 94%)이라 바꿔 묻기 우위는 이식이 약해서 생겼을 수 있다(12:47).",
   "24사례 가운데 16사례는 이미 본 사례다. 새로 더한 8사례만 보면 조화평균 차이는 −0.076(3/2)이다.",
-  "생성 채점 사후 분석(13:52)은 결과를 본 뒤 고른 지표라 주장으로 쓰지 않는다. 채팅 편집 AlphaEdit은 17사례, v9cf는 23사례라 basis가 다른 값에 두었다."
+  "생성 채점 사후 분석(13:52)은 결과를 본 뒤 고른 지표라 주장으로 쓰지 않는다. 채팅 편집 AlphaEdit은 17사례, v9cf는 23사례라 basis가 다른 값에 두었다.",
+  "4~12층 + 싼 게이트(v9nL412g, 12-04 15:21 등록): 판정 2(고친 AlphaEdit 맞대결)는 채팅 틀 B에서 통과(+0.149, 하한 +0.048, 9/1, p 0.011)지만 우위 대부분이 PS(+0.229)이고, 우리 AlphaEdit 이식본은 이식 검사 바꿔 묻기 0.50(논문 94%)이라 이식 약점을 담을 수 있다.",
+  "게이트 판정 2의 24사례는 12-03에 이미 쓴 사례이고 게이트 설계 동기도 그 비교였다. 처음 쓰는 36사례 판정 1(이웃 유지)은 통과하지 못했고(+0.044, 하한 −0.011) 바꿔 묻기가 0.861에서 0.792로 낮아졌다.",
+  "틀 A(논문 형식)로 재면 게이트 대 AlphaEdit 조화평균이 0.620 대 0.691로 뒤집힌다(별도 표, basis 다름).",
+  "FLOPs(편집 하나, 세션 cost.target_flops 평균): 게이트 2.18e15 대 게이트 없음 1.92e15(60세션씩, 1.13배). AlphaEdit 편집 하나 1.2e14는 공분산 1회 비용을 빼고 센 값이라 basis가 달라 같은 열에 두지 않는다."
  ],
  "pending": [
   {
@@ -2950,6 +4088,7 @@
   "계획 §12-03 14:12 시험 실행 넷 결과와 결정",
   "계획 §12-03 12:06 15분 자기 점검",
   "records/status/2026-12-03_18시_보고.md",
-  "cs103 1.0/runs/1.1_V9NL48_cf*, 1.1_V9NL412_*, 1.1_V9CF_*, 1.1_V9Fn_cf*, 1.1_V9F_cf*, 1.1_AEFIX_F48*, 1.1_CFP_*"
+  "cs103 1.0/runs/1.1_V9NL48_cf*, 1.1_V9NL412_*, 1.1_V9CF_*, 1.1_V9Fn_cf*, 1.1_V9F_cf*, 1.1_AEFIX_F48*, 1.1_CFP_*",
+  "이어쓰기 §12-04 17:11 결과(15:21 등록): v9nLgate; 다시 계산 1.0/tools/v9nlg_read.py"
  ]
 }
