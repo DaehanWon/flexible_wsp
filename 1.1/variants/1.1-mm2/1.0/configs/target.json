@@ -1,0 +1,5 @@
+{
+ "active": "Qwen/Qwen2.5-3B-Instruct",
+ "base": null,
+ "note": "1.1-mm2: the second target model; base = pinned general_eval values (wiki_ppl, mmlu_correct, mmlu_n), filled after the base run"
+}
