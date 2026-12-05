@@ -465,6 +465,26 @@ def gen_metrics(comps, base, stop_ids, bad_ids, budget):
             fd = min(len(c), len(b)) if len(c) != len(b) else len(c)
         firstdiv.append(fd)
         f1.append(_f1(body, bb))
+    # censoring-aware pairing with the base answer (amendment 12-05 14:5x): "shorter" = this answer ended and the base's did
+    # not, or both ended and this one is shorter; "longer" the reverse; a tie when neither ended or both ended equally long
+    sh = lo_ = tie = 0
+    both = []
+    for c, b in zip(comps, base):
+        ec, eb = bool(c) and c[-1] in stop_ids, bool(b) and b[-1] in stop_ids
+        lc, lb = len(c) - int(ec), len(b) - int(eb)
+        if ec and eb:
+            both.append(lc / lb if lb else None)
+            sh, lo_, tie = sh + int(lc < lb), lo_ + int(lc > lb), tie + int(lc == lb)
+        elif ec:
+            sh += 1
+        elif eb:
+            lo_ += 1
+        else:
+            tie += 1
+    bb_ = sorted(x for x in both if x is not None)
+    paired = {"n_shorter": sh, "n_longer": lo_, "n_tie": tie,
+              "p_short": (sh / (sh + lo_)) if (sh + lo_) else None, "n_both_ended": len(both),
+              "median_len_ratio_both_ended": ((bb_[(len(bb_) - 1) // 2] + bb_[len(bb_) // 2]) / 2) if bb_ else None}
     n = len(comps)
     srt = sorted(L)
     med = (srt[(n - 1) // 2] + srt[n // 2]) / 2 if n else None
@@ -473,7 +493,7 @@ def gen_metrics(comps, base, stop_ids, bad_ids, budget):
             "ended_share": ended / n if n else None, "malformed_share": mal / n if n else None,
             "identical_to_base_share": ident / n if n else None,
             "median_first_divergence": (fds[(n - 1) // 2] + fds[n // 2]) / 2 if n else None,
-            "mean_unigram_f1_vs_base": sum(f1) / n if n else None, "stop_kinds": kinds, "lengths": L}
+            "mean_unigram_f1_vs_base": sum(f1) / n if n else None, "stop_kinds": kinds, "lengths": L, "paired_vs_base": paired}
 
 
 # ---------------------------------------------------------------- --selftest (CPU)
@@ -505,6 +525,9 @@ def selftest():
     gm = gen_metrics(comps, base, [E, 1], [105, 0, 2], 4)
     check("gen_metrics", gm["ended_share"] == 1.0 and gm["identical_to_base_share"] == 1 / 3 and gm["malformed_share"] == 1 / 3
           and gm["lengths"] == [3, 2, 2] and gm["median_len"] == 2, gm)
+    pv = gm["paired_vs_base"]
+    check("gen_metrics: censoring-aware pairing", pv["n_shorter"] == 1 and pv["n_longer"] == 1 and pv["n_tie"] == 1
+          and pv["p_short"] == 0.5 and pv["n_both_ended"] == 2 and pv["median_len_ratio_both_ended"] == 1.5, pv)
     gb = gen_metrics(base, base, [E, 1], [105], 4)
     check("gen_metrics: budget hit counts the budget length, base vs itself identical",
           gb["lengths"] == [3, 4, 1] and abs(gb["ended_share"] - 2 / 3) < 1e-12 and gb["identical_to_base_share"] == 1.0, gb)

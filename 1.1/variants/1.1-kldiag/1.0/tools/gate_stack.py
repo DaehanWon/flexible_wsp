@@ -940,9 +940,9 @@ def main():
     ap.add_argument("--kld-fp", default="906c00296e63933544f2703806f7e12a923f9bdbd8b234da92538e10e4b5896d",
                     help="the off-wiki fingerprint the measurement texts must have (P3 / E / F)")
     ap.add_argument("--kld-gen-prompts", type=int, default=200)
-    ap.add_argument("--kld-gen-tokens", type=int, default=512)
-    ap.add_argument("--kld-gen-batch", type=int, default=20)
-    ap.add_argument("--kld-gen-rerun", type=int, default=20, help="L arm: base prompts generated twice (noise floor)")
+    ap.add_argument("--kld-gen-tokens", type=int, default=1024)        # amendment 12-05 14:5x (512 censored 80 %)
+    ap.add_argument("--kld-gen-batch", type=int, default=40)
+    ap.add_argument("--kld-gen-rerun", type=int, default=40, help="L arm: the first prompts generated twice by the base (noise floor; = one batch)")
     ap.add_argument("--kld-no-rule-items", action="store_true", help="M arm: skip the per-rule merged entries (wiki)")
     args = ap.parse_args([x for x in sys.argv[1:] if x != "--"])
     if args.selftest:
@@ -2494,6 +2494,8 @@ def main():
             ev.set_stack([])                                           # down_proj = W0 (also the LoRA down modules)
 
         def lora_at_original():
+            if not need_l:                                             # no LoRA machinery in a rank-1 arm's run
+                return True
             return LM.DENSE.backup is None or all(torch.equal(mod.weight.data, LM.DENSE.backup[(name, l)])
                                                   for name, l, mod in LM.DENSE.mods)
 

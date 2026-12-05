@@ -131,7 +131,7 @@ def main():
             g = la.get("q2_generation") or {}
             row["q2"] = {m: {k: v[k] for k in ("median_len", "mean_len", "ended_share", "malformed_share",
                                                  "identical_to_base_share", "median_first_divergence", "mean_unigram_f1_vs_base",
-                                                 "stop_kinds")} for m, v in (g.get("by_model") or {}).items()}
+                                                 "stop_kinds", "paired_vs_base")} for m, v in (g.get("by_model") or {}).items()}
             row["q2_ratio_len"] = g.get("ratio_median_len_vs_base")
             row["q2_noise"] = {k: (g.get("base_rerun_noise") or {}).get(k) for k in ("identical_to_base_share", "median_first_divergence")}
             tf = (la.get("q2_teacher_forced") or {}).get("by_model") or {}
@@ -223,15 +223,18 @@ def main():
     if len(lb) == 4:
         q = {}
         for m in ("L0", "R0"):
-            r = {b: per[b]["q2_ratio_len"][m] for b in BUNDLES}
+            r = {b: per[b]["q2"][m]["paired_vs_base"]["p_short"] for b in BUNDLES}   # amendment 12-05 14:5x
             e = {b: per[b]["q2"][m]["ended_share"] - per[b]["q2"]["B"]["ended_share"] for b in BUNDLES}
             bs = {b: per[b]["q2_tf"][m]["boundary_share"] for b in BUNDLES}
-            q[m] = {"ratio": r, "n_in": sum(1 for x in r.values() if 0.8 <= x <= 1.25),
-                    "n_short": sum(1 for x in r.values() if x < 0.8), "n_long": sum(1 for x in r.values() if x > 1.25),
+            q[m] = {"ratio": r, "n_in": sum(1 for x in r.values() if x is not None and 0.35 <= x <= 0.65),
+                    "n_short": sum(1 for x in r.values() if x is not None and x > 0.65),
+                    "n_long": sum(1 for x in r.values() if x is not None and x < 0.35),
+                    "median_len_ratio": {b: per[b]["q2_ratio_len"][m] for b in BUNDLES},
                     "ended_diff": e, "n_ended_ok": sum(1 for x in e.values() if abs(x) <= 0.05),
                     "boundary_share": bs, "n_bs_le_04": sum(1 for x in bs.values() if x <= 0.4),
                     "n_bs_ge_06": sum(1 for x in bs.values() if x >= 0.6)}
-        V["Q2-1"] = {"by_model": {m: {k: q[m][k] for k in ("ratio", "n_in", "n_short", "n_long")} for m in q},
+        V["Q2-1"] = {"metric": "p_short = shorter / (shorter + longer), censoring-aware pairs with the base (budget 1024)",
+                     "by_model": {m: {k: q[m][k] for k in ("ratio", "n_in", "n_short", "n_long", "median_len_ratio")} for m in q},
                      "verdict": "선다" if all(q[m]["n_in"] >= 3 for m in q) else
                      ("반대(일찍 끝냄)" if any(q[m]["n_short"] >= 3 for m in q) else
                       ("반대(길게 씀)" if any(q[m]["n_long"] >= 3 for m in q) else "서지 않는다"))}
