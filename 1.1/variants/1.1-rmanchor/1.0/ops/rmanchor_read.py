@@ -56,6 +56,14 @@ as 1.1_RMA_<bundle>_v9regmean_awc and its saved l0 npz sha256 equal to that run'
 bundles. D2: per-rule paired raw stacked test score, awf primary - awc primary, mean >= -0.05, in >= 3 of 4 bundles.
 Auxiliary (per-position base entropy vs KL within format / content positions): not computable - ood_eval saved per-sequence
 sums and per-group means only, no per-position values; skipped (no new measurement).
+B + C (registered 12-05 09:41, python3 - --exp): runs 1.1_RMAEXP_<bundle>_rank1 (arm v9regmean_exp: exposure and, for C,
+the per-rule merge residual of the l0 = 0 v9regmean merge) and 1.1_RMAEXP_<bundle>_lora (arm lora2rm_exp: exposure). Validity:
+errors 0, not smoke, base, sessions (sha256, rule set) = 1.1_GSCALE_<bundle>_v9regmean / _lora2rm, anchor ids = the awc
+anchor of 1.1_RMA_<bundle>_v9regmean_awc, and (rank-1) the saved l0 merge's sha256 = that run's rmanchor_l0.npz. B1: per rule
+log(e_LoRA / e_rank1); median > 0 and the exact sign test p < 0.05 with more positives, in all 4 bundles. B2: Spearman(e_rank1,
+raw stacked score(l0 = 100) - raw(l0 = 0) of 1.1_RMA_<bundle>_v9regmean_awc) < 0 in >= 3 of 4. Auxiliary: top-k (16, 64, 256)
+shares as values. C1: Spearman(r_i, retention_i of 1.1_GSCALE_<bundle>_v9regmean; rules with solo 0 left out) < -0.3 in >= 3
+of 4; auxiliary the same with (stacked - solo) raw score. C's "add one rule" auxiliary: skipped (not computed).
 FLOPs: language-model-only basis N = 3,880,263,168 (by_arm.merge_flops: one anchored merge, the v9regmean basis without the
 anchor, what the run computed) and selection.val_flops_lm; run forward = 2 N x target tokens.
 """
@@ -832,8 +840,134 @@ def awf_main():
     return 0
 
 
+# ---------------------------------------------------------------- B + C: 1.1_RMAEXP (registered 12-05 09:41)
+
+def ranks(xs):
+    order = sorted(range(len(xs)), key=lambda i: xs[i])
+    r = [0.0] * len(xs)
+    i = 0
+    while i < len(order):
+        j = i
+        while j + 1 < len(order) and xs[order[j + 1]] == xs[order[i]]:
+            j += 1
+        for t in range(i, j + 1):
+            r[order[t]] = (i + j) / 2.0 + 1.0
+        i = j + 1
+    return r
+
+
+def spearman(x, y):
+    pts = [(a, b) for a, b in zip(x, y) if a is not None and b is not None]
+    if len(pts) < 3:
+        return None
+    rx, ry = ranks([a for a, _ in pts]), ranks([b for _, b in pts])
+    mx, my = sum(rx) / len(rx), sum(ry) / len(ry)
+    sxy = sum((a - mx) * (b - my) for a, b in zip(rx, ry))
+    sx, sy = math.sqrt(sum((a - mx) ** 2 for a in rx)), math.sqrt(sum((b - my) ** 2 for b in ry))
+    return None if sx == 0 or sy == 0 else rnd(sxy / (sx * sy), 4)
+
+
+def median(xs):
+    xs = sorted(xs)
+    n = len(xs)
+    return None if not n else (xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2)
+
+
+def exp_run(run, arm, ref):
+    d = load(run)
+    if d is None:
+        return None
+    if d.get("unreadable"):
+        return {"run": run, "judged": False, "why_not_judged": ["unreadable"]}
+    a = (d.get("by_arm") or {}).get(arm) or {}
+    why = common_why(d)
+    if d.get("partial"):
+        why.append("partial")
+    sess = session_sha(d, arm)
+    if ref is None or not ref.get("sessions_sha") or sess != ref["sessions_sha"]:
+        why.append(f"sessions differ from {(ref or {}).get('run')}")
+    per = (a.get("exposure") or {}).get("per_rule") or {}
+    if not per or set(per) != set(sess):
+        why.append(f"per-rule values for {len(per)} of {len(sess)} rules")
+    return {"run": run, "judged": not why, "why_not_judged": why, "per_rule": per, "anchor_ids": (a.get("anchor") or {}).get("ids_sha256"),
+            "saved_l0": ((a.get("saved") or {}).get("l0") or {}).get("sha256"), "seconds": a.get("seconds"),
+            "max_memory_allocated_gib": d.get("max_memory_allocated_gib")}
+
+
+def exp_bundle(b):
+    v9 = ref_run(f"1.1_GSCALE_{b}_v9regmean", "v9regmean")
+    lr = ref_run(f"1.1_GSCALE_{b}_lora2rm", "lora2rm", lora=True)
+    r1 = exp_run(f"1.1_RMAEXP_{b}_rank1", "v9regmean_exp", v9)
+    lo = exp_run(f"1.1_RMAEXP_{b}_lora", "lora2rm_exp", lr)
+    rk_d = load(f"1.1_RMA_{b}_v9regmean_awc") or {}
+    rk_a = (rk_d.get("by_arm") or {}).get("v9regmean_awc") or {}
+    ids_awc = (rk_a.get("anchor") or {}).get("ids_sha256")
+    l0_awc = ((rk_a.get("saved") or {}).get("l0") or {}).get("sha256")
+    out = {"bundle": b, "rank1": r1, "lora": lo}
+    for x, nm in ((r1, "rank1"), (lo, "lora")):
+        if x is not None and x.get("judged") and (not ids_awc or x["anchor_ids"] != ids_awc):
+            x["judged"] = False
+            x["why_not_judged"].append("anchor ids differ from the awc anchor")
+    if r1 is not None and r1.get("judged") and (not l0_awc or r1["saved_l0"] != l0_awc):
+        r1["judged"] = False
+        r1["why_not_judged"].append("the l0 = 0 merge's npz sha256 differs from 1.1_RMA_<bundle>_v9regmean_awc's rmanchor_l0.npz")
+    if r1 and r1.get("judged") and lo and lo.get("judged"):
+        ks = [k for k in r1["per_rule"] if (r1["per_rule"][k].get("exposure") or 0) > 0 and (lo["per_rule"].get(k) or {}).get("exposure")]
+        lr_ = [math.log(lo["per_rule"][k]["exposure"] / r1["per_rule"][k]["exposure"]) for k in ks]
+        st = sign_test(lr_)
+        out["B1"] = {"n": len(ks), "median_log_ratio": rnd(median(lr_), 4), "sign_test": st,
+                     "bundle_holds": bool(lr_) and median(lr_) > 0 and st["pos"] > st["neg"] and st["p"] < 0.05,
+                     "per_rule_log_ratio": {k: rnd(v, 4) for k, v in zip(ks, lr_)},
+                     "top_share_median": {"rank1": {q: rnd(median([r1["per_rule"][k]["top_share"][q] for k in ks
+                                                                   if r1["per_rule"][k]["top_share"].get(q) is not None]), 4)
+                                                   for q in ("16", "64", "256")},
+                                          "lora": {q: rnd(median([lo["per_rule"][k]["top_share"][q] for k in ks
+                                                                 if lo["per_rule"][k]["top_share"].get(q) is not None]), 4)
+                                                  for q in ("16", "64", "256")}}}
+    if r1 and r1.get("judged"):
+        rk = anchor_run(f"1.1_RMA_{b}_v9regmean_awc", "v9regmean_awc", v9)
+        if rk and rk.get("judged") and rk["curve"].get(100.0) and rk["curve"].get(0.0):
+            c0, c100 = rk["curve"][0.0]["raw_per_rule"], rk["curve"][100.0]["raw_per_rule"]
+            ks = [k for k in r1["per_rule"] if c0.get(k) is not None and c100.get(k) is not None]
+            rho = spearman([r1["per_rule"][k]["exposure"] for k in ks], [c100[k] - c0[k] for k in ks])
+            out["B2"] = {"n": len(ks), "spearman": rho, "bundle_holds": rho is not None and rho < 0}
+        else:
+            out["B2"] = {"state": "the awc run is missing or not valid"}
+        if v9 and v9.get("judged"):
+            d = load(f"1.1_GSCALE_{b}_v9regmean") or {}
+            solo = {x.get("rule"): x.get("test_reward") for x in d.get("rows") or []
+                    if x.get("arm") == "v9regmean" and x.get("role") == "solo" and "error" not in x}
+            ks = [k for k in r1["per_rule"] if v9["per_rule"].get(k) is not None]
+            rho = spearman([r1["per_rule"][k]["residual"] for k in ks], [v9["per_rule"][k] for k in ks])
+            ks2 = [k for k in r1["per_rule"] if v9["raw_per_rule"].get(k) is not None and solo.get(k) is not None]
+            rho2 = spearman([r1["per_rule"][k]["residual"] for k in ks2], [v9["raw_per_rule"][k] - solo[k] for k in ks2])
+            out["C1"] = {"n": len(ks), "spearman_residual_retention": rho, "bundle_holds": rho is not None and rho < -0.3,
+                         "aux_spearman_residual_stacked_minus_solo": rho2, "aux_n": len(ks2),
+                         "residual_median": rnd(median([r1["per_rule"][k]["residual"] for k in ks]), 4),
+                         "left_out_solo_zero": sorted(k for k in r1["per_rule"] if v9["per_rule"].get(k) is None)}
+    return out
+
+
+def exp_main():
+    per = {b: exp_bundle(b) for b in BUNDLES}
+
+    def count(key, need, total=4):
+        got = [(per[b].get(key) or {}).get("bundle_holds") for b in BUNDLES]
+        have = [g for g in got if g is not None]
+        meet, missing = sum(1 for g in have if g), total - len(have)
+        return {"holds": True if meet >= need else (False if meet + missing < need else None), "n_meeting": meet,
+                "n_missing": missing, "need": need}
+    print(json.dumps({"tool": "rmanchor_read --exp", "plan": "records/results/2026-12-05_1.1_RegMean_앵커_계획.md 09:41 B, C",
+                      "B1": count("B1", 4), "B2": count("B2", 3), "C1": count("C1", 3), "bundles": per,
+                      "C_add_one_rule": "skipped (registered as optional when costly; not computed)"},
+                     ensure_ascii=False, indent=1, default=str))
+    return 0
+
+
 def main():
     global SMOKE_MODE
+    if "--exp" in sys.argv:                                            # 1.1-rmanchor B, C
+        return exp_main()
     if "--awf" in sys.argv:                                            # 1.1-rmanchor D
         return awf_main()
     if "--grid" in sys.argv or "--grid-smoke" in sys.argv:            # 1.1-rmanchor A
