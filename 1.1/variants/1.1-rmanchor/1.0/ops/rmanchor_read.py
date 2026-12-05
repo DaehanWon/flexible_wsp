@@ -34,7 +34,7 @@ beside the registered C3: v9regmean_awc(primary) vs lora2rm_awc(primary), paired
 l0 = 0 values from 1.1_GSCALE_<bundle>_lora2rm (same sessions checked by sha256, rule set and count).
 Curve (no verdict): every l0 (0 and the grid) per bundle and arm: retention, raw stacked test score, general_kept, MMLU, wiki
 test ppl %, validation ppl %, and per-rule pairs against lora2rm and against l0 = 0 (retention and raw score).
-A (registered 12-05 09:41, python3 - --grid; --grid-smoke for 1.1_RMALG_smoke_I_N7): runs 1.1_RMALG_<bundle>_lora2rm_awc_grid,
+A (registered 12-05 09:41, python3 - --grid; --grid-smoke for 1.1_RMALG_smoke2_I_N7): runs 1.1_RMALG_<bundle>_lora2rm_awc_grid,
 every grid l0 graded on test. Validity: errors 0, not smoke, base, install / restore at every graded l0, titles disjoint,
 the registered protocol (grid 1,3,10,30,100,300, no early stop, 24 validation windows, 65,536 anchor tokens), anchor and
 validation ids_sha256 = 1.1_RMA_<bundle>_v9regmean_awc's, sessions (sha256, rule set, count) = 1.1_GSCALE_<bundle>_lora2rm's,
@@ -48,6 +48,14 @@ rank-1 points dominated. Auxiliary: among points with |dppl| <= 2 the highest ra
 smaller l0), its difference and the per-rule paired raw difference with the exact sign test (all rules; and without the
 rules the registered C3 rule drops for a LoRA regrade off by more than one item). The wiki change signs differ between arms
 (LoRA negative, rank-1 positive): sizes are compared.
+D (registered 12-05 09:57, python3 - --awf): runs 1.1_RMAF_<bundle>_v9regmean_awf (validity as an anchor run: errors 0,
+base, install / restore at every l0, titles, sessions = GSCALE v9regmean, l0 = 0 reproducing it) with the same anchor ids
+as 1.1_RMA_<bundle>_v9regmean_awc and its saved l0 npz sha256 equal to that run's (so the existing
+1.1_RMAOOD_<bundle>_v9regmean_awc_l0 measures it); off-wiki 1.1_RMAOOD_<bundle>_v9regmean_awf_pri. D1: chat format-token KL
+(ood_eval measure.chat.by_target.format.kl_mean) of the awf primary <= 0.5 x that of the awc primary, in >= 3 of 4
+bundles. D2: per-rule paired raw stacked test score, awf primary - awc primary, mean >= -0.05, in >= 3 of 4 bundles.
+Auxiliary (per-position base entropy vs KL within format / content positions): not computable - ood_eval saved per-sequence
+sums and per-group means only, no per-position values; skipped (no new measurement).
 FLOPs: language-model-only basis N = 3,880,263,168 (by_arm.merge_flops: one anchored merge, the v9regmean basis without the
 anchor, what the run computed) and selection.val_flops_lm; run forward = 2 N x target tokens.
 """
@@ -521,7 +529,7 @@ def like_for_like(b):
 # ---------------------------------------------------------------- A: lora2rm_awc_grid (registered 12-05 09:41)
 
 GRID_ARM, GRID_REG = "lora2rm_awc_grid", [1.0, 3.0, 10.0, 30.0, 100.0, 300.0]
-GRID_SMOKE_RUN, GRID_SMOKE_REF = "1.1_RMALG_smoke_I_N7", "1.1_RMAL_smoke_I_N7"
+GRID_SMOKE_RUN, GRID_SMOKE_REF = "1.1_RMALG_smoke2_I_N7", "1.1_RMAL_smoke_I_N7"
 
 
 def lora_grid_run(run, b, smoke=False):
@@ -733,8 +741,101 @@ def grid_main(smoke=False):
     return 0
 
 
+# ---------------------------------------------------------------- D: v9regmean_awf (registered 12-05 09:57)
+
+def ood_any(run, src_run, which):
+    """an rma_ood run on any anchor run's saved merge: headline per domain, chat format / content token KL (by target)"""
+    p = f"{run}/sessions/{src_run}__{which}/ood_eval.json"
+    if not os.path.exists(p):
+        return {"run": run, "state": "not run"}
+    try:
+        d = json.load(open(p))
+    except Exception:                                                  # noqa: BLE001
+        return {"run": run, "state": "unreadable", "usable": False}
+    san, why = d.get("sanity") or {}, []
+    if d.get("status") != "ok":
+        why.append(f"status {d.get('status')}")
+    if not (san.get("restore") or {}).get("ok"):
+        why.append("restore check")
+    if not (san.get("base_reproduced") or {}).get("ok"):
+        why.append("unedited values differ from base.json")
+    if ((load(run) or {}).get("args") or {}).get("smoke"):
+        why.append("smoke run")
+    hl, bt = d.get("headline") or {}, (((d.get("measure") or {}).get("chat") or {}).get("by_target") or {})
+    return {"run": run, "state": "done", "usable": not why, "why_not_used": why, "edits_npz_sha256": d.get("edits_npz_sha256"),
+            "kl": {k: (hl.get(k) or {}).get("kl_mean") for k in OOD_DOMAINS},
+            "ppl_pct": {k: (hl.get(k) or {}).get("ppl_pct") for k in OOD_DOMAINS},
+            "chat_format_kl": (bt.get("format") or {}).get("kl_mean"), "chat_content_kl": (bt.get("content") or {}).get("kl_mean"),
+            "chat_format_n": (bt.get("format") or {}).get("n"), "chat_format_agree": (bt.get("format") or {}).get("argmax_agree")}
+
+
+def awf_bundle(b):
+    v9 = ref_run(f"1.1_GSCALE_{b}_v9regmean", "v9regmean")
+    run = f"1.1_RMAF_{b}_v9regmean_awf"
+    af = anchor_run(run, "v9regmean_awf", v9)
+    if af is None:
+        return {"state": "not run", "run": run}
+    ac = anchor_run(f"1.1_RMA_{b}_v9regmean_awc", "v9regmean_awc", v9)
+    why = list(af["why_not_judged"])
+    if ac is None or not ac["judged"]:
+        why.append("1.1_RMA_<bundle>_v9regmean_awc missing or not valid")
+    fd = ((load(run) or {}).get("by_arm") or {}).get("v9regmean_awf") or {}
+    cd = ((load(f"1.1_RMA_{b}_v9regmean_awc") or {}).get("by_arm") or {}).get("v9regmean_awc") or {}
+    fw = (fd.get("anchor") or {}).get("format_weight")
+    if not fw or abs(fw.get("format_share_of_chat", 0) - 0.5) > 1e-9:
+        why.append(f"format weight record {fw}")
+    same_ids = (fd.get("anchor") or {}).get("ids_sha256") == (cd.get("anchor") or {}).get("ids_sha256") and bool((cd.get("anchor") or {}).get("ids_sha256"))
+    if not same_ids:
+        why.append("anchor ids_sha256 differs from the awc run's")
+    l0f, l0c = ((fd.get("saved") or {}).get("l0") or {}).get("sha256"), ((cd.get("saved") or {}).get("l0") or {}).get("sha256")
+    o_l0 = ood_one(b, "v9regmean_awc", "l0")
+    l0_same = bool(l0f) and l0f == l0c and o_l0.get("edits_npz_sha256") in (None, l0c)
+    if not l0_same:
+        why.append(f"l0 npz sha256 awf {l0f} != awc {l0c} (or the awc_l0 ood run measured another file)")
+    o_f = ood_any(f"1.1_RMAOOD_{b}_v9regmean_awf_pri", run, "pri")
+    o_cd = ood_any(f"1.1_RMAOOD_{b}_v9regmean_awc_pri", f"1.1_RMA_{b}_v9regmean_awc", "pri")
+    out = {"run": run, "judged": not why, "why_not_judged": why, "primary_awf": af.get("primary"),
+           "primary_awc": (ac or {}).get("primary"), "format_weight": fw, "l0_npz_same_as_awc": l0_same,
+           "ood_awf_primary": o_f, "ood_awc_primary": o_cd, "ood_l0": o_l0, "curve_awf": {
+               f"{k:g}": {x: y for x, y in v.items() if x not in ("per_rule", "raw_per_rule", "kept_per_rule")}
+               for k, v in (af.get("curve") or {}).items()}}
+    if not why and o_f.get("usable") and o_cd.get("usable") and o_f.get("chat_format_kl") is not None and o_cd.get("chat_format_kl"):
+        out["D1_ratio_format_kl"] = rnd(o_f["chat_format_kl"] / o_cd["chat_format_kl"], 4)
+        out["D1_bundle"] = o_f["chat_format_kl"] <= 0.5 * o_cd["chat_format_kl"]
+        if o_l0.get("usable"):
+            out["r_awf"] = {k: (rnd(1.0 - o_f["kl"][k] / o_l0["kl"][k], 4) if o_f["kl"][k] is not None and o_l0["kl"][k] else None)
+                            for k in OOD_DOMAINS}
+    if not why and af.get("primary") is not None and ac and ac.get("primary") is not None:
+        pf, pc = af["curve"][float(af["primary"])], ac["curve"][float(ac["primary"])]
+        _, out["D2_paired_raw"] = paired(pf["raw_per_rule"], pc["raw_per_rule"])
+        out["D2_bundle"] = out["D2_paired_raw"]["n"] > 0 and out["D2_paired_raw"]["mean_d"] >= -0.05
+        out["awf_primary_values"] = {k: pf[k] for k in ("raw_test", "retention", "general_kept", "mmlu", "ppl_pct", "val_ppl_pct")}
+        out["awc_primary_values"] = {k: pc[k] for k in ("raw_test", "retention", "general_kept", "mmlu", "ppl_pct", "val_ppl_pct")}
+    return out
+
+
+def awf_main():
+    per = {b: awf_bundle(b) for b in BUNDLES}
+
+    def verdict(key):
+        got = [per[b].get(key) for b in BUNDLES if per[b].get(key) is not None]
+        meet, missing = sum(1 for v in got if v), len(BUNDLES) - len(got)
+        return {"holds": True if meet >= 3 else (False if meet + missing < 3 else None), "n_meeting": meet,
+                "n_bundles": len(got), "n_missing": missing}
+    print(json.dumps({"tool": "rmanchor_read --awf", "plan": "records/results/2026-12-05_1.1_RegMean_앵커_계획.md 09:57 D",
+                      "D1": verdict("D1_bundle"), "D2": verdict("D2_bundle"), "bundles": per,
+                      "auxiliary": "skipped: ood_eval saved per-sequence sums and per-group means only, no per-position "
+                                   "entropy / KL values (no new measurement added)",
+                      "rule": "D1: awf primary chat format-token KL (by target) <= 0.5 x awc primary's, >= 3 of 4 bundles; "
+                              "D2: per-rule raw stacked score awf primary - awc primary, mean >= -0.05, >= 3 of 4"},
+                     ensure_ascii=False, indent=1, default=str))
+    return 0
+
+
 def main():
     global SMOKE_MODE
+    if "--awf" in sys.argv:                                            # 1.1-rmanchor D
+        return awf_main()
     if "--grid" in sys.argv or "--grid-smoke" in sys.argv:            # 1.1-rmanchor A
         return grid_main(smoke="--grid-smoke" in sys.argv)
     if "--smoke" in sys.argv:
