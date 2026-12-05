@@ -5,7 +5,9 @@
 # Sources of each value (registration): plain format KL = unif run l0 0; plain score = score run arm lora2rm;
 # uniform-30 format KL = unif run l0 30; uniform-30 score = score run arm lora2rm_awc_grid at 30; stratified points = strat run.
 S2_NOISE_KL, S2_NOISE_SCORE = 0.12, 0.02
-S2_SEEDS = {"s1": 100, "s2": 200}
+S2_B = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in ("I_N7", "II_N6") else "I_N7"   # bundle (II_N6: 12-05 21:5x addendum)
+S2_N = {"I_N7": 7, "II_N6": 6}[S2_B]
+S2_SEEDS = {"I_N7": {"s1": (100,), "s2": (200,)}, "II_N6": {"s1": (100, 101), "s2": (200, 201)}}[S2_B]
 S2_FPTS = ("f1", "f3", "f10", "f30", "f100", "f300")
 
 
@@ -28,7 +30,7 @@ def s2_point(score, n, ov, extra=None):
 
 
 def s2_seed(s):
-    runs = {k: f"1.1_SEED2_I_N7_{s}_{k}" for k in ("strat", "unif", "score")}
+    runs = {k: f"1.1_SEED2_{S2_B}_{s}_{k}" for k in ("strat", "unif", "score")}
     ds = {k: load(r) for k, r in runs.items()}
     why, info = [], {}
     for k, d in ds.items():
@@ -52,7 +54,7 @@ def s2_seed(s):
     if not same:
         why.append("the expert sessions (edits.npz sha256 per rule) differ between the runs of this seed, or are missing")
     want_seed = S2_SEEDS[s]
-    keys_ok = bool(first) and all(str(k).endswith(f":{want_seed}") for k in first)
+    keys_ok = bool(first) and all(any(str(k).endswith(f":{w}") for w in want_seed) for k in first)
     if not keys_ok:
         why.append(f"rule keys are not all seed {want_seed}: {sorted(first)}")
     ba = lambda k, a: (ds[k].get("by_arm") or {}).get(a) or {}
@@ -88,8 +90,8 @@ def s2_seed(s):
         p = pts.get(pn) or {}
         if p.get("score") is None or p.get("format_kl") is None:
             why.append(f"{pn}: score or format KL missing")
-        elif p.get("n_rules_graded") != 7:
-            why.append(f"{pn}: {p.get('n_rules_graded')} rules graded (7)")
+        elif p.get("n_rules_graded") != S2_N:
+            why.append(f"{pn}: {p.get('n_rules_graded')} rules graded ({S2_N})")
     # two routes to the uniform-30 point of the same seed (awc route vs the stratified route's repro point): route noise here
     rp, u30 = pts.get("repro") or {}, pts.get("uniform30") or {}
     route = {"format_kl": (rp.get("format_kl"), u30.get("format_kl")), "format_kl_rel_diff": rel(rp.get("format_kl"), u30.get("format_kl")),
@@ -114,7 +116,7 @@ def s2_seed(s):
 
 def s2_main():
     seeds = {s: s2_seed(s) for s in ("s1", "s2")}
-    out = {"reading": "seed replicate S (I_N7, expert session seed 100 vs 200)", "noise_floor": {"format_kl_rel": S2_NOISE_KL, "score": S2_NOISE_SCORE},
+    out = {"reading": f"seed replicate S ({S2_B}, expert session seeds {S2_SEEDS})", "noise_floor": {"format_kl_rel": S2_NOISE_KL, "score": S2_NOISE_SCORE},
            "seeds": seeds}
     a, b = seeds["s1"], seeds["s2"]
     # the two seeds must share the measurement texts (anchor, validation) and differ in every expert session
