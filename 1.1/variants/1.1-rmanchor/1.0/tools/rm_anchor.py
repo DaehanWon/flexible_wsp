@@ -367,7 +367,9 @@ def text_gram(ev, l, aseqs, batches, pad, chunk):
 
 def text_gram_w(ev, l, aseqs, batches, pad, chunk):
     """1.1-rmanchor D: text_gram with row weights (aseqs[i]["w"], one per position): sum_rows w x x^T / sum_rows w, the
-    same chunks and arithmetic (one chunk's (w X)^T X in float32, summed in float64); with every w = 1 it equals
+    same chunks and arithmetic (one chunk's (sqrt(w) X)^T (sqrt(w) X) in float32, summed in float64: a Gram of one matrix
+    like text_gram's, so as positive semidefinite in rounding; the first version's (w X)^T X was not symmetric and its
+    rounding broke a Cholesky in the smoke at l0 > 0); with every w = 1 it equals
     text_gram bit for bit (self-tested). Returns (G, rows, sum of weights)."""
     box = {}
 
@@ -396,9 +398,10 @@ def text_gram_w(ev, l, aseqs, batches, pad, chunk):
             Wr = torch.tensor([w for i in b for w in aseqs[i]["w"][:aseqs[i]["n"]]], dtype=torch.float32, device=dev)
             if Wr.numel() != X.shape[0]:
                 raise RuntimeError(f"layer {l}: {Wr.numel()} row weights for {X.shape[0]} rows")
+            Sr = Wr.sqrt()                                             # sqrt(w) X: a Gram of one matrix, as text_gram's
             for c in range(0, X.shape[0], chunk):
-                Xf = X[c:c + chunk].float()
-                G.add_(((Xf * Wr[c:c + chunk, None]).T @ Xf).double())
+                Xf = X[c:c + chunk].float() * Sr[c:c + chunk, None]
+                G.add_((Xf.T @ Xf).double())
                 del Xf
             ntok += int(X.shape[0])
             wsum += float(Wr.double().sum())

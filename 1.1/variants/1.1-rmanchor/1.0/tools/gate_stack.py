@@ -159,6 +159,7 @@ import v9gate_install as G                                                     #
 import gate_route as GR                                                        # noqa: E402  (1.1-gscalefix)
 import rm_anchor as AN                                                         # noqa: E402  (1.1-rmanchor)
 import rm_anchor_lora as ANL                                                   # noqa: E402  (1.1-rmanchor §7)
+import rm_exp as EX                                                            # noqa: E402  (1.1-rmanchor B, C)
 
 TOOL, VERSION = "gate_stack", "gstack-1-rmanchor"
 MEMORY_TARGET_GIB = 30.0
@@ -204,6 +205,10 @@ ARMS = {
                       "anchor": "wc"},                                 # 1.1-rmanchor: half wiki train + half UltraChat train_sft
     "v9regmean_awf": {"src": "v9", "arm": "v9_auto", "commit": "e8ef3e7", "gated": False, "merge": "regmean_anchor",
                       "anchor": "wf"},                                 # 1.1-rmanchor D: awc's text, chat format rows weighted
+    "v9regmean_exp": {"src": "v9", "arm": "v9_auto", "commit": "e8ef3e7", "gated": False, "merge": "exp_rank1",
+                      "anchor": "wc"},                                 # 1.1-rmanchor B + C: diagnostics only, no grading
+    "lora2rm_exp": {"src": "lora2e4", "arm": "lora_ours_ref", "commit": "3c2af4b", "gated": False, "merge": "exp_lora",
+                    "kind": "lora", "lr": 2e-4, "accum": 2, "data_arm": "v9", "anchor": "wc"},   # 1.1-rmanchor B
     "v9gatec": {"src": "v9gate_cheap", "arm": "v9_gate_cheap_auto", "commit": "46a94a8", "gated": True, "merge": "sum"},
     "v9gatecn": {"src": "v9gatecn", "arm": "v9_gate_cn_auto", "commit": "58428de", "gated": True, "merge": "sum"},  # 1.1-v9gatecn: contrastive-negative gate; run 1.1_RS_v9gatecn_<t>, same gate keys / v9gate_install hooks as v9gatec
     "v9gatex": {"src": "v9gate_xneg", "arm": "v9_gate_xneg_auto", "commit": "8306cd9", "gated": True, "merge": "sum"},
@@ -244,7 +249,8 @@ SRC_OF_ARM = {"v9": "v9", "v9regmean": "v9", "v9gatec": "gc", "lora2": "lora", "
               "v9gatecn_thr": "gcn", "v9gatecn_topk2": "gcn",
               "v9regmean_aw": "v9", "v9regmean_awc": "v9", "lora2rm_awc": "lora",                    # 1.1-rmanchor
               "lora2rm_awc_grid": "lora",                                                              # 1.1-rmanchor A
-              "v9regmean_awf": "v9"}                                                                   # 1.1-rmanchor D
+              "v9regmean_awf": "v9",                                                                   # 1.1-rmanchor D
+              "v9regmean_exp": "v9", "lora2rm_exp": "lora"}                                            # 1.1-rmanchor B, C
 THR_GRID_DEFAULT = "0.1,0.2,0.3,0.4,0.5"                    # 1.1-gscalefix: dead-zone t (dev)
 TOPK_P_GRID_DEFAULT = "0.1,0.2,0.3,0.5"                     # 1.1-gscalefix: null-slot tau = logit(p) (dev)
 LM_PARAMS_TOTAL = 3880263168                                # 1.0/ops/model_params.json lm_params_total (FLOPs basis)
@@ -787,7 +793,7 @@ def plan_main(args, arms, bundles, rules_of, drops, fb=None):
         out["fact_bundles"] = {b: {k: v for k, v in fb[b].items() if k != "listed_l412"} for b in bundles}
     out["memory_plan_gib"] = {"model_bf16": 9.8, "generation_and_window_logits": "<= 4", "regmean_one_layer": "<= 3",
                               "expected_peak": "<= 20", "cap": args.gpu_cap_gib, "launcher_size": 30}
-    if any(ARMS[a]["merge"] in ("regmean_anchor", "regmean_anchor_lora", "regmean_anchor_lora_grid") for a in arms):  # 1.1-rmanchor
+    if any(ARMS[a]["merge"] in ("regmean_anchor", "regmean_anchor_lora", "regmean_anchor_lora_grid", "exp_rank1", "exp_lora") for a in arms):  # 1.1-rmanchor
         out["anchor"] = {"tokens": args.anchor_tokens, "grid": [0.0] + AN.parse_grid(args.anchor_grid),
                          "val_windows": args.val_windows, "kinds": {a: ARMS[a].get("anchor") for a in arms},
                          "memory_extra_gib": "G_text float64 d x d (0.8) + one more solve factor (0.8) + an anchor batch "
@@ -882,7 +888,7 @@ def main():
     if not arms or any(a not in ARMS for a in arms):
         sys.exit(f"refused: --arms {args.arms!r} (of {sorted(ARMS)})")
     smoke = args.smoke or os.environ.get("RUN_SMOKE") == "1"
-    if any(ARMS[a]["merge"] in ("regmean_anchor", "regmean_anchor_lora", "regmean_anchor_lora_grid") for a in arms):  # 1.1-rmanchor
+    if any(ARMS[a]["merge"] in ("regmean_anchor", "regmean_anchor_lora", "regmean_anchor_lora_grid", "exp_rank1", "exp_lora") for a in arms):  # 1.1-rmanchor
         try:
             AN.parse_grid(args.anchor_grid)
         except ValueError as ex:
@@ -979,7 +985,7 @@ def main():
     need_w = any(kind_of(a) == "rank1" for a in arms)
     need_l = any(kind_of(a) == "lora" for a in arms)
     data_recs = {}
-    if "lora2rm" in arms or "lora2rm_awc" in arms or "lora2rm_awc_grid" in arms:   # RegMean's questions: the v9 sessions of the same pairs
+    if "lora2rm" in arms or "lora2rm_awc" in arms or "lora2rm_awc_grid" in arms or "lora2rm_exp" in arms:   # RegMean's questions: the v9 sessions of the same pairs
         try:
             data_recs = {k: load_rule(ARMS["lora2rm"]["data_arm"], k, args.seed_set) for k in rules}
         except Exception as ex:                                        # noqa: BLE001
@@ -1835,6 +1841,210 @@ def main():
         arec["seconds"] = round(time.time() - t_a, 1)
         return 0
 
+    def exp_rank1_arm(a, R_, arec):
+        """1.1-rmanchor B + C (registered 12-05 09:41), rank-1: v9regmean's data, answers, groups and captures (regmean_check
+        .select_data / build_sequences, the groups of rm_anchor.regmean_anchor_bundle), per edited layer the l0 = 0 merge by
+        regmean_check.merge_layer exactly as v9regmean (saved rmaexp_l0.npz: its sha256 must equal the RMA run's
+        rmanchor_l0.npz), the awc anchor's G_text by rm_anchor.text_gram (as the anchor runs), then per rule: B exposure
+        numerator tr(Delta_i G_text Delta_i^T) and denominator tr(Delta_i G_i Delta_i^T), the top-k eigen-subspace shares of
+        G_text, and C residual tr((Delta* - Delta_i) G_i (Delta* - Delta_i)^T) / the same denominator. No test grading."""
+        t_a = time.time()
+        tok = ev.nt.tokenizer
+        aseqs, a_rec, _ = AN.build_anchor(tok, ARMS[a]["anchor"], args.anchor_tokens)
+        arec["anchor"] = {k: v for k, v in a_rec.items() if k in ("kind", "text", "tokens", "n_sequences", "n_tokens", "ids_sha256")}
+        union = sorted([R_[k] for k in rules], key=lambda s: (str(s["task"]), int(s["episode"]), s["session_id"]))
+        inc = [R_[k] for k in rules]
+        primary = R.parse_variants(args.primary)[0]
+        key, pool_q, pool_rec = R.select_data(union, args, oc)
+        seqs, seq_rec, n_rows = R.build_sequences(ev, union, pool_q, key, args, control_tokens, tcfg["eval"]["dev_batch"], gans_path)
+        d_mlp = int(ev.down[0].weight.shape[1])
+        if n_rows * d_mlp * 2 / 2**30 > args.max_cache_gib:
+            raise RuntimeError("one layer's cached inputs exceed --max-cache-gib")
+        pad = ev.nt.tokenizer.pad_token_id
+        pad = int(pad if pad is not None else ev.nt.tokenizer.eos_token_id)
+        batches, abatches = R.act_batches(seqs, args.act_batch_tokens), R.act_batches(aseqs, args.act_batch_tokens)
+        pos0 = torch.zeros(n_rows, dtype=torch.bool, device=dev)
+        pos0[torch.tensor([x["off"] for x in seqs], dtype=torch.long, device=dev)] = True
+
+        def rows_of(xs):
+            return torch.cat([torch.arange(x["off"], x["off"] + x["n"]) for x in xs]).to(dev) if xs else \
+                torch.zeros(0, dtype=torch.long, device=dev)
+        ids = {s["session_id"] for s in inc}
+        groups = []
+        for s in inc:
+            r_ = rows_of([x for x in seqs if x["group"] == s["session_id"]])
+            groups.append({"name": s["session_id"], "rule": s["session_id"], "rows": r_,
+                           "w": (1.0 / max(1, r_.numel())) if args.gram_weight == "mean" else 1.0})
+        cr = rows_of([x for x in seqs if x["group"] == "controls" and x["owners"] & (ids | {"pool"})])
+        groups.append({"name": "controls", "rule": None, "rows": cr,
+                       "w": args.ctrl_weight * ((1.0 / max(1, cr.numel())) if args.gram_weight == "mean" else 1.0)})
+        edit_of = {(s["session_id"], i): {e["layer"]: e for e in edits} for s in union for i, (edits, _) in enumerate(s["stack"])}
+        layers = sorted({e["layer"] for s in union for edits, _ in s["stack"] for e in edits})
+        rule_of = {s["session_id"]: k for k, s in zip(rules, inc)}
+        acc = {sid: {"num_text": 0.0, "den": 0.0, "res_num": 0.0, "frob": 0.0, **{f"top{k}": 0.0 for k in EX.TOPK}} for sid in ids}
+        store, H = {}, torch.empty(n_rows, d_mlp, dtype=torch.bfloat16, device=dev)
+        nm, atok_all = primary["name"], 0
+        try:
+            ev.set_stack([])
+            for l in layers:
+                ntok = R.capture(ev, l, seqs, batches, H, pad)
+                models._count(int(round(ntok * (l + 1) / len(ev.down))), 0)
+                ents = [{"rule": s["session_id"], "i": i, "u": edit_of[(s["session_id"], i)][l]["u"],
+                         "v": edit_of[(s["session_id"], i)][l]["v"], "s": scale}
+                        for s in inc for i, (_, scale) in enumerate(s["stack"]) if l in edit_of[(s["session_id"], i)]]
+                if not ents:
+                    continue
+                V, vt, _, _ = R.merge_layer(H, groups, ents, [primary], pos0, args.chunk, gram=args.gram_mode)   # l0 = 0
+                VT = vt[nm]
+                for j, e in enumerate(ents):
+                    store.setdefault((e["rule"], e["i"]), {})[l] = VT[:, j].detach().cpu().clone()
+                Gt, atok = AN.text_gram(ev, l, aseqs, abatches, pad, args.chunk)
+                c_ = int(round(atok * (l + 1) / len(ev.down)))
+                models._count(c_, 0)
+                atok_all += c_
+                Qs = EX.eig_top(Gt)
+                U = torch.stack([e["u"] for e in ents], 1).to(dev, torch.float32)
+                sv = torch.tensor([float(e["s"]) for e in ents], device=dev, dtype=torch.float32)
+                for g in groups:
+                    if g["rule"] is None:
+                        continue
+                    own = [j for j, e in enumerate(ents) if e["rule"] == g["rule"]]
+                    if not own:
+                        continue
+                    Wo, Co = V[:, own], U[:, own] * sv[own]
+                    Mi, _ = EX.proj_gram(H, g["rows"], Wo, args.chunk)
+                    Wc = torch.cat([VT, Wo], 1)
+                    Cc = torch.cat([U * sv, -Co], 1)
+                    Mc, _ = EX.proj_gram(H, g["rows"], Wc, args.chunk)
+                    sh, fro = EX.sub_share_terms(Co, Wo, Qs)
+                    x = acc[g["rule"]]
+                    x["den"] += EX.quad(Mi, Co)
+                    x["num_text"] += EX.quad(Wo.double().T @ Gt @ Wo.double(), Co)
+                    x["res_num"] += EX.quad(Mc, Cc)
+                    x["frob"] += fro
+                    for k_, v_ in sh.items():
+                        x[f"top{k_}"] += v_
+                del V, vt, VT, Gt, Qs
+                torch.cuda.empty_cache()
+                tick(f"{a} layer {l}")
+        finally:
+            del H
+            torch.cuda.empty_cache()
+        ents_m = R.merged_entries(inc, store, f"{nm}_exp_l0:{args.bundle}")
+        R.save_merged(out / "rmaexp_l0.npz", ents_m)
+        per = {}
+        for sid, x in acc.items():
+            per[rule_of[sid]] = {"session_id": sid, "exposure": (x["num_text"] / x["den"]) if x["den"] > 0 else None,
+                                 "num_text": x["num_text"], "den_rule": x["den"],
+                                 "residual": (x["res_num"] / x["den"]) if x["den"] > 0 else None, "residual_num": x["res_num"],
+                                 "top_share": {str(k): (x[f"top{k}"] / x["frob"]) if x["frob"] > 0 else None for k in EX.TOPK}}
+        arec["exposure"] = {"per_rule": per, "layers": layers, "anchor_tokens_forwarded": atok_all,
+                            "rows_by_group": {g["name"]: int(g["rows"].numel()) for g in groups}, "pool_controls": pool_rec,
+                            "sequences": seq_rec,
+                            "form": "Delta_i = sum over rule i's entries s u v^T (stored v) per layer; e = sum_l tr(Delta G_text "
+                                    "Delta^T) / sum_l tr(Delta G_i Delta^T), G = rows' X^T X / rows; residual (C) = sum_l tr((Delta* - "
+                                    "Delta_i) G_i (.)^T) / the same denominator, Delta* = every merged entry with vt (l0 = 0, "
+                                    "merge_layer as v9regmean); top-k share = sum_l ||Delta Q_k||^2 / sum_l ||Delta||_F^2, Q_k the "
+                                    "top-k eigenvectors of G_text"}
+        arec["saved"] = {"l0": {"file": "rmaexp_l0.npz", "sha256": C.sha256_file(out / "rmaexp_l0.npz")}}
+        arec["seconds"] = round(time.time() - t_a, 1)
+        log(f"{a}: exposure / residual for {len(per)} rules over {len(layers)} layers in {arec['seconds']} s")
+        return 0
+
+    def exp_lora_arm(a, R_, arec):
+        """1.1-rmanchor B, LoRA: lora2rm's data, answers, groups and four-input captures (as lora2rm_awc), the awc anchor's
+        G_text per layer and input (rm_anchor_lora.anchor_gram, as lora2rm_awc), then per rule and module Delta = scale B A:
+        exposure numerator / denominator and the top-k eigen-subspace shares, summed over layers and modules. No grading."""
+        t_a = time.time()
+        tok = ev.nt.tokenizer
+        inc = sorted([R_[k] for k in rules], key=lambda x: (str(x["task"]), int(x["episode"]), data_recs[x["rule"]]["session_id"]))
+        proxies = [{"session_id": data_recs[x["rule"]]["session_id"], "result": data_recs[x["rule"]]["result"], "sess": x["sess"]}
+                   for x in inc]
+        key, pool_q, pool_rec = R.select_data(proxies, args, oc)
+        seqs, seq_rec, n_rows = LR.build_sequences(ev, inc, proxies, pool_q, key, args, control_tokens,
+                                                   tcfg["eval"]["dev_batch"], gans_path)
+        aseqs, a_rec, _ = AN.build_anchor(tok, ARMS[a]["anchor"], args.anchor_tokens)
+        arec["anchor"] = {k: v for k, v in a_rec.items() if k in ("kind", "text", "tokens", "n_sequences", "n_tokens", "ids_sha256")}
+        off = 0
+        for x in aseqs:
+            x["off"] = off
+            off += x["n"]
+        arows = off
+        widths = {"attn_in": int(ev.layers[0].self_attn.q_proj.weight.shape[1]),
+                  "o_in": int(ev.layers[0].self_attn.o_proj.weight.shape[1]),
+                  "mlp_in": int(ev.layers[0].mlp.gate_proj.weight.shape[1]),
+                  "down_in": int(ev.layers[0].mlp.down_proj.weight.shape[1])}
+        if n_rows * sum(widths.values()) * 2 / 2**30 > LORA_CACHE_GIB:
+            raise RuntimeError("one layer's cached inputs exceed the LoRA cache limit")
+        mods = {(name, l): mod for name, l, mod in BL.lora_modules(ev.layers)}
+        pad = ev.nt.tokenizer.pad_token_id
+        pad = int(pad if pad is not None else ev.nt.tokenizer.eos_token_id)
+        batches, abatches = R.act_batches(seqs, args.act_batch_tokens), R.act_batches(aseqs, args.act_batch_tokens)
+
+        def rows_of(xs):
+            return torch.cat([torch.arange(x["off"], x["off"] + x["n"]) for x in xs]).to(dev) if xs else \
+                torch.zeros(0, dtype=torch.long, device=dev)
+        rrows = {k: rows_of([x for x in seqs if x["group"] == k]) for k in rules}
+        adapters = {x["rule"]: {"weights": x["weights"], "scale": x["scale"]} for x in inc}
+        inc[0]["sess"]._ev_weights([])
+        if BL._HOOKS["ev"] or LM.DENSE.on is not None or getattr(ev, "_gate_layers", set()):
+            raise RuntimeError("the evaluation target is not at its original weights before the capture")
+        acc = {k: {"num_text": 0.0, "den": 0.0, "frob": 0.0, "by_input": {n_: {"num_text": 0.0, "den": 0.0} for n_, _, _ in LR.INPUTS},
+                   **{f"top{q}": 0.0 for q in EX.TOPK}} for k in rules}
+        atok, Hs, HA = 0, None, None
+        try:
+            Hs = {name: torch.empty(n_rows, widths[name], dtype=torch.bfloat16, device=dev) for name, _, _ in LR.INPUTS}
+            HA = {name: torch.empty(arows, widths[name], dtype=torch.bfloat16, device=dev) for name, _, _ in LR.INPUTS}
+            for l in range(len(ev.layers)):
+                ml = {nm_: mods[(nm_, l)] for nm_ in BL.TARGETS}
+                ntok, _ = LR.capture4(ev, ml, seqs, batches, Hs, pad)
+                models._count(int(round(ntok * (l + 1) / len(ev.layers))), 0)
+                ntok_a, _ = LR.capture4(ev, ml, aseqs, abatches, HA, pad)
+                c_ = int(round(ntok_a * (l + 1) / len(ev.layers)))
+                models._count(c_, 0)
+                atok += c_
+                for name, _, ms in LR.INPUTS:
+                    Gt = ANL.anchor_gram(HA[name], arows, args.chunk)
+                    Qs = EX.eig_top(Gt)
+                    for k in rules:
+                        ad = adapters[k]
+                        for m in ms:
+                            Am, Bm = ad["weights"][(m, l)]
+                            W = Am.to(dev, torch.float32).T.contiguous()
+                            Cm = Bm.to(dev, torch.float32) * float(ad["scale"])
+                            Mi, _ = EX.proj_gram(Hs[name], rrows[k], W, args.chunk)
+                            dn, nt = EX.quad(Mi, Cm), EX.quad(W.double().T @ Gt @ W.double(), Cm)
+                            sh, fro = EX.sub_share_terms(Cm, W, Qs)
+                            x = acc[k]
+                            x["den"] += dn
+                            x["num_text"] += nt
+                            x["by_input"][name]["den"] += dn
+                            x["by_input"][name]["num_text"] += nt
+                            x["frob"] += fro
+                            for q, v_ in sh.items():
+                                x[f"top{q}"] += v_
+                    del Gt, Qs
+                torch.cuda.empty_cache()
+                tick(f"{a} layer {l}")
+        finally:
+            del Hs, HA
+            torch.cuda.empty_cache()
+        per = {k: {"exposure": (x["num_text"] / x["den"]) if x["den"] > 0 else None, "num_text": x["num_text"], "den_rule": x["den"],
+                   "by_input": {n_: dict(v, exposure=(v["num_text"] / v["den"]) if v["den"] > 0 else None)
+                                for n_, v in x["by_input"].items()},
+                   "top_share": {str(q): (x[f"top{q}"] / x["frob"]) if x["frob"] > 0 else None for q in EX.TOPK},
+                   "rows_rule": int(rrows[k].numel())} for k, x in acc.items()}
+        arec["exposure"] = {"per_rule": per, "anchor_tokens_forwarded": atok, "anchor_rows": arows, "rows_total": n_rows,
+                            "pool_controls": pool_rec, "sequences": seq_rec,
+                            "data_sessions": {k: data_recs[k]["entry"] for k in rules},
+                            "form": "Delta = scale B A per module (q, k, v on attn_in; o on o_in; gate, up on mlp_in; down on "
+                                    "down_in); e = sum over layers and modules tr(Delta G_text Delta^T) / tr(Delta G_i Delta^T), G "
+                                    "= rows' X^T X / rows of that module's input (G_i: rule i's lora2rm group rows, G_text: the "
+                                    "awc anchor rows); top-k share over G_text's top-k eigenvectors per layer and input"}
+        arec["seconds"] = round(time.time() - t_a, 1)
+        log(f"{a}: exposure for {len(per)} rules in {arec['seconds']} s")
+        return 0
+
     # ---- per arm: solo test (vs record), the stack, stacked test per rule, general ability, restore
     for a in arms:
         ta = time.time()
@@ -1842,6 +2052,19 @@ def main():
         tok0 = int(prog.state.get("target_tokens_in") or 0) + int(prog.state.get("target_tokens_out") or 0)
         arec = {"merge": ARMS[a]["merge"], "solo": {}, "stacked": {}}
         arm_rec[a] = arec
+        if ARMS[a]["merge"] in ("exp_rank1", "exp_lora"):              # 1.1-rmanchor B / C: diagnostics only, no grading
+            try:
+                (exp_rank1_arm if ARMS[a]["merge"] == "exp_rank1" else exp_lora_arm)(a, R_, arec)
+            except Exception as ex:                                    # noqa: BLE001
+                errors += 1
+                warnings.append(f"{a}: the diagnostic failed: {type(ex).__name__}: {ex}")
+                log(f"{a} FAILED: {type(ex).__name__}: {ex}\n{traceback.format_exc()[-2000:]}")
+                write_out(False)
+                return 1
+            timing[a] = round(time.time() - ta, 1)
+            memory[f"after_{a}"] = R.mem_now()
+            write_out(True)
+            continue
         for pos, k in enumerate(rules):
             s = R_[k]
             t1 = time.time()
