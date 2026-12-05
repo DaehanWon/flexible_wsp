@@ -1433,6 +1433,9 @@ def exp_main(smoke=False):
 STRAT_ARMS = ("lora2rm_strat_tgt", "lora2rm_strat_in")
 STRAT_FGRID, STRAT_CONT, STRAT_REPRO, STRAT_ROWS = [1.0, 3.0, 10.0, 30.0, 100.0, 300.0], 1.0, 30.0, 65536
 STRAT_SIZES = {"lora2rm_strat_tgt": {"F": 873, "C": 64663}, "lora2rm_strat_in": {"F": 910, "C": 64626}}   # registration
+# noise floor pinned before results (plan 12-05 15:4x "G: 독립 검증 조건부 통과 … 못박는 것"): two algebraically equal solve
+# routes differed by 8-12 % in format KL and up to 0.018 in score at I_N7. G2' / G4' count only gaps beyond the floor.
+STRAT_NOISE_KL, STRAT_NOISE_SCORE = 0.12, 0.02
 STRAT_SMOKE = {"run": "1.1_RMAG_smoke2_I_N7", "bundle": "I_N7", "fgrid": [1.0, 300.0], "repro": 300.0,
                "lg": "1.1_RMALG_smoke2_I_N7", "lo": "1.1_RMALOOD_smoke_I_N7"}
 STRAT_OOD_KEYS = ("kl", "ppl_pct", "agree", "chat_format_kl", "chat_content_kl", "chat_format_agree", "chat_content_agree",
@@ -1668,6 +1671,17 @@ def strat_bundle(b):
               and fk(v) <= u30["format_kl"] and v["score"] >= u30["score"] and (fk(v) < u30["format_kl"] or v["score"] > u30["score"])]
         low = [k for k, v in grid.items() if fk(v) is not None and fk(v) <= half]
         g3 = all(grid[k]["score"] is not None and grid[k]["score"] <= p0["score"] - 0.10 for k in low)
+        # G2' (beyond the noise floor): a registered-G2 point that is also <= 0.88 x the uniform point's format KL or more than
+        # 0.02 above its score
+        g2p = [k for k in g2 if fk(grid[k]) <= (1.0 - STRAT_NOISE_KL) * u30["format_kl"]
+               or grid[k]["score"] > u30["score"] + STRAT_NOISE_SCORE]
+        out["G2_prime_bundle"], out["G2_prime_points"] = bool(g2p), g2p
+        out["margins"] = {k: {"format_kl": fk(v), "score": v["score"],
+                              "format_kl_over_uniform30": (fk(v) / u30["format_kl"]) if fk(v) is not None else None,
+                              "format_kl_over_plain": (fk(v) / p0["format_kl"]) if fk(v) is not None else None,
+                              "score_minus_uniform30": (v["score"] - u30["score"]) if v["score"] is not None else None,
+                              "score_minus_plain": (v["score"] - p0["score"]) if v["score"] is not None else None}
+                          for k, v in grid.items()}
         out.update(G1_bundle=bool(g1), G1_points=g1, G2_bundle=bool(g2), G2_points=g2, G3_bundle=g3, G3_points_halving=low,
                    thresholds={"plain_format_kl": p0["format_kl"], "half": half, "plain_score": p0["score"],
                                "plain_minus_0.05": p0["score"] - 0.05, "plain_minus_0.10": p0["score"] - 0.10,
@@ -1688,7 +1702,9 @@ def strat_bundle(b):
             a_, b_ = ((t["points"].get(k) or {}).get("ood") or {}).get("chat_format_kl"), \
                 ((i_["points"].get(k) or {}).get("ood") or {}).get("chat_format_kl")
             if a_ is not None and b_ is not None:
-                pairs_[k] = {"tgt": a_, "in": b_, "tgt_lower": a_ < b_}
+                pairs_[k] = {"tgt": a_, "in": b_, "tgt_lower": a_ < b_, "tgt_over_in": (a_ / b_) if b_ else None,
+                             "tgt_lower_beyond_floor": a_ <= (1.0 - STRAT_NOISE_KL) * b_,
+                             "in_lower_beyond_floor": b_ <= (1.0 - STRAT_NOISE_KL) * a_}
         out["G4_pairs"] = pairs_
     return out
 
@@ -1710,7 +1726,17 @@ def strat_main(smoke=False):
     meet4, miss4 = sum(1 for p in pr if p["tgt_lower"]), 24 - len(pr)
     g4 = {"holds": True if meet4 >= 18 else (False if meet4 + miss4 < 18 else None), "n_tgt_lower": meet4, "n_pairs": len(pr),
           "n_missing": miss4}
-    v = {"G1": verdict("G1_bundle"), "G2": verdict("G2_bundle"), "G3": verdict("G3_bundle"), "G4": g4}
+    meet4p = sum(1 for p in pr if p["tgt_lower_beyond_floor"])
+    g4p = {"holds": True if meet4p >= 18 else (False if meet4p + miss4 < 18 else None), "n_tgt_lower_beyond_floor": meet4p,
+           "n_in_lower_beyond_floor": sum(1 for p in pr if p["in_lower_beyond_floor"]),
+           "n_within_floor": sum(1 for p in pr if not p["tgt_lower_beyond_floor"] and not p["in_lower_beyond_floor"]),
+           "n_pairs": len(pr), "n_missing": miss4}
+    v = {"G1": verdict("G1_bundle"), "G2": verdict("G2_bundle"), "G2_prime": verdict("G2_prime_bundle"),
+         "G3": verdict("G3_bundle"), "G4": g4, "G4_prime": g4p,
+         "noise_floor": {"format_kl_relative": STRAT_NOISE_KL, "score": STRAT_NOISE_SCORE,
+                         "note": "pinned before results (plan 12-05 15:4x): the claims 'better than the uniform anchor' and "
+                                 "'the next-token definition is better' rest on G2_prime / G4_prime only; G2 / G4 alone = the "
+                                 "difference is within the solve-route noise measured at I_N7"}}
     if v["G1"]["holds"] and v["G2"]["holds"]:
         reading = "G1 and G2 hold: the stratified anchor is a merge-stage fix that improves LoRA-RegMean"
     elif v["G1"]["holds"] and v["G2"]["holds"] is False:
