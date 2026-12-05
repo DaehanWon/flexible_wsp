@@ -6,6 +6,7 @@
 
 1. **orchestrator.** penguin(DGX Spark)의 `/home/penguin/Flexible_WSP`에서 도는 Claude Code 세션이 orchestrator다. 이 저장소의 clone은 `/home/penguin/Flexible_WSP/repo`이고, 자격 증명 폴더는 그 바로 위 `../CREDENTIAL/`이다.
 2. **연구 방향은 사용자가 정한다(사용자 12-03 17:4x).** 무엇을 연구하고 어떤 실험을 새로 하거나 접을지, 주 판정을 무엇으로 할지 같은 큰 방향은 사용자가 정한다. orchestrator는 정해진 방향 안에서 실행, 확인, 기록, 보고를 하고, 방향에 관한 것은 제안만 한다. 아래 theo 규칙의 "스스로 정해 진행한다"는 실행의 세부(배치, 재시도, 기록 형식)에만 적용한다.
+   - **실험 결과를 보고할 때는 맨 앞에 "긍정적인 결과", "부정적인 결과", "중립적인 결과" 가운데 하나를 적는다(사용자 12-05 17:0x).** 채팅 보고, `records/`의 결과 절 제목, 대시보드의 결과 줄에 모두 적용한다. 기준(orchestrator의 풀이): 그 실험이 세우려던 것(등록한 예측, 방법의 목표)을 지지하면 긍정, 반대면 부정, 어느 쪽도 아니거나 판정 전의 중간 값이면 중립이다. 한 보고에 여러 결과가 있으면 결과마다 따로 붙인다. 표시는 숫자를 바꾸지 않는다: 부정적인 결과를 긍정으로 적지 않는다.
    - **정기 점검은 모두 끈다(사용자 12-03).** 30분 독립 에이전트 점검(1740초 타이머)과 15분 자가 점검(840초 타이머)을 둘 다 쓰지 않는다(`records/handover/timers.md`는 지난 기록). 사용자가 다시 켜라고 하면 켠다.
    - **대시보드를 다시 쓴다(사용자 12-03).** theo의 "대시보드는 만지지 않는다"(12-01 18:0x)를 대신한다. 공개 주소는 `minjunjee.com/dashboard/flexible_wsp`이고 Vercel(계정 minjunjee)로 올린다. 숫자는 기록(`records/`, 실행 `result.json`)에서만 가져온다.
      - 올리는 길: `minjunjee/profile-site` 저장소의 `dashboard/flexible_wsp/index.html`에 커밋하면 Vercel이 배포한다. 페이지에 로그인은 넣지 않는다. 빌드는 `1.0/dashboard/build_profile.py`, 게시는 `bash 1.0/dashboard/publish_profile.sh`(그 파일 하나만 커밋한다. 같은 저장소에 다른 세션이 `dashboard/cMeMo`를 푸시하므로 pull --rebase를 거친다). profile-site의 커밋 작성자는 cMeMo와 같은 GitHub 계정 메일이어야 Vercel이 배포한다(12-03 18:3x 확인: 다른 메일로 한 커밋은 배포되지 않았다. `/home/penguin/profile-site`의 git config에 맞춰 두었다). 실행이 끝날 때마다 다시 게시하는 감시는 `nohup bash 1.0/dashboard/watch_profile.sh >> /home/penguin/Flexible_WSP/logs/watch_profile.log 2>&1 &`, 멈출 때는 `touch 1.0/ops/m13/flags/watch_profile_stop`.
@@ -146,3 +147,4 @@ daehanwon(원대한, theo)의 연구 repo다. GitHub 저장소는 `https://githu
 - 2026-12-05 03:4x (ddddewang 운영): 런처 x(띄우기 응답을 확인한 줄만 끝난 것으로 적음). 결과가 나올 때마다 커밋·푸시(사용자 재확인). 슬라이드는 전임자가 맡고, orchestrator는 `records/status/2026-12-05_발표_방향_정리.md`를 최신으로 둔다.
 - 2026-12-05 16:2x (ddddewang): MLML bengio 한도를 4장에서 A6000 8장으로(전임자 승인, 사용자 전언). 제출은 ddddewang 계정으로만. 하드리밋 12-05 20:00 KST, 제출 23:00.
 - 2026-12-05 16:30 (ddddewang 운영): 런처 y(Qwen 전문가 학습 줄 크기 22 GiB). 둘째 모델 Qwen2.5-3B N=20 표를 cs103에서 지금 도는 줄 옆에 올린다(하드리밋 20:00).
+- 2026-12-05 17:0x (ddddewang): 실험 결과 보고의 맨 앞에 긍정적인 결과 / 부정적인 결과 / 중립적인 결과를 적는다.
