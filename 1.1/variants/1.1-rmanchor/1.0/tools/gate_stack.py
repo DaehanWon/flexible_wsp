@@ -2256,8 +2256,10 @@ def main():
         """1.1-rmanchor G (lora2rm_strat_tgt / lora2rm_strat_in, registered 12-05 14:2x): lora_anchor_stack's data, answers,
         groups, captures, G0 (rules + controls) and right-hand sides, unchanged, and the awc anchor text (same ids), whose rows
         are split into a format stratum F and a content stratum C (rm_anchor_lora.strata, ARMS[a]["stratum"]). Per layer and
-        input: G_C = sum_C x x^T / |C| (float64 sums, kept float32 on the CPU as the uniform G_text), X_F = the F rows (bf16, CPU;
-        G_F = X_F^T X_F / |F| is rebuilt in float64 on the GPU at each solve). Points, each solved ONCE (rm_anchor_lora.solve_strat,
+        input: G_text = the uniform anchor Gram (rm_anchor_lora.anchor_gram over every anchor row, float64 sums kept float32 on the
+        CPU, exactly as lora2rm_awc*), X_F = the F rows (bf16, CPU; G_F = X_F^T X_F / |F| rebuilt in float64 on the GPU at each
+        solve) and G_C = (n G_text - |F| G_F) / |C| implicitly: A = G0 + a_t G_text + a_f G_F (rm_anchor_lora.strat_coeffs), so
+        the uniform-equivalent repro point is the uniform solve operation for operation. Points, each solved ONCE (rm_anchor_lora.solve_strat,
         TF32 off, one dense set in memory at a time):
           plain   (lc, lf) = (0, 0): install (DENSE) -> validation ppl -> MMLU + wiki test (general_eval) -> restore check
                   (identity with RMALG l0 = 0 validation and GSCALE lora2rm general; no grading, no off-wiki pass)
@@ -2335,10 +2337,9 @@ def main():
         if BL._HOOKS["ev"] or LM.DENSE.on is not None or getattr(ev, "_gate_layers", set()):
             raise RuntimeError("the evaluation target is not at its original weights before the capture")
         vbase = AN.val_ppl(ev.nt, vids, args.val_windows, L_, count)
-        rC = torch.tensor(rows_C, dtype=torch.long, device=dev)
         rF = torch.tensor(rows_F, dtype=torch.long, device=dev)
         tf32 = (torch.backends.cuda.matmul.allow_tf32, torch.get_float32_matmul_precision())
-        G0s, Gcs, XFs, RHS, Hs, HA = {}, {}, {}, {}, None, None
+        G0s, Gts, XFs, RHS, Hs, HA = {}, {}, {}, {}, None, None
         atok = 0
         tr_ratio = {name: [] for name, _, _ in LR.INPUTS}
         try:
@@ -2359,13 +2360,14 @@ def main():
                     G0s[(name, l)] = G0.to("cpu")
                     RHS[(name, l)] = {m: v.to("cpu") for m, v in rhs.items()}
                     del G0, rhs
-                    Gc = ANL.rows_gram(HA[name], rC, args.chunk)
-                    Gcs[(name, l)] = Gc.float().to("cpu")
+                    Gt = ANL.anchor_gram(HA[name], arows, args.chunk)     # the uniform G_text, exactly as lora2rm_awc*
+                    Gts[(name, l)] = Gt.float().to("cpu")
                     XF = HA[name].index_select(0, rF)
                     XFs[(name, l)] = XF.to("cpu")
                     trF = float(XF.double().pow(2).sum()) / nF
-                    tr_ratio[name].append(trF / max(float(Gc.diagonal().sum()), 1e-300))
-                    del Gc, XF
+                    trC = (arows * float(Gt.diagonal().sum()) - nF * trF) / nC
+                    tr_ratio[name].append(trF / max(trC, 1e-300))
+                    del Gt, XF
                 torch.cuda.empty_cache()
                 tick(f"{a} layer {l}")
             for name in list(Hs):
@@ -2389,7 +2391,7 @@ def main():
                 torch.set_float32_matmul_precision("highest")
                 for (name, l), G0 in G0s.items():
                     ms = next(x[2] for x in LR.INPUTS if x[0] == name)
-                    Dl, rec_ = ANL.solve_strat(G0, Gcs[(name, l)], XFs[(name, l)], RHS[(name, l)], ms, l, lc, lf, R.cholesky, dev)
+                    Dl, rec_ = ANL.solve_strat(G0, Gts[(name, l)], XFs[(name, l)], RHS[(name, l)], ms, l, lc, lf, nC, R.cholesky, dev)
                     Dr.update(Dl)
                     jit_ += int(rec_["jitter"] > 0)
                     del Dl
@@ -2407,12 +2409,14 @@ def main():
         o_dim = {nm: int(mods[(nm, 0)].weight.shape[0]) for nm in BL.TARGETS}
         i_dim = {nm: int(mods[(nm, 0)].weight.shape[1]) for nm in BL.TARGETS}
         g_rules = n_l * sum(2 * rows_all * widths[name] ** 2 for name, _, _ in LR.INPUTS)
-        g_c = n_l * sum(2 * nC * widths[name] ** 2 for name, _, _ in LR.INPUTS)
+        g_c = n_l * sum(2 * arows * widths[name] ** 2 for name, _, _ in LR.INPUTS)   # G_text (all anchor rows)
         g_f_one = n_l * sum(2 * nF * widths[name] ** 2 for name, _, _ in LR.INPUTS)
         rhs_f = n_l * sum(4 * rows_rule * i_dim[m] * rk + len(inc) * 2 * i_dim[m] * rk * o_dim[m] for m in BL.TARGETS)
         solve_one = n_l * (sum(widths[name] ** 3 // 3 for name, _, _ in LR.INPUTS) + sum(2 * i_dim[m] ** 2 * o_dim[m] for m in BL.TARGETS))
         arec["regmean"] = {"ridge": ANL.RIDGE, "ridge_reference": "0.01 tr(G0)/d at every point",
-                           "gram": "float64 (G0, G_C sums; G_C kept float32; G_F rebuilt in float64 from the bf16 F rows at each solve)",
+                           "gram": "float64 (G0; G_text = the uniform anchor Gram, float64 sums kept float32 as in lora2rm_awc*; "
+                                   "G_F rebuilt in float64 from the bf16 F rows at each solve; G_C = (n G_text - |F| G_F) / |C|, "
+                                   "rm_anchor_lora.strat_coeffs)",
                            "questions_from": "the v9 sessions of the same pairs (regmean_check.select_data), answers by each "
                                              "rule's LoRA expert (lora2rm's)",
                            "data_sessions": {k: data_recs[k]["entry"] for k in rules},
@@ -2466,7 +2470,8 @@ def main():
             D, jit_ = solve_point(lc, lf)
             n_solves += 1
             c2 = ANL.delta_checksum(D)
-            g = {"point": pname, "lambda_cont": lc, "lambda_fmt": lf, "graded": grade, "delta_sumsq": c2,
+            at_, af_ = ANL.strat_coeffs(lc, lf, nC, nF)
+            g = {"point": pname, "lambda_cont": lc, "lambda_fmt": lf, "a_text": at_, "a_fmt": af_, "graded": grade, "delta_sumsq": c2,
                  "inputs_with_jitter": jit_, "solve_seconds": round(time.time() - t1, 1), "stacked": {}}
             if jit_:
                 warnings.append(f"{a} {pname}: {jit_} inputs needed Cholesky jitter")
@@ -2639,22 +2644,22 @@ def main():
             log(msg + f"; {g['seconds']} s; restore ok; {R.mem_now()} GiB")
             tick(f"{a} {pname}")
             write_out(True)
-        G0s = Gcs = XFs = RHS = None
-        flops_extra["gram"] += g_rules + g_c + g_f_one * sum(1 for p in points if p[2] > 0)
+        G0s = Gts = XFs = RHS = None
+        n_f = sum(1 for p in points if ANL.strat_coeffs(p[1], p[2], nC, nF)[1] != 0)   # solves that built G_F
+        flops_extra["gram"] += g_rules + g_c + g_f_one * n_f
         flops_extra["rhs"] += rhs_f
         flops_extra["solve"] += solve_one * n_solves
-        n_f = sum(1 for p in points if p[2] > 0)
         build = g_rules + g_c + rhs_f + solve_one * n_solves + g_f_one * n_f
         tok_all = tokens_now() - tok_a0
         arec["merge_flops"] = {
             "lm_params": LM_PARAMS_TOTAL, "merge_tokens": merge_tokens, "anchor_tokens_forwarded": atok, "anchor_tokens": arows,
-            "forward_lm": 2 * LM_PARAMS_TOTAL * merge_tokens, "gram_rules_controls": g_rules, "gram_C": g_c,
+            "forward_lm": 2 * LM_PARAMS_TOTAL * merge_tokens, "gram_rules_controls": g_rules, "gram_text": g_c,
             "gram_F_per_solve": g_f_one, "rhs": rhs_f, "solve_one_point": solve_one, "points_solved": n_solves,
             "one_point": 2 * LM_PARAMS_TOTAL * merge_tokens + g_rules + g_c + rhs_f + solve_one + g_f_one,
             "as_run": 2 * LM_PARAMS_TOTAL * merge_tokens + build,
             "formula": "forward_lm = 2 x 3,880,263,168 x merge tokens (LoRA expert / control answers, the four-input captures of "
                        "rules + controls and of the anchor, each up to the layer it stops at); Gram = per layer and input 2 rows "
-                       "d^2 (rules + controls once, C once, F once per solve with lambda_fmt > 0); rhs as lora2rm; solve = per "
+                       "d^2 (rules + controls once, the whole anchor (G_text) once, F once per solve with a_fmt != 0); rhs as lora2rm; solve = per "
                        "input d^3/3 + per module 2 d_in^2 d_out, once per point"}
         arec["flops_lm"] = {
             "lm_params": LM_PARAMS_TOTAL, "tokens_counted_in_arm": tok_all,
@@ -2668,7 +2673,7 @@ def main():
             "formula": "forward = 2 x 3,880,263,168 (language model only) x tokens counted in this arm (LoRA expert / control "
                        "answers and captures, anchor captures, validation windows (base + per point), stacked test grading, "
                        "MMLU + wiki test windows, ood_eval unedited + edited forwards, probes); build = Gram (rules + controls, "
-                       "C, F per solve) + rhs + one solve per point (d^3/3 + 2 d_in^2 d_out per input / module). The solo test "
+                       "G_text, F per solve) + rhs + one solve per point (d^3/3 + 2 d_in^2 d_out per input / module). The solo test "
                        "grading before the arm is not included (it is in result.json flops, the all-parameter basis)"}
         arec["validation_base"] = vbase
         arec["stack"] = {"n_entries": 1, "n_layer_edits": 0, "n_gated_layer_edits": 0, "lora": True}

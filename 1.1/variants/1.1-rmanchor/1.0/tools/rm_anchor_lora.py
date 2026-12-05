@@ -11,9 +11,10 @@ its first half), kept in CPU memory, and solved per l0:
 solve(.., l0 = 0) = solve_input's solution bit for bit (self-test). G0 is kept in float64, G_text in float32 on the CPU (it is
 only ever multiplied by l0 >= 1 and added to G0 in float64; the rounding is ~1e-7 relative, far under the ridge).
 1.1-rmanchor G (registered 12-05 14:2x): strata() splits the anchor rows into a format stratum F and a content stratum C;
-rows_gram() is anchor_gram on a row subset; solve_strat() solves A = G0 + lc G_C + lf G_F + lam I (G_F rebuilt in float64 from
-the stored bf16 F rows; lc = lf = 0 is solve(l0 = 0) operation for operation; the uniform l0 is lc = l0 |C| / n,
-lf = l0 |F| / n).
+rows_gram() is anchor_gram on a row subset (self-test only); solve_strat() solves A = G0 + lc G_C + lf G_F + lam I written as
+G0 + a_t G_text + a_f G_F (strat_coeffs; G_text = the uniform anchor Gram as stored by the uniform runs, G_F rebuilt in float64
+from the stored bf16 F rows); lc = lf = 0 is solve(l0 = 0) and the uniform l0's equivalent (lc = l0 |C| / n, lf = l0 |F| / n)
+is solve(l0), operation for operation.
 --selftest (CPU): python rm_anchor_lora.py --selftest (needs the code tree's lora_regmean_check importable).
 """
 import json
@@ -167,28 +168,41 @@ def rows_gram(H, rows, chunk):
 
 
 @torch.no_grad()
-def solve_strat(G0, Gc, XF, rhs, mods, l, lc, lf, cholesky, dev):
+def strat_coeffs(lc, lf, n_c, n_f):
+    """1.1-rmanchor G: G_C is not stored; it is (n G_text - |F| G_F) / |C| with G_text the uniform anchor Gram exactly as the
+    uniform runs store it (anchor_gram, float32 on the CPU) and G_F exact (float64 from the bf16 F rows). Then
+    lc G_C + lf G_F = a_t G_text + a_f G_F with a_t = lc n / |C|, a_f = (lf |C| - lc |F|) / |C| (n = |C| + |F|). For the uniform
+    l0's equivalent (lc = l0 |C| / n, lf = l0 |F| / n, all binary fractions) a_t = l0 and a_f = 0 exactly, so that point is the
+    uniform solve operation for operation (G_text carries the same float32 storage rounding as in the uniform runs)."""
+    n = n_c + n_f
+    return lc * n / n_c, (lf * n_c - lc * n_f) / n_c
+
+
+@torch.no_grad()
+def solve_strat(G0, Gt, XF, rhs, mods, l, lc, lf, n_c, cholesky, dev):
     """1.1-rmanchor G: ({(module, l): Delta* [out, in] float32 on the CPU}, record) for one input at (lambda_cont, lambda_fmt):
-        A = G0 + lc Gc + lf G_F + lam I,  G_F = X_F^T X_F / |F| (float64 from the stored bf16 rows X_F, on dev),
-        lam = 0.01 tr(G0)/d (the ridge of G0, as solve). lc = lf = 0 is solve(.., l0 = 0) operation for operation."""
+        A = G0 + lc G_C + lf G_F + lam I = G0 + a_t G_text + a_f G_F + lam I   (strat_coeffs)
+        G_F = X_F^T X_F / |F| (float64 from the stored bf16 rows X_F, on dev), lam = 0.01 tr(G0)/d (the ridge of G0, as solve).
+    lc = lf = 0 is solve(.., l0 = 0) and the uniform-equivalent point is solve(.., l0) operation for operation."""
+    a_t, a_f = strat_coeffs(lc, lf, n_c, int(XF.shape[0]))
     A = G0.to(dev, torch.float64).clone()
     d = A.shape[0]
     tr = float(A.diagonal().sum())
     scale = tr / d
     lam = RIDGE * scale
-    if lc:
-        A.add_(Gc.to(dev, torch.float64), alpha=float(lc))
-    if lf:
+    if a_t:
+        A.add_(Gt.to(dev, torch.float64), alpha=float(a_t))
+    if a_f:
         Xd = XF.to(dev).double()
         GF = Xd.T @ Xd
         del Xd
         GF.div_(float(XF.shape[0]))
-        A.add_(GF, alpha=float(lf))
+        A.add_(GF, alpha=float(a_f))
         del GF
     A.diagonal().add_(lam)
     L, jit = cholesky(A, scale)
     del A
-    out, rec = {}, {"d_in": d, "trace_over_d_G0": scale, "lambda": lam, "jitter": jit, "modules": {}}
+    out, rec = {}, {"d_in": d, "trace_over_d_G0": scale, "lambda": lam, "jitter": jit, "a_text": a_t, "a_fmt": a_f, "modules": {}}
     for m in mods:
         b = rhs.get(m)
         if b is None:
@@ -282,19 +296,32 @@ def selftest():
           <= 1e-12 * float(Gt64.abs().max()), None)
     check("G: |C| Gc + |F| GF = n Gt (to 1e-12)", float((rC.numel() * Gc64 + rF.numel() * GF64 - 120 * Gt64).abs().max())
           <= 1e-12 * 120 * float(Gt64.abs().max()), None)
-    z, _ = solve_strat(G0, Gc64.float(), XF, rhs, mods, l, 0.0, 0.0, R.cholesky, "cpu")
+    nC_ = rC.numel()
+    Gt32 = Gt64.float()
+    z, _ = solve_strat(G0, Gt32, XF, rhs, mods, l, 0.0, 0.0, nC_, R.cholesky, "cpu")
     check("G: lc = lf = 0 equals solve(l0 = 0) bit for bit", all(torch.equal(z[(m, l)], s0[(m, l)]) for m in mods), None)
     l0_ = 30.0
-    u, _ = solve(G0, Gt64, rhs, mods, l, l0_, R.cholesky, "cpu")
-    v, _ = solve_strat(G0, Gc64, XF, rhs, mods, l, l0_ * rC.numel() / 120, l0_ * rF.numel() / 120, R.cholesky, "cpu")
-    dmax = max(float((u[(m, l)] - v[(m, l)]).abs().max() / u[(m, l)].abs().max()) for m in mods)
-    check("G: the uniform-equivalent (lc, lf) reproduces the uniform l0 = 30 solve (float64 Grams, rel 1e-5)", dmax < 1e-5, dmax)
+    at_, af_ = strat_coeffs(l0_ * nC_ / 120, l0_ * rF.numel() / 120, nC_, rF.numel())
+    u, _ = solve(G0, Gt32, rhs, mods, l, l0_, R.cholesky, "cpu")
+    v, _ = solve_strat(G0, Gt32, XF, rhs, mods, l, l0_ * nC_ / 120, l0_ * rF.numel() / 120, nC_, R.cholesky, "cpu")
+    check("G: the uniform-equivalent (lc, lf) gives a_t = l0, a_f = 0 and the uniform solve bit for bit",
+          at_ == l0_ and af_ == 0.0 and all(torch.equal(u[(m, l)], v[(m, l)]) for m in mods), [at_, af_])
+    for l0r, nc_r, nf_r in ((30.0, 64663, 873), (30.0, 64626, 910), (300.0, 64663, 873), (300.0, 64626, 910)):
+        a1, a2 = strat_coeffs(l0r * nc_r / 65536, l0r * nf_r / 65536, nc_r, nf_r)
+        check(f"G: strat_coeffs exact at l0 {l0r:g}, |C| {nc_r}", a1 == l0r and a2 == 0.0, [a1, a2])
+    # exact algebra in float64: a_t G_text + a_f G_F = lc G_C + lf G_F
+    for lc_, lf_ in ((1.0, 300.0), (1.0, 1.0), (2.5, 0.0)):
+        at2, af2 = strat_coeffs(lc_, lf_, nC_, rF.numel())
+        lhs = at2 * Gt64 + af2 * GF64
+        rhs_ = lc_ * Gc64 + lf_ * GF64
+        check(f"G: a_t G_text + a_f G_F = lc G_C + lf G_F at ({lc_:g}, {lf_:g}) (float64, 1e-12)",
+              float((lhs - rhs_).abs().max()) <= 1e-12 * float(rhs_.abs().max()), None)
     Xf_, Xc_ = Xa.index_select(0, rF).float(), Xa.index_select(0, rC).float()
 
     def outn(D_, X_):
         return sum(float((X_ @ D_[(m, l)].T).norm()) for m in mods)
-    w1, _ = solve_strat(G0, Gc64, XF, rhs, mods, l, 1.0, 1.0, R.cholesky, "cpu")
-    w3, _ = solve_strat(G0, Gc64, XF, rhs, mods, l, 1.0, 1e3, R.cholesky, "cpu")
+    w1, _ = solve_strat(G0, Gt32, XF, rhs, mods, l, 1.0, 1.0, nC_, R.cholesky, "cpu")
+    w3, _ = solve_strat(G0, Gt32, XF, rhs, mods, l, 1.0, 1e3, nC_, R.cholesky, "cpu")
     rf_, rc_ = outn(w3, Xf_) / outn(w1, Xf_), outn(w3, Xc_) / outn(w1, Xc_)
     check("G: raising lf shrinks the output on F rows more than on C rows", rf_ < rc_ and rf_ < 0.5, [rf_, rc_])
     print(json.dumps({"tool": "rm_anchor_lora", "selftest": res, "ok": ok_all}, indent=1, default=str))
