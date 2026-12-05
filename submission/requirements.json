@@ -3,10 +3,10 @@
   {
    "stage": "1 Train single-rule edits (Gemma 3 4B IT)",
    "jobs": 220,
-   "accelerator memory per job (GiB)": "31.6 (typical 28.2)",
+   "accelerator memory per job (GiB)": "31.5",
    "RAM per job (GiB)": "8 (start test)",
    "GPU-hours for the stage": "80.3 (median 0.15 per job)",
-   "source": "max_memory_allocated of the original runs; RAM measured in a 9-minute start test of this package"
+   "source": "largest value over the 220 original runs; RAM measured in a 9-minute start test of this package"
   },
   {
    "stage": "2 Stack 6-50 edits, every merge method",
@@ -19,7 +19,7 @@
   {
    "stage": "3 Anchored RegMean (uniform / stratified), off-wiki KL",
    "jobs": 42,
-   "accelerator memory per job (GiB)": "23.7",
+   "accelerator memory per job (GiB)": "21.4",
    "RAM per job (GiB)": "84.7",
    "GPU-hours for the stage": "28.8 (median 0.59)",
    "source": "original runs (peak RAM measured on the stratified-anchor runs)"
@@ -35,7 +35,7 @@
   {
    "stage": "5 Train edits, Qwen2.5-3B-Instruct",
    "jobs": 10,
-   "accelerator memory per job (GiB)": "24.9",
+   "accelerator memory per job (GiB)": "25.6",
    "RAM per job (GiB)": "5 (start test)",
    "GPU-hours for the stage": "7.0 (median 0.71)",
    "source": "original runs; RAM measured in a 9-minute start test of this package"
@@ -43,10 +43,10 @@
   {
    "stage": "6 Merge and measure, Qwen2.5-3B-Instruct",
    "jobs": 6,
-   "accelerator memory per job (GiB)": "30 (cap passed to the job)",
+   "accelerator memory per job (GiB)": "21.0",
    "RAM per job (GiB)": "about 80 (estimate)",
    "GPU-hours for the stage": "2.4 (median 0.39)",
-   "source": "memory cap of the original launch; RAM estimated like stage 3 for a 3B model"
+   "source": "largest value over the 6 original runs; RAM estimated like stage 3 for a 3B model"
   }
  ],
  "disk": [
