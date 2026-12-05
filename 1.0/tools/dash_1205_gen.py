@@ -572,9 +572,9 @@ for b in BUNDLES:
             "r": c(" / ".join(f(x["r"][d], 2) for d in ("wiki", "code", "math", "chat")), SRC_P3, "위키 / 코드 / 수학 / 채팅"),
             "fl": c(e(pr["flops"]["value"]), SRC_P3)}, [pr["run"]], b))
     for l in ("0", "1", "30", "300"):
-        rows.append(row("base", f"LoRA-RegMean λ0 = {l} (같은 측정)", {kk: na("아직 없음(준비 중)") for kk in
-                                                                     ("kw", "kc", "km", "kh", "pc", "ff", "fc", "r", "fl")}, [], b, "아직 없음",
-                        desc="decisions 12-05 11:47: 같은 측정을 LoRA-RegMean에 하는 줄을 준비 중(등록 E1·E2, 독립 검증 전)"))
+        rows.append(row("base", f"LoRA-RegMean λ0 = {l} (같은 측정)", {kk: na("E 탭(앵커 E: LoRA 위키 밖)에 있음") for kk in
+                                                                     ("kw", "kc", "km", "kh", "pc", "ff", "fc", "r", "fl")}, [f"1.1_RMALOOD_{b}_lora2rm"], b, "도는 중",
+                        desc="같은 측정은 실험 E(1.1_RMALOOD, 12-05 12:29 시작)에서 한다. 값은 '앵커 E: LoRA 위키 밖' 탭에 있다"))
     orows.append({"label": b, "rows": rows})
 prr = [row(None, b, {"a": c(f(P3["P3a_r_wiki_minus_r_chat_aw"][b], 2, True), SRC_P3), "bb": c(f(P3["P3b_r_chat_awc_minus_r_chat_aw"][b], 2, True), SRC_P3)}, [], b) for b in BUNDLES]
 save({"id": "merge_anchor_ood", "version": "1.1-rmanchor", "order": 30, "tab": "앵커 위키 밖",
@@ -583,9 +583,9 @@ save({"id": "merge_anchor_ood", "version": "1.1-rmanchor", "order": 30, "tab": "
       "same": ["묶음과 편집, 측정 글(영역마다 49 × 1,024 토큰: WikiText-103 test, codeparrot, GSM8K, UltraChat test_sft), 두 팔의 λ0 = 0 편집은 같은 파일(sha256 확인)", "cs103 RTX PRO 6000"],
       "varied": ["앵커 글(aw 위키만 / awc 위키 + 채팅)", "λ0(0 대 주 값)"],
       "metric_notes": "KL = 원래 모델 대비 다음 토큰 분포 KL의 자리 평균(낮을수록 원래와 같음). r = 1 − KL(주 값) ÷ KL(λ0 = 0). 서식 토큰 = 채팅의 역할 표시·줄바꿈 등 1,513개, 내용 토큰 48,663개.",
-      "basis_warnings": ["LoRA-RegMean 쪽은 이 측정을 하지 않았다(아직 없음, 준비 중). 위키 ppl 변화의 부호가 두 방법에서 반대라, 방향이 없는 잣대(KL)로 LoRA 쪽을 재야 A 탭의 비교가 닫힌다.",
+      "basis_warnings": ["LoRA-RegMean 쪽의 같은 측정은 실험 E('앵커 E: LoRA 위키 밖' 탭)에 있다. 위키 ppl 변화의 부호가 두 방법에서 반대라, 방향이 없는 잣대(KL)로 LoRA 쪽을 재야 A 탭의 비교가 닫힌다.",
                          "두 팔의 주 값 λ0가 다른 묶음이 있다(I_N20: aw 300, awc 100; II_N50: aw 30, awc 100)."],
-      "tables": [{"title": "영역별 KL, 채팅 ppl, 서식·내용 토큰 KL", "caption": "같게 둔 것: 측정 글, 묶음, 편집. 다르게 둔 것: 앵커 글과 λ0. LoRA 행은 같은 측정을 아직 하지 않았다.",
+      "tables": [{"title": "영역별 KL, 채팅 ppl, 서식·내용 토큰 KL", "caption": "같게 둔 것: 측정 글, 묶음, 편집. 다르게 둔 것: 앵커 글과 λ0. LoRA 행의 값은 E 탭에 있다.",
                   "columns": [{"key": "kw", "label": "KL 위키"}, {"key": "kc", "label": "KL 코드"}, {"key": "km", "label": "KL 수학"}, {"key": "kh", "label": "KL 채팅"},
                               {"key": "pc", "label": "채팅 ppl 변화%"}, {"key": "ff", "label": "채팅 서식 토큰 KL"}, {"key": "fc", "label": "채팅 내용 토큰 KL"},
                               {"key": "r", "label": "줄어든 몫 r"}, {"key": "fl", "label": "측정 FLOPs", "sub": "2N × forward 토큰"}],
@@ -662,7 +662,7 @@ save({"id": "merge_anchor_grid", "version": "1.1-rmanchor2", "order": 10, "tab":
       "same": ["lora2rm_awc와 같은 Gram·앵커·격자(1 … 300), 모든 λ0 test 채점", "λ0 = 300 값이 1.1_RMAL_<묶음>_lora2rm_awc와 같음(재현 확인), 세션이 GSCALE lora2rm과 같음", "cs103 RTX PRO 6000"],
       "varied": ["편집 방식(rank-1 대 LoRA rank 8)", "λ0"],
       "metric_notes": "점 = (|위키 test Δppl%|, 쌓은 test 점수). LoRA 점이 지배당함 = |Δppl|이 같거나 작고 점수가 같거나 높으며 하나는 엄격히 나은 rank-1 점이 있음(거꾸로도 셈). A1: 넷 중 셋 이상에서 LoRA 일곱 점 중 다섯 이상이 지배당하고 rank-1 점 중 지배당하는 것은 둘 이하.",
-      "basis_warnings": ["LoRA의 위키 변화는 음수(ppl 내려감), rank-1은 양수다. 크기로만 견줬다. 방향이 없는 잣대(KL)는 LoRA 쪽에 아직 없다.",
+      "basis_warnings": ["LoRA의 위키 변화는 음수(ppl 내려감), rank-1은 양수다. 크기로만 견줬다. 방향이 없는 잣대(KL)로 잰 LoRA 쪽 값은 '앵커 E: LoRA 위키 밖' 탭에 있다.",
                          "'|Δppl| ≤ 2 %에서 가장 높은 점' 비교는 λ0를 test 값으로 고른 것이라 판정이 아니라 보조다.",
                          "유지율은 분모가 팔마다 달라 팔 사이에서 견주지 않는다."],
       "tables": gtabs + [
