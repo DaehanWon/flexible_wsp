@@ -229,7 +229,9 @@ def fx_rows(bun):
         v = V.get(arm) or {}
         if v.get("state") == "not run" or arm in NOT_RUN:
             why = NOT_RUN.get(arm, "돌리지 않음")
-            rows.append(row(tag, lbl, {k["key"]: na(why) for k in FXCOLS}, [f"1.1_GSCALE_{bun}_{arm}"], f"규칙 {N}", "돌리지 않음"))
+            cells = {k["key"]: na("돌리지 않음") for k in FXCOLS}
+            cells["gk"] = na(why)
+            rows.append(row(tag, lbl, cells, [f"1.1_GSCALE_{bun}_{arm}"], f"규칙 {N}", "돌리지 않음"))
             continue
         val = v["values"]
         fl = val.get("flops_lm") or {}
