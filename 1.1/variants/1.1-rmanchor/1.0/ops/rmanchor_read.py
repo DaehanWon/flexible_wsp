@@ -34,6 +34,20 @@ beside the registered C3: v9regmean_awc(primary) vs lora2rm_awc(primary), paired
 l0 = 0 values from 1.1_GSCALE_<bundle>_lora2rm (same sessions checked by sha256, rule set and count).
 Curve (no verdict): every l0 (0 and the grid) per bundle and arm: retention, raw stacked test score, general_kept, MMLU, wiki
 test ppl %, validation ppl %, and per-rule pairs against lora2rm and against l0 = 0 (retention and raw score).
+A (registered 12-05 09:41, python3 - --grid; --grid-smoke for 1.1_RMALG_smoke_I_N7): runs 1.1_RMALG_<bundle>_lora2rm_awc_grid,
+every grid l0 graded on test. Validity: errors 0, not smoke, base, install / restore at every graded l0, titles disjoint,
+the registered protocol (grid 1,3,10,30,100,300, no early stop, 24 validation windows, 65,536 anchor tokens), anchor and
+validation ids_sha256 = 1.1_RMA_<bundle>_v9regmean_awc's, sessions (sha256, rule set, count) = 1.1_GSCALE_<bundle>_lora2rm's,
+every re-solved dense set = its validation-pass solve (checksum), per-rule regrade status known, and l0 = 300 reproducing the
+finished 1.1_RMAL_<bundle>_lora2rm_awc primary (per rule stacked test within 1e-4, general_kept equal, wiki ppl % and MMLU
+points within 1e-6; else the bundle is not read). Points (|wiki test ppl change %|, raw stacked test mean) for l0 = 0 .. 300:
+rank-1 from 1.1_RMA_<bundle>_v9regmean_awc (its l0 = 0 row), LoRA l0 = 0 from 1.1_GSCALE_<bundle>_lora2rm and the grid from
+this run; general_kept, MMLU, validation % per point. A LoRA point is dominated when some rank-1 point has |dppl| <= and raw >=
+with one strict (and the other way round). A1: in >= 3 of 4 bundles, >= 5 of the 7 LoRA points dominated and <= 2 of the 7
+rank-1 points dominated. Auxiliary: among points with |dppl| <= 2 the highest raw score per arm (ties: smaller |dppl|, then
+smaller l0), its difference and the per-rule paired raw difference with the exact sign test (all rules; and without the
+rules the registered C3 rule drops for a LoRA regrade off by more than one item). The wiki change signs differ between arms
+(LoRA negative, rank-1 positive): sizes are compared.
 FLOPs: language-model-only basis N = 3,880,263,168 (by_arm.merge_flops: one anchored merge, the v9regmean basis without the
 anchor, what the run computed) and selection.val_flops_lm; run forward = 2 N x target tokens.
 """
@@ -504,8 +518,225 @@ def like_for_like(b):
                     "denominators differ between rank-1 and LoRA (each arm's own solo test), the raw score has none"}
 
 
+# ---------------------------------------------------------------- A: lora2rm_awc_grid (registered 12-05 09:41)
+
+GRID_ARM, GRID_REG = "lora2rm_awc_grid", [1.0, 3.0, 10.0, 30.0, 100.0, 300.0]
+GRID_SMOKE_RUN, GRID_SMOKE_REF = "1.1_RMALG_smoke_I_N7", "1.1_RMAL_smoke_I_N7"
+
+
+def lora_grid_run(run, b, smoke=False):
+    """one 1.1_RMALG run: validity, per-l0 values and the l0 = 300 reproduction of the finished 1.1_RMAL primary"""
+    d = load(run)
+    if d is None:
+        return None
+    if d.get("unreadable"):
+        return {"run": run, "judged": False, "why_not_judged": ["result.json unreadable"]}
+    a = (d.get("by_arm") or {}).get(GRID_ARM)
+    if a is None:
+        return {"run": run, "judged": False, "why_not_judged": [f"no by_arm[{GRID_ARM}]"]}
+    base = ref_run(run, GRID_ARM, lora=True)                           # sessions, regrade status, base check
+    why = common_why(d, smoke_ok=smoke)
+    if base["lora_regrade"]["regrade_unknown"]:
+        why.append(f"per-rule regrade status unknown for {base['lora_regrade']['regrade_unknown']}")
+    args_ = d.get("args") or {}
+    try:
+        g_args = [float(x) for x in str(args_.get("anchor_grid")).split(",") if x.strip()]
+    except ValueError:
+        g_args = None
+    if not smoke and g_args != GRID_REG:
+        why.append(f"anchor grid {args_.get('anchor_grid')!r} (registered 1,3,10,30,100,300)")
+    if args_.get("anchor_no_stop"):
+        why.append("anchor_no_stop set (this arm never stops; the flag is not part of the protocol)")
+    if args_.get("val_windows") != 24:
+        why.append(f"val_windows {args_.get('val_windows')!r} (registered 24)")
+    if args_.get("anchor_tokens") != 65536 or (a.get("anchor") or {}).get("n_tokens") != 65536:
+        why.append(f"anchor tokens {args_.get('anchor_tokens')!r} / {(a.get('anchor') or {}).get('n_tokens')!r}")
+    if not (a.get("titles_check") or {}).get("disjoint"):
+        why.append("titles check")
+    sel = a.get("selection") or {}
+    vtab = {float(r["lambda0"]): r.get("val_ppl_pct") for r in sel.get("table") or []}
+    if sorted(vtab) != sorted([0.0] + (g_args or [])):
+        why.append(f"validation measured at {sorted(vtab)} != 0 + grid")
+    dsame = a.get("delta_same_as_validation_pass") or {}
+    if not dsame or dsame.get("n_same") != dsame.get("n"):
+        why.append(f"re-solved dense sets equal to the validation pass: {dsame}")
+    curve = {}
+    for key, g in sorted((a.get("grid") or {}).items(), key=lambda kv: float(kv[0])):
+        l0 = float(key)
+        if not (g.get("install") or {}).get("ok"):
+            why.append(f"install check at l0 {l0:g}")
+        if not (g.get("restore") or {}).get("ok"):
+            why.append(f"restore check at l0 {l0:g}")
+        st, s_, gen = g.get("stacked") or {}, g.get("summary") or {}, g.get("general") or {}
+        curve[l0] = {"retention": s_.get("retention_test_mean"), "raw_test": s_.get("test_reward_mean"),
+                     "general_kept": s_.get("general_kept_mean"), "mmlu": gen.get("mmlu_points"), "ppl_pct": gen.get("ppl_pct"),
+                     "val_ppl_pct": vtab.get(l0), "primary": l0 == sel.get("lambda0_primary"),
+                     "per_rule": {k: (v or {}).get("retention_test") for k, v in st.items()},
+                     "raw_per_rule": {k: (v or {}).get("test_reward") for k, v in st.items()},
+                     "kept_per_rule": {k: (v or {}).get("general_kept") for k, v in st.items()}}
+    if sorted(curve) != sorted(g_args or []):
+        why.append(f"graded l0 {sorted(curve)} != grid {g_args}")
+    ids = {}
+    if not smoke:
+        rk_a = ((load(f"1.1_RMA_{b}_v9regmean_awc") or {}).get("by_arm") or {}).get("v9regmean_awc") or {}
+        ids = {"anchor_here": (a.get("anchor") or {}).get("ids_sha256"), "anchor_rank1": (rk_a.get("anchor") or {}).get("ids_sha256"),
+               "validation_here": (a.get("validation_windows") or {}).get("ids_sha256"),
+               "validation_rank1": (rk_a.get("validation_windows") or {}).get("ids_sha256")}
+        if not ids["anchor_here"] or ids["anchor_here"] != ids["anchor_rank1"]:
+            why.append("anchor ids_sha256 differs from (or missing in) 1.1_RMA_<bundle>_v9regmean_awc")
+        if not ids["validation_here"] or ids["validation_here"] != ids["validation_rank1"]:
+            why.append("validation ids_sha256 differs from (or missing in) 1.1_RMA_<bundle>_v9regmean_awc")
+    lr = ref_run(f"1.1_GSCALE_{b}_lora2rm", "lora2rm", lora=True)
+    sess = {"state": "unchecked (lora2rm run missing)", "same": None}
+    if lr is not None and lr.get("sessions_sha"):
+        x, y = base["sessions_sha"], lr["sessions_sha"]
+        sess = {"state": "checked", "reference": lr["run"], "n": len(x), "n_reference": len(y), "same": bool(x) and x == y,
+                "mismatches": {k: (x.get(k), y.get(k)) for k in set(x) | set(y) if x.get(k) != y.get(k)}}
+    if not sess["same"]:
+        why.append(f"sessions differ from 1.1_GSCALE_{b}_lora2rm ({sess['state']})")
+    ref_name = GRID_SMOKE_REF if smoke else f"1.1_RMAL_{b}_lora2rm_awc"
+    rl = ref_run(ref_name, "lora2rm_awc", lora=True)
+    rl_d = load(ref_name) or {}
+    rl_sel = (((rl_d.get("by_arm") or {}).get("lora2rm_awc") or {}).get("selection") or {})
+    repro = {"state": "unchecked (reference missing)", "ok": None, "reference": ref_name}
+    c3 = curve.get(300.0)
+    if rl is not None and c3 is not None:
+        diff_t = {k: (c3["raw_per_rule"].get(k), v) for k, v in rl["raw_per_rule"].items()
+                  if v is None or c3["raw_per_rule"].get(k) is None or abs(c3["raw_per_rule"][k] - v) > TOL_TEST}
+        diff_k = {k: (c3["kept_per_rule"].get(k), v) for k, v in rl["kept_per_rule"].items() if c3["kept_per_rule"].get(k) != v}
+        gen_ok = all(x is not None and y is not None and abs(x - y) <= TOL_GEN
+                     for x, y in ((c3["ppl_pct"], rl["ppl_pct"]), (c3["mmlu"], rl["mmlu"])))
+        rv = {float(r["lambda0"]): r.get("val_ppl_pct") for r in rl_sel.get("table") or []}
+        val_same = {f"{k:g}": (vtab.get(k), v) for k, v in rv.items()}
+        repro = {"state": "checked", "reference": ref_name, "reference_primary": rl_sel.get("lambda0_primary"),
+                 "ok": (not diff_t and not diff_k and gen_ok and rl_sel.get("lambda0_primary") == 300.0
+                        and set(rl["raw_per_rule"]) == set(c3["raw_per_rule"])),
+                 "rules_test_differ": diff_t, "rules_kept_differ": diff_k,
+                 "ppl_pct": (c3["ppl_pct"], rl["ppl_pct"]), "mmlu": (c3["mmlu"], rl["mmlu"]),
+                 "validation_pct_here_vs_reference": val_same,
+                 "validation_all_within_1e-6": all(x is not None and y is not None and abs(x - y) <= TOL_GEN
+                                                   for x, y in val_same.values())}
+    if not repro["ok"]:
+        why.append(f"l0 = 300 does not reproduce {ref_name}'s primary ({repro['state']}): bundle not read")
+    mf = a.get("merge_flops") or {}
+    return {"run": run, "judged": not why, "why_not_judged": why, "partial": bool(d.get("partial")),
+            "primary_by_registered_rule": sel.get("lambda0_primary"), "validation_table": vtab, "curve": curve,
+            "sessions_check": sess, "same_text_check": ids, "l0_300_reproduction": repro,
+            "dropped_rules": base["lora_regrade"]["dropped_from_C3"],
+            "l0_zero_from": lr and {k: lr.get(k) for k in ("run", "judged", "why_not_judged", "retention", "general_kept",
+                                                            "ppl_pct", "mmlu")},
+            "l0_zero_raw_per_rule": lr and lr.get("raw_per_rule"), "l0_zero_per_rule": lr and lr.get("per_rule"),
+            "l0_zero_dropped": lr and lr["lora_regrade"]["dropped_from_C3"],
+            "flops_lm": {"merge_one_lambda_as_run": mf.get("one_lambda"),
+                         "merge_one_lambda_one_anchor_forward": mf.get("one_lambda_one_anchor_forward"),
+                         "merge_lora2rm_basis": mf.get("l0_zero_lora2rm_basis"), "as_run_with_resolves": mf.get("as_run"),
+                         "validation_selection": sel.get("val_flops_lm"), "resolves_for_grading": mf.get("resolves_for_grading")},
+            "max_memory_allocated_gib": d.get("max_memory_allocated_gib"), "gpu_hours": d.get("gpu_hours"),
+            "timing_s": d.get("timing_s")}
+
+
+def dominated(p, others):
+    """p = (x = |dppl|, y = raw): some q with x <= and y >= and one strict"""
+    return any(q[0] <= p[0] and q[1] >= p[1] and (q[0] < p[0] or q[1] > p[1]) for q in others)
+
+
+def best_within(points, cap=2.0):
+    ok = [(l0, x, y) for l0, (x, y) in points.items() if x is not None and y is not None and x <= cap]
+    if not ok:
+        return None
+    return min(ok, key=lambda t: (-t[2], t[1], t[0]))
+
+
+def grid_reading(b):
+    lg = lora_grid_run(f"1.1_RMALG_{b}_lora2rm_awc_grid", b)
+    if lg is None:
+        return {"state": "not run", "run": f"1.1_RMALG_{b}_lora2rm_awc_grid"}
+    rk = anchor_run(f"1.1_RMA_{b}_v9regmean_awc", "v9regmean_awc", ref_run(f"1.1_GSCALE_{b}_v9regmean", "v9regmean"))
+    why = list(lg["why_not_judged"])
+    if rk is None:
+        why.append("rank-1 run 1.1_RMA_<bundle>_v9regmean_awc missing")
+    elif not rk["judged"]:
+        why.append(f"rank-1 run not valid: {rk['why_not_judged']}")
+    lz = lg.get("l0_zero_from") or {}
+    if not lz or not lz.get("judged"):
+        why.append(f"1.1_GSCALE_{b}_lora2rm not valid: {lz.get('why_not_judged')}")
+    lora_pts, lora_rows = {}, {}
+    if lg.get("l0_zero_raw_per_rule"):
+        raw0 = mean(list(lg["l0_zero_raw_per_rule"].values()))
+        lora_pts[0.0] = (abs(lz["ppl_pct"]) if lz.get("ppl_pct") is not None else None, raw0)
+        lora_rows[0.0] = {"lambda0": 0.0, "wiki_ppl_pct": lz.get("ppl_pct"), "raw_test": rnd(raw0, 4),
+                          "retention": lz.get("retention"), "general_kept": lz.get("general_kept"), "mmlu": lz.get("mmlu"),
+                          "val_ppl_pct": rnd((lg.get("validation_table") or {}).get(0.0), 3), "source": lz.get("run")}
+    for l0, c in lg["curve"].items():
+        lora_pts[l0] = (abs(c["ppl_pct"]) if c["ppl_pct"] is not None else None, c["raw_test"])
+        lora_rows[l0] = {"lambda0": l0, "wiki_ppl_pct": c["ppl_pct"], "raw_test": c["raw_test"], "retention": c["retention"],
+                         "general_kept": c["general_kept"], "mmlu": c["mmlu"], "val_ppl_pct": rnd(c["val_ppl_pct"], 3),
+                         "source": lg["run"]}
+    r1_pts, r1_rows = {}, {}
+    for l0, c in ((rk or {}).get("curve") or {}).items():
+        r1_pts[l0] = (abs(c["ppl_pct"]) if c["ppl_pct"] is not None else None, c["raw_test"])
+        r1_rows[l0] = {"lambda0": l0, "wiki_ppl_pct": c["ppl_pct"], "raw_test": c["raw_test"], "retention": c["retention"],
+                       "general_kept": c["general_kept"], "mmlu": c["mmlu"], "val_ppl_pct": c["val_ppl_pct"], "source": rk["run"]}
+    judged = not why
+    out = {"bundle": b, "judged": judged, "why_not_judged": why, "lora_run": lg,
+           "points": {"columns": ["lambda0", "wiki_ppl_pct (signed)", "raw_test", "retention", "general_kept", "mmlu",
+                                  "val_ppl_pct", "source"],
+                      "lora2rm_awc": [lora_rows[k] for k in sorted(lora_rows)],
+                      "v9regmean_awc": [r1_rows[k] for k in sorted(r1_rows)]}}
+    full = len(lora_pts) == 7 and len(r1_pts) == 7 and all(None not in v for v in list(lora_pts.values()) + list(r1_pts.values()))
+    if not full:
+        why.append(f"points incomplete (LoRA {len(lora_pts)}, rank-1 {len(r1_pts)} of 7)")
+        out["judged"] = judged = False
+    if judged:
+        r1v, lv = list(r1_pts.values()), list(lora_pts.values())
+        ld = sorted(k for k, p in lora_pts.items() if dominated(p, r1v))
+        rd = sorted(k for k, p in r1_pts.items() if dominated(p, lv))
+        out["dominance"] = {"lora_points_dominated_by_rank1": len(ld), "lora_l0_dominated": ld,
+                            "rank1_points_dominated_by_lora": len(rd), "rank1_l0_dominated": rd,
+                            "A1_bundle": len(ld) >= 5 and len(rd) <= 2}
+        br, bl = best_within(r1_pts), best_within(lora_pts)
+        aux = {"rank1_best_within_2pct": br and {"lambda0": br[0], "abs_wiki_ppl_pct": br[1], "raw_test": rnd(br[2], 4)},
+               "lora_best_within_2pct": bl and {"lambda0": bl[0], "abs_wiki_ppl_pct": bl[1], "raw_test": rnd(bl[2], 4)},
+               "note": "auxiliary: the lambda0 is chosen on test values, not a verdict"}
+        if br and bl:
+            aux["difference_rank1_minus_lora"] = rnd(br[2] - bl[2], 4)
+            rr = rk["curve"][br[0]]["raw_per_rule"]
+            lrr = lg["l0_zero_raw_per_rule"] if bl[0] == 0.0 else lg["curve"][bl[0]]["raw_per_rule"]
+            _, aux["paired_raw_all_rules"] = paired(rr, lrr)
+            drop = set(lg.get("dropped_rules") or []) | set(lg.get("l0_zero_dropped") or [])
+            _, aux["paired_raw_without_dropped"] = paired(rr, lrr, [k for k in rr if k not in drop])
+            aux["dropped_rules"] = sorted(drop)
+        out["auxiliary_within_2pct"] = aux
+    return out
+
+
+def grid_main(smoke=False):
+    if smoke:
+        r = lora_grid_run(GRID_SMOKE_RUN, "I_N7", smoke=True)
+        if r is not None and r.get("curve"):
+            r["curve"] = {f"{k:g}": {x: y for x, y in v.items() if x not in ("per_rule", "kept_per_rule")}
+                          for k, v in r["curve"].items()}
+        print(json.dumps({"smoke": True, "run": GRID_SMOKE_RUN, "reading": r}, ensure_ascii=False, indent=1, default=str))
+        return 0
+    br = {b: grid_reading(b) for b in BUNDLES}
+    judged = [b for b in BUNDLES if br[b].get("judged")]
+    hits = [b for b in judged if br[b]["dominance"]["A1_bundle"]]
+    open_ = len(BUNDLES) - len(judged)
+    a1 = True if len(hits) >= 3 else (None if len(hits) + open_ >= 3 else False)
+    print(json.dumps({"tool": "rmanchor_read --grid", "plan": "records/results/2026-12-05_1.1_RegMean_앵커_계획.md 09:41 A",
+                      "A1": {"holds": a1, "bundles_meeting": hits, "bundles_judged": judged,
+                             "rule": ">= 3 of 4 bundles: >= 5 of 7 LoRA points dominated and <= 2 of 7 rank-1 points dominated"},
+                      "bundles": br,
+                      "note": "wiki change signs differ (LoRA negative, rank-1 positive): points use |change|; same rules, "
+                              "items, seeds, card type, anchor text, validation windows and grid; LoRA l0 = 0 from GSCALE "
+                              "lora2rm, rank-1 l0 = 0 from the RMA run's own l0 = 0 row"}, ensure_ascii=False, indent=1, default=str))
+    return 0
+
+
 def main():
     global SMOKE_MODE
+    if "--grid" in sys.argv or "--grid-smoke" in sys.argv:            # 1.1-rmanchor A
+        return grid_main(smoke="--grid-smoke" in sys.argv)
     if "--smoke" in sys.argv:
         SMOKE_MODE = True
         v9 = ref_run(f"1.1_GSCALE_{SMOKE_BUNDLE}_v9regmean", "v9regmean")
