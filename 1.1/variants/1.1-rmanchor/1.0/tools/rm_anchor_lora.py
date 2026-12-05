@@ -95,6 +95,12 @@ def solve(G0, Gt, rhs, mods, l, l0, cholesky, dev):
     return out, rec
 
 
+def delta_checksum(D):
+    """1.1-rmanchor A: sum over modules of the float64 sum of squares of a dense set (equal iff re-solved identically,
+    up to the vanishing chance of a collision); used to check a grid l0's re-solve against its validation-pass solve"""
+    return float(sum(float(v.double().pow(2).sum()) for _, v in sorted(D.items(), key=lambda kv: (kv[0][1], kv[0][0]))))
+
+
 def selftest():
     import regmean_check as R
     import lora_regmean_check as LR
@@ -134,6 +140,13 @@ def selftest():
     for l0 in (1.0, 1e3, 1e8):
         sl, _ = solve(G0, Gt, rhs, mods, l, l0, R.cholesky, "cpu")
         rel[l0] = anchor_out(sl) / base
+    s1a, _ = solve(G0, Gt, rhs, mods, l, 1.0, R.cholesky, "cpu")
+    s1b, _ = solve(G0, Gt, rhs, mods, l, 1.0, R.cholesky, "cpu")
+    check("1.1-rmanchor A: a re-solve at the same l0 is bit-identical (delta_checksum equal, tensors equal)",
+          delta_checksum(s1a) == delta_checksum(s1b) and all(torch.equal(s1a[(m, l)], s1b[(m, l)]) for m in mods),
+          delta_checksum(s1a))
+    check("1.1-rmanchor A: delta_checksum separates l0 = 0 from l0 = 1", delta_checksum(s0) != delta_checksum(s1a),
+          [delta_checksum(s0), delta_checksum(s1a)])
     check("anchor output falls as l0 grows", rel[1.0] > rel[1e3] > rel[1e8], rel)
     check("a very large l0 drives Delta to 0 on the anchor inputs", rel[1e8] < 1e-4, rel[1e8])
     s3, _ = solve(G0, Gt, rhs, mods, l, 1e3, R.cholesky, "cpu")

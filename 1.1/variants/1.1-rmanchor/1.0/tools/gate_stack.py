@@ -229,6 +229,9 @@ ARMS = {
     "lora2rm_awc": {"src": "lora2e4", "arm": "lora_ours_ref", "commit": "3c2af4b", "gated": False,
                     "merge": "regmean_anchor_lora", "kind": "lora", "lr": 2e-4, "accum": 2, "data_arm": "v9",
                     "anchor": "wc"},                                   # 1.1-rmanchor §7: lora2rm + the awc anchor
+    "lora2rm_awc_grid": {"src": "lora2e4", "arm": "lora_ours_ref", "commit": "3c2af4b", "gated": False,
+                         "merge": "regmean_anchor_lora_grid", "kind": "lora", "lr": 2e-4, "accum": 2, "data_arm": "v9",
+                         "anchor": "wc"},                              # 1.1-rmanchor A (12-05 09:41): every grid l0 on test
 }
 LORA_CACHE_GIB = 8.0
 FACT_FILE_DEFAULT = "/data/daehan/Flexible_WSP/1.1/prereg/factmerge.json"
@@ -237,7 +240,8 @@ SRC_OF_ARM = {"v9": "v9", "v9regmean": "v9", "v9gatec": "gc", "lora2": "lora", "
               "lora2ties": "lora", "v9gatec_ta": "gc",
               "v9gatec_thr": "gc", "v9gatec_topk1": "gc", "v9gatec_topk2": "gc", "v9gatecn": "gcn",   # 1.1-gscalefix
               "v9gatecn_thr": "gcn", "v9gatecn_topk2": "gcn",
-              "v9regmean_aw": "v9", "v9regmean_awc": "v9", "lora2rm_awc": "lora"}                     # 1.1-rmanchor
+              "v9regmean_aw": "v9", "v9regmean_awc": "v9", "lora2rm_awc": "lora",                    # 1.1-rmanchor
+              "lora2rm_awc_grid": "lora"}                                                              # 1.1-rmanchor A
 THR_GRID_DEFAULT = "0.1,0.2,0.3,0.4,0.5"                    # 1.1-gscalefix: dead-zone t (dev)
 TOPK_P_GRID_DEFAULT = "0.1,0.2,0.3,0.5"                     # 1.1-gscalefix: null-slot tau = logit(p) (dev)
 LM_PARAMS_TOTAL = 3880263168                                # 1.0/ops/model_params.json lm_params_total (FLOPs basis)
@@ -780,19 +784,26 @@ def plan_main(args, arms, bundles, rules_of, drops, fb=None):
         out["fact_bundles"] = {b: {k: v for k, v in fb[b].items() if k != "listed_l412"} for b in bundles}
     out["memory_plan_gib"] = {"model_bf16": 9.8, "generation_and_window_logits": "<= 4", "regmean_one_layer": "<= 3",
                               "expected_peak": "<= 20", "cap": args.gpu_cap_gib, "launcher_size": 30}
-    if any(ARMS[a]["merge"] in ("regmean_anchor", "regmean_anchor_lora") for a in arms):       # 1.1-rmanchor
+    if any(ARMS[a]["merge"] in ("regmean_anchor", "regmean_anchor_lora", "regmean_anchor_lora_grid") for a in arms):  # 1.1-rmanchor
         out["anchor"] = {"tokens": args.anchor_tokens, "grid": [0.0] + AN.parse_grid(args.anchor_grid),
                          "val_windows": args.val_windows, "kinds": {a: ARMS[a].get("anchor") for a in arms},
                          "memory_extra_gib": "G_text float64 d x d (0.8) + one more solve factor (0.8) + an anchor batch "
                                              "of --act-batch-tokens rows (<= 2): GSCALE v9regmean peaked at 13.1 (N20) / "
                                              "14.6 (N50) GiB, expected <= ~19 GiB; launcher size 30 (default)"}
-        if "lora2rm_awc" in arms:                                      # 1.1-rmanchor §7
+        if "lora2rm_awc" in arms or "lora2rm_awc_grid" in arms:        # 1.1-rmanchor §7 / A
             out["anchor"]["lora2rm_awc_memory"] = (
                 "GPU: lora2rm's peak (18.0 GiB N20, 19.7 GiB N50 in 1.1_GSCALE_*_lora2rm) + the anchor's four-input capture "
                 "buffers 65,536 x 17,408 bf16 (2.1 GiB) + one float64 solve on the GPU (2 x 0.84 GiB): <= ~24 GiB, cap "
                 "--gpu-cap-gib 30. CPU: G0 float64 for 34 layers x 4 inputs (28.6 GiB down_in + 4.5 GiB the rest), G_text "
                 "float32 (16.6 GiB), right-hand sides float32 (12.0 GiB), one dense Delta set float32 (12.0 GiB; two "
                 "with --anchor-no-stop): ~74 GiB per run")
+        if "lora2rm_awc_grid" in arms:                                 # 1.1-rmanchor A
+            out["anchor"]["lora2rm_awc_grid_plan"] = (
+                "lora2rm_awc's validation pass (l0 = 0 and every grid value; never stops), then each grid l0 re-solved and "
+                "graded on test (one dense set at a time; G0, G_text and rhs kept on the CPU through the grading: the same "
+                "~74-78 GiB CPU, GPU as lora2rm_awc ~21 GiB measured, cap 30). Time from the 1.1_RMAL runs: their whole arm "
+                "(captures, Grams, 7 validation solves) 1680-2360 s + per grid l0 ~140-160 s stacked test + ~20-40 s general "
+                "+ one re-solve: N20 ~1.0 h, N50 ~1.3 h per line")
     print(json.dumps(out, ensure_ascii=False, indent=1))
     return 0 if not problems else 1
 
@@ -868,7 +879,7 @@ def main():
     if not arms or any(a not in ARMS for a in arms):
         sys.exit(f"refused: --arms {args.arms!r} (of {sorted(ARMS)})")
     smoke = args.smoke or os.environ.get("RUN_SMOKE") == "1"
-    if any(ARMS[a]["merge"] in ("regmean_anchor", "regmean_anchor_lora") for a in arms):       # 1.1-rmanchor
+    if any(ARMS[a]["merge"] in ("regmean_anchor", "regmean_anchor_lora", "regmean_anchor_lora_grid") for a in arms):  # 1.1-rmanchor
         try:
             AN.parse_grid(args.anchor_grid)
         except ValueError as ex:
@@ -965,7 +976,7 @@ def main():
     need_w = any(kind_of(a) == "rank1" for a in arms)
     need_l = any(kind_of(a) == "lora" for a in arms)
     data_recs = {}
-    if "lora2rm" in arms or "lora2rm_awc" in arms:                     # RegMean's questions: the v9 sessions of the same pairs
+    if "lora2rm" in arms or "lora2rm_awc" in arms or "lora2rm_awc_grid" in arms:   # RegMean's questions: the v9 sessions of the same pairs
         try:
             data_recs = {k: load_rule(ARMS["lora2rm"]["data_arm"], k, args.seed_set) for k in rules}
         except Exception as ex:                                        # noqa: BLE001
@@ -1188,13 +1199,16 @@ def main():
                            "modules_solved": len(D), "inputs_with_jitter": jit, "seconds": round(time.time() - t1, 1)}
         return [{"edit_id": f"{a}:{args.bundle}:N{len(rules)}", "k": None, "dense": D, "scale": 1.0}]
 
-    def lora_anchor_stack(a, R_, arec):
+    def lora_anchor_stack(a, R_, arec, grid_all=False):
         """1.1-rmanchor §7 (lora2rm_awc): lora_regmean_stack's data, answers, groups and captures, plus the awc anchor; G0,
         the right-hand sides and G_text built ONCE per layer and input (CPU memory); then l0 ascending over the grid: solve
         (one dense Delta set in memory at a time), install (DENSE, as lora2rm), WikiText-103 validation windows, and stop at
         the first l0 with |validation ppl change| <= 1 % (the primary; none -> the largest). l0 = 0 is solved too for its
         validation value only (one extra install; its test values come from 1.1_GSCALE_<bundle>_lora2rm). Returns the
-        primary's dense stack entry; the caller grades it as lora2rm is graded."""
+        primary's dense stack entry; the caller grades it as lora2rm is graded.
+        grid_all (1.1-rmanchor A, arm lora2rm_awc_grid): the same captures, Grams and validation pass, but EVERY grid value is
+        measured (no stop, no dense set kept; the primary is still recorded by the same rule); G0, G_text and the right-hand
+        sides stay in CPU memory and a dict with "resolve" (l0 -> that l0's dense set, the same solve) is returned instead."""
         t1 = time.time()
         tok_m = tokens_now()
         grid = AN.parse_grid(args.anchor_grid)
@@ -1280,6 +1294,7 @@ def main():
             # l0 ascending: solve, install, validation; stop at the first within tolerance
             tv = tokens_now()
             sel_rows, prim, keep, last, jit, solves = [], None, None, None, 0, 0
+            chk1 = {}                                                  # 1.1-rmanchor A: checksum of each l0's dense set
             for l0 in [0.0] + grid:
                 D = {}
                 for (name, l), G0 in G0s.items():
@@ -1304,6 +1319,12 @@ def main():
                                  "window_nll": vp["window_nll"]})
                 log(f"{a}: l0 {l0:g} validation ppl change {pct:+.3f} %")
                 tick(f"{a} validation l0 {l0:g}")
+                if grid_all:                                           # 1.1-rmanchor A: measure every l0, keep nothing
+                    chk1[l0] = ANL.delta_checksum(D)
+                    if within and prim is None:
+                        prim = l0
+                    D = None
+                    continue
                 if within and prim is None:
                     prim, keep = l0, D
                 elif l0 == max(grid):
@@ -1321,8 +1342,9 @@ def main():
             torch.set_float32_matmul_precision(tf32[1])
             torch.cuda.empty_cache()
         sel_tok = tokens_now() - tv
-        G0s = Gts = RHS = None
-        if D is None:
+        if not grid_all:                                               # 1.1-rmanchor A keeps them for the re-solves
+            G0s = Gts = RHS = None
+        if D is None and not grid_all:
             raise RuntimeError("internal: the primary's dense set is missing")
         rows_all = sum(int(g["rows"].numel()) for g in groups)
         rows_rule = sum(int(g["rows"].numel()) for g in groups if g["rule"] is not None)
@@ -1365,11 +1387,34 @@ def main():
                            "data_sessions": {k: data_recs[k]["entry"] for k in rules},
                            "rows_by_group": {g["name"]: int(g["rows"].numel()) for g in groups}, "rows_total": n_rows,
                            "anchor_rows": arows, "pool_controls": pool_rec, "sequences": seq_rec,
-                           "cache_gib_per_layer": round(cache_gib, 3), "modules_solved": len(D), "inputs_with_jitter": jit,
+                           "cache_gib_per_layer": round(cache_gib, 3), "modules_solved": len(D) if D is not None else len(mods),
+                           "inputs_with_jitter": jit,
                            "solves": solves, "seconds": round(time.time() - t1, 1)}
         log(f"{a}: primary l0 {prim:g} after {n_tried} validation measurements ({sel_tok} target tokens); merge "
             f"{arec['regmean']['seconds']} s")
         write_out(True)
+        if grid_all:                                                   # 1.1-rmanchor A: the re-solve for grading
+
+            def resolve(l0):
+                """l0's dense set by the validation pass's solve (same G0, G_text, rhs, ridge, order; TF32 off as there)"""
+                tf = (torch.backends.cuda.matmul.allow_tf32, torch.get_float32_matmul_precision())
+                Dr = {}
+                try:
+                    torch.backends.cuda.matmul.allow_tf32 = False
+                    torch.set_float32_matmul_precision("highest")
+                    for (name, l), G0 in G0s.items():
+                        ms = next(x[2] for x in LR.INPUTS if x[0] == name)
+                        Dl, _ = ANL.solve(G0, Gts[(name, l)], RHS[(name, l)], ms, l, l0, R.cholesky, dev)
+                        Dr.update(Dl)
+                        del Dl
+                finally:
+                    torch.backends.cuda.matmul.allow_tf32 = tf[0]
+                    torch.set_float32_matmul_precision(tf[1])
+                    torch.cuda.empty_cache()
+                if len(Dr) != len(mods):
+                    raise RuntimeError(f"{len(Dr)} merged modules != {len(mods)} LoRA modules")
+                return Dr
+            return {"resolve": resolve, "primary": prim, "checksum": chk1, "solve_one": solve_one}
         return [{"edit_id": f"{a}:l{prim:g}:{args.bundle}:N{len(rules)}", "k": None, "dense": D, "scale": 1.0}]
 
     ta_l = R.float_list(args.ta_lambdas, "--ta-lambdas", 0.0, 1.0)
@@ -1661,6 +1706,132 @@ def main():
         arec["seconds"] = round(time.time() - t_a, 1)
         return 0
 
+    def lora_grid_arm(a, R_, arec):
+        """1.1-rmanchor A (lora2rm_awc_grid, registered 12-05 09:41): lora2rm_awc's captures, Grams and validation pass at
+        l0 = 0 and every grid value (lora_anchor_stack(grid_all=True)); then EVERY grid l0, ascending, re-solved (one dense
+        set in memory at a time) and graded as lora2rm_awc grades its primary (stacked test per rule by the DENSE path,
+        general_kept, MMLU 500, WikiText-103 test 49 windows, install and restore checks). l0 = 0's test values are the
+        existing 1.1_GSCALE_<bundle>_lora2rm run (not graded here). Returns 0, or the exit code on a failed restore."""
+        nonlocal errors
+        t_a = time.time()
+        st = lora_anchor_stack(a, R_, arec, grid_all=True)
+        grid = AN.parse_grid(args.anchor_grid)
+        prim = st["primary"]
+        vtab = {float(x["lambda0"]): x for x in arec["selection"]["table"]}
+        sess0 = R_[rules[0]]["sess"]
+        arec["selection"]["test_graded"] = "every grid l0 (this arm); l0 = 0 test values: 1.1_GSCALE_<bundle>_lora2rm"
+        arec["grid"] = {}
+        arec["grid_protocol"] = ("validation pass first (l0 = 0 and every grid value, nothing graded on test), then each grid "
+                                 "l0 ascending re-solved and graded on test; l0 = 0 test values: 1.1_GSCALE_<bundle>_lora2rm")
+        n_ok_chk = 0
+        for l0 in grid:
+            t1 = time.time()
+            D = st["resolve"](l0)
+            c2 = ANL.delta_checksum(D)
+            same = c2 == st["checksum"].get(l0)
+            n_ok_chk += int(same)
+            if not same:
+                warnings.append(f"{a} l0 {l0:g}: the re-solved dense set differs from the validation pass's "
+                                f"(sum of squares {c2!r} vs {st['checksum'].get(l0)!r})")
+            ents = [{"edit_id": f"{a}:l{l0:g}:{args.bundle}:N{len(rules)}", "k": None, "dense": D, "scale": 1.0}]
+            tag = f"{a}_l{l0:g}"
+            g = {"lambda0": l0, "primary": l0 == prim, "stacked": {}, "resolve_seconds": round(time.time() - t1, 1),
+                 "delta_sumsq": c2, "delta_same_as_validation_pass": same}
+            for pos, k in enumerate(rules):
+                s = R_[k]
+                t1 = time.time()
+                try:
+                    if s.get("solo_test_m") is None:
+                        raise RuntimeError("no solo test grading for this rule")
+                    t = R.test_eval(s["sess"], ents)
+                    row = R.test_row(f"{tag}_stacked", pos, s, t, time.time() - t1, None)
+                    row.update(rule=k, arm=a, role="grid", lambda0=l0, primary=(l0 == prim))
+                    S.append_jsonl(ans_path, {"arm": a, "lambda0": l0, "rule": k, "example_outputs": t.get("example_outputs"),
+                                              "test_target_outputs": t.get("test_target_outputs")})
+                except Exception as ex:                                # noqa: BLE001
+                    errors += 1
+                    row = {"variant": f"{tag}_stacked", "arm": a, "role": "grid", "lambda0": l0, "rule": k,
+                           "error": f"{type(ex).__name__}: {ex}", "traceback": traceback.format_exc()[-2000:]}
+                    log(f"{a} l0 {l0:g} {k} stacked FAILED: {row['error']}")
+                rows.append(row)
+                g["stacked"][k] = {x: row.get(x) for x in ("test_reward", "retention_test", "retention_test_vs_recorded",
+                                                            "general_kept", "general_kept_change", "target_success")}
+                S.append_jsonl(test_path, row)
+                tick(f"{a} l0 {l0:g} stacked {k}")
+            t1 = time.time()
+            try:
+                sess0._ev_weights(ents)                                # the DENSE write (lora2rm's path)
+                changed = sorted(GE.weight_change(ev))
+                hook_layers = sorted(getattr(ev, "_gate_layers", set()))
+                post = {"mmlu": ctx.eval_mmlu(), "ppl": ctx.eval_ppl()}
+                cmp = GE.compare(base, post)
+                dense_on = LM.DENSE.on
+                g["install"] = {"lora_hooks": len(BL._HOOKS["ev"]), "lora_modules": len(BL.lora_modules(ev.layers)),
+                                "dense_on": dense_on, "down_proj_layers_changed": changed, "gate_hook_layers": hook_layers,
+                                "ok": (not BL._HOOKS["ev"] and dense_on is not None and len(changed) == len(ev.down)
+                                       and not hook_layers)}
+                if not g["install"]["ok"]:
+                    warnings.append(f"{a} l0 {l0:g}: install check failed {json.dumps(g['install'])[:400]}")
+                g["general"] = {"mmlu_acc": post["mmlu"]["acc"], "mmlu_correct": post["mmlu"]["n_correct"],
+                                "ppl": post["ppl"]["ppl"], **{x: (rnd(v, 6) if isinstance(v, float) else v) for x, v in cmp.items()},
+                                "seconds": round(time.time() - t1, 1)}
+                sess0._ev_weights([])                                  # the dense write undone
+                rc = GE.restore_check(ctx, probe0)
+                rc["lora_hooks_removed"] = not BL._HOOKS["ev"]
+                rc["dense_restored"] = LM.DENSE.restored()
+                rc["ok"] = bool(rc["ok"] and rc["lora_hooks_removed"] and rc["dense_restored"])
+                g["restore"] = rc
+                if not rc["ok"]:
+                    errors += 1
+                    warnings.append(f"{a} l0 {l0:g}: restore check failed (weights / hooks / probe): stopped")
+                    arec["grid"][str(l0)] = g
+                    write_out(False)
+                    return 2
+            except Exception as ex:                                    # noqa: BLE001
+                errors += 1
+                warnings.append(f"{a} l0 {l0:g}: general eval failed: {type(ex).__name__}: {ex}")
+                log(f"{a} l0 {l0:g} general FAILED: {type(ex).__name__}: {ex}\n{traceback.format_exc()[-2000:]}")
+                BL.remove_hooks(models, ("ev",))
+                LM.DENSE.clear()
+                ev.set_stack([])
+                arec["grid"][str(l0)] = g
+                write_out(False)
+                return 1
+            ents = D = None                                            # one dense set in memory at a time
+            st_rows = [x for x in rows if x.get("arm") == a and x.get("role") == "grid" and x.get("lambda0") == l0
+                       and "error" not in x]
+            ret = [x.get("retention_test") for x in st_rows if x.get("retention_test") is not None]
+            g["summary"] = {"n_rules": len(rules), "n_with_solo_test": len(ret),
+                            "rules_solo_test_zero": [x["rule"] for x in st_rows if x.get("retention_test") is None],
+                            "retention_test_mean": rnd(mean(ret)), "retention_test_min": rnd(min(ret)) if ret else None,
+                            "test_reward_mean": rnd(mean([x.get("test_reward") for x in st_rows])),
+                            "general_kept_mean": rnd(mean([x.get("general_kept") for x in st_rows])),
+                            "solo_general_kept_mean": rnd(mean([(x.get("solo") or {}).get("general_kept") for x in st_rows])),
+                            "mmlu_points": rnd(g["general"].get("mmlu_points"), 2), "ppl_pct": rnd(g["general"].get("ppl_pct"), 3),
+                            "val_ppl_pct": rnd((vtab.get(float(l0)) or {}).get("val_ppl_pct"), 3),
+                            "solo_test_match_record": sum(1 for k in rules if (R_[k].get("test_reproduction") or {}).get("match")),
+                            "solo_test_within_one_item": sum(1 for k in rules if (R_[k].get("test_reproduction") or {}).get("within_one_item"))}
+            g["seconds"] = round(time.time() - t1, 1)
+            arec["grid"][str(l0)] = g
+            tick(f"{a} l0 {l0:g} general")
+            log(f"{a} l0 {l0:g}{' (primary)' if l0 == prim else ''}: retention {g['summary']['retention_test_mean']}, test "
+                f"{g['summary']['test_reward_mean']}, general kept {g['summary']['general_kept_mean']}, MMLU "
+                f"{g['summary']['mmlu_points']} points, wiki test ppl {g['summary']['ppl_pct']} %, validation "
+                f"{g['summary']['val_ppl_pct']} %; dense set as in the validation pass: {same}; restore ok; {R.mem_now()} GiB")
+            write_out(True)
+        flops_extra["solve"] += st["solve_one"] * len(grid)
+        mf = arec["merge_flops"]
+        mf["resolves_for_grading"] = len(grid)
+        mf["as_run"] = mf["as_run"] + st["solve_one"] * len(grid)
+        mf["formula"] += "; lora2rm_awc_grid: as_run also holds one re-solve per grid l0 for grading"
+        arec["delta_same_as_validation_pass"] = {"n_same": n_ok_chk, "n": len(grid)}
+        pg = arec["grid"][str(prim)]
+        arec["stacked"], arec["general"], arec["install"], arec["restore"] = pg["stacked"], pg["general"], pg["install"], pg["restore"]
+        arec["summary"] = dict(pg["summary"], lambda0_primary=prim)
+        arec["stack"] = {"n_entries": 1, "n_layer_edits": 0, "n_gated_layer_edits": 0, "lora": True}
+        arec["seconds"] = round(time.time() - t_a, 1)
+        return 0
+
     # ---- per arm: solo test (vs record), the stack, stacked test per rule, general ability, restore
     for a in arms:
         ta = time.time()
@@ -1692,9 +1863,9 @@ def main():
             arec["solo"][k] = {x: row.get(x) for x in ("test_reward", "general_kept", "target_success", "control_kept")}
             S.append_jsonl(test_path, row)
             tick(f"{a} solo {k}")
-        if ARMS[a]["merge"] == "regmean_anchor":                       # 1.1-rmanchor: its own merge, selection and grading
+        if ARMS[a]["merge"] in ("regmean_anchor", "regmean_anchor_lora_grid"):   # 1.1-rmanchor: own merge, selection, grading
             try:
-                rc_ = anchor_arm(a, R_, arec)
+                rc_ = anchor_arm(a, R_, arec) if ARMS[a]["merge"] == "regmean_anchor" else lora_grid_arm(a, R_, arec)
             except Exception as ex:                                    # noqa: BLE001
                 errors += 1
                 warnings.append(f"{a}: the anchor arm failed: {type(ex).__name__}: {ex}")
