@@ -220,7 +220,8 @@ S2_P1 = r'''# Part 1. Installing 20 / 50 independently trained rule edits into o
 # Held fixed: model, rule bundle (chains I and II share no rules), edits, evaluation sets. Varied: how the edits are combined.
 # general_kept = share of general questions the original model answered correctly that the merged model still answers;
 # rule retention = stacked rule test score / that edit's score alone; merge FLOPs = cost of computing the merge (0 = plain add).
-print("Part 1. Stacking 20 rules (Chain I / Chain II)")
+print("Part 1. Stacking rule edits: what breaks, and what wiki perplexity shows")
+print("Stacking 20 rules (Chain I / Chain II)")
 order = ["gated_rank1_sum", "gated_rank1_scaled_sum", "lora_regmean", "rank1_regmean"]
 rows = []
 for m in order:
@@ -265,6 +266,9 @@ S2_P2 = r'''# Part 2. The ruler changes the ranking: |wiki ppl change| vs KL to 
 # Each point = one anchor weight (rank-1: 0, 1, 3, 10, 30, 100, 300; LoRA: same grid, KL measured at 0, 1, 30, 300).
 # Held fixed per rule set: rules, edits, anchor text, evaluation texts. Varied: edit type (rank-1 / LoRA) and anchor weight.
 # y = stacked rule test score (mean over rules). A point dominates another if it is no worse on both axes and better on one.
+print("Part 2. The ruler changes the ranking: |wiki perplexity change| vs KL to the original model")
+
+
 def dominated(p, others):
     return any((o[0] <= p[0] and o[1] >= p[1]) and (o[0] < p[0] or o[1] > p[1]) for o in others)
 
@@ -320,6 +324,7 @@ S2_P3 = r'''# Part 3. Where the merged models move: chat-format tokens vs conten
 # Chat text = held-out chat conversations (teacher forced). Format tokens = chat-template tokens (turn markers, role names,
 # their newlines); content tokens = all other positions. Both merges here use no anchor.
 # Held fixed per rule set: rules, edits, texts, measurement code. Varied: edit type (rank-1 / LoRA).
+print("Part 3. Where the merged models move: chat-format tokens vs content tokens, and generation")
 rows = []
 for s in SETS:
     for m in ("rank1_regmean", "lora_regmean"):
@@ -377,6 +382,7 @@ axes[1].legend(fontsize=7, ncol=2, loc="upper center", bbox_to_anchor=(0.5, -0.1
 plt.tight_layout(); plt.show()'''
 
 S2_P3B = r'''# Part 3b. Why the rank-1 merge moves wiki text about 10x more than the LoRA merge (no anchor).
+print("Part 3b. Why the rank-1 merge moves wiki text about 10x more than the LoRA merge")
 dg = pd.DataFrame(DATA.get("diagnosis3") or [])
 if dg.empty:
     print("Diagnosis 3:", NOT_DONE)
@@ -404,6 +410,7 @@ else:
 S2_P4 = r'''# Part 4. Stratified anchor on LoRA + RegMean: weight the anchor rows whose next token is a chat-format token separately.
 # Held fixed per rule set: rules, LoRA edits, anchor text (65,536 tokens; format rows about 1.3 %), evaluation texts.
 # Varied: anchor form and weight. Score = stacked rule test score. Uniform = every anchor row weighted alike.
+print("Part 4. Stratified anchor on LoRA + RegMean (Gemma 3 4B IT)")
 print(f"Noise floor (same merge re-solved in a different floating-point order): format-token KL {NOISE['format_kl_relative']:.0%} "
       f"relative, score {NOISE['score']}; smaller differences are not read.")
 
@@ -487,6 +494,7 @@ plt.tight_layout(); plt.show()'''
 
 S2_P5 = r'''# Part 5. Second model: Qwen2.5-3B-Instruct (ChatML template), one bundle of 20 rules, LoRA + RegMean.
 # Its own rules, edits and texts: values are read as directions only, never in the same column as the Gemma values above.
+print("Part 5. Second model: Qwen2.5-3B-Instruct, one bundle of 20 rules, LoRA + RegMean")
 sm = DATA["second_model"]
 cols = ["chat ppl change", "format-token KL", "content-token KL", "format / content", "score"]
 names = {"plain": "no anchor", "u30": "uniform 30", "f30": "stratified 30", "f300": "stratified 300"}
@@ -518,6 +526,7 @@ else:
 S2_P6 = r'''# Part 6. Training-seed replication: Chain I, N=7 (7 behaviour rules), LoRA + RegMean, expert training seed 100 vs 200.
 # Held fixed: model, rules and items, training code and settings, merge code, anchor and measurement texts, GPU type.
 # Varied: only the training seed of the expert sessions (LoRA initialisation and batch order).
+print("Part 6. Training-seed replication: Chain I, N=7, expert training seed 100 vs 200")
 sr = pd.DataFrame(DATA.get("seed_replication") or [])
 if sr.empty:
     print("Seed replication:", NOT_DONE)
@@ -586,7 +595,9 @@ def full_pipeline():
     if not Path("src/run_pipeline.py").exists():
         tarfile.open(fileobj=io.BytesIO(base64.b64decode(SRC_BUNDLE_B64)), mode="r:xz").extractall(".")
     # 2. the package versions of the original environment
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-r", "src/requirements.txt"], check=True)
+    pip = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-r", "src/requirements.txt"])
+    if pip.returncode != 0:
+        print("pip could not install src/requirements.txt (see above); continuing with the packages already installed.")
     # 3. resources
     import torch
     gpu = torch.cuda.mem_get_info()[1] / 2**30 if torch.cuda.is_available() else 0.0

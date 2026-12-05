@@ -103,6 +103,8 @@ python src/run_pipeline.py --root work run --stage 6 --gpus 0
   (`<job>.incomplete-N`) and the job starts again. A failed job, or a training job whose merged edits did not all
   finish, stops the command; its `log.txt` says why.
 - `list [--stage N]` shows the jobs; `run --dry-run` prints the exact command of every job; `run --only <id>` runs one.
+- `--gpus` is passed to the jobs as `CUDA_VISIBLE_DEVICES`. On a machine where some GPU is in MIG mode, CUDA numbers
+  the devices differently from `nvidia-smi`; give the GPU's UUID (`nvidia-smi -L`) instead of its index.
 - Several GPUs: stages 1, 2 and 5 consist of independent jobs, so disjoint `--only` lists can run at the same time on
   different `--gpus`. Within stages 3, 4 and 6 later jobs read earlier ones: keep their order.
 - Every job checks that its code matches the recorded code hash before it starts.
