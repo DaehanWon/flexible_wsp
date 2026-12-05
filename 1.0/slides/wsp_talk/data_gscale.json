@@ -159,6 +159,17 @@
     "base": true,
     "errors": 0
    },
+   "I_N50": {
+    "N": 50,
+    "abs_ppl": 59.510849,
+    "ppl_pct": 59.510849,
+    "general_kept": 0.0506,
+    "retention": 0.0031,
+    "mmlu": -23.4,
+    "sel": null,
+    "base": true,
+    "errors": 0
+   },
    "II_N6": {
     "N": 6,
     "abs_ppl": 0.558494,
@@ -177,6 +188,17 @@
     "general_kept": 0.339,
     "retention": 0.0,
     "mmlu": -5.8,
+    "sel": null,
+    "base": true,
+    "errors": 0
+   },
+   "II_N50": {
+    "N": 50,
+    "abs_ppl": 53.613814,
+    "ppl_pct": 53.613814,
+    "general_kept": 0.0734,
+    "retention": 0.0,
+    "mmlu": -21.2,
     "sel": null,
     "base": true,
     "errors": 0
@@ -205,6 +227,17 @@
     "base": true,
     "errors": 0
    },
+   "I_N50": {
+    "N": 50,
+    "abs_ppl": 6.672398,
+    "ppl_pct": 6.672398,
+    "general_kept": 0.9981,
+    "retention": 0.1279,
+    "mmlu": -1.4,
+    "sel": "v9gatec_ta_ta0.25",
+    "base": true,
+    "errors": 0
+   },
    "II_N6": {
     "N": 6,
     "abs_ppl": 0.558494,
@@ -223,6 +256,17 @@
     "general_kept": 1.0,
     "retention": 0.4636,
     "mmlu": 0.2,
+    "sel": "v9gatec_ta_ta0.25",
+    "base": true,
+    "errors": 0
+   },
+   "II_N50": {
+    "N": 50,
+    "abs_ppl": 5.080338,
+    "ppl_pct": 5.080338,
+    "general_kept": 0.9975,
+    "retention": 0.1753,
+    "mmlu": -0.6,
     "sel": "v9gatec_ta_ta0.25",
     "base": true,
     "errors": 0
@@ -419,6 +463,17 @@
     "sel": "lora2ties_ties_k0.2_l2",
     "base": true,
     "errors": 0
+   },
+   "II_N50": {
+    "N": 50,
+    "abs_ppl": 115.34439,
+    "ppl_pct": 115.34439,
+    "general_kept": 0.9756,
+    "retention": 0.0088,
+    "mmlu": -2.8,
+    "sel": "lora2ties_ties_k0.2_l2",
+    "base": true,
+    "errors": 0
    }
   },
   "lora2rm": {
@@ -476,40 +531,136 @@
     "sel": null,
     "base": true,
     "errors": 0
+   },
+   "II_N50": {
+    "N": 50,
+    "abs_ppl": 2.632139,
+    "ppl_pct": -2.632139,
+    "general_kept": 1.0,
+    "retention": 0.6238,
+    "mmlu": -0.4,
+    "sel": null,
+    "base": true,
+    "errors": 0
    }
   }
  },
- "missing": [
-  "1.1_GSCALE_I_N50_v9gatec",
-  "1.1_GSCALE_I_N50_v9gatec_ta",
-  "1.1_GSCALE_II_N50_v9gatec",
-  "1.1_GSCALE_II_N50_v9gatec_ta",
-  "1.1_GSCALE_II_N50_lora2ties",
-  "1.1_GSCALE_II_N50_lora2rm"
- ],
- "n_cases_N50": 0,
+ "missing": [],
+ "n_cases_N50": 81,
  "retention_judge_N50": {
-  "lora2": null,
-  "lora2ta": null,
-  "lora2ties": null,
-  "lora2rm": null
+  "lora2": {
+   "n": 81,
+   "mean_d": 0.0018,
+   "wins": 2,
+   "losses": 0,
+   "verdict": "차이 없음"
+  },
+  "lora2ta": {
+   "n": 81,
+   "mean_d": -0.023,
+   "wins": 2,
+   "losses": 5,
+   "verdict": "차이 없음"
+  },
+  "lora2ties": {
+   "n": 81,
+   "mean_d": -0.0199,
+   "wins": 2,
+   "losses": 4,
+   "verdict": "차이 없음"
+  },
+  "lora2rm": {
+   "n": 81,
+   "mean_d": -0.596,
+   "wins": 1,
+   "losses": 49,
+   "verdict": "덜 남긴다"
+  }
  },
  "distribution_judge_N50": {
   "lora2": {
-   "detail": {},
-   "verdict": "아직 없음"
+   "detail": {
+    "I_N50": {
+     "gate_abs_ppl": 59.511,
+     "lora_abs_ppl": 569.487,
+     "gate_kept": 0.0506,
+     "lora_kept": 0.1346,
+     "half_ok": true,
+     "base": true
+    },
+    "II_N50": {
+     "gate_abs_ppl": 53.614,
+     "lora_abs_ppl": 1181.537,
+     "gate_kept": 0.0734,
+     "lora_kept": 0.0791,
+     "half_ok": true,
+     "base": true
+    }
+   },
+   "verdict": "분포 덜 바꿈"
   },
   "lora2ta": {
-   "detail": {},
-   "verdict": "아직 없음"
+   "detail": {
+    "I_N50": {
+     "gate_abs_ppl": 59.511,
+     "lora_abs_ppl": 58.111,
+     "gate_kept": 0.0506,
+     "lora_kept": 0.3818,
+     "half_ok": false,
+     "base": true
+    },
+    "II_N50": {
+     "gate_abs_ppl": 53.614,
+     "lora_abs_ppl": 17.172,
+     "gate_kept": 0.0734,
+     "lora_kept": 0.8283,
+     "half_ok": false,
+     "base": true
+    }
+   },
+   "verdict": "통과 못 함"
   },
   "lora2ties": {
-   "detail": {},
-   "verdict": "아직 없음"
+   "detail": {
+    "I_N50": {
+     "gate_abs_ppl": 59.511,
+     "lora_abs_ppl": 10.374,
+     "gate_kept": 0.0506,
+     "lora_kept": 0.9712,
+     "half_ok": false,
+     "base": true
+    },
+    "II_N50": {
+     "gate_abs_ppl": 53.614,
+     "lora_abs_ppl": 115.344,
+     "gate_kept": 0.0734,
+     "lora_kept": 0.9756,
+     "half_ok": true,
+     "base": true
+    }
+   },
+   "verdict": "통과 못 함"
   },
   "lora2rm": {
-   "detail": {},
-   "verdict": "아직 없음"
+   "detail": {
+    "I_N50": {
+     "gate_abs_ppl": 59.511,
+     "lora_abs_ppl": 9.106,
+     "gate_kept": 0.0506,
+     "lora_kept": 1.0,
+     "half_ok": false,
+     "base": true
+    },
+    "II_N50": {
+     "gate_abs_ppl": 53.614,
+     "lora_abs_ppl": 2.632,
+     "gate_kept": 0.0734,
+     "lora_kept": 1.0,
+     "half_ok": false,
+     "base": true
+    }
+   },
+   "verdict": "통과 못 함"
   }
  },
  "merge_overhead": {
@@ -574,11 +725,19 @@
     "merge_flops": 0,
     "dev_select_tokens": null
    },
+   "I_N50": {
+    "merge_flops": 0,
+    "dev_select_tokens": null
+   },
    "II_N6": {
     "merge_flops": 0,
     "dev_select_tokens": null
    },
    "II_N20": {
+    "merge_flops": 0,
+    "dev_select_tokens": null
+   },
+   "II_N50": {
     "merge_flops": 0,
     "dev_select_tokens": null
    }
@@ -592,6 +751,10 @@
     "merge_flops": 0,
     "dev_select_tokens": 779997
    },
+   "I_N50": {
+    "merge_flops": 0,
+    "dev_select_tokens": 964151
+   },
    "II_N6": {
     "merge_flops": 0,
     "dev_select_tokens": 133560
@@ -599,6 +762,10 @@
    "II_N20": {
     "merge_flops": 0,
     "dev_select_tokens": 672828
+   },
+   "II_N50": {
+    "merge_flops": 0,
+    "dev_select_tokens": 798268
    }
   },
   "lora2": {
@@ -673,6 +840,10 @@
    "II_N20": {
     "merge_flops": 0,
     "dev_select_tokens": 741392
+   },
+   "II_N50": {
+    "merge_flops": 0,
+    "dev_select_tokens": 1246692
    }
   },
   "lora2rm": {
@@ -694,6 +865,10 @@
    },
    "II_N20": {
     "merge_flops": 492663585548914,
+    "dev_select_tokens": null
+   },
+   "II_N50": {
+    "merge_flops": 1170612117088882,
     "dev_select_tokens": null
    }
   }
