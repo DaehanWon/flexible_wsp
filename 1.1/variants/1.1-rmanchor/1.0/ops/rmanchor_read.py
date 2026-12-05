@@ -975,8 +975,9 @@ def loraood_run(b, smoke=False):
         if l0 == 0.0:
             ref_t, ref_t_src = (gsa.get("general") or {}).get("ppl"), f"{gs_run} by_arm.lora2rm.general.ppl"
         else:
-            ref_t, ref_t_src = (((lg.get("grid") or {}).get(f"{l0:g}") or {}).get("general") or {}).get("ppl"), \
-                f"{lg_run} grid[{l0:g}].general.ppl"
+            gk = str(l0) if str(l0) in (lg.get("grid") or {}) else f"{l0:g}"   # lora_grid_arm keys are str(float)
+            ref_t, ref_t_src = (((lg.get("grid") or {}).get(gk) or {}).get("general") or {}).get("ppl"), \
+                f"{lg_run} grid[{gk}].general.ppl"
         rv, rt = rel(here_val.get(l0), lg_val.get(l0)), rel(here_t, ref_t)
         ident[f"{l0:g}"] = {"validation_ppl": (here_val.get(l0), lg_val.get(l0)), "validation_rel_diff": rv,
                             "validation_bit_equal": here_val.get(l0) is not None and here_val.get(l0) == lg_val.get(l0),
