@@ -181,7 +181,7 @@ def side_tables(B):
     return tabs
 
 
-READ = ("E에서 읽은 것(기록 §12-05 13:08). 1. 위키·코드·수학에서 LoRA-RegMean은 앵커가 없어도 앵커 건 rank-1만큼 순하거나 더 순하다. 코드 KL은 네 묶음 모두 LoRA가 2 ~ 3배 작고, 수학도 네 묶음 모두 작다. 채팅은 반대로 앵커 없는 LoRA가 1.5 ~ 2.3배 크다(rank-1 쪽 앵커에는 대화 글이 들어 있다). "
+READ = ("E에서 읽은 것(기록 §12-05 13:08). 1. 위키·코드·수학에서 LoRA-RegMean은 앵커가 없어도 앵커 건 rank-1만큼 순하거나 더 순하다. 코드 KL은 네 묶음 모두 LoRA가 2 ~ 3배 작고, 수학도 네 묶음 모두 작다. 채팅은 반대로 앵커 없는 LoRA가 1.5 ~ 2.3배 크다(rank-1 쪽 앵커에는 대화 글이 들어 있다). [F에서 덧붙임(기록 §14:10 4번, 14:11 바로잡음): 이 견줌은 rank-1 쪽에만 앵커를 건 것이다. 앵커 없는 것끼리 견주면 rank-1의 채팅 KL이 LoRA의 1.9 ~ 3.3배다.] "
         "2. LoRA에 같은 앵커를 걸면 KL은 네 종류 글 모두에서 λ0에 따라 한 번도 오르지 않고 내려간다(네 묶음). λ0 = 30에서는 채팅까지 포함해 16칸 모두 rank-1 섞은 앵커 주 값보다 작다. 그때 쌓은 점수는 N=20 두 묶음에서 LoRA가 0.08 ~ 0.09 높고, N=50 두 묶음에서 rank-1이 0.10, 0.01 높다. "
         "5. 채팅 형식 쪽 변화는 두 방법에 공통이다. rank-1만의 결함으로 쓰지 않는다. "
         "A의 읽기 가운데 고친 것(가~라)은 A 탭에 적었다.")
@@ -237,11 +237,11 @@ def build(R):
                                {"key": "e2v", "label": "E2 값"}, {"key": "e2", "label": "E2(묶음)"}],
                    "groups": [{"label": "묶음", "rows": erows}]})
     tables += side_tables(B)
-    tables.append({"title": "아직 재지 않은 것", "caption": "기록 §12-05 13:08 'E에서 읽은 것' 6번. 이것이 있어야 (KL, 쌓은 점수) 평면에서 두 곡선을 온전히 겹칠 수 있다.",
+    tables.append({"title": "E 때 재지 않았던 것(이제 F에서 잼)", "caption": "기록 §12-05 13:08 'E에서 읽은 것' 6번. 실험 F(1.1_RMAROOD, 12-05 13:33 ~ 14:09)가 이 점들을 쟀다. 값과 두 팔의 (위키 KL, 쌓은 점수) 비교는 '앵커 F: rank-1 KL 전부' 탭에 있다.",
                    "columns": [{"key": "v", "label": "값"}],
                    "groups": [{"label": "측정", "rows": [{"tag": "ours", "name": "rank-1 섞은 앵커 λ0 = 1, 3, 10, 30, 300의 KL(위키·코드·수학·채팅)", "desc": "rank-1의 KL은 λ0 = 0과 주 값에서만 쟀다",
-                                                          "gpu": GPU, "runs": [], "n": "묶음 넷", "status": "아직 없음", "basis_diff": None,
-                                                          "cells": {"v": {"v": "아직 없음(준비 중)"}}}]}]})
+                                                          "gpu": GPU, "runs": ["1.1_RMAROOD_*_v9regmean_awc"], "n": "묶음 넷", "status": "끝", "basis_diff": None,
+                                                          "cells": {"v": {"v": "F 탭에 있음(앵커 F: rank-1 KL 전부)"}}}]}]})
     tables.append({"title": "비용(FLOPs, 언어 모델만)",
                    "caption": "by_arm.lora2rm_awc_ood.flops_lm, N = 3,880,263,168. result.json 맨 위 flops는 vision tower를 넣은 다른 basis라 쓰지 않는다. GPU-시간은 보조.",
                    "columns": [{"key": "tot", "label": "이 팔 전체 FLOPs", "sub": "합치기 forward + validation + 위키 test + 위키 밖 측정 + 만들기"},

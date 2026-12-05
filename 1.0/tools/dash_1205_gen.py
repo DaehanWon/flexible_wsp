@@ -41,7 +41,7 @@ SRC_RA = "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §
 SRC_RG = "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
 SRC_RE = "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
 SRC_RF = "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
-KLNOTE = "E에서 바로잡음: 이 견줌은 위키 ppl 변화의 크기로 잰 것이다. LoRA-RegMean의 ppl은 내려가고 rank-1은 올라가서 같은 잣대가 아니다. 방향이 없는 잣대(원래 모델 대비 KL, '앵커 E: LoRA 위키 밖' 탭)로 재면 LoRA-RegMean은 위키·코드·수학에서 앵커 건 rank-1만큼 순하거나 더 순하고, 앵커는 LoRA의 KL도 줄인다(λ0에 따라 네 종류 글 모두에서 한 번도 오르지 않음)."
+KLNOTE = "E에서 바로잡음: 이 견줌은 위키 ppl 변화의 크기로 잰 것이다. LoRA-RegMean의 ppl은 내려가고 rank-1은 올라가서 같은 잣대가 아니다. 방향이 없는 잣대(원래 모델 대비 KL, '앵커 E: LoRA 위키 밖' 탭)로 재면 LoRA-RegMean은 위키·코드·수학에서 앵커 건 rank-1만큼 순하거나 더 순하고, 앵커는 LoRA의 KL도 줄인다(λ0에 따라 네 종류 글 모두에서 한 번도 오르지 않음). F에서 rank-1 쪽도 λ0마다 KL을 재니, (위키 KL, 쌓은 점수) 평면에서 LoRA 점 16개는 하나도 rank-1 점에 지배당하지 않고 rank-1 점 28개 중 20개가 LoRA 점에 지배당한다('앵커 F: rank-1 KL 전부' 탭)."
 SRC_P3 = "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
 SRC_FMT = "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
 BUNDLES = ["I_N20", "II_N20", "I_N50", "II_N50"]
@@ -667,7 +667,7 @@ save({"id": "merge_anchor_grid", "version": "1.1-rmanchor2", "order": 10, "tab":
                          "'|Δppl| ≤ 2 %에서 가장 높은 점' 비교는 λ0를 test 값으로 고른 것이라 판정이 아니라 보조다.",
                          "유지율은 분모가 팔마다 달라 팔 사이에서 견주지 않는다."],
       "tables": gtabs + [
-          {"title": "파레토 지배(등록 A1)", "caption": "묶음마다 일곱 점씩. 지배 판단의 x축은 |위키 test Δppl%|다(등록대로). E에서 바로잡음: I_N50의 '7 / 7 지배'도 이 크기 기준이고, 위키 KL로 보면 LoRA(λ0 = 1)이 쌓은 점수 0.485, 위키 KL 0.015이고 rank-1 주 값이 0.485, 0.029다.", "columns": [{"key": "l", "label": "rank-1에 지배당하는 LoRA 점", "sub": "필요 5 이상"},
+          {"title": "파레토 지배(등록 A1)", "caption": "묶음마다 일곱 점씩. 지배 판단의 x축은 |위키 test Δppl%|다(등록대로). E에서 바로잡음: I_N50의 '7 / 7 지배'도 이 크기 기준이고, 위키 KL로 보면 LoRA(λ0 = 1)이 쌓은 점수 0.485, 위키 KL 0.015이고 rank-1 주 값이 0.485, 0.029다. F에서 가로축을 위키 KL로 바꾸면 I_N50에서도 LoRA 점은 하나도 지배당하지 않는다(F 탭).", "columns": [{"key": "l", "label": "rank-1에 지배당하는 LoRA 점", "sub": "필요 5 이상"},
                                                                                 {"key": "r", "label": "LoRA에 지배당하는 rank-1 점", "sub": "2 이하"},
                                                                                 {"key": "a", "label": "A1(묶음)"}, {"key": "fl", "label": "LoRA 격자 실행 합치기 FLOPs"},
                                                                                 {"key": "gh", "label": "GPU-시간", "sub": "보조"}],

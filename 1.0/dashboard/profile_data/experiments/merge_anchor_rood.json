@@ -1,0 +1,3218 @@
+{
+ "id": "merge_anchor_rood",
+ "version": "1.1-rmanchor4",
+ "order": 10,
+ "tab": "앵커 F: rank-1 KL 전부",
+ "title": "F. rank-1 섞은 앵커의 λ0별 위키 밖 측정: (위키 KL, 쌓은 점수) 평면에 두 팔을 겹친다 (1.1_RMAROOD)",
+ "question": "마지막 빈칸이다. rank-1 섞은 앵커의 KL은 λ0 = 0과 100(끝난 실행이 저장한 두 편집)에만 있어서, (위키 KL, 쌓은 점수) 평면에 두 팔의 곡선을 겹칠 수 없었다. 같은 셈으로 λ0 = 0, 1, 3, 10, 30, 100, 300의 합친 편집을 다시 만들어 E와 같은 측정으로 잰다.",
+ "same": [
+  "묶음의 규칙·세션·문항(test 문항은 다시 채점하지 않음)",
+  "rank-1 합치기의 셈: 1.1_RMA 실행과 같은 함수(validation ppl·위키 test ppl이 일곱 λ0 모두 비트 같음, 저장 npz sha256 같음)",
+  "측정 글과 측정 코드(ood_eval.py 056e01d), 설치 꼴(bf16 가중치 쓰기, EvalTarget.set_stack)",
+  "앵커 글(awc 65,536 토큰)",
+  "cs103 RTX PRO 6000"
+ ],
+ "varied": [
+  "E의 LoRA 점과 견줄 때: 편집 방법(rank-1 down_proj 대 LoRA rank 8 일곱 모듈 × 34층)",
+  "λ0 점(rank-1 일곱 대 LoRA 넷: 0, 1, 30, 300)",
+  "쌓은 점수의 출처: 이 측정이 아니라 A 실행(rank-1은 1.1_RMA의 각 λ0 행, LoRA는 λ0 = 0이 GSCALE lora2rm, 나머지가 1.1_RMALG)"
+ ],
+ "metric_notes": "점 = (위키 KL, 쌓은 test 점수). 위키 KL = 위키 49창 50,176 자리의 KL(원래 ‖ 편집) 평균. 한 점이 지배당함 = 다른 팔의 점 가운데 위키 KL이 같거나 작고 점수가 같거나 높으며 하나는 엄격한 점이 있음. 그림(산점도)은 이 페이지의 그림 틀이 막대만 그려 넣지 않았다. 표의 '(값만) 지배 관계' 열이 같은 내용이다.",
+ "basis_warnings": [
+  "쌓은 점수 열은 A 실행의 값이고 이 측정이 아니다. rank-1 점수는 넷째 자리로 기록된 값이라 I_N20 λ0 = 0은 0.5355로 적힌다(기록의 F 표는 0.536, A 표는 0.535로 적었다).",
+  "F2는 등록대로 넷째 자리 점수로 판정했다. 반올림 없는 읽기는 결과가 다르다(최종 표의 마지막 줄).",
+  "비용은 flops_lm.total(언어 모델만)이다. 맨 위 flops는 vision tower를 포함한 다른 basis다."
+ ],
+ "tables": [
+  {
+   "title": "두 팔의 모든 λ0: I_N20",
+   "caption": "같게 둔 것: 묶음의 규칙·세션, 측정 글과 측정 코드(ood_eval.py 056e01d), 앵커 글(위키 + 대화 65,536 토큰), 설치 꼴(bf16 가중치 쓰기), GPU 종류. 다르게 둔 것: 편집 방법(rank-1을 합쳐 down_proj에만 씀 대 LoRA rank 8을 합쳐 일곱 모듈 × 34층에 씀), λ0 점(rank-1 일곱, LoRA 넷). 쌓은 test 점수 열은 이 측정이 아니라 A의 실행 값이다(rank-1은 1.1_RMA, LoRA는 λ0 = 0이 GSCALE lora2rm, 나머지가 1.1_RMALG). LoRA의 KL은 실험 E의 측정이다.",
+   "columns": [
+    {
+     "key": "sc",
+     "label": "쌓은 test 점수",
+     "sub": "A 실행의 값(이 측정 아님), 넷째 자리 기록값"
+    },
+    {
+     "key": "kw",
+     "label": "위키 KL",
+     "sub": "원래 ‖ 편집"
+    },
+    {
+     "key": "kc",
+     "label": "코드 KL"
+    },
+    {
+     "key": "km",
+     "label": "수학 KL"
+    },
+    {
+     "key": "kh",
+     "label": "채팅 KL"
+    },
+    {
+     "key": "pw",
+     "label": "위키 Δppl%"
+    },
+    {
+     "key": "ph",
+     "label": "채팅 Δppl%"
+    },
+    {
+     "key": "fk",
+     "label": "채팅 서식 토큰 KL"
+    },
+    {
+     "key": "ck",
+     "label": "채팅 내용 토큰 KL"
+    },
+    {
+     "key": "id",
+     "label": "동일성",
+     "sub": "rank-1: 1.1_RMA와 비트 같음, λ0 0·100은 P3 실행과도"
+    },
+    {
+     "key": "dom",
+     "label": "(값만) 지배 관계",
+     "sub": "위키 KL·쌓은 점수 평면"
+    }
+   ],
+   "groups": [
+    {
+     "label": "rank-1 RegMean + awc 앵커 (v9regmean_awc_ood, 이 실험)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 0 (앵커 없음)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_I_N20_v9regmean_awc"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.2240",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.1675",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0460",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.2442",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+37.95",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−66.4",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "1.468",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.206",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.5355",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트); P3 값과 같음(비트, 글 205개 합)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_I_N20_v9regmean_awc"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.1073",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.1307",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0338",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.1644",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+5.17",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−63.1",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "1.137",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.134",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.5285",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 3",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_I_N20_v9regmean_awc"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0812",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.1078",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0287",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.1349",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+3.48",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−60.1",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "1.035",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.107",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.5162",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 10",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_I_N20_v9regmean_awc"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0533",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.0797",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0227",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.1007",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+2.41",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−57.0",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "0.842",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.078",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.4311",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "LoRA 점에 지배당함",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_I_N20_v9regmean_awc"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0334",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.0545",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0177",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.0725",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+1.91",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−52.9",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "0.646",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.055",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.4681",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "LoRA 점에 지배당함",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 100 (등록 주 값)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_I_N20_v9regmean_awc"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0189",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.0317",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0131",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.0491",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+1.48",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−47.5",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "0.456",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.037",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.3978",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트); P3 값과 같음(비트, 글 205개 합)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "LoRA 점에 지배당함",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_I_N20_v9regmean_awc"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0104",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.0182",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0095",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.0336",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+0.85",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−42.6",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "0.306",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.025",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.3248",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "LoRA 점에 지배당함",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "LoRA-RegMean + awc 앵커 (실험 E에서 잰 값)",
+     "rows": [
+      {
+       "tag": "base",
+       "name": "LoRA-RegMean + awc 앵커, λ0 = 0 (앵커 없음)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_I_N20_lora2rm"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0129",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kc": {
+         "v": "0.0106",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "km": {
+         "v": "0.0045",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kh": {
+         "v": "0.0736",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "pw": {
+         "v": "−4.58",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ph": {
+         "v": "−71.5",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "fk": {
+         "v": "0.576",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ck": {
+         "v": "0.058",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "sc": {
+         "v": "0.4932",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "λ0 = 0: GSCALE lora2rm 규칙별 평균(반올림 없음), 그 밖: 1.1_RMALG grid 값"
+        },
+        "id": {
+         "v": "E에서 확인: RMALG·GSCALE과 같음(비트)",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "dom": {
+         "v": "rank-1 점에 지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "base",
+       "name": "LoRA-RegMean + awc 앵커, λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_I_N20_lora2rm"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0081",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kc": {
+         "v": "0.0086",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "km": {
+         "v": "0.0038",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kh": {
+         "v": "0.0558",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "pw": {
+         "v": "−3.82",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ph": {
+         "v": "−66.6",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "fk": {
+         "v": "0.454",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ck": {
+         "v": "0.043",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "sc": {
+         "v": "0.5006",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "λ0 = 0: GSCALE lora2rm 규칙별 평균(반올림 없음), 그 밖: 1.1_RMALG grid 값"
+        },
+        "id": {
+         "v": "E에서 확인: RMALG·GSCALE과 같음(비트)",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "dom": {
+         "v": "rank-1 점에 지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "base",
+       "name": "LoRA-RegMean + awc 앵커, λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_I_N20_lora2rm"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0041",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kc": {
+         "v": "0.0047",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "km": {
+         "v": "0.0024",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kh": {
+         "v": "0.0332",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "pw": {
+         "v": "−2.46",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ph": {
+         "v": "−55.2",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "fk": {
+         "v": "0.265",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ck": {
+         "v": "0.026",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "sc": {
+         "v": "0.4888",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "λ0 = 0: GSCALE lora2rm 규칙별 평균(반올림 없음), 그 밖: 1.1_RMALG grid 값"
+        },
+        "id": {
+         "v": "E에서 확인: RMALG·GSCALE과 같음(비트)",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "dom": {
+         "v": "rank-1 점에 지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "base",
+       "name": "LoRA-RegMean + awc 앵커, λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_I_N20_lora2rm"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0026",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kc": {
+         "v": "0.0026",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "km": {
+         "v": "0.0014",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kh": {
+         "v": "0.0167",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "pw": {
+         "v": "−0.87",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ph": {
+         "v": "−40.8",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "fk": {
+         "v": "0.126",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ck": {
+         "v": "0.013",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "sc": {
+         "v": "0.2838",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "λ0 = 0: GSCALE lora2rm 규칙별 평균(반올림 없음), 그 밖: 1.1_RMALG grid 값"
+        },
+        "id": {
+         "v": "E에서 확인: RMALG·GSCALE과 같음(비트)",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "dom": {
+         "v": "rank-1 점에 지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "두 팔의 모든 λ0: II_N20",
+   "caption": "같게 둔 것: 묶음의 규칙·세션, 측정 글과 측정 코드(ood_eval.py 056e01d), 앵커 글(위키 + 대화 65,536 토큰), 설치 꼴(bf16 가중치 쓰기), GPU 종류. 다르게 둔 것: 편집 방법(rank-1을 합쳐 down_proj에만 씀 대 LoRA rank 8을 합쳐 일곱 모듈 × 34층에 씀), λ0 점(rank-1 일곱, LoRA 넷). 쌓은 test 점수 열은 이 측정이 아니라 A의 실행 값이다(rank-1은 1.1_RMA, LoRA는 λ0 = 0이 GSCALE lora2rm, 나머지가 1.1_RMALG). LoRA의 KL은 실험 E의 측정이다.",
+   "columns": [
+    {
+     "key": "sc",
+     "label": "쌓은 test 점수",
+     "sub": "A 실행의 값(이 측정 아님), 넷째 자리 기록값"
+    },
+    {
+     "key": "kw",
+     "label": "위키 KL",
+     "sub": "원래 ‖ 편집"
+    },
+    {
+     "key": "kc",
+     "label": "코드 KL"
+    },
+    {
+     "key": "km",
+     "label": "수학 KL"
+    },
+    {
+     "key": "kh",
+     "label": "채팅 KL"
+    },
+    {
+     "key": "pw",
+     "label": "위키 Δppl%"
+    },
+    {
+     "key": "ph",
+     "label": "채팅 Δppl%"
+    },
+    {
+     "key": "fk",
+     "label": "채팅 서식 토큰 KL"
+    },
+    {
+     "key": "ck",
+     "label": "채팅 내용 토큰 KL"
+    },
+    {
+     "key": "id",
+     "label": "동일성",
+     "sub": "rank-1: 1.1_RMA와 비트 같음, λ0 0·100은 P3 실행과도"
+    },
+    {
+     "key": "dom",
+     "label": "(값만) 지배 관계",
+     "sub": "위키 KL·쌓은 점수 평면"
+    }
+   ],
+   "groups": [
+    {
+     "label": "rank-1 RegMean + awc 앵커 (v9regmean_awc_ood, 이 실험)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 0 (앵커 없음)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_II_N20_v9regmean_awc"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.1546",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.1300",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0301",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.1888",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+13.67",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−68.2",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "1.427",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.150",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.3434",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트); P3 값과 같음(비트, 글 205개 합)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "LoRA 점에 지배당함",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_II_N20_v9regmean_awc"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0856",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.1040",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0223",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.1346",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+1.86",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−61.4",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "1.281",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.099",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.3378",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "LoRA 점에 지배당함",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 3",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_II_N20_v9regmean_awc"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0652",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.0871",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0185",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.1095",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+1.38",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−56.5",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "1.081",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.079",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.3377",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "LoRA 점에 지배당함",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 10",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_II_N20_v9regmean_awc"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0440",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.0640",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0139",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.0827",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+1.01",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−51.9",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "0.844",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.059",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.3465",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "LoRA 점에 지배당함",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_II_N20_v9regmean_awc"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0290",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.0444",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0101",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.0623",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+0.75",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−48.2",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "0.661",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.044",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.3530",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "LoRA 점에 지배당함",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 100 (등록 주 값)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_II_N20_v9regmean_awc"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0173",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.0267",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0068",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.0452",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+0.46",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−43.8",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "0.490",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.031",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.2919",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트); P3 값과 같음(비트, 글 205개 합)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "LoRA 점에 지배당함",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_II_N20_v9regmean_awc"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0100",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.0158",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0043",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.0321",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+0.07",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−40.1",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "0.346",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.022",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.2196",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "LoRA 점에 지배당함",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "LoRA-RegMean + awc 앵커 (실험 E에서 잰 값)",
+     "rows": [
+      {
+       "tag": "base",
+       "name": "LoRA-RegMean + awc 앵커, λ0 = 0 (앵커 없음)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_II_N20_lora2rm"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0214",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kc": {
+         "v": "0.0123",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "km": {
+         "v": "0.0049",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kh": {
+         "v": "0.1020",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "pw": {
+         "v": "−2.13",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ph": {
+         "v": "−73.2",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "fk": {
+         "v": "0.782",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ck": {
+         "v": "0.081",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "sc": {
+         "v": "0.3792",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "λ0 = 0: GSCALE lora2rm 규칙별 평균(반올림 없음), 그 밖: 1.1_RMALG grid 값"
+        },
+        "id": {
+         "v": "E에서 확인: RMALG·GSCALE과 같음(비트)",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "dom": {
+         "v": "rank-1 점에 지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "base",
+       "name": "LoRA-RegMean + awc 앵커, λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_II_N20_lora2rm"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0099",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kc": {
+         "v": "0.0094",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "km": {
+         "v": "0.0034",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kh": {
+         "v": "0.0738",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "pw": {
+         "v": "−5.47",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ph": {
+         "v": "−69.2",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "fk": {
+         "v": "0.628",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ck": {
+         "v": "0.057",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "sc": {
+         "v": "0.3805",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "λ0 = 0: GSCALE lora2rm 규칙별 평균(반올림 없음), 그 밖: 1.1_RMALG grid 값"
+        },
+        "id": {
+         "v": "E에서 확인: RMALG·GSCALE과 같음(비트)",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "dom": {
+         "v": "rank-1 점에 지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "base",
+       "name": "LoRA-RegMean + awc 앵커, λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_II_N20_lora2rm"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0048",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kc": {
+         "v": "0.0051",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "km": {
+         "v": "0.0022",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kh": {
+         "v": "0.0391",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "pw": {
+         "v": "−3.51",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ph": {
+         "v": "−57.2",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "fk": {
+         "v": "0.346",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ck": {
+         "v": "0.030",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "sc": {
+         "v": "0.3736",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "λ0 = 0: GSCALE lora2rm 규칙별 평균(반올림 없음), 그 밖: 1.1_RMALG grid 값"
+        },
+        "id": {
+         "v": "E에서 확인: RMALG·GSCALE과 같음(비트)",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "dom": {
+         "v": "rank-1 점에 지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "base",
+       "name": "LoRA-RegMean + awc 앵커, λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_II_N20_lora2rm"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0028",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kc": {
+         "v": "0.0026",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "km": {
+         "v": "0.0013",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kh": {
+         "v": "0.0180",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "pw": {
+         "v": "−1.36",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ph": {
+         "v": "−42.4",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "fk": {
+         "v": "0.135",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ck": {
+         "v": "0.014",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "sc": {
+         "v": "0.1607",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "λ0 = 0: GSCALE lora2rm 규칙별 평균(반올림 없음), 그 밖: 1.1_RMALG grid 값"
+        },
+        "id": {
+         "v": "E에서 확인: RMALG·GSCALE과 같음(비트)",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "dom": {
+         "v": "rank-1 점에 지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "두 팔의 모든 λ0: I_N50",
+   "caption": "같게 둔 것: 묶음의 규칙·세션, 측정 글과 측정 코드(ood_eval.py 056e01d), 앵커 글(위키 + 대화 65,536 토큰), 설치 꼴(bf16 가중치 쓰기), GPU 종류. 다르게 둔 것: 편집 방법(rank-1을 합쳐 down_proj에만 씀 대 LoRA rank 8을 합쳐 일곱 모듈 × 34층에 씀), λ0 점(rank-1 일곱, LoRA 넷). 쌓은 test 점수 열은 이 측정이 아니라 A의 실행 값이다(rank-1은 1.1_RMA, LoRA는 λ0 = 0이 GSCALE lora2rm, 나머지가 1.1_RMALG). LoRA의 KL은 실험 E의 측정이다.",
+   "columns": [
+    {
+     "key": "sc",
+     "label": "쌓은 test 점수",
+     "sub": "A 실행의 값(이 측정 아님), 넷째 자리 기록값"
+    },
+    {
+     "key": "kw",
+     "label": "위키 KL",
+     "sub": "원래 ‖ 편집"
+    },
+    {
+     "key": "kc",
+     "label": "코드 KL"
+    },
+    {
+     "key": "km",
+     "label": "수학 KL"
+    },
+    {
+     "key": "kh",
+     "label": "채팅 KL"
+    },
+    {
+     "key": "pw",
+     "label": "위키 Δppl%"
+    },
+    {
+     "key": "ph",
+     "label": "채팅 Δppl%"
+    },
+    {
+     "key": "fk",
+     "label": "채팅 서식 토큰 KL"
+    },
+    {
+     "key": "ck",
+     "label": "채팅 내용 토큰 KL"
+    },
+    {
+     "key": "id",
+     "label": "동일성",
+     "sub": "rank-1: 1.1_RMA와 비트 같음, λ0 0·100은 P3 실행과도"
+    },
+    {
+     "key": "dom",
+     "label": "(값만) 지배 관계",
+     "sub": "위키 KL·쌓은 점수 평면"
+    }
+   ],
+   "groups": [
+    {
+     "label": "rank-1 RegMean + awc 앵커 (v9regmean_awc_ood, 이 실험)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 0 (앵커 없음)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_I_N50_v9regmean_awc"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.1768",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.1444",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0388",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.2114",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+26.57",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−68.6",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "1.292",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.178",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.6321",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트); P3 값과 같음(비트, 글 205개 합)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_I_N50_v9regmean_awc"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.1126",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.1281",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0329",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.1758",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+8.44",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−67.1",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "1.186",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.144",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.6286",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 3",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_I_N50_v9regmean_awc"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0928",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.1150",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0292",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.1521",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+6.03",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−65.2",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "1.056",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.124",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.5704",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 10",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_I_N50_v9regmean_awc"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0688",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.0933",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0244",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.1235",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+4.10",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−61.9",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "0.929",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.098",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.5524",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_I_N50_v9regmean_awc"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0477",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.0707",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0195",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.0961",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+2.91",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−58.7",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "0.807",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.074",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.5090",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 100 (등록 주 값)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_I_N50_v9regmean_awc"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0290",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.0459",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0140",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.0686",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+1.75",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−54.4",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "0.624",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.051",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.4850",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트); P3 값과 같음(비트, 글 205개 합)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "LoRA 점에 지배당함",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_I_N50_v9regmean_awc"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0173",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.0271",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0100",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.0495",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+0.90",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−50.2",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "0.477",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.036",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.3349",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "LoRA 점에 지배당함",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "LoRA-RegMean + awc 앵커 (실험 E에서 잰 값)",
+     "rows": [
+      {
+       "tag": "base",
+       "name": "LoRA-RegMean + awc 앵커, λ0 = 0 (앵커 없음)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_I_N50_lora2rm"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0214",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kc": {
+         "v": "0.0164",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "km": {
+         "v": "0.0052",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kh": {
+         "v": "0.1139",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "pw": {
+         "v": "−9.11",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ph": {
+         "v": "−75.9",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "fk": {
+         "v": "0.803",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ck": {
+         "v": "0.092",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "sc": {
+         "v": "0.4496",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "λ0 = 0: GSCALE lora2rm 규칙별 평균(반올림 없음), 그 밖: 1.1_RMALG grid 값"
+        },
+        "id": {
+         "v": "E에서 확인: RMALG·GSCALE과 같음(비트)",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "dom": {
+         "v": "rank-1 점에 지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "base",
+       "name": "LoRA-RegMean + awc 앵커, λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_I_N50_lora2rm"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0149",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kc": {
+         "v": "0.0140",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "km": {
+         "v": "0.0045",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kh": {
+         "v": "0.0973",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "pw": {
+         "v": "−6.97",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ph": {
+         "v": "−74.0",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "fk": {
+         "v": "0.735",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ck": {
+         "v": "0.077",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "sc": {
+         "v": "0.4850",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "λ0 = 0: GSCALE lora2rm 규칙별 평균(반올림 없음), 그 밖: 1.1_RMALG grid 값"
+        },
+        "id": {
+         "v": "E에서 확인: RMALG·GSCALE과 같음(비트)",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "dom": {
+         "v": "rank-1 점에 지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "base",
+       "name": "LoRA-RegMean + awc 앵커, λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_I_N50_lora2rm"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0076",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kc": {
+         "v": "0.0079",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "km": {
+         "v": "0.0028",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kh": {
+         "v": "0.0607",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "pw": {
+         "v": "−3.81",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ph": {
+         "v": "−65.3",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "fk": {
+         "v": "0.508",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ck": {
+         "v": "0.047",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "sc": {
+         "v": "0.3805",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "λ0 = 0: GSCALE lora2rm 규칙별 평균(반올림 없음), 그 밖: 1.1_RMALG grid 값"
+        },
+        "id": {
+         "v": "E에서 확인: RMALG·GSCALE과 같음(비트)",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "dom": {
+         "v": "rank-1 점에 지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "base",
+       "name": "LoRA-RegMean + awc 앵커, λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_I_N50_lora2rm"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0038",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kc": {
+         "v": "0.0037",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "km": {
+         "v": "0.0016",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kh": {
+         "v": "0.0351",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "pw": {
+         "v": "−1.92",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ph": {
+         "v": "−54.3",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "fk": {
+         "v": "0.292",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ck": {
+         "v": "0.027",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "sc": {
+         "v": "0.2108",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "λ0 = 0: GSCALE lora2rm 규칙별 평균(반올림 없음), 그 밖: 1.1_RMALG grid 값"
+        },
+        "id": {
+         "v": "E에서 확인: RMALG·GSCALE과 같음(비트)",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "dom": {
+         "v": "rank-1 점에 지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "두 팔의 모든 λ0: II_N50",
+   "caption": "같게 둔 것: 묶음의 규칙·세션, 측정 글과 측정 코드(ood_eval.py 056e01d), 앵커 글(위키 + 대화 65,536 토큰), 설치 꼴(bf16 가중치 쓰기), GPU 종류. 다르게 둔 것: 편집 방법(rank-1을 합쳐 down_proj에만 씀 대 LoRA rank 8을 합쳐 일곱 모듈 × 34층에 씀), λ0 점(rank-1 일곱, LoRA 넷). 쌓은 test 점수 열은 이 측정이 아니라 A의 실행 값이다(rank-1은 1.1_RMA, LoRA는 λ0 = 0이 GSCALE lora2rm, 나머지가 1.1_RMALG). LoRA의 KL은 실험 E의 측정이다.",
+   "columns": [
+    {
+     "key": "sc",
+     "label": "쌓은 test 점수",
+     "sub": "A 실행의 값(이 측정 아님), 넷째 자리 기록값"
+    },
+    {
+     "key": "kw",
+     "label": "위키 KL",
+     "sub": "원래 ‖ 편집"
+    },
+    {
+     "key": "kc",
+     "label": "코드 KL"
+    },
+    {
+     "key": "km",
+     "label": "수학 KL"
+    },
+    {
+     "key": "kh",
+     "label": "채팅 KL"
+    },
+    {
+     "key": "pw",
+     "label": "위키 Δppl%"
+    },
+    {
+     "key": "ph",
+     "label": "채팅 Δppl%"
+    },
+    {
+     "key": "fk",
+     "label": "채팅 서식 토큰 KL"
+    },
+    {
+     "key": "ck",
+     "label": "채팅 내용 토큰 KL"
+    },
+    {
+     "key": "id",
+     "label": "동일성",
+     "sub": "rank-1: 1.1_RMA와 비트 같음, λ0 0·100은 P3 실행과도"
+    },
+    {
+     "key": "dom",
+     "label": "(값만) 지배 관계",
+     "sub": "위키 KL·쌓은 점수 평면"
+    }
+   ],
+   "groups": [
+    {
+     "label": "rank-1 RegMean + awc 앵커 (v9regmean_awc_ood, 이 실험)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 0 (앵커 없음)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_II_N50_v9regmean_awc"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.1458",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.1274",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0286",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.2127",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+16.18",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−70.5",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "1.605",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.169",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.4595",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트); P3 값과 같음(비트, 글 205개 합)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "LoRA 점에 지배당함",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_II_N50_v9regmean_awc"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.1010",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.1142",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0237",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.1737",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+4.90",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−68.2",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "1.443",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.134",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.4647",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "LoRA 점에 지배당함",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 3",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_II_N50_v9regmean_awc"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0843",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.1033",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0208",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.1482",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+3.25",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−65.1",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "1.287",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.113",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.4644",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "LoRA 점에 지배당함",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 10",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_II_N50_v9regmean_awc"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0635",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.0851",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0166",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.1154",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+1.97",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−60.5",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "1.028",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.087",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.4456",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "LoRA 점에 지배당함",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_II_N50_v9regmean_awc"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0448",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.0641",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0124",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.0875",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+1.28",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−56.5",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "0.806",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.065",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.4463",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "LoRA 점에 지배당함",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 100 (등록 주 값)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_II_N50_v9regmean_awc"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0278",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.0406",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0079",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.0627",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+0.58",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−51.8",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "0.614",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.046",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.4375",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트); P3 값과 같음(비트, 글 205개 합)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "LoRA 점에 지배당함",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 + awc 앵커, λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_II_N50_v9regmean_awc"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0166",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kc": {
+         "v": "0.0239",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "km": {
+         "v": "0.0048",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "kh": {
+         "v": "0.0450",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "pw": {
+         "v": "+0.44",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ph": {
+         "v": "−47.3",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "fk": {
+         "v": "0.459",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ck": {
+         "v": "0.032",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "sc": {
+         "v": "0.4056",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "1.1_RMA grid 값"
+        },
+        "id": {
+         "v": "같음(비트)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dom": {
+         "v": "LoRA 점에 지배당함",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "LoRA-RegMean + awc 앵커 (실험 E에서 잰 값)",
+     "rows": [
+      {
+       "tag": "base",
+       "name": "LoRA-RegMean + awc 앵커, λ0 = 0 (앵커 없음)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_II_N50_lora2rm"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0254",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kc": {
+         "v": "0.0140",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "km": {
+         "v": "0.0051",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kh": {
+         "v": "0.1127",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "pw": {
+         "v": "−2.63",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ph": {
+         "v": "−74.3",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "fk": {
+         "v": "0.799",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ck": {
+         "v": "0.091",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "sc": {
+         "v": "0.5046",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "λ0 = 0: GSCALE lora2rm 규칙별 평균(반올림 없음), 그 밖: 1.1_RMALG grid 값"
+        },
+        "id": {
+         "v": "E에서 확인: RMALG·GSCALE과 같음(비트)",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "dom": {
+         "v": "rank-1 점에 지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "base",
+       "name": "LoRA-RegMean + awc 앵커, λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_II_N50_lora2rm"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0158",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kc": {
+         "v": "0.0118",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "km": {
+         "v": "0.0038",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kh": {
+         "v": "0.0897",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "pw": {
+         "v": "−7.12",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ph": {
+         "v": "−72.4",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "fk": {
+         "v": "0.706",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ck": {
+         "v": "0.071",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "sc": {
+         "v": "0.4848",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "λ0 = 0: GSCALE lora2rm 규칙별 평균(반올림 없음), 그 밖: 1.1_RMALG grid 값"
+        },
+        "id": {
+         "v": "E에서 확인: RMALG·GSCALE과 같음(비트)",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "dom": {
+         "v": "rank-1 점에 지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "base",
+       "name": "LoRA-RegMean + awc 앵커, λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_II_N50_lora2rm"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0079",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kc": {
+         "v": "0.0068",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "km": {
+         "v": "0.0025",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kh": {
+         "v": "0.0532",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "pw": {
+         "v": "−5.11",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ph": {
+         "v": "−62.5",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "fk": {
+         "v": "0.472",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ck": {
+         "v": "0.040",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "sc": {
+         "v": "0.4250",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "λ0 = 0: GSCALE lora2rm 규칙별 평균(반올림 없음), 그 밖: 1.1_RMALG grid 값"
+        },
+        "id": {
+         "v": "E에서 확인: RMALG·GSCALE과 같음(비트)",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "dom": {
+         "v": "rank-1 점에 지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "base",
+       "name": "LoRA-RegMean + awc 앵커, λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_II_N50_lora2rm"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0039",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kc": {
+         "v": "0.0035",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "km": {
+         "v": "0.0015",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "kh": {
+         "v": "0.0309",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "pw": {
+         "v": "−2.55",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ph": {
+         "v": "−51.8",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "fk": {
+         "v": "0.270",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "ck": {
+         "v": "0.024",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "sc": {
+         "v": "0.2788",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11",
+         "note": "λ0 = 0: GSCALE lora2rm 규칙별 평균(반올림 없음), 그 밖: 1.1_RMALG grid 값"
+        },
+        "id": {
+         "v": "E에서 확인: RMALG·GSCALE과 같음(비트)",
+         "src": "rmanchor_read.py --loraood (실험 E)"
+        },
+        "dom": {
+         "v": "rank-1 점에 지배당하지 않음",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "F의 최종 표",
+   "caption": "F1: 네 묶음 중 셋 이상에서 LoRA 네 점 가운데 셋 이상이 rank-1 일곱 점 어느 것에도 지배당하지 않음. F2: 사슬 I 두 묶음 모두에서, 쌓은 점수가 LoRA 네 점의 최고보다 엄격히 높은 rank-1 점은 모두 위키 KL이 앵커 없는 LoRA-RegMean의 2배 이상(그런 점이 없으면 서지 않음). 점수는 넷째 자리 기록값(등록 읽기). 가운데 열은 값만 적는다(예측 아님).",
+   "columns": [
+    {
+     "key": "f1",
+     "label": "F1: 지배당하지 않는 LoRA 점"
+    },
+    {
+     "key": "dv",
+     "label": "(값만) LoRA 점에 지배당하는 rank-1 점"
+    },
+    {
+     "key": "f2",
+     "label": "F2: LoRA 최고를 넘는 rank-1 점의 위키 KL ÷ 앵커 없는 LoRA 위키 KL"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음",
+     "rows": [
+      {
+       "tag": null,
+       "name": "I_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_I_N20_v9regmean_awc"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "f1": {
+         "v": "4 / 4 → 든다",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dv": {
+         "v": "4 / 7 (λ0 = 10, 30, 100, 300)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "f2": {
+         "v": "LoRA 최고 0.501, 문턱 0.0258. λ0 = 0: 17.4배, λ0 = 1: 8.3배, λ0 = 3: 6.3배 → 선다",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": null,
+       "name": "II_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_II_N20_v9regmean_awc"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "f1": {
+         "v": "4 / 4 → 든다",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dv": {
+         "v": "7 / 7",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "f2": {
+         "v": "대상 아님(사슬 II)"
+        }
+       }
+      },
+      {
+       "tag": null,
+       "name": "I_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_I_N50_v9regmean_awc"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "f1": {
+         "v": "4 / 4 → 든다",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dv": {
+         "v": "2 / 7 (λ0 = 100, 300)",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "f2": {
+         "v": "LoRA 최고 0.485, 문턱 0.0429. λ0 = 0: 8.2배, λ0 = 1: 5.3배, λ0 = 3: 4.3배, λ0 = 10: 3.2배, λ0 = 30: 2.2배 → 선다",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": null,
+       "name": "II_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_II_N50_v9regmean_awc"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "f1": {
+         "v": "4 / 4 → 든다",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "dv": {
+         "v": "7 / 7",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "f2": {
+         "v": "대상 아님(사슬 II)"
+        }
+       }
+      },
+      {
+       "tag": null,
+       "name": "반올림 없는 읽기(I_N50)",
+       "desc": "13:32에 미리 정한 대로 나란히 적음, 판정에 쓰지 않음",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "f1": {
+         "v": "—"
+        },
+        "dv": {
+         "v": "—"
+        },
+        "f2": {
+         "v": "rank-1 λ0 = 100 0.48504 > LoRA 최고 0.48497(차이 0.00007), 위키 KL 0.0290 < 문턱 0.0429 → 이 읽기로는 I_N50에서 서지 않음",
+         "src": "앵커 계획 §12-05 13:32, 14:10"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "비용(FLOPs, 언어 모델만)",
+   "caption": "by_arm.v9regmean_awc_ood.flops_lm, N = 3,880,263,168. result.json 맨 위 flops는 vision tower를 넣은 다른 basis라 쓰지 않는다. 이 합에는 원래 모델의 validation 창 24,600 토큰(약 1.9e14)과 세션·기준 일반 평가의 forward가 빠져 있다. GPU-시간은 보조.",
+   "columns": [
+    {
+     "key": "tot",
+     "label": "이 팔 전체 FLOPs"
+    },
+    {
+     "key": "per",
+     "label": "위키 밖 측정 하나(λ0 하나)"
+    },
+    {
+     "key": "ood",
+     "label": "위키 밖 측정 일곱 번 합"
+    },
+    {
+     "key": "mrg",
+     "label": "합치기, λ0 하나"
+    },
+    {
+     "key": "gh",
+     "label": "GPU-시간",
+     "sub": "보조"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "I_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_I_N20_v9regmean_awc"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "tot": {
+         "v": "4.72e16",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "per": {
+         "v": "3.12e15",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ood": {
+         "v": "2.49e16",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "mrg": {
+         "v": "1.76e16",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "gh": {
+         "v": "0.30",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "II_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_II_N20_v9regmean_awc"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "tot": {
+         "v": "4.70e16",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "per": {
+         "v": "3.12e15",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ood": {
+         "v": "2.49e16",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "mrg": {
+         "v": "1.74e16",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "gh": {
+         "v": "0.30",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "I_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_I_N50_v9regmean_awc"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "tot": {
+         "v": "5.98e16",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "per": {
+         "v": "3.12e15",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ood": {
+         "v": "2.49e16",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "mrg": {
+         "v": "2.97e16",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "gh": {
+         "v": "0.60",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "II_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAROOD_II_N50_v9regmean_awc"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "tot": {
+         "v": "5.98e16",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "per": {
+         "v": "3.12e15",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "ood": {
+         "v": "2.49e16",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "mrg": {
+         "v": "2.97e16",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        },
+        "gh": {
+         "v": "0.58",
+         "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "verdict": {
+  "registered": "앵커 계획 §12-05 13:15 F(결과 0개, 예측은 바꾸지 않음; 13:32 F2 반올림 못박음): F1 네 묶음 중 셋 이상에서 LoRA 네 점 가운데 셋 이상이 rank-1 일곱 점 어느 것에도 지배당하지 않는다. F2 사슬 I 두 묶음 모두에서 LoRA 최고 점수를 엄격히 넘는 rank-1 점은 모두 위키 KL이 앵커 없는 LoRA-RegMean의 2배 이상이다.",
+  "rule": "points (wiki KL, stacked test score); dominated = a point of the other arm with KL <= and score >= and one strict. F1: >= 3 of the 4 LoRA points not dominated by any of the 7 rank-1 points, in >= 3 of 4 read bundles. F2: in I_N20 and I_N50 every rank-1 point with score > the highest LoRA score has wiki KL >= 2 x LoRA l0 = 0 wiki KL; no such point -> fails; both bundles needed",
+  "result": "F1 선다(4 / 4), F2 선다(사슬 I 2 / 2, 등록한 넷째 자리 읽기)",
+  "detail": "판독기 값: F1 조건 채운 묶음 4 / 읽은 4, F2 묶음별 {'I_N20': True, 'I_N50': True}. 반올림 없는 읽기(13:32에 미리 정해 나란히 적음): 규칙별 점수를 반올림 없이 평균하면 I_N50의 rank-1 λ0 = 100(0.48504)이 LoRA 최고(0.48497)를 0.00007 넘고, 그 점의 위키 KL은 0.0290으로 문턱 0.0429보다 작다. 이 읽기로는 F2가 I_N50에서 서지 않는다. 판정은 등록대로 넷째 자리 값으로 했다(결과를 본 뒤에 둘 사이에서 고르지 않음). F에서 읽은 것(기록 §12-05 14:10, 배수는 14:11 바로잡음대로). 1. A의 '파레토' 그림은 가로축이 위키 Δppl의 크기였기 때문에 나온 것이다. 가로축을 위키 KL로 바꾸면 A에서 '7 / 7 지배'였던 I_N50에서도 LoRA 점은 하나도 지배당하지 않는다. 지배 관계는 거꾸로다. 2. rank-1 앵커가 차지하는 구역은 하나다: 사슬 I에서 LoRA가 닿지 못하는 높은 점수. I_N50에서 rank-1은 0.51 ~ 0.63을 내고(LoRA 최고 0.485) 그 값으로 위키 KL을 0.048 ~ 0.18 낸다(LoRA(1)은 0.015). I_N20에서는 0.52 ~ 0.54(LoRA 최고 0.501)에 위키 KL 0.08 ~ 0.22다. 점수를 0.015 ~ 0.147 더 얻고, LoRA의 최고점(λ0 = 1)에 견주면 위키 KL을 3.2 ~ 27.6배 내는 맞바꿈이다(앵커 없는 LoRA-RegMean에 견주면 2.2 ~ 17.4배). 사슬 II에는 이 구역이 없다. 3. 같은 λ0에서 rank-1 쪽 KL은 네 종류 글 모두에서, 네 묶음 모두에서 LoRA 쪽보다 크다(λ0 = 0, 1, 30, 300의 64칸 모두). 앵커 무게를 300까지 올린 rank-1의 위키 KL(0.010 ~ 0.017)이 앵커 없는 LoRA-RegMean(0.013 ~ 0.025)과 비슷하다. 4. 채팅도 같다. 앵커 없는 것끼리 견주면 rank-1의 채팅 KL(0.19 ~ 0.24)이 LoRA(0.07 ~ 0.11)의 1.9 ~ 3.3배이고, 형식 토큰 KL은 1.3 ~ 1.6 대 0.58 ~ 0.80이다. E에서 '채팅만 LoRA가 더 크다'고 한 것은 rank-1에만 앵커(대화 글 포함)를 건 견줌이었다. 5. 왜 rank-1을 합친 쪽이 일반 글을 더 움직이는지는 이 실험이 답하지 않는다. B의 노출 진단(편집별 모듈 출력)으로는 설명되지 않는다. 그 값으로는 LoRA 편집이 앵커 글에 더 반응한다.",
+  "src": "rmanchor_read.py --rank1ood · 앵커 계획 §12-05 13:15 F, 13:2x, 13:32, 13:53, 14:10, 14:11"
+ },
+ "src": [
+  "records/results/2026-12-05_1.1_RegMean_앵커_계획.md §12-05 13:15 F ~ 14:11 바로잡음",
+  "1.0/dashboard/profile_fill/rank1ood.py"
+ ]
+}

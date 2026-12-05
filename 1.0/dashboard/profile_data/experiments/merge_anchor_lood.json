@@ -2975,8 +2975,8 @@
    ]
   },
   {
-   "title": "아직 재지 않은 것",
-   "caption": "기록 §12-05 13:08 'E에서 읽은 것' 6번. 이것이 있어야 (KL, 쌓은 점수) 평면에서 두 곡선을 온전히 겹칠 수 있다.",
+   "title": "E 때 재지 않았던 것(이제 F에서 잼)",
+   "caption": "기록 §12-05 13:08 'E에서 읽은 것' 6번. 실험 F(1.1_RMAROOD, 12-05 13:33 ~ 14:09)가 이 점들을 쟀다. 값과 두 팔의 (위키 KL, 쌓은 점수) 비교는 '앵커 F: rank-1 KL 전부' 탭에 있다.",
    "columns": [
     {
      "key": "v",
@@ -2992,13 +2992,15 @@
        "name": "rank-1 섞은 앵커 λ0 = 1, 3, 10, 30, 300의 KL(위키·코드·수학·채팅)",
        "desc": "rank-1의 KL은 λ0 = 0과 주 값에서만 쟀다",
        "gpu": "RTX PRO 6000",
-       "runs": [],
+       "runs": [
+        "1.1_RMAROOD_*_v9regmean_awc"
+       ],
        "n": "묶음 넷",
-       "status": "아직 없음",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "v": {
-         "v": "아직 없음(준비 중)"
+         "v": "F 탭에 있음(앵커 F: rank-1 KL 전부)"
         }
        }
       }
@@ -3186,7 +3188,7 @@
   "registered": "앵커 계획 §12-05 11:50 E(결과 0개, 예측은 바꾸지 않음): E1 앵커 없는 LoRA-RegMean(λ0 = 0)의 위키 KL > 섞은 앵커 rank-1 등록 주 값의 위키 KL, 네 묶음 중 셋 이상. E2 앵커 없는 LoRA-RegMean의 채팅 ppl 변화 < −30 %이고 채팅 서식 토큰 KL ≥ 5 × 내용 토큰 KL, 네 묶음 중 셋 이상.",
   "rule": "E1: LoRA l0 = 0 wiki KL > rank-1 awc primary wiki KL (strict), >= 3 of 4 read bundles; E2: LoRA l0 = 0 chat ppl change < -30 % and chat format-token KL (by target) >= 5 x content-token KL, >= 3 of 4; holds None = not decidable yet. A bundle is read only when the run is valid and identical to the earlier runs (validation ppl vs RMALG, wiki test ppl vs RMALG / GSCALE lora2rm, relative 1e-6)",
   "result": "E1 서지 않는다(1 / 4), E2 선다(4 / 4)",
-  "detail": "판독기 값: E1 조건 채운 묶음 1 / 읽은 4(읽지 못한 0), E2 4 / 4(읽지 못한 0). E에서 읽은 것(기록 §12-05 13:08). 1. 위키·코드·수학에서 LoRA-RegMean은 앵커가 없어도 앵커 건 rank-1만큼 순하거나 더 순하다. 코드 KL은 네 묶음 모두 LoRA가 2 ~ 3배 작고, 수학도 네 묶음 모두 작다. 채팅은 반대로 앵커 없는 LoRA가 1.5 ~ 2.3배 크다(rank-1 쪽 앵커에는 대화 글이 들어 있다). 2. LoRA에 같은 앵커를 걸면 KL은 네 종류 글 모두에서 λ0에 따라 한 번도 오르지 않고 내려간다(네 묶음). λ0 = 30에서는 채팅까지 포함해 16칸 모두 rank-1 섞은 앵커 주 값보다 작다. 그때 쌓은 점수는 N=20 두 묶음에서 LoRA가 0.08 ~ 0.09 높고, N=50 두 묶음에서 rank-1이 0.10, 0.01 높다. 5. 채팅 형식 쪽 변화는 두 방법에 공통이다. rank-1만의 결함으로 쓰지 않는다. A의 읽기 가운데 고친 것(가~라)은 A 탭에 적었다.",
+  "detail": "판독기 값: E1 조건 채운 묶음 1 / 읽은 4(읽지 못한 0), E2 4 / 4(읽지 못한 0). E에서 읽은 것(기록 §12-05 13:08). 1. 위키·코드·수학에서 LoRA-RegMean은 앵커가 없어도 앵커 건 rank-1만큼 순하거나 더 순하다. 코드 KL은 네 묶음 모두 LoRA가 2 ~ 3배 작고, 수학도 네 묶음 모두 작다. 채팅은 반대로 앵커 없는 LoRA가 1.5 ~ 2.3배 크다(rank-1 쪽 앵커에는 대화 글이 들어 있다). [F에서 덧붙임(기록 §14:10 4번, 14:11 바로잡음): 이 견줌은 rank-1 쪽에만 앵커를 건 것이다. 앵커 없는 것끼리 견주면 rank-1의 채팅 KL이 LoRA의 1.9 ~ 3.3배다.] 2. LoRA에 같은 앵커를 걸면 KL은 네 종류 글 모두에서 λ0에 따라 한 번도 오르지 않고 내려간다(네 묶음). λ0 = 30에서는 채팅까지 포함해 16칸 모두 rank-1 섞은 앵커 주 값보다 작다. 그때 쌓은 점수는 N=20 두 묶음에서 LoRA가 0.08 ~ 0.09 높고, N=50 두 묶음에서 rank-1이 0.10, 0.01 높다. 5. 채팅 형식 쪽 변화는 두 방법에 공통이다. rank-1만의 결함으로 쓰지 않는다. A의 읽기 가운데 고친 것(가~라)은 A 탭에 적었다.",
   "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
  },
  "pending": [],
