@@ -84,7 +84,7 @@ sha256; primary l0; sessions; anchor / validation ids) and, at l0 = 0 and the pr
 Points (wiki KL, stacked test score) against the LoRA points of E (KL 1.1_RMALOOD, scores 1.1_RMALG / GSCALE lora2rm).
 F1: >= 3 of the 4 LoRA points not dominated by any rank-1 point, in >= 3 of 4 bundles. F2: I_N20 and I_N50: every rank-1
 point above the highest LoRA score has wiki KL >= 2 x LoRA l0 = 0 wiki KL (none above -> fails).
-G (registered 12-05 14:2x, python3 - --strat; --strat-smoke for 1.1_RMAG_smoke_I_N7): runs 1.1_RMAG_<bundle>_<arm> (arms
+G (registered 12-05 14:2x, python3 - --strat; --strat-smoke for 1.1_RMAG_smoke2_I_N7): runs 1.1_RMAG_<bundle>_<arm> (arms
 lora2rm_strat_tgt (primary), lora2rm_strat_in: LoRA-RegMean with the awc anchor split into format / content strata). Validity:
 errors 0, not smoke, not partial, base, the protocol (strat grid 1,3,10,30,100,300, lambda_cont 1, repro l0 30, 24 validation
 windows, 65,536 anchor tokens, the registered |F| / |C|), titles, anchor / validation ids = 1.1_RMALOOD_<bundle>_lora2rm's,
@@ -1433,7 +1433,7 @@ def exp_main(smoke=False):
 STRAT_ARMS = ("lora2rm_strat_tgt", "lora2rm_strat_in")
 STRAT_FGRID, STRAT_CONT, STRAT_REPRO, STRAT_ROWS = [1.0, 3.0, 10.0, 30.0, 100.0, 300.0], 1.0, 30.0, 65536
 STRAT_SIZES = {"lora2rm_strat_tgt": {"F": 873, "C": 64663}, "lora2rm_strat_in": {"F": 910, "C": 64626}}   # registration
-STRAT_SMOKE = {"run": "1.1_RMAG_smoke_I_N7", "bundle": "I_N7", "fgrid": [1.0, 300.0], "repro": 300.0,
+STRAT_SMOKE = {"run": "1.1_RMAG_smoke2_I_N7", "bundle": "I_N7", "fgrid": [1.0, 300.0], "repro": 300.0,
                "lg": "1.1_RMALG_smoke2_I_N7", "lo": "1.1_RMALOOD_smoke_I_N7"}
 STRAT_OOD_KEYS = ("kl", "ppl_pct", "agree", "chat_format_kl", "chat_content_kl", "chat_format_agree", "chat_content_agree",
                   "chat_format_ppl_pct", "chat_content_ppl_pct")
