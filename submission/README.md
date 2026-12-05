@@ -23,20 +23,30 @@ Reproduction package for the course project (AIC.30300). It supports two levels 
 
 ## 2. Reproduce the tables and figures (minutes, no GPU)
 
-**Option A: Google Colab.** Upload `reproduce_results.ipynb` (nothing else is needed) and choose
-*Runtime > Restart session and run all*. The first cell installs the four packages it uses with `pip`.
-
-**Option B: local machine** (Linux or macOS, Python 3.12):
+**Recommended: a local Jupyter environment** (Jupyter Notebook, JupyterLab or VS Code; Linux, macOS or Windows;
+Python 3.10 or newer, tested with 3.12). From the unzipped package folder:
 
 ```bash
-python3.12 -m venv .venv && . .venv/bin/activate
-pip install numpy pandas matplotlib scipy jupyter
-jupyter nbconvert --to notebook --execute --inplace reproduce_results.ipynb    # or open it in Jupyter and run all
+python3 -m venv .venv
+source .venv/bin/activate                 # Windows: .venv\Scripts\activate
+pip install jupyter numpy pandas matplotlib scipy
+jupyter notebook reproduce_results.ipynb  # then: Kernel > Restart Kernel and Run All Cells
 ```
 
-Run it from the package folder: the notebook then reads `results/run_values.json`; without that file it uses the
-copy embedded in the notebook (the same values). Running time: under a minute, about 3 seconds of computation.
-The saved outputs in the submitted notebook are the expected results.
+- VS Code: open `reproduce_results.ipynb`, choose the `.venv` interpreter as the kernel, and press *Run All*.
+- Without a browser: `jupyter nbconvert --to notebook --execute --inplace reproduce_results.ipynb`.
+
+No GPU, no account and no download are needed. The whole run takes under a minute (about 3 seconds of computation),
+and the saved outputs in the submitted notebook are the expected results. The notebook reads
+`results/run_values.json` from the package folder; when the file is absent it uses the copy embedded in the notebook
+(the same values), so the `.ipynb` file also runs on its own.
+
+Tested by executing the notebook from a clean environment with two sets of package versions: numpy 2.5.5 / pandas
+3.1.2 / matplotlib 3.11.2 / scipy 1.18.1, and numpy 2.0.2 / pandas 2.2.2 / matplotlib 3.9.2 / scipy 1.14.1. Both runs
+finished without errors or warnings and printed the same tables and numbers as the submitted outputs.
+
+**Hosted notebooks (for example Google Colab)** also work in principle: upload `reproduce_results.ipynb` alone and run
+all cells; the first cell installs the four packages with `pip`. The local route above is the one that was tested.
 
 - **Section 1** computes RegMean with no anchor, a uniform anchor and the stratified anchor in closed form on a small
   synthetic layer (an illustration of the mechanism, not a measurement).
