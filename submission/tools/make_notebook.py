@@ -250,6 +250,33 @@ fig.legend(loc="lower center", ncol=4, fontsize=7, bbox_to_anchor=(0.5, -0.08))
 fig.suptitle("Stacking rule edits: general ability (left) vs wiki perplexity (right)")
 plt.tight_layout(); plt.show()
 
+lk = pd.DataFrame(DATA.get("leak") or [])
+if not lk.empty:
+    lk["rule set"] = [f"Chain {c}, N={n}" for c, n in zip(lk.chain, lk.N)]
+    print("Gated rank-1 plain sum, why it collapses: size of the summed write and gate opening per edit")
+    display(lk.set_index("rule set")[["summed_write_chat_format", "summed_write_wiki", "gate_per_edit_chat_format", "gate_per_edit_wiki"]]
+            .rename(columns={"summed_write_chat_format": "summed write, chat-format positions", "summed_write_wiki": "summed write, wiki positions",
+                             "gate_per_edit_chat_format": "gate opening per edit, chat-format positions",
+                             "gate_per_edit_wiki": "gate opening per edit, wiki positions"}))
+    c1 = lk[lk.chain == "I"].sort_values("N")
+    print("Chain I: summed write on chat-format positions " + " -> ".join(f"{x:.1f}" for x in c1.summed_write_chat_format)
+          + "; on wiki positions " + " -> ".join(f"{x:.1f}" for x in c1.summed_write_wiki)
+          + f"; gate opening per edit {c1.gate_per_edit_chat_format.min():.2f}-{c1.gate_per_edit_chat_format.max():.2f}.")
+bd = DATA.get("bundles") or {}
+if bd:
+    fact = lambda ks: sum(k.startswith("counterfact") for k in ks)
+    print("Rule bundles (pre-registered): " + "; ".join(f"{k}: {len(v)} rules = {len(v) - fact(v)} behaviours + {fact(v)} facts"
+                                                        for k, v in bd.items()))
+    for c, small in (("I", 7), ("II", 6)):
+        a, b_, c_ = (bd.get(f"Chain {c}, N={n}", []) for n in (small, 20, 50))
+        add = [k for k in c_ if k not in b_]
+        print(f"Chain {c}: nested {set(a) <= set(b_) <= set(c_)}; N=20 -> 50 adds {len(add)} rules, {fact(add)} of them CounterFact facts.")
+    shared = lambda x, y: len(set(bd.get(x, [])) & set(bd.get(y, [])))
+    print("Rules shared by the two chains: " + ", ".join(f"{shared(f'Chain I, N={x}', f'Chain II, N={y}')} at N={x}/{y}"
+                                                         for x, y in ((7, 6), (20, 20), (50, 50)))
+          + f". Qwen bundle rules that also appear in Chain I, N=20: {shared('Qwen bundle, N=20', 'Chain I, N=20')} of "
+          + f"{len(bd.get('Qwen bundle, N=20', []))}.")
+
 g20 = {c: stack[(stack.method_id == "gated_rank1_sum") & (stack.chain == c) & (stack.N == 20)].iloc[0] for c in ("I", "II")}
 print(f"At N=20 the gated plain sum keeps {g20['I'].general_kept:.2f} / {g20['II'].general_kept:.2f} of general questions, "
       f"while its wiki perplexity moves only {abs(g20['I'].wiki_ppl_change_pct):.1f}% / {abs(g20['II'].wiki_ppl_change_pct):.1f}%.")
@@ -370,6 +397,9 @@ gl = g[g.model_id == "lora_regmean"]; gr = g[g.model_id == "rank1_regmean"]
 print(f"LoRA + RegMean: ended share within {gl['ended minus original'].abs().max():.3f} of the original in every set; "
       f"rank-1 + RegMean: ended share {gr['ended minus original'].min():+.3f} to {gr['ended minus original'].max():+.3f}, "
       f"median length {gr.median_len.min():.0f}-{gr.median_len.max():.0f} (original 1024).")
+if "general_kept" in r100:
+    print(f"Rank-1 + RegMean with anchor weight 100: |wiki ppl change| {r100.wiki_test_ppl_change_pct.abs().min():.1f}-"
+          f"{r100.wiki_test_ppl_change_pct.abs().max():.1f}%, general questions kept {r100.general_kept.min():.2f}-{r100.general_kept.max():.2f}.")
 g100 = g[g.model_id == "rank1_regmean_anchor100"]
 print(f"Rank-1 + RegMean + anchor (weight 100): median answer length {g100.median_len.min():g}-{g100.median_len.max():g}, "
       f"ended share {g100['ended minus original'].min():+.3f} to {g100['ended minus original'].max():+.3f} vs the original.")

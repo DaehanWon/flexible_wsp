@@ -10,7 +10,7 @@
   },
   {
    "stage": "2 Stack 6-50 edits, every merge method",
-   "jobs": 48,
+   "jobs": 54,
    "accelerator memory per job (GiB)": "19.7",
    "RAM per job (GiB)": "3 for rank-1 RegMean (start test, full run reproduced); about 74 for LoRA RegMean (estimate)",
    "GPU-hours for the stage": "21.8 (median 0.3)",
@@ -63,7 +63,7 @@
    "size (GB)": "at most 0.8"
   },
   {
-   "item": "outputs of all 342 runs",
+   "item": "outputs of all 348 runs",
    "size (GB)": "about 7"
   },
   {

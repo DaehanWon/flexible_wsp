@@ -4,6 +4,7 @@ import os
 import sys
 
 SRC, OUT = sys.argv[1], sys.argv[2]
+PREREG = sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "prereg")
 
 
 def load(name):
@@ -71,10 +72,14 @@ for b in BUNDLES:
     if gb.get("judged"):
         for p in (gb.get("points") or {}).get("lora2rm_awc") or []:
             l0 = float(p["lambda0"])
-            row = {**cn(b), "method_id": "lora_regmean", "anchor_weight": l0,
+            row = {**cn(b), "method_id": "lora_regmean", "anchor_weight": l0, "general_kept": r(p.get("general_kept"), 4),
                    "wiki_test_ppl_change_pct": r(p.get("wiki_ppl_pct"), 4), "score": r(p.get("raw_test"), 4)}
             row.update(ood_fields(kl_by_l0.get(l0)) if l0 in kl_by_l0 else {k: None for k in ood_fields({})})
             data["anchor_points"].append(row)
+        gk = {float(p["lambda0"]): p.get("general_kept") for p in (gb.get("points") or {}).get("v9regmean_awc") or []}
+        for row in data["anchor_points"]:
+            if row["chain"] == cn(b)["chain"] and row["N"] == cn(b)["N"] and row["method_id"] == "rank1_regmean":
+                row["general_kept"] = r(gk.get(row["anchor_weight"]), 4)
     else:
         data["missing"].append(f"LoRA anchor curve {b}")
 
@@ -140,6 +145,26 @@ if m and m.get("points"):
     data["second_model"] = {"points": pts, "generation": gen}
 else:
     data["missing"].append("second model (Qwen2.5-3B-Instruct, N=20)")
+
+lk = []
+gf = load("gsfix.json")
+for b in ("I_N7", "I_N20", "I_N50", "II_N6", "II_N20", "II_N50"):
+    v = (((gf or {}).get("leak") or {}).get(b) or {}).get("v9gatec") or {}
+    if not v.get("usable"):
+        data["missing"].append(f"leak diagnosis {b}")
+        continue
+    lk.append({**cn(b), "gate_per_edit_chat_format": r(v["probe"]["chat_format"]["sum_g_over_n"], 4),
+               "summed_write_chat_format": r(v["installed"]["chat_format"]["write"], 4),
+               "summed_write_wiki": r(v["installed"]["wiki_all"]["write"], 4),
+               "gate_per_edit_wiki": r(v["probe"]["wiki_all"]["sum_g_over_n"], 4)})
+data["leak"] = lk
+
+bundles = {}
+for name, f in [(f"Chain {c}, N={n}", f"gstack_scale_{c}_N{n}.json") for c, n in (("I", 7), ("I", 20), ("I", 50), ("II", 6), ("II", 20), ("II", 50))] + [("Qwen bundle, N=20", "mm2/gstack_mm2b_I_N20.json")]:
+    fp = os.path.join(PREREG, f)
+    if os.path.exists(fp):
+        bundles[name] = [x["key"] if isinstance(x, dict) else x for x in json.load(open(fp)).get("rules", [])]
+data["bundles"] = bundles
 
 tb = []
 for b in BUNDLES:

@@ -37,9 +37,10 @@ read_one kld 1.1/variants/1.1-kldiag/1.0/ops/kld_read.py || true
 read_one mm2b 1.1/variants/1.1-mm2b/mm2b_read.py || true
 (sed 's/^if __name__ == "__main__":/if False:/' "$RMA"; cat 1.1/variants/1.1-rmanchor/1.0/ops/seed2_read.py) > "$RD/seed2_full.py"
 read_one seed2 "$RD/seed2_full.py" || true
+read_one gsfix 1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py || true
 fi
 
-python3 submission/tools/extract_results.py "$RD" "$WORK/data.json"
+python3 submission/tools/extract_results.py "$RD" "$WORK/data.json" 1.1/prereg
 
 # the code bundle carried by the notebook (= the zip's src/, compressed)
 PKG="$WORK/package"

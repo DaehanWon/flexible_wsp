@@ -4,7 +4,7 @@ Reproduction package for the course project (AIC.30300). It supports two levels 
 
 1. **Reproduce every reported table and figure (minutes, no GPU):** run `reproduce_results.ipynb`. It recomputes all
    numbers from the values the experiment runs recorded, and runs the proposed merge live on a synthetic problem.
-2. **Reproduce the experiments themselves (GPU, about 155 GPU-hours):** re-run all 342 training, merging and
+2. **Reproduce the experiments themselves (GPU, about 155 GPU-hours):** re-run all 348 training, merging and
    evaluation jobs with the original code (`src/`), then rebuild the same tables from the new outputs.
 
 ## 1. Contents
@@ -13,9 +13,9 @@ Reproduction package for the course project (AIC.30300). It supports two levels 
 |---|---|
 | `reproduce_results.ipynb` | The notebook. Section 1: live demo of the merge algorithm. Section 2: all main tables and figures. Section 3: the full pipeline (off by default; the original code is bundled inside the notebook). Executed, outputs saved. |
 | `results/run_values.json` | The values recorded by the experiment runs that Section 2 uses (the same values are embedded in the notebook). |
-| `src/run_pipeline.py` | Driver: sets up the code, downloads the models and datasets (pinned revisions), and runs the 342 jobs stage by stage. |
-| `src/pipeline_jobs.json` | The 342 jobs: stage, code version, code hash, exact arguments, and for training jobs the edits that are merged later. |
-| `src/code/` | The 19 code versions the jobs ran (training, merging, evaluation), with comments and docstrings removed. Every Python file has the same syntax tree as the code that ran; server-operation scripts are left out. |
+| `src/run_pipeline.py` | Driver: sets up the code, downloads the models and datasets (pinned revisions), and runs the 348 jobs stage by stage. |
+| `src/pipeline_jobs.json` | The 348 jobs: stage, code version, code hash, exact arguments, and for training jobs the edits that are merged later. |
+| `src/code/` | The 20 code versions the jobs ran (training, merging, evaluation), with comments and docstrings removed. Every Python file has the same syntax tree as the code that ran; server-operation scripts are left out. |
 | `src/analysis/` | Readers that turn the jobs' outputs into `run_values.json` (`build_run_values.sh`). |
 | `src/prereg/` | The registered rule bundles: which rules are stacked together and which trained edits are merged. |
 | `src/data/ext/` | Task sources read by the code: IWIBench (MIT licence) and the official IFEval checker (Apache-2.0). |
@@ -89,7 +89,7 @@ __REQ_TABLE__
 All commands are run from the package folder; `work` is the folder that will hold the code, caches and outputs.
 
 ```bash
-python src/run_pipeline.py --root work setup        # unpack the 19 code versions and check each code hash (CPU, seconds)
+python src/run_pipeline.py --root work setup        # unpack the 20 code versions and check each code hash (CPU, seconds)
 python src/run_pipeline.py --root work prefetch     # download both models and the 8 datasets at the exact revisions used
 python src/run_pipeline.py --root work run --stage 1 --gpus 0
 python src/run_pipeline.py --root work run --stage 2 --gpus 0
@@ -102,7 +102,7 @@ python src/run_pipeline.py --root work run --stage 6 --gpus 0
 | Stage | Jobs | What runs | Reads |
 |---|---|---|---|
 | 1 | 220 | Train the single-rule edits on Gemma 3 4B IT: rank-1, gated rank-1 and LoRA (rank 8) edits | - |
-| 2 | 48 | Stack 6, 7, 20 and 50 edits with each merge method (plain sum, scaled sum, task arithmetic, TIES-Merging, RegMean) | stage 1 |
+| 2 | 54 | Stack 6, 7, 20 and 50 edits with each merge method (plain sum, scaled sum, task arithmetic, TIES-Merging, RegMean); gate openings and summed write sizes of the gated sum | stages 1-2 |
 | 3 | 42 | RegMean with uniform and stratified anchors; KL to the original model on wiki, code, math and chat text; the training-seed replication | stages 1-3 |
 | 4 | 16 | Generation diagnostics (200 chat prompts, greedy decoding, up to 1,024 new tokens); wiki KL of single edits and of the merged edit per layer group | stages 1-4 |
 | 5 | 10 | Train the edits of Qwen2.5-3B-Instruct | - |
@@ -138,17 +138,17 @@ and figure from the new `results/run_values.json`. The noise floor used in Secti
 
 ### 3.5 Checks made before submission
 
-- All 19 code versions match their code hashes after unpacking.
+- All 20 code versions match their code hashes after unpacking.
 - The readers in `src/analysis/`, run on the original outputs, give exactly the values in `results/run_values.json`.
 - `prefetch` into an empty cache downloads both models and all 8 datasets at the pinned revisions, and the code reads
   them from there (checked for CounterFact, WikiText-103 and the general-question set).
-- Eleven jobs covering every stage were re-run to the end from `src/`, each in an empty work folder holding only its
+- Twelve jobs covering every stage were re-run to the end from `src/`, each in an empty work folder holding only its
   inputs, with the freshly downloaded cache, and compared value by value with the original outputs:
 
   | Stage | Jobs re-run | Result |
   |---|---|---|
   | 1 | rank-1, gated rank-1 and LoRA training of two rules each | trained edit files byte-identical (8 of 8); all values identical except the wall-clock time of tool calls |
-  | 2 | gated rank-1 plain sum (Chain I, N = 20); rank-1 + RegMean (Chain II, N = 6) | 1,870 / 1,870 and 726 / 726 values identical |
+  | 2 | gated rank-1 plain sum (Chain I, N = 20); rank-1 + RegMean (Chain II, N = 6); write-size diagnosis of the gated sum (Chain I, N = 7) | 1,870 / 1,870, 726 / 726 and 4,178 / 4,178 values identical |
   | 3 | stratified anchor, uniform anchor and score runs of the seed replication (seed 100) | 2,146 / 2,146 identical; the others differ only in chat sub-group summaries, by at most 9e-14 |
   | 4 | generation diagnostics (Chain I, N = 20) | identical except chat sub-group summaries (at most 8e-14); generation statistics identical |
   | 5 | Qwen2.5-3B-Instruct training (4 rules) | trained edit files byte-identical (4 of 4) |
@@ -158,7 +158,7 @@ and figure from the new `results/run_values.json`. The noise floor used in Secti
   inside the package folder; its outputs equal the submitted ones. Section 3 was run with `RUN_FULL_PIPELINE = True`
   from the notebook alone: it unpacked the code, checked the resources, verified the code hashes, downloaded the
   models and datasets, and started the first job.
-- The full pipeline (all 342 jobs) was not re-run before the deadline.
+- The full pipeline (all 348 jobs) was not re-run before the deadline.
 
 ## 4. Models, data and configuration
 
