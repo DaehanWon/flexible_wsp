@@ -202,6 +202,8 @@ ARMS = {
                      "anchor": "w"},                                   # 1.1-rmanchor: WikiText-103 train anchor
     "v9regmean_awc": {"src": "v9", "arm": "v9_auto", "commit": "e8ef3e7", "gated": False, "merge": "regmean_anchor",
                       "anchor": "wc"},                                 # 1.1-rmanchor: half wiki train + half UltraChat train_sft
+    "v9regmean_awf": {"src": "v9", "arm": "v9_auto", "commit": "e8ef3e7", "gated": False, "merge": "regmean_anchor",
+                      "anchor": "wf"},                                 # 1.1-rmanchor D: awc's text, chat format rows weighted
     "v9gatec": {"src": "v9gate_cheap", "arm": "v9_gate_cheap_auto", "commit": "46a94a8", "gated": True, "merge": "sum"},
     "v9gatecn": {"src": "v9gatecn", "arm": "v9_gate_cn_auto", "commit": "58428de", "gated": True, "merge": "sum"},  # 1.1-v9gatecn: contrastive-negative gate; run 1.1_RS_v9gatecn_<t>, same gate keys / v9gate_install hooks as v9gatec
     "v9gatex": {"src": "v9gate_xneg", "arm": "v9_gate_xneg_auto", "commit": "8306cd9", "gated": True, "merge": "sum"},
@@ -241,7 +243,8 @@ SRC_OF_ARM = {"v9": "v9", "v9regmean": "v9", "v9gatec": "gc", "lora2": "lora", "
               "v9gatec_thr": "gc", "v9gatec_topk1": "gc", "v9gatec_topk2": "gc", "v9gatecn": "gcn",   # 1.1-gscalefix
               "v9gatecn_thr": "gcn", "v9gatecn_topk2": "gcn",
               "v9regmean_aw": "v9", "v9regmean_awc": "v9", "lora2rm_awc": "lora",                    # 1.1-rmanchor
-              "lora2rm_awc_grid": "lora"}                                                              # 1.1-rmanchor A
+              "lora2rm_awc_grid": "lora",                                                              # 1.1-rmanchor A
+              "v9regmean_awf": "v9"}                                                                   # 1.1-rmanchor D
 THR_GRID_DEFAULT = "0.1,0.2,0.3,0.4,0.5"                    # 1.1-gscalefix: dead-zone t (dev)
 TOPK_P_GRID_DEFAULT = "0.1,0.2,0.3,0.5"                     # 1.1-gscalefix: null-slot tau = logit(p) (dev)
 LM_PARAMS_TOTAL = 3880263168                                # 1.0/ops/model_params.json lm_params_total (FLOPs basis)

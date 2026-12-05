@@ -52,7 +52,9 @@ CHAT_REPO = "HuggingFaceH4/ultrachat_200k"
 CHAT_TRAIN_PATTERN = "data/train_sft-00000-of-00003-*.parquet"
 CHAT_TEST_PATTERN = "data/test_sft-*.parquet"
 HEADING = re.compile(r"^ = [^=](.*[^=])? = \n?$")      # a first-level WikiText heading row " = Title = "
-ANCHOR_KINDS = {"w": "WikiText-103 train only", "wc": "half WikiText-103 train + half UltraChat train_sft chat"}
+ANCHOR_KINDS = {"w": "WikiText-103 train only", "wc": "half WikiText-103 train + half UltraChat train_sft chat",
+                "wf": "wc's text and rows; chat FORMAT input rows weighted w_f so that they carry half of the chat rows' weight"}
+FORMAT_SHARE = 0.5                      # 1.1-rmanchor D (12-05 09:57): format rows' share of the chat anchor's total weight
 
 
 def log(msg):
@@ -185,7 +187,7 @@ def chat_anchor(tok, n_tokens):
             continue
         seq = ids[:need]
         need -= len(seq)
-        seqs.append({"ids": seq, "src": f"chat/train0/r{j}"})
+        seqs.append({"ids": seq, "src": f"chat/train0/r{j}", "codes": list(g[1])[:len(seq)]})   # codes: 1.1-rmanchor D
         used.append({"row": j, "prompt_id": r.get("prompt_id"), "n_tokens": len(seq), "n_messages": len(r["messages"])})
     if need:
         raise RuntimeError(f"chat anchor: {need} tokens missing")
@@ -209,6 +211,8 @@ def build_anchor(tok, kind, n_tokens):
         cs, cprov = chat_anchor(tok, n_tokens - half)
         seqs = ws + cs
         rec = {"kind": kind, "text": ANCHOR_KINDS[kind], "tokens": n_tokens, "wiki": wprov, "chat": cprov}
+        if kind == "wf":                                               # 1.1-rmanchor D: the row weights
+            rec["format_weight"] = format_weights(ws, cs)
     for x in seqs:
         x["n"] = len(x["ids"])
     tot = sum(x["n"] for x in seqs)
@@ -217,6 +221,30 @@ def build_anchor(tok, kind, n_tokens):
     rec.update(n_sequences=len(seqs), n_tokens=tot, ids_sha256=sha(json.dumps([x["ids"] for x in seqs])),
                sequences=[{"src": x["src"], "n": x["n"]} for x in seqs])
     return seqs, rec, titles
+
+
+def format_weights(ws, cs, share=FORMAT_SHARE):
+    """1.1-rmanchor D: every anchor row gets a weight x["w"][pos]: wiki rows 1, chat rows 1 except the FORMAT input rows
+    (ood_eval.chat_sequence's code of token p, class code % 3 == 0: <bos>, <start_of_turn>, user / model, the newline after
+    the role, <end_of_turn>, the newline after it) which get w_f = share / (1 - share) x (other chat rows) / (format rows),
+    so that sum(format weights) = share x sum(chat weights). Returns the record (w_f, row counts, weight shares)."""
+    n_f = sum(1 for x in cs for c in x["codes"] if c % 3 == 0)
+    n_c = sum(len(x["codes"]) for x in cs)
+    if n_f == 0 or n_c != sum(len(x["ids"]) for x in cs):
+        raise RuntimeError(f"format weights: {n_f} format rows, {n_c} codes for the chat rows")
+    w_f = share / (1.0 - share) * (n_c - n_f) / n_f
+    for x in ws:
+        x["w"] = [1.0] * len(x["ids"])
+    for x in cs:
+        x["w"] = [w_f if c % 3 == 0 else 1.0 for c in x["codes"]]
+    n_w = sum(len(x["ids"]) for x in ws)
+    tot = n_w + (n_c - n_f) + w_f * n_f
+    return {"w_f": w_f, "share_target": share, "rows_wiki": n_w, "rows_chat": n_c, "rows_chat_format": n_f,
+            "rows_chat_other": n_c - n_f, "total_weight": tot,
+            "share_of_total": {"wiki": n_w / tot, "chat_format": w_f * n_f / tot, "chat_other": (n_c - n_f) / tot},
+            "format_share_of_chat": w_f * n_f / (w_f * n_f + n_c - n_f),
+            "rule": "format = ood_eval.chat_sequence code % 3 == 0 of the INPUT token (the row's own token); boundary and "
+                    "content rows 1; wiki rows 1; G_text = sum_rows w x x^T / sum_rows w"}
 
 
 def val_windows(tok, n_windows, L=SEQ_LEN):
@@ -335,6 +363,50 @@ def text_gram(ev, l, aseqs, batches, pad, chunk):
         hk.remove()
     G.div_(float(ntok))
     return G, ntok
+
+
+def text_gram_w(ev, l, aseqs, batches, pad, chunk):
+    """1.1-rmanchor D: text_gram with row weights (aseqs[i]["w"], one per position): sum_rows w x x^T / sum_rows w, the
+    same chunks and arithmetic (one chunk's (w X)^T X in float32, summed in float64); with every w = 1 it equals
+    text_gram bit for bit (self-tested). Returns (G, rows, sum of weights)."""
+    box = {}
+
+    def pre(mod, args):
+        box["h"] = args[0]
+        raise _Stop
+
+    d = int(ev.down[l].weight.shape[1])
+    dev = ev.down[l].weight.device
+    G = torch.zeros(d, d, device=dev, dtype=torch.float64)
+    hk = ev.down[l].register_forward_pre_hook(pre)
+    ntok, wsum = 0, 0.0
+    try:
+        for b in batches:
+            Tm = max(aseqs[i]["n"] for i in b)
+            x = torch.full((len(b), Tm), pad, dtype=torch.long, device=dev)
+            for r, i in enumerate(b):
+                x[r, :aseqs[i]["n"]] = torch.tensor(aseqs[i]["ids"], dtype=torch.long, device=dev)
+            try:
+                ev.nt.model(input_ids=x, use_cache=False, logits_to_keep=1)
+                raise RuntimeError(f"layer {l}: the anchor capture hook did not fire")
+            except _Stop:
+                pass
+            h = box.pop("h")
+            X = torch.cat([h[r, :aseqs[i]["n"]] for r, i in enumerate(b)])
+            Wr = torch.tensor([w for i in b for w in aseqs[i]["w"][:aseqs[i]["n"]]], dtype=torch.float32, device=dev)
+            if Wr.numel() != X.shape[0]:
+                raise RuntimeError(f"layer {l}: {Wr.numel()} row weights for {X.shape[0]} rows")
+            for c in range(0, X.shape[0], chunk):
+                Xf = X[c:c + chunk].float()
+                G.add_(((Xf * Wr[c:c + chunk, None]).T @ Xf).double())
+                del Xf
+            ntok += int(X.shape[0])
+            wsum += float(Wr.double().sum())
+            del h, x, X, Wr
+    finally:
+        hk.remove()
+    G.div_(wsum)
+    return G, ntok, wsum
 
 
 @torch.no_grad()
@@ -464,7 +536,10 @@ def regmean_anchor_bundle(ev, models, union, inc, a, oc, control_tokens, dev_bat
             for j, e in enumerate(ents):
                 stores[0.0].setdefault((e["rule"], e["i"]), {})[l] = vt[nm][:, j].detach().cpu().clone()
             del V, vt
-            Gt, atok = text_gram(ev, l, aseqs, abatches, pad, a.chunk)
+            if any("w" in x for x in aseqs):                             # 1.1-rmanchor D (wf): weighted rows
+                Gt, atok, _ = text_gram_w(ev, l, aseqs, abatches, pad, a.chunk)
+            else:
+                Gt, atok = text_gram(ev, l, aseqs, abatches, pad, a.chunk)
             models._count(int(round(atok * (l + 1) / len(ev.down))), 0)
             rec["anchor_tokens_forwarded"] += int(round(atok * (l + 1) / len(ev.down)))
             vg, grec, gst = solve_grid(H, groups, ents, primary["value"], a.chunk, Gt, [0.0] + list(grid), R.cholesky)
@@ -559,6 +634,48 @@ def selftest():
     arts = articles_of(rows)
     check("articles split at first-level headings only", [t for _, t, _ in arts] == ["A", "B"] and arts[0][2] == "".join(rows[:4]),
           [(r, t) for r, t, _ in arts])
+    # 1.1-rmanchor D: the weighted anchor Gram on a toy model (CPU)
+    from types import SimpleNamespace
+
+    class _ToyM(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.emb, self.down = torch.nn.Embedding(40, 6), torch.nn.Linear(6, 3)
+
+        def forward(self, input_ids, use_cache=False, logits_to_keep=1):
+            return self.down(self.emb(input_ids) * 1.0)
+    torch.manual_seed(1)
+    tm = _ToyM()
+    tev = SimpleNamespace(down=[tm.down], nt=SimpleNamespace(model=tm))
+    tseqs = [{"ids": [1, 5, 7, 9, 2], "n": 5}, {"ids": [1, 3, 3], "n": 3}, {"ids": [1, 8, 6, 4], "n": 4}]
+    tb = [[0, 1], [2]]
+    with torch.no_grad():
+        g1, n1 = text_gram(tev, 0, tseqs, tb, 0, 3)
+        for x in tseqs:
+            x["w"] = [1.0] * x["n"]
+        g2, n2, w2 = text_gram_w(tev, 0, tseqs, tb, 0, 3)
+        check("D: text_gram_w with every w = 1 equals text_gram bit for bit", torch.equal(g1, g2) and n1 == n2 == w2 == 12,
+              float((g1 - g2).abs().max()))
+        tseqs[1]["w"] = [1.0, 5.0, 1.0]                                # up-weight one row (token 3 at position 1)
+        g3, _, w3 = text_gram_w(tev, 0, tseqs, tb, 0, 3)
+        Xa = torch.cat([tm.emb(torch.tensor(x["ids"])) for x in tseqs]).double()
+        wa = torch.tensor([w for x in tseqs for w in x["w"]], dtype=torch.float64)
+        hand = (Xa * wa[:, None]).T @ Xa / wa.sum()
+        r = 5 + 1
+        share_hand = float(wa[r] * Xa[r].square().sum() / (wa[:, None] * Xa.square()).sum())
+        share_before = float(Xa[r].square().sum() / Xa.square().sum())
+        check("D: the weighted Gram = sum w x x^T / sum w (by hand), and the up-weighted row's share of tr(G) rises",
+              float((g3 - hand).abs().max()) < 1e-5 and w3 == 16.0 and share_hand > share_before,
+              {"max_abs_diff": float((g3 - hand).abs().max()), "share_before": share_before, "share_after": share_hand})
+    fw_ws = [{"ids": [1, 2, 3]}]
+    fw_cs = [{"ids": [1, 2, 3, 4, 5, 6], "codes": [0, 4, 4, 3, 7, 6]}]   # format rows: codes 0, 3, 6 (3 of 6)
+    fr = format_weights(fw_ws, fw_cs)
+    check("D: format_weights gives the format rows half of the chat weight",
+          abs(fr["format_share_of_chat"] - 0.5) < 1e-12 and fr["w_f"] == 1.0 and fw_cs[0]["w"] == [1.0] * 6, fr)
+    fw_cs = [{"ids": [1, 2, 3, 4, 5, 6, 7, 8], "codes": [0, 4, 4, 4, 4, 4, 5, 6]}]   # 2 format, 6 other: w_f = 3
+    fr = format_weights(fw_ws, fw_cs)
+    check("D: w_f = (other chat rows) / (format rows) at share 1/2", fr["w_f"] == 3.0 and fw_cs[0]["w"][0] == 3.0
+          and fw_cs[0]["w"][6] == 1.0 and abs(fr["format_share_of_chat"] - 0.5) < 1e-12, fr)
     tc = titles_check(["A", "B"], ["C"], ["D", "A"])
     check("titles check flags an overlap", not tc["disjoint"] and tc["anchor_x_test"] == ["A"], tc)
     print(json.dumps({"tool": "rm_anchor", "selftest": out, "ok": ok_all}, indent=1, default=str))

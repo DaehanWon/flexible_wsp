@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import wsp_core as C                                                           # noqa: E402
 import ood_eval as OE                                                          # noqa: E402  (1.1-oodeval, unchanged)
 
-ANCHOR_ARMS = ("v9regmean_aw", "v9regmean_awc")
+ANCHOR_ARMS = ("v9regmean_aw", "v9regmean_awc", "v9regmean_awf")      # v9regmean_awf: 1.1-rmanchor D
 WHICH = {"l0": ("rmanchor_l0.npz", "l0"), "pri": ("rmanchor_primary.npz", "primary")}
 
 
