@@ -229,8 +229,12 @@ for m in order:
                  "general questions kept": f"{a['I'].general_kept:.2f} / {a['II'].general_kept:.2f}",
                  "rule retention": f"{a['I'].rule_retention:.2f} / {a['II'].rule_retention:.2f}",
                  "|wiki ppl change|": f"{abs(a['I'].wiki_ppl_change_pct):.1f}% / {abs(a['II'].wiki_ppl_change_pct):.1f}%",
-                 "merge FLOPs (chain I)": f"{a['I'].merge_flops:.1e}" if a['I'].merge_flops else "0"})
+                 "merge FLOPs (chain I)": f"{a['I'].merge_flops + a['I'].selection_flops:.1e}" if a['I'].merge_flops + a['I'].selection_flops else "0"})
 display(pd.DataFrame(rows).set_index("method"))
+print("general questions kept: share of the general questions the original model answers correctly that the merged model still answers correctly.")
+print("rule retention: a rule's test score after stacking divided by the same edit's score alone. The denominator is each "
+      "method's own single-rule score, so compare retention within a method, not across methods.")
+print("merge FLOPs: computing the merged weights, plus choosing the scale on dev data for the scaled sum; 0 = plain addition.")
 
 fig, axes = plt.subplots(1, 2, figsize=(11, 3.8))
 for m, col in zip(METHOD, plt.cm.tab10.colors):
@@ -270,9 +274,10 @@ for s in SETS:
     t = pts[(pts.chain == s[0]) & (pts.N == s[1])]
     r1, lo = t[t.method_id == "rank1_regmean"], t[t.method_id == "lora_regmean"]
     row = {"rule set": SET[s]}
+    lo_kl = lo[lo.kl_wiki.notna()]
     for key, col in (("ppl", "abs_dppl"), ("kl", "kl_wiki")):
         a = [(x, y) for x, y in zip(r1[col], r1.score) if pd.notna(x)]
-        b = [(x, y) for x, y in zip(lo[col], lo.score) if pd.notna(x)]
+        b = [(x, y) for x, y in zip(lo_kl[col], lo_kl.score) if pd.notna(x)]
         dl, dr = sum(dominated(p, a) for p in b), sum(dominated(p, b) for p in a)
         name = "|wiki ppl change|" if key == "ppl" else "wiki KL"
         row[f"{name}: LoRA points dominated by rank-1"] = f"{dl} / {len(b)}"
@@ -282,21 +287,26 @@ for s in SETS:
 display(pd.DataFrame(rows).set_index("rule set"))
 print(f"Total, x = |wiki ppl change|: LoRA dominated {tot['ppl'][0]}/{tot['ppl'][1]}, rank-1 dominated {tot['ppl'][2]}/{tot['ppl'][3]}")
 print(f"Total, x = wiki KL          : LoRA dominated {tot['kl'][0]}/{tot['kl'][1]}, rank-1 dominated {tot['kl'][2]}/{tot['kl'][3]}")
+print("Both counts use the same points: every rank-1 anchor weight, and the LoRA anchor weights at which KL was measured (0, 1, 30, 300).")
+full = sum(sum(dominated(p, [(x, y) for x, y in zip(t1.abs_dppl, t1.score)]) for p in zip(tl.abs_dppl, tl.score))
+           for t1, tl in [(pts[(pts.chain == s[0]) & (pts.N == s[1]) & (pts.method_id == "rank1_regmean")],
+                           pts[(pts.chain == s[0]) & (pts.N == s[1]) & (pts.method_id == "lora_regmean")]) for s in SETS])
+print(f"On the full LoRA weight grid (7 weights, perplexity only): LoRA points dominated by rank-1 {full}/{len(pts[pts.method_id == 'lora_regmean'])}.")
 
 ex = pts[(pts.chain == "I") & (pts.N == 20)]
 a1 = ex[(ex.method_id == "rank1_regmean") & (ex.anchor_weight == 1)].iloc[0]
 l0 = ex[(ex.method_id == "lora_regmean") & (ex.anchor_weight == 0)].iloc[0]
 print(f"Example (Chain I, N=20): rank-1 anchor 1 has wiki ppl change {a1.wiki_test_ppl_change_pct:+.1f}% and wiki KL {a1.kl_wiki:.3f}; "
       f"LoRA without anchor has {l0.wiki_test_ppl_change_pct:+.1f}% and {l0.kl_wiki:.3f}. Similar |ppl change|, "
-      f"{a1.kl_wiki / l0.kl_wiki:.1f}x the KL: perplexity changes of opposite sign hide the difference.")
+      f"{a1.kl_wiki / l0.kl_wiki:.1f}x the KL: |ppl change| does not track the KL to the original model.")
 
 fig, axes = plt.subplots(2, 4, figsize=(13, 6), sharey="col")
 for j, s in enumerate(SETS):
-    t = pts[(pts.chain == s[0]) & (pts.N == s[1])]
+    t = pts[(pts.chain == s[0]) & (pts.N == s[1]) & pts.kl_wiki.notna()]
     for i, (col, lab) in enumerate((("abs_dppl", "|wiki ppl change| (%, log)"), ("kl_wiki", "wiki KL to original (log)"))):
         ax = axes[i, j]
         for m, mk, c in (("rank1_regmean", "o-", "tab:orange"), ("lora_regmean", "s-", "tab:blue")):
-            u = t[(t.method_id == m) & t[col].notna()].sort_values("anchor_weight")
+            u = t[t.method_id == m].sort_values("anchor_weight")
             ax.plot(u[col], u.score, mk, color=c, ms=4, label="Rank-1 + RegMean + anchor" if m.startswith("rank1") else "LoRA + RegMean + anchor")
         ax.set_xscale("log"); ax.set_xlabel(lab)
         if j == 0:
@@ -304,7 +314,7 @@ for j, s in enumerate(SETS):
         if i == 0:
             ax.set_title(SET[s])
 axes[0, 0].legend(fontsize=7)
-fig.suptitle("Same points, two x-axes: the ranking of the two merges flips when perplexity change is replaced by KL")
+fig.suptitle("The same runs on two x-axes: the ranking of the two merges flips when perplexity change is replaced by KL")
 plt.tight_layout(); plt.show()'''
 
 S2_P3 = r'''# Part 3. Where the merged models move: chat-format tokens vs content tokens, and what changes in generation.
@@ -334,6 +344,8 @@ g["model"] = g.model_id.map(MODEL)
 base_end = g[g.model_id == "original"].set_index("rule set").ended_share
 g["ended minus original"] = [round(e - base_end[s], 3) for e, s in zip(g.ended_share, g["rule set"])]
 g["shorter / longer"] = [f"{a} / {b}" if m != "original" else "-" for a, b, m in zip(g.n_shorter, g.n_longer, g.model_id)]
+print("ended: share of the 200 answers that close the turn within 1,024 tokens; shorter / longer: answers shorter / "
+      "longer than the original model's answer to the same prompt (the rest are equal).")
 display(g[["rule set", "model", "median_len", "ended_share", "ended minus original", "shorter / longer"]]
         .rename(columns={"median_len": "median answer length", "ended_share": "ended"}).set_index(["rule set", "model"]))
 
@@ -342,9 +354,11 @@ gl = g[g.model_id == "lora_regmean"]; gr = g[g.model_id == "rank1_regmean"]
 print(f"LoRA + RegMean: ended share within {gl['ended minus original'].abs().max():.3f} of the original in every set; "
       f"rank-1 + RegMean: ended share {gr['ended minus original'].min():+.3f} to {gr['ended minus original'].max():+.3f}, "
       f"median length {gr.median_len.min():.0f}-{gr.median_len.max():.0f} (original 1024).")
+g100 = g[g.model_id == "rank1_regmean_anchor100"]
 print(f"Rank-1 + RegMean with anchor weight 100 lowers the format-token KL to {r100.format_kl.min():.2f}-{r100.format_kl.max():.2f}, "
-      "yet most of its answers stay shorter (table above). Large format-token KL appears in both merges, but shortening only in "
-      "the rank-1 merge: these measurements do not show the format-token KL causing the shortening.")
+      f"yet more of its answers get shorter than longer ({', '.join(f'{a}/{b}' for a, b in zip(g100.n_shorter, g100.n_longer))} of 200). "
+      "Large format-token KL appears in both merges, but clear shortening only in the rank-1 merge: these measurements do "
+      "not show the format-token KL causing the shortening.")
 
 fig, axes = plt.subplots(1, 2, figsize=(11, 3.6))
 x = np.arange(len(SETS)); w = 0.2
@@ -374,7 +388,7 @@ def point(s, anchor, wgt):
     return None if t.empty else t.iloc[0]
 
 def cell(p):
-    return NOT_DONE if p is None else f"{p.format_kl:.3f} / {p.score:.3f}"
+    return NOT_DONE if p is None else f"{p.format_kl:.3f} / {p.score:.4f}"
 
 rows = []
 for s in SETS:
@@ -495,8 +509,8 @@ display(req)
 disk = pd.DataFrame(REQ["disk"]).set_index("item")
 print("Secondary storage (disk):")
 display(disk)
-print(f"Minimum to run every stage: main memory {REQ['minimum']['host_ram_gib']} GiB RAM and {REQ['minimum']['gpu_gib']} GiB "
-      f"accelerator memory; disk {REQ['minimum']['disk_gb']} GB free. Original compute: {REQ['compute']}")
+print(f"To run every stage: an NVIDIA {REQ['minimum']['gpu_name']} Blackwell (98 GB; the original code checks the type), "
+      f"{REQ['minimum']['host_ram_gib']} GiB RAM, {REQ['minimum']['disk_gb']} GB free disk. Original compute: {REQ['compute']}")
 print("Section 3 will run now." if RUN_FULL_PIPELINE else "RUN_FULL_PIPELINE = False: Section 3 stops here.")'''
 
 S3_BUNDLE = "#@title Bundled source code\n" \
@@ -507,6 +521,7 @@ import base64, io, os, shutil, subprocess, tarfile
 from pathlib import Path
 
 def full_pipeline():
+    need = REQ["minimum"]
     # 1. the original code: ./src from the submission zip if present, else the copy bundled above
     if not Path("src/run_pipeline.py").exists():
         tarfile.open(fileobj=io.BytesIO(base64.b64decode(SRC_BUNDLE_B64)), mode="r:xz").extractall(".")
@@ -515,9 +530,13 @@ def full_pipeline():
     # 3. resources
     import torch
     gpu = torch.cuda.mem_get_info()[1] / 2**30 if torch.cuda.is_available() else 0.0
+    name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "none"
+    if need["gpu_name"] not in name:
+        print(f"Accelerator {name!r}: the original code accepts only edits trained on an NVIDIA {need['gpu_name']} "
+              "(see README section 3.1). Stopping Section 3.")
+        return
     ram = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**30
     free = shutil.disk_usage(".").free / 1e9
-    need = REQ["minimum"]
     print(f"accelerator memory {gpu:.0f} GiB (need {need['gpu_gib']}), RAM {ram:.0f} GiB (need {need['host_ram_gib']}), "
           f"free disk {free:.0f} GB (need {need['disk_gb']})")
     if gpu < need["gpu_gib"] or ram < need["host_ram_gib"] or free < need["disk_gb"]:

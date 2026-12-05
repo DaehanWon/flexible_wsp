@@ -4,7 +4,7 @@ Reproduction package for the course project (AIC.30300). It supports two levels 
 
 1. **Reproduce every reported table and figure (minutes, no GPU):** run `reproduce_results.ipynb`. It recomputes all
    numbers from the values the experiment runs recorded, and runs the proposed merge live on a synthetic problem.
-2. **Reproduce the experiments themselves (GPU, about 148 GPU-hours):** re-run all 347 training, merging and
+2. **Reproduce the experiments themselves (GPU, about 150 GPU-hours):** re-run all 343 training, merging and
    evaluation jobs with the original code (`src/`), then rebuild the same tables from the new outputs.
 
 ## 1. Contents
@@ -13,8 +13,8 @@ Reproduction package for the course project (AIC.30300). It supports two levels 
 |---|---|
 | `reproduce_results.ipynb` | The notebook. Section 1: live demo of the merge algorithm. Section 2: all main tables and figures. Section 3: the full pipeline (off by default; the original code is bundled inside the notebook). Executed, outputs saved. |
 | `results/run_values.json` | The values recorded by the experiment runs that Section 2 uses (the same values are embedded in the notebook). |
-| `src/run_pipeline.py` | Driver: sets up the code, downloads the models, and runs the 347 jobs in their original order. |
-| `src/pipeline_jobs.json` | The 347 jobs: stage, code version, code hash, exact arguments. |
+| `src/run_pipeline.py` | Driver: sets up the code, downloads the models and datasets (pinned revisions), and runs the 343 jobs stage by stage. |
+| `src/pipeline_jobs.json` | The 343 jobs: stage, code version, code hash, exact arguments, and for training jobs the edits that are merged later. |
 | `src/code/` | The 21 code versions the jobs ran (training, merging, evaluation), with comments and docstrings removed. Every Python file has the same syntax tree as the code that ran; server-operation scripts are left out. |
 | `src/analysis/` | Readers that turn the jobs' outputs into `run_values.json` (`build_run_values.sh`). |
 | `src/prereg/` | The registered rule bundles: which rules are stacked together and which trained edits are merged. |
@@ -35,7 +35,7 @@ jupyter nbconvert --to notebook --execute --inplace reproduce_results.ipynb    #
 ```
 
 Run it from the package folder: the notebook then reads `results/run_values.json`; without that file it uses the
-copy embedded in the notebook (the two are identical). Running time: under a minute, about 3 seconds of computation.
+copy embedded in the notebook (the same values). Running time: under a minute, about 3 seconds of computation.
 The saved outputs in the submitted notebook are the expected results.
 
 - **Section 1** computes RegMean with no anchor, a uniform anchor and the stratified anchor in closed form on a small
@@ -49,22 +49,27 @@ The saved outputs in the submitted notebook are the expected results.
 
 ### 3.1 Computing resources
 
-The reported runs used one GPU per run. Any GPU with the memory below runs the jobs; slower hardware only takes
-longer. Running times are GPU-hours measured on the original runs (wall clock x GPUs).
+**GPU.** Use an NVIDIA RTX PRO 6000 Blackwell (98 GB), the GPU of the original runs; one GPU per job. This is a
+requirement of the code, not only of speed: the merging code accepts only edits trained on this GPU type (so that every
+compared value comes from one hardware type), and the readers accept a run only if the unedited model reproduces its
+recorded perplexity to 1e-9, which needs the same GPU type and the package versions of `src/requirements.txt`. Each
+process is capped at half of the card (48 GiB), so smaller cards run out of memory even where the peak below is lower.
+`run` checks the GPU name and stops otherwise. Running times are GPU-hours measured on the original runs.
 
 __REQ_TABLE__
 
 ### 3.2 Environment setup
 
-1. Linux (x86_64) with an NVIDIA GPU and a CUDA driver recent enough for PyTorch 2.14; Python 3.12; internet access
-   to huggingface.co for the first download.
+1. Linux (x86_64), the GPU above with a CUDA driver recent enough for PyTorch 2.14, Python 3.12, internet access to
+   huggingface.co for the first download.
 2. Install the packages of the original environment:
    ```bash
    python3.12 -m venv .venv && . .venv/bin/activate
    pip install -r src/requirements.txt
    ```
 3. Hugging Face access for Gemma: accept the licence of `google/gemma-3-4b-it` on its Hugging Face page and
-   `export HF_TOKEN=<your token>`. Qwen2.5-3B-Instruct needs no token. Models and datasets are stored under
+   `export HF_TOKEN=<your token>` (a token saved with `huggingface-cli login` elsewhere is not seen, because
+   `HF_HOME` points into `work`). Qwen2.5-3B-Instruct needs no token. Models and datasets are stored under
    `work/hf_home` (set `HF_HOME` beforehand to put them elsewhere; then use the same value for every command).
 
 ### 3.3 Execution
@@ -73,7 +78,7 @@ All commands are run from the package folder; `work` is the folder that will hol
 
 ```bash
 python src/run_pipeline.py --root work setup        # unpack the 21 code versions and check each code hash (CPU, seconds)
-python src/run_pipeline.py --root work prefetch     # download both models (exact revisions) and the general-question set
+python src/run_pipeline.py --root work prefetch     # download both models and the 8 datasets at the exact revisions used
 python src/run_pipeline.py --root work run --stage 1 --gpus 0
 python src/run_pipeline.py --root work run --stage 2 --gpus 0
 python src/run_pipeline.py --root work run --stage 3 --gpus 0
@@ -85,14 +90,16 @@ python src/run_pipeline.py --root work run --stage 6 --gpus 0
 | Stage | Jobs | What runs | Reads |
 |---|---|---|---|
 | 1 | 199 | Train the single-rule edits on Gemma 3 4B IT: rank-1, gated rank-1 and LoRA (rank 8) edits | - |
-| 2 | 64 | Stack 6, 7, 20 and 50 edits with each merge method (plain sum, scaled sum, task arithmetic, TIES-Merging, RegMean, gate thresholds) | stage 1 |
+| 2 | 60 | Stack 6, 7, 20 and 50 edits with each merge method (plain sum, scaled sum, task arithmetic, TIES-Merging, RegMean, gate thresholds) | stage 1 |
 | 3 | 64 | RegMean with uniform and stratified anchors; KL to the original model on wiki, code, math and chat text | stages 1-3 |
 | 4 | 4 | Generation diagnostics (200 chat prompts, greedy decoding, up to 1,024 new tokens) | stages 1-3 |
 | 5 | 10 | Train the edits of Qwen2.5-3B-Instruct | - |
 | 6 | 6 | Merge and measure Qwen2.5-3B-Instruct | stages 5-6 |
 
-- Jobs run one at a time in the recorded order. A finished job is skipped, so a command can simply be re-run after an
-  interruption; a failed job stops the command and its log says why.
+- Jobs run one at a time, stage by stage, in the recorded order within a stage. A finished job is skipped, so after an
+  interruption the same command can be run again: the folder of an unfinished job is moved aside
+  (`<job>.incomplete-N`) and the job starts again. A failed job, or a training job whose merged edits did not all
+  finish, stops the command; its `log.txt` says why.
 - `list [--stage N]` shows the jobs; `run --dry-run` prints the exact command of every job; `run --only <id>` runs one.
 - Several GPUs: stages 1, 2 and 5 consist of independent jobs, so disjoint `--only` lists can run at the same time on
   different `--gpus`. Within stages 3, 4 and 6 later jobs read earlier ones: keep their order.
@@ -104,12 +111,16 @@ The same steps can be run inside the notebook: set `RUN_FULL_PIPELINE = True` in
 ### 3.4 From the new outputs to the tables
 
 ```bash
+cp results/run_values.json results/run_values_submitted.json      # keep the submitted values
 bash src/analysis/build_run_values.sh work/1.0/runs results/run_values.json
+pip install jupyter
 jupyter nbconvert --to notebook --execute --inplace reproduce_results.ipynb
 ```
 
-The readers check each run (errors, base-model values, install/restore checks) before using it, and the notebook
-then recomputes every table and figure from the new `results/run_values.json`.
+The readers keep only valid runs (no errors and the base model's recorded values reproduced; for the anchor runs also
+the install/restore checks and the identity with their reference runs), and the notebook then recomputes every table
+and figure from the new `results/run_values.json`. The noise floor used in Section 2 (12 % of the format-token KL,
+0.02 of the score) is a fixed constant, measured once by re-solving one merge in a different floating-point order.
 
 ### 3.5 Checks made before submission
 

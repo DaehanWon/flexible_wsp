@@ -46,10 +46,12 @@ g = load("gscale.json")
 for arm, per in (g or {}).get("curve", {}).items():
     for bundle, v in per.items():
         chain, n = bundle.split("_N")
-        mf = (((g.get("merge_overhead") or {}).get(arm) or {}).get(bundle) or {}).get("merge_flops")
+        mo = ((g.get("merge_overhead") or {}).get(arm) or {}).get(bundle) or {}
+        mf = mo.get("merge_flops")
+        sel = 2 * 3880263168 * mo["dev_select_tokens"] if mo.get("dev_select_tokens") else 0
         data["stacking"].append({"method_id": METHOD_ID[arm], "chain": chain, "N": int(n), "wiki_ppl_change_pct": r(v.get("ppl_pct"), 4),
                                  "general_kept": r(v.get("general_kept"), 4), "rule_retention": r(v.get("retention"), 4),
-                                 "mmlu_change_points": r(v.get("mmlu"), 2), "merge_flops": mf, "valid": bool(v.get("base"))
+                                 "mmlu_change_points": r(v.get("mmlu"), 2), "merge_flops": mf, "selection_flops": sel, "valid": bool(v.get("base"))
                                  and v.get("errors") == 0})
 
 r1, lo, gr = load("rma_rank1ood.json"), load("rma_loraood.json"), load("rma_grid.json")
