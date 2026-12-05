@@ -39,10 +39,10 @@ ORIG_ROOT = "/data/daehan/Flexible_WSP"
 
 # Measured peaks (from the runs' own records): GPU = torch.cuda.max_memory_allocated, host RAM = resident memory.
 REQUIREMENTS = {
-    "1_train_edits": {"gpu_gib": 32, "host_ram_gib": 8, "gpu_hours": 73.6},
-    "2_stack_merge": {"gpu_gib": 20, "host_ram_gib": 74, "gpu_hours": 27.0},
-    "3_anchored_regmean": {"gpu_gib": 24, "host_ram_gib": 85, "gpu_hours": 36.3},
-    "4_generation_diagnostics": {"gpu_gib": 31, "host_ram_gib": 80, "gpu_hours": 3.5},
+    "1_train_edits": {"gpu_gib": 32, "host_ram_gib": 8, "gpu_hours": 80.3},
+    "2_stack_merge": {"gpu_gib": 20, "host_ram_gib": 74, "gpu_hours": 21.8},
+    "3_anchored_regmean": {"gpu_gib": 24, "host_ram_gib": 85, "gpu_hours": 28.8},
+    "4_generation_diagnostics": {"gpu_gib": 31, "host_ram_gib": 80, "gpu_hours": 12.9},
     "5_second_model_train_edits": {"gpu_gib": 25, "host_ram_gib": 5, "gpu_hours": 7.0},
     "6_second_model_merge_and_measure": {"gpu_gib": 30, "host_ram_gib": 80, "gpu_hours": 2.4},
 }

@@ -269,29 +269,28 @@ def dominated(p, others):
     return any((o[0] <= p[0] and o[1] >= p[1]) and (o[0] < p[0] or o[1] > p[1]) for o in others)
 
 pts["abs_dppl"] = pts.wiki_test_ppl_change_pct.abs()
-rows, tot = [], {"ppl": [0, 0, 0, 0], "kl": [0, 0, 0, 0]}
+rows, tot = [], {}
 for s in SETS:
     t = pts[(pts.chain == s[0]) & (pts.N == s[1])]
     r1, lo = t[t.method_id == "rank1_regmean"], t[t.method_id == "lora_regmean"]
-    row = {"rule set": SET[s]}
     lo_kl = lo[lo.kl_wiki.notna()]
-    for key, col in (("ppl", "abs_dppl"), ("kl", "kl_wiki")):
+    row = {"rule set": SET[s]}
+    for key, col, lset, name in (("pplall", "abs_dppl", lo, "|wiki ppl change|, all 7 LoRA weights"),
+                                 ("ppl", "abs_dppl", lo_kl, "|wiki ppl change|, KL-measured LoRA weights"),
+                                 ("kl", "kl_wiki", lo_kl, "wiki KL")):
         a = [(x, y) for x, y in zip(r1[col], r1.score) if pd.notna(x)]
-        b = [(x, y) for x, y in zip(lo_kl[col], lo_kl.score) if pd.notna(x)]
+        b = [(x, y) for x, y in zip(lset[col], lset.score) if pd.notna(x)]
         dl, dr = sum(dominated(p, a) for p in b), sum(dominated(p, b) for p in a)
-        name = "|wiki ppl change|" if key == "ppl" else "wiki KL"
-        row[f"{name}: LoRA points dominated by rank-1"] = f"{dl} / {len(b)}"
-        row[f"{name}: rank-1 points dominated by LoRA"] = f"{dr} / {len(a)}"
-        tot[key] = [tot[key][0] + dl, tot[key][1] + len(b), tot[key][2] + dr, tot[key][3] + len(a)]
+        row[f"{name}: LoRA dominated"] = f"{dl} / {len(b)}"
+        row[f"{name}: rank-1 dominated"] = f"{dr} / {len(a)}"
+        old_t = tot.get(key, [0, 0, 0, 0])
+        tot[key] = [old_t[0] + dl, old_t[1] + len(b), old_t[2] + dr, old_t[3] + len(a)]
     rows.append(row)
-display(pd.DataFrame(rows).set_index("rule set"))
-print(f"Total, x = |wiki ppl change|: LoRA dominated {tot['ppl'][0]}/{tot['ppl'][1]}, rank-1 dominated {tot['ppl'][2]}/{tot['ppl'][3]}")
-print(f"Total, x = wiki KL          : LoRA dominated {tot['kl'][0]}/{tot['kl'][1]}, rank-1 dominated {tot['kl'][2]}/{tot['kl'][3]}")
-print("Both counts use the same points: every rank-1 anchor weight, and the LoRA anchor weights at which KL was measured (0, 1, 30, 300).")
-full = sum(sum(dominated(p, [(x, y) for x, y in zip(t1.abs_dppl, t1.score)]) for p in zip(tl.abs_dppl, tl.score))
-           for t1, tl in [(pts[(pts.chain == s[0]) & (pts.N == s[1]) & (pts.method_id == "rank1_regmean")],
-                           pts[(pts.chain == s[0]) & (pts.N == s[1]) & (pts.method_id == "lora_regmean")]) for s in SETS])
-print(f"On the full LoRA weight grid (7 weights, perplexity only): LoRA points dominated by rank-1 {full}/{len(pts[pts.method_id == 'lora_regmean'])}.")
+display(pd.DataFrame(rows).set_index("rule set").T)
+for key, label in (("pplall", "|wiki ppl change|, all 7 LoRA weights      "), ("ppl", "|wiki ppl change|, KL-measured LoRA weights"),
+                   ("kl", "wiki KL                                    ")):
+    print(f"Total, x = {label}: LoRA dominated {tot[key][0]}/{tot[key][1]}, rank-1 dominated {tot[key][2]}/{tot[key][3]}")
+print("LoRA KL was measured at anchor weights 0, 1, 30 and 300 (of the 7); rank-1 at all 7. On the same points the ranking still flips.")
 
 ex = pts[(pts.chain == "I") & (pts.N == 20)]
 a1 = ex[(ex.method_id == "rank1_regmean") & (ex.anchor_weight == 1)].iloc[0]
@@ -302,11 +301,11 @@ print(f"Example (Chain I, N=20): rank-1 anchor 1 has wiki ppl change {a1.wiki_te
 
 fig, axes = plt.subplots(2, 4, figsize=(13, 6), sharey="col")
 for j, s in enumerate(SETS):
-    t = pts[(pts.chain == s[0]) & (pts.N == s[1]) & pts.kl_wiki.notna()]
+    t = pts[(pts.chain == s[0]) & (pts.N == s[1])]
     for i, (col, lab) in enumerate((("abs_dppl", "|wiki ppl change| (%, log)"), ("kl_wiki", "wiki KL to original (log)"))):
         ax = axes[i, j]
         for m, mk, c in (("rank1_regmean", "o-", "tab:orange"), ("lora_regmean", "s-", "tab:blue")):
-            u = t[t.method_id == m].sort_values("anchor_weight")
+            u = t[(t.method_id == m) & t[col].notna()].sort_values("anchor_weight")
             ax.plot(u[col], u.score, mk, color=c, ms=4, label="Rank-1 + RegMean + anchor" if m.startswith("rank1") else "LoRA + RegMean + anchor")
         ax.set_xscale("log"); ax.set_xlabel(lab)
         if j == 0:
@@ -314,7 +313,7 @@ for j, s in enumerate(SETS):
         if i == 0:
             ax.set_title(SET[s])
 axes[0, 0].legend(fontsize=7)
-fig.suptitle("The same runs on two x-axes: the ranking of the two merges flips when perplexity change is replaced by KL")
+fig.suptitle("Two x-axes for the same merges (LoRA KL measured at 4 of the 7 anchor weights): the ranking flips")
 plt.tight_layout(); plt.show()'''
 
 S2_P3 = r'''# Part 3. Where the merged models move: chat-format tokens vs content tokens, and what changes in generation.
@@ -376,6 +375,31 @@ axes[1].set_xticks(x); axes[1].set_xticklabels([SET[s] for s in SETS], fontsize=
 axes[1].set_ylabel("median answer length (tokens)"); axes[1].set_title("Generation")
 axes[1].legend(fontsize=7, ncol=2, loc="upper center", bbox_to_anchor=(0.5, -0.12))
 plt.tight_layout(); plt.show()'''
+
+S2_P3B = r'''# Part 3b. Why the rank-1 merge moves wiki text about 10x more than the LoRA merge (no anchor).
+dg = pd.DataFrame(DATA.get("diagnosis3") or [])
+if dg.empty:
+    print("Diagnosis 3:", NOT_DONE)
+else:
+    rows = []
+    for _, d in dg.iterrows():
+        rows.append({"rule set": SET[(d.chain, d.N)],
+                     "single edits, mean": round(d.single_mean_rank1 / d.single_mean_lora, 2),
+                     "single edits, median": round(d.single_median_rank1 / d.single_median_lora, 2),
+                     "merged": round(d.merged_kl_wiki_rank1 / d.merged_kl_wiki_lora, 1),
+                     "widening by merging": round((d.merged_kl_wiki_rank1 / d.merged_kl_wiki_lora) / (d.single_mean_rank1 / d.single_mean_lora), 2),
+                     "merged rank-1 / mean of its single edits": round(d.merged_kl_wiki_rank1 / d.single_mean_rank1, 2),
+                     "merged LoRA / mean of its single edits": round(d.merged_kl_wiki_lora / d.single_mean_lora, 2)})
+    print("Wiki KL to the original model. First three columns: rank-1 divided by LoRA (single edits installed alone, "
+          "and the RegMean merge of the whole bundle, no anchor).")
+    display(pd.DataFrame(rows).set_index("rule set"))
+    groups = [c for c in dg.columns if c.startswith("layers_")]
+    lg = pd.DataFrame({SET[(d.chain, d.N)]: {c.replace("layers_", "layers ").replace("_kl_wiki_rank1", ""): round(d[c] / d.merged_kl_wiki_rank1, 2)
+                                             for c in groups} for _, d in dg.iterrows()}).T
+    print("The merged rank-1 edit installed in one layer group only: wiki KL as a share of the full merged edit's wiki KL.")
+    display(lg)
+    print("Share of the summed single-edit wiki KL that comes from the 3 largest rank-1 edits: "
+          + ", ".join(f"{SET[(d.chain, d.N)]} {d.single_top3_share_rank1:.2f}" for _, d in dg.iterrows()))'''
 
 S2_P4 = r'''# Part 4. Stratified anchor on LoRA + RegMean: weight the anchor rows whose next token is a chat-format token separately.
 # Held fixed per rule set: rules, LoRA edits, anchor text (65,536 tokens; format rows about 1.3 %), evaluation texts.
@@ -473,7 +497,8 @@ for key, name in names.items():
         rows.append({"anchor": name, "score": NOT_DONE})
         continue
     fk, ck, cp = p.get("format_kl"), p.get("content_kl"), p.get("ppl_change_pct_chat")
-    rows.append({"anchor": name, "score": p["score"], "wiki ppl change": f"{p['wiki_test_ppl_change_pct']:+.2f}%",
+    rows.append({"anchor": name, "score": p["score"], "wiki KL": NOT_DONE if p.get("kl_wiki") is None else round(p["kl_wiki"], 3),
+                 "wiki ppl change": f"{p['wiki_test_ppl_change_pct']:+.2f}%",
                  "chat ppl change": NOT_DONE if cp is None else f"{cp:+.1f}%",
                  "format-token KL": NOT_DONE if fk is None else round(fk, 3),
                  "content-token KL": NOT_DONE if ck is None else round(ck, 4),
@@ -489,6 +514,41 @@ if sm and sm.get("generation"):
             .rename(columns={"median_len": "median answer length", "ended_share": "ended"}).set_index("model"))
 else:
     print("Generation check:", NOT_DONE)'''
+
+S2_P6 = r'''# Part 6. Training-seed replication: Chain I, N=7 (7 behaviour rules), LoRA + RegMean, expert training seed 100 vs 200.
+# Held fixed: model, rules and items, training code and settings, merge code, anchor and measurement texts, GPU type.
+# Varied: only the training seed of the expert sessions (LoRA initialisation and batch order).
+sr = pd.DataFrame(DATA.get("seed_replication") or [])
+if sr.empty:
+    print("Seed replication:", NOT_DONE)
+else:
+    names = {"plain": "no anchor", "uniform30": "uniform 30", "f1": "stratified 1", "f3": "stratified 3", "f10": "stratified 10",
+             "f30": "stratified 30", "f100": "stratified 100", "f300": "stratified 300"}
+    sr["anchor"] = sr.point.map(names)
+    w = sr.pivot(index="anchor", columns="seed", values=["score", "format_kl"]).reindex(list(names.values()))
+    w.columns = [f"{a} (seed {b})" for a, b in w.columns]
+    display(w.round(4))
+    def pt(seed, p):
+        return sr[(sr.seed == seed) & (sr.point == p)].iloc[0]
+    for seed in sorted(sr.seed.unique()):
+        p0, u = pt(seed, "plain"), pt(seed, "uniform30")
+        s1 = [p for p in ("f30", "f300") if pt(seed, p).format_kl <= 0.5 * p0.format_kl and pt(seed, p).score >= p0.score - 0.05]
+        f = pt(seed, "f30")
+        s2 = f.format_kl <= (1 - NOISE["format_kl_relative"]) * u.format_kl or f.score > u.score + NOISE["score"]
+        print(f"seed {seed}: stratified 30 / 300 format-token KL x{pt(seed, 'f30').format_kl / p0.format_kl:.3f} / "
+              f"x{pt(seed, 'f300').format_kl / p0.format_kl:.3f} of no anchor, score {pt(seed, 'f30').score - p0.score:+.4f} / "
+              f"{pt(seed, 'f300').score - p0.score:+.4f}; uniform 30 x{u.format_kl / p0.format_kl:.3f}, {u.score - p0.score:+.4f}. "
+              f"KL <= 0.5x and score >= -0.05 at: {', '.join(names[x] for x in s1) or 'none'}; stratified 30 beats uniform 30 beyond the noise floor: {s2}")
+    seeds = sorted(sr.seed.unique())
+    d = [(names[p], pt(seeds[1], p).score - pt(seeds[0], p).score, pt(seeds[1], p).format_kl / pt(seeds[0], p).format_kl - 1)
+         for p in ("plain", "uniform30", "f30", "f300")]
+    print("Same point, seed 200 minus seed 100: " + "; ".join(f"{n}: score {a:+.4f}, format-token KL {b:+.1%}" for n, a, b in d))
+    print(f"Score differences between seeds are {min(abs(a) for _, a, _ in d) / NOISE['score']:.1f}-"
+          f"{max(abs(a) for _, a, _ in d) / NOISE['score']:.1f}x the {NOISE['score']} noise floor, which covers only the numerical "
+          "noise of the solve. Within a seed, stratified / no-anchor format-token KL is "
+          + ", ".join(f"{names[p]} {pt(seeds[0], p).format_kl / pt(seeds[0], 'plain').format_kl:.3f} vs "
+                      f"{pt(seeds[1], p).format_kl / pt(seeds[1], 'plain').format_kl:.3f}" for p in ("f30", "f300"))
+          + " (seed 100 vs 200).")'''
 
 S3_HEAD = """## Section 3. Full pipeline: training, merging and evaluation (off by default)
 
@@ -589,8 +649,8 @@ nb.cells = [nbf.v4.new_markdown_cell(TITLE), nbf.v4.new_code_cell(SETUP),
             nbf.v4.new_markdown_cell(S1_HEAD), nbf.v4.new_code_cell(S1_ALGO), nbf.v4.new_code_cell(S1_DATA),
             nbf.v4.new_code_cell(S1_SWEEP),
             nbf.v4.new_markdown_cell(S2_HEAD), nbf.v4.new_code_cell(S2_DATA), nbf.v4.new_code_cell(S2_P1),
-            nbf.v4.new_code_cell(S2_P2), nbf.v4.new_code_cell(S2_P3), nbf.v4.new_code_cell(S2_P4),
-            nbf.v4.new_code_cell(S2_P5)]
+            nbf.v4.new_code_cell(S2_P2), nbf.v4.new_code_cell(S2_P3), nbf.v4.new_code_cell(S2_P3B), nbf.v4.new_code_cell(S2_P4),
+            nbf.v4.new_code_cell(S2_P5), nbf.v4.new_code_cell(S2_P6)]
 if BUNDLE:
     b64 = base64.b64encode(open(BUNDLE, "rb").read()).decode()
     lines = "\n".join(f'    "{b64[i:i + 4000]}"' for i in range(0, len(b64), 4000))

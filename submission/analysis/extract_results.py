@@ -141,6 +141,41 @@ if m and m.get("points"):
 else:
     data["missing"].append("second model (Qwen2.5-3B-Instruct, N=20)")
 
+diag = []
+for b in BUNDLES:
+    d = (((load("kld.json") or {}).get("by_bundle") or {}).get(b) or {})
+    sw = (d.get("singles") or {}).get("wiki") or {}
+    if not d.get("M1") or not d.get("ML") or not sw:
+        data["missing"].append(f"diagnosis 3 {b}")
+        continue
+    row = {**cn(b), "merged_kl_wiki_rank1": r(d["M1"]["wiki"]), "merged_kl_wiki_lora": r(d["ML"]["wiki"]),
+           "single_mean_rank1": r(sw.get("mean_r1")), "single_mean_lora": r(sw.get("mean_lo")),
+           "single_median_rank1": r(sw.get("median_r1")), "single_median_lora": r(sw.get("median_lo")),
+           "single_top3_share_rank1": r(d.get("singles_r1_top3_share_wiki"), 4),
+           "merged_rule_items_top3_share": r(d.get("rule_items_top3_share"), 4)}
+    for g, v in (d.get("bands_r1") or {}).items():
+        row[f"layers_{g}_kl_wiki_rank1"] = r(v)
+    diag.append(row)
+data["diagnosis3"] = diag
+
+sd = load("seed2.json")
+if sd and sd.get("seeds"):
+    rows = []
+    for key, v in sd["seeds"].items():
+        if not v.get("valid"):
+            data["missing"].append(f"seed replication {key}")
+            continue
+        for pt, q in (v.get("points") or {}).items():
+            if pt == "repro":
+                continue
+            kl, pp = q.get("kl") or {}, q.get("ppl_pct") or {}
+            rows.append({"seed": v.get("session_seed"), "point": pt, "score": r(q.get("score"), 4), "format_kl": r(q.get("format_kl")),
+                         "content_kl": r(q.get("content_kl")), "kl_wiki": r(kl.get("wiki")), "ppl_change_pct_chat": r(pp.get("chat"), 4)})
+    data["seed_replication"] = rows
+else:
+    data["seed_replication"] = []
+    data["missing"].append("seed replication")
+
 json.dump(data, open(OUT, "w"), separators=(",", ":"))
 print(f"wrote {OUT}: " + ", ".join(f"{k} {len(v) if isinstance(v, list) else ('set' if v else 'none')}" for k, v in data.items()))
 print("missing:", data["missing"])

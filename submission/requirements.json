@@ -2,34 +2,34 @@
  "stages": [
   {
    "stage": "1 Train single-rule edits (Gemma 3 4B IT)",
-   "jobs": 199,
+   "jobs": 220,
    "accelerator memory per job (GiB)": "31.6 (typical 28.2)",
    "RAM per job (GiB)": "8 (start test)",
-   "GPU-hours for the stage": "73.6 (median 0.14 per job)",
+   "GPU-hours for the stage": "80.3 (median 0.15 per job)",
    "source": "max_memory_allocated of the original runs; RAM measured in a 9-minute start test of this package"
   },
   {
    "stage": "2 Stack 6-50 edits, every merge method",
-   "jobs": 60,
+   "jobs": 48,
    "accelerator memory per job (GiB)": "19.7",
    "RAM per job (GiB)": "3 for rank-1 RegMean (start test, full run reproduced); about 74 for LoRA RegMean (estimate)",
-   "GPU-hours for the stage": "27.0 (median 0.3)",
+   "GPU-hours for the stage": "21.8 (median 0.3)",
    "source": "original runs; RAM: start test of this package and an estimate from the float64 input Grams of 34 layers"
   },
   {
    "stage": "3 Anchored RegMean (uniform / stratified), off-wiki KL",
-   "jobs": 64,
+   "jobs": 42,
    "accelerator memory per job (GiB)": "23.7",
    "RAM per job (GiB)": "84.7",
-   "GPU-hours for the stage": "36.3 (median 0.5)",
+   "GPU-hours for the stage": "28.8 (median 0.59)",
    "source": "original runs (peak RAM measured on the stratified-anchor runs)"
   },
   {
    "stage": "4 Generation diagnostics",
-   "jobs": 4,
+   "jobs": 16,
    "accelerator memory per job (GiB)": "30.4",
    "RAM per job (GiB)": "16 after the merge was installed in the start test; about 80 at peak (estimate, same Grams as stage 3)",
-   "GPU-hours for the stage": "3.5 (median 0.84)",
+   "GPU-hours for the stage": "12.9 (median 0.65)",
    "source": "original runs; RAM: start test"
   },
   {
@@ -63,8 +63,8 @@
    "size (GB)": "at most 0.8"
   },
   {
-   "item": "outputs of all 343 runs",
-   "size (GB)": "7.2"
+   "item": "outputs of all 342 runs",
+   "size (GB)": "about 7"
   },
   {
    "item": "original code and task sources",
@@ -85,6 +85,6 @@
   "disk_gb": 40,
   "gpu_name": "RTX PRO 6000"
  },
- "gpu_hours": "about 150",
- "compute": "about 150 GPU-hours in total (sum of the stages: 149.8), i.e. about 6 days on one GPU; stages 1, 2 and 5 consist of independent jobs that can run on several GPUs at once."
+ "gpu_hours": "about 155",
+ "compute": "about 155 GPU-hours in total (sum of the stages: 153.2), i.e. about 6.5 days on one GPU; stages 1, 2 and 5 consist of independent jobs that can run on several GPUs at once."
 }
