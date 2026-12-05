@@ -140,6 +140,10 @@ restore check follows) and returns a JSON-able dict, written as by_arm[arm]["ood
                  WikiText-103 test ppl, and ood_eval.measure (1.1-oodeval 056e01d unchanged: wiki / code / math / chat, KL,
                  ppl, chat format / content roles) on that merge; no test grading; ood_base.json, ood_l<l0>.json,
                  by_arm[a]["ood"][l0], by_arm[a]["flops_lm"] (see lora_ood_arm).
+  v9regmean_awc_ood (1.1-rmanchor F, registered 12-05 13:15): v9regmean_awc's anchor_arm unchanged up to the merges, the
+                 validation pass, the primary and the npz saves (no solo / stacked test grading), then per l0 (0 and the grid)
+                 the merged stack installed by EvalTarget.set_stack, the general_eval wiki test ppl and ood_eval.measure on it
+                 (install = set_stack, as the P3 runs installed the saved npz); see rank1_ood_arm.
 Memory: model ~9.8 GiB + generation + one 1024-token window's logits (~0.6 GiB) + RegMean one layer (~0.4 GiB inputs,
 3 x 0.84 GiB Gram / factor); expected peak <= ~20 GiB; --gpu-cap-gib 30 after the sessions are built.
 Outputs: gstack.json (partial while running), result.json, base.json (general_eval), test_rows.jsonl, test_answers.jsonl,
@@ -247,6 +251,8 @@ ARMS = {
     "lora2rm_awc_ood": {"src": "lora2e4", "arm": "lora_ours_ref", "commit": "3c2af4b", "gated": False,
                         "merge": "ood_lora", "kind": "lora", "lr": 2e-4, "accum": 2, "data_arm": "v9",
                         "anchor": "wc"},                               # 1.1-rmanchor E (12-05 11:50): off-wiki per l0, no test
+    "v9regmean_awc_ood": {"src": "v9", "arm": "v9_auto", "commit": "e8ef3e7", "gated": False, "merge": "regmean_anchor_ood",
+                          "anchor": "wc"},                             # 1.1-rmanchor F (12-05 13:15): awc's merges, off-wiki per l0
 }
 LORA_CACHE_GIB = 8.0
 FACT_FILE_DEFAULT = "/data/daehan/Flexible_WSP/1.1/prereg/factmerge.json"
@@ -259,7 +265,7 @@ SRC_OF_ARM = {"v9": "v9", "v9regmean": "v9", "v9gatec": "gc", "lora2": "lora", "
               "lora2rm_awc_grid": "lora",                                                              # 1.1-rmanchor A
               "v9regmean_awf": "v9",                                                                   # 1.1-rmanchor D
               "v9regmean_exp": "v9", "lora2rm_exp": "lora",                                            # 1.1-rmanchor B, C
-              "lora2rm_awc_ood": "lora"}                                                               # 1.1-rmanchor E
+              "lora2rm_awc_ood": "lora", "v9regmean_awc_ood": "v9"}                                                               # 1.1-rmanchor E
 THR_GRID_DEFAULT = "0.1,0.2,0.3,0.4,0.5"                    # 1.1-gscalefix: dead-zone t (dev)
 TOPK_P_GRID_DEFAULT = "0.1,0.2,0.3,0.5"                     # 1.1-gscalefix: null-slot tau = logit(p) (dev)
 LM_PARAMS_TOTAL = 3880263168                                # 1.0/ops/model_params.json lm_params_total (FLOPs basis)
@@ -802,7 +808,7 @@ def plan_main(args, arms, bundles, rules_of, drops, fb=None):
         out["fact_bundles"] = {b: {k: v for k, v in fb[b].items() if k != "listed_l412"} for b in bundles}
     out["memory_plan_gib"] = {"model_bf16": 9.8, "generation_and_window_logits": "<= 4", "regmean_one_layer": "<= 3",
                               "expected_peak": "<= 20", "cap": args.gpu_cap_gib, "launcher_size": 30}
-    if any(ARMS[a]["merge"] in ("regmean_anchor", "regmean_anchor_lora", "regmean_anchor_lora_grid", "exp_rank1", "exp_lora", "ood_lora") for a in arms):  # 1.1-rmanchor
+    if any(ARMS[a]["merge"] in ("regmean_anchor", "regmean_anchor_lora", "regmean_anchor_lora_grid", "exp_rank1", "exp_lora", "ood_lora", "regmean_anchor_ood") for a in arms):  # 1.1-rmanchor
         out["anchor"] = {"tokens": args.anchor_tokens, "grid": [0.0] + AN.parse_grid(args.anchor_grid),
                          "val_windows": args.val_windows, "kinds": {a: ARMS[a].get("anchor") for a in arms},
                          "memory_extra_gib": "G_text float64 d x d (0.8) + one more solve factor (0.8) + an anchor batch "
@@ -822,6 +828,11 @@ def plan_main(args, arms, bundles, rules_of, drops, fb=None):
                 "~74-78 GiB CPU, GPU as lora2rm_awc ~21 GiB measured, cap 30). Time from the 1.1_RMAL runs: their whole arm "
                 "(captures, Grams, 7 validation solves) 1680-2360 s + per grid l0 ~140-160 s stacked test + ~20-40 s general "
                 "+ one re-solve: N20 ~1.0 h, N50 ~1.3 h per line")
+        if "v9regmean_awc_ood" in arms:                                # 1.1-rmanchor F
+            out["anchor"]["v9regmean_awc_ood_plan"] = (
+                "v9regmean_awc's merges (l0 = 0 and the grid), validation pass, primary and npz saves, then per l0: set_stack, "
+                "general_eval wiki test ppl, ood_eval.measure (install = set_stack), restore check; no test grading. GPU as "
+                "the RMA awc runs (13.2-14.6 GiB measured) + ood_eval logits (~2.5 GiB): <= ~18 GiB, cap 30")
         if "lora2rm_awc_ood" in arms:                                  # 1.1-rmanchor E
             out["anchor"]["lora2rm_awc_ood_plan"] = (
                 "lora2rm_awc_grid's captures, Grams and validation pass (l0 = 0 and every grid value), then for l0 = 0 and each "
@@ -905,7 +916,7 @@ def main():
     if not arms or any(a not in ARMS for a in arms):
         sys.exit(f"refused: --arms {args.arms!r} (of {sorted(ARMS)})")
     smoke = args.smoke or os.environ.get("RUN_SMOKE") == "1"
-    if any(ARMS[a]["merge"] in ("regmean_anchor", "regmean_anchor_lora", "regmean_anchor_lora_grid", "exp_rank1", "exp_lora", "ood_lora") for a in arms):  # 1.1-rmanchor
+    if any(ARMS[a]["merge"] in ("regmean_anchor", "regmean_anchor_lora", "regmean_anchor_lora_grid", "exp_rank1", "exp_lora", "ood_lora", "regmean_anchor_ood") for a in arms):  # 1.1-rmanchor
         try:
             AN.parse_grid(args.anchor_grid)
         except ValueError as ex:
@@ -1642,6 +1653,8 @@ def main():
         log(f"{a}: validation ppl change % {[(x['lambda0'], round(x['val_ppl_pct'], 3)) for x in table]} (l0 = 0: "
             f"{arec['selection']['l0_zero']['val_ppl_pct']:.3f}); primary l0 {prim:g} (within 1 %: {found})")
         write_out(True)
+        if ARMS[a]["merge"] == "regmean_anchor_ood":                   # 1.1-rmanchor F: off-wiki per l0 instead of grading
+            return rank1_ood_arm(a, arec, ents, lams, prim, val, vb, t_a)
         # every l0 graded as v9regmean is
         arec["grid"] = {}
         for l0 in lams:
@@ -1729,6 +1742,145 @@ def main():
         arec["summary"] = dict(pg["summary"], lambda0_primary=prim)
         arec["stack"] = {"n_entries": len(ents[prim]), "n_layer_edits": sum(len(e.get("edits", [])) for e in ents[prim]),
                          "n_gated_layer_edits": 0, "lora": False}
+        arec["seconds"] = round(time.time() - t_a, 1)
+        return 0
+
+    def rank1_ood_arm(a, arec, ents, lams, prim, val, vb, t_a):
+        """1.1-rmanchor F (v9regmean_awc_ood, registered 12-05 13:15): called by anchor_arm after its merges, validation pass,
+        primary choice and npz saves (the same lines as the finished 1.1_RMA_<bundle>_v9regmean_awc runs; no solo or stacked
+        test grading). One unedited ood pass (null check, wiki regression), then for every l0 (0 and the grid, ascending):
+        EvalTarget.set_stack(pairs(ents[l0])) (the stacked grading's install) -> install check -> general_eval WikiText-103
+        test ppl -> ood_eval.measure (1.1-oodeval 056e01d, unchanged) with install = set_stack of that stack and uninstall =
+        set_stack([]) (ood_eval.load_edit's plain rank-1 path, as the P3 runs installed the saved npz) -> base reproduced,
+        chat sums, ood wiki ppl = general_eval wiki ppl (1e-9) -> restore check. Writes ood_base.json, ood_l<l0>.json and
+        by_arm[a]["ood"][l0], by_arm[a]["flops_lm"]."""
+        nonlocal errors
+        import ood_eval as OE                                          # 1.1-oodeval 056e01d, unchanged
+        tok_a0 = tokens_now() - arec["merge_flops"]["merge_tokens"] - arec["selection"]["val_tokens"]
+        ev.set_stack([])
+        t1, tk = time.time(), tokens_now()
+        data = OE.OODData(ev.nt.tokenizer, OE.settings_of())
+        fp = OE.sha(json.dumps({"scorer": OE.SCORER, "settings": data.settings, "data": data.fingerprint(),
+                                "model": [C.TARGET_ID, C.TARGET_REVISION]}, sort_keys=True))
+        cnt = (lambda n: prog.tokens(n, 0))
+        bm = OE.measure(ev.nt, data, install=lambda: None, uninstall=lambda: None, count=cnt)
+        bcalls = bm.pop("_calls")
+        nc = OE.null_check(bm)
+        wb = bm["wiki"]["all"]["ppl_base"]
+        wreg = {"ppl": wb, "expected": OE.EXPECT_WIKI_PPL, "general_eval_base": base["ppl"]["ppl"],
+                "ok": abs(wb - OE.EXPECT_WIKI_PPL) <= 1e-9 * OE.EXPECT_WIKI_PPL and abs(wb - base["ppl"]["ppl"]) <= 1e-9 * wb}
+        if not nc["ok"] or not wreg["ok"]:
+            errors += 1
+            warnings.append(f"{a}: unedited off-wiki pass: null check {nc['ok']}, wiki regression {wreg}")
+        GE.write_json_atomic(out / "ood_base.json", {
+            "tool": OE.TOOL, "scorer": OE.SCORER, "fingerprint": fp, "created_at": C.now_kst(), "device": device,
+            "settings": data.settings, "data": data.prov, "role_rule": OE.ROLE_RULE, "measure": bm,
+            "headline": OE.headline(bm), "null_check": nc, "wiki_regression": wreg, "forward_tokens": bcalls["forward_tokens"]})
+        arec["ood_base"] = {"file": "ood_base.json", "fingerprint": fp, "data_fingerprint": data.fingerprint(),
+                            "ids_sha256": {d_: p_["ids_sha256"] for d_, p_ in data.prov.items()}, "settings": data.settings,
+                            "headline": OE.headline(bm), "null_check": nc, "wiki_regression": wreg,
+                            "forward_tokens": bcalls["forward_tokens"], "tokens_counted": tokens_now() - tk,
+                            "seconds": round(time.time() - t1, 1)}
+        arec["ood"] = {}
+        arec["ood_protocol"] = (
+            "anchor_arm's merges, validation and npz saves unchanged; then per l0 (0 and the grid, ascending): "
+            "EvalTarget.set_stack(the merged entries) -> general_eval WikiText-103 test ppl -> ood_eval.measure(install = "
+            "set_stack(the merged entries), uninstall = set_stack([])) -> restore check; no test grading")
+        log(f"{a}: unedited off-wiki pass {arec['ood_base']['seconds']} s, null check {nc['ok']}, wiki {wb!r}")
+        write_out(True)
+        for l0 in lams:
+            t1, tk = time.time(), tokens_now()
+            stack = pairs(ents[l0])
+            g = {"lambda0": l0, "primary": l0 == prim, "val_ppl": val[l0]["ppl"], "val_ppl_pct": 100.0 * (val[l0]["ppl"] / vb - 1.0)}
+            try:
+                ev.set_stack(stack)                                    # the stacked grading's install (bf16 weight write)
+                changed = sorted(GE.weight_change(ev))
+                hook_layers = sorted(getattr(ev, "_gate_layers", set()))
+                want_layers = sorted({x["layer"] for e in ents[l0] for x in e.get("edits", [])})
+                g["install"] = {"down_proj_layers_changed": changed, "gate_hook_layers": hook_layers, "edit_layers": want_layers,
+                                "ok": set(changed) <= set(want_layers) and not hook_layers and bool(changed)}
+                if not g["install"]["ok"]:
+                    errors += 1
+                    warnings.append(f"{a} l0 {l0:g}: install check failed {json.dumps(g['install'])[:400]}")
+                tw = tokens_now()
+                pp = ctx.eval_ppl()
+                g["wiki_test"] = {"ppl": pp["ppl"], "ppl_pct": 100.0 * (pp["ppl"] / base["ppl"]["ppl"] - 1.0),
+                                  "window_nll": pp["window_nll"], "tokens_counted": tokens_now() - tw}
+                ev.set_stack([])
+                to, tm = tokens_now(), time.time()
+                m = OE.measure(ev.nt, data, install=(lambda st=stack: ev.set_stack(st)), uninstall=(lambda: ev.set_stack([])),
+                               count=cnt)
+                calls = m.pop("_calls")
+                brep = OE.base_reproduced({"measure": bm}, m)
+                sums = {d_: v["sum_checks"]["by_target"]["ok"] and v["sum_checks"]["by_input"]["ok"]
+                        for d_, v in m.items() if "sum_checks" in v}
+                we = m["wiki"]["all"]["ppl_edit"]
+                wq = {"ood_wiki_ppl": we, "general_eval_wiki_ppl": pp["ppl"], "rel_diff": abs(we - pp["ppl"]) / pp["ppl"],
+                      "ok": abs(we - pp["ppl"]) <= 1e-9 * pp["ppl"]}
+                kl_pos = all((m[d_]["all"].get("kl_mean") or 0) > 0 for d_ in OE.DOMAINS if d_ in m)
+                bad = [x for x, ok in (("base_reproduced", brep["ok"]), ("chat_sums", all(sums.values())),
+                                       ("wiki_ppl_equal", wq["ok"]), ("edit_changes_every_domain", kl_pos)) if not ok]
+                if bad:
+                    errors += 1
+                    warnings.append(f"{a} l0 {l0:g}: off-wiki checks failed {bad}")
+                fname = f"ood_l{l0:g}.json"
+                GE.write_json_atomic(out / fname, {"tool": OE.TOOL, "scorer": OE.SCORER, "created_at": C.now_kst(),
+                                                   "device": device, "arm": a, "lambda0": l0, "fingerprint": fp,
+                                                   "headline": OE.headline(m), "measure": m, "role_rule": OE.ROLE_RULE})
+                g["ood"] = {"file": fname, "headline": OE.headline(m),
+                            "sanity": {"base_reproduced": brep, "chat_sums_ok": sums, "wiki_vs_general_eval": wq,
+                                       "kl_positive_every_domain": kl_pos},
+                            "forward_tokens": calls["forward_tokens"], "tokens_counted": tokens_now() - to,
+                            "flops_lm": 2 * LM_PARAMS_TOTAL * calls["forward_tokens"], "seconds": round(time.time() - tm, 1)}
+                rc = GE.restore_check(ctx, probe0)
+                g["restore"] = rc
+                if not rc["ok"]:
+                    errors += 1
+                    warnings.append(f"{a} l0 {l0:g}: restore check failed (weights / probe): stopped")
+                    arec["ood"][f"{l0:g}"] = g
+                    write_out(False)
+                    return 2
+            except Exception as ex:                                    # noqa: BLE001
+                errors += 1
+                warnings.append(f"{a} l0 {l0:g}: off-wiki measurement failed: {type(ex).__name__}: {ex}")
+                log(f"{a} l0 {l0:g} FAILED: {type(ex).__name__}: {ex}\n{traceback.format_exc()[-2000:]}")
+                ev.set_stack([])
+                arec["ood"][f"{l0:g}"] = g
+                write_out(False)
+                return 1
+            g["tokens_counted"] = tokens_now() - tk
+            g["seconds"] = round(time.time() - t1, 1)
+            g["max_memory_allocated_gib"] = R.mem_now()
+            arec["ood"][f"{l0:g}"] = g
+            hl = g["ood"]["headline"]
+            cg = hl["chat"]["chat_groups"]["by_target"]
+            log(f"{a} l0 {l0:g}{' (primary)' if l0 == prim else ''}: wiki test ppl {g['wiki_test']['ppl_pct']:+.3f} %, validation "
+                f"{g['val_ppl_pct']:+.3f} %; KL wiki {hl['wiki']['kl_mean']:.4f} code {hl['code']['kl_mean']:.4f} math "
+                f"{hl['math']['kl_mean']:.4f} chat {hl['chat']['kl_mean']:.4f}; chat ppl {hl['chat']['ppl_pct']:+.2f} %, format KL "
+                f"{cg['format']['kl_mean']:.4f} / content KL {cg['content']['kl_mean']:.4f}; {g['seconds']} s; restore ok; "
+                f"{R.mem_now()} GiB")
+            tick(f"{a} ood l0 {l0:g}")
+            write_out(True)
+        mf = arec["merge_flops"]
+        tok_all = tokens_now() - tok_a0
+        ood_tok = sum(x["ood"]["forward_tokens"] for x in arec["ood"].values()) + arec["ood_base"]["forward_tokens"]
+        wiki_tok = sum(x["wiki_test"]["tokens_counted"] for x in arec["ood"].values())
+        build = 2 * mf["gram_rules_controls"] + mf["gram_anchor"] + mf["solve_one_lambda"] * (1 + len(lams))
+        arec["flops_lm"] = {
+            "lm_params": LM_PARAMS_TOTAL, "tokens_counted_in_arm": tok_all,
+            "merge_forward": mf["forward_lm"], "validation_forward": arec["selection"]["val_flops_lm"],
+            "wiki_test_forward": 2 * LM_PARAMS_TOTAL * wiki_tok, "ood_forward": 2 * LM_PARAMS_TOTAL * ood_tok,
+            "other_forward_probes": 2 * LM_PARAMS_TOTAL * (tok_all - mf["merge_tokens"] - arec["selection"]["val_tokens"]
+                                                          - wiki_tok - ood_tok),
+            "build_gram_solves": build, "total": 2 * LM_PARAMS_TOTAL * tok_all + build,
+            "per_lambda_measurement": 2 * LM_PARAMS_TOTAL * arec["ood"]["0"]["ood"]["forward_tokens"],
+            "formula": "forward = 2 x 3,880,263,168 (language model only) x tokens counted in this arm (rule / control answers "
+                       "and captures, anchor forwards, validation windows, general_eval wiki test windows, ood_eval unedited + "
+                       "edited forwards, probes); build = merge_flops' grid_as_run build part (G0 twice, the anchor Gram, "
+                       "1 + len(l0) solves per edited layer)"}
+        arec["stack"] = {"n_entries": len(ents[prim]), "n_layer_edits": sum(len(e.get("edits", [])) for e in ents[prim]),
+                         "n_gated_layer_edits": 0, "lora": False}
+        arec["max_memory_allocated_gib"] = R.mem_now()
         arec["seconds"] = round(time.time() - t_a, 1)
         return 0
 
@@ -2274,9 +2426,9 @@ def main():
         tok0 = int(prog.state.get("target_tokens_in") or 0) + int(prog.state.get("target_tokens_out") or 0)
         arec = {"merge": ARMS[a]["merge"], "solo": {}, "stacked": {}}
         arm_rec[a] = arec
-        if ARMS[a]["merge"] == "ood_lora":                             # 1.1-rmanchor E: off-wiki per l0, no grading
+        if ARMS[a]["merge"] in ("ood_lora", "regmean_anchor_ood"):     # 1.1-rmanchor E / F: off-wiki per l0, no grading
             try:
-                rc_ = lora_ood_arm(a, R_, arec)
+                rc_ = lora_ood_arm(a, R_, arec) if ARMS[a]["merge"] == "ood_lora" else anchor_arm(a, R_, arec)
             except Exception as ex:                                    # noqa: BLE001
                 errors += 1
                 warnings.append(f"{a}: the off-wiki arm failed: {type(ex).__name__}: {ex}")
