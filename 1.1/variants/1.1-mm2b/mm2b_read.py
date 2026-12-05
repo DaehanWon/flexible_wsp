@@ -87,7 +87,11 @@ def sessions(d, arm):
 def graded(g):
     st, s_, gen = g.get("stacked") or {}, g.get("summary") or {}, g.get("general") or {}
     raw = [v.get("test_reward") for v in st.values() if (v or {}).get("test_reward") is not None]
-    return {"score": s_.get("test_reward_mean"), "score_unrounded": mean(raw), "n_rules": s_.get("n_rules"),
+    sc = s_.get("test_reward_mean")                                    # lora2rm's summary has no test_reward_mean:
+    src = "summary.test_reward_mean (as stored)" if sc is not None else "mean of stacked test_reward rounded to 4 places (no stored value)"
+    if sc is None and raw:
+        sc = round(mean(raw), 4)
+    return {"score": sc, "score_source": src, "score_unrounded": mean(raw), "n_rules": s_.get("n_rules"),
             "n_graded": s_.get("n_graded", len(raw)), "general_kept": s_.get("general_kept_mean"),
             "retention": s_.get("retention_test_mean"), "mmlu_points": gen.get("mmlu_points"),
             "mmlu_correct": gen.get("mmlu_correct"), "wiki_ppl": gen.get("ppl"), "wiki_ppl_pct": gen.get("ppl_pct"),
