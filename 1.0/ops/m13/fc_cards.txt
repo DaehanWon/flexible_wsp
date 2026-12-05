@@ -1593,3 +1593,9 @@
 1.1_MM2B_I_N20_kld_L 4
 1.1_MM2B_I_N20_lora2rm_strat_tgt_f300 5
 1.1_MM2B_I_N20_lora2rm_awc_ood 6
+1.1_SEED2_I_N7_s2_strat 1
+1.1_SEED2_I_N7_s1_strat 2
+1.1_SEED2_I_N7_s2_unif 3
+1.1_SEED2_I_N7_s1_unif 4
+1.1_SEED2_I_N7_s2_score 5
+1.1_SEED2_I_N7_s1_score 6
