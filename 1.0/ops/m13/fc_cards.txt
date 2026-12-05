@@ -1599,3 +1599,9 @@
 1.1_SEED2_I_N7_s1_unif 4
 1.1_SEED2_I_N7_s2_score 5
 1.1_SEED2_I_N7_s1_score 6
+1.1_SEED2_II_N6_s2_strat 1
+1.1_SEED2_II_N6_s1_strat 2
+1.1_SEED2_II_N6_s2_unif 3
+1.1_SEED2_II_N6_s1_unif 4
+1.1_SEED2_II_N6_s2_score 5
+1.1_SEED2_II_N6_s1_score 6
