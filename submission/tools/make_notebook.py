@@ -44,7 +44,7 @@ SETUP = r'''# Setup: everything below uses only these packages (Colab ships them
 import sys
 !{sys.executable} -m pip install -q numpy pandas matplotlib scipy
 
-import json, time
+import json, os, time
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -195,6 +195,11 @@ S2_HEAD = "## Section 2. Main tables and figures, recomputed from the recorded p
 S2_DATA = "# Per-run values recorded by the experiments (target model Gemma 3 4B IT; Part 5: Qwen2.5-3B-Instruct).\n" \
           "# Copied from each run's result file without recomputation; every table and ratio below is computed here.\n" \
           "DATA = json.loads(r'''\n" + dump_data(data) + "\n''')\n" + r'''
+if os.path.exists("results/run_values.json"):
+    DATA = json.load(open("results/run_values.json"))
+    print("values read from results/run_values.json")
+else:
+    print("values embedded in this notebook")
 NOT_DONE = "Not finished by the submission deadline"
 SET = {("I", 20): "Chain I, N=20", ("II", 20): "Chain II, N=20", ("I", 50): "Chain I, N=50", ("II", 50): "Chain II, N=50"}
 SETS = list(SET)

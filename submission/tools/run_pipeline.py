@@ -103,8 +103,15 @@ MODELS = [("google/gemma-3-4b-it", "093f9f388b31de276ce2de164bdc2081324b9767"), 
           ("Qwen/Qwen2.5-3B-Instruct", "aa8e72537993ba99e69dfaafa59ed015b17504d1")]   # stages 5-6
 
 
-def prefetch_models(stages=""):
-    """download the exact model snapshots the code loads with local_files_only=True"""
+def hf_home(root):
+    os.environ.setdefault("HF_HOME", str(root / "hf_home"))
+    Path(os.environ["HF_HOME"]).mkdir(parents=True, exist_ok=True)
+    return os.environ["HF_HOME"]
+
+
+def prefetch_models(root, stages=""):
+    """download the exact model snapshots the code loads with local_files_only=True, into the HF_HOME the jobs use"""
+    print("HF_HOME =", hf_home(root), flush=True)
     from huggingface_hub import snapshot_download
     want = MODELS if not stages else [m for m, k in zip(MODELS, ("1234", "56")) if any(c in k for c in str(stages))]
     for mid, rev in want:
@@ -127,12 +134,13 @@ def select(jobs, a):
 def done(root, rid):
     p = root / "1.0" / "runs" / rid / "status.json"
     try:
-        return json.load(open(p)).get("state") == "done"
+        return json.load(open(p)).get("state") in ("ok", "done")
     except Exception:  # noqa: BLE001
         return False
 
 
 def run(root, a):
+    hf_home(root)
     env = dict(os.environ, CUDA_DEVICE_ORDER="PCI_BUS_ID", PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True",
                TMPDIR=str(root / "tmp"), OMP_NUM_THREADS=os.environ.get("OMP_NUM_THREADS", "4"),
                MKL_NUM_THREADS=os.environ.get("MKL_NUM_THREADS", "4"))
@@ -173,7 +181,7 @@ def main():
     elif a.command == "setup":
         sys.exit(0 if setup(root) else 1)
     elif a.command == "prefetch":
-        print(prefetch_models(a.stage))
+        print(prefetch_models(root, a.stage))
     elif a.command == "list":
         for j in select(load_jobs(), a):
             print(f"{j['stage']:34s} {j['run_id']:44s} {j['tree']}")

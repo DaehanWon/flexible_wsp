@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+import json
+import os
+import sys
+
+SRC, OUT = sys.argv[1], sys.argv[2]
+
+
+def load(name):
+    p = os.path.join(SRC, name)
+    return json.load(open(p)) if os.path.exists(p) else None
+
+
+BUNDLES = ["I_N20", "II_N20", "I_N50", "II_N50"]
+METHOD_ID = {"v9": "rank1_sum", "v9regmean": "rank1_regmean", "v9gatec": "gated_rank1_sum", "v9gatec_ta": "gated_rank1_scaled_sum",
+             "lora2": "lora_sum", "lora2ta": "lora_task_arithmetic", "lora2ties": "lora_ties", "lora2rm": "lora_regmean"}
+
+
+def cn(bundle):
+    chain, n = bundle.split("_N")
+    return {"chain": chain, "N": int(n)}
+DOMS = ["wiki", "code", "math", "chat"]
+
+
+def r(x, n=6):
+    return None if x is None else round(float(x), n)
+
+
+def ood_fields(o):
+    o = o or {}
+    kl, pp = o.get("kl") or {}, o.get("ppl_pct") or {}
+    if not kl and any(k.startswith("kl_") for k in o):
+        kl = {d: o.get(f"kl_{d}") for d in DOMS}
+        pp = {d: o.get(f"ppl_pct_{d}") for d in DOMS}
+    out = {f"kl_{d}": r(kl.get(d)) for d in DOMS}
+    out.update({f"ppl_change_pct_{d}": r(pp.get(d), 4) for d in DOMS})
+    out["format_kl"] = r(o.get("chat_format_kl"))
+    out["content_kl"] = r(o.get("chat_content_kl"))
+    return out
+
+
+data = {"stacking": [], "anchor_points": [], "generation": [], "stratified": [], "noise_floor": None,
+        "second_model": None, "missing": []}
+
+g = load("gscale.json")
+for arm, per in (g or {}).get("curve", {}).items():
+    for bundle, v in per.items():
+        chain, n = bundle.split("_N")
+        mf = (((g.get("merge_overhead") or {}).get(arm) or {}).get(bundle) or {}).get("merge_flops")
+        data["stacking"].append({"method_id": METHOD_ID[arm], "chain": chain, "N": int(n), "wiki_ppl_change_pct": r(v.get("ppl_pct"), 4),
+                                 "general_kept": r(v.get("general_kept"), 4), "rule_retention": r(v.get("retention"), 4),
+                                 "mmlu_change_points": r(v.get("mmlu"), 2), "merge_flops": mf, "valid": bool(v.get("base"))
+                                 and v.get("errors") == 0})
+
+r1, lo, gr = load("rma_rank1ood.json"), load("rma_loraood.json"), load("rma_grid.json")
+for b in BUNDLES:
+    rb = ((r1 or {}).get("bundles") or {}).get(b) or {}
+    if rb.get("rank1", {}).get("judged"):
+        for l0, v in sorted(rb["rank1"]["values"].items(), key=lambda kv: float(kv[0])):
+            row = {**cn(b), "method_id": "rank1_regmean", "anchor_weight": float(l0),
+                   "wiki_test_ppl_change_pct": r(v.get("wiki_test_ppl_pct"), 4), "score": r(v.get("raw_test"), 4)}
+            row.update(ood_fields(v))
+            data["anchor_points"].append(row)
+    else:
+        data["missing"].append(f"rank-1 anchor curve {b}")
+    lb = ((lo or {}).get("bundles") or {}).get(b) or {}
+    kl_by_l0 = {float(k): v for k, v in ((lb.get("lora") or {}).get("values") or {}).items()} if (lb.get("lora") or {}).get("judged") else {}
+    gb = ((gr or {}).get("bundles") or {}).get(b) or {}
+    if gb.get("judged"):
+        for p in (gb.get("points") or {}).get("lora2rm_awc") or []:
+            l0 = float(p["lambda0"])
+            row = {**cn(b), "method_id": "lora_regmean", "anchor_weight": l0,
+                   "wiki_test_ppl_change_pct": r(p.get("wiki_ppl_pct"), 4), "score": r(p.get("raw_test"), 4)}
+            row.update(ood_fields(kl_by_l0.get(l0)) if l0 in kl_by_l0 else {k: None for k in ood_fields({})})
+            data["anchor_points"].append(row)
+    else:
+        data["missing"].append(f"LoRA anchor curve {b}")
+
+k = load("kld.json")
+MODEL = {"B": "original", "L0": "lora_regmean", "R0": "rank1_regmean", "R100": "rank1_regmean_anchor100"}
+for b in BUNDLES:
+    q = (((k or {}).get("by_bundle") or {}).get(b) or {}).get("q2") or {}
+    if not q:
+        data["missing"].append(f"generation {b}")
+    for m, name in MODEL.items():
+        v = q.get(m)
+        if not v:
+            continue
+        pv = v.get("paired_vs_base") or {}
+        data["generation"].append({**cn(b), "model_id": name, "median_len": v.get("median_len"), "mean_len": v.get("mean_len"),
+                                   "ended_share": v.get("ended_share"), "n_shorter": pv.get("n_shorter"),
+                                   "n_longer": pv.get("n_longer"), "n_tie": pv.get("n_tie"), "n_prompts": 200})
+
+s = load("rma_strat.json")
+if s:
+    data["noise_floor"] = {"format_kl_relative": s["noise_floor"]["format_kl_relative"], "score": s["noise_floor"]["score"]}
+for b in BUNDLES:
+    sb = ((s or {}).get("bundles") or {}).get(b) or {}
+    un = sb.get("uniform") or {}
+    if un.get("valid"):
+        for l0, p in sorted((un.get("points") or {}).items(), key=lambda kv: float(kv[0])):
+            row = {**cn(b), "anchor_id": "none" if float(l0) == 0 else "uniform", "weight": float(l0),
+                   "score": r(p.get("score"), 4), "wiki_test_ppl_change_pct": r(p.get("wiki_test_ppl_pct"), 4)}
+            row.update(ood_fields(p.get("ood")))
+            row["format_kl"] = r(p.get("format_kl"))
+            data["stratified"].append(row)
+    for arm, aid in (("lora2rm_strat_tgt", "stratified_next_token"), ("lora2rm_strat_in", "stratified_input_token")):
+        a = (sb.get("arms") or {}).get(arm) or {}
+        if a.get("state") != "done" or not a.get("judged"):
+            data["missing"].append(f"stratified {aid} {b}")
+            continue
+        for pn, p in (a.get("points") or {}).items():
+            if not pn.startswith("f"):
+                continue
+            row = {**cn(b), "anchor_id": aid, "weight": float(p["lambda_fmt"]), "score": r(p.get("score"), 4),
+                   "wiki_test_ppl_change_pct": r(p.get("wiki_test_ppl_pct"), 4)}
+            row.update(ood_fields(p.get("ood")))
+            row["format_rows"] = (a.get("strata") or {}).get("rows_F")
+            row["anchor_rows"] = ((a.get("strata") or {}).get("rows_F") or 0) + ((a.get("strata") or {}).get("rows_C") or 0)
+            data["stratified"].append(row)
+
+m = load("mm2b.json")
+if m and m.get("points"):
+    pts = {}
+    for pn, v in m["points"].items():
+        if pn not in ("plain", "u30", "f30", "f300"):
+            continue
+        row = {"point": pn, "score": r(v.get("score"), 4), "wiki_test_ppl_change_pct": r(v.get("wiki_ppl_pct"), 4)}
+        row.update(ood_fields(v.get("ood")))
+        pts[pn] = row
+    gen = []
+    for k, name in (("B", "original"), ("L0", "lora_regmean")):
+        v = ((m.get("generation") or {}).get("by_model") or {}).get(k)
+        if v:
+            pv = v.get("paired_vs_base") or {}
+            gen.append({"model_id": name, "median_len": v.get("median_len"), "ended_share": v.get("ended_share"),
+                        "n_shorter": pv.get("n_shorter"), "n_longer": pv.get("n_longer"), "n_prompts": v.get("n")})
+    data["second_model"] = {"points": pts, "generation": gen}
+else:
+    data["missing"].append("second model (Qwen2.5-3B-Instruct, N=20)")
+
+json.dump(data, open(OUT, "w"), separators=(",", ":"))
+print(f"wrote {OUT}: " + ", ".join(f"{k} {len(v) if isinstance(v, list) else ('set' if v else 'none')}" for k, v in data.items()))
+print("missing:", data["missing"])

@@ -10,10 +10,10 @@
   },
   {
    "stage": "2 Stack 6-50 edits, every merge method",
-   "jobs": 72,
+   "jobs": 64,
    "accelerator memory per job (GiB)": "19.7",
    "RAM per job (GiB)": "3 for rank-1 RegMean (start test, full run reproduced); about 74 for LoRA RegMean (estimate)",
-   "GPU-hours for the stage": "about 30 (27.0 recorded for 64 of 72 jobs; median 0.3)",
+   "GPU-hours for the stage": "27.0 (median 0.3)",
    "source": "original runs; RAM: start test of this package and an estimate from the float64 input Grams of 34 layers"
   },
   {
@@ -63,7 +63,7 @@
    "size (GB)": "at most 0.8"
   },
   {
-   "item": "outputs of all 355 runs",
+   "item": "outputs of all 347 runs",
    "size (GB)": "7.2"
   },
   {
@@ -84,6 +84,6 @@
   "gpu_gib": 32,
   "disk_gb": 40
  },
- "gpu_hours": "about 150",
- "compute": "about 150 GPU-hours in total (147.5 recorded for 347 of the 355 runs), i.e. about 6 days on one GPU; jobs inside a stage are independent and can run on several GPUs at once."
+ "gpu_hours": "about 148",
+ "compute": "about 148 GPU-hours in total (147.5 recorded for 347 runs), i.e. about 6 days on one GPU; stages 1, 2 and 5 consist of independent jobs that can run on several GPUs at once."
 }

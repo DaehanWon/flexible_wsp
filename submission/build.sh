@@ -44,6 +44,16 @@ PKG="$WORK/package"
 SD="$(mktemp -d)"; cp submission/tools/run_pipeline.py "$SD/" && python3 submission/tools/strip_comments.py "$SD" >/dev/null \
   && cp "$SD/run_pipeline.py" "$PKG/src/run_pipeline.py"; rm -rf "$SD"
 cp submission/pipeline_jobs.json "$PKG/src/pipeline_jobs.json"
+rm -rf "$PKG/src/analysis" && cp -a submission/analysis "$PKG/src/analysis"
+grep -q '^matplotlib' "$PKG/src/requirements.txt" || echo "matplotlib" >> "$PKG/src/requirements.txt"
+python3 - "$PKG/src" <<'PY'
+import json, shutil, sys
+from pathlib import Path
+src = Path(sys.argv[1]); used = {j["tree"] for j in json.load(open(src / "pipeline_jobs.json"))["jobs"]}
+for t in sorted((src / "code").iterdir()):
+    if t.name not in used:
+        shutil.rmtree(t); print("removed unused code version", t.name)
+PY
 (cd "$PKG" && tar -cf - src | xz -9e -T4 > "$WORK/src_bundle.tar.xz")
 
 EX="$(mktemp -d "$WORK/exec.XXXX")"

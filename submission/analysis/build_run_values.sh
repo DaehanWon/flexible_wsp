@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+RUNS="$(cd "$1" && pwd)"
+OUT="$(realpath -m "$2")"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+TMP="$(mktemp -d)"
+cd "$RUNS"
+python3 "$HERE/gscale_read.py" > "$TMP/gscale.json"
+python3 "$HERE/rmanchor_read.py" --grid > "$TMP/rma_grid.json"
+python3 "$HERE/rmanchor_read.py" --loraood > "$TMP/rma_loraood.json"
+python3 "$HERE/rmanchor_read.py" --rank1ood > "$TMP/rma_rank1ood.json"
+python3 "$HERE/rmanchor_read.py" --strat > "$TMP/rma_strat.json"
+python3 "$HERE/kld_read.py" > "$TMP/kld.json"
+python3 "$HERE/mm2b_read.py" > "$TMP/mm2b.json"
+mkdir -p "$(dirname "$OUT")"
+python3 "$HERE/extract_results.py" "$TMP" "$OUT"
+rm -rf "$TMP"

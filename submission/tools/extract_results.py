@@ -72,7 +72,7 @@ for b in BUNDLES:
             row.update(ood_fields(v))
             data["anchor_points"].append(row)
     else:
-        data["missing"].append(f"rank-1 anchor curve {cn(b)}")
+        data["missing"].append(f"rank-1 anchor curve {b}")
     lb = ((lo or {}).get("bundles") or {}).get(b) or {}
     kl_by_l0 = {float(k): v for k, v in ((lb.get("lora") or {}).get("values") or {}).items()} if (lb.get("lora") or {}).get("judged") else {}
     gb = ((gr or {}).get("bundles") or {}).get(b) or {}

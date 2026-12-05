@@ -1,111 +1,156 @@
 # Where Merged Rule Edits Move a Language Model, and a Stratified Anchor for RegMean
 
-Reproduction package for the course project (AIC.30300). Everything needed is in `reproduce_results.ipynb`; the
-`src/` and `results/` folders are the same material in readable form.
+Reproduction package for the course project (AIC.30300). It supports two levels of reproduction:
 
-## Contents
+1. **Reproduce every reported table and figure (minutes, no GPU):** run `reproduce_results.ipynb`. It recomputes all
+   numbers from the values the experiment runs recorded, and runs the proposed merge live on a synthetic problem.
+2. **Reproduce the experiments themselves (GPU, about 148 GPU-hours):** re-run all 347 training, merging and
+   evaluation jobs with the original code (`src/`), then rebuild the same tables from the new outputs.
+
+## 1. Contents
 
 | Path | What it is |
 |---|---|
-| `reproduce_results.ipynb` | The single notebook to run. Sections 1-2 run on a free Colab runtime in seconds; Section 3 (off by default) re-runs the full experiments. Executed, with all outputs saved. |
-| `results/run_values.json` | The per-run values the experiments recorded (also embedded in the notebook). Every table and ratio in Section 2 is computed from these. |
-| `src/run_pipeline.py` | Driver that re-runs every experiment with the original code, in the original order. |
-| `src/pipeline_jobs.json` | One entry per run behind the reported numbers (355 runs): stage, code version, code hash, exact arguments. |
-| `src/code/` | The code of the 23 versions that produced the results, with comments and docstrings removed (every Python file has the same syntax tree as the code that ran) and server-operation scripts left out. Each version is checked against its code hash by `run_pipeline.py setup` and again by every job. |
-| `src/prereg/` | The registered rule bundles (which rules are stacked, which trained edits are merged). |
-| `src/data/ext/iwibench/` | Task sources of IWIBench read by the code (MIT licence). |
-| `src/requirements.txt` | Package versions of the original environment (Python 3.12). |
+| `reproduce_results.ipynb` | The notebook. Section 1: live demo of the merge algorithm. Section 2: all main tables and figures. Section 3: the full pipeline (off by default; the original code is bundled inside the notebook). Executed, outputs saved. |
+| `results/run_values.json` | The values recorded by the experiment runs that Section 2 uses (the same values are embedded in the notebook). |
+| `src/run_pipeline.py` | Driver: sets up the code, downloads the models, and runs the 347 jobs in their original order. |
+| `src/pipeline_jobs.json` | The 347 jobs: stage, code version, code hash, exact arguments. |
+| `src/code/` | The 21 code versions the jobs ran (training, merging, evaluation), with comments and docstrings removed. Every Python file has the same syntax tree as the code that ran; server-operation scripts are left out. |
+| `src/analysis/` | Readers that turn the jobs' outputs into `run_values.json` (`build_run_values.sh`). |
+| `src/prereg/` | The registered rule bundles: which rules are stacked together and which trained edits are merged. |
+| `src/data/ext/` | Task sources read by the code: IWIBench (MIT licence) and the official IFEval checker (Apache-2.0). |
+| `src/requirements.txt` | Package versions of the environment the experiments ran in. |
 
-## How to run
+## 2. Reproduce the tables and figures (minutes, no GPU)
 
-**Notebook (what the graders run).** Open `reproduce_results.ipynb` in Google Colab (free tier) and choose
-*Runtime > Restart session and run all*. No GPU, no extra files, no account and no setup are needed: the first cell
-installs the packages with `pip`, the data are embedded in the notebook, and the whole run takes under a minute.
+**Option A: Google Colab.** Upload `reproduce_results.ipynb` (nothing else is needed) and choose
+*Runtime > Restart session and run all*. The first cell installs the four packages it uses with `pip`.
 
-- **Section 1** runs the merge algorithm live: RegMean with no anchor, a uniform anchor and the stratified anchor, in
-  closed form on a small synthetic layer. It is an illustration of the mechanism, not a measurement.
-- **Section 2** recomputes every main table and figure from the recorded per-run values: the collapse of stacked
-  gated edits, |wiki perplexity change| vs KL to the original model, the format-token KL shift and the generation
-  diagnostics, the stratified-anchor results, and the second model.
-- **Section 3** carries the original experiment code (compressed inside the notebook) and runs it end to end when
-  `RUN_FULL_PIPELINE = True`. It is skipped by default because it needs far more than a free runtime (below).
-
-**Full pipeline outside the notebook.**
+**Option B: local machine** (Linux or macOS, Python 3.12):
 
 ```bash
-pip install -r src/requirements.txt
-export HF_TOKEN=...                      # google/gemma-3-4b-it needs its licence accepted on Hugging Face
-python src/run_pipeline.py --root work setup       # unpack, link, verify all 23 code hashes (CPU only)
-python src/run_pipeline.py --root work prefetch    # download the exact model snapshots
-python src/run_pipeline.py --root work run --stage 1 --gpus 0    # then stages 2, 3, 4, 5, 6
+python3.12 -m venv .venv && . .venv/bin/activate
+pip install numpy pandas matplotlib scipy jupyter
+jupyter nbconvert --to notebook --execute --inplace reproduce_results.ipynb    # or open it in Jupyter and run all
 ```
 
-Jobs run one at a time; a finished job is skipped, so the command can be re-run after an interruption. `list` shows
-the jobs and `run --dry-run` prints the exact commands. In a re-run with the submitted code, a stacking job (Chain II,
-N = 6, rank-1 edits merged with RegMean) reproduced its recorded values exactly; see Notes.
+Run it from the package folder: the notebook then reads `results/run_values.json`; without that file it uses the
+copy embedded in the notebook (the two are identical). Running time: under a minute, about 3 seconds of computation.
+The saved outputs in the submitted notebook are the expected results.
 
-| Stage | Jobs | What runs |
-|---|---|---|
-| 1 | 199 | Train the single-rule edits on Gemma 3 4B IT: rank-1 edits, gated rank-1 edits and LoRA (rank 8) edits |
-| 2 | 72 | Stack 6, 7, 20 and 50 edits with each merge method (plain sum, scaled sum, task arithmetic, TIES-Merging, RegMean) |
-| 3 | 64 | RegMean with uniform and stratified anchors; off-wiki KL (wiki, code, math, chat) |
-| 4 | 4 | Generation diagnostics (200 chat prompts, greedy, up to 1,024 new tokens) |
-| 5 | 10 | Train the edits of the second model (Qwen2.5-3B-Instruct) |
-| 6 | 6 | Merge and measure the second model |
+- **Section 1** computes RegMean with no anchor, a uniform anchor and the stratified anchor in closed form on a small
+  synthetic layer (an illustration of the mechanism, not a measurement).
+- **Section 2** recomputes, from the recorded per-run values: (1) the collapse of stacked gated edits at N = 20 / 50
+  vs static merging; (2) |wiki perplexity change| vs KL to the original model, rank-1 vs LoRA RegMean; (3) the
+  concentration of the change on chat-format tokens and the generation diagnostics; (4) the stratified anchor on four
+  rule sets; (5) the second model, Qwen2.5-3B-Instruct.
 
-## Computing resources
+## 3. Reproduce the experiments (GPU)
 
-**GPU use.** The notebook (Sections 1-2) uses no GPU. The reported experiments used one GPU per run; independent runs
-were executed in parallel on a shared server. Any GPU with the memory below runs the pipeline; slower hardware only
-takes longer.
+### 3.1 Computing resources
 
-**Running time.**
-
-| Part | Time |
-|---|---|
-| Notebook, Sections 1-2 (free Colab CPU) | under a minute (about 3 s of computation plus package checks) |
-| Notebook, Section 3 with `RUN_FULL_PIPELINE = False` | instant (prints the requirements only) |
-| Full pipeline, all 355 jobs on one GPU, one after another | about 150 GPU-hours, i.e. about 6 days (measured on the original runs) |
-| Full pipeline spread over several GPUs | the jobs of a stage are independent, so the stage time divides by the number of GPUs |
-
-GPU-hours per stage are in the table below; they come from the original runs' cost records (wall clock x GPUs).
-
-**Main memory and storage needed by the full pipeline** (peak per job, measured on the original runs unless marked):
+The reported runs used one GPU per run. Any GPU with the memory below runs the jobs; slower hardware only takes
+longer. Running times are GPU-hours measured on the original runs (wall clock x GPUs).
 
 __REQ_TABLE__
 
-## Models, data and configuration
+### 3.2 Environment setup
+
+1. Linux (x86_64) with an NVIDIA GPU and a CUDA driver recent enough for PyTorch 2.14; Python 3.12; internet access
+   to huggingface.co for the first download.
+2. Install the packages of the original environment:
+   ```bash
+   python3.12 -m venv .venv && . .venv/bin/activate
+   pip install -r src/requirements.txt
+   ```
+3. Hugging Face access for Gemma: accept the licence of `google/gemma-3-4b-it` on its Hugging Face page and
+   `export HF_TOKEN=<your token>`. Qwen2.5-3B-Instruct needs no token. Models and datasets are stored under
+   `work/hf_home` (set `HF_HOME` beforehand to put them elsewhere; then use the same value for every command).
+
+### 3.3 Execution
+
+All commands are run from the package folder; `work` is the folder that will hold the code, caches and outputs.
+
+```bash
+python src/run_pipeline.py --root work setup        # unpack the 21 code versions and check each code hash (CPU, seconds)
+python src/run_pipeline.py --root work prefetch     # download both models (exact revisions) and the general-question set
+python src/run_pipeline.py --root work run --stage 1 --gpus 0
+python src/run_pipeline.py --root work run --stage 2 --gpus 0
+python src/run_pipeline.py --root work run --stage 3 --gpus 0
+python src/run_pipeline.py --root work run --stage 4 --gpus 0
+python src/run_pipeline.py --root work run --stage 5 --gpus 0
+python src/run_pipeline.py --root work run --stage 6 --gpus 0
+```
+
+| Stage | Jobs | What runs | Reads |
+|---|---|---|---|
+| 1 | 199 | Train the single-rule edits on Gemma 3 4B IT: rank-1, gated rank-1 and LoRA (rank 8) edits | - |
+| 2 | 64 | Stack 6, 7, 20 and 50 edits with each merge method (plain sum, scaled sum, task arithmetic, TIES-Merging, RegMean, gate thresholds) | stage 1 |
+| 3 | 64 | RegMean with uniform and stratified anchors; KL to the original model on wiki, code, math and chat text | stages 1-3 |
+| 4 | 4 | Generation diagnostics (200 chat prompts, greedy decoding, up to 1,024 new tokens) | stages 1-3 |
+| 5 | 10 | Train the edits of Qwen2.5-3B-Instruct | - |
+| 6 | 6 | Merge and measure Qwen2.5-3B-Instruct | stages 5-6 |
+
+- Jobs run one at a time in the recorded order. A finished job is skipped, so a command can simply be re-run after an
+  interruption; a failed job stops the command and its log says why.
+- `list [--stage N]` shows the jobs; `run --dry-run` prints the exact command of every job; `run --only <id>` runs one.
+- Several GPUs: stages 1, 2 and 5 consist of independent jobs, so disjoint `--only` lists can run at the same time on
+  different `--gpus`. Within stages 3, 4 and 6 later jobs read earlier ones: keep their order.
+- Every job checks that its code matches the recorded code hash before it starts.
+- Outputs: `work/1.0/runs/<job>/` holds `log.txt`, `status.json` and `result.json` (and the trained edits).
+
+The same steps can be run inside the notebook: set `RUN_FULL_PIPELINE = True` in Section 3.
+
+### 3.4 From the new outputs to the tables
+
+```bash
+bash src/analysis/build_run_values.sh work/1.0/runs results/run_values.json
+jupyter nbconvert --to notebook --execute --inplace reproduce_results.ipynb
+```
+
+The readers check each run (errors, base-model values, install/restore checks) before using it, and the notebook
+then recomputes every table and figure from the new `results/run_values.json`.
+
+### 3.5 Checks made before submission
+
+- All 21 code versions match their code hashes after unpacking.
+- The readers in `src/analysis/`, run on the original outputs, give exactly the values in `results/run_values.json`.
+- One stacking job (Chain II, N = 6, rank-1 edits merged with RegMean) was re-run end to end from `src/` and gave
+  exactly the recorded values (rule retention 0.4291, general questions kept 1.0, wiki perplexity change +17.933836 %,
+  MMLU -1.8 points, the same stacked score for every rule).
+- One job of every other stage was started from `src/` and ran normally until stopped (stage 1 finished a rule edit;
+  stage 4 reproduced the recorded base-model values and the merged model's wiki perplexity 18.152983134492715).
+- The full pipeline was not re-run end to end before the deadline.
+
+## 4. Models, data and configuration
 
 - Target models: `google/gemma-3-4b-it` (revision `093f9f388b31de276ce2de164bdc2081324b9767`) and
-  `Qwen/Qwen2.5-3B-Instruct` (revision `aa8e72537993ba99e69dfaafa59ed015b17504d1`), bfloat16, from Hugging Face.
-- Rules and tasks: IWIBench task families (bundled task sources; project page https://hcltech-robotics.github.io/iwibench/),
-  CounterFact facts, IFEval-style formatting rules. Two rule chains (I and II) with nested bundles of N = 6/7, 20, 50.
-- Measurement texts (downloaded by the code from Hugging Face): WikiText-103 (`Salesforce/wikitext`), MMLU (`cais/mmlu`,
-  500 questions, 5-shot), UltraChat 200k (`HuggingFaceH4/ultrachat_200k`; anchor text from train_sft, chat measurement and
-  generation prompts from test_sft), code (`codeparrot/codeparrot-clean-valid`), math (`openai/gsm8k`).
-- Edits: rank-1 updates of the MLP `down_proj`; gated variant multiplies the write by sigmoid(k.h + b); LoRA rank 8,
-  learning rate 2e-4, gradient accumulation 2, on attention q/k/v/o and MLP gate/up/down.
-- Merging: RegMean (closed form per layer and input), ridge 0.01 tr(G)/d. Anchor: 65,536 tokens (half WikiText-103,
-  half UltraChat), weight grid 1, 3, 10, 30, 100, 300; stratified anchor = separate weight for the anchor rows whose next
-  token is a chat-template token (873 of 65,536 rows), content weight 1. Primary weight chosen on 24 validation windows.
-- Seeds and selection were fixed and committed before the results (pre-registration); one seed per configuration.
-- External services and APIs: none. All models run locally; no hosted LLM or judge API is called.
+  `Qwen/Qwen2.5-3B-Instruct` (revision `aa8e72537993ba99e69dfaafa59ed015b17504d1`), bfloat16.
+- Rules: IWIBench task families (behaviour rules), IFEval formatting rules, CounterFact facts. Two rule chains (I and
+  II) with nested bundles of N = 6 or 7, 20 and 50 rules, drawn with a fixed seed and registered before the results.
+- Measurement texts, downloaded from Hugging Face by the code: WikiText-103 (`Salesforce/wikitext`), MMLU (`cais/mmlu`,
+  500 questions, 5-shot), UltraChat 200k (`HuggingFaceH4/ultrachat_200k`: anchor text from `train_sft`, chat
+  measurement and generation prompts from `test_sft`), code (`codeparrot/codeparrot-clean-valid`), math
+  (`openai/gsm8k`), general questions (`google-research-datasets/nq_open`), CounterFact (`azhx/counterfact`), IFEval
+  (`google/IFEval`).
+- Edits: rank-1 updates of the MLP `down_proj`; the gated variant multiplies the write by sigmoid(k.h + b); LoRA rank
+  8, learning rate 2e-4, gradient accumulation 2, on attention q/k/v/o and MLP gate/up/down.
+- Merging: RegMean, closed form per layer and input, ridge 0.01 tr(G)/d. Anchor: 65,536 tokens (half WikiText-103,
+  half UltraChat); weight grid 1, 3, 10, 30, 100, 300, chosen on 24 validation windows. Stratified anchor: a separate
+  weight for the anchor rows whose next token is a chat-template token (873 of 65,536 rows); content weight 1.
+- One seed per configuration; selection rules and predictions were committed before the results.
+- External services and APIs: none. All models run locally; no hosted model or judge API is called.
 
-## Notes
+## 5. Notes
 
-- Free Colab cannot run Section 3: the full pipeline needs the memory above and about __GPU_HOURS__ GPU-hours.
-- Check of this package before submission: all 23 code versions match their code hashes; the stacking job of Chain II,
-  N = 6 (rank-1 edits merged with RegMean) was re-run end to end from `src/` and gave exactly the recorded values (rule
-  retention 0.4291, general questions kept 1.0, wiki perplexity change +17.933836 %, MMLU -1.8 points, the same stacked
-  score for every rule); one job of every other stage was started and ran normally until stopped. The full pipeline was
-  not re-run end to end.
-- `src/pipeline_jobs.json` keeps, for every run, both the hash of the submitted code (`code_hash`) and the hash recorded
-  when the run was launched (`original_code_hash`). A few string constants and data files in `src/code/` are in Korean
-  (the edit tool's position syntax and some prompts); they are inputs to the code, not documentation.
-- Values marked "Not finished by the submission deadline" in the notebook belong to runs that had not finished when
-  the package was built.
+- `src/pipeline_jobs.json` records, for every job, the hash of the submitted code (`code_hash`) and the hash recorded
+  when the job was launched (`original_code_hash`).
+- A few string constants and data files in `src/code/` are in Korean (the edit tool's position syntax and some
+  prompts); they are inputs to the code.
+- Some stage-1 jobs also trained edit variants that are not merged (comparisons from the method's development); they
+  are kept so that each job runs with its original arguments.
 
-## References
+## 6. References
 
 - X. Jin, X. Ren, D. Preotiuc-Pietro, P. Cheng, "Dataless Knowledge Fusion by Merging Weights of Language Models", *International Conference on Learning Representations (ICLR)*, 2023. (RegMean)
 - K. Meng, D. Bau, A. Andonian, Y. Belinkov, "Locating and Editing Factual Associations in GPT", *Advances in Neural Information Processing Systems (NeurIPS)*, 2022. (ROME, CounterFact)
@@ -120,6 +165,7 @@ __REQ_TABLE__
 - S. Merity, C. Xiong, J. Bradbury, R. Socher, "Pointer Sentinel Mixture Models", *ICLR*, 2017. (WikiText-103)
 - D. Hendrycks et al., "Measuring Massive Multitask Language Understanding", *ICLR*, 2021. (MMLU)
 - N. Ding et al., "Enhancing Chat Language Models by Scaling High-quality Instructional Conversations", *Conference on Empirical Methods in Natural Language Processing (EMNLP)*, 2023. (UltraChat)
+- T. Kwiatkowski et al., "Natural Questions: A Benchmark for Question Answering Research", *Transactions of the Association for Computational Linguistics (TACL)*, 2019. (NQ)
 - K. Cobbe et al., "Training Verifiers to Solve Math Word Problems", arXiv:2110.14168, 2021. (GSM8K; no peer-reviewed version)
 - J. Zhou et al., "Instruction-Following Evaluation for Large Language Models", arXiv:2311.07911, 2023. (IFEval; no peer-reviewed version)
 - C. von Csefalvay, T. Foldi, "IWIBench", arXiv:2611.08647, 2026. (no peer-reviewed version)
