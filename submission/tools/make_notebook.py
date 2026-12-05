@@ -502,10 +502,10 @@ rows = []
 for s in SETS:
     u30, f30 = point(s, "uniform", 30.0), point(s, "stratified_next_token", 30.0)
     for name, p in (("uniform 30", u30), ("stratified 30", f30)):
-        rows.append({"rule set": SET[s], "anchor": name, **({"wiki KL": NOT_DONE} if p is None else
-                     {"wiki KL": round(p.kl_wiki, 4), "code KL": round(p.kl_code, 4), "math KL": round(p.kl_math, 4),
-                      "chat KL": round(p.kl_chat, 4)})})
-display(pd.DataFrame(rows).set_index(["rule set", "anchor"]).astype(object).fillna("-"))
+        rows.append({"rule set": SET[s], "anchor": name, **({"wiki KL": NOT_DONE, "code KL": "-", "math KL": "-", "chat KL": "-"}
+                     if p is None else {"wiki KL": round(p.kl_wiki, 4), "code KL": round(p.kl_code, 4),
+                                        "math KL": round(p.kl_math, 4), "chat KL": round(p.kl_chat, 4)})})
+display(pd.DataFrame(rows).set_index(["rule set", "anchor"]))
 
 fig, axes = plt.subplots(1, 4, figsize=(13, 3.4), sharey=True)
 for ax, s in zip(axes, SETS):
@@ -536,7 +536,8 @@ rows = []
 for key, name in names.items():
     p = (sm or {}).get("points", {}).get(key) if sm else None
     if not p or p.get("score") is None:
-        rows.append({"anchor": name, "score": NOT_DONE})
+        rows.append({"anchor": name, "score": NOT_DONE, "wiki KL": "-", "wiki ppl change": "-", "chat ppl change": "-",
+                     "format-token KL": "-", "content-token KL": "-", "format / content": "-"})
         continue
     fk, ck, cp = p.get("format_kl"), p.get("content_kl"), p.get("ppl_change_pct_chat")
     rows.append({"anchor": name, "score": p["score"], "wiki KL": NOT_DONE if p.get("kl_wiki") is None else round(p["kl_wiki"], 3),
@@ -546,7 +547,7 @@ for key, name in names.items():
                  "content-token KL": NOT_DONE if ck is None else round(ck, 4),
                  "format / content": NOT_DONE if fk is None or not ck else round(fk / ck, 1)})
 print("Score = stacked rule test score (mean over the 20 rules); stratified: content weight 1, the number is the format weight.")
-display(pd.DataFrame(rows).set_index("anchor").astype(object).fillna("-"))
+display(pd.DataFrame(rows).set_index("anchor"))
 if sm and sm.get("generation"):
     gq = pd.DataFrame(sm["generation"])
     gq["model"] = gq.model_id.map({"original": "Original model", "lora_regmean": "LoRA + RegMean (no anchor)"})
