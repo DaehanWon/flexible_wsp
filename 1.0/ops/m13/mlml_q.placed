@@ -1,0 +1,55 @@
+1.1_OODS_v9 3590 submitted
+1.1_OODS_v9lmkl 3591 submitted
+1.1_OODS_v9gate 3592 submitted
+1.1_OODS_v9gatec 3593 submitted
+1.1_OODS_v9gatec 3593 synced ok
+1.1_OODS_v9gate 3592 synced ok
+1.1_OODS_lora2ours 3594 submitted
+1.1_OODS_lora2cd 3595 submitted
+1.1_OODS_v9lmkl 3591 synced ok
+1.1_OODS_v9 3590 synced ok
+1.1_OODS_lora2cd 3595 synced ok
+1.1_OODS_lora2ours 3594 synced ok
+1.1_WDECOMPS_smoke 3596 submitted
+1.1_XINTERFS_smoke 3597 submitted
+1.1_XINTERFS_smoke 3597 synced smoke
+1.1_WDECOMPS_smoke 3596 synced smoke
+1.1_WDECOMPS_v9_A 3598 submitted
+1.1_WDECOMPS_v9_B 3599 submitted
+1.1_WDECOMPS_v9lmkl_A 3600 submitted
+1.1_WDECOMPS_v9lmkl_B 3601 submitted
+1.1_WDECOMPS_v9lmkl_B 3601 synced ok
+1.1_WDECOMPS_v9_B 3599 synced ok
+1.1_WDECOMPS_v9gate_A 3602 submitted
+1.1_WDECOMPS_v9gate_B 3603 submitted
+1.1_WDECOMPS_v9lmkl_A 3600 synced ok
+1.1_WDECOMPS_v9_A 3598 synced ok
+1.1_WDECOMPS_v9gatec_A 3604 submitted
+1.1_WDECOMPS_v9gatec_B 3605 submitted
+1.1_WDECOMPS_v9gate_A 3602 synced failed
+1.1_WDECOMPS_v9gate_B 3603 synced failed
+1.1_WDECOMPS_lora2_A 3606 submitted
+1.1_WDECOMPS_lora2_B 3607 submitted
+1.1_WDECOMPS_v9gatec_A 3604 synced failed
+1.1_WDECOMPS_v9gatec_B 3605 synced failed
+1.1_XINTERFS_v9_A 3608 submitted
+1.1_XINTERFS_v9_B 3609 submitted
+1.1_WDECOMPS_lora2_A 3606 synced ok
+1.1_XINTERFS_v9_A 3608 synced ok
+1.1_WDECOMPS_lora2_B 3607 synced ok
+1.1_XINTERFS_v9_B 3609 synced ok
+1.1_XINTERFS_v9lmkl_A 3610 submitted
+1.1_XINTERFS_v9lmkl_B 3611 submitted
+1.1_XINTERFS_v9gate_A 3612 submitted
+1.1_XINTERFS_v9gate_B 3613 submitted
+1.1_XINTERFS_v9lmkl_B 3611 synced ok
+1.1_XINTERFS_v9gate_A 3612 synced failed
+1.1_XINTERFS_v9gate_B 3613 synced failed
+1.1_XINTERFS_v9gatec_A - submit-failed
+1.1_XINTERFS_lora2_A 3614 submitted
+1.1_XINTERFS_lora2_B 3615 submitted
+1.1_XINTERFS_v9lmkl_A 3610 synced ok
+1.1_XINTERFS_v9gatec_B 3616 submitted
+1.1_XINTERFS_lora2_A 3614 synced ok
+1.1_XINTERFS_lora2_B 3615 synced ok
+1.1_XINTERFS_v9gatec_B 3616 synced failed
