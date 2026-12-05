@@ -3,7 +3,7 @@
 2026-12-05_1.1_병합_KL_진단.md, "2단계 사전 등록", commit 14fc4e8). Standard library only.
 
     ssh cs103 'cd /data/daehan/Flexible_WSP/1.0/runs && python3 -' < 1.1/variants/1.1-kldiag/1.0/ops/kld_read.py
-    ... python3 - --smoke < ...      (the I_N7 smoke runs: checks and values only, no verdict)
+    ... python3 - --smoke|--smoke2 < ...      (the I_N7 smoke runs: checks and values only, no verdict)
 
 A run is read only when it is final (result.json, partial false, errors 0), its off-wiki fingerprint is the P3 one, every
 measurement reproduced the base exactly with chat sums ok, and its restore check passed; M / L also need their identity
@@ -18,7 +18,8 @@ FP = "906c00296e63933544f2703806f7e12a923f9bdbd8b234da92538e10e4b5896d"
 BUNDLES = ("I_N20", "II_N20", "I_N50", "II_N50")
 D4 = ("wiki", "code", "math", "chat")
 BANDS = ("L0-8", "L9-16", "L17-25", "L26-33")
-SMOKE = "--smoke" in sys.argv
+SMOKE = "--smoke" in sys.argv or "--smoke2" in sys.argv
+SP = "1.1_KLD_smoke2_" if "--smoke2" in sys.argv else "1.1_KLD_smoke_"     # the second smoke (code/kldiag_19d5fdb)
 
 
 def load(run):
@@ -85,7 +86,7 @@ def main():
         s1, h1, n1, d1 = {}, {}, [], {}
         sl, hl_, nl, dl = {}, {}, [], {}
         for tag, tgt, hk, nn in (("r1", s1, h1, n1), ("lo", sl, hl_, nl)):
-            r, why = load(f"1.1_KLD_smoke_S_{tag}_I_N7")
+            r, why = load(f"{SP}S_{tag}_I_N7")
             if r is None or r["why"]:
                 nn.append(f"smoke S {tag}: {why or r['why']}")
                 continue
@@ -102,8 +103,8 @@ def main():
     res["duplicate_rules_wiki"] = {"r1": d1, "lo": dl}
     per = {}
     for b in bset:
-        M, why = load(f"1.1_KLD_smoke_M_{b}" if SMOKE else f"1.1_KLD_M_{b}")
-        L, whyl = load(f"1.1_KLD_smoke_L_{b}" if SMOKE else f"1.1_KLD_L_{b}")
+        M, why = load(f"{SP}M_{b}" if SMOKE else f"1.1_KLD_M_{b}")
+        L, whyl = load(f"{SP}L_{b}" if SMOKE else f"1.1_KLD_L_{b}")
         row = {"M": why or (M["why"] if M else None), "L": whyl or (L["why"] if L else None)}
         if M and not M["why"] and not (M["a"].get("identity_l0") or {}).get("ok"):
             row["M"] = ["identity"]
