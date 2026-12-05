@@ -122,7 +122,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "LoRA-RegMean, 앵커 없음",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -157,7 +157,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "LoRA-RegMean + awc 앵커, 주 값",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -267,7 +267,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "LoRA-RegMean, 앵커 없음",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -302,7 +302,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "LoRA-RegMean + awc 앵커, 주 값",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -412,7 +412,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "LoRA-RegMean, 앵커 없음",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -447,7 +447,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "LoRA-RegMean + awc 앵커, 주 값",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -557,7 +557,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "LoRA-RegMean, 앵커 없음",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -592,7 +592,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "LoRA-RegMean + awc 앵커, 주 값",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -673,7 +673,7 @@
      "label": "묶음",
      "rows": [
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "I_N20",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -722,7 +722,7 @@
        }
       },
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "II_N20",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -771,7 +771,7 @@
        }
       },
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "I_N50",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -820,7 +820,7 @@
        }
       },
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "II_N50",
        "desc": "",
        "gpu": "RTX PRO 6000",

@@ -562,8 +562,8 @@
        }
       },
       {
-       "tag": "ref",
-       "name": "(참고) LoRA-RegMean (lora2rm), C3의 상대",
+       "tag": "base",
+       "name": "LoRA-RegMean (lora2rm), C3의 상대(판정 안 함)",
        "desc": "",
        "gpu": "RTX PRO 6000",
        "runs": [
@@ -1088,8 +1088,8 @@
        }
       },
       {
-       "tag": "ref",
-       "name": "(참고) LoRA-RegMean (lora2rm), C3의 상대",
+       "tag": "base",
+       "name": "LoRA-RegMean (lora2rm), C3의 상대(판정 안 함)",
        "desc": "",
        "gpu": "RTX PRO 6000",
        "runs": [
@@ -1521,8 +1521,8 @@
        }
       },
       {
-       "tag": "ref",
-       "name": "(참고) LoRA-RegMean (lora2rm), C3의 상대",
+       "tag": "base",
+       "name": "LoRA-RegMean (lora2rm), C3의 상대(판정 안 함)",
        "desc": "",
        "gpu": "RTX PRO 6000",
        "runs": [
@@ -1885,8 +1885,8 @@
        }
       },
       {
-       "tag": "ref",
-       "name": "(참고) LoRA-RegMean (lora2rm), C3의 상대",
+       "tag": "base",
+       "name": "LoRA-RegMean (lora2rm), C3의 상대(판정 안 함)",
        "desc": "",
        "gpu": "RTX PRO 6000",
        "runs": [
@@ -2189,8 +2189,8 @@
        }
       },
       {
-       "tag": "ref",
-       "name": "(참고) LoRA-RegMean · I_N7",
+       "tag": "base",
+       "name": "LoRA-RegMean · I_N7",
        "desc": "",
        "gpu": "RTX PRO 6000",
        "runs": [
@@ -2279,8 +2279,8 @@
        }
       },
       {
-       "tag": "ref",
-       "name": "(참고) LoRA-RegMean · II_N6",
+       "tag": "base",
+       "name": "LoRA-RegMean · II_N6",
        "desc": "",
        "gpu": "RTX PRO 6000",
        "runs": [
@@ -2334,7 +2334,7 @@
      "label": "I_N20",
      "rows": [
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "counterfact (7)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2362,7 +2362,7 @@
        }
       },
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "rfs (6)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2390,7 +2390,7 @@
        }
       },
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "ocr·tp·fu (3)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2418,7 +2418,7 @@
        }
       },
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "IFEval 항상 적용 (4)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2451,7 +2451,7 @@
      "label": "II_N20",
      "rows": [
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "counterfact (8)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2479,7 +2479,7 @@
        }
       },
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "rfs (6)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2507,7 +2507,7 @@
        }
       },
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "ocr·tp·fu (3)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2535,7 +2535,7 @@
        }
       },
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "IFEval 항상 적용 (3)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2568,7 +2568,7 @@
      "label": "I_N50",
      "rows": [
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "counterfact (37)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2596,7 +2596,7 @@
        }
       },
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "rfs (6)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2624,7 +2624,7 @@
        }
       },
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "ocr·tp·fu (3)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2652,7 +2652,7 @@
        }
       },
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "IFEval 항상 적용 (4)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2685,7 +2685,7 @@
      "label": "II_N50",
      "rows": [
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "모든 종류",
        "desc": "",
        "gpu": "RTX PRO 6000",

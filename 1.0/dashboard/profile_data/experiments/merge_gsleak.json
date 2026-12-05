@@ -626,7 +626,7 @@
      "label": "묶음",
      "rows": [
       {
-       "tag": "ours",
+       "tag": null,
        "name": "I_N20",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -648,7 +648,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "II_N20",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -670,7 +670,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "I_N50",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -692,7 +692,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "II_N50",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -714,7 +714,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "I_N7",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -737,7 +737,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "II_N6",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -784,7 +784,7 @@
      "label": "짝",
      "rows": [
       {
-       "tag": "ours",
+       "tag": null,
        "name": "I_N7 · output_code_remapping:15:100",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -808,7 +808,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "I_N7 · terminology_preference:8:100",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -832,7 +832,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "I_N7 · factual_update:0:100",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -856,7 +856,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "I_N7 · ifeval_end_checker:6:100",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -880,7 +880,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "I_N7 · ifeval_keywords_existence:6:100",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -904,7 +904,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "I_N7 · ifeval_no_comma:6:100",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -928,7 +928,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "I_N7 · ifeval_title:6:100",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -952,7 +952,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "II_N6 · output_code_remapping:12:101",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -976,7 +976,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "II_N6 · terminology_preference:0:101",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -1000,7 +1000,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "II_N6 · ifeval_end_checker:7:101",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -1024,7 +1024,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "II_N6 · ifeval_keywords_existence:7:101",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -1048,7 +1048,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "II_N6 · ifeval_no_comma:7:101",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -1072,7 +1072,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "12짝 요약",
        "desc": "",
        "gpu": "RTX PRO 6000",

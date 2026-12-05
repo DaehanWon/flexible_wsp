@@ -663,7 +663,7 @@
      "label": "기준선(앵커 없음)",
      "rows": [
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "LoRA-RegMean (lora2rm), C3의 상대",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -1349,7 +1349,7 @@
      "label": "기준선(앵커 없음)",
      "rows": [
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "LoRA-RegMean (lora2rm), C3의 상대",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2035,7 +2035,7 @@
      "label": "기준선(앵커 없음)",
      "rows": [
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "LoRA-RegMean (lora2rm), C3의 상대",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2721,7 +2721,7 @@
      "label": "기준선(앵커 없음)",
      "rows": [
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "LoRA-RegMean (lora2rm), C3의 상대",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -3321,7 +3321,7 @@
      "label": "예측",
      "rows": [
       {
-       "tag": "ours",
+       "tag": null,
        "name": "awc: P1 (C1·C2를 두 사슬에서 함께 채우는 λ0가 있다)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -3337,7 +3337,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "awc: P2 (주 값에서 C3가 N = 20 두 사슬에서 선다)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -3353,7 +3353,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "awc: N에서 선다(두 사슬 C1~C3)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -3369,7 +3369,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "awc: 반증 조건(격자 어디에서도 N = 20 두 사슬 C1~C3가 함께 서지 않음)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -3385,7 +3385,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "aw: P1 (C1·C2를 두 사슬에서 함께 채우는 λ0가 있다)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -3401,7 +3401,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "aw: P2 (주 값에서 C3가 N = 20 두 사슬에서 선다)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -3417,7 +3417,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "aw: N에서 선다(두 사슬 C1~C3)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -3433,7 +3433,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "aw: 반증 조건(격자 어디에서도 N = 20 두 사슬 C1~C3가 함께 서지 않음)",
        "desc": "",
        "gpu": "RTX PRO 6000",

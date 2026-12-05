@@ -109,8 +109,8 @@ def make_sum(run, arm):
 # ======================================================================= 1. GSCALE
 ARMS = [("v9", "rank-1 합 (v9)", "ours"), ("v9regmean", "rank-1 RegMean (v9regmean)", "ours"),
         ("v9gatec", "싼 게이트 합, λ = 1 (v9gatec)", "ours"), ("v9gatec_ta", "싼 게이트 쓰기 λ배, λ dev (v9gatec_ta)", "ours"),
-        ("lora2", "LoRA 합 (lora2)", "paper"), ("lora2ta", "LoRA TA, λ dev (lora2ta)", "paper"),
-        ("lora2ties", "LoRA TIES, k·λ dev (lora2ties)", "paper"), ("lora2rm", "LoRA-RegMean (lora2rm)", "paper")]
+        ("lora2", "LoRA 합 (lora2)", "base"), ("lora2ta", "LoRA TA, λ dev (lora2ta)", "base"),
+        ("lora2ties", "LoRA TIES, k·λ dev (lora2ties)", "base"), ("lora2rm", "LoRA-RegMean (lora2rm)", "base")]
 CHAIN = {"I": [("I_N7", 7), ("I_N20", 20), ("I_N50", 50)], "II": [("II_N6", 6), ("II_N20", 20), ("II_N50", 50)]}
 GCOLS = [{"key": "gk", "label": "general_kept", "sub": "일반 질문 답 유지, 높을수록 좋다"},
          {"key": "ret", "label": "유지율", "sub": "쌓은 test ÷ 그 팔의 단독 test (분모가 팔마다 다름)"},
@@ -155,7 +155,7 @@ gs_ret = {"title": "등록 판정 1(유지, N = 50 두 사슬): 싼 게이트 �
           "columns": [{"key": "n", "label": "사례"}, {"key": "d", "label": "d 평균"}, {"key": "wl", "label": "이김 / 짐"},
                       {"key": "verdict", "label": "판정"}],
           "groups": [{"label": "싼 게이트 합 대", "rows": [
-              row("paper", lbl, {"n": c(str(rj[a]["n"]), SRC_GS), "d": c(f(rj[a]["mean_d"], 3, True), SRC_GS),
+              row("base", lbl, {"n": c(str(rj[a]["n"]), SRC_GS), "d": c(f(rj[a]["mean_d"], 3, True), SRC_GS),
                                  "wl": c(f"{rj[a]['wins']} / {rj[a]['losses']}", SRC_GS), "verdict": c(rj[a]["verdict"], SRC_GS)},
                   [f"1.1_GSCALE_I_N50_{a}", f"1.1_GSCALE_II_N50_{a}"], "두 사슬 N=50")
               for a, lbl, _ in ARMS if a in rj]}]}
@@ -169,7 +169,7 @@ for a, lbl, _ in ARMS:
     if a not in dj:
         continue
     x = dj[a]["detail"]
-    gs_dist["groups"][0]["rows"].append(row("paper", lbl, {
+    gs_dist["groups"][0]["rows"].append(row("base", lbl, {
         "gI": c(f"{f(x['I_N50']['gate_abs_ppl'], 1)} / {f(x['I_N50']['lora_abs_ppl'], 1)}", SRC_GS),
         "kI": c(f"{f(x['I_N50']['gate_kept'], 2)} / {f(x['I_N50']['lora_kept'], 2)}", SRC_GS),
         "gII": c(f"{f(x['II_N50']['gate_abs_ppl'], 1)} / {f(x['II_N50']['lora_abs_ppl'], 1)}", SRC_GS),
@@ -252,7 +252,7 @@ def fx_rows(bun):
                         desc="편집이 다름: 채팅 음성 벌점으로 다시 학습한 게이트(21세션 새로 학습)" if arm == "v9gatecn" else ""))
     ref = []
     for arm, lbl, tag in [("v9gatec", "(참고) 싼 게이트 합 (v9gatec)", "ref"), ("v9gatec_ta", "(참고) 싼 게이트 쓰기 λ배 (v9gatec_ta)", "ref"),
-                          ("lora2rm", "(참고) LoRA-RegMean (lora2rm), C3의 상대", "ref")]:
+                          ("lora2rm", "LoRA-RegMean (lora2rm), C3의 상대(판정 안 함)", "base")]:
         s = ST.get(arm)
         if not s:
             continue
@@ -260,7 +260,7 @@ def fx_rows(bun):
         cells.update({"gk": c(f(s["general_kept"]), SRC_FX), "ppl": c(f(s["ppl_pct"], 2, True), SRC_FX),
                       "ret": c(f(s["retention"]), SRC_FX), "mmlu": c(f(s["mmlu"], 1, True), SRC_FX),
                       "sel": c(s.get("chosen") or "—", SRC_FX)})
-        ref.append(row("ref", lbl, cells, [s["run"]], f"규칙 {N}"))
+        ref.append(row(tag, lbl, cells, [s["run"]], f"규칙 {N}"))
     return [{"label": f"{bun}: 판정하는 팔", "rows": rows}, {"label": f"{bun}: 참고(판정 안 함)", "rows": ref}]
 
 
@@ -291,7 +291,7 @@ fx_tables.append({"title": "팔마다 N에서의 판정(두 사슬 모두 C1·C2
 # small N values of v9gatecn (reported, not judged)
 sm = []
 for b in ("I_N7", "II_N6"):
-    for arm, lbl, tag in [("v9gatecn", "v9gatecn 합", "ours"), ("v9gatec", "(참고) 싼 게이트 합", "ref"), ("lora2rm", "(참고) LoRA-RegMean", "ref")]:
+    for arm, lbl, tag in [("v9gatecn", "v9gatecn 합", "ours"), ("v9gatec", "(참고) 싼 게이트 합", "ref"), ("lora2rm", "LoRA-RegMean", "base")]:
         s = FX["stacking"][b][arm]
         sm.append(row(tag, f"{lbl} · {b}", {"gk": c(f(s["general_kept"]), SRC_FX), "ret": c(f(s["retention"]), SRC_FX),
                                             "ppl": c(f(s["ppl_pct"], 2, True), SRC_FX), "mmlu": c(f(s["mmlu"], 1, True), SRC_FX)},
@@ -311,10 +311,10 @@ SRC_K = "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 resul
 fx_tables.append({"title": "탐색(등록 안 함): 규칙 종류별 쌓은 test 점수(분모 없음)",
                   "caption": "결과를 본 뒤에 나눈 탐색이다. 같게 둔 것: 묶음, 규칙, 문항. 다르게 둔 것: 편집 종류와 합치는 법. II_N50은 이 표가 쓰일 때 아직 없었다(돌리지 않음이 아니라 기록에 없음).",
                   "columns": [{"key": "t1", "label": "싼 게이트 + top-1"}, {"key": "lrm", "label": "LoRA-RegMean"}, {"key": "rrm", "label": "rank-1 RegMean"}],
-                  "groups": [{"label": b, "rows": [row("mixed", k, {"t1": c(a1, SRC_K), "lrm": c(a2, SRC_K), "rrm": c(a3, SRC_K)},
+                  "groups": [{"label": b, "rows": [row(None, k, {"t1": c(a1, SRC_K), "lrm": c(a2, SRC_K), "rrm": c(a3, SRC_K)},
                                                        [f"1.1_GSCALE_{b}_v9gatec_topk1", f"1.1_GSCALE_{b}_lora2rm", f"1.1_GSCALE_{b}_v9regmean"], k)
                                                    for bb, k, a1, a2, a3 in KIND if bb == b]} for b in ("I_N20", "II_N20", "I_N50")]
-                  + [{"label": "II_N50", "rows": [row("mixed", "모든 종류", {"t1": na("아직 없음(이 탐색에 넣지 않음)"), "lrm": na("아직 없음(이 탐색에 넣지 않음)"),
+                  + [{"label": "II_N50", "rows": [row(None, "모든 종류", {"t1": na("아직 없음(이 탐색에 넣지 않음)"), "lrm": na("아직 없음(이 탐색에 넣지 않음)"),
                                                                        "rrm": na("아직 없음(이 탐색에 넣지 않음)")}, [], "규칙 50", "아직 없음")]}]})
 
 save({"id": "merge_gsfix", "version": "1.1-gscalefix", "order": 10, "tab": "쌓기 고침",
@@ -381,16 +381,16 @@ LCOLS = [{"key": "per", "label": "편집 하나당 게이트(P1)", "sub": "채�
          {"key": "gk", "label": "쌓은 general_kept", "sub": "같은 편집의 GSCALE 쌓기 실행"},
          {"key": "fl", "label": "진단 FLOPs", "sub": "2N × 토큰"}]
 p2 = P["P2_rule_level"]
-p2rows = [row("ours", b, {"r": c(f(v["r"], 2, True), SRC_FX), "j": c("판정 묶음", SRC_FX)}, [f"1.1_GSLEAK_{b}_v9gatec"], "규칙별 Spearman")
+p2rows = [row(None, b, {"r": c(f(v["r"], 2, True), SRC_FX), "j": c("판정 묶음", SRC_FX)}, [f"1.1_GSLEAK_{b}_v9gatec"], "규칙별 Spearman")
           for b, v in p2["by_bundle"].items()]
-p2rows += [row("ours", b, {"r": c(f(v["r"], 2, True) if v["r"] is not None else "정의되지 않음", SRC_FX,
+p2rows += [row(None, b, {"r": c(f(v["r"], 2, True) if v["r"] is not None else "정의되지 않음", SRC_FX,
                                   "general_kept가 거의 1이라 상관이 정의되지 않음" if v["r"] is None else None),
                            "j": c("값만(판정에서 뺌)", SRC_FX)}, [f"1.1_GSLEAK_{b}_v9gatec"], "규칙별 Spearman")
            for b, v in p2["reported_not_judged"].items()]
 p3 = P["P3_v9gatecn_chat_gate_lower"]
-p3rows = [row("ours", f"{x['bundle']} · {x['rule']}", {"gc": c(f(x["v9gatec"]), SRC_FX), "gcn": c(f(x["v9gatecn"]), SRC_FX),
+p3rows = [row(None, f"{x['bundle']} · {x['rule']}", {"gc": c(f(x["v9gatec"]), SRC_FX), "gcn": c(f(x["v9gatecn"]), SRC_FX),
                                                      "d": c(f(x["d"], 3, True), SRC_FX)}, [], "편집 하나") for x in p3["pairs"]]
-p3rows.append(row("ours", "12짝 요약", {"gc": {"v": "—"}, "gcn": {"v": "—"},
+p3rows.append(row(None, "12짝 요약", {"gc": {"v": "—"}, "gcn": {"v": "—"},
                                        "d": c(f"{f(p3['mean_d'], 3, True)}, {sign(p3['sign_test'])}", SRC_FX)}, [], "12짝"))
 save({"id": "merge_gsleak", "version": "1.1-gscalefix", "order": 20, "tab": "누수 진단",
       "title": "누수 합 진단(GSLEAK): 쌓은 싼 게이트가 채팅 자리에서 얼마나 열리고 쓰는가 (P1·P2·P3)",
@@ -438,7 +438,7 @@ def anchor_curve_table(b):
         groups.append({"label": lbl, "rows": rows})
     ref = RD["by_arm"]["v9regmean_awc"]["bundles"][b]["references"]["lora2rm"]
     lr = [r for r in RD["like_for_like"][b]["rows"] if r["arm"].startswith("lora2rm (l0")][0]
-    groups.append({"label": "기준선(앵커 없음)", "rows": [row("paper", "LoRA-RegMean (lora2rm), C3의 상대", {
+    groups.append({"label": "기준선(앵커 없음)", "rows": [row("base", "LoRA-RegMean (lora2rm), C3의 상대", {
         "val": c(f(lr["val_ppl_pct"], 2, True), SRC_RA, "lora2rm_awc 실행이 잰 λ0 = 0 validation"), "ppl": c(f(ref["ppl_pct"], 2, True), SRC_RA),
         "raw": c(f(lr["raw_test"]), SRC_RA), "ret": c(f(ref["retention"]), SRC_RA, "분모 = LoRA 단독(rank-1과 다름)"),
         "gk": c(f(ref["general_kept"], 2), SRC_RA), "mmlu": c(f(ref["mmlu"], 1, True), SRC_RA), "pri": {"v": "—"}},
@@ -473,12 +473,12 @@ for arm, lbl in (("v9regmean_awc", "awc"), ("v9regmean_aw", "aw")):
 prow = []
 for arm, lbl in (("v9regmean_awc", "awc"), ("v9regmean_aw", "aw")):
     A = RD["by_arm"][arm]
-    prow.append(row("ours", f"{lbl}: P1 (C1·C2를 두 사슬에서 함께 채우는 λ0가 있다)", {"res": c(
+    prow.append(row(None, f"{lbl}: P1 (C1·C2를 두 사슬에서 함께 채우는 λ0가 있다)", {"res": c(
         f"선다 — N = 20: {', '.join(A['P1']['20']['l0_with_C1_C2_both_chains'])}; N = 50: {', '.join(A['P1']['50']['l0_with_C1_C2_both_chains'])}"
         if A["P1"]["20"]["holds"] and A["P1"]["50"]["holds"] else "서지 않는다", SRC_RA)}, [], "N = 20·50"))
-    prow.append(row("ours", f"{lbl}: P2 (주 값에서 C3가 N = 20 두 사슬에서 선다)", {"res": c("선다" if A["P2_C3_at_primary_both_N20"] else "서지 않는다", SRC_RA)}, [], "N = 20"))
-    prow.append(row("ours", f"{lbl}: N에서 선다(두 사슬 C1~C3)", {"res": c(f"N = 20 {'선다' if A['stands_by_N']['20'] else '서지 않는다'}, N = 50 {'선다' if A['stands_by_N']['50'] else '서지 않는다'}", SRC_RA)}, [], ""))
-    prow.append(row("ours", f"{lbl}: 반증 조건(격자 어디에서도 N = 20 두 사슬 C1~C3가 함께 서지 않음)", {"res": c("걸린다(이 꼴은 접음)" if A["falsification_N20"]["falsified"] else "걸리지 않는다", SRC_RA)}, [], "N = 20"))
+    prow.append(row(None, f"{lbl}: P2 (주 값에서 C3가 N = 20 두 사슬에서 선다)", {"res": c("선다" if A["P2_C3_at_primary_both_N20"] else "서지 않는다", SRC_RA)}, [], "N = 20"))
+    prow.append(row(None, f"{lbl}: N에서 선다(두 사슬 C1~C3)", {"res": c(f"N = 20 {'선다' if A['stands_by_N']['20'] else '서지 않는다'}, N = 50 {'선다' if A['stands_by_N']['50'] else '서지 않는다'}", SRC_RA)}, [], ""))
+    prow.append(row(None, f"{lbl}: 반증 조건(격자 어디에서도 N = 20 두 사슬 C1~C3가 함께 서지 않음)", {"res": c("걸린다(이 꼴은 접음)" if A["falsification_N20"]["falsified"] else "걸리지 않는다", SRC_RA)}, [], "N = 20"))
 save({"id": "merge_anchor", "version": "1.1-rmanchor", "order": 10, "tab": "앵커 곡선·판정",
       "title": "rank-1 RegMean에 일반 글 앵커 항: λ0 곡선과 등록 판정 C1~C4 (N = 20·50, 팔 aw·awc)",
       "question": "RegMean의 '원래 가중치처럼 동작하라' 항에 맨글 입력을 더하면(무게 λ0), rank-1 RegMean의 위키 흔들림(14 ~ 38 %)이 사라지는가. 그때 규칙을 얼마나 잃고, 앵커 없는 LoRA-RegMean에 뒤지지 않는가.",
@@ -506,7 +506,7 @@ for b in BUNDLES:
     rows = []
     for r in RD["like_for_like"][b]["rows"]:
         lora = r["arm"].startswith("lora")
-        rows.append(row("paper" if lora else "ours", {"v9regmean (l0 = 0)": "rank-1 RegMean, 앵커 없음", "v9regmean_awc (primary)": "rank-1 + awc 앵커, 주 값",
+        rows.append(row("base" if lora else "ours", {"v9regmean (l0 = 0)": "rank-1 RegMean, 앵커 없음", "v9regmean_awc (primary)": "rank-1 + awc 앵커, 주 값",
                                                        "lora2rm (l0 = 0)": "LoRA-RegMean, 앵커 없음", "lora2rm_awc (primary)": "LoRA-RegMean + awc 앵커, 주 값"}.get(r["arm"], r["arm"]), {
             "l0": c(str(int(r["lambda0"])), SRC_RA), "raw": c(f(r["raw_test"]), SRC_RA), "ret": c(f(r["retention"]), SRC_RA, "분모 = 자기 단독"),
             "ppl": c(f(r["wiki_ppl_pct"], 2, True), SRC_RA), "val": c(f(r["val_ppl_pct"], 2, True), SRC_RA)}, [r["run"]], b))
@@ -516,7 +516,7 @@ for b in BUNDLES:
     L = RD["lora2rm_awc"][b]
     vv = L["v9regmean_awc_vs_lora2rm_awc"]
     fl = L["flops_lm"]
-    crow.append(row("mixed", b, {
+    crow.append(row(None, b, {
         "vt": c(" → ".join(f(x["val_ppl_pct"], 2, True) for x in L["validation_table"]), SRC_RA, "λ0 = 0, 1, 3, 10, 30, 100, 300"),
         "loss": c(f"{f(L['vs_lora2rm_raw_test']['mean_d'], 3, True)} ({L['vs_lora2rm_raw_test']['n']}짝), {sign(L['vs_lora2rm_raw_test']['sign_test'])}", SRC_RA),
         "draw": c(f"{f(vv['raw_test']['mean_d'], 3, True)} ({vv['raw_test']['n']}짝), {sign(vv['raw_test']['sign_test'])}", SRC_RA),
@@ -572,11 +572,11 @@ for b in BUNDLES:
             "r": c(" / ".join(f(x["r"][d], 2) for d in ("wiki", "code", "math", "chat")), SRC_P3, "위키 / 코드 / 수학 / 채팅"),
             "fl": c(e(pr["flops"]["value"]), SRC_P3)}, [pr["run"]], b))
     for l in ("0", "1", "30", "300"):
-        rows.append(row("paper", f"LoRA-RegMean λ0 = {l} (같은 측정)", {kk: na("아직 없음(준비 중)") for kk in
+        rows.append(row("base", f"LoRA-RegMean λ0 = {l} (같은 측정)", {kk: na("아직 없음(준비 중)") for kk in
                                                                      ("kw", "kc", "km", "kh", "pc", "ff", "fc", "r", "fl")}, [], b, "아직 없음",
                         desc="decisions 12-05 11:47: 같은 측정을 LoRA-RegMean에 하는 줄을 준비 중(등록 E1·E2, 독립 검증 전)"))
     orows.append({"label": b, "rows": rows})
-prr = [row("ours", b, {"a": c(f(P3["P3a_r_wiki_minus_r_chat_aw"][b], 2, True), SRC_P3), "bb": c(f(P3["P3b_r_chat_awc_minus_r_chat_aw"][b], 2, True), SRC_P3)}, [], b) for b in BUNDLES]
+prr = [row(None, b, {"a": c(f(P3["P3a_r_wiki_minus_r_chat_aw"][b], 2, True), SRC_P3), "bb": c(f(P3["P3b_r_chat_awc_minus_r_chat_aw"][b], 2, True), SRC_P3)}, [], b) for b in BUNDLES]
 save({"id": "merge_anchor_ood", "version": "1.1-rmanchor", "order": 30, "tab": "앵커 위키 밖",
       "title": "P3 위키 밖: 위키만 넣은 앵커는 위키만, 섞은 앵커는 채팅도 지킨다. 채팅 서식 토큰 변화는 남는다",
       "question": "앵커가 지키는 범위가 앵커에 넣은 글의 종류에 묶이는가(위키 착시가 다시 생기는가). 코드·수학·채팅에서 원래 모델과의 KL로 잰다.",
@@ -605,7 +605,7 @@ for b in BUNDLES:
     pts = G["points"]
     rk = {str(int(p["lambda0"])): p for p in pts.get("v9regmean_awc", pts.get("rank1", []))} if isinstance(pts, dict) else {}
     groups = []
-    for key, lbl, tag in (("lora2rm_awc", "LoRA-RegMean + awc 앵커", "paper"), ("v9regmean_awc", "rank-1 RegMean + awc 앵커", "ours")):
+    for key, lbl, tag in (("lora2rm_awc", "LoRA-RegMean + awc 앵커", "base"), ("v9regmean_awc", "rank-1 RegMean + awc 앵커", "ours")):
         arr = pts.get(key) or []
         dom = set(G["dominance"]["lora_l0_dominated"] if key.startswith("lora") else G["dominance"]["rank1_l0_dominated"])
         rows = []
@@ -626,14 +626,14 @@ for b in BUNDLES:
     G = RG["bundles"][b]
     dm = G["dominance"]
     lr = G["lora_run"]
-    drows.append(row("mixed", b, {"l": c(f"{dm['lora_points_dominated_by_rank1']} / 7", SRC_RG), "r": c(f"{dm['rank1_points_dominated_by_lora']} / 7", SRC_RG),
+    drows.append(row(None, b, {"l": c(f"{dm['lora_points_dominated_by_rank1']} / 7", SRC_RG), "r": c(f"{dm['rank1_points_dominated_by_lora']} / 7", SRC_RG),
                                   "a": c("선다" if dm["A1_bundle"] else "서지 않는다", SRC_RG),
                                   "fl": c(e(lr["flops_lm"]["as_run_with_resolves"]), SRC_RG, "격자 6점 다시 풀기 포함"),
                                   "gh": c(f(lr["gpu_hours"], 2), SRC_RG)}, [lr["run"]], b))
     ax = G["auxiliary_within_2pct"]
     rb, lb = ax["rank1_best_within_2pct"], ax.get("lora_best_within_2pct")
     pr = ax.get("paired_raw_all_rules")
-    arows.append(row("mixed", b, {
+    arows.append(row(None, b, {
         "rb": c(f"{f(rb['raw_test'])} (λ0 {int(rb['lambda0'])}, {f(rb['abs_wiki_ppl_pct'], 2)} %)", SRC_RG),
         "lb": c(f"{f(lb['raw_test'])} (λ0 {int(lb['lambda0'])}, {f(lb['abs_wiki_ppl_pct'], 2)} %)", SRC_RG) if lb else na("2 % 안에 드는 점 없음(가장 작은 값 2.55 %)"),
         "d": c(f"{f(pr['mean_d'], 3, True)} ({pr['n']}짝), {sign(pr['sign_test'])}", SRC_RG) if pr else na("셀 수 없음(LoRA 점 없음)")}, [], b))
@@ -645,7 +645,7 @@ for b in BUNDLES:
     rb = G["auxiliary_within_2pct"]["rank1_best_within_2pct"]
     Bp = RD["by_arm"]["v9regmean_awc"]["bundles"][b]
     pc = Bp["curve"][str(int(Bp["primary"]))]
-    orow.append(row("mixed", b, {"lora": c(f"{f(l0['raw_test'])} ({f(l0['wiki_ppl_pct'], 2, True)} %)", SRC_RG),
+    orow.append(row(None, b, {"lora": c(f"{f(l0['raw_test'])} ({f(l0['wiki_ppl_pct'], 2, True)} %)", SRC_RG),
                                  "best": c(f"{f(rb['raw_test'])} (+{f(rb['abs_wiki_ppl_pct'], 2)} %)", SRC_RG, "λ0를 test로 고름"),
                                  "prim": c(f"{f(pc['raw_test'])} ({f(pc['ppl_pct'], 2, True)} %)", SRC_RA)}, [], b,
                      basis_diff="같은 열이 아니다: 위키 변화의 부호와 크기가 다르고, 가운데 열의 λ0는 test로 골랐다."))
@@ -655,7 +655,7 @@ SUM = [("A", "A1: rank-1 앵커 곡선이 LoRA 앵커 곡선을 파레토로 지
        ("C", "C1: 병합 잔차가 규칙별 유지율을 맞힌다(셋 이상)", f"{RE['C1']['n_meeting']} / 4", RE["C1"]["holds"], SRC_RE),
        ("D", "D1: 형식 무게로 채팅 형식 토큰 KL이 awc의 절반 이하(셋 이상)", f"{RF['D1']['n_meeting']} / 4", RF["D1"]["holds"], SRC_RF),
        ("D", "D2: 형식 무게가 규칙을 0.05 넘게 잃지 않는다(셋 이상)", f"{RF['D2']['n_meeting']} / 4", RF["D2"]["holds"], SRC_RF)]
-srows = [row("ours", f"{x} · {p}", {"res": c(r, s), "v": c("선다" if h else "서지 않는다", s)}, [], "묶음 넷") for x, p, r, h, s in SUM]
+srows = [row(None, f"{x} · {p}", {"res": c(r, s), "v": c("선다" if h else "서지 않는다", s)}, [], "묶음 넷") for x, p, r, h, s in SUM]
 save({"id": "merge_anchor_grid", "version": "1.1-rmanchor2", "order": 10, "tab": "앵커 A: 두 곡선",
       "title": "A. LoRA-RegMean 앵커의 λ0 곡선 전체와 rank-1 곡선의 파레토 비교 (lora2rm_awc_grid)",
       "question": "LoRA 쪽도 모든 λ0를 test로 채점해 두 곡선을 겹치면, 같은 위키 변화에서 어느 쪽이 규칙을 더 남기는가.",
@@ -696,7 +696,7 @@ for b in BUNDLES:
         n = len(a)
         return (a[n // 2] if n % 2 else (a[n // 2 - 1] + a[n // 2]) / 2) if a else None
     B1 = X["B1"]
-    brows.append(row("mixed", b, {"r1": c(f"{f(med(r1))} ({f(r1[0])} ~ {f(r1[-1])})", SRC_RE), "lo": c(f"{f(med(lo))} ({f(lo[0])} ~ {f(lo[-1])})", SRC_RE),
+    brows.append(row(None, b, {"r1": c(f"{f(med(r1))} ({f(r1[0])} ~ {f(r1[-1])})", SRC_RE), "lo": c(f"{f(med(lo))} ({f(lo[0])} ~ {f(lo[-1])})", SRC_RE),
                                   "n": c(f"{B1['sign_test']['pos']} / {B1['n']}", SRC_RE), "lr": c(f"{f(B1['median_log_ratio'], 3)} ({f(2.718281828 ** B1['median_log_ratio'], 1)}배)", SRC_RE),
                                   "p": c(sign(B1["sign_test"]), SRC_RE), "v": c("선다" if B1["bundle_holds"] else "서지 않는다", SRC_RE),
                                   "t": c(f"rank-1 {f(X['rank1']['seconds'], 1)} s, LoRA {f(X['lora']['seconds'], 1)} s", SRC_RE)},
@@ -706,9 +706,9 @@ for b in BUNDLES:
         for k, w in (v.get("by_input") or {}).items():
             if w.get("exposure") is not None:
                 bi.setdefault(k, []).append(w["exposure"])
-    xrows.append(row("paper", b, {k: c(f(med(sorted(bi.get(k, []))), 3), SRC_RE) if bi.get(k) else na() for k in ("attn_in", "o_in", "mlp_in", "down_in")}
+    xrows.append(row(None, b, {k: c(f(med(sorted(bi.get(k, []))), 3), SRC_RE) if bi.get(k) else na() for k in ("attn_in", "o_in", "mlp_in", "down_in")}
                      | {"r1": c(f(med(r1), 3), SRC_RE)}, [X["lora"]["run"]], f"규칙 {B1['n']}"))
-    bcrows.append(row("ours", b, {"b2": c(f"{f(X['B2']['spearman'], 2, True)} ({X['B2']['n']}규칙)", SRC_RE),
+    bcrows.append(row(None, b, {"b2": c(f"{f(X['B2']['spearman'], 2, True)} ({X['B2']['n']}규칙)", SRC_RE),
                                   "c1": c(f"{f(X['C1']['spearman_residual_retention'], 2, True)} ({X['C1']['n']}규칙)", SRC_RE),
                                   "c1a": c(f(X["C1"]["aux_spearman_residual_stacked_minus_solo"], 2, True), SRC_RE),
                                   "res": c(f(X["C1"]["residual_median"], 2), SRC_RE)}, [X["rank1"]["run"]], f"규칙 {X['B2']['n']}"))
@@ -758,7 +758,7 @@ for b in BUNDLES:
         "fa": c(f(fm["format"]["argmax_agree"], 3), SRC_FMT), "pc": c(f(l0["ppl_pct"]["chat"], 1, True), SRC_RF),
         "kh": c(f(l0["kl"]["chat"], 3), SRC_RF), "kw": c(f(l0["kl"]["wiki"], 3), SRC_RF), "kc": c(f(l0["kl"]["code"], 3), SRC_RF), "km": c(f(l0["kl"]["math"], 3), SRC_RF),
         "raw": {"v": "—"}, "ppl": {"v": "—"}, "mmlu": {"v": "—"}, "gk": {"v": "—"}}, [l0["run"]], b))
-    crows2.append(row("ours", b, {"pri": c(f"awf {int(X['primary_awf'])}, awc {int(X['primary_awc'])}" + (" (다름)" if X['primary_awf'] != X['primary_awc'] else ""), SRC_RF),
+    crows2.append(row(None, b, {"pri": c(f"awf {int(X['primary_awf'])}, awc {int(X['primary_awc'])}" + (" (다름)" if X['primary_awf'] != X['primary_awc'] else ""), SRC_RF),
                                   "d1": c(f"{f(X['D1_ratio_format_kl'], 3)} {'선다' if X['D1_bundle'] else '서지 않는다'}", SRC_RF),
                                   "d2": c(f"{f(X['D2_paired_raw']['mean_d'], 3, True)}, {sign(X['D2_paired_raw']['sign_test'])} {'선다' if X['D2_bundle'] else '서지 않는다'}", SRC_RF),
                                   "wf": c(f(X["format_weight"]["w_f"], 2), SRC_RF, f"서식 줄 {X['format_weight']['rows_chat_format']}개 / 대화 줄 {X['format_weight']['rows_chat']:,}")},
@@ -771,7 +771,7 @@ save({"id": "merge_anchor_fmt", "version": "1.1-rmanchor2", "order": 30, "tab": 
       "varied": ["앵커 Gram에서 서식 입력 줄의 무게(awc 1, awf 35.01)", "그 결과로 고른 주 값 λ0(두 묶음에서 다름)"],
       "metric_notes": "D1: awf 주 값의 채팅 서식 토큰 KL ≤ 0.5 × awc 주 값의 것(넷 중 셋). D2: 주 값끼리 규칙별 쌓은 점수 차이 평균(awf − awc) ≥ −0.05(넷 중 셋).",
       "basis_warnings": ["I_N20과 II_N50은 주 값 λ0가 다르다(awf 300, awc 100). 이 두 묶음의 차이는 무게만의 효과가 아니다. 두 팔의 λ0가 같은 II_N20·I_N50이 무게만의 효과다(서식 KL 비 0.52, 0.55).",
-                         "λ0 = 0 행의 서식·내용 토큰 KL은 판독기 --awf가 내지 않아 같은 실행의 ood_eval.json에서 직접 읽었다(계획 문서의 D 표는 이 칸을 '재지 않음'으로 적었지만, P3 표(09:57)에 같은 값이 있다)."],
+                         "λ0 = 0 행의 서식·내용 토큰 KL은 판독기 --awf가 내지 않아 같은 실행의 ood_eval.json에서 직접 읽었다(P3 표 09:57과 같은 값이다. 계획 문서 §12-05 12:1x 바로잡음이 이 값을 확인했다)."],
       "tables": [{"title": "주 값끼리의 값", "caption": "같게 둔 것: 위 '같게 둔 것'. 다르게 둔 것: 서식 줄 무게와 주 값 λ0.",
                   "columns": [{"key": "l0", "label": "주 값 λ0"}, {"key": "fk", "label": "채팅 서식 토큰 KL"}, {"key": "ck", "label": "채팅 내용 토큰 KL"},
                               {"key": "fa", "label": "서식 토큰 예측 일치"}, {"key": "pc", "label": "채팅 ppl 변화%"}, {"key": "kh", "label": "KL 채팅"},

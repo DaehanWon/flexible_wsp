@@ -61,7 +61,7 @@
      "label": "LoRA-RegMean + awc 앵커",
      "rows": [
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 0",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -103,7 +103,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 1",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -145,7 +145,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 3",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -187,7 +187,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 10",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -229,7 +229,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 30",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -271,7 +271,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 100",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -313,7 +313,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 300",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -697,7 +697,7 @@
      "label": "LoRA-RegMean + awc 앵커",
      "rows": [
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 0",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -739,7 +739,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 1",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -781,7 +781,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 3",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -823,7 +823,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 10",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -865,7 +865,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 30",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -907,7 +907,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 100",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -949,7 +949,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 300",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -1333,7 +1333,7 @@
      "label": "LoRA-RegMean + awc 앵커",
      "rows": [
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 0",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -1375,7 +1375,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 1",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -1417,7 +1417,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 3",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -1459,7 +1459,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 10",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -1501,7 +1501,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 30",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -1543,7 +1543,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 100",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -1585,7 +1585,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 300",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -1969,7 +1969,7 @@
      "label": "LoRA-RegMean + awc 앵커",
      "rows": [
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 0",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2011,7 +2011,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 1",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2053,7 +2053,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 3",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2095,7 +2095,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 10",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2137,7 +2137,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 30",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2179,7 +2179,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 100",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2221,7 +2221,7 @@
        }
       },
       {
-       "tag": "paper",
+       "tag": "base",
        "name": "λ0 = 300",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2598,7 +2598,7 @@
      "label": "묶음",
      "rows": [
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "I_N20",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2633,7 +2633,7 @@
        }
       },
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "II_N20",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2668,7 +2668,7 @@
        }
       },
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "I_N50",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2703,7 +2703,7 @@
        }
       },
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "II_N50",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2763,7 +2763,7 @@
      "label": "묶음",
      "rows": [
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "I_N20",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2787,7 +2787,7 @@
        }
       },
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "II_N20",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2811,7 +2811,7 @@
        }
       },
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "I_N50",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2835,7 +2835,7 @@
        }
       },
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "II_N50",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2882,7 +2882,7 @@
      "label": "basis가 다른 값",
      "rows": [
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "I_N20",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2907,7 +2907,7 @@
        }
       },
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "II_N20",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2932,7 +2932,7 @@
        }
       },
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "I_N50",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -2957,7 +2957,7 @@
        }
       },
       {
-       "tag": "mixed",
+       "tag": null,
        "name": "II_N50",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -3003,7 +3003,7 @@
      "label": "예측",
      "rows": [
       {
-       "tag": "ours",
+       "tag": null,
        "name": "A · A1: rank-1 앵커 곡선이 LoRA 앵커 곡선을 파레토로 지배(셋 이상)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -3023,7 +3023,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "B · B1: LoRA의 앵커 노출 > rank-1(네 묶음 모두)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -3043,7 +3043,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "B · B2: rank-1 안에서 노출이 큰 규칙이 앵커로 더 잃는다(셋 이상)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -3063,7 +3063,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "C · C1: 병합 잔차가 규칙별 유지율을 맞힌다(셋 이상)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -3083,7 +3083,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "D · D1: 형식 무게로 채팅 형식 토큰 KL이 awc의 절반 이하(셋 이상)",
        "desc": "",
        "gpu": "RTX PRO 6000",
@@ -3103,7 +3103,7 @@
        }
       },
       {
-       "tag": "ours",
+       "tag": null,
        "name": "D · D2: 형식 무게가 규칙을 0.05 넘게 잃지 않는다(셋 이상)",
        "desc": "",
        "gpu": "RTX PRO 6000",

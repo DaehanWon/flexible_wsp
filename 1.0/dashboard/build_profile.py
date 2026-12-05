@@ -27,7 +27,7 @@ JOBS = REPO / "1.0" / "ops" / "m13" / "v9_cs103.jobs"
 FLAGS = REPO / "1.0" / "ops" / "m13" / "flags"
 SCRUB = [(re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b"), "[주소 생략]"),
          (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "[메일 생략]")]
-TAGS = {"ours": "(ours)", "paper": "(paper)", "mixed": "(mixed)", "ref": "(참고)"}
+TAGS = {"ours": "(ours)", "paper": "(paper)", "mixed": "(mixed)", "ref": "(참고)", "base": "(기준선)"}
 
 
 def rname(r):
