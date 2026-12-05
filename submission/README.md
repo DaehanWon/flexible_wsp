@@ -130,12 +130,25 @@ and figure from the new `results/run_values.json`. The noise floor used in Secti
 
 - All 19 code versions match their code hashes after unpacking.
 - The readers in `src/analysis/`, run on the original outputs, give exactly the values in `results/run_values.json`.
-- One stacking job (Chain II, N = 6, rank-1 edits merged with RegMean) was re-run end to end from `src/` and gave
-  exactly the recorded values (rule retention 0.4291, general questions kept 1.0, wiki perplexity change +17.933836 %,
-  MMLU -1.8 points, the same stacked score for every rule).
-- One job of every other stage was started from `src/` and ran normally until stopped (stage 1 finished a rule edit;
-  stage 4 reproduced the recorded base-model values and the merged model's wiki perplexity 18.152983134492715).
-- The full pipeline was not re-run end to end before the deadline.
+- `prefetch` into an empty cache downloads both models and all 8 datasets at the pinned revisions, and the code reads
+  them from there (checked for CounterFact, WikiText-103 and the general-question set).
+- Eleven jobs covering every stage were re-run to the end from `src/`, each in an empty work folder holding only its
+  inputs, with the freshly downloaded cache, and compared value by value with the original outputs:
+
+  | Stage | Jobs re-run | Result |
+  |---|---|---|
+  | 1 | rank-1, gated rank-1 and LoRA training of two rules each | trained edit files byte-identical (8 of 8); all values identical except the wall-clock time of tool calls |
+  | 2 | gated rank-1 plain sum (Chain I, N = 20); rank-1 + RegMean (Chain II, N = 6) | 1,870 / 1,870 and 726 / 726 values identical |
+  | 3 | stratified anchor, uniform anchor and score runs of the seed replication (seed 100) | 2,146 / 2,146 identical; the others differ only in chat sub-group summaries, by at most 9e-14 |
+  | 4 | generation diagnostics (Chain I, N = 20) | identical except chat sub-group summaries (at most 8e-14); generation statistics identical |
+  | 5 | Qwen2.5-3B-Instruct training (4 rules) | trained edit files byte-identical (4 of 4) |
+  | 6 | Qwen2.5-3B-Instruct LoRA + RegMean (N = 20) | 1,968 / 1,968 values identical |
+
+- The notebook was executed from a fresh Python 3.12 environment (no packages installed beforehand) both alone and
+  inside the package folder; its outputs equal the submitted ones. Section 3 was run with `RUN_FULL_PIPELINE = True`
+  from the notebook alone: it unpacked the code, checked the resources, verified the code hashes, downloaded the
+  models and datasets, and started the first job.
+- The full pipeline (all 342 jobs) was not re-run before the deadline.
 
 ## 4. Models, data and configuration
 
