@@ -367,10 +367,11 @@ def text_gram(ev, l, aseqs, batches, pad, chunk):
 
 def text_gram_w(ev, l, aseqs, batches, pad, chunk):
     """1.1-rmanchor D: text_gram with row weights (aseqs[i]["w"], one per position): sum_rows w x x^T / sum_rows w, the
-    same chunks and arithmetic (one chunk's (sqrt(w) X)^T (sqrt(w) X) in float32, summed in float64: a Gram of one matrix
-    like text_gram's, so as positive semidefinite in rounding; the first version's (w X)^T X was not symmetric and its
-    rounding broke a Cholesky in the smoke at l0 > 0); with every w = 1 it equals
-    text_gram bit for bit (self-tested). Returns (G, rows, sum of weights)."""
+    same chunks, but every product in float64: (sqrt(w) X)^T (sqrt(w) X) per chunk, summed in float64. Why float64: with
+    the format rows weighted ~35x, the float32 rounding of G_text at layer 10 (tr/d G0 23.7) left A = G0 + 300 G_text +
+    ridge indefinite and the Cholesky failed in both smokes (5b9a947: (w X)^T X; d241042: (sqrt(w) X)^T (sqrt(w) X) in
+    float32); a float64 Gram's rounding is ~1e-16 relative. With every w = 1 it equals the float64 Gram of the same rows
+    exactly and text_gram (float32 chunks) to ~1e-7 relative (self-tested). Returns (G, rows, sum of weights)."""
     box = {}
 
     def pre(mod, args):
@@ -398,11 +399,11 @@ def text_gram_w(ev, l, aseqs, batches, pad, chunk):
             Wr = torch.tensor([w for i in b for w in aseqs[i]["w"][:aseqs[i]["n"]]], dtype=torch.float32, device=dev)
             if Wr.numel() != X.shape[0]:
                 raise RuntimeError(f"layer {l}: {Wr.numel()} row weights for {X.shape[0]} rows")
-            Sr = Wr.sqrt()                                             # sqrt(w) X: a Gram of one matrix, as text_gram's
+            Sr = Wr.double().sqrt()                                    # sqrt(w) X in float64: a PSD Gram (see the docstring)
             for c in range(0, X.shape[0], chunk):
-                Xf = X[c:c + chunk].float() * Sr[c:c + chunk, None]
-                G.add_((Xf.T @ Xf).double())
-                del Xf
+                Xd = X[c:c + chunk].double() * Sr[c:c + chunk, None]
+                G.addmm_(Xd.T, Xd)
+                del Xd
             ntok += int(X.shape[0])
             wsum += float(Wr.double().sum())
             del h, x, X, Wr
@@ -657,8 +658,11 @@ def selftest():
         for x in tseqs:
             x["w"] = [1.0] * x["n"]
         g2, n2, w2 = text_gram_w(tev, 0, tseqs, tb, 0, 3)
-        check("D: text_gram_w with every w = 1 equals text_gram bit for bit", torch.equal(g1, g2) and n1 == n2 == w2 == 12,
-              float((g1 - g2).abs().max()))
+        Xa1 = torch.cat([tm.emb(torch.tensor(x["ids"])) for x in tseqs]).double()
+        g64 = Xa1.T @ Xa1 / 12
+        check("D: text_gram_w with every w = 1 = the float64 Gram of the same rows, and text_gram to 1e-6 relative",
+              float((g2 - g64).abs().max()) < 1e-12 and float((g1 - g2).abs().max()) <= 1e-6 * float(g2.abs().max())
+              and n1 == n2 == w2 == 12, {"vs_float64": float((g2 - g64).abs().max()), "vs_text_gram": float((g1 - g2).abs().max())})
         tseqs[1]["w"] = [1.0, 5.0, 1.0]                                # up-weight one row (token 3 at position 1)
         g3, _, w3 = text_gram_w(tev, 0, tseqs, tb, 0, 3)
         Xa = torch.cat([tm.emb(torch.tensor(x["ids"])) for x in tseqs]).double()
@@ -668,7 +672,7 @@ def selftest():
         share_hand = float(wa[r] * Xa[r].square().sum() / (wa[:, None] * Xa.square()).sum())
         share_before = float(Xa[r].square().sum() / Xa.square().sum())
         check("D: the weighted Gram = sum w x x^T / sum w (by hand), and the up-weighted row's share of tr(G) rises",
-              float((g3 - hand).abs().max()) < 1e-5 and w3 == 16.0 and share_hand > share_before,
+              float((g3 - hand).abs().max()) < 1e-10 and w3 == 16.0 and share_hand > share_before,
               {"max_abs_diff": float((g3 - hand).abs().max()), "share_before": share_before, "share_after": share_hand})
     fw_ws = [{"ids": [1, 2, 3]}]
     fw_cs = [{"ids": [1, 2, 3, 4, 5, 6], "codes": [0, 4, 4, 3, 7, 6]}]   # format rows: codes 0, 3, 6 (3 of 6)
