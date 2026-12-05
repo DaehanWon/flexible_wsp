@@ -115,53 +115,70 @@
         "1.1_RMALOOD_I_N20_lora2rm"
        ],
        "n": "I_N20",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "k_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0129",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0106",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0045",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0736",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "−4.58",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "−5.92",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "+0.24",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "−71.45",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "agree": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.957 / 0.976 / 0.981 / 0.932",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fk": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.576",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ck": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.058",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fa": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.810",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ca": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.936",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "idv": {
-         "v": "아직 없음(실행 중)"
+         "v": "14.688342 / 14.688342 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "상대 차이 0.0"
         },
         "idw": {
-         "v": "아직 없음(실행 중)"
+         "v": "18.152983 / 18.152983 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "1.1_GSCALE_I_N20_lora2rm by_arm.lora2rm.general.ppl; 상대 차이 0.0"
         }
        }
       },
@@ -174,53 +191,70 @@
         "1.1_RMALOOD_I_N20_lora2rm"
        ],
        "n": "I_N20",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "k_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0081",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0086",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0038",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0558",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "−3.82",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "−5.02",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "+0.33",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "−66.62",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "agree": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.966 / 0.979 / 0.983 / 0.945",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fk": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.454",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ck": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.043",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fa": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.827",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ca": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.949",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "idv": {
-         "v": "아직 없음(실행 중)"
+         "v": "14.846565 / 14.846565 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "상대 차이 0.0"
         },
         "idw": {
-         "v": "아직 없음(실행 중)"
+         "v": "18.297310 / 18.297310 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "1.1_RMALG_I_N20_lora2rm_awc_grid grid[1.0].general.ppl; 상대 차이 0.0"
         }
        }
       },
@@ -233,53 +267,70 @@
         "1.1_RMALOOD_I_N20_lora2rm"
        ],
        "n": "I_N20",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "k_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0041",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0047",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0024",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0332",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "−2.46",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "−3.70",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "+0.53",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "−55.21",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "agree": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.976 / 0.984 / 0.987 / 0.963",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fk": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.265",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ck": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.026",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fa": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.878",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ca": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.966",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "idv": {
-         "v": "아직 없음(실행 중)"
+         "v": "14.992499 / 14.992499 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "상대 차이 0.0"
         },
         "idw": {
-         "v": "아직 없음(실행 중)"
+         "v": "18.556700 / 18.556700 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "1.1_RMALG_I_N20_lora2rm_awc_grid grid[30.0].general.ppl; 상대 차이 0.0"
         }
        }
       },
@@ -292,53 +343,70 @@
         "1.1_RMALOOD_I_N20_lora2rm"
        ],
        "n": "I_N20",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "k_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0026",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0026",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0014",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0167",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "−0.87",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "−1.96",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "+0.34",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "−40.84",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "agree": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.980 / 0.988 / 0.990 / 0.976",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fk": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.126",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ck": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.013",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fa": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.928",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ca": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.978",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "idv": {
-         "v": "아직 없음(실행 중)"
+         "v": "15.289314 / 15.289314 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "상대 차이 0.0"
         },
         "idw": {
-         "v": "아직 없음(실행 중)"
+         "v": "18.858483 / 18.858483 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "1.1_RMALG_I_N20_lora2rm_awc_grid grid[300.0].general.ppl; 상대 차이 0.0"
         }
        }
       }
@@ -657,53 +725,70 @@
         "1.1_RMALOOD_II_N20_lora2rm"
        ],
        "n": "II_N20",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "k_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0214",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0123",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0049",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.1020",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "−2.13",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "−5.50",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "+0.83",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "−73.17",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "agree": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.944 / 0.974 / 0.981 / 0.917",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fk": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.782",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ck": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.081",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fa": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.779",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ca": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.921",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "idv": {
-         "v": "아직 없음(실행 중)"
+         "v": "15.007115 / 15.007115 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "상대 차이 0.0"
         },
         "idw": {
-         "v": "아직 없음(실행 중)"
+         "v": "18.618698 / 18.618698 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "1.1_GSCALE_II_N20_lora2rm by_arm.lora2rm.general.ppl; 상대 차이 0.0"
         }
        }
       },
@@ -716,53 +801,70 @@
         "1.1_RMALOOD_II_N20_lora2rm"
        ],
        "n": "II_N20",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "k_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0099",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0094",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0034",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0738",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "−5.47",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "−4.80",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "+0.58",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "−69.19",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "agree": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.963 / 0.977 / 0.984 / 0.935",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fk": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.628",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ck": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.057",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fa": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.808",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ca": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.938",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "idv": {
-         "v": "아직 없음(실행 중)"
+         "v": "14.667880 / 14.667880 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "상대 차이 0.0"
         },
         "idw": {
-         "v": "아직 없음(실행 중)"
+         "v": "17.983755 / 17.983755 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "1.1_RMALG_II_N20_lora2rm_awc_grid grid[1.0].general.ppl; 상대 차이 0.0"
         }
        }
       },
@@ -775,53 +877,70 @@
         "1.1_RMALOOD_II_N20_lora2rm"
        ],
        "n": "II_N20",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "k_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0048",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0051",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0022",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0391",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "−3.51",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "−3.30",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "+1.02",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "−57.25",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "agree": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.974 / 0.985 / 0.987 / 0.959",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fk": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.346",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ck": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.030",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fa": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.863",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ca": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.962",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "idv": {
-         "v": "아직 없음(실행 중)"
+         "v": "14.871181 / 14.871181 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "상대 차이 0.0"
         },
         "idw": {
-         "v": "아직 없음(실행 중)"
+         "v": "18.356193 / 18.356193 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "1.1_RMALG_II_N20_lora2rm_awc_grid grid[30.0].general.ppl; 상대 차이 0.0"
         }
        }
       },
@@ -834,53 +953,70 @@
         "1.1_RMALOOD_II_N20_lora2rm"
        ],
        "n": "II_N20",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "k_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0028",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0026",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0013",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0180",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "−1.36",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "−1.90",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "+0.73",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "−42.40",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "agree": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.979 / 0.988 / 0.990 / 0.974",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fk": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.135",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ck": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.014",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fa": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.920",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ca": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.976",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "idv": {
-         "v": "아직 없음(실행 중)"
+         "v": "15.192079 / 15.192079 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "상대 차이 0.0"
         },
         "idw": {
-         "v": "아직 없음(실행 중)"
+         "v": "18.764802 / 18.764802 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "1.1_RMALG_II_N20_lora2rm_awc_grid grid[300.0].general.ppl; 상대 차이 0.0"
         }
        }
       }
@@ -1199,53 +1335,70 @@
         "1.1_RMALOOD_I_N50_lora2rm"
        ],
        "n": "I_N50",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "k_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0214",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0164",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0052",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.1139",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "−9.11",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "−7.75",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "−2.11",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "−75.92",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "agree": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.944 / 0.969 / 0.980 / 0.912",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fk": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.803",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ck": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.092",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fa": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.760",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ca": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.916",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "idv": {
-         "v": "아직 없음(실행 중)"
+         "v": "13.992429 / 13.992429 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "상대 차이 0.0"
         },
         "idw": {
-         "v": "아직 없음(실행 중)"
+         "v": "17.291741 / 17.291741 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "1.1_GSCALE_I_N50_lora2rm by_arm.lora2rm.general.ppl; 상대 차이 0.0"
         }
        }
       },
@@ -1258,53 +1411,70 @@
         "1.1_RMALOOD_I_N50_lora2rm"
        ],
        "n": "I_N50",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "k_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0149",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0140",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0045",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0973",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "−6.97",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "−7.12",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "−1.96",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "−74.01",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "agree": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.954 / 0.972 / 0.981 / 0.922",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fk": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.735",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ck": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.077",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fa": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.779",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ca": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.926",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "idv": {
-         "v": "아직 없음(실행 중)"
+         "v": "14.247166 / 14.247166 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "상대 차이 0.0"
         },
         "idw": {
-         "v": "아직 없음(실행 중)"
+         "v": "17.698967 / 17.698967 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "1.1_RMALG_I_N50_lora2rm_awc_grid grid[1.0].general.ppl; 상대 차이 0.0"
         }
        }
       },
@@ -1317,53 +1487,70 @@
         "1.1_RMALOOD_I_N50_lora2rm"
        ],
        "n": "I_N50",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "k_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0076",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0079",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0028",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0607",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "−3.81",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "−5.26",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "−1.09",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "−65.32",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "agree": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.967 / 0.979 / 0.985 / 0.945",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fk": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.508",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ck": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.047",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fa": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.831",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ca": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.949",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "idv": {
-         "v": "아직 없음(실행 중)"
+         "v": "14.632021 / 14.632021 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "상대 차이 0.0"
         },
         "idw": {
-         "v": "아직 없음(실행 중)"
+         "v": "18.298651 / 18.298651 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "1.1_RMALG_I_N50_lora2rm_awc_grid grid[30.0].general.ppl; 상대 차이 0.0"
         }
        }
       },
@@ -1376,53 +1563,70 @@
         "1.1_RMALOOD_I_N50_lora2rm"
        ],
        "n": "I_N50",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "k_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0038",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0037",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0016",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0351",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "−1.92",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "−3.10",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "−0.21",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "−54.32",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "agree": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.977 / 0.986 / 0.990 / 0.964",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fk": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.292",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ck": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.027",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fa": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.883",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ca": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.966",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "idv": {
-         "v": "아직 없음(실행 중)"
+         "v": "14.955831 / 14.955831 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "상대 차이 0.0"
         },
         "idw": {
-         "v": "아직 없음(실행 중)"
+         "v": "18.659373 / 18.659373 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "1.1_RMALG_I_N50_lora2rm_awc_grid grid[300.0].general.ppl; 상대 차이 0.0"
         }
        }
       }
@@ -1741,53 +1945,70 @@
         "1.1_RMALOOD_II_N50_lora2rm"
        ],
        "n": "II_N50",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "k_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0254",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0140",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0051",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.1127",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "−2.63",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "−6.57",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "+0.71",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "−74.33",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "agree": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.940 / 0.973 / 0.980 / 0.911",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fk": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.799",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ck": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.091",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fa": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.759",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ca": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.915",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "idv": {
-         "v": "아직 없음(실행 중)"
+         "v": "15.102435 / 15.102435 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "상대 차이 0.0"
         },
         "idw": {
-         "v": "아직 없음(실행 중)"
+         "v": "18.523325 / 18.523325 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "1.1_GSCALE_II_N50_lora2rm by_arm.lora2rm.general.ppl; 상대 차이 0.0"
         }
        }
       },
@@ -1800,53 +2021,70 @@
         "1.1_RMALOOD_II_N50_lora2rm"
        ],
        "n": "II_N50",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "k_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0158",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0118",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0038",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0897",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "−7.12",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "−6.33",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "+0.25",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "−72.43",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "agree": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.952 / 0.975 / 0.982 / 0.924",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fk": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.706",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ck": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.071",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fa": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.781",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ca": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.928",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "idv": {
-         "v": "아직 없음(실행 중)"
+         "v": "14.543576 / 14.543576 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "상대 차이 0.0"
         },
         "idw": {
-         "v": "아직 없음(실행 중)"
+         "v": "17.669561 / 17.669561 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "1.1_RMALG_II_N50_lora2rm_awc_grid grid[1.0].general.ppl; 상대 차이 0.0"
         }
        }
       },
@@ -1859,53 +2097,70 @@
         "1.1_RMALOOD_II_N50_lora2rm"
        ],
        "n": "II_N50",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "k_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0079",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0068",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0025",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0532",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "−5.11",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "−4.42",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "+0.44",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "−62.53",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "agree": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.968 / 0.981 / 0.986 / 0.949",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fk": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.472",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ck": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.040",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fa": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.831",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ca": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.952",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "idv": {
-         "v": "아직 없음(실행 중)"
+         "v": "14.689044 / 14.689044 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "상대 차이 0.0"
         },
         "idw": {
-         "v": "아직 없음(실행 중)"
+         "v": "18.052389 / 18.052389 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "1.1_RMALG_II_N50_lora2rm_awc_grid grid[30.0].general.ppl; 상대 차이 0.0"
         }
        }
       },
@@ -1918,53 +2173,70 @@
         "1.1_RMALOOD_II_N50_lora2rm"
        ],
        "n": "II_N50",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "k_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0039",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0035",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0015",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "k_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0309",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_wiki": {
-         "v": "아직 없음(실행 중)"
+         "v": "−2.55",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_code": {
-         "v": "아직 없음(실행 중)"
+         "v": "−2.35",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_math": {
-         "v": "아직 없음(실행 중)"
+         "v": "+0.42",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "p_chat": {
-         "v": "아직 없음(실행 중)"
+         "v": "−51.83",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "agree": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.977 / 0.987 / 0.990 / 0.965",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fk": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.270",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ck": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.024",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "fa": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.884",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ca": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.967",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "idv": {
-         "v": "아직 없음(실행 중)"
+         "v": "15.010776 / 15.010776 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "상대 차이 0.0"
         },
         "idw": {
-         "v": "아직 없음(실행 중)"
+         "v": "18.538004 / 18.538004 같음(비트)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "1.1_RMALG_II_N50_lora2rm_awc_grid grid[300.0].general.ppl; 상대 차이 0.0"
         }
        }
       }
@@ -2231,20 +2503,24 @@
         "1.1_RMALOOD_I_N20_lora2rm"
        ],
        "n": "I_N20",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "e1v": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0129 > 0.0189 (rank-1 λ0 100)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "e1": {
-         "v": "아직 없음(실행 중)"
+         "v": "들지 않는다",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "e2v": {
-         "v": "아직 없음(실행 중)"
+         "v": "채팅 ppl −71.5 %, 서식 ÷ 내용 KL 9.93",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "e2": {
-         "v": "아직 없음(실행 중)"
+         "v": "든다",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         }
        }
       },
@@ -2257,20 +2533,24 @@
         "1.1_RMALOOD_II_N20_lora2rm"
        ],
        "n": "II_N20",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "e1v": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0214 > 0.0173 (rank-1 λ0 100)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "e1": {
-         "v": "아직 없음(실행 중)"
+         "v": "든다",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "e2v": {
-         "v": "아직 없음(실행 중)"
+         "v": "채팅 ppl −73.2 %, 서식 ÷ 내용 KL 9.66",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "e2": {
-         "v": "아직 없음(실행 중)"
+         "v": "든다",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         }
        }
       },
@@ -2283,20 +2563,24 @@
         "1.1_RMALOOD_I_N50_lora2rm"
        ],
        "n": "I_N50",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "e1v": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0214 > 0.0290 (rank-1 λ0 100)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "e1": {
-         "v": "아직 없음(실행 중)"
+         "v": "들지 않는다",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "e2v": {
-         "v": "아직 없음(실행 중)"
+         "v": "채팅 ppl −75.9 %, 서식 ÷ 내용 KL 8.68",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "e2": {
-         "v": "아직 없음(실행 중)"
+         "v": "든다",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         }
        }
       },
@@ -2309,20 +2593,24 @@
         "1.1_RMALOOD_II_N50_lora2rm"
        ],
        "n": "II_N50",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "e1v": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.0254 > 0.0278 (rank-1 λ0 100)",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "e1": {
-         "v": "아직 없음(실행 중)"
+         "v": "들지 않는다",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "e2v": {
-         "v": "아직 없음(실행 중)"
+         "v": "채팅 ppl −74.3 %, 서식 ÷ 내용 KL 8.75",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "e2": {
-         "v": "아직 없음(실행 중)"
+         "v": "든다",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         }
        }
       }
@@ -2370,23 +2658,29 @@
         "1.1_RMALOOD_I_N20_lora2rm"
        ],
        "n": "I_N20",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "tot": {
-         "v": "아직 없음(실행 중)"
+         "v": "3.62e16",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "per": {
-         "v": "아직 없음(실행 중)"
+         "v": "3.12e15",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ood": {
-         "v": "아직 없음(실행 중)"
+         "v": "1.56e16",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "mrg": {
-         "v": "아직 없음(실행 중)"
+         "v": "9.59e15",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "앵커를 한 번만 흘릴 때"
         },
         "gh": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.40",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         }
        }
       },
@@ -2399,23 +2693,29 @@
         "1.1_RMALOOD_II_N20_lora2rm"
        ],
        "n": "II_N20",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "tot": {
-         "v": "아직 없음(실행 중)"
+         "v": "3.61e16",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "per": {
-         "v": "아직 없음(실행 중)"
+         "v": "3.12e15",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ood": {
-         "v": "아직 없음(실행 중)"
+         "v": "1.56e16",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "mrg": {
-         "v": "아직 없음(실행 중)"
+         "v": "9.49e15",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "앵커를 한 번만 흘릴 때"
         },
         "gh": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.40",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         }
        }
       },
@@ -2428,23 +2728,29 @@
         "1.1_RMALOOD_I_N50_lora2rm"
        ],
        "n": "I_N50",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "tot": {
-         "v": "아직 없음(실행 중)"
+         "v": "4.83e16",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "per": {
-         "v": "아직 없음(실행 중)"
+         "v": "3.12e15",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ood": {
-         "v": "아직 없음(실행 중)"
+         "v": "1.56e16",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "mrg": {
-         "v": "아직 없음(실행 중)"
+         "v": "2.16e16",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "앵커를 한 번만 흘릴 때"
         },
         "gh": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.62",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         }
        }
       },
@@ -2457,23 +2763,29 @@
         "1.1_RMALOOD_II_N50_lora2rm"
        ],
        "n": "II_N50",
-       "status": "도는 중",
+       "status": "끝",
        "basis_diff": null,
        "cells": {
         "tot": {
-         "v": "아직 없음(실행 중)"
+         "v": "4.85e16",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "per": {
-         "v": "아직 없음(실행 중)"
+         "v": "3.12e15",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "ood": {
-         "v": "아직 없음(실행 중)"
+         "v": "1.56e16",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         },
         "mrg": {
-         "v": "아직 없음(실행 중)"
+         "v": "2.19e16",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28",
+         "note": "앵커를 한 번만 흘릴 때"
         },
         "gh": {
-         "v": "아직 없음(실행 중)"
+         "v": "0.55",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
         }
        }
       }
@@ -2485,32 +2797,11 @@
  "verdict": {
   "registered": "앵커 계획 §12-05 11:50 E(결과 0개, 예측은 바꾸지 않음): E1 앵커 없는 LoRA-RegMean(λ0 = 0)의 위키 KL > 섞은 앵커 rank-1 등록 주 값의 위키 KL, 네 묶음 중 셋 이상. E2 앵커 없는 LoRA-RegMean의 채팅 ppl 변화 < −30 %이고 채팅 서식 토큰 KL ≥ 5 × 내용 토큰 KL, 네 묶음 중 셋 이상.",
   "rule": "E1: LoRA l0 = 0 wiki KL > rank-1 awc primary wiki KL (strict), >= 3 of 4 read bundles; E2: LoRA l0 = 0 chat ppl change < -30 % and chat format-token KL (by target) >= 5 x content-token KL, >= 3 of 4; holds None = not decidable yet. A bundle is read only when the run is valid and identical to the earlier runs (validation ppl vs RMALG, wiki test ppl vs RMALG / GSCALE lora2rm, relative 1e-6)",
-  "result": "아직 없음",
-  "detail": "판독기 값: E1 조건 채운 묶음 0 / 읽은 0(읽지 못한 4), E2 0 / 0(읽지 못한 4). 읽기는 records에 적힌 뒤 더한다.",
+  "result": "E1 서지 않는다, E2 선다",
+  "detail": "판독기 값: E1 조건 채운 묶음 1 / 읽은 4(읽지 못한 0), E2 4 / 4(읽지 못한 0). 읽기는 records에 적힌 뒤 더한다.",
   "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
  },
- "pending": [
-  {
-   "run": "1.1_RMALOOD_I_N20_lora2rm",
-   "fills": "표 '위키 밖 측정: I_N20'의 LoRA 네 행, E1·E2 묶음 칸, 비용 행",
-   "how": "1.0/dashboard/profile_fill/loraood.py(게시 때마다 자동)"
-  },
-  {
-   "run": "1.1_RMALOOD_II_N20_lora2rm",
-   "fills": "표 '위키 밖 측정: II_N20'의 LoRA 네 행, E1·E2 묶음 칸, 비용 행",
-   "how": "1.0/dashboard/profile_fill/loraood.py(게시 때마다 자동)"
-  },
-  {
-   "run": "1.1_RMALOOD_I_N50_lora2rm",
-   "fills": "표 '위키 밖 측정: I_N50'의 LoRA 네 행, E1·E2 묶음 칸, 비용 행",
-   "how": "1.0/dashboard/profile_fill/loraood.py(게시 때마다 자동)"
-  },
-  {
-   "run": "1.1_RMALOOD_II_N50_lora2rm",
-   "fills": "표 '위키 밖 측정: II_N50'의 LoRA 네 행, E1·E2 묶음 칸, 비용 행",
-   "how": "1.0/dashboard/profile_fill/loraood.py(게시 때마다 자동)"
-  }
- ],
+ "pending": [],
  "src": [
   "records/results/2026-12-05_1.1_RegMean_앵커_계획.md §12-05 11:50 E, 12:2x 덧붙임, 12:28 독립 검증",
   "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py --loraood",
