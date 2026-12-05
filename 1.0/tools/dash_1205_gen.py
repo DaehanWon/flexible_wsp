@@ -41,6 +41,7 @@ SRC_RA = "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §
 SRC_RG = "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
 SRC_RE = "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
 SRC_RF = "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+KLNOTE = "E에서 바로잡음: 이 견줌은 위키 ppl 변화의 크기로 잰 것이다. LoRA-RegMean의 ppl은 내려가고 rank-1은 올라가서 같은 잣대가 아니다. 방향이 없는 잣대(원래 모델 대비 KL, '앵커 E: LoRA 위키 밖' 탭)로 재면 LoRA-RegMean은 위키·코드·수학에서 앵커 건 rank-1만큼 순하거나 더 순하고, 앵커는 LoRA의 KL도 줄인다(λ0에 따라 네 종류 글 모두에서 한 번도 오르지 않음)."
 SRC_P3 = "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
 SRC_FMT = "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
 BUNDLES = ["I_N20", "II_N20", "I_N50", "II_N50"]
@@ -530,7 +531,7 @@ save({"id": "merge_anchor_lora", "version": "1.1-rmanchor", "order": 20, "tab": 
       "same": ["묶음의 규칙·문항·시드, 앵커 글(위키 + 채팅 65,536 토큰, ids sha256 6b4de5bb…), validation 24창(2bfc01ec…), 격자, 주 값 고르는 법", "cs103 RTX PRO 6000"],
       "varied": ["편집 방법(rank-1 down_proj 대 LoRA rank 8, 일곱 모듈)과 그 RegMean", "주 값 λ0(같은 고르는 법이 낸 값: rank-1 100, LoRA 300)"],
       "metric_notes": "쌓은 점수 = 분모 없는 쌓은 test 점수의 규칙 평균. 유지율은 분모가 팔마다 달라 보조로만 적는다. LoRA 쪽은 등록한 돌리는 꼴(05:16)대로 주 값 하나만 test로 채점했다(곡선은 A 탭).",
-      "basis_warnings": ["두 팔의 주 값 λ0가 다르다(rank-1 100, LoRA 300). LoRA는 300에서도 validation 1 %를 채우지 못했다(−1.2 ~ −3.3 %).",
+      "basis_warnings": [KLNOTE, "두 팔의 주 값 λ0가 다르다(rank-1 100, LoRA 300). LoRA는 300에서도 validation 1 %를 채우지 못했다(−1.2 ~ −3.3 %).",
                          "LoRA-RegMean의 위키 변화는 음수(ppl이 내려감), rank-1은 양수다. 크기로만 견줬다.",
                          "LoRA 합치기 FLOPs의 '앵커 없는 lora2rm 기준'은 같은 셈(답 생성·포착 포함)으로 다시 낸 값이라 GSCALE 탭의 lora2rm 합치기 FLOPs(Gram·풀이·우변만)와 범위가 다르다."],
       "tables": [{"title": "네 꼴의 값", "caption": "같은 묶음·문항·앵커 글. 행마다 편집과 λ0가 다르다. 유지율 분모는 rank-1과 LoRA가 다르다.",
@@ -545,7 +546,7 @@ save({"id": "merge_anchor_lora", "version": "1.1-rmanchor", "order": 20, "tab": 
                   "groups": [{"label": "묶음", "rows": crow}]}],
       "verdict": {"registered": "앵커 계획 §7(04:3x 같은 등록)과 §05:16 돌리는 꼴: 같은 격자·같은 고르는 법으로 LoRA-RegMean에 같은 앵커. 판정 기준은 따로 두지 않고 등록 C3 옆에 적는 비교다.",
                   "result": "기술(판정 기준 없음)",
-                  "detail": "같은 조건을 걸면 네 묶음 모두 rank-1 앵커의 쌓은 점수가 높다(+0.120, +0.131, +0.280, +0.159). 부호 검정으로 유의한 것은 I_N50 하나(p 0.002)다. LoRA는 앵커 값으로 쌓은 점수를 0.22 ~ 0.24 잃는다. 쓸 수 있는 문장은 '위키를 지키라는 같은 조건을 걸면 rank-1 RegMean이 규칙을 더 남긴다(네 묶음, 하나에서 유의)'까지이고, '앵커 없는 LoRA-RegMean을 이긴다'는 쓸 수 없다.",
+                  "detail": "validation 위키 |Δppl| 1 % 기준으로 고른 주 값끼리 견주면 네 묶음 모두 rank-1 앵커의 쌓은 점수가 높다(+0.120, +0.131, +0.280, +0.159). 부호 검정으로 유의한 것은 I_N50 하나(p 0.002)다. LoRA는 그 주 값(300)에서 쌓은 점수를 0.22 ~ 0.24 잃는다. " + KLNOTE + " 그래서 '위키를 지키라는 같은 조건을 걸면 rank-1이 규칙을 더 남긴다'는 ppl 크기 잣대에서만 맞는 문장이고, '앵커 없는 LoRA-RegMean을 이긴다'는 쓸 수 없다.",
                   "src": SRC_RA},
       "src": ["앵커 계획 §7, §12-05 05:16, 05:4x, 05:52, 09:35"]})
 
@@ -662,26 +663,26 @@ save({"id": "merge_anchor_grid", "version": "1.1-rmanchor2", "order": 10, "tab":
       "same": ["lora2rm_awc와 같은 Gram·앵커·격자(1 … 300), 모든 λ0 test 채점", "λ0 = 300 값이 1.1_RMAL_<묶음>_lora2rm_awc와 같음(재현 확인), 세션이 GSCALE lora2rm과 같음", "cs103 RTX PRO 6000"],
       "varied": ["편집 방식(rank-1 대 LoRA rank 8)", "λ0"],
       "metric_notes": "점 = (|위키 test Δppl%|, 쌓은 test 점수). LoRA 점이 지배당함 = |Δppl|이 같거나 작고 점수가 같거나 높으며 하나는 엄격히 나은 rank-1 점이 있음(거꾸로도 셈). A1: 넷 중 셋 이상에서 LoRA 일곱 점 중 다섯 이상이 지배당하고 rank-1 점 중 지배당하는 것은 둘 이하.",
-      "basis_warnings": ["LoRA의 위키 변화는 음수(ppl 내려감), rank-1은 양수다. 크기로만 견줬다. 방향이 없는 잣대(KL)로 잰 LoRA 쪽 값은 '앵커 E: LoRA 위키 밖' 탭에 있다.",
+      "basis_warnings": [KLNOTE, "A의 읽기 가운데 E에서 고친 것: (가) '약한 앵커가 LoRA의 위키 변화를 키운다'는 ppl 부호의 겉모습이다. 위키 KL은 λ0 = 0 → 1에서 네 묶음 모두 줄었다(0.013 → 0.008, 0.021 → 0.010, 0.021 → 0.015, 0.025 → 0.016). (나) '앵커는 rank-1에는 듣고 LoRA에는 듣지 않는다'는 KL로 보면 틀렸다. LoRA에도 듣는다. LoRA가 잃는 것은 λ0 ≥ 100에서의 규칙 점수다. (다) 보조 표 '|Δppl| ≤ 2 %에서 rank-1이 +0.12, +0.19, +0.27'은 LoRA의 ppl이 내려가는 것을 해로 친 조건에서만 나온 차이다. 그 표에서 빠진 LoRA 점들의 위키 KL(0.004 ~ 0.025)은 rank-1 쪽 점(0.017 ~ 0.029)보다 작거나 같다. (라) I_N50의 '7 / 7 지배'도 |Δppl| 기준의 것이다. 위키 KL로 보면 LoRA(1)이 쌓은 점수 0.485, 위키 KL 0.015이고 rank-1 주 값이 0.485, 0.029다.", "LoRA의 위키 변화는 음수(ppl 내려감), rank-1은 양수다. 이 탭의 지배·보조 판단은 그 크기로만 견줬다.",
                          "'|Δppl| ≤ 2 %에서 가장 높은 점' 비교는 λ0를 test 값으로 고른 것이라 판정이 아니라 보조다.",
                          "유지율은 분모가 팔마다 달라 팔 사이에서 견주지 않는다."],
       "tables": gtabs + [
-          {"title": "파레토 지배(등록 A1)", "caption": "묶음마다 일곱 점씩.", "columns": [{"key": "l", "label": "rank-1에 지배당하는 LoRA 점", "sub": "필요 5 이상"},
+          {"title": "파레토 지배(등록 A1)", "caption": "묶음마다 일곱 점씩. 지배 판단의 x축은 |위키 test Δppl%|다(등록대로). E에서 바로잡음: I_N50의 '7 / 7 지배'도 이 크기 기준이고, 위키 KL로 보면 LoRA(λ0 = 1)이 쌓은 점수 0.485, 위키 KL 0.015이고 rank-1 주 값이 0.485, 0.029다.", "columns": [{"key": "l", "label": "rank-1에 지배당하는 LoRA 점", "sub": "필요 5 이상"},
                                                                                 {"key": "r", "label": "LoRA에 지배당하는 rank-1 점", "sub": "2 이하"},
                                                                                 {"key": "a", "label": "A1(묶음)"}, {"key": "fl", "label": "LoRA 격자 실행 합치기 FLOPs"},
                                                                                 {"key": "gh", "label": "GPU-시간", "sub": "보조"}],
            "groups": [{"label": "묶음", "rows": drows}]},
-          {"title": "보조(판정 아님): |Δppl| ≤ 2 %인 점 가운데 최고 점수", "caption": "λ0를 test로 고른 값. 규칙별 짝 차이와 부호 검정은 두 최고점끼리.",
+          {"title": "보조(판정 아님): |Δppl| ≤ 2 %인 점 가운데 최고 점수 — 위키 ppl 크기 잣대, E에서 바로잡음", "caption": "λ0를 test로 고른 값. 규칙별 짝 차이와 부호 검정은 두 최고점끼리. " + KLNOTE,
            "columns": [{"key": "rb", "label": "rank-1 최고"}, {"key": "lb", "label": "LoRA 최고"}, {"key": "d", "label": "규칙별 짝 차이"}],
-           "groups": [{"label": "묶음", "rows": arows}]},
-          {"title": "앵커 없는 LoRA-RegMean(진짜 상대)과 rank-1 앵커를 나란히(같은 열이 아님)", "caption": "괄호는 위키 test Δppl%. 세 열은 basis가 다르다.",
+           "groups": [{"label": "basis 주의: 위키 ppl 변화의 크기 기준(KL로는 LoRA가 같거나 더 순함, E 탭)", "rows": arows}]},
+          {"title": "앵커 없는 LoRA-RegMean(진짜 상대)과 rank-1 앵커를 나란히(같은 열이 아님) — 위키 ppl 크기 잣대, E에서 바로잡음", "caption": "괄호는 위키 test Δppl%. 세 열은 basis가 다르다. " + KLNOTE,
            "columns": [{"key": "lora", "label": "앵커 없는 LoRA-RegMean"}, {"key": "best", "label": "rank-1 앵커, 2 % 아래 최고"},
-                       {"key": "prim", "label": "rank-1 앵커, 등록한 주 값"}], "groups": [{"label": "basis가 다른 값", "rows": orow}]},
+                       {"key": "prim", "label": "rank-1 앵커, 등록한 주 값"}], "groups": [{"label": "basis가 다른 값(위키 ppl 부호가 반대; KL로 잰 값은 E 탭)", "rows": orow}]},
           {"title": "09:41·09:57에 등록한 네 실험(A·B·C·D)의 판정 한눈에", "caption": "모두 결과 전에 등록. 다시 학습한 것은 없다.",
            "columns": [{"key": "res", "label": "결과"}, {"key": "v", "label": "판정"}], "groups": [{"label": "예측", "rows": srows}]}],
       "verdict": {"registered": "앵커 계획 §12-05 09:41 A(결과 0개; 09:5x 못박음): A1 파레토 지배, 네 묶음 중 셋 이상.",
                   "result": "통과하지 못함",
-                  "detail": "A1은 1 / 4(I_N50만 7 / 7)로 서지 않는다. 두 곡선은 엇갈린다: LoRA는 λ0 = 30까지 점수가 거의 줄지 않고(위키 −2.5 ~ −7 %), 100에서 꺾인다. rank-1은 λ0 = 1에서 위키 변화가 2 ~ 8 %로 내려온다. 위키 변화 크기를 2 % 아래로 요구하면 rank-1이 +0.12, +0.19, +0.27 높고(둘째 p 0.039, 셋째 p 0.0015), 넷째 묶음은 LoRA가 2 % 안에 드는 점이 없다. 앵커 없는 LoRA-RegMean과는 쌓은 점수가 비슷하다(−0.025, −0.026, +0.035, −0.059; rank-1 λ0를 test로 골랐을 때).",
+                  "detail": "A1은 1 / 4(I_N50만 7 / 7)로 서지 않는다(등록 판정, 그대로). 두 곡선은 엇갈린다: LoRA는 λ0 = 30까지 점수가 거의 줄지 않고(위키 Δppl −2.5 ~ −7 %), 100에서 꺾인다. rank-1은 λ0 = 1에서 위키 변화가 2 ~ 8 %로 내려온다. 위키 변화 크기를 2 % 아래로 요구하면 rank-1이 +0.12, +0.19, +0.27 높고(둘째 p 0.039, 셋째 p 0.0015), 넷째 묶음은 LoRA가 2 % 안에 드는 점이 없다. 앵커 없는 LoRA-RegMean과는 쌓은 점수가 비슷하다(−0.025, −0.026, +0.035, −0.059; rank-1 λ0를 test로 골랐을 때). " + KLNOTE + " 그래서 '위키 변화를 2 % 아래로 요구하면 rank-1 앵커가 규칙을 더 남긴다'와 I_N50의 '7 / 7 지배'는 ppl 크기 잣대에서만 맞는다.",
                   "src": SRC_RG},
       "src": ["앵커 계획 §12-05 09:41 A, 09:5x, 10:24, 11:15, 11:27, 11:39, 11:42"]})
 
@@ -713,8 +714,8 @@ for b in BUNDLES:
                                   "c1a": c(f(X["C1"]["aux_spearman_residual_stacked_minus_solo"], 2, True), SRC_RE),
                                   "res": c(f(X["C1"]["residual_median"], 2), SRC_RE)}, [X["rank1"]["run"]], f"규칙 {X['B2']['n']}"))
 save({"id": "merge_anchor_exp", "version": "1.1-rmanchor2", "order": 20, "tab": "앵커 B·C: 노출·잔차",
-      "title": "B. 앵커가 LoRA에 비싼 까닭(앵커 노출)과 C. 합치기 전에 손실을 맞히는 지표(병합 잔차) (1.1_RMAEXP)",
-      "question": "같은 앵커가 왜 rank-1에는 싸고 LoRA에는 비싼가. 편집이 일반 글 입력에서 내는 출력 변화의 크기로 설명되는가. 합치기 전에 Gram과 편집만으로 규칙별 손실을 맞힐 수 있는가.",
+      "title": "B. 앵커를 걸면 LoRA가 규칙 점수를 더 잃는 까닭(앵커 노출)과 C. 합치기 전에 손실을 맞히는 지표(병합 잔차) (1.1_RMAEXP)",
+      "question": "같은 앵커를 걸 때 왜 LoRA가 규칙 점수를 더 잃는가(λ0 ≥ 100에서; E에서 KL로 보면 앵커는 LoRA의 일반 글 변화도 줄인다). 편집이 일반 글 입력에서 내는 출력 변화의 크기로 설명되는가. 합치기 전에 Gram과 편집만으로 규칙별 손실을 맞힐 수 있는가.",
       "example": "앵커 노출 e = tr(Δ G_text Δᵀ) ÷ tr(Δ G_i Δᵀ). 분자는 편집이 앵커 글 입력에서 내는 출력 변화, 분모는 자기 규칙 입력에서 내는 출력 변화. 병합 잔차 r_i = tr((Δ* − Δ_i) G_i (Δ* − Δ_i)ᵀ) ÷ tr(Δ_i G_i Δ_iᵀ), Δ*는 λ0 = 0으로 합친 변화.",
       "same": ["묶음과 규칙, 질문(같은 v9 세션), 앵커 글 65,536 토큰(위키 + 대화, ids 해시 같음), 식", "cs103 RTX PRO 6000, forward만"],
       "varied": ["편집 방식(rank-1은 down_proj 하나, LoRA rank 8은 일곱 모듈)", "G_i에 쓴 답(팔마다 자기 전문가의 답)"],

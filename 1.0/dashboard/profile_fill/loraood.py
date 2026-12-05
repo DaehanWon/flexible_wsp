@@ -135,6 +135,58 @@ def rank1_rows(b, r1):
     return rows
 
 
+GRID = REPO / "1.0/dashboard/profile_data/experiments/merge_anchor_grid.json"
+
+
+def a_scores():
+    """stacked test scores from the A tab (RMALG / RMA runs): {(bundle, 'lora'|'rank1', lambda0): value str}"""
+    out = {}
+    try:
+        G = json.loads(GRID.read_text(encoding="utf-8"))
+        for t in G["tables"]:
+            if not t["title"].startswith("두 곡선: "):
+                continue
+            b = t["title"].split(": ")[1]
+            for g in t["groups"]:
+                arm = "lora" if g["label"].startswith("LoRA") else "rank1"
+                for r in g["rows"]:
+                    out[(b, arm, r["name"].split("= ")[1])] = r["cells"]["raw"]["v"]
+    except Exception:                                    # noqa: BLE001  (missing A tab: cells say so)
+        pass
+    return out
+
+
+def side_tables(B):
+    """record 13:08 '값으로만 적는 것': LoRA lambda0 0 and 30 vs rank-1 awc primary; KL from this reader, score from the A tab"""
+    S = a_scores()
+    tabs = []
+    for l in ("0", "30"):
+        rows = []
+        for b in BUNDLES:
+            lo, rp = B[b]["lora"], B[b]["rank1"].get("awc_pri") or {}
+            v = (lo.get("values") or {}).get(l) if lo.get("judged") else None
+            cells = {}
+            for k, lbl in DOM:
+                cells[f"k_{k}"] = c(f"{f(v['kl'][k], 3)} 대 {f(rp['kl'][k], 3)}") if v and rp.get("usable") else {"v": RUNNING}
+            sl, sr = S.get((b, "lora", l)), S.get((b, "rank1", str(int(rp.get("lambda0") or 100))))
+            cells["sc"] = {"v": f"{sl} 대 {sr}" if sl and sr else "아직 없음(A 탭 값 없음)",
+                           "src": "A 탭(1.1_RMALG·1.1_GSCALE lora2rm, 1.1_RMA v9regmean_awc)의 쌓은 test 점수", "note": "이 측정이 아니라 A 실행의 값"}
+            rows.append({"tag": None, "name": b, "desc": "", "gpu": GPU, "runs": [lo.get("run") or "", rp.get("run") or ""], "n": b,
+                         "status": "끝" if v else "도는 중", "basis_diff": None, "cells": cells})
+        tabs.append({"title": f"값으로만 적는 것(등록한 예측 아님): LoRA-RegMean λ0 = {l}{' (앵커 없음)' if l == '0' else ''} 대 rank-1 섞은 앵커 주 값(λ0 = 100)",
+                     "caption": f"각 칸은 'LoRA 대 rank-1'. 두 λ0가 다르다(LoRA {l}, rank-1 100). " + ("두 λ0 모두 test로 고른 것이 아니다(LoRA 30은 등록 때 정한 점, rank-1 100은 등록한 주 값). " if l == "30" else "")
+                                + "쌓은 test 점수 열은 이 측정이 아니라 A 실행(RMALG·GSCALE·RMA)의 값을 옮긴 것이다. 같게 둔 것: 묶음, 측정 글, 측정 코드, GPU 종류. 다르게 둔 것: 편집 방법과 λ0.",
+                     "columns": [{"key": f"k_{k}", "label": f"{lbl} KL"} for k, lbl in DOM] + [{"key": "sc", "label": "쌓은 test 점수", "sub": "A 표의 값"}],
+                     "groups": [{"label": "묶음", "rows": rows}]})
+    return tabs
+
+
+READ = ("E에서 읽은 것(기록 §12-05 13:08). 1. 위키·코드·수학에서 LoRA-RegMean은 앵커가 없어도 앵커 건 rank-1만큼 순하거나 더 순하다. 코드 KL은 네 묶음 모두 LoRA가 2 ~ 3배 작고, 수학도 네 묶음 모두 작다. 채팅은 반대로 앵커 없는 LoRA가 1.5 ~ 2.3배 크다(rank-1 쪽 앵커에는 대화 글이 들어 있다). "
+        "2. LoRA에 같은 앵커를 걸면 KL은 네 종류 글 모두에서 λ0에 따라 한 번도 오르지 않고 내려간다(네 묶음). λ0 = 30에서는 채팅까지 포함해 16칸 모두 rank-1 섞은 앵커 주 값보다 작다. 그때 쌓은 점수는 N=20 두 묶음에서 LoRA가 0.08 ~ 0.09 높고, N=50 두 묶음에서 rank-1이 0.10, 0.01 높다. "
+        "5. 채팅 형식 쪽 변화는 두 방법에 공통이다. rank-1만의 결함으로 쓰지 않는다. "
+        "A의 읽기 가운데 고친 것(가~라)은 A 탭에 적었다.")
+
+
 def vtext(V, all_done, whys):
     if V.get("holds") is True:
         return "선다"
@@ -184,6 +236,12 @@ def build(R):
                    "columns": [{"key": "e1v", "label": "E1 값", "sub": "LoRA 위키 KL > rank-1 위키 KL"}, {"key": "e1", "label": "E1(묶음)"},
                                {"key": "e2v", "label": "E2 값"}, {"key": "e2", "label": "E2(묶음)"}],
                    "groups": [{"label": "묶음", "rows": erows}]})
+    tables += side_tables(B)
+    tables.append({"title": "아직 재지 않은 것", "caption": "기록 §12-05 13:08 'E에서 읽은 것' 6번. 이것이 있어야 (KL, 쌓은 점수) 평면에서 두 곡선을 온전히 겹칠 수 있다.",
+                   "columns": [{"key": "v", "label": "값"}],
+                   "groups": [{"label": "측정", "rows": [{"tag": "ours", "name": "rank-1 섞은 앵커 λ0 = 1, 3, 10, 30, 300의 KL(위키·코드·수학·채팅)", "desc": "rank-1의 KL은 λ0 = 0과 주 값에서만 쟀다",
+                                                          "gpu": GPU, "runs": [], "n": "묶음 넷", "status": "아직 없음", "basis_diff": None,
+                                                          "cells": {"v": {"v": "아직 없음(준비 중)"}}}]}]})
     tables.append({"title": "비용(FLOPs, 언어 모델만)",
                    "caption": "by_arm.lora2rm_awc_ood.flops_lm, N = 3,880,263,168. result.json 맨 위 flops는 vision tower를 넣은 다른 basis라 쓰지 않는다. GPU-시간은 보조.",
                    "columns": [{"key": "tot", "label": "이 팔 전체 FLOPs", "sub": "합치기 forward + validation + 위키 test + 위키 밖 측정 + 만들기"},
@@ -195,9 +253,10 @@ def build(R):
     if v1 == "아직 없음" and v2 == "아직 없음":
         res = "아직 없음"
     else:
-        res = f"E1 {v1}, E2 {v2}"
+        res = f"E1 {v1}({E1.get('n_meeting')} / 4), E2 {v2}({E2.get('n_meeting')} / 4)" if all_done else f"E1 {v1}, E2 {v2}"
     detail = (f"판독기 값: E1 조건 채운 묶음 {E1.get('n_meeting')} / 읽은 {E1.get('n_bundles')}(읽지 못한 {E1.get('n_missing')}), "
-              f"E2 {E2.get('n_meeting')} / {E2.get('n_bundles')}(읽지 못한 {E2.get('n_missing')}). 읽기는 records에 적힌 뒤 더한다.")
+              f"E2 {E2.get('n_meeting')} / {E2.get('n_bundles')}(읽지 못한 {E2.get('n_missing')}).")
+    detail += (" " + READ) if all_done and E1.get("holds") is False and E2.get("holds") is True else " 읽기는 records에 적힌 뒤 더한다."
     exp = {"id": "merge_anchor_lood", "version": VID, "order": 10, "tab": "앵커 E: LoRA 위키 밖",
            "title": "E. LoRA-RegMean 팔의 위키 밖 측정: 방향 없는 잣대(KL)로 두 방법을 같이 잰다 (1.1_RMALOOD)",
            "question": "LoRA-RegMean은 위키 ppl을 내리고(−2.1 ~ −9.1 %) rank-1은 올려서, |Δppl|은 두 방법을 같은 잣대로 재지 못한다. 원래 모델 대비 KL은 방향이 없다. rank-1 팔(P3, D)에만 쟀던 위키·코드·수학·채팅 KL과 채팅 서식·내용 토큰 나눔을 LoRA-RegMean에도 같은 법으로 잰다.",

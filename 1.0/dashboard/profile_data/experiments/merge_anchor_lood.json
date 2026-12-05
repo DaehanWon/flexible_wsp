@@ -2619,6 +2619,394 @@
    ]
   },
   {
+   "title": "값으로만 적는 것(등록한 예측 아님): LoRA-RegMean λ0 = 0 (앵커 없음) 대 rank-1 섞은 앵커 주 값(λ0 = 100)",
+   "caption": "각 칸은 'LoRA 대 rank-1'. 두 λ0가 다르다(LoRA 0, rank-1 100). 쌓은 test 점수 열은 이 측정이 아니라 A 실행(RMALG·GSCALE·RMA)의 값을 옮긴 것이다. 같게 둔 것: 묶음, 측정 글, 측정 코드, GPU 종류. 다르게 둔 것: 편집 방법과 λ0.",
+   "columns": [
+    {
+     "key": "k_wiki",
+     "label": "위키 KL"
+    },
+    {
+     "key": "k_code",
+     "label": "코드 KL"
+    },
+    {
+     "key": "k_math",
+     "label": "수학 KL"
+    },
+    {
+     "key": "k_chat",
+     "label": "채팅 KL"
+    },
+    {
+     "key": "sc",
+     "label": "쌓은 test 점수",
+     "sub": "A 표의 값"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음",
+     "rows": [
+      {
+       "tag": null,
+       "name": "I_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_I_N20_lora2rm",
+        "1.1_RMAOOD_I_N20_v9regmean_awc_pri"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "k_wiki": {
+         "v": "0.013 대 0.019",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_code": {
+         "v": "0.011 대 0.032",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_math": {
+         "v": "0.005 대 0.013",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_chat": {
+         "v": "0.074 대 0.049",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "sc": {
+         "v": "0.493 대 0.398",
+         "src": "A 탭(1.1_RMALG·1.1_GSCALE lora2rm, 1.1_RMA v9regmean_awc)의 쌓은 test 점수",
+         "note": "이 측정이 아니라 A 실행의 값"
+        }
+       }
+      },
+      {
+       "tag": null,
+       "name": "II_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_II_N20_lora2rm",
+        "1.1_RMAOOD_II_N20_v9regmean_awc_pri"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "k_wiki": {
+         "v": "0.021 대 0.017",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_code": {
+         "v": "0.012 대 0.027",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_math": {
+         "v": "0.005 대 0.007",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_chat": {
+         "v": "0.102 대 0.045",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "sc": {
+         "v": "0.379 대 0.292",
+         "src": "A 탭(1.1_RMALG·1.1_GSCALE lora2rm, 1.1_RMA v9regmean_awc)의 쌓은 test 점수",
+         "note": "이 측정이 아니라 A 실행의 값"
+        }
+       }
+      },
+      {
+       "tag": null,
+       "name": "I_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_I_N50_lora2rm",
+        "1.1_RMAOOD_I_N50_v9regmean_awc_pri"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "k_wiki": {
+         "v": "0.021 대 0.029",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_code": {
+         "v": "0.016 대 0.046",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_math": {
+         "v": "0.005 대 0.014",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_chat": {
+         "v": "0.114 대 0.069",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "sc": {
+         "v": "0.450 대 0.485",
+         "src": "A 탭(1.1_RMALG·1.1_GSCALE lora2rm, 1.1_RMA v9regmean_awc)의 쌓은 test 점수",
+         "note": "이 측정이 아니라 A 실행의 값"
+        }
+       }
+      },
+      {
+       "tag": null,
+       "name": "II_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_II_N50_lora2rm",
+        "1.1_RMAOOD_II_N50_v9regmean_awc_pri"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "k_wiki": {
+         "v": "0.025 대 0.028",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_code": {
+         "v": "0.014 대 0.041",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_math": {
+         "v": "0.005 대 0.008",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_chat": {
+         "v": "0.113 대 0.063",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "sc": {
+         "v": "0.505 대 0.438",
+         "src": "A 탭(1.1_RMALG·1.1_GSCALE lora2rm, 1.1_RMA v9regmean_awc)의 쌓은 test 점수",
+         "note": "이 측정이 아니라 A 실행의 값"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "값으로만 적는 것(등록한 예측 아님): LoRA-RegMean λ0 = 30 대 rank-1 섞은 앵커 주 값(λ0 = 100)",
+   "caption": "각 칸은 'LoRA 대 rank-1'. 두 λ0가 다르다(LoRA 30, rank-1 100). 두 λ0 모두 test로 고른 것이 아니다(LoRA 30은 등록 때 정한 점, rank-1 100은 등록한 주 값). 쌓은 test 점수 열은 이 측정이 아니라 A 실행(RMALG·GSCALE·RMA)의 값을 옮긴 것이다. 같게 둔 것: 묶음, 측정 글, 측정 코드, GPU 종류. 다르게 둔 것: 편집 방법과 λ0.",
+   "columns": [
+    {
+     "key": "k_wiki",
+     "label": "위키 KL"
+    },
+    {
+     "key": "k_code",
+     "label": "코드 KL"
+    },
+    {
+     "key": "k_math",
+     "label": "수학 KL"
+    },
+    {
+     "key": "k_chat",
+     "label": "채팅 KL"
+    },
+    {
+     "key": "sc",
+     "label": "쌓은 test 점수",
+     "sub": "A 표의 값"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음",
+     "rows": [
+      {
+       "tag": null,
+       "name": "I_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_I_N20_lora2rm",
+        "1.1_RMAOOD_I_N20_v9regmean_awc_pri"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "k_wiki": {
+         "v": "0.004 대 0.019",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_code": {
+         "v": "0.005 대 0.032",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_math": {
+         "v": "0.002 대 0.013",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_chat": {
+         "v": "0.033 대 0.049",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "sc": {
+         "v": "0.489 대 0.398",
+         "src": "A 탭(1.1_RMALG·1.1_GSCALE lora2rm, 1.1_RMA v9regmean_awc)의 쌓은 test 점수",
+         "note": "이 측정이 아니라 A 실행의 값"
+        }
+       }
+      },
+      {
+       "tag": null,
+       "name": "II_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_II_N20_lora2rm",
+        "1.1_RMAOOD_II_N20_v9regmean_awc_pri"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "k_wiki": {
+         "v": "0.005 대 0.017",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_code": {
+         "v": "0.005 대 0.027",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_math": {
+         "v": "0.002 대 0.007",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_chat": {
+         "v": "0.039 대 0.045",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "sc": {
+         "v": "0.374 대 0.292",
+         "src": "A 탭(1.1_RMALG·1.1_GSCALE lora2rm, 1.1_RMA v9regmean_awc)의 쌓은 test 점수",
+         "note": "이 측정이 아니라 A 실행의 값"
+        }
+       }
+      },
+      {
+       "tag": null,
+       "name": "I_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_I_N50_lora2rm",
+        "1.1_RMAOOD_I_N50_v9regmean_awc_pri"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "k_wiki": {
+         "v": "0.008 대 0.029",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_code": {
+         "v": "0.008 대 0.046",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_math": {
+         "v": "0.003 대 0.014",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_chat": {
+         "v": "0.061 대 0.069",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "sc": {
+         "v": "0.381 대 0.485",
+         "src": "A 탭(1.1_RMALG·1.1_GSCALE lora2rm, 1.1_RMA v9regmean_awc)의 쌓은 test 점수",
+         "note": "이 측정이 아니라 A 실행의 값"
+        }
+       }
+      },
+      {
+       "tag": null,
+       "name": "II_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALOOD_II_N50_lora2rm",
+        "1.1_RMAOOD_II_N50_v9regmean_awc_pri"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "k_wiki": {
+         "v": "0.008 대 0.028",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_code": {
+         "v": "0.007 대 0.041",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_math": {
+         "v": "0.003 대 0.008",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "k_chat": {
+         "v": "0.053 대 0.063",
+         "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
+        },
+        "sc": {
+         "v": "0.425 대 0.438",
+         "src": "A 탭(1.1_RMALG·1.1_GSCALE lora2rm, 1.1_RMA v9regmean_awc)의 쌓은 test 점수",
+         "note": "이 측정이 아니라 A 실행의 값"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "아직 재지 않은 것",
+   "caption": "기록 §12-05 13:08 'E에서 읽은 것' 6번. 이것이 있어야 (KL, 쌓은 점수) 평면에서 두 곡선을 온전히 겹칠 수 있다.",
+   "columns": [
+    {
+     "key": "v",
+     "label": "값"
+    }
+   ],
+   "groups": [
+    {
+     "label": "측정",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "rank-1 섞은 앵커 λ0 = 1, 3, 10, 30, 300의 KL(위키·코드·수학·채팅)",
+       "desc": "rank-1의 KL은 λ0 = 0과 주 값에서만 쟀다",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "묶음 넷",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "v": {
+         "v": "아직 없음(준비 중)"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
    "title": "비용(FLOPs, 언어 모델만)",
    "caption": "by_arm.lora2rm_awc_ood.flops_lm, N = 3,880,263,168. result.json 맨 위 flops는 vision tower를 넣은 다른 basis라 쓰지 않는다. GPU-시간은 보조.",
    "columns": [
@@ -2797,8 +3185,8 @@
  "verdict": {
   "registered": "앵커 계획 §12-05 11:50 E(결과 0개, 예측은 바꾸지 않음): E1 앵커 없는 LoRA-RegMean(λ0 = 0)의 위키 KL > 섞은 앵커 rank-1 등록 주 값의 위키 KL, 네 묶음 중 셋 이상. E2 앵커 없는 LoRA-RegMean의 채팅 ppl 변화 < −30 %이고 채팅 서식 토큰 KL ≥ 5 × 내용 토큰 KL, 네 묶음 중 셋 이상.",
   "rule": "E1: LoRA l0 = 0 wiki KL > rank-1 awc primary wiki KL (strict), >= 3 of 4 read bundles; E2: LoRA l0 = 0 chat ppl change < -30 % and chat format-token KL (by target) >= 5 x content-token KL, >= 3 of 4; holds None = not decidable yet. A bundle is read only when the run is valid and identical to the earlier runs (validation ppl vs RMALG, wiki test ppl vs RMALG / GSCALE lora2rm, relative 1e-6)",
-  "result": "E1 서지 않는다, E2 선다",
-  "detail": "판독기 값: E1 조건 채운 묶음 1 / 읽은 4(읽지 못한 0), E2 4 / 4(읽지 못한 0). 읽기는 records에 적힌 뒤 더한다.",
+  "result": "E1 서지 않는다(1 / 4), E2 선다(4 / 4)",
+  "detail": "판독기 값: E1 조건 채운 묶음 1 / 읽은 4(읽지 못한 0), E2 4 / 4(읽지 못한 0). E에서 읽은 것(기록 §12-05 13:08). 1. 위키·코드·수학에서 LoRA-RegMean은 앵커가 없어도 앵커 건 rank-1만큼 순하거나 더 순하다. 코드 KL은 네 묶음 모두 LoRA가 2 ~ 3배 작고, 수학도 네 묶음 모두 작다. 채팅은 반대로 앵커 없는 LoRA가 1.5 ~ 2.3배 크다(rank-1 쪽 앵커에는 대화 글이 들어 있다). 2. LoRA에 같은 앵커를 걸면 KL은 네 종류 글 모두에서 λ0에 따라 한 번도 오르지 않고 내려간다(네 묶음). λ0 = 30에서는 채팅까지 포함해 16칸 모두 rank-1 섞은 앵커 주 값보다 작다. 그때 쌓은 점수는 N=20 두 묶음에서 LoRA가 0.08 ~ 0.09 높고, N=50 두 묶음에서 rank-1이 0.10, 0.01 높다. 5. 채팅 형식 쪽 변화는 두 방법에 공통이다. rank-1만의 결함으로 쓰지 않는다. A의 읽기 가운데 고친 것(가~라)은 A 탭에 적었다.",
   "src": "rmanchor_read.py --loraood · 앵커 계획 §12-05 11:50 E, 12:2x 덧붙임, 12:28"
  },
  "pending": [],
