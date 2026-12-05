@@ -154,6 +154,18 @@ if m and m.get("points"):
 else:
     data["missing"].append("second model (Qwen2.5-3B-Instruct, N=20)")
 
+tb = []
+for b in BUNDLES:
+    q = ((((load("kld.json") or {}).get("by_bundle") or {}).get(b) or {}).get("q2_tf") or {})
+    for m, name in (("L0", "lora_regmean"), ("R0", "rank1_regmean"), ("R100", "rank1_regmean_anchor100")):
+        v = q.get(m)
+        if not v:
+            continue
+        c = v.get("by_class") or {}
+        tb.append({**cn(b), "model_id": name, "boundary_share_of_drop": r(v.get("boundary_share"), 4),
+                   "boundary_share_of_positions": r(sum((c.get(t) or {}).get("share_positions") or 0 for t in ("T1", "T2", "T3")), 4)})
+data["turn_boundary"] = tb
+
 diag = []
 for b in BUNDLES:
     d = (((load("kld.json") or {}).get("by_bundle") or {}).get(b) or {})

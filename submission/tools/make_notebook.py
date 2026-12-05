@@ -353,12 +353,26 @@ print("ended: share of the 200 answers that close the turn within 1,024 tokens; 
 display(g[["rule set", "model", "median_len", "ended_share", "ended minus original", "shorter / longer"]]
         .rename(columns={"median_len": "median answer length", "ended_share": "ended"}).set_index(["rule set", "model"]))
 
+tbd = pd.DataFrame(DATA.get("turn_boundary") or [])
+if not tbd.empty:
+    tbd["rule set"] = [SET[(c, n)] for c, n in zip(tbd.chain, tbd.N)]
+    tbd["merge"] = tbd.model_id.map({"lora_regmean": "LoRA + RegMean", "rank1_regmean": "Rank-1 + RegMean",
+                                     "rank1_regmean_anchor100": "Rank-1 + RegMean + anchor (weight 100)"})
+    print("Turn-boundary positions (the <end_of_turn> token and the 9 tokens after it): share of chat positions, and share "
+          "of the drop in chat loss that they give:")
+    display(tbd.pivot(index="merge", columns="rule set", values="boundary_share_of_drop")[[SET[s] for s in SETS]].round(3))
+    lo_, hi_ = tbd.boundary_share_of_positions.min(), tbd.boundary_share_of_positions.max()
+    print(f"These positions are {lo_:.1%} of chat positions." if round(lo_, 3) == round(hi_, 3)
+          else f"These positions are {lo_:.1%}-{hi_:.1%} of chat positions.")
+
 r100 = pts[(pts.method_id == "rank1_regmean") & (pts.anchor_weight == 100)]
 gl = g[g.model_id == "lora_regmean"]; gr = g[g.model_id == "rank1_regmean"]
 print(f"LoRA + RegMean: ended share within {gl['ended minus original'].abs().max():.3f} of the original in every set; "
       f"rank-1 + RegMean: ended share {gr['ended minus original'].min():+.3f} to {gr['ended minus original'].max():+.3f}, "
       f"median length {gr.median_len.min():.0f}-{gr.median_len.max():.0f} (original 1024).")
 g100 = g[g.model_id == "rank1_regmean_anchor100"]
+print(f"Rank-1 + RegMean + anchor (weight 100): median answer length {g100.median_len.min():g}-{g100.median_len.max():g}, "
+      f"ended share {g100['ended minus original'].min():+.3f} to {g100['ended minus original'].max():+.3f} vs the original.")
 print(f"Rank-1 + RegMean with anchor weight 100 lowers the format-token KL to {r100.format_kl.min():.2f}-{r100.format_kl.max():.2f}, "
       f"yet more of its answers get shorter than longer ({', '.join(f'{a}/{b}' for a, b in zip(g100.n_shorter, g100.n_longer))} of 200). "
       "Large format-token KL appears in both merges, but clear shortening only in the rank-1 merge: these measurements do "
@@ -450,6 +464,26 @@ for s in SETS:
                  "format-token KL vs no anchor (stratified 30-300)": f"x{f[f.weight >= 30].format_kl.min() / p0.format_kl:.2f}-x{f[f.weight >= 30].format_kl.max() / p0.format_kl:.2f}",
                  "score change vs no anchor (stratified 30-300)": f"{(f[f.weight >= 30].score - p0.score).min():+.3f} to {(f[f.weight >= 30].score - p0.score).max():+.3f}",
                  "uniform 30: format-token KL / score change": f"x{u30.format_kl / p0.format_kl:.2f} / {u30.score - p0.score:+.3f}"})
+display(pd.DataFrame(rows).set_index("rule set"))
+
+anc = strat[strat.format_rows.notna()].iloc[0] if "format_rows" in strat and strat.format_rows.notna().any() else None
+if anc is not None:
+    print(f"Anchor text: {int(anc.anchor_rows):,} rows, of which {int(anc.format_rows):,} ({anc.format_rows / anc.anchor_rows:.1%}) "
+          f"predict a chat-format token; with a uniform weight of 30 these rows weigh 30 x {int(anc.format_rows)} / "
+          f"{int(anc.anchor_rows):,} = {30 * anc.format_rows / anc.anchor_rows:.2f} in total (one rule weighs 1).")
+rows = []
+for s in SETS:
+    p0, u300 = point(s, "none", 0.0), point(s, "uniform", 300.0)
+    f = strat[(strat.chain == s[0]) & (strat.N == s[1]) & (strat.anchor_id == "stratified_next_token")]
+    f30 = point(s, "stratified_next_token", 30.0)
+    if f.empty or p0 is None:
+        rows.append({"rule set": SET[s], "stratified, all weights 1-300: score change": NOT_DONE})
+        continue
+    rows.append({"rule set": SET[s],
+                 "stratified, all weights 1-300: score change": f"{(f.score - p0.score).min():+.4f} to {(f.score - p0.score).max():+.4f}",
+                 "stratified: largest format-token KL reduction": f"{1 - f.format_kl.min() / p0.format_kl:.1%}",
+                 "uniform 300: format-token KL / score change": "-" if u300 is None else f"{u300.format_kl:.3f} / {u300.score - p0.score:+.4f}",
+                 "stratified 30: format-token KL": f"{f30.format_kl:.3f}"})
 display(pd.DataFrame(rows).set_index("rule set"))
 
 # the two definitions of the format stratum (next token is a format token / input token is a format token)
