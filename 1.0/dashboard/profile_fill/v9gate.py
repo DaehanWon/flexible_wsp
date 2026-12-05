@@ -114,11 +114,22 @@ print(json.dumps(out))
 def collect():
     ge = sorted({g for v in GE_LIST.values() for g in v})
     code = COLLECT % (json.dumps(list(FAM)), json.dumps(ge))
-    p = subprocess.run(["timeout", "120", "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=25", "cs103",
-                        "cd /data/daehan/Flexible_WSP/1.0/runs && python3 -"], input=code, capture_output=True, text=True)
-    if p.returncode != 0 or not p.stdout.strip():
-        raise SystemExit(f"cs103 read failed (rc {p.returncode}): {p.stderr.strip()[-300:]}")
-    return json.loads(p.stdout.strip().splitlines()[-1])
+    # cs103 ssh drops now and then (watcher log 12-05: 'fill failed: v9gate.py' on some rounds); read up to 3 times
+    import time
+    err = ""
+    for i in range(3):
+        p = subprocess.run(["timeout", "120", "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=25", "cs103",
+                            "cd /data/daehan/Flexible_WSP/1.0/runs && python3 -"], input=code, capture_output=True, text=True)
+        if p.returncode == 0 and p.stdout.strip():
+            try:
+                return json.loads(p.stdout.strip().splitlines()[-1])
+            except ValueError as e:
+                err = f"bad JSON: {e}"
+        else:
+            err = f"rc {p.returncode}: {p.stderr.strip()[-300:]}"
+        print(f"cs103 read try {i + 1} failed ({err})", file=sys.stderr)
+        time.sleep(10)
+    raise SystemExit(f"cs103 read failed after 3 tries ({err})")
 
 
 def fmt(x, d=3, sign=False):
