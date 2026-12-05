@@ -894,12 +894,14 @@ def exp_run(run, arm, ref):
             "max_memory_allocated_gib": d.get("max_memory_allocated_gib")}
 
 
-def exp_bundle(b):
+def exp_bundle(b, smoke=False):
     v9 = ref_run(f"1.1_GSCALE_{b}_v9regmean", "v9regmean")
     lr = ref_run(f"1.1_GSCALE_{b}_lora2rm", "lora2rm", lora=True)
-    r1 = exp_run(f"1.1_RMAEXP_{b}_rank1", "v9regmean_exp", v9)
-    lo = exp_run(f"1.1_RMAEXP_{b}_lora", "lora2rm_exp", lr)
-    rk_d = load(f"1.1_RMA_{b}_v9regmean_awc") or {}
+    tag = "smoke_I_N7_" if smoke else f"{b}_"                          # --exp-smoke: 1.1_RMAEXP_smoke_I_N7_{rank1,lora}
+    r1 = exp_run(f"1.1_RMAEXP_{tag}rank1", "v9regmean_exp", v9)
+    lo = exp_run(f"1.1_RMAEXP_{tag}lora", "lora2rm_exp", lr)
+    awc_run = "1.1_RMA_smoke_I_N7" if smoke else f"1.1_RMA_{b}_v9regmean_awc"
+    rk_d = load(awc_run) or {}
     rk_a = (rk_d.get("by_arm") or {}).get("v9regmean_awc") or {}
     ids_awc = (rk_a.get("anchor") or {}).get("ids_sha256")
     l0_awc = ((rk_a.get("saved") or {}).get("l0") or {}).get("sha256")
@@ -925,8 +927,8 @@ def exp_bundle(b):
                                                                  if lo["per_rule"][k]["top_share"].get(q) is not None]), 4)
                                                   for q in ("16", "64", "256")}}}
     if r1 and r1.get("judged"):
-        rk = anchor_run(f"1.1_RMA_{b}_v9regmean_awc", "v9regmean_awc", v9)
-        if rk and rk.get("judged") and rk["curve"].get(100.0) and rk["curve"].get(0.0):
+        rk = anchor_run(awc_run, "v9regmean_awc", v9, smoke_ok=smoke)
+        if rk and (rk.get("judged") or smoke) and rk["curve"].get(100.0) and rk["curve"].get(0.0):
             c0, c100 = rk["curve"][0.0]["raw_per_rule"], rk["curve"][100.0]["raw_per_rule"]
             ks = [k for k in r1["per_rule"] if c0.get(k) is not None and c100.get(k) is not None]
             rho = spearman([r1["per_rule"][k]["exposure"] for k in ks], [c100[k] - c0[k] for k in ks])
@@ -948,7 +950,11 @@ def exp_bundle(b):
     return out
 
 
-def exp_main():
+def exp_main(smoke=False):
+    if smoke:                                                          # the two I_N7 smokes: shows the reader runs, no verdict
+        print(json.dumps({"tool": "rmanchor_read --exp-smoke", "bundle": "I_N7", "reading": exp_bundle("I_N7", smoke=True)},
+                         ensure_ascii=False, indent=1, default=str))
+        return 0
     per = {b: exp_bundle(b) for b in BUNDLES}
 
     def count(key, need, total=4):
@@ -966,8 +972,8 @@ def exp_main():
 
 def main():
     global SMOKE_MODE
-    if "--exp" in sys.argv:                                            # 1.1-rmanchor B, C
-        return exp_main()
+    if "--exp" in sys.argv or "--exp-smoke" in sys.argv:              # 1.1-rmanchor B, C
+        return exp_main(smoke="--exp-smoke" in sys.argv)
     if "--awf" in sys.argv:                                            # 1.1-rmanchor D
         return awf_main()
     if "--grid" in sys.argv or "--grid-smoke" in sys.argv:            # 1.1-rmanchor A
