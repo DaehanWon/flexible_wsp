@@ -135,6 +135,11 @@ restore check follows) and returns a JSON-able dict, written as by_arm[arm]["ood
   holds each l0; summary / stacked / general / install / restore are the primary's. FLOPs: by_arm[a]["merge_flops"]
   (language-model-only basis 2 x 3,880,263,168 x tokens: answers, captures, anchor forwards; Gram 2 rows d^2 per layer with
   the anchor rows; solves d^3/3 + 2 d^2 m per l0 and layer) and selection.val_flops_lm. Every other arm is unchanged.
+  lora2rm_awc_ood (1.1-rmanchor E, registered 12-05 11:50): lora2rm_awc_grid's captures, Grams and validation pass, then for
+                 l0 = 0 and every --anchor-grid value the re-solved merge installed by the DENSE write, the general_eval
+                 WikiText-103 test ppl, and ood_eval.measure (1.1-oodeval 056e01d unchanged: wiki / code / math / chat, KL,
+                 ppl, chat format / content roles) on that merge; no test grading; ood_base.json, ood_l<l0>.json,
+                 by_arm[a]["ood"][l0], by_arm[a]["flops_lm"] (see lora_ood_arm).
 Memory: model ~9.8 GiB + generation + one 1024-token window's logits (~0.6 GiB) + RegMean one layer (~0.4 GiB inputs,
 3 x 0.84 GiB Gram / factor); expected peak <= ~20 GiB; --gpu-cap-gib 30 after the sessions are built.
 Outputs: gstack.json (partial while running), result.json, base.json (general_eval), test_rows.jsonl, test_answers.jsonl,
@@ -239,6 +244,9 @@ ARMS = {
     "lora2rm_awc_grid": {"src": "lora2e4", "arm": "lora_ours_ref", "commit": "3c2af4b", "gated": False,
                          "merge": "regmean_anchor_lora_grid", "kind": "lora", "lr": 2e-4, "accum": 2, "data_arm": "v9",
                          "anchor": "wc"},                              # 1.1-rmanchor A (12-05 09:41): every grid l0 on test
+    "lora2rm_awc_ood": {"src": "lora2e4", "arm": "lora_ours_ref", "commit": "3c2af4b", "gated": False,
+                        "merge": "ood_lora", "kind": "lora", "lr": 2e-4, "accum": 2, "data_arm": "v9",
+                        "anchor": "wc"},                               # 1.1-rmanchor E (12-05 11:50): off-wiki per l0, no test
 }
 LORA_CACHE_GIB = 8.0
 FACT_FILE_DEFAULT = "/data/daehan/Flexible_WSP/1.1/prereg/factmerge.json"
@@ -250,7 +258,8 @@ SRC_OF_ARM = {"v9": "v9", "v9regmean": "v9", "v9gatec": "gc", "lora2": "lora", "
               "v9regmean_aw": "v9", "v9regmean_awc": "v9", "lora2rm_awc": "lora",                    # 1.1-rmanchor
               "lora2rm_awc_grid": "lora",                                                              # 1.1-rmanchor A
               "v9regmean_awf": "v9",                                                                   # 1.1-rmanchor D
-              "v9regmean_exp": "v9", "lora2rm_exp": "lora"}                                            # 1.1-rmanchor B, C
+              "v9regmean_exp": "v9", "lora2rm_exp": "lora",                                            # 1.1-rmanchor B, C
+              "lora2rm_awc_ood": "lora"}                                                               # 1.1-rmanchor E
 THR_GRID_DEFAULT = "0.1,0.2,0.3,0.4,0.5"                    # 1.1-gscalefix: dead-zone t (dev)
 TOPK_P_GRID_DEFAULT = "0.1,0.2,0.3,0.5"                     # 1.1-gscalefix: null-slot tau = logit(p) (dev)
 LM_PARAMS_TOTAL = 3880263168                                # 1.0/ops/model_params.json lm_params_total (FLOPs basis)
@@ -793,13 +802,13 @@ def plan_main(args, arms, bundles, rules_of, drops, fb=None):
         out["fact_bundles"] = {b: {k: v for k, v in fb[b].items() if k != "listed_l412"} for b in bundles}
     out["memory_plan_gib"] = {"model_bf16": 9.8, "generation_and_window_logits": "<= 4", "regmean_one_layer": "<= 3",
                               "expected_peak": "<= 20", "cap": args.gpu_cap_gib, "launcher_size": 30}
-    if any(ARMS[a]["merge"] in ("regmean_anchor", "regmean_anchor_lora", "regmean_anchor_lora_grid", "exp_rank1", "exp_lora") for a in arms):  # 1.1-rmanchor
+    if any(ARMS[a]["merge"] in ("regmean_anchor", "regmean_anchor_lora", "regmean_anchor_lora_grid", "exp_rank1", "exp_lora", "ood_lora") for a in arms):  # 1.1-rmanchor
         out["anchor"] = {"tokens": args.anchor_tokens, "grid": [0.0] + AN.parse_grid(args.anchor_grid),
                          "val_windows": args.val_windows, "kinds": {a: ARMS[a].get("anchor") for a in arms},
                          "memory_extra_gib": "G_text float64 d x d (0.8) + one more solve factor (0.8) + an anchor batch "
                                              "of --act-batch-tokens rows (<= 2): GSCALE v9regmean peaked at 13.1 (N20) / "
                                              "14.6 (N50) GiB, expected <= ~19 GiB; launcher size 30 (default)"}
-        if "lora2rm_awc" in arms or "lora2rm_awc_grid" in arms:        # 1.1-rmanchor §7 / A
+        if "lora2rm_awc" in arms or "lora2rm_awc_grid" in arms or "lora2rm_awc_ood" in arms:   # 1.1-rmanchor §7 / A / E
             out["anchor"]["lora2rm_awc_memory"] = (
                 "GPU: lora2rm's peak (18.0 GiB N20, 19.7 GiB N50 in 1.1_GSCALE_*_lora2rm) + the anchor's four-input capture "
                 "buffers 65,536 x 17,408 bf16 (2.1 GiB) + one float64 solve on the GPU (2 x 0.84 GiB): <= ~24 GiB, cap "
@@ -813,6 +822,14 @@ def plan_main(args, arms, bundles, rules_of, drops, fb=None):
                 "~74-78 GiB CPU, GPU as lora2rm_awc ~21 GiB measured, cap 30). Time from the 1.1_RMAL runs: their whole arm "
                 "(captures, Grams, 7 validation solves) 1680-2360 s + per grid l0 ~140-160 s stacked test + ~20-40 s general "
                 "+ one re-solve: N20 ~1.0 h, N50 ~1.3 h per line")
+        if "lora2rm_awc_ood" in arms:                                  # 1.1-rmanchor E
+            out["anchor"]["lora2rm_awc_ood_plan"] = (
+                "lora2rm_awc_grid's captures, Grams and validation pass (l0 = 0 and every grid value), then for l0 = 0 and each "
+                "grid value: re-solve, DENSE install, WikiText-103 test ppl (general_eval), the edited weights copied to pinned "
+                "CPU memory (one bf16 copy of the seven modules, ~6.0 GiB host), DENSE cleared, ood_eval.measure with install = "
+                "copy of that bf16 set into the module weights and uninstall = copy of DENSE's original clones, restore check. "
+                "No solo / stacked test grading. GPU as lora2rm_awc_grid (~21 GiB) + ood_eval logits (~2.5 GiB): <= ~24 GiB, "
+                "cap 30; CPU ~74-78 GiB + 6.0 GiB pinned")
     print(json.dumps(out, ensure_ascii=False, indent=1))
     return 0 if not problems else 1
 
@@ -888,7 +905,7 @@ def main():
     if not arms or any(a not in ARMS for a in arms):
         sys.exit(f"refused: --arms {args.arms!r} (of {sorted(ARMS)})")
     smoke = args.smoke or os.environ.get("RUN_SMOKE") == "1"
-    if any(ARMS[a]["merge"] in ("regmean_anchor", "regmean_anchor_lora", "regmean_anchor_lora_grid", "exp_rank1", "exp_lora") for a in arms):  # 1.1-rmanchor
+    if any(ARMS[a]["merge"] in ("regmean_anchor", "regmean_anchor_lora", "regmean_anchor_lora_grid", "exp_rank1", "exp_lora", "ood_lora") for a in arms):  # 1.1-rmanchor
         try:
             AN.parse_grid(args.anchor_grid)
         except ValueError as ex:
@@ -985,7 +1002,7 @@ def main():
     need_w = any(kind_of(a) == "rank1" for a in arms)
     need_l = any(kind_of(a) == "lora" for a in arms)
     data_recs = {}
-    if "lora2rm" in arms or "lora2rm_awc" in arms or "lora2rm_awc_grid" in arms or "lora2rm_exp" in arms:   # RegMean's questions: the v9 sessions of the same pairs
+    if any(x in arms for x in ("lora2rm", "lora2rm_awc", "lora2rm_awc_grid", "lora2rm_exp", "lora2rm_awc_ood")):   # RegMean's questions: the v9 sessions of the same pairs
         try:
             data_recs = {k: load_rule(ARMS["lora2rm"]["data_arm"], k, args.seed_set) for k in rules}
         except Exception as ex:                                        # noqa: BLE001
@@ -1841,6 +1858,211 @@ def main():
         arec["seconds"] = round(time.time() - t_a, 1)
         return 0
 
+    def lora_ood_arm(a, R_, arec):
+        """1.1-rmanchor E (lora2rm_awc_ood, registered 12-05 11:50): lora2rm_awc_grid's captures, Grams and validation pass
+        (lora_anchor_stack(grid_all=True), unchanged), then for l0 = 0 and every grid value ascending: re-solve (checksum =
+        the validation pass's), install by the DENSE write (lora2rm's path) -> install check -> WikiText-103 test ppl by
+        general_eval (as the RMALG grid / GSCALE lora2rm rows) -> the written bf16 weights of the seven modules copied to
+        (pinned) CPU memory -> DENSE cleared -> ood_eval.measure (1.1-oodeval 056e01d, unchanged: the P3 texts, ids, metrics,
+        chat roles, sum checks) with install = copy of that bf16 set into the module weights, uninstall = copy of DENSE's
+        original clones -> base reproduced, ood wiki ppl = the general_eval wiki ppl (1e-9) -> restore check (general_eval
+        probe, down_proj, LoRA modules = DENSE's clones). No solo or stacked test grading. One unedited ood pass first
+        (null check, wiki regression 19.02406484812612). Writes ood_base.json, ood_l<l0>.json; by_arm[a]["ood"][l0]."""
+        nonlocal errors
+        import ood_eval as OE                                          # 1.1-oodeval 056e01d, unchanged
+        t_a = time.time()
+        tok_a0 = tokens_now()
+        st = lora_anchor_stack(a, R_, arec, grid_all=True)
+        lams = [0.0] + AN.parse_grid(args.anchor_grid)
+        vtab = {float(x["lambda0"]): x for x in arec["selection"]["table"]}
+        sess0 = R_[rules[0]]["sess"]
+        arec["selection"]["test_graded"] = ("none (1.1-rmanchor E: off-wiki measurement only; test values in "
+                                            "1.1_RMALG_<bundle>_lora2rm_awc_grid and 1.1_GSCALE_<bundle>_lora2rm)")
+        sess0._ev_weights([])
+        if BL._HOOKS["ev"] or LM.DENSE.on is not None or not LM.DENSE.restored():
+            raise RuntimeError("the evaluation target is not at its original weights before the off-wiki pass")
+        t1, tk = time.time(), tokens_now()
+        data = OE.OODData(ev.nt.tokenizer, OE.settings_of())
+        fp = OE.sha(json.dumps({"scorer": OE.SCORER, "settings": data.settings, "data": data.fingerprint(),
+                                "model": [C.TARGET_ID, C.TARGET_REVISION]}, sort_keys=True))
+        cnt = (lambda n: prog.tokens(n, 0))
+        bm = OE.measure(ev.nt, data, install=lambda: None, uninstall=lambda: None, count=cnt)
+        bcalls = bm.pop("_calls")
+        nc = OE.null_check(bm)
+        wb = bm["wiki"]["all"]["ppl_base"]
+        wreg = {"ppl": wb, "expected": OE.EXPECT_WIKI_PPL, "general_eval_base": base["ppl"]["ppl"],
+                "ok": abs(wb - OE.EXPECT_WIKI_PPL) <= 1e-9 * OE.EXPECT_WIKI_PPL and abs(wb - base["ppl"]["ppl"]) <= 1e-9 * wb}
+        if not nc["ok"] or not wreg["ok"]:
+            errors += 1
+            warnings.append(f"{a}: unedited off-wiki pass: null check {nc['ok']}, wiki regression {wreg}")
+        GE.write_json_atomic(out / "ood_base.json", {
+            "tool": OE.TOOL, "scorer": OE.SCORER, "fingerprint": fp, "created_at": C.now_kst(), "device": device,
+            "settings": data.settings, "data": data.prov, "role_rule": OE.ROLE_RULE, "measure": bm,
+            "headline": OE.headline(bm), "null_check": nc, "wiki_regression": wreg, "forward_tokens": bcalls["forward_tokens"]})
+        arec["ood_base"] = {"file": "ood_base.json", "fingerprint": fp, "data_fingerprint": data.fingerprint(),
+                            "ids_sha256": {d_: p_["ids_sha256"] for d_, p_ in data.prov.items()}, "settings": data.settings,
+                            "headline": OE.headline(bm), "null_check": nc, "wiki_regression": wreg,
+                            "forward_tokens": bcalls["forward_tokens"], "tokens_counted": tokens_now() - tk,
+                            "seconds": round(time.time() - t1, 1)}
+        arec["ood"] = {}
+        arec["ood_protocol"] = (
+            "per l0 (0 and the grid, ascending): re-solve -> DENSE install (bf16(W0 + Delta) on q, k, v, o, gate, up, down of "
+            "34 layers) -> general_eval WikiText-103 test ppl -> the written bf16 weights copied to CPU -> DENSE cleared -> "
+            "ood_eval.measure(install = copy of those bf16 weights, uninstall = copy of DENSE's bf16 clones of the originals) "
+            "-> restore check; no test grading")
+        log(f"{a}: unedited off-wiki pass {arec['ood_base']['seconds']} s, null check {nc['ok']}, wiki {wb!r}")
+        write_out(True)
+        n_ok_chk = 0
+        for l0 in lams:
+            t1, tk = time.time(), tokens_now()
+            D = st["resolve"](l0)
+            c2 = ANL.delta_checksum(D)
+            same = c2 == st["checksum"].get(l0)
+            n_ok_chk += int(same)
+            if not same:
+                warnings.append(f"{a} l0 {l0:g}: the re-solved dense set differs from the validation pass's "
+                                f"(sum of squares {c2!r} vs {st['checksum'].get(l0)!r})")
+            v_ = vtab.get(float(l0)) or {}
+            g = {"lambda0": l0, "delta_sumsq": c2, "delta_same_as_validation_pass": same,
+                 "resolve_seconds": round(time.time() - t1, 1), "val_ppl": v_.get("val_ppl"), "val_ppl_pct": v_.get("val_ppl_pct")}
+            ents = [{"edit_id": f"{a}:l{l0:g}:{args.bundle}:N{len(rules)}", "k": None, "dense": D, "scale": 1.0}]
+            edited, pinned = {}, True
+            try:
+                sess0._ev_weights(ents)                                # the DENSE write (lora2rm's path)
+                changed = sorted(GE.weight_change(ev))
+                hook_layers = sorted(getattr(ev, "_gate_layers", set()))
+                dense_on = LM.DENSE.on
+                g["install"] = {"lora_hooks": len(BL._HOOKS["ev"]), "lora_modules": len(LM.DENSE.mods), "dense_on": dense_on,
+                                "down_proj_layers_changed": changed, "gate_hook_layers": hook_layers,
+                                "ok": (not BL._HOOKS["ev"] and dense_on is not None and len(changed) == len(ev.down)
+                                       and not hook_layers)}
+                if not g["install"]["ok"]:
+                    errors += 1
+                    warnings.append(f"{a} l0 {l0:g}: install check failed {json.dumps(g['install'])[:400]}")
+                tw = tokens_now()
+                pp = ctx.eval_ppl()
+                g["wiki_test"] = {"ppl": pp["ppl"], "ppl_pct": 100.0 * (pp["ppl"] / base["ppl"]["ppl"] - 1.0),
+                                  "window_nll": pp["window_nll"], "tokens_counted": tokens_now() - tw}
+                with torch.no_grad():
+                    for name, l, mod in LM.DENSE.mods:
+                        w = mod.weight.detach()
+                        try:
+                            h = torch.empty(w.shape, dtype=w.dtype, pin_memory=True) if pinned else None
+                        except RuntimeError:
+                            pinned, h = False, None
+                        if h is None:
+                            h = torch.empty(w.shape, dtype=w.dtype)
+                        h.copy_(w)
+                        edited[(name, l)] = h
+                torch.cuda.synchronize()
+                sess0._ev_weights([])                                  # DENSE cleared: the original weights back
+                ents = D = None
+                if not LM.DENSE.restored():
+                    raise RuntimeError("DENSE did not restore the original weights after the snapshot")
+
+                def install():
+                    with torch.no_grad():
+                        for name, l, mod in LM.DENSE.mods:
+                            mod.weight.data.copy_(edited[(name, l)], non_blocking=pinned)
+                    ev.nt.invalidate_cache()
+
+                def uninstall():
+                    with torch.no_grad():
+                        for name, l, mod in LM.DENSE.mods:
+                            mod.weight.data.copy_(LM.DENSE.backup[(name, l)])
+                    ev.nt.invalidate_cache()
+                to = tokens_now()
+                tm = time.time()
+                m = OE.measure(ev.nt, data, install, uninstall, count=cnt)
+                calls = m.pop("_calls")
+                brep = OE.base_reproduced({"measure": bm}, m)
+                sums = {d_: v["sum_checks"]["by_target"]["ok"] and v["sum_checks"]["by_input"]["ok"]
+                        for d_, v in m.items() if "sum_checks" in v}
+                we = m["wiki"]["all"]["ppl_edit"]
+                wq = {"ood_wiki_ppl": we, "general_eval_wiki_ppl": pp["ppl"], "rel_diff": abs(we - pp["ppl"]) / pp["ppl"],
+                      "ok": abs(we - pp["ppl"]) <= 1e-9 * pp["ppl"],
+                      "role": "ties the copy install of the measurement to the DENSE install of general_eval"}
+                kl_pos = all((m[d_]["all"].get("kl_mean") or 0) > 0 for d_ in OE.DOMAINS if d_ in m)
+                bad = [x for x, ok in (("base_reproduced", brep["ok"]), ("chat_sums", all(sums.values())),
+                                       ("wiki_ppl_equal", wq["ok"]), ("edit_changes_every_domain", kl_pos)) if not ok]
+                if bad:
+                    errors += 1
+                    warnings.append(f"{a} l0 {l0:g}: off-wiki checks failed {bad}")
+                fname = f"ood_l{l0:g}.json"
+                GE.write_json_atomic(out / fname, {"tool": OE.TOOL, "scorer": OE.SCORER, "created_at": C.now_kst(),
+                                                   "device": device, "arm": a, "lambda0": l0, "fingerprint": fp,
+                                                   "headline": OE.headline(m), "measure": m, "role_rule": OE.ROLE_RULE})
+                g["ood"] = {"file": fname, "headline": OE.headline(m),
+                            "sanity": {"base_reproduced": brep, "chat_sums_ok": sums, "wiki_vs_general_eval": wq,
+                                       "kl_positive_every_domain": kl_pos, "pinned_copy": pinned},
+                            "forward_tokens": calls["forward_tokens"], "tokens_counted": tokens_now() - to,
+                            "flops_lm": 2 * LM_PARAMS_TOTAL * calls["forward_tokens"], "seconds": round(time.time() - tm, 1)}
+                edited = None
+                rc = GE.restore_check(ctx, probe0)
+                rc["lora_hooks_removed"] = not BL._HOOKS["ev"]
+                rc["dense_restored"] = LM.DENSE.restored()
+                rc["ok"] = bool(rc["ok"] and rc["lora_hooks_removed"] and rc["dense_restored"])
+                g["restore"] = rc
+                if not rc["ok"]:
+                    errors += 1
+                    warnings.append(f"{a} l0 {l0:g}: restore check failed (weights / hooks / probe): stopped")
+                    arec["ood"][f"{l0:g}"] = g
+                    write_out(False)
+                    return 2
+            except Exception as ex:                                    # noqa: BLE001
+                errors += 1
+                warnings.append(f"{a} l0 {l0:g}: off-wiki measurement failed: {type(ex).__name__}: {ex}")
+                log(f"{a} l0 {l0:g} FAILED: {type(ex).__name__}: {ex}\n{traceback.format_exc()[-2000:]}")
+                edited = ents = D = None
+                BL.remove_hooks(models, ("ev",))
+                LM.DENSE.clear()
+                with torch.no_grad():
+                    for name, l, mod in LM.DENSE.mods:
+                        if LM.DENSE.backup is not None:
+                            mod.weight.data.copy_(LM.DENSE.backup[(name, l)])
+                ev.set_stack([])
+                arec["ood"][f"{l0:g}"] = g
+                write_out(False)
+                return 1
+            g["tokens_counted"] = tokens_now() - tk
+            g["seconds"] = round(time.time() - t1, 1)
+            g["max_memory_allocated_gib"] = R.mem_now()
+            arec["ood"][f"{l0:g}"] = g
+            hl = g["ood"]["headline"]
+            cg = hl["chat"]["chat_groups"]["by_target"]
+            log(f"{a} l0 {l0:g}: wiki test ppl {g['wiki_test']['ppl_pct']:+.3f} %, validation {g['val_ppl_pct']}; KL wiki "
+                f"{hl['wiki']['kl_mean']:.4f} code {hl['code']['kl_mean']:.4f} math {hl['math']['kl_mean']:.4f} chat "
+                f"{hl['chat']['kl_mean']:.4f}; chat ppl {hl['chat']['ppl_pct']:+.2f} %, format KL {cg['format']['kl_mean']:.4f} / "
+                f"content KL {cg['content']['kl_mean']:.4f}; {g['seconds']} s; restore ok; {R.mem_now()} GiB")
+            tick(f"{a} ood l0 {l0:g}")
+            write_out(True)
+        flops_extra["solve"] += st["solve_one"] * len(lams)
+        mf = arec["merge_flops"]
+        mf["resolves_for_measurement"] = len(lams)
+        mf["as_run"] = mf["as_run"] + st["solve_one"] * len(lams)
+        mf["formula"] += "; lora2rm_awc_ood: as_run also holds one re-solve per measured l0"
+        arec["delta_same_as_validation_pass"] = {"n_same": n_ok_chk, "n": len(lams)}
+        tok_all = tokens_now() - tok_a0
+        ood_tok = sum(x["ood"]["forward_tokens"] for x in arec["ood"].values()) + arec["ood_base"]["forward_tokens"]
+        wiki_tok = sum(x["wiki_test"]["tokens_counted"] for x in arec["ood"].values())
+        build = mf["gram_rules_controls"] + mf["gram_anchor"] + mf["rhs"] + mf["solve_one_lambda"] * (mf["lambdas_solved"] + len(lams))
+        arec["flops_lm"] = {
+            "lm_params": LM_PARAMS_TOTAL, "tokens_counted_in_arm": tok_all,
+            "merge_forward": mf["forward_lm"], "validation_forward": arec["selection"]["val_flops_lm"],
+            "wiki_test_forward": 2 * LM_PARAMS_TOTAL * wiki_tok, "ood_forward": 2 * LM_PARAMS_TOTAL * ood_tok,
+            "other_forward_probes": 2 * LM_PARAMS_TOTAL * (tok_all - mf["merge_tokens"] - arec["selection"]["val_tokens"]
+                                                          - wiki_tok - ood_tok),
+            "build_gram_rhs_solves": build, "total": 2 * LM_PARAMS_TOTAL * tok_all + build,
+            "per_lambda_measurement": 2 * LM_PARAMS_TOTAL * (arec["ood"][f"{lams[0]:g}"]["ood"]["forward_tokens"]),
+            "formula": "forward = 2 x 3,880,263,168 (language model only) x tokens counted in this arm (LoRA expert / control "
+                       "answers and captures, anchor captures, validation windows, general_eval wiki test windows, ood_eval "
+                       "unedited + edited forwards, probes); build = Gram (rules + controls, anchor) + rhs + one solve per l0 "
+                       "in the validation pass and one per measured l0 (d^3/3 + 2 d_in^2 d_out per input / module)"}
+        arec["stack"] = {"n_entries": 1, "n_layer_edits": 0, "n_gated_layer_edits": 0, "lora": True}
+        arec["max_memory_allocated_gib"] = R.mem_now()
+        arec["seconds"] = round(time.time() - t_a, 1)
+        return 0
+
     def exp_rank1_arm(a, R_, arec):
         """1.1-rmanchor B + C (registered 12-05 09:41), rank-1: v9regmean's data, answers, groups and captures (regmean_check
         .select_data / build_sequences, the groups of rm_anchor.regmean_anchor_bundle), per edited layer the l0 = 0 merge by
@@ -2052,6 +2274,26 @@ def main():
         tok0 = int(prog.state.get("target_tokens_in") or 0) + int(prog.state.get("target_tokens_out") or 0)
         arec = {"merge": ARMS[a]["merge"], "solo": {}, "stacked": {}}
         arm_rec[a] = arec
+        if ARMS[a]["merge"] == "ood_lora":                             # 1.1-rmanchor E: off-wiki per l0, no grading
+            try:
+                rc_ = lora_ood_arm(a, R_, arec)
+            except Exception as ex:                                    # noqa: BLE001
+                errors += 1
+                warnings.append(f"{a}: the off-wiki arm failed: {type(ex).__name__}: {ex}")
+                log(f"{a} FAILED: {type(ex).__name__}: {ex}\n{traceback.format_exc()[-2000:]}")
+                if need_l:
+                    BL.remove_hooks(models, ("ev",))
+                    LM.DENSE.clear()
+                ev.set_stack([])
+                write_out(False)
+                return 1
+            timing[a] = round(time.time() - ta, 1)
+            memory[f"after_{a}"] = R.mem_now()
+            write_out(rc_ == 0)
+            if rc_:
+                write_out(False)
+                return rc_
+            continue
         if ARMS[a]["merge"] in ("exp_rank1", "exp_lora"):              # 1.1-rmanchor B / C: diagnostics only, no grading
             try:
                 (exp_rank1_arm if ARMS[a]["merge"] == "exp_rank1" else exp_lora_arm)(a, R_, arec)

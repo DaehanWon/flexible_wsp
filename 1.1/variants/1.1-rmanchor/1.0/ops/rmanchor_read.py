@@ -66,6 +66,16 @@ shares as values. C1: Spearman(r_i, retention_i of 1.1_GSCALE_<bundle>_v9regmean
 of 4; auxiliary the same with (stacked - solo) raw score. C's "add one rule" auxiliary: skipped (not computed).
 FLOPs: language-model-only basis N = 3,880,263,168 (by_arm.merge_flops: one anchored merge, the v9regmean basis without the
 anchor, what the run computed) and selection.val_flops_lm; run forward = 2 N x target tokens.
+E (registered 12-05 11:50, python3 - --loraood; --loraood-smoke for 1.1_RMALOOD_smoke_I_N7): runs 1.1_RMALOOD_<bundle>_lora2rm
+(arm lora2rm_awc_ood: LoRA-RegMean re-solved at l0 = 0, 1, 30, 300 and measured by ood_eval). Validity: errors 0, not smoke,
+not partial, base, the protocol (grid 1,30,300, 24 validation windows, 65,536 anchor tokens), titles, anchor / validation ids
+= 1.1_RMA_<bundle>_v9regmean_awc's, sessions = 1.1_GSCALE_<bundle>_lora2rm's, unedited off-wiki pass (null check, wiki
+regression) with texts (ids sha256, fingerprint) = the rank-1 P3 base.json, per l0 install / restore / base reproduced / chat
+sums / ood wiki ppl = general_eval wiki ppl / dense set = validation pass, and identity: validation ppl vs 1.1_RMALG_<bundle>_
+lora2rm_awc_grid and wiki test ppl vs RMALG (l0 1, 30, 300) / 1.1_GSCALE_<bundle>_lora2rm (l0 0), relative 1e-6 (bit equality
+written beside). Values per l0 next to rank-1 1.1_RMAOOD_<bundle>_v9regmean_awc_l0 / _awc_pri / _awf_pri. E1: LoRA l0 = 0 wiki
+KL > rank-1 awc primary wiki KL in >= 3 of 4; E2: LoRA l0 = 0 chat ppl < -30 % and chat format KL >= 5 x content KL (by
+target) in >= 3 of 4.
 """
 import json
 import math
@@ -840,6 +850,201 @@ def awf_main():
     return 0
 
 
+# ---------------------------------------------------------------- E: LoRA-RegMean off-wiki (registered 12-05 11:50)
+
+OOD_ARM, OOD_LAMS = "lora2rm_awc_ood", [0.0, 1.0, 30.0, 300.0]
+OOD_SMOKE_RUN, OOD_SMOKE_REF, OOD_SMOKE_LAMS = "1.1_RMALOOD_smoke_I_N7", "1.1_RMALG_smoke2_I_N7", [0.0, 1.0, 300.0]
+TOL_ID = 1e-6
+
+
+def ood_values(hl):
+    """the compared values of one ood_eval headline: KL and ppl % per domain, chat format / content (by target)"""
+    cg = (((hl.get("chat") or {}).get("chat_groups") or {}).get("by_target") or {})
+    return {"kl": {k: (hl.get(k) or {}).get("kl_mean") for k in OOD_DOMAINS},
+            "ppl_pct": {k: (hl.get(k) or {}).get("ppl_pct") for k in OOD_DOMAINS},
+            "agree": {k: (hl.get(k) or {}).get("argmax_agree") for k in OOD_DOMAINS},
+            "chat_format_kl": (cg.get("format") or {}).get("kl_mean"), "chat_content_kl": (cg.get("content") or {}).get("kl_mean"),
+            "chat_format_n": (cg.get("format") or {}).get("n"), "chat_content_n": (cg.get("content") or {}).get("n"),
+            "chat_format_agree": (cg.get("format") or {}).get("argmax_agree"),
+            "chat_content_agree": (cg.get("content") or {}).get("argmax_agree"),
+            "chat_format_ppl_pct": (cg.get("format") or {}).get("ppl_pct"),
+            "chat_content_ppl_pct": (cg.get("content") or {}).get("ppl_pct")}
+
+
+def rel(x, y):
+    return None if x is None or y is None else abs(x - y) / max(abs(y), 1e-30)
+
+
+def rank1_ood(run, src_run, which, arm):
+    """a rank-1 rma_ood run (ood_any's validity) with the values of ood_values and the l0 its source run saved"""
+    o = ood_any(run, src_run, which)
+    if o.get("state") != "done":
+        return o
+    d = json.load(open(f"{run}/sessions/{src_run}__{which}/ood_eval.json"))
+    sv = ((((load(src_run) or {}).get("by_arm") or {}).get(arm) or {}).get("saved") or {}).get("l0" if which == "l0" else "primary") or {}
+    return {"run": run, "usable": o["usable"], "why_not_used": o["why_not_used"], "lambda0": sv.get("lambda0"),
+            "edits_npz_sha256": o.get("edits_npz_sha256"), **ood_values(d.get("headline") or {})}
+
+
+def loraood_run(b, smoke=False):
+    """one 1.1_RMALOOD run: validity, identity with RMALG / GSCALE, values per l0"""
+    run = OOD_SMOKE_RUN if smoke else f"1.1_RMALOOD_{b}_lora2rm"
+    d = load(run)
+    if d is None:
+        return {"run": run, "state": "not run", "judged": False}
+    if d.get("unreadable"):
+        return {"run": run, "state": "unreadable", "judged": False, "why_not_judged": ["result.json unreadable"]}
+    a = (d.get("by_arm") or {}).get(OOD_ARM)
+    if a is None:
+        return {"run": run, "state": "partial" if d.get("partial") else "done", "judged": False,
+                "why_not_judged": [f"no by_arm[{OOD_ARM}]"]}
+    why = common_why(d, smoke_ok=smoke)
+    if d.get("partial"):
+        why.append("partial (still running or stopped)")
+    args_ = d.get("args") or {}
+    try:
+        g_args = [float(x) for x in str(args_.get("anchor_grid")).split(",") if x.strip()]
+    except ValueError:
+        g_args = None
+    lams = OOD_SMOKE_LAMS if smoke else OOD_LAMS
+    if [0.0] + (g_args or []) != lams:
+        why.append(f"anchor grid {args_.get('anchor_grid')!r} (registered l0 {lams[1:]})")
+    if args_.get("anchor_no_stop"):
+        why.append("anchor_no_stop set (not part of the protocol)")
+    if args_.get("val_windows") != 24:
+        why.append(f"val_windows {args_.get('val_windows')!r} (24)")
+    if args_.get("anchor_tokens") != 65536 or (a.get("anchor") or {}).get("n_tokens") != 65536:
+        why.append(f"anchor tokens {args_.get('anchor_tokens')!r} / {(a.get('anchor') or {}).get('n_tokens')!r}")
+    if not (a.get("titles_check") or {}).get("disjoint"):
+        why.append("titles check")
+    dsame = a.get("delta_same_as_validation_pass") or {}
+    if not dsame or dsame.get("n_same") != dsame.get("n") or dsame.get("n") != len(lams):
+        why.append(f"re-solved dense sets equal to the validation pass: {dsame}")
+    ob = a.get("ood_base") or {}
+    if not (ob.get("null_check") or {}).get("ok") or not (ob.get("wiki_regression") or {}).get("ok"):
+        why.append(f"unedited off-wiki pass: null {ob.get('null_check')}, wiki {ob.get('wiki_regression')}")
+    rb_run = "1.1_RMAOOD_I_N20_v9regmean_awc_pri" if smoke else f"1.1_RMAOOD_{b}_v9regmean_awc_pri"
+    rb = json.load(open(f"{rb_run}/base.json")) if os.path.exists(f"{rb_run}/base.json") else None
+    data_check = {"state": "rank-1 base.json missing", "same": None}
+    if rb:
+        ids_r = {k: (v or {}).get("ids_sha256") for k, v in (rb.get("data") or {}).items()}
+        base_diff = {k: rel(((ob.get("headline") or {}).get(k) or {}).get("ppl_base"), (v or {}).get("ppl_base"))
+                     for k, v in (rb.get("headline") or {}).items()}
+        data_check = {"state": "checked", "rank1_base": rb_run, "same": ids_r == ob.get("ids_sha256") and rb.get("fingerprint") == ob.get("fingerprint"),
+                      "fingerprint_here": ob.get("fingerprint"), "fingerprint_rank1": rb.get("fingerprint"),
+                      "unedited_ppl_rel_diff_vs_rank1_base": base_diff}
+    if not data_check["same"]:
+        why.append(f"off-wiki texts (ids sha256 / fingerprint) differ from the rank-1 P3 base ({data_check['state']})")
+    ids = {}
+    if not smoke:
+        rk_a = ((load(f"1.1_RMA_{b}_v9regmean_awc") or {}).get("by_arm") or {}).get("v9regmean_awc") or {}
+        ids = {"anchor_here": (a.get("anchor") or {}).get("ids_sha256"), "anchor_rank1": (rk_a.get("anchor") or {}).get("ids_sha256"),
+               "validation_here": (a.get("validation_windows") or {}).get("ids_sha256"),
+               "validation_rank1": (rk_a.get("validation_windows") or {}).get("ids_sha256")}
+        if not ids["anchor_here"] or ids["anchor_here"] != ids["anchor_rank1"]:
+            why.append("anchor ids_sha256 differs from (or missing in) 1.1_RMA_<bundle>_v9regmean_awc")
+        if not ids["validation_here"] or ids["validation_here"] != ids["validation_rank1"]:
+            why.append("validation ids_sha256 differs from (or missing in) 1.1_RMA_<bundle>_v9regmean_awc")
+    gs_run = f"1.1_GSCALE_{'I_N7' if smoke else b}_lora2rm"
+    gs = load(gs_run) or {}
+    gsa = (gs.get("by_arm") or {}).get("lora2rm") or {}
+    x, y = session_sha(d, OOD_ARM), session_sha(gs, "lora2rm")
+    sess = {"reference": gs_run, "n": len(x), "n_reference": len(y), "same": bool(x) and x == y,
+            "mismatches": {k: (x.get(k), y.get(k)) for k in set(x) | set(y) if x.get(k) != y.get(k)}}
+    if not sess["same"]:
+        why.append(f"sessions differ from {gs_run}")
+    lg_run = OOD_SMOKE_REF if smoke else f"1.1_RMALG_{b}_lora2rm_awc_grid"
+    lg = ((load(lg_run) or {}).get("by_arm") or {}).get(GRID_ARM) or {}
+    lg_val = {float(r["lambda0"]): r.get("val_ppl") for r in (lg.get("selection") or {}).get("table") or []}
+    here_val = {float(r["lambda0"]): r.get("val_ppl") for r in (a.get("selection") or {}).get("table") or []}
+    per, ident = {}, {}
+    for l0 in lams:
+        g = (a.get("ood") or {}).get(f"{l0:g}")
+        if g is None:
+            why.append(f"l0 {l0:g} not measured")
+            continue
+        san = (g.get("ood") or {}).get("sanity") or {}
+        for nm, ok in (("install", (g.get("install") or {}).get("ok")), ("restore", (g.get("restore") or {}).get("ok")),
+                       ("base_reproduced", (san.get("base_reproduced") or {}).get("ok")),
+                       ("chat sums", all((san.get("chat_sums_ok") or {}).values()) if san.get("chat_sums_ok") else False),
+                       ("ood wiki ppl = general_eval wiki ppl", (san.get("wiki_vs_general_eval") or {}).get("ok")),
+                       ("dense set = validation pass", g.get("delta_same_as_validation_pass"))):
+            if not ok:
+                why.append(f"l0 {l0:g}: {nm}")
+        here_t = (g.get("wiki_test") or {}).get("ppl")
+        if l0 == 0.0:
+            ref_t, ref_t_src = (gsa.get("general") or {}).get("ppl"), f"{gs_run} by_arm.lora2rm.general.ppl"
+        else:
+            ref_t, ref_t_src = (((lg.get("grid") or {}).get(f"{l0:g}") or {}).get("general") or {}).get("ppl"), \
+                f"{lg_run} grid[{l0:g}].general.ppl"
+        rv, rt = rel(here_val.get(l0), lg_val.get(l0)), rel(here_t, ref_t)
+        ident[f"{l0:g}"] = {"validation_ppl": (here_val.get(l0), lg_val.get(l0)), "validation_rel_diff": rv,
+                            "validation_bit_equal": here_val.get(l0) is not None and here_val.get(l0) == lg_val.get(l0),
+                            "wiki_test_ppl": (here_t, ref_t), "wiki_test_source": ref_t_src, "wiki_test_rel_diff": rt,
+                            "wiki_test_bit_equal": here_t is not None and here_t == ref_t,
+                            "ok": rv is not None and rv <= TOL_ID and rt is not None and rt <= TOL_ID}
+        if not ident[f"{l0:g}"]["ok"]:
+            why.append(f"l0 {l0:g}: not identical to the earlier runs (validation {rv}, wiki test {rt})")
+        per[f"{l0:g}"] = {"wiki_test_ppl_pct": (g.get("wiki_test") or {}).get("ppl_pct"), "val_ppl_pct": g.get("val_ppl_pct"),
+                          **ood_values((g.get("ood") or {}).get("headline") or {}),
+                          "seconds": g.get("seconds"), "max_memory_allocated_gib": g.get("max_memory_allocated_gib")}
+    return {"run": run, "state": "partial" if d.get("partial") else "done", "judged": not why, "why_not_judged": why,
+            "values": per, "identity": ident, "sessions_check": sess, "same_text_check": ids, "ood_text_check": data_check,
+            "flops_lm": a.get("flops_lm"), "merge_flops": a.get("merge_flops"),
+            "max_memory_allocated_gib": d.get("max_memory_allocated_gib"), "gpu_hours": d.get("gpu_hours"),
+            "timing_s": d.get("timing_s"), "seconds_arm": a.get("seconds")}
+
+
+def loraood_bundle(b):
+    lo = loraood_run(b)
+    r1 = {"awc_l0": rank1_ood(f"1.1_RMAOOD_{b}_v9regmean_awc_l0", f"1.1_RMA_{b}_v9regmean_awc", "l0", "v9regmean_awc"),
+          "awc_pri": rank1_ood(f"1.1_RMAOOD_{b}_v9regmean_awc_pri", f"1.1_RMA_{b}_v9regmean_awc", "pri", "v9regmean_awc"),
+          "awf_pri": rank1_ood(f"1.1_RMAOOD_{b}_v9regmean_awf_pri", f"1.1_RMAF_{b}_v9regmean_awf", "pri", "v9regmean_awf")}
+    out = {"lora": lo, "rank1": r1, "E1_bundle": None, "E2_bundle": None}
+    v0 = (lo.get("values") or {}).get("0")
+    if lo.get("judged") and v0:
+        rp = r1["awc_pri"]
+        if rp.get("usable") and rp.get("kl", {}).get("wiki") is not None:
+            out["E1_values"] = {"lora_l0_wiki_kl": v0["kl"]["wiki"], "rank1_awc_primary_wiki_kl": rp["kl"]["wiki"],
+                                "rank1_awc_primary_lambda0": rp.get("lambda0"),
+                                "ratio_lora_over_rank1": rnd(v0["kl"]["wiki"] / rp["kl"]["wiki"], 4) if rp["kl"]["wiki"] else None}
+            out["E1_bundle"] = v0["kl"]["wiki"] > rp["kl"]["wiki"]
+        fk, ck, cp = v0["chat_format_kl"], v0["chat_content_kl"], v0["ppl_pct"]["chat"]
+        if fk is not None and ck is not None and cp is not None:
+            out["E2_values"] = {"lora_l0_chat_ppl_pct": cp, "chat_format_kl": fk, "chat_content_kl": ck,
+                                "format_over_content": rnd(fk / ck, 3) if ck else None}
+            out["E2_bundle"] = cp < -30.0 and fk >= 5.0 * ck
+    return out
+
+
+def loraood_main(smoke=False):
+    if smoke:
+        r = loraood_run("I_N7", smoke=True)
+        print(json.dumps({"smoke": True, "run": OOD_SMOKE_RUN, "reading": r}, ensure_ascii=False, indent=1, default=str))
+        return 0
+    per = {b: loraood_bundle(b) for b in BUNDLES}
+
+    def verdict(key):
+        got = [per[b].get(key) for b in BUNDLES if per[b].get(key) is not None]
+        meet, missing = sum(1 for v in got if v), len(BUNDLES) - len(got)
+        return {"holds": True if meet >= 3 else (False if meet + missing < 3 else None), "n_meeting": meet,
+                "n_bundles": len(got), "n_missing": missing}
+    print(json.dumps({"tool": "rmanchor_read --loraood", "plan": "records/results/2026-12-05_1.1_RegMean_앵커_계획.md 11:50 E",
+                      "E1": verdict("E1_bundle"), "E2": verdict("E2_bundle"), "bundles": per,
+                      "same": "bundle rules and sessions, off-wiki texts (ids sha256 = the rank-1 P3 base), ood_eval.measure "
+                              "(056e01d), the install form bf16(W0 + Delta) as a weight write, card type RTX PRO 6000",
+                      "different": "edit method (LoRA rank-8 adapters merged by RegMean into a dense Delta on q, k, v, o, gate, "
+                                   "up, down of 34 layers vs rank-1 edits merged on down_proj only); l0 (E1: LoRA 0 vs rank-1 "
+                                   "awc primary); the LoRA merge is re-solved in the measuring run (identity checked against "
+                                   "RMALG / GSCALE), the rank-1 merges were read from the saved npz",
+                      "rule": "E1: LoRA l0 = 0 wiki KL > rank-1 awc primary wiki KL (strict), >= 3 of 4 read bundles; E2: LoRA "
+                              "l0 = 0 chat ppl change < -30 % and chat format-token KL (by target) >= 5 x content-token KL, "
+                              ">= 3 of 4; holds None = not decidable yet. A bundle is read only when the run is valid and "
+                              "identical to the earlier runs (validation ppl vs RMALG, wiki test ppl vs RMALG / GSCALE "
+                              "lora2rm, relative 1e-6)"}, ensure_ascii=False, indent=1, default=str))
+    return 0
+
+
 # ---------------------------------------------------------------- B + C: 1.1_RMAEXP (registered 12-05 09:41)
 
 def ranks(xs):
@@ -974,6 +1179,8 @@ def main():
     global SMOKE_MODE
     if "--exp" in sys.argv or "--exp-smoke" in sys.argv:              # 1.1-rmanchor B, C
         return exp_main(smoke="--exp-smoke" in sys.argv)
+    if "--loraood" in sys.argv or "--loraood-smoke" in sys.argv:      # 1.1-rmanchor E
+        return loraood_main(smoke="--loraood-smoke" in sys.argv)
     if "--awf" in sys.argv:                                            # 1.1-rmanchor D
         return awf_main()
     if "--grid" in sys.argv or "--grid-smoke" in sys.argv:            # 1.1-rmanchor A
