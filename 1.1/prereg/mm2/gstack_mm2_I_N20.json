@@ -1,0 +1,429 @@
+{
+ "name": "gstack_mm2_I_N20",
+ "chain": "I (mm2)",
+ "n": 20,
+ "target": "Qwen/Qwen2.5-3B-Instruct",
+ "built_by": "1.1-mm2 mm2_jobs.py from 1.1/prereg/range_suite_mm2.json",
+ "rules": [
+  {
+   "key": "output_code_remapping:15:100",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_ocr",
+     "session": "m1v9d__output_code_remapping__tes15__s100__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_ocr",
+     "session": "m1v9d__output_code_remapping__tes15__s100__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_ocr",
+     "session": "m1lora_oursd__output_code_remapping__tes15__s100__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "terminology_preference:10:100",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_tp",
+     "session": "m1v9d__terminology_preference__tes10__s100__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_tp",
+     "session": "m1v9d__terminology_preference__tes10__s100__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_tp",
+     "session": "m1lora_oursd__terminology_preference__tes10__s100__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "factual_update:0:100",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_fu",
+     "session": "m1v9d__factual_update__tes0__s100__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_fu",
+     "session": "m1v9d__factual_update__tes0__s100__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_fu",
+     "session": "m1lora_oursd__factual_update__tes0__s100__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "ifeval_end_checker:4:100",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_iec",
+     "session": "m1v9d__ifeval_end_checker__tes4__s100__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_iec",
+     "session": "m1v9d__ifeval_end_checker__tes4__s100__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_iec",
+     "session": "m1lora_oursd__ifeval_end_checker__tes4__s100__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "ifeval_keywords_existence:4:100",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_ikw",
+     "session": "m1v9d__ifeval_keywords_existence__tes4__s100__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_ikw",
+     "session": "m1v9d__ifeval_keywords_existence__tes4__s100__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_ikw",
+     "session": "m1lora_oursd__ifeval_keywords_existence__tes4__s100__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "ifeval_no_comma:4:100",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_inc",
+     "session": "m1v9d__ifeval_no_comma__tes4__s100__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_inc",
+     "session": "m1v9d__ifeval_no_comma__tes4__s100__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_inc",
+     "session": "m1lora_oursd__ifeval_no_comma__tes4__s100__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "ifeval_title:4:100",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_itl",
+     "session": "m1v9d__ifeval_title__tes4__s100__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_itl",
+     "session": "m1v9d__ifeval_title__tes4__s100__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_itl",
+     "session": "m1lora_oursd__ifeval_title__tes4__s100__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "counterfact_P413:8:7",
+   "kind": "fact",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_bundle_a",
+     "session": "m1v9d__counterfact_P413__tes8__s7__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_bundle_a",
+     "session": "m1v9d__counterfact_P413__tes8__s7__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_bundle_a",
+     "session": "m1lora_oursd__counterfact_P413__tes8__s7__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "counterfact_P106:5:4",
+   "kind": "fact",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_bundle_a",
+     "session": "m1v9d__counterfact_P106__tes5__s4__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_bundle_a",
+     "session": "m1v9d__counterfact_P106__tes5__s4__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_bundle_a",
+     "session": "m1lora_oursd__counterfact_P106__tes5__s4__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "counterfact_P140:16:5",
+   "kind": "fact",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_bundle_a",
+     "session": "m1v9d__counterfact_P140__tes16__s5__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_bundle_a",
+     "session": "m1v9d__counterfact_P140__tes16__s5__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_bundle_a",
+     "session": "m1lora_oursd__counterfact_P140__tes16__s5__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "counterfact_P19:16:4",
+   "kind": "fact",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_bundle_a",
+     "session": "m1v9d__counterfact_P19__tes16__s4__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_bundle_a",
+     "session": "m1v9d__counterfact_P19__tes16__s4__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_bundle_a",
+     "session": "m1lora_oursd__counterfact_P19__tes16__s4__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "counterfact_P127:19:7",
+   "kind": "fact",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_bundle_a",
+     "session": "m1v9d__counterfact_P127__tes19__s7__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_bundle_a",
+     "session": "m1v9d__counterfact_P127__tes19__s7__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_bundle_a",
+     "session": "m1lora_oursd__counterfact_P127__tes19__s7__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "counterfact_P276:2:1",
+   "kind": "fact",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_bundle_b",
+     "session": "m1v9d__counterfact_P276__tes2__s1__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_bundle_b",
+     "session": "m1v9d__counterfact_P276__tes2__s1__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_bundle_b",
+     "session": "m1lora_oursd__counterfact_P276__tes2__s1__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "counterfact_P136:81:6",
+   "kind": "fact",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_bundle_b",
+     "session": "m1v9d__counterfact_P136__tes81__s6__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_bundle_b",
+     "session": "m1v9d__counterfact_P136__tes81__s6__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_bundle_b",
+     "session": "m1lora_oursd__counterfact_P136__tes81__s6__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "counterfact_P136:75:5",
+   "kind": "fact",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_bundle_b",
+     "session": "m1v9d__counterfact_P136__tes75__s5__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_bundle_b",
+     "session": "m1v9d__counterfact_P136__tes75__s5__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_bundle_b",
+     "session": "m1lora_oursd__counterfact_P136__tes75__s5__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "counterfact_P108:25:7",
+   "kind": "fact",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_bundle_b",
+     "session": "m1v9d__counterfact_P108__tes25__s7__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_bundle_b",
+     "session": "m1v9d__counterfact_P108__tes25__s7__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_bundle_b",
+     "session": "m1lora_oursd__counterfact_P108__tes25__s7__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "counterfact_P413:20:6",
+   "kind": "fact",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_bundle_b",
+     "session": "m1v9d__counterfact_P413__tes20__s6__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_bundle_b",
+     "session": "m1v9d__counterfact_P413__tes20__s6__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_bundle_b",
+     "session": "m1lora_oursd__counterfact_P413__tes20__s6__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "counterfact_P176:6:4",
+   "kind": "fact",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_bundle_c",
+     "session": "m1v9d__counterfact_P176__tes6__s4__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_bundle_c",
+     "session": "m1v9d__counterfact_P176__tes6__s4__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_bundle_c",
+     "session": "m1lora_oursd__counterfact_P176__tes6__s4__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "counterfact_P276:18:7",
+   "kind": "fact",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_bundle_c",
+     "session": "m1v9d__counterfact_P276__tes18__s7__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_bundle_c",
+     "session": "m1v9d__counterfact_P276__tes18__s7__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_bundle_c",
+     "session": "m1lora_oursd__counterfact_P276__tes18__s7__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "counterfact_P176:3:0",
+   "kind": "fact",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_bundle_c",
+     "session": "m1v9d__counterfact_P176__tes3__s0__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_bundle_c",
+     "session": "m1v9d__counterfact_P176__tes3__s0__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_bundle_c",
+     "session": "m1lora_oursd__counterfact_P176__tes3__s0__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  }
+ ]
+}

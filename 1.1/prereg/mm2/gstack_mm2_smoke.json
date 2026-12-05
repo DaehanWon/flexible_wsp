@@ -1,0 +1,30 @@
+{
+ "name": "gstack_mm2_smoke",
+ "chain": "smoke (mm2)",
+ "n": 1,
+ "target": "Qwen/Qwen2.5-3B-Instruct",
+ "built_by": "1.1-mm2 by hand: the three smoke sessions (not a result)",
+ "rules": [
+  {
+   "key": "ifeval_no_comma:0:100",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_smoke_v9",
+     "session": "m1v9d__ifeval_no_comma__tes0__s100__v9_auto",
+     "commit": "3637c44"
+    },
+    "gc": {
+     "run": "1.1_MM2_smoke_gc2",
+     "session": "m1v9d__ifeval_no_comma__tes0__s100__v9_gate_cheap_auto",
+     "commit": "76dfc1c"
+    },
+    "lora": {
+     "run": "1.1_MM2_smoke_lora",
+     "session": "m1lora_oursd__ifeval_no_comma__tes0__s100__lora_ours_ref__lr0.0002",
+     "commit": "3637c44"
+    }
+   }
+  }
+ ]
+}

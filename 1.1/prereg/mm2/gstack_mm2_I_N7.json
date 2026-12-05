@@ -1,0 +1,156 @@
+{
+ "name": "gstack_mm2_I_N7",
+ "chain": "I (mm2)",
+ "n": 7,
+ "target": "Qwen/Qwen2.5-3B-Instruct",
+ "built_by": "1.1-mm2 mm2_jobs.py from 1.1/prereg/range_suite_mm2.json",
+ "rules": [
+  {
+   "key": "output_code_remapping:15:100",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_ocr",
+     "session": "m1v9d__output_code_remapping__tes15__s100__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_ocr",
+     "session": "m1v9d__output_code_remapping__tes15__s100__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_ocr",
+     "session": "m1lora_oursd__output_code_remapping__tes15__s100__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "terminology_preference:10:100",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_tp",
+     "session": "m1v9d__terminology_preference__tes10__s100__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_tp",
+     "session": "m1v9d__terminology_preference__tes10__s100__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_tp",
+     "session": "m1lora_oursd__terminology_preference__tes10__s100__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "factual_update:0:100",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_fu",
+     "session": "m1v9d__factual_update__tes0__s100__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_fu",
+     "session": "m1v9d__factual_update__tes0__s100__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_fu",
+     "session": "m1lora_oursd__factual_update__tes0__s100__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "ifeval_end_checker:4:100",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_iec",
+     "session": "m1v9d__ifeval_end_checker__tes4__s100__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_iec",
+     "session": "m1v9d__ifeval_end_checker__tes4__s100__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_iec",
+     "session": "m1lora_oursd__ifeval_end_checker__tes4__s100__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "ifeval_keywords_existence:4:100",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_ikw",
+     "session": "m1v9d__ifeval_keywords_existence__tes4__s100__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_ikw",
+     "session": "m1v9d__ifeval_keywords_existence__tes4__s100__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_ikw",
+     "session": "m1lora_oursd__ifeval_keywords_existence__tes4__s100__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "ifeval_no_comma:4:100",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_inc",
+     "session": "m1v9d__ifeval_no_comma__tes4__s100__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_inc",
+     "session": "m1v9d__ifeval_no_comma__tes4__s100__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_inc",
+     "session": "m1lora_oursd__ifeval_no_comma__tes4__s100__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  },
+  {
+   "key": "ifeval_title:4:100",
+   "kind": "behaviour",
+   "sources": {
+    "v9": {
+     "run": "1.1_MM2_v9_itl",
+     "session": "m1v9d__ifeval_title__tes4__s100__v9_auto",
+     "commit": "e9b3c88"
+    },
+    "gc": {
+     "run": "1.1_MM2_gc_itl",
+     "session": "m1v9d__ifeval_title__tes4__s100__v9_gate_cheap_auto",
+     "commit": "e9b3c88"
+    },
+    "lora": {
+     "run": "1.1_MM2_lora_itl",
+     "session": "m1lora_oursd__ifeval_title__tes4__s100__lora_ours_ref__lr0.0002",
+     "commit": "e9b3c88"
+    }
+   }
+  }
+ ]
+}
