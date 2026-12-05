@@ -599,3 +599,4 @@ time,kind,title,content,version
 2026-12-05 00:31,decision,"GSCALE N20/50: RegMean이 핵심 상대","N6/7서 RegMean만 게이트에 근접(|Δppl|2~3%). N20/50서 (1)RegMean 유지율 희석 대 게이트 N·p 누적, (2)합치기 비용(RegMean Gram/solve FLOPs 대 게이트 0). 읽기 도구에 merge_overhead 추가. 27줄 차면 전체 표+초록.",1.1
 2026-12-05 01:26,change,"cs103 GPU7 허락","사용자 12-05 01:1x '7번도 써도 돼 이제'(다른 연구 끝남). gpu67_ok 생성해 런처가 6·7번 다 씀. GPU 0번은 '놀고 있네'라 했으나 하드 규칙 반전이라 확인 요청. 마감 희망 08:00 KST.",1.1
 2026-12-05 01:27,change,"GPU0 계속 제외 확인","사용자 12-05 01:2x '0번은 안 쓰는 게 맞아'. cs103 GPU 0·MIG는 쓰지도 조회하지도 않는 하드 규칙 유지. GPU 7만 추가(gpu67_ok).",1.1
+2026-12-05 18:22,decision,"제출 패키지: 노트북 하나 + 원본 코드 전부","reproduce_results.ipynb(Section 1 합성 데모, 2 표 재계산, 3 전체 파이프라인은 RUN_FULL_PIPELINE=False 기본)에 실행 355개의 원본 코드 23판(코드 해시 23/23 일치)을 압축해 넣음. cs103 시작 확인: 1·5단계 학습 진행, 2단계 II_N6 rank-1 RegMean 끝까지 돌아 기록과 같은 값(유지율 0.4291, ppl +17.934%), 3·4단계 시작·기록 대조 통과 후 멈춤. zip 25 MB(submission_build). 필요 메모리: RAM 최대 84.7 GiB(실측), GPU 최대 31.6 GiB, 디스크 약 29 GB.",1.1

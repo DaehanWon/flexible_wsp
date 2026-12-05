@@ -1,0 +1,22 @@
+{
+ "stages": [
+  {"stage": "1 Train single-rule edits (Gemma 3 4B IT)", "jobs": 199, "accelerator memory per job (GiB)": "31.6 (typical 28.2)", "RAM per job (GiB)": "8 (start test)", "source": "max_memory_allocated of the original runs; RAM measured in a 9-minute start test of this package"},
+  {"stage": "2 Stack 6-50 edits, every merge method", "jobs": 72, "accelerator memory per job (GiB)": "19.7", "RAM per job (GiB)": "3 for rank-1 RegMean (start test, full run reproduced); about 74 for LoRA RegMean (estimate)", "source": "original runs; RAM: start test of this package and an estimate from the float64 input Grams of 34 layers"},
+  {"stage": "3 Anchored RegMean (uniform / stratified), off-wiki KL", "jobs": 64, "accelerator memory per job (GiB)": "23.7", "RAM per job (GiB)": "84.7", "source": "original runs (peak RAM measured on the stratified-anchor runs)"},
+  {"stage": "4 Generation diagnostics", "jobs": 4, "accelerator memory per job (GiB)": "30.4", "RAM per job (GiB)": "16 after the merge was installed in the start test; about 80 at peak (estimate, same Grams as stage 3)", "source": "original runs; RAM: start test"},
+  {"stage": "5 Train edits, Qwen2.5-3B-Instruct", "jobs": 10, "accelerator memory per job (GiB)": "24.9", "RAM per job (GiB)": "5 (start test)", "source": "original runs; RAM measured in a 9-minute start test of this package"},
+  {"stage": "6 Merge and measure, Qwen2.5-3B-Instruct", "jobs": 6, "accelerator memory per job (GiB)": "30 (cap passed to the job)", "RAM per job (GiB)": "about 80 (estimate)", "source": "memory cap of the original launch; RAM estimated like stage 3 for a 3B model"}
+ ],
+ "disk": [
+  {"item": "google/gemma-3-4b-it weights", "size (GB)": "8.1"},
+  {"item": "Qwen/Qwen2.5-3B-Instruct weights", "size (GB)": "5.8"},
+  {"item": "measurement datasets (Hugging Face cache)", "size (GB)": "at most 0.8"},
+  {"item": "outputs of all 355 runs", "size (GB)": "7.2"},
+  {"item": "original code and task sources", "size (GB)": "0.07"},
+  {"item": "Python packages (PyTorch with CUDA, ...)", "size (GB)": "about 7 (estimate)"},
+  {"item": "total", "size (GB)": "about 29"}
+ ],
+ "minimum": {"host_ram_gib": 96, "gpu_gib": 32, "disk_gb": 40},
+ "gpu_hours": "147.5",
+ "compute": "147.5 GPU-hours recorded for 347 of the 355 runs (one GPU per run)."
+}

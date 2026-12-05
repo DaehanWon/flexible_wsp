@@ -1,0 +1,90 @@
+{
+ "1.1_V9F_cf1": {
+  "tree": "v9n_41554aa",
+  "commit": "41554aa8406af59021ca3b72598c894ef5e070fd",
+  "code_hash": "92413707b1f9a8d6c3e3124d73befae217f5bf76d9c97c2aa0ab9a39cc24bbf5",
+  "args": [
+   "--run-id",
+   "1.1_V9F_cf1",
+   "--job",
+   "1.0/tools/run_1_1_auto.py",
+   "--experiment",
+   "1.1_M1",
+   "--kind",
+   "sweep",
+   "--",
+   "--arms",
+   "v9nm2_auto,v9_auto",
+   "--rule-source",
+   "description",
+   "--pairs",
+   "counterfact_P103:15:6,counterfact_P103:18:7,counterfact_P106:45:6,counterfact_P106:50:7"
+  ]
+ },
+ "1.1_V9F_cf2": {
+  "tree": "v9n_41554aa",
+  "commit": "41554aa8406af59021ca3b72598c894ef5e070fd",
+  "code_hash": "92413707b1f9a8d6c3e3124d73befae217f5bf76d9c97c2aa0ab9a39cc24bbf5",
+  "args": [
+   "--run-id",
+   "1.1_V9F_cf2",
+   "--job",
+   "1.0/tools/run_1_1_auto.py",
+   "--experiment",
+   "1.1_M1",
+   "--kind",
+   "sweep",
+   "--",
+   "--arms",
+   "v9_auto,v9nm2_auto",
+   "--rule-source",
+   "description",
+   "--pairs",
+   "counterfact_P108:23:6,counterfact_P108:25:7,counterfact_P127:13:6,counterfact_P127:19:7"
+  ]
+ },
+ "1.1_V9F_cf3": {
+  "tree": "v9n_41554aa",
+  "commit": "41554aa8406af59021ca3b72598c894ef5e070fd",
+  "code_hash": "92413707b1f9a8d6c3e3124d73befae217f5bf76d9c97c2aa0ab9a39cc24bbf5",
+  "args": [
+   "--run-id",
+   "1.1_V9F_cf3",
+   "--job",
+   "1.0/tools/run_1_1_auto.py",
+   "--experiment",
+   "1.1_M1",
+   "--kind",
+   "sweep",
+   "--",
+   "--arms",
+   "v9nm2_auto,v9_auto",
+   "--rule-source",
+   "description",
+   "--pairs",
+   "counterfact_P136:81:6,counterfact_P136:86:7,counterfact_P140:31:6,counterfact_P140:36:7"
+  ]
+ },
+ "1.1_V9F_cf6": {
+  "tree": "v9n_41554aa",
+  "commit": "41554aa8406af59021ca3b72598c894ef5e070fd",
+  "code_hash": "92413707b1f9a8d6c3e3124d73befae217f5bf76d9c97c2aa0ab9a39cc24bbf5",
+  "args": [
+   "--run-id",
+   "1.1_V9F_cf6",
+   "--job",
+   "1.0/tools/run_1_1_auto.py",
+   "--experiment",
+   "1.1_M1",
+   "--kind",
+   "sweep",
+   "--",
+   "--arms",
+   "v9_auto,v9nm2_auto",
+   "--rule-source",
+   "description",
+   "--pairs",
+   "counterfact_P178:9:6,counterfact_P178:10:7,counterfact_P276:18:6,counterfact_P276:19:7"
+  ]
+ }
+}

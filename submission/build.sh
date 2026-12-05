@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
-# Rebuild reproduce_results.ipynb from the latest finished runs, execute it in an empty folder, check it, and save it.
-#   bash submission/build.sh            (from the repo root, on penguin; reads cs103 over ssh, read-only)
-# Output: submission/reproduce_results.ipynb (executed, outputs saved) and a copy in ../submission_build/.
+# Rebuild the submission from the latest finished runs:
+#   1. read every run's result with the readers on cs103 (read-only), 2. extract the per-run values,
+#   3. write the notebook (Sections 1-3, the original code bundled in Section 3), 4. execute it in an empty folder with a
+#   clean Python 3.12 environment, 5. check it, 6. assemble the zip.
+#   bash submission/build.sh                (from the repo root, on penguin)
+#   SKIP_READ=1 bash submission/build.sh    (reuse the last reader output)
+# Needs: $WORK/package/src (the original code package, made once from the code versions on cs103) and, for the clean
+# kernel, COLAB_TEST_VENV pointing to a Python 3.12 venv with nbconvert + ipykernel (kernel name "colabtest").
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${WORK:-/home/penguin/Flexible_WSP/submission_build}"
+NAME="${NAME:-20250737_minjunjee_project}"
 RD="$WORK/readers"; mkdir -p "$RD"
 RUNS=/data/daehan/Flexible_WSP/1.0/runs
 cd "$REPO"
@@ -32,10 +38,15 @@ read_one mm2b 1.1/variants/1.1-mm2b/mm2b_read.py || true
 fi
 
 python3 submission/tools/extract_results.py "$RD" "$WORK/data.json"
-EX="$(mktemp -d "$WORK/exec.XXXX")"
-python3 submission/tools/make_notebook.py "$WORK/data.json" "$EX/reproduce_results.ipynb"
 
-# execute in an empty folder (nothing but the notebook), with the clean Python 3.12 kernel when it exists
+# the code bundle carried by the notebook (= the zip's src/, compressed)
+PKG="$WORK/package"
+cp submission/tools/run_pipeline.py "$PKG/src/run_pipeline.py"
+(cd "$PKG" && tar -cf - src | xz -9e -T4 > "$WORK/src_bundle.tar.xz")
+
+EX="$(mktemp -d "$WORK/exec.XXXX")"
+python3 submission/tools/make_notebook.py "$WORK/data.json" "$EX/reproduce_results.ipynb" "$WORK/src_bundle.tar.xz" \
+        submission/requirements.json
 KERNEL_ARGS=()
 if [ -n "${COLAB_TEST_VENV:-}" ] && [ -x "$COLAB_TEST_VENV/bin/jupyter" ]; then
   JUP="$COLAB_TEST_VENV/bin/jupyter"; KERNEL_ARGS=(--ExecutePreprocessor.kernel_name=colabtest)
@@ -44,8 +55,29 @@ else
 fi
 (cd "$EX" && JUPYTER_PATH="${COLAB_TEST_VENV:+$COLAB_TEST_VENV/share/jupyter}" "$JUP" nbconvert --to notebook --execute --inplace \
    --ExecutePreprocessor.timeout=600 "${KERNEL_ARGS[@]}" reproduce_results.ipynb)
+python3 submission/tools/check_notebook.py "$EX/reproduce_results.ipynb" 20000
 
-python3 submission/tools/check_notebook.py "$EX/reproduce_results.ipynb"
-cp "$EX/reproduce_results.ipynb" submission/reproduce_results.ipynb
-cp "$EX/reproduce_results.ipynb" "$WORK/reproduce_results.ipynb"
-echo "saved submission/reproduce_results.ipynb ($(wc -c < submission/reproduce_results.ipynb) bytes)"
+# package: notebook, README (with the measured requirements filled in), per-run values, the original code
+P="$WORK/zip/$NAME"; rm -rf "$WORK/zip"; mkdir -p "$P/results"
+cp "$EX/reproduce_results.ipynb" "$P/"
+cp "$WORK/data.json" "$P/results/run_values.json"
+cp -a "$PKG/src" "$P/src"
+python3 submission/tools/fill_readme.py submission/README.md submission/requirements.json "$P/README.md"
+(cd "$WORK/zip" && rm -f "$WORK/$NAME.zip" && zip -qr -X "$WORK/$NAME.zip" "$NAME")
+python3 - "$WORK/$NAME.zip" <<'PY'
+import re, sys, zipfile
+z = zipfile.ZipFile(sys.argv[1]); names = z.namelist()
+bad = [n for n in names if re.search(r"\.(safetensors|pt|pth|bin|npz|ckpt)$", n)]
+txt = [n for n in names if n.endswith(("README.md", ".ipynb", "run_pipeline.py", "run_values.json"))]
+kor = [n for n in txt if re.search("[가-힣]", z.read(n).decode("utf-8", "ignore"))]
+print(f"zip: {len(names)} entries, {sum(i.file_size for i in z.infolist()) / 1e6:.1f} MB unpacked; weights {bad}; Korean in top-level text {kor}")
+assert not bad and not kor
+PY
+ls -la "$WORK/$NAME.zip"
+
+# light copy for git (the repo refuses files over 1 MB): the same notebook without the bundled code cell
+python3 submission/tools/make_notebook.py "$WORK/data.json" "$EX/light.ipynb"
+(cd "$EX" && JUPYTER_PATH="${COLAB_TEST_VENV:+$COLAB_TEST_VENV/share/jupyter}" "$JUP" nbconvert --to notebook --execute --inplace \
+   --ExecutePreprocessor.timeout=600 "${KERNEL_ARGS[@]}" light.ipynb)
+cp "$EX/light.ipynb" submission/reproduce_results.ipynb
+echo "done: $WORK/$NAME.zip"

@@ -37,6 +37,9 @@ def r(x, n=6):
 def ood_fields(o):
     o = o or {}
     kl, pp = o.get("kl") or {}, o.get("ppl_pct") or {}
+    if not kl and any(k.startswith("kl_") for k in o):                 # flat keys (second-model reader)
+        kl = {d: o.get(f"kl_{d}") for d in DOMS}
+        pp = {d: o.get(f"ppl_pct_{d}") for d in DOMS}
     out = {f"kl_{d}": r(kl.get(d)) for d in DOMS}
     out.update({f"ppl_change_pct_{d}": r(pp.get(d), 4) for d in DOMS})
     out["format_kl"] = r(o.get("chat_format_kl"))
@@ -138,8 +141,14 @@ if m and m.get("points"):
         row = {"point": pn, "score": r(v.get("score"), 4), "wiki_test_ppl_change_pct": r(v.get("wiki_ppl_pct"), 4)}
         row.update(ood_fields(v.get("ood")))
         pts[pn] = row
-    gen = m.get("generation")
-    data["second_model"] = {"points": pts, "generation": gen, "checks": m.get("checks")}
+    gen = []
+    for k, name in (("B", "original"), ("L0", "lora_regmean")):
+        v = ((m.get("generation") or {}).get("by_model") or {}).get(k)
+        if v:
+            pv = v.get("paired_vs_base") or {}
+            gen.append({"model_id": name, "median_len": v.get("median_len"), "ended_share": v.get("ended_share"),
+                        "n_shorter": pv.get("n_shorter"), "n_longer": pv.get("n_longer"), "n_prompts": v.get("n")})
+    data["second_model"] = {"points": pts, "generation": gen}
 else:
     data["missing"].append("second model (Qwen2.5-3B-Instruct, N=20)")
 

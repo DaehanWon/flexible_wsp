@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """Write reproduce_results.ipynb: one self-contained notebook (all code inline, the recorded per-run values embedded).
 
-Usage: python3 make_notebook.py <data.json from extract_results.py> <out.ipynb>
+Usage: python3 make_notebook.py <data.json from extract_results.py> <out.ipynb> [src_bundle.tar.xz] [requirements.json]
+With the bundle, Section 3 carries the original code (base64 in a hidden form cell), so the notebook alone is complete.
 """
+import base64
 import json
 import sys
 
 import nbformat as nbf
 
 DATA_PATH, OUT = sys.argv[1], sys.argv[2]
+BUNDLE = sys.argv[3] if len(sys.argv) > 3 else None
+REQ = json.load(open(sys.argv[4])) if len(sys.argv) > 4 else None
 data = json.load(open(DATA_PATH))
 data.pop("missing", None)
 
@@ -416,7 +420,7 @@ for s in SETS:
         rows.append({"rule set": SET[s], "anchor": name, **({"wiki KL": NOT_DONE} if p is None else
                      {"wiki KL": round(p.kl_wiki, 4), "code KL": round(p.kl_code, 4), "math KL": round(p.kl_math, 4),
                       "chat KL": round(p.kl_chat, 4)})})
-display(pd.DataFrame(rows).set_index(["rule set", "anchor"]).fillna("-"))
+display(pd.DataFrame(rows).set_index(["rule set", "anchor"]).astype(object).fillna("-"))
 
 fig, axes = plt.subplots(1, 4, figsize=(13, 3.4), sharey=True)
 for ax, s in zip(axes, SETS):
@@ -445,17 +449,91 @@ names = {"plain": "no anchor", "u30": "uniform 30", "f30": "stratified 30", "f30
 rows = []
 for key, name in names.items():
     p = (sm or {}).get("points", {}).get(key) if sm else None
-    if not p or p.get("format_kl") is None:
-        rows.append({"anchor": name, "status": NOT_DONE})
-    else:
-        rows.append({"anchor": name, "chat ppl change": f"{p['ppl_change_pct_chat']:+.1f}%", "format-token KL": round(p["format_kl"], 3),
-                     "content-token KL": round(p["content_kl"], 3), "format / content": round(p["format_kl"] / p["content_kl"], 1),
-                     "score": p["score"]})
-display(pd.DataFrame(rows).set_index("anchor").fillna("-"))
+    if not p or p.get("score") is None:
+        rows.append({"anchor": name, "score": NOT_DONE})
+        continue
+    fk, ck, cp = p.get("format_kl"), p.get("content_kl"), p.get("ppl_change_pct_chat")
+    rows.append({"anchor": name, "score": p["score"], "wiki ppl change": f"{p['wiki_test_ppl_change_pct']:+.2f}%",
+                 "chat ppl change": NOT_DONE if cp is None else f"{cp:+.1f}%",
+                 "format-token KL": NOT_DONE if fk is None else round(fk, 3),
+                 "content-token KL": NOT_DONE if ck is None else round(ck, 4),
+                 "format / content": NOT_DONE if fk is None or not ck else round(fk / ck, 1)})
+print("Score = stacked rule test score (mean over the 20 rules); stratified: content weight 1, the number is the format weight.")
+display(pd.DataFrame(rows).set_index("anchor").astype(object).fillna("-"))
 if sm and sm.get("generation"):
-    print("Generation (no anchor vs original):", json.dumps(sm["generation"])[:600])
+    gq = pd.DataFrame(sm["generation"])
+    gq["model"] = gq.model_id.map({"original": "Original model", "lora_regmean": "LoRA + RegMean (no anchor)"})
+    gq["shorter / longer"] = [f"{a} / {b}" if m != "original" else "-" for a, b, m in zip(gq.n_shorter, gq.n_longer, gq.model_id)]
+    print("Generation: greedy decoding on 200 held-out chat prompts, up to 1,024 new tokens.")
+    display(gq[["model", "median_len", "ended_share", "shorter / longer"]]
+            .rename(columns={"median_len": "median answer length", "ended_share": "ended"}).set_index("model"))
 else:
     print("Generation check:", NOT_DONE)'''
+
+S3_HEAD = """## Section 3. Full pipeline: training, merging and evaluation (off by default)
+
+Setting `RUN_FULL_PIPELINE = True` retrains every edit and recomputes every merge and measurement with the original experiment code, which is bundled in this notebook. The memory and disk each step needs are printed below; with the default `False` this section only prints them."""
+
+S3_REQ = r'''# Section 3 settings. The default False keeps Restart and Run All within a free Colab runtime.
+RUN_FULL_PIPELINE = False
+PIPELINE_STAGES = "123456"     # stages to run, in order (table below)
+PIPELINE_GPU = "0"             # device index for the jobs
+WORK_DIR = "fwsp_work"         # code, model cache links and all run outputs go here
+
+REQ = json.loads("""
+__REQ__
+""")
+req = pd.DataFrame(REQ["stages"]).set_index("stage")
+print("Peak memory per job (measured on the original runs unless marked 'estimate'); jobs run one after another.")
+display(req)
+disk = pd.DataFrame(REQ["disk"]).set_index("item")
+print("Secondary storage (disk):")
+display(disk)
+print(f"Minimum to run every stage: main memory {REQ['minimum']['host_ram_gib']} GiB RAM and {REQ['minimum']['gpu_gib']} GiB "
+      f"accelerator memory; disk {REQ['minimum']['disk_gb']} GB free. Original compute: {REQ['compute']}")
+print("Section 3 will run now." if RUN_FULL_PIPELINE else "RUN_FULL_PIPELINE = False: Section 3 stops here.")'''
+
+S3_BUNDLE = "#@title Original experiment code (compressed, base64; unpacked by the next cell only when RUN_FULL_PIPELINE = True)\n" \
+            "SRC_BUNDLE_B64 = (\n" + "__BUNDLE__" + ")\nprint(f'bundled code: {len(SRC_BUNDLE_B64) * 3 // 4 / 1e6:.1f} MB compressed')"
+
+S3_RUN = r'''# Run the original pipeline (only with RUN_FULL_PIPELINE = True).
+import base64, io, os, shutil, subprocess, tarfile
+from pathlib import Path
+
+def full_pipeline():
+    # 1. the original code: ./src from the submission zip if present, else the copy bundled above
+    if not Path("src/run_pipeline.py").exists():
+        tarfile.open(fileobj=io.BytesIO(base64.b64decode(SRC_BUNDLE_B64)), mode="r:xz").extractall(".")
+    # 2. the package versions of the original environment
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-r", "src/requirements.txt"], check=True)
+    # 3. resources
+    import torch
+    gpu = torch.cuda.mem_get_info()[1] / 2**30 if torch.cuda.is_available() else 0.0
+    ram = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**30
+    free = shutil.disk_usage(".").free / 1e9
+    need = REQ["minimum"]
+    print(f"accelerator memory {gpu:.0f} GiB (need {need['gpu_gib']}), RAM {ram:.0f} GiB (need {need['host_ram_gib']}), "
+          f"free disk {free:.0f} GB (need {need['disk_gb']})")
+    if gpu < need["gpu_gib"] or ram < need["host_ram_gib"] or free < need["disk_gb"]:
+        print("Not enough resources for the full pipeline: stopping Section 3.")
+        return
+    if any(c in PIPELINE_STAGES for c in "1234") and not os.environ.get("HF_TOKEN"):
+        print("Stages 1-4 load google/gemma-3-4b-it, which needs a Hugging Face token with its licence accepted: "
+              "set the HF_TOKEN environment variable, or run only stages 5-6 (Qwen2.5-3B-Instruct).")
+        return
+    # 4. unpack and verify every code version against its recorded code hash, download the exact model snapshots, run
+    py = [sys.executable, "src/run_pipeline.py", "--root", WORK_DIR]
+    subprocess.run(py + ["setup"], check=True)
+    subprocess.run(py + ["prefetch", "--stage", PIPELINE_STAGES], check=True)
+    for st in PIPELINE_STAGES:
+        print(f"--- stage {st}", flush=True)
+        subprocess.run(py + ["run", "--stage", st, "--gpus", PIPELINE_GPU], check=True)
+    print("Full pipeline finished. Point the readers at", Path(WORK_DIR, "1.0", "runs").resolve(), "to rebuild Section 2's values.")
+
+if RUN_FULL_PIPELINE:
+    full_pipeline()
+else:
+    print("Skipped (RUN_FULL_PIPELINE = False).")'''
 
 S2_END = r'''print(f"All cells finished in {time.time() - T_START:.1f} s.")'''
 
@@ -467,6 +545,15 @@ nb.cells = [nbf.v4.new_markdown_cell(TITLE), nbf.v4.new_code_cell(SETUP),
             nbf.v4.new_code_cell(S1_SWEEP),
             nbf.v4.new_markdown_cell(S2_HEAD), nbf.v4.new_code_cell(S2_DATA), nbf.v4.new_code_cell(S2_P1),
             nbf.v4.new_code_cell(S2_P2), nbf.v4.new_code_cell(S2_P3), nbf.v4.new_code_cell(S2_P4),
-            nbf.v4.new_code_cell(S2_P5), nbf.v4.new_code_cell(S2_END)]
+            nbf.v4.new_code_cell(S2_P5)]
+if BUNDLE:
+    b64 = base64.b64encode(open(BUNDLE, "rb").read()).decode()
+    lines = "\n".join(f'    "{b64[i:i + 4000]}"' for i in range(0, len(b64), 4000))
+    cell_b = nbf.v4.new_code_cell(S3_BUNDLE.replace("__BUNDLE__", lines + "\n"))
+    cell_b.metadata["cellView"] = "form"
+    cell_b.metadata["jupyter"] = {"source_hidden": True}
+    nb.cells += [nbf.v4.new_markdown_cell(S3_HEAD), nbf.v4.new_code_cell(S3_REQ.replace("__REQ__", json.dumps(REQ, indent=1))),
+                 cell_b, nbf.v4.new_code_cell(S3_RUN)]
+nb.cells.append(nbf.v4.new_code_cell(S2_END))
 nbf.write(nb, OUT)
 print("wrote", OUT)
