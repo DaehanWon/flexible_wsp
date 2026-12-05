@@ -1,0 +1,3019 @@
+{
+ "id": "merge_gscale",
+ "version": "1.1-gscale",
+ "order": 10,
+ "tab": "쌓기 7→50",
+ "title": "쌓기 스케일업 N = 7·6 → 20 → 50: 팔 여덟, 사슬 둘 (GSCALE, 46줄)",
+ "question": "규칙마다 따로 만든 편집을 20개, 50개까지 한 모델에 함께 넣으면, 합치는 법마다 규칙과 일반 능력이 얼마나 남는가. 등록한 기대는 'N = 50에서 싼 게이트 합만 살아남는다'였다.",
+ "example": "사슬 I N = 20에서 싼 게이트 합은 위키 ppl이 +1.52 %로 거의 그대로인데, 일반 질문 유지(general_kept)는 0.080, 규칙 유지율은 0.007, MMLU는 −9.0점이다. 같은 묶음의 LoRA-RegMean은 1.000, 0.665, −0.8점이다.",
+ "same": [
+  "대상 모델 Gemma 3 4B IT bf16, GPU cs103 RTX PRO 6000(모든 줄의 result.json device 확인)",
+  "묶음: 사슬 I = I_N7 ⊂ I_N20 ⊂ I_N50(GSTACK A에서 시작), 사슬 II = II_N6 ⊂ II_N20 ⊂ II_N50(B에서 시작). 두 사슬은 counterfact 사례를 나누지 않는다. 묶음 파일 1.1/prereg/gstack_scale_*.json",
+  "규칙마다 그 세션의 test 문항과 채점기. 단독 점수도 같은 실행에서 다시 채점",
+  "일반 능력: MMLU 500, WikiText-103 test 49 × 1024 토큰(원래 ppl 19.024), general_kept 문항. 모든 실행 base_check 일치, 오류 0",
+  "쌓기 도구 gatestack_53ebc69(--bundle-file)"
+ ],
+ "varied": [
+  "팔: 편집 종류(v9 rank-1, 싼 게이트 rank-1, LoRA rank 8 같은 자료 2e-4)와 합치는 법(단순 합, TA, TIES, RegMean, 쓰기 λ배)",
+  "N(규칙 수)"
+ ],
+ "metric_notes": "유지율 = 쌓은 test 점수 ÷ 같은 실행에서 다시 매긴 단독 test 점수(규칙 평균, 1에서 자르지 않음). general_kept = 일반 질문의 답이 원래와 같게 남은 비율. 위키 Δppl% = 편집 전 대비 퍼플렉서티 변화. MMLU 점 = 맞힌 수 변화(500문항 기준 %p). TA·TIES·λ배 팔의 설정은 dev 문항으로만 골랐다.",
+ "basis_warnings": [
+  "유지율의 분모는 팔마다 자기 편집의 단독 test 점수다(rank-1, 게이트, LoRA가 서로 다름). 같은 열에 있어도 팔끼리 크기를 견주지 않는다. 등록 판정 1도 이 분모 차이를 안은 채 짝지었다.",
+  "LoRA 팔의 위키 Δppl은 N이 작을 때 음수(ppl이 내려감)이고 rank-1 팔은 양수다. 등록 판정 2는 크기 |Δppl|로 견준다.",
+  "LoRA 단독 다시 채점은 float16 재로드 때문에 원래 기록과 한 문항 안팎 다를 수 있다(GSCALE 시험 기록). 유지율은 같은 실행의 단독을 분모로 써서 실행 안에서는 일관된다.",
+  "FLOPs 세 열은 서로 다른 단계라 더하지 않았다. 편집 만들기 = 그 묶음 편집 세션들의 make(2N × 토큰, 학습 토큰은 4N)의 합. 합치기 = RegMean의 Gram·풀이·우변 기록값이고, RegMean용 답 생성과 입력 포착 forward는 그 실행의 forward에 섞여 있어 이 열에 없다. dev 고르기 = 2 × 3,880,263,168 × dev 토큰.",
+  "N = 7·6 줄은 range_gstack 탭(GSTACK3)과 같은 묶음이지만 다른 실행이다."
+ ],
+ "tables": [
+  {
+   "title": "사슬 I: 팔 여덟 × N 셋",
+   "caption": "같게 둔 것: 묶음의 규칙·순서·test 문항·채점기, 일반 능력 측정, GPU 종류. 다르게 둔 것: 팔(편집 종류와 합치는 법)과 N. 유지율은 분모가 팔마다 달라 팔끼리 견주지 않는다(같은 팔의 N에 따른 변화로 읽는다).",
+   "columns": [
+    {
+     "key": "gk",
+     "label": "general_kept",
+     "sub": "일반 질문 답 유지, 높을수록 좋다"
+    },
+    {
+     "key": "ret",
+     "label": "유지율",
+     "sub": "쌓은 test ÷ 그 팔의 단독 test (분모가 팔마다 다름)"
+    },
+    {
+     "key": "ppl",
+     "label": "위키 Δppl%",
+     "sub": "WikiText-103 test 49창, 부호 있음"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU 점",
+     "sub": "500문항, 원래 302/500 대비"
+    },
+    {
+     "key": "sel",
+     "label": "dev로 고른 설정",
+     "sub": "TA·TIES·λ배 팔만"
+    },
+    {
+     "key": "make",
+     "label": "편집 N개 만들기 FLOPs",
+     "sub": "합, flops.json by_session"
+    },
+    {
+     "key": "mflops",
+     "label": "합치기 FLOPs",
+     "sub": "RegMean Gram·풀이·우변(기록값)"
+    },
+    {
+     "key": "dflops",
+     "label": "dev 고르기 FLOPs",
+     "sub": "2 × 3,880,263,168 × dev 토큰"
+    },
+    {
+     "key": "gh",
+     "label": "GPU-시간",
+     "sub": "쌓기 실행, 보조"
+    }
+   ],
+   "groups": [
+    {
+     "label": "rank-1 합 (v9)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "rank-1 합 (v9) · N = 7",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N7_v9"
+       ],
+       "n": "규칙 7",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.938",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.183",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+50.80",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−2.8",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "2.02e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 7개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.11",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 합 (v9) · N = 20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N20_v9"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.225",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.001",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+639.04",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−5.4",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "5.49e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 20개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.35",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 합 (v9) · N = 50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_v9"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+1071.59",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−31.8",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "9.91e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 50개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.44",
+         "src": "result.json gpu_hours"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "rank-1 RegMean (v9regmean)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "rank-1 RegMean (v9regmean) · N = 7",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N7_v9regmean"
+       ],
+       "n": "규칙 7",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.486",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+21.23",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−2.4",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "2.02e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 7개"
+        },
+        "mflops": {
+         "v": "1.53e14",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.11",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 RegMean (v9regmean) · N = 20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N20_v9regmean"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.833",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+37.95",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−1.4",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "5.49e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 20개"
+        },
+        "mflops": {
+         "v": "4.01e14",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.11",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 RegMean (v9regmean) · N = 50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_v9regmean"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.756",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+26.57",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−1.6",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "9.91e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 50개"
+        },
+        "mflops": {
+         "v": "9.74e14",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.30",
+         "src": "result.json gpu_hours"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "싼 게이트 합, λ = 1 (v9gatec)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "싼 게이트 합, λ = 1 (v9gatec) · N = 7",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N7_v9gatec"
+       ],
+       "n": "규칙 7",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.548",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+1.00",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−0.2",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.72e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 7개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.12",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트 합, λ = 1 (v9gatec) · N = 20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N20_v9gatec"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.080",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.007",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+1.52",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−9.0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "5.45e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 20개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.73",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트 합, λ = 1 (v9gatec) · N = 50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_v9gatec"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.051",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.003",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+59.51",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−23.4",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.06e17",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 50개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "1.59",
+         "src": "result.json gpu_hours"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "싼 게이트 쓰기 λ배, λ dev (v9gatec_ta)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "싼 게이트 쓰기 λ배, λ dev (v9gatec_ta) · N = 7",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N7_v9gatec_ta"
+       ],
+       "n": "규칙 7",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.548",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+1.00",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−0.2",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "v9gatec_ta_ta1",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.72e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 7개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "1.16e15",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36",
+         "note": "dev 토큰 149,605"
+        },
+        "gh": {
+         "v": "0.17",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트 쓰기 λ배, λ dev (v9gatec_ta) · N = 20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N20_v9gatec_ta"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.328",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+2.47",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−0.4",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "v9gatec_ta_ta0.25",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "5.45e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 20개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "6.05e15",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36",
+         "note": "dev 토큰 779,997"
+        },
+        "gh": {
+         "v": "0.85",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트 쓰기 λ배, λ dev (v9gatec_ta) · N = 50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_v9gatec_ta"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.998",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.128",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+6.67",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−1.4",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "v9gatec_ta_ta0.25",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.06e17",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 50개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "7.48e15",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36",
+         "note": "dev 토큰 964,151"
+        },
+        "gh": {
+         "v": "2.39",
+         "src": "result.json gpu_hours"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "LoRA 합 (lora2)",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "LoRA 합 (lora2) · N = 7",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N7_lora2"
+       ],
+       "n": "규칙 7",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.964",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.547",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "−24.47",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−2.4",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.92e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 7개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.11",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 합 (lora2) · N = 20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N20_lora2"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.673",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.258",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "−9.15",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−7.4",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "6.04e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 20개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.20",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 합 (lora2) · N = 50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_lora2"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.135",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+569.49",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−34.6",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.41e17",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 50개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.34",
+         "src": "result.json gpu_hours"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "LoRA TA, λ dev (lora2ta)",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "LoRA TA, λ dev (lora2ta) · N = 7",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N7_lora2ta"
+       ],
+       "n": "규칙 7",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.964",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.547",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "−24.47",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−2.4",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "lora2ta_ta1",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.92e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 7개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "1.08e15",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36",
+         "note": "dev 토큰 138,786"
+        },
+        "gh": {
+         "v": "0.11",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA TA, λ dev (lora2ta) · N = 20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N20_lora2ta"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.941",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.425",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "−17.69",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−4.6",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "lora2ta_ta0.75",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "6.04e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 20개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "3.22e15",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36",
+         "note": "dev 토큰 415,304"
+        },
+        "gh": {
+         "v": "0.29",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA TA, λ dev (lora2ta) · N = 50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_lora2ta"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.382",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.045",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+58.11",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−12.4",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "lora2ta_ta0.5",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.41e17",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 50개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "5.30e15",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36",
+         "note": "dev 토큰 682,466"
+        },
+        "gh": {
+         "v": "0.54",
+         "src": "result.json gpu_hours"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "LoRA TIES, k·λ dev (lora2ties)",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "LoRA TIES, k·λ dev (lora2ties) · N = 7",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N7_lora2ties"
+       ],
+       "n": "규칙 7",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.987",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.491",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "−19.98",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−1.2",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "lora2ties_ties_k0.2_l2",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.92e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 7개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "2.03e15",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36",
+         "note": "dev 토큰 261,062"
+        },
+        "gh": {
+         "v": "0.14",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA TIES, k·λ dev (lora2ties) · N = 20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N20_lora2ties"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.997",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.447",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "−12.28",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−1.4",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "lora2ties_ties_k0.3_l2",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "6.04e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 20개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "5.95e15",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36",
+         "note": "dev 토큰 766,810"
+        },
+        "gh": {
+         "v": "0.44",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA TIES, k·λ dev (lora2ties) · N = 50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_lora2ties"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.971",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.031",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+10.37",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−0.2",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "lora2ties_ties_k0.3_l1.5",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.41e17",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 50개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "1.01e16",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36",
+         "note": "dev 토큰 1,302,155"
+        },
+        "gh": {
+         "v": "1.02",
+         "src": "result.json gpu_hours"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "LoRA-RegMean (lora2rm)",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean (lora2rm) · N = 7",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N7_lora2rm"
+       ],
+       "n": "규칙 7",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.590",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "−3.34",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−1.2",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.92e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 7개"
+        },
+        "mflops": {
+         "v": "2.08e14",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.15",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean (lora2rm) · N = 20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N20_lora2rm"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.665",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "−4.58",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−0.8",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "6.04e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 20개"
+        },
+        "mflops": {
+         "v": "4.98e14",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.36",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean (lora2rm) · N = 50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_lora2rm"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.538",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "−9.11",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "+0.6",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.41e17",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 50개"
+        },
+        "mflops": {
+         "v": "1.16e15",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.91",
+         "src": "result.json gpu_hours"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "사슬 II: 팔 여덟 × N 셋",
+   "caption": "같게 둔 것: 묶음의 규칙·순서·test 문항·채점기, 일반 능력 측정, GPU 종류. 다르게 둔 것: 팔(편집 종류와 합치는 법)과 N. 유지율은 분모가 팔마다 달라 팔끼리 견주지 않는다(같은 팔의 N에 따른 변화로 읽는다).",
+   "columns": [
+    {
+     "key": "gk",
+     "label": "general_kept",
+     "sub": "일반 질문 답 유지, 높을수록 좋다"
+    },
+    {
+     "key": "ret",
+     "label": "유지율",
+     "sub": "쌓은 test ÷ 그 팔의 단독 test (분모가 팔마다 다름)"
+    },
+    {
+     "key": "ppl",
+     "label": "위키 Δppl%",
+     "sub": "WikiText-103 test 49창, 부호 있음"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU 점",
+     "sub": "500문항, 원래 302/500 대비"
+    },
+    {
+     "key": "sel",
+     "label": "dev로 고른 설정",
+     "sub": "TA·TIES·λ배 팔만"
+    },
+    {
+     "key": "make",
+     "label": "편집 N개 만들기 FLOPs",
+     "sub": "합, flops.json by_session"
+    },
+    {
+     "key": "mflops",
+     "label": "합치기 FLOPs",
+     "sub": "RegMean Gram·풀이·우변(기록값)"
+    },
+    {
+     "key": "dflops",
+     "label": "dev 고르기 FLOPs",
+     "sub": "2 × 3,880,263,168 × dev 토큰"
+    },
+    {
+     "key": "gh",
+     "label": "GPU-시간",
+     "sub": "쌓기 실행, 보조"
+    }
+   ],
+   "groups": [
+    {
+     "label": "rank-1 합 (v9)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "rank-1 합 (v9) · N = 6",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N6_v9"
+       ],
+       "n": "규칙 6",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.569",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+14.93",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−0.6",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.39e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 6개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.05",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 합 (v9) · N = 20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N20_v9"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.439",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+292.63",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−9.4",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "4.98e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 20개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.17",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 합 (v9) · N = 50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N50_v9"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.031",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+2013.04",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−28.6",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "9.55e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 50개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.31",
+         "src": "result.json gpu_hours"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "rank-1 RegMean (v9regmean)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "rank-1 RegMean (v9regmean) · N = 6",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N6_v9regmean"
+       ],
+       "n": "규칙 6",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.429",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+17.93",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−1.8",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.39e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 6개"
+        },
+        "mflops": {
+         "v": "1.39e14",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.07",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 RegMean (v9regmean) · N = 20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N20_v9regmean"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.640",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+13.67",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−2.4",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "4.98e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 20개"
+        },
+        "mflops": {
+         "v": "3.93e14",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.12",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "rank-1 RegMean (v9regmean) · N = 50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N50_v9regmean"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.999",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.571",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+16.18",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−0.6",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "9.55e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 50개"
+        },
+        "mflops": {
+         "v": "9.73e14",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.29",
+         "src": "result.json gpu_hours"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "싼 게이트 합, λ = 1 (v9gatec)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "싼 게이트 합, λ = 1 (v9gatec) · N = 6",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N6_v9gatec"
+       ],
+       "n": "규칙 6",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.995",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.532",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+0.56",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−0.2",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.32e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 6개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.05",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트 합, λ = 1 (v9gatec) · N = 20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N20_v9gatec"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.339",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "−2.51",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−5.8",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "5.19e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 20개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.72",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트 합, λ = 1 (v9gatec) · N = 50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N50_v9gatec"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.073",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+53.61",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−21.2",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.02e17",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 50개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "1.13",
+         "src": "result.json gpu_hours"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "싼 게이트 쓰기 λ배, λ dev (v9gatec_ta)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "싼 게이트 쓰기 λ배, λ dev (v9gatec_ta) · N = 6",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N6_v9gatec_ta"
+       ],
+       "n": "규칙 6",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.995",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.532",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+0.56",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−0.2",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "v9gatec_ta_ta1",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.32e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 6개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "1.04e15",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36",
+         "note": "dev 토큰 133,560"
+        },
+        "gh": {
+         "v": "0.09",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트 쓰기 λ배, λ dev (v9gatec_ta) · N = 20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N20_v9gatec_ta"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.464",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+0.51",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "+0.2",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "v9gatec_ta_ta0.25",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "5.19e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 20개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "5.22e15",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36",
+         "note": "dev 토큰 672,828"
+        },
+        "gh": {
+         "v": "0.82",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트 쓰기 λ배, λ dev (v9gatec_ta) · N = 50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N50_v9gatec_ta"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.998",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.175",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+5.08",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−0.6",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "v9gatec_ta_ta0.25",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.02e17",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 50개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "6.19e15",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36",
+         "note": "dev 토큰 798,268"
+        },
+        "gh": {
+         "v": "1.64",
+         "src": "result.json gpu_hours"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "LoRA 합 (lora2)",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "LoRA 합 (lora2) · N = 6",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N6_lora2"
+       ],
+       "n": "규칙 6",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.545",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "−24.00",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−0.6",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.66e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 6개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.10",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 합 (lora2) · N = 20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N20_lora2"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.934",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.222",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+14.57",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−5.4",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "5.96e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 20개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.15",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA 합 (lora2) · N = 50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N50_lora2"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.079",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+1181.54",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−31.4",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.40e17",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 50개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.47",
+         "src": "result.json gpu_hours"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "LoRA TA, λ dev (lora2ta)",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "LoRA TA, λ dev (lora2ta) · N = 6",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N6_lora2ta"
+       ],
+       "n": "규칙 6",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.545",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "−24.00",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−0.6",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "lora2ta_ta1",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.66e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 6개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "9.35e14",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36",
+         "note": "dev 토큰 120,502"
+        },
+        "gh": {
+         "v": "0.11",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA TA, λ dev (lora2ta) · N = 20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N20_lora2ta"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.283",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "−15.04",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−0.6",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "lora2ta_ta0.5",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "5.96e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 20개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "3.09e15",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36",
+         "note": "dev 토큰 398,650"
+        },
+        "gh": {
+         "v": "0.26",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA TA, λ dev (lora2ta) · N = 50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N50_lora2ta"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.828",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+17.17",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−4.4",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "lora2ta_ta0.25",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.40e17",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 50개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "5.09e15",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36",
+         "note": "dev 토큰 655,979"
+        },
+        "gh": {
+         "v": "0.62",
+         "src": "result.json gpu_hours"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "LoRA TIES, k·λ dev (lora2ties)",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "LoRA TIES, k·λ dev (lora2ties) · N = 6",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N6_lora2ties"
+       ],
+       "n": "규칙 6",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.555",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "−14.47",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "+0.0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "lora2ties_ties_k0.2_l2",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.66e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 6개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "1.81e15",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36",
+         "note": "dev 토큰 232,726"
+        },
+        "gh": {
+         "v": "0.15",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA TIES, k·λ dev (lora2ties) · N = 20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N20_lora2ties"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.302",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+6.37",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−2.2",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "lora2ties_ties_k0.2_l2",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "5.96e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 20개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "5.75e15",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36",
+         "note": "dev 토큰 741,392"
+        },
+        "gh": {
+         "v": "0.37",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA TIES, k·λ dev (lora2ties) · N = 50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N50_lora2ties"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.976",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.009",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+115.34",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−2.8",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "lora2ties_ties_k0.2_l2",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.40e17",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 50개"
+        },
+        "mflops": {
+         "v": "0 (더하기만)",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "9.67e15",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36",
+         "note": "dev 토큰 1,246,692"
+        },
+        "gh": {
+         "v": "0.90",
+         "src": "result.json gpu_hours"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "LoRA-RegMean (lora2rm)",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean (lora2rm) · N = 6",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N6_lora2rm"
+       ],
+       "n": "규칙 6",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.608",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "+2.07",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−0.4",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.66e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 6개"
+        },
+        "mflops": {
+         "v": "1.91e14",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.11",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean (lora2rm) · N = 20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N20_lora2rm"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.552",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "−2.13",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "+0.0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "5.96e16",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 20개"
+        },
+        "mflops": {
+         "v": "4.93e14",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.37",
+         "src": "result.json gpu_hours"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean (lora2rm) · N = 50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N50_lora2rm"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ret": {
+         "v": "0.624",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "ppl": {
+         "v": "−2.63",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "mmlu": {
+         "v": "−0.4",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "make": {
+         "v": "1.40e17",
+         "src": "profile_data/flops.json by_session; 세션 목록 result.json sessions",
+         "note": "편집 50개"
+        },
+        "mflops": {
+         "v": "1.17e15",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "dflops": {
+         "v": "0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gh": {
+         "v": "0.80",
+         "src": "result.json gpu_hours"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "등록 판정 1(유지, N = 50 두 사슬): 싼 게이트 합 − 각 LoRA 꼴",
+   "caption": "사례 81개 = 두 사슬 N=50에서 모든 팔의 단독 > 0인 규칙. d = 유지율(싼 게이트 합) − 유지율(LoRA 꼴). 두 유지율은 분모(자기 단독 점수)가 다르다. 기준: d ≥ +0.05이고 이긴 사례가 많으면 '더 남긴다', ≤ −0.05면 '덜 남긴다'.",
+   "columns": [
+    {
+     "key": "n",
+     "label": "사례"
+    },
+    {
+     "key": "d",
+     "label": "d 평균"
+    },
+    {
+     "key": "wl",
+     "label": "이김 / 짐"
+    },
+    {
+     "key": "verdict",
+     "label": "판정"
+    }
+   ],
+   "groups": [
+    {
+     "label": "싼 게이트 합 대",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "LoRA 합 (lora2)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_lora2",
+        "1.1_GSCALE_II_N50_lora2"
+       ],
+       "n": "두 사슬 N=50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "n": {
+         "v": "81",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "d": {
+         "v": "+0.002",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "wl": {
+         "v": "2 / 0",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "verdict": {
+         "v": "차이 없음",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA TA, λ dev (lora2ta)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_lora2ta",
+        "1.1_GSCALE_II_N50_lora2ta"
+       ],
+       "n": "두 사슬 N=50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "n": {
+         "v": "81",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "d": {
+         "v": "−0.023",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "wl": {
+         "v": "2 / 5",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "verdict": {
+         "v": "차이 없음",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA TIES, k·λ dev (lora2ties)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_lora2ties",
+        "1.1_GSCALE_II_N50_lora2ties"
+       ],
+       "n": "두 사슬 N=50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "n": {
+         "v": "81",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "d": {
+         "v": "−0.020",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "wl": {
+         "v": "2 / 4",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "verdict": {
+         "v": "차이 없음",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean (lora2rm)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_lora2rm",
+        "1.1_GSCALE_II_N50_lora2rm"
+       ],
+       "n": "두 사슬 N=50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "n": {
+         "v": "81",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "d": {
+         "v": "−0.596",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "wl": {
+         "v": "1 / 49",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "verdict": {
+         "v": "덜 남긴다",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "등록 판정 2(분포, N = 50): 두 사슬 모두 |Δppl|(싼 게이트 합) ≤ 0.5 × |Δppl|(LoRA 꼴)",
+   "caption": "위키 |Δppl%|만 보는 판정이다. 무너진 팔끼리도 통과할 수 있어 general_kept를 함께 적는다(판정에는 쓰지 않음).",
+   "columns": [
+    {
+     "key": "gI",
+     "label": "사슬 I: 게이트 / LoRA |Δppl%|"
+    },
+    {
+     "key": "kI",
+     "label": "사슬 I: general_kept 게이트 / LoRA"
+    },
+    {
+     "key": "gII",
+     "label": "사슬 II: 게이트 / LoRA |Δppl%|"
+    },
+    {
+     "key": "kII",
+     "label": "사슬 II: general_kept 게이트 / LoRA"
+    },
+    {
+     "key": "verdict",
+     "label": "판정"
+    }
+   ],
+   "groups": [
+    {
+     "label": "싼 게이트 합 대",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "LoRA 합 (lora2)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_lora2",
+        "1.1_GSCALE_II_N50_lora2"
+       ],
+       "n": "두 사슬 N=50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gI": {
+         "v": "59.5 / 569.5",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "kI": {
+         "v": "0.05 / 0.13",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gII": {
+         "v": "53.6 / 1181.5",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "kII": {
+         "v": "0.07 / 0.08",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "verdict": {
+         "v": "분포 덜 바꿈",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36",
+         "note": "둘 다 무너진 값이라 의미 없음"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA TA, λ dev (lora2ta)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_lora2ta",
+        "1.1_GSCALE_II_N50_lora2ta"
+       ],
+       "n": "두 사슬 N=50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gI": {
+         "v": "59.5 / 58.1",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "kI": {
+         "v": "0.05 / 0.38",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gII": {
+         "v": "53.6 / 17.2",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "kII": {
+         "v": "0.07 / 0.83",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "verdict": {
+         "v": "통과 못 함",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA TIES, k·λ dev (lora2ties)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_lora2ties",
+        "1.1_GSCALE_II_N50_lora2ties"
+       ],
+       "n": "두 사슬 N=50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gI": {
+         "v": "59.5 / 10.4",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "kI": {
+         "v": "0.05 / 0.97",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gII": {
+         "v": "53.6 / 115.3",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "kII": {
+         "v": "0.07 / 0.98",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "verdict": {
+         "v": "통과 못 함",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean (lora2rm)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_lora2rm",
+        "1.1_GSCALE_II_N50_lora2rm"
+       ],
+       "n": "두 사슬 N=50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gI": {
+         "v": "59.5 / 9.1",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "kI": {
+         "v": "0.05 / 1.00",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "gII": {
+         "v": "53.6 / 2.6",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "kII": {
+         "v": "0.07 / 1.00",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        },
+        "verdict": {
+         "v": "통과 못 함",
+         "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "verdict": {
+  "registered": "이어쓰기 §12-04 16:57(결과 0개): N = 50 두 사슬. 유지 = 싼 게이트 합(λ = 1)과 LoRA 네 꼴 각각의 사례별 차이 d, ±0.05. 분포 = 두 사슬 모두 위키 |Δppl%|(싼 게이트 합) ≤ 0.5 × |Δppl%|(LoRA 꼴). 기대: N = 50에서 게이트 합만 살아남는다.",
+  "result": "통과하지 못함",
+  "detail": "유지: LoRA-RegMean 대비 '덜 남긴다'(d −0.596, 1승 49패), LoRA 합·TA·TIES 대비 '차이 없음'(+0.002, −0.023, −0.020; 양쪽 모두 거의 0). 분포: LoRA 합 대비만 '덜 바꿈'(59.5 대 569, 53.6 대 1,182; 둘 다 무너진 값), TA·TIES·RegMean 대비 통과 못 함. 기대는 틀렸다. N = 50까지 일반 질문을 지키는 것은 RegMean 두 팔과 쓰기를 줄인 팔(v9gatec_ta)이고, 규칙까지 남기는 것은 RegMean 두 팔뿐이다. 싼 게이트 합은 N = 20에서 위키 ppl은 그대로인 채 일반 능력이 무너진다.",
+  "src": "1.0/tools/gscale_read.py (cs103 1.0/runs/1.1_GSCALE_*/result.json) · 이어쓰기 §12-05 09:36"
+ },
+ "src": [
+  "이어쓰기 §12-04 16:57 사전 등록, §12-04 17:14·17:15 묶음 바꿈·재검증, §12-05 02:2x·02:52 중간 기록, §12-05 09:36 최종",
+  "1.0/tools/gscale_read.py"
+ ]
+}

@@ -1,0 +1,2723 @@
+{
+ "id": "merge_gsfix",
+ "version": "1.1-gscalefix",
+ "order": 10,
+ "tab": "쌓기 고침",
+ "title": "쌓기 고침: 학습 없는 사후 절단(문턱·top-1·top-2)과 대조 음성 게이트 v9gatecn (N = 20·50)",
+ "question": "N = 20에서 무너진 싼 게이트 합을, 편집을 다시 학습하지 않고 쌓을 때 게이트 값만 잘라서(문턱, top-k) 살릴 수 있는가. 채팅 음성으로 다시 학습한 게이트(v9gatecn)는 단순 합으로도 버티는가. 넘어야 할 상대는 LoRA-RegMean이다.",
+ "example": "사후 문턱: g' = max(0, (g − t)/(1 − t)), t는 dev로 {0.1 … 0.5}에서 고른다. top-1: 자리마다 로짓 z_i = k_i·x + b_i가 τ = logit(p)보다 큰 편집 가운데 가장 큰 하나만 쓴다. 저장된 u, v, k, b는 그대로이고 합치기 FLOPs는 0, 드는 것은 dev 고르기뿐이다.",
+ "same": [
+  "Gemma 3 4B IT, cs103 RTX PRO 6000",
+  "묶음 I_N20, II_N20, I_N50, II_N50(GSCALE와 같은 파일, 같은 규칙 순서)",
+  "싼 게이트 팔의 편집 = GSCALE v9gatec 줄이 읽은 세션(edits.npz sha256 대조, 모두 같음)",
+  "test 문항·채점기, MMLU 500, 위키 49 × 1024",
+  "유효 조건: errors 0, base·설치·복원 점검, 단독 test가 기록과 같음"
+ ],
+ "varied": [
+  "쌓을 때 게이트 값을 바꾸는 규칙(문턱, top-1, top-2)과 그 설정(dev로 고름)",
+  "v9gatecn 팔은 편집 자체(채팅 음성 벌점으로 학습, 핵심 규칙은 기존 1.1_RS_v9gatecn 세션, 나머지 21세션 새로 학습)"
+ ],
+ "metric_notes": "C1 general_kept ≥ 0.95, C2 |위키 Δppl%| ≤ 2, C3 = 규칙별로 lora2rm과 짝지은 유지율 차이 평균 ≥ −0.05이고 0이 아닌 차이의 양측 부호 검정이 '팔이 낮다'(음수가 많고 p < 0.05)를 보이지 않음. N에서 통과 = 두 사슬 모두 C1~C3. lora2rm 단독 다시 채점이 기록과 한 문항 넘게 다른 규칙은 C3 짝에서 뺀다(03:11 규칙; I 사슬에서 ifeval_keywords_existence:6:100).",
+ "basis_warnings": [
+  "C3는 분모가 다른 유지율을 짝짓는다(게이트 rank-1 편집의 단독 대 LoRA 어댑터의 단독). 분모 없는 쌓은 점수의 짝 차이를 보조 열로 함께 적었다.",
+  "v9gatecn 행은 편집이 다르다(다시 학습). 같은 표에 두되 다른 팔과 같은 편집을 다르게 합친 것이 아니다.",
+  "lora2rm의 위키 변화는 음수(−2.1 ~ −9.1 %)라 C2를 스스로 넘지 못하는 기준선이다. 유지율 상대로만 쓴다."
+ ],
+ "tables": [
+  {
+   "title": "등록 판정 C1~C3, N = 20",
+   "caption": "같게 둔 것: 묶음의 규칙·문항·시드, 싼 게이트 편집(GSCALE v9gatec 줄과 edits.npz sha256이 모두 같음), 일반 능력 측정, GPU 종류. 다르게 둔 것: 쌓을 때 게이트 값을 바꾸는 규칙(문턱 t, top-k의 p는 dev로만 고름), v9gatecn은 편집 자체. 유지율의 분모는 팔마다 자기 편집의 단독 test라 C3는 분모가 다른 값을 짝짓는다.",
+   "columns": [
+    {
+     "key": "gk",
+     "label": "C1 general_kept",
+     "sub": "≥ 0.95"
+    },
+    {
+     "key": "ppl",
+     "label": "C2 위키 Δppl%",
+     "sub": "|·| ≤ 2"
+    },
+    {
+     "key": "ret",
+     "label": "유지율",
+     "sub": "분모 = 그 팔의 단독"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU 점",
+     "sub": "판정에 안 씀"
+    },
+    {
+     "key": "c3",
+     "label": "C3 lora2rm과 유지율 짝 차이",
+     "sub": "평균 ≥ −0.05, (짝 수)"
+    },
+    {
+     "key": "sgn",
+     "label": "C3 부호 검정",
+     "sub": "+ / − / 0, p"
+    },
+    {
+     "key": "aux",
+     "label": "보조: 쌓은 점수 짝 차이",
+     "sub": "분모 없음, 판정 아님"
+    },
+    {
+     "key": "sel",
+     "label": "dev로 고른 설정"
+    },
+    {
+     "key": "pass",
+     "label": "판정(이 묶음)"
+    },
+    {
+     "key": "dflops",
+     "label": "dev 고르기 FLOPs",
+     "sub": "2N × dev 토큰"
+    },
+    {
+     "key": "fwd",
+     "label": "실행 forward FLOPs",
+     "sub": "평가 포함, 2N × 토큰"
+    },
+    {
+     "key": "gh",
+     "label": "GPU-시간",
+     "sub": "보조"
+    }
+   ],
+   "groups": [
+    {
+     "label": "I_N20: 판정하는 팔",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "싼 게이트 + 사후 문턱 (v9gatec_thr)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N20_v9gatec_thr"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.984 통과",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "−3.30 실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.468",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "+1.2",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "−0.284 (15짝) 실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36",
+         "note": "뺀 규칙: ifeval_keywords_existence:6:100"
+        },
+        "sgn": {
+         "v": "+2 / −10 / 같음 3, p 0.039",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "aux": {
+         "v": "−0.252 (19짝)",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "sel": {
+         "v": "v9gatec_thr_t0.2",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "dflops": {
+         "v": "2.99e15",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36",
+         "note": "dev 토큰 385,138"
+        },
+        "fwd": {
+         "v": "1.10e16",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gh": {
+         "v": "0.23",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트 + top-1 (v9gatec_topk1)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N20_v9gatec_topk1"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.981 통과",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "−0.003 통과",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.525",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "+0.4",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "−0.141 (15짝) 실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36",
+         "note": "뺀 규칙: ifeval_keywords_existence:6:100"
+        },
+        "sgn": {
+         "v": "+2 / −10 / 같음 3, p 0.039",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "aux": {
+         "v": "−0.105 (19짝)",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "sel": {
+         "v": "v9gatec_topk1_p0.1",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "dflops": {
+         "v": "2.66e15",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36",
+         "note": "dev 토큰 343,243"
+        },
+        "fwd": {
+         "v": "1.07e16",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gh": {
+         "v": "0.38",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트 + top-2 (v9gatec_topk2)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N20_v9gatec_topk2"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.947 실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "−0.06 통과",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.347",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "−1.2",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "−0.393 (15짝) 실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36",
+         "note": "뺀 규칙: ifeval_keywords_existence:6:100"
+        },
+        "sgn": {
+         "v": "+0 / −11 / 같음 4, p 0.001",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "aux": {
+         "v": "−0.248 (19짝)",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "sel": {
+         "v": "v9gatec_topk2_p0.1",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "dflops": {
+         "v": "2.58e15",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36",
+         "note": "dev 토큰 332,513"
+        },
+        "fwd": {
+         "v": "1.07e16",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gh": {
+         "v": "0.41",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "대조 음성 게이트 합 (v9gatecn)",
+       "desc": "편집이 다름: 채팅 음성 벌점으로 다시 학습한 게이트(21세션 새로 학습)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N20_v9gatecn"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.986 통과",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "+9.42 실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.436",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "−5.6",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "−0.239 (15짝) 실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36",
+         "note": "뺀 규칙: ifeval_keywords_existence:6:100"
+        },
+        "sgn": {
+         "v": "+1 / −9 / 같음 5, p 0.021",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "aux": {
+         "v": "−0.121 (19짝)",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "dflops": {
+         "v": "0 (고르기 없음)",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "fwd": {
+         "v": "8.03e15",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gh": {
+         "v": "0.26",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "대조 음성 게이트 + 사후 문턱 (v9gatecn_thr)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N20_v9gatecn_thr"
+       ],
+       "n": "규칙 20",
+       "status": "돌리지 않음",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        },
+        "ppl": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        },
+        "ret": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        },
+        "mmlu": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        },
+        "c3": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        },
+        "sgn": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        },
+        "aux": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        },
+        "sel": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        },
+        "pass": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        },
+        "dflops": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        },
+        "fwd": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        },
+        "gh": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "대조 음성 게이트 + top-2 (v9gatecn_topk2)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N20_v9gatecn_topk2"
+       ],
+       "n": "규칙 20",
+       "status": "돌리지 않음",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        },
+        "ppl": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        },
+        "ret": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        },
+        "mmlu": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        },
+        "c3": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        },
+        "sgn": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        },
+        "aux": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        },
+        "sel": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        },
+        "pass": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        },
+        "dflops": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        },
+        "fwd": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        },
+        "gh": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "I_N20: 참고(판정 안 함)",
+     "rows": [
+      {
+       "tag": "ref",
+       "name": "(참고) 싼 게이트 합 (v9gatec)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N20_v9gatec"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.080",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "+1.52",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.007",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "−9.0",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "—"
+        },
+        "sgn": {
+         "v": "—"
+        },
+        "aux": {
+         "v": "—"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "—"
+        },
+        "dflops": {
+         "v": "—"
+        },
+        "fwd": {
+         "v": "—"
+        },
+        "gh": {
+         "v": "—"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "(참고) 싼 게이트 쓰기 λ배 (v9gatec_ta)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N20_v9gatec_ta"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "+2.47",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.328",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "−0.4",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "—"
+        },
+        "sgn": {
+         "v": "—"
+        },
+        "aux": {
+         "v": "—"
+        },
+        "sel": {
+         "v": "v9gatec_ta_ta0.25",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "—"
+        },
+        "dflops": {
+         "v": "—"
+        },
+        "fwd": {
+         "v": "—"
+        },
+        "gh": {
+         "v": "—"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "(참고) LoRA-RegMean (lora2rm), C3의 상대",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N20_lora2rm"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "−4.58",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.665",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "−0.8",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "—"
+        },
+        "sgn": {
+         "v": "—"
+        },
+        "aux": {
+         "v": "—"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "—"
+        },
+        "dflops": {
+         "v": "—"
+        },
+        "fwd": {
+         "v": "—"
+        },
+        "gh": {
+         "v": "—"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "II_N20: 판정하는 팔",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "싼 게이트 + 사후 문턱 (v9gatec_thr)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N20_v9gatec_thr"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.989 통과",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "−3.93 실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.419",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "+0.2",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "−0.265 (13짝) 실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "sgn": {
+         "v": "+1 / −5 / 같음 7, p 0.219",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "aux": {
+         "v": "−0.219 (20짝)",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "sel": {
+         "v": "v9gatec_thr_t0.2",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "dflops": {
+         "v": "2.80e15",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36",
+         "note": "dev 토큰 360,875"
+        },
+        "fwd": {
+         "v": "1.07e16",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gh": {
+         "v": "0.33",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트 + top-1 (v9gatec_topk1)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N20_v9gatec_topk1"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.989 통과",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "−0.01 통과",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.403",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "+0.4",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "−0.159 (13짝) 실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "sgn": {
+         "v": "+3 / −5 / 같음 5, p 0.727",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "aux": {
+         "v": "−0.176 (20짝)",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "sel": {
+         "v": "v9gatec_topk1_p0.1",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "dflops": {
+         "v": "2.40e15",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36",
+         "note": "dev 토큰 309,305"
+        },
+        "fwd": {
+         "v": "1.03e16",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gh": {
+         "v": "0.34",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트 + top-2 (v9gatec_topk2)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N20_v9gatec_topk2"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000 통과",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "−0.23 통과",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.294",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "+0.6",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "−0.283 (13짝) 실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "sgn": {
+         "v": "+0 / −5 / 같음 8, p 0.062",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "aux": {
+         "v": "−0.238 (20짝)",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "sel": {
+         "v": "v9gatec_topk2_p0.5",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "dflops": {
+         "v": "2.28e15",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36",
+         "note": "dev 토큰 293,887"
+        },
+        "fwd": {
+         "v": "1.02e16",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gh": {
+         "v": "0.24",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "대조 음성 게이트 합 (v9gatecn)",
+       "desc": "편집이 다름: 채팅 음성 벌점으로 다시 학습한 게이트(21세션 새로 학습)",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N20_v9gatecn"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.983 통과",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "+3.23 실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.127",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "−3.4",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "−0.373 (14짝) 실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "sgn": {
+         "v": "+1 / −6 / 같음 7, p 0.125",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "aux": {
+         "v": "−0.279 (20짝)",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "dflops": {
+         "v": "0 (고르기 없음)",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "fwd": {
+         "v": "7.86e15",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gh": {
+         "v": "0.15",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "대조 음성 게이트 + 사후 문턱 (v9gatecn_thr)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N20_v9gatecn_thr"
+       ],
+       "n": "규칙 20",
+       "status": "돌리지 않음",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        },
+        "ppl": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        },
+        "ret": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        },
+        "mmlu": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        },
+        "c3": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        },
+        "sgn": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        },
+        "aux": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        },
+        "sel": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        },
+        "pass": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        },
+        "dflops": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        },
+        "fwd": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        },
+        "gh": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "대조 음성 게이트 + top-2 (v9gatecn_topk2)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N20_v9gatecn_topk2"
+       ],
+       "n": "규칙 20",
+       "status": "돌리지 않음",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        },
+        "ppl": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        },
+        "ret": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        },
+        "mmlu": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        },
+        "c3": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        },
+        "sgn": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        },
+        "aux": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        },
+        "sel": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        },
+        "pass": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        },
+        "dflops": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        },
+        "fwd": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        },
+        "gh": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "II_N20: 참고(판정 안 함)",
+     "rows": [
+      {
+       "tag": "ref",
+       "name": "(참고) 싼 게이트 합 (v9gatec)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N20_v9gatec"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.339",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "−2.51",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.000",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "−5.8",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "—"
+        },
+        "sgn": {
+         "v": "—"
+        },
+        "aux": {
+         "v": "—"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "—"
+        },
+        "dflops": {
+         "v": "—"
+        },
+        "fwd": {
+         "v": "—"
+        },
+        "gh": {
+         "v": "—"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "(참고) 싼 게이트 쓰기 λ배 (v9gatec_ta)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N20_v9gatec_ta"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "+0.51",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.464",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "+0.2",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "—"
+        },
+        "sgn": {
+         "v": "—"
+        },
+        "aux": {
+         "v": "—"
+        },
+        "sel": {
+         "v": "v9gatec_ta_ta0.25",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "—"
+        },
+        "dflops": {
+         "v": "—"
+        },
+        "fwd": {
+         "v": "—"
+        },
+        "gh": {
+         "v": "—"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "(참고) LoRA-RegMean (lora2rm), C3의 상대",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N20_lora2rm"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "−2.13",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.552",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "+0.0",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "—"
+        },
+        "sgn": {
+         "v": "—"
+        },
+        "aux": {
+         "v": "—"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "—"
+        },
+        "dflops": {
+         "v": "—"
+        },
+        "fwd": {
+         "v": "—"
+        },
+        "gh": {
+         "v": "—"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "등록 판정 C1~C3, N = 50",
+   "caption": "같게 둔 것: 묶음의 규칙·문항·시드, 싼 게이트 편집(GSCALE v9gatec 줄과 edits.npz sha256이 모두 같음), 일반 능력 측정, GPU 종류. 다르게 둔 것: 쌓을 때 게이트 값을 바꾸는 규칙(문턱 t, top-k의 p는 dev로만 고름), v9gatecn은 편집 자체. 유지율의 분모는 팔마다 자기 편집의 단독 test라 C3는 분모가 다른 값을 짝짓는다.",
+   "columns": [
+    {
+     "key": "gk",
+     "label": "C1 general_kept",
+     "sub": "≥ 0.95"
+    },
+    {
+     "key": "ppl",
+     "label": "C2 위키 Δppl%",
+     "sub": "|·| ≤ 2"
+    },
+    {
+     "key": "ret",
+     "label": "유지율",
+     "sub": "분모 = 그 팔의 단독"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU 점",
+     "sub": "판정에 안 씀"
+    },
+    {
+     "key": "c3",
+     "label": "C3 lora2rm과 유지율 짝 차이",
+     "sub": "평균 ≥ −0.05, (짝 수)"
+    },
+    {
+     "key": "sgn",
+     "label": "C3 부호 검정",
+     "sub": "+ / − / 0, p"
+    },
+    {
+     "key": "aux",
+     "label": "보조: 쌓은 점수 짝 차이",
+     "sub": "분모 없음, 판정 아님"
+    },
+    {
+     "key": "sel",
+     "label": "dev로 고른 설정"
+    },
+    {
+     "key": "pass",
+     "label": "판정(이 묶음)"
+    },
+    {
+     "key": "dflops",
+     "label": "dev 고르기 FLOPs",
+     "sub": "2N × dev 토큰"
+    },
+    {
+     "key": "fwd",
+     "label": "실행 forward FLOPs",
+     "sub": "평가 포함, 2N × 토큰"
+    },
+    {
+     "key": "gh",
+     "label": "GPU-시간",
+     "sub": "보조"
+    }
+   ],
+   "groups": [
+    {
+     "label": "I_N50: 판정하는 팔",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "싼 게이트 + 사후 문턱 (v9gatec_thr)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_v9gatec_thr"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.953 통과",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "+8.07 실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.068",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "+0.4",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "−0.499 (42짝) 실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36",
+         "note": "뺀 규칙: ifeval_keywords_existence:6:100"
+        },
+        "sgn": {
+         "v": "+0 / −24 / 같음 18, p < 0.001",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "aux": {
+         "v": "−0.408 (49짝)",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "sel": {
+         "v": "v9gatec_thr_t0.5",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "dflops": {
+         "v": "4.73e15",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36",
+         "note": "dev 토큰 609,642"
+        },
+        "fwd": {
+         "v": "1.44e16",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gh": {
+         "v": "0.42",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트 + top-1 (v9gatec_topk1)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_v9gatec_topk1"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.982 통과",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "+4.33 실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.541",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "−2.2",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "+0.012 (42짝) 통과",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36",
+         "note": "뺀 규칙: ifeval_keywords_existence:6:100"
+        },
+        "sgn": {
+         "v": "+10 / −17 / 같음 15, p 0.248",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "aux": {
+         "v": "+0.038 (49짝)",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "sel": {
+         "v": "v9gatec_topk1_p0.1",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "dflops": {
+         "v": "3.80e15",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36",
+         "note": "dev 토큰 489,392"
+        },
+        "fwd": {
+         "v": "1.35e16",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gh": {
+         "v": "0.43",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트 + top-2 (v9gatec_topk2)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_v9gatec_topk2"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.949 실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "+11.22 실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.313",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "−0.4",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "−0.222 (42짝) 실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36",
+         "note": "뺀 규칙: ifeval_keywords_existence:6:100"
+        },
+        "sgn": {
+         "v": "+4 / −23 / 같음 15, p < 0.001",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "aux": {
+         "v": "−0.184 (49짝)",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "sel": {
+         "v": "v9gatec_topk2_p0.3",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "dflops": {
+         "v": "3.78e15",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36",
+         "note": "dev 토큰 486,866"
+        },
+        "fwd": {
+         "v": "1.35e16",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gh": {
+         "v": "0.41",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "I_N50: 참고(판정 안 함)",
+     "rows": [
+      {
+       "tag": "ref",
+       "name": "(참고) 싼 게이트 합 (v9gatec)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_v9gatec"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.051",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "+59.51",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.003",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "−23.4",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "—"
+        },
+        "sgn": {
+         "v": "—"
+        },
+        "aux": {
+         "v": "—"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "—"
+        },
+        "dflops": {
+         "v": "—"
+        },
+        "fwd": {
+         "v": "—"
+        },
+        "gh": {
+         "v": "—"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "(참고) 싼 게이트 쓰기 λ배 (v9gatec_ta)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_v9gatec_ta"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.998",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "+6.67",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.128",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "−1.4",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "—"
+        },
+        "sgn": {
+         "v": "—"
+        },
+        "aux": {
+         "v": "—"
+        },
+        "sel": {
+         "v": "v9gatec_ta_ta0.25",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "—"
+        },
+        "dflops": {
+         "v": "—"
+        },
+        "fwd": {
+         "v": "—"
+        },
+        "gh": {
+         "v": "—"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "(참고) LoRA-RegMean (lora2rm), C3의 상대",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_lora2rm"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "−9.11",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.538",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "+0.6",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "—"
+        },
+        "sgn": {
+         "v": "—"
+        },
+        "aux": {
+         "v": "—"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "—"
+        },
+        "dflops": {
+         "v": "—"
+        },
+        "fwd": {
+         "v": "—"
+        },
+        "gh": {
+         "v": "—"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "II_N50: 판정하는 팔",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "싼 게이트 + 사후 문턱 (v9gatec_thr)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N50_v9gatec_thr"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.985 통과",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "+2.47 실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.254",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "+0.2",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "−0.402 (38짝) 실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "sgn": {
+         "v": "+2 / −23 / 같음 13, p < 0.001",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "aux": {
+         "v": "−0.338 (50짝)",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "sel": {
+         "v": "v9gatec_thr_t0.4",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "dflops": {
+         "v": "4.29e15",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36",
+         "note": "dev 토큰 553,323"
+        },
+        "fwd": {
+         "v": "1.39e16",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gh": {
+         "v": "0.79",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트 + top-1 (v9gatec_topk1)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N50_v9gatec_topk1"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000 통과",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "−0.26 통과",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.415",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "+0.2",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "−0.241 (38짝) 실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "sgn": {
+         "v": "+6 / −17 / 같음 15, p 0.035",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "aux": {
+         "v": "−0.198 (50짝)",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "sel": {
+         "v": "v9gatec_topk1_p0.5",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "dflops": {
+         "v": "3.74e15",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36",
+         "note": "dev 토큰 482,558"
+        },
+        "fwd": {
+         "v": "1.34e16",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gh": {
+         "v": "0.23",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트 + top-2 (v9gatec_topk2)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N50_v9gatec_topk2"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.999 통과",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "−0.17 통과",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.469",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "+0.0",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "−0.184 (38짝) 실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "sgn": {
+         "v": "+6 / −16 / 같음 16, p 0.052",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "aux": {
+         "v": "−0.156 (50짝)",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "sel": {
+         "v": "v9gatec_topk2_p0.5",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "실패",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "dflops": {
+         "v": "3.66e15",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36",
+         "note": "dev 토큰 471,773"
+        },
+        "fwd": {
+         "v": "1.33e16",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gh": {
+         "v": "0.31",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "II_N50: 참고(판정 안 함)",
+     "rows": [
+      {
+       "tag": "ref",
+       "name": "(참고) 싼 게이트 합 (v9gatec)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N50_v9gatec"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.073",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "+53.61",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.000",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "−21.2",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "—"
+        },
+        "sgn": {
+         "v": "—"
+        },
+        "aux": {
+         "v": "—"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "—"
+        },
+        "dflops": {
+         "v": "—"
+        },
+        "fwd": {
+         "v": "—"
+        },
+        "gh": {
+         "v": "—"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "(참고) 싼 게이트 쓰기 λ배 (v9gatec_ta)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N50_v9gatec_ta"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.998",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "+5.08",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.175",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "−0.6",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "—"
+        },
+        "sgn": {
+         "v": "—"
+        },
+        "aux": {
+         "v": "—"
+        },
+        "sel": {
+         "v": "v9gatec_ta_ta0.25",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "—"
+        },
+        "dflops": {
+         "v": "—"
+        },
+        "fwd": {
+         "v": "—"
+        },
+        "gh": {
+         "v": "—"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "(참고) LoRA-RegMean (lora2rm), C3의 상대",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N50_lora2rm"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "−2.63",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.624",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "−0.4",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "c3": {
+         "v": "—"
+        },
+        "sgn": {
+         "v": "—"
+        },
+        "aux": {
+         "v": "—"
+        },
+        "sel": {
+         "v": "—",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "pass": {
+         "v": "—"
+        },
+        "dflops": {
+         "v": "—"
+        },
+        "fwd": {
+         "v": "—"
+        },
+        "gh": {
+         "v": "—"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "팔마다 N에서의 판정(두 사슬 모두 C1·C2·C3를 채워야 통과)",
+   "caption": "결과 전에 등록한 규칙(쌓기 고침 계획 §3, §12-05 03:07 못박음, §03:58 덧붙임)대로 판독기가 낸 값.",
+   "columns": [
+    {
+     "key": "res",
+     "label": "판정"
+    }
+   ],
+   "groups": [
+    {
+     "label": "등록한 팔",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "사후 문턱 @ N=20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "두 사슬",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "res": {
+         "v": "통과하지 못함",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "사후 문턱 @ N=50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "두 사슬",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "res": {
+         "v": "통과하지 못함",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "top-1 @ N=20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "두 사슬",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "res": {
+         "v": "통과하지 못함",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "top-1 @ N=50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "두 사슬",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "res": {
+         "v": "통과하지 못함",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "top-2 @ N=20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "두 사슬",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "res": {
+         "v": "통과하지 못함",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "top-2 @ N=50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "두 사슬",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "res": {
+         "v": "통과하지 못함",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gatecn 합 @ N=20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "두 사슬",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "res": {
+         "v": "통과하지 못함",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gatecn + 문턱 @ N=20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "두 사슬",
+       "status": "돌리지 않음",
+       "basis_diff": null,
+       "cells": {
+        "res": {
+         "v": "돌리지 않음(문을 열기 전 12-05 04:23에 방향이 B로 바뀜)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gatecn + top-2 @ N=20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "두 사슬",
+       "status": "돌리지 않음",
+       "basis_diff": null,
+       "cells": {
+        "res": {
+         "v": "돌리지 않음(등록 때 'orchestrator가 필요하다고 볼 때만'으로 둠, 열지 않음)"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "작은 N(7·6)의 v9gatecn 값(판정 안 함)",
+   "caption": "같게 둔 것: 묶음·문항·측정. 다르게 둔 것: 편집(v9gatecn은 대조 음성으로 다시 학습)과 합치는 법. 유지율 분모는 팔마다 다르다.",
+   "columns": [
+    {
+     "key": "gk",
+     "label": "general_kept"
+    },
+    {
+     "key": "ret",
+     "label": "유지율",
+     "sub": "분모가 팔마다 다름"
+    },
+    {
+     "key": "ppl",
+     "label": "위키 Δppl%"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU 점"
+    }
+   ],
+   "groups": [
+    {
+     "label": "I_N7 · II_N6",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9gatecn 합 · I_N7",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N7_v9gatecn"
+       ],
+       "n": "규칙 7",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.619",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "−1.38",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "+0.2",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "(참고) 싼 게이트 합 · I_N7",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N7_v9gatec"
+       ],
+       "n": "규칙 7",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.548",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "+1.00",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "−0.2",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "(참고) LoRA-RegMean · I_N7",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N7_lora2rm"
+       ],
+       "n": "규칙 7",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.590",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "−3.34",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "−1.2",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gatecn 합 · II_N6",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N6_v9gatecn"
+       ],
+       "n": "규칙 6",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.995",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.557",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "−1.20",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "+0.8",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "(참고) 싼 게이트 합 · II_N6",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N6_v9gatec"
+       ],
+       "n": "규칙 6",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "0.995",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.532",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "+0.56",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "−0.2",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "(참고) LoRA-RegMean · II_N6",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N6_lora2rm"
+       ],
+       "n": "규칙 6",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gk": {
+         "v": "1.000",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ret": {
+         "v": "0.608",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ppl": {
+         "v": "+2.07",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "mmlu": {
+         "v": "−0.4",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "탐색(등록 안 함): 규칙 종류별 쌓은 test 점수(분모 없음)",
+   "caption": "결과를 본 뒤에 나눈 탐색이다. 같게 둔 것: 묶음, 규칙, 문항. 다르게 둔 것: 편집 종류와 합치는 법. II_N50은 이 표가 쓰일 때 아직 없었다(돌리지 않음이 아니라 기록에 없음).",
+   "columns": [
+    {
+     "key": "t1",
+     "label": "싼 게이트 + top-1"
+    },
+    {
+     "key": "lrm",
+     "label": "LoRA-RegMean"
+    },
+    {
+     "key": "rrm",
+     "label": "rank-1 RegMean"
+    }
+   ],
+   "groups": [
+    {
+     "label": "I_N20",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "counterfact (7)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N20_v9gatec_topk1",
+        "1.1_GSCALE_I_N20_lora2rm",
+        "1.1_GSCALE_I_N20_v9regmean"
+       ],
+       "n": "counterfact (7)",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "t1": {
+         "v": "0.66",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "lrm": {
+         "v": "0.70",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "rrm": {
+         "v": "0.83",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "rfs (6)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N20_v9gatec_topk1",
+        "1.1_GSCALE_I_N20_lora2rm",
+        "1.1_GSCALE_I_N20_v9regmean"
+       ],
+       "n": "rfs (6)",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "t1": {
+         "v": "0.13",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "lrm": {
+         "v": "0.29",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "rrm": {
+         "v": "0.38",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "ocr·tp·fu (3)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N20_v9gatec_topk1",
+        "1.1_GSCALE_I_N20_lora2rm",
+        "1.1_GSCALE_I_N20_v9regmean"
+       ],
+       "n": "ocr·tp·fu (3)",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "t1": {
+         "v": "0.81",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "lrm": {
+         "v": "0.82",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "rrm": {
+         "v": "0.82",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "IFEval 항상 적용 (4)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N20_v9gatec_topk1",
+        "1.1_GSCALE_I_N20_lora2rm",
+        "1.1_GSCALE_I_N20_v9regmean"
+       ],
+       "n": "IFEval 항상 적용 (4)",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "t1": {
+         "v": "0.04",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "lrm": {
+         "v": "0.19",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "rrm": {
+         "v": "0.04",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "II_N20",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "counterfact (8)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N20_v9gatec_topk1",
+        "1.1_GSCALE_II_N20_lora2rm",
+        "1.1_GSCALE_II_N20_v9regmean"
+       ],
+       "n": "counterfact (8)",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "t1": {
+         "v": "0.25",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "lrm": {
+         "v": "0.36",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "rrm": {
+         "v": "0.36",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "rfs (6)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N20_v9gatec_topk1",
+        "1.1_GSCALE_II_N20_lora2rm",
+        "1.1_GSCALE_II_N20_v9regmean"
+       ],
+       "n": "rfs (6)",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "t1": {
+         "v": "0.24",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "lrm": {
+         "v": "0.30",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "rrm": {
+         "v": "0.32",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "ocr·tp·fu (3)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N20_v9gatec_topk1",
+        "1.1_GSCALE_II_N20_lora2rm",
+        "1.1_GSCALE_II_N20_v9regmean"
+       ],
+       "n": "ocr·tp·fu (3)",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "t1": {
+         "v": "0.16",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "lrm": {
+         "v": "0.66",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "rrm": {
+         "v": "0.66",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "IFEval 항상 적용 (3)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N20_v9gatec_topk1",
+        "1.1_GSCALE_II_N20_lora2rm",
+        "1.1_GSCALE_II_N20_v9regmean"
+       ],
+       "n": "IFEval 항상 적용 (3)",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "t1": {
+         "v": "0.05",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "lrm": {
+         "v": "0.29",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "rrm": {
+         "v": "0.04",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "I_N50",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "counterfact (37)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_v9gatec_topk1",
+        "1.1_GSCALE_I_N50_lora2rm",
+        "1.1_GSCALE_I_N50_v9regmean"
+       ],
+       "n": "counterfact (37)",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "t1": {
+         "v": "0.59",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "lrm": {
+         "v": "0.48",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "rrm": {
+         "v": "0.74",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "rfs (6)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_v9gatec_topk1",
+        "1.1_GSCALE_I_N50_lora2rm",
+        "1.1_GSCALE_I_N50_v9regmean"
+       ],
+       "n": "rfs (6)",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "t1": {
+         "v": "0.01",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "lrm": {
+         "v": "0.28",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "rrm": {
+         "v": "0.28",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "ocr·tp·fu (3)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_v9gatec_topk1",
+        "1.1_GSCALE_I_N50_lora2rm",
+        "1.1_GSCALE_I_N50_v9regmean"
+       ],
+       "n": "ocr·tp·fu (3)",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "t1": {
+         "v": "0.81",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "lrm": {
+         "v": "0.82",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "rrm": {
+         "v": "0.82",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "IFEval 항상 적용 (4)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_v9gatec_topk1",
+        "1.1_GSCALE_I_N50_lora2rm",
+        "1.1_GSCALE_I_N50_v9regmean"
+       ],
+       "n": "IFEval 항상 적용 (4)",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "t1": {
+         "v": "0.06",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "lrm": {
+         "v": "0.18",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        },
+        "rrm": {
+         "v": "0.04",
+         "src": "쌓기 고침 계획 §12-05 04:14 탐색(등록 안 함), 실행 result.json 규칙별 쌓은 test 점수"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "II_N50",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "모든 종류",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "규칙 50",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "t1": {
+         "v": "아직 없음(이 탐색에 넣지 않음)"
+        },
+        "lrm": {
+         "v": "아직 없음(이 탐색에 넣지 않음)"
+        },
+        "rrm": {
+         "v": "아직 없음(이 탐색에 넣지 않음)"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "verdict": {
+  "registered": "쌓기 고침 계획 §3(12-05 02:5x, 결과 0개), §12-05 03:07 판정 못박기, §03:58 v9gatecn_thr 덧붙임: C1~C3, N = 20과 N = 50, 두 사슬 모두. 읽는 법(결과 전): 통과하지 못하면 '가르지 못하는 게이트에는 사후 절단이 통하지 않는다'로만 읽는다.",
+  "result": "통과하지 못함",
+  "detail": "세 팔 모두 N = 20, N = 50에서 두 사슬 통과가 아니다. 일반 질문 유지는 돌아오지만(0.95 ~ 1.00, top-2 I는 0.947·0.949로 C1 실패) 규칙 유지율이 LoRA-RegMean에 못 미친다. top-1이 가장 낫다: N = 20 위키 변화 0.01 % 아래, I_N50에서 C3를 채움(+0.012, 42짝) 대신 C2 실패(+4.33 %), II_N50은 C3 실패(−0.241). v9gatecn 합(N = 20)은 general_kept 0.986·0.983으로 지키지만 C2·C3 실패(유지율 0.436·0.127).",
+  "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+ },
+ "src": [
+  "records/results/2026-12-05_1.1_쌓기_고침_계획.md",
+  "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py"
+ ]
+}

@@ -1,0 +1,1110 @@
+{
+ "id": "merge_gsleak",
+ "version": "1.1-gscalefix",
+ "order": 20,
+ "tab": "누수 진단",
+ "title": "누수 합 진단(GSLEAK): 쌓은 싼 게이트가 채팅 자리에서 얼마나 열리고 쓰는가 (P1·P2·P3)",
+ "question": "싼 게이트 합이 N = 20에서 무너지는 까닭이 '편집마다 채팅에서 조금씩 열린 게이트의 쓰기가 N개 쌓이는 것'인지 직접 잰다. 규칙 단위로도 설명되는지(P2), 대조 음성으로 학습한 게이트는 덜 열리는지(P3)를 본다.",
+ "same": [
+  "편집: GSCALE 쌓기 실행과 같은 세션(sha256 대조)",
+  "측정 글: 처음 보는 UltraChat test_sft 8 × 1024, WikiText-103 test 8 × 1024, general_kept 문항(규칙마다 32문항)",
+  "Gemma 3 4B IT, cs103 RTX PRO 6000, forward만(학습 없음)"
+ ],
+ "varied": [
+  "묶음 크기 N",
+  "상태: 설치(쌓은 모델) 대 탐침(원래 모델에서 게이트 값만 계산)",
+  "P3에서는 편집(v9gatec 대 v9gatecn)"
+ ],
+ "metric_notes": "편집 하나당 게이트 = 채팅 서식 자리에서 Σ_i g_i ÷ N(탐침 상태). 합친 쓰기 = ‖Σ_i scale_i g_i (v_i·x) u_i‖의 자리 평균을 층에 걸쳐 더한 값(xinterf write_norm_layer_sum과 같은 셈). 진단 창은 8창이라 1.1_OOD의 49창 값과 같은 열에 두지 않는다.",
+ "basis_warnings": [
+  "v9gatecn 행은 편집이 다르다. 측정은 같다.",
+  "P2의 N7·N6 묶음은 general_kept가 거의 1이라 판정에서 뺐다(값만)."
+ ],
+ "tables": [
+  {
+   "title": "P1과 쓰기 크기: 사슬·N별",
+   "caption": "같게 둔 것: 측정 글, 자리 나눔, 편집 학습법. 다르게 둔 것: N(와 v9gatecn 행은 편집).",
+   "columns": [
+    {
+     "key": "per",
+     "label": "편집 하나당 게이트(P1)",
+     "sub": "채팅 서식 자리, 탐침 상태"
+    },
+    {
+     "key": "wcf",
+     "label": "합친 쓰기: 채팅 서식",
+     "sub": "설치 상태, 층 합"
+    },
+    {
+     "key": "wcc",
+     "label": "합친 쓰기: 채팅 내용"
+    },
+    {
+     "key": "ww",
+     "label": "합친 쓰기: 위키"
+    },
+    {
+     "key": "wgf",
+     "label": "합친 쓰기: general_kept 문항 서식"
+    },
+    {
+     "key": "rat",
+     "label": "설치 ÷ 탐침 게이트 합",
+     "sub": "채팅 서식, 보조"
+    },
+    {
+     "key": "gk",
+     "label": "쌓은 general_kept",
+     "sub": "같은 편집의 GSCALE 쌓기 실행"
+    },
+    {
+     "key": "fl",
+     "label": "진단 FLOPs",
+     "sub": "2N × 토큰"
+    }
+   ],
+   "groups": [
+    {
+     "label": "싼 게이트(v9gatec)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "싼 게이트 · I_N7",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSLEAK_I_N7_v9gatec"
+       ],
+       "n": "규칙 7",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "per": {
+         "v": "0.182",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wcf": {
+         "v": "10.41",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wcc": {
+         "v": "5.55",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ww": {
+         "v": "1.75",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wgf": {
+         "v": "10.58",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "rat": {
+         "v": "0.99",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gk": {
+         "v": "1.000",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "fl": {
+         "v": "5.86e14",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트 · I_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSLEAK_I_N20_v9gatec"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "per": {
+         "v": "0.207",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wcf": {
+         "v": "45.04",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wcc": {
+         "v": "19.12",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ww": {
+         "v": "6.07",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wgf": {
+         "v": "37.06",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "rat": {
+         "v": "0.82",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gk": {
+         "v": "0.080",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "fl": {
+         "v": "1.26e15",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트 · I_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSLEAK_I_N50_v9gatec"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "per": {
+         "v": "0.227",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wcf": {
+         "v": "58.74",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wcc": {
+         "v": "24.27",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ww": {
+         "v": "9.19",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wgf": {
+         "v": "52.48",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "rat": {
+         "v": "0.73",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gk": {
+         "v": "0.051",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "fl": {
+         "v": "1.98e15",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트 · II_N6",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSLEAK_II_N6_v9gatec"
+       ],
+       "n": "규칙 6",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "per": {
+         "v": "0.178",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wcf": {
+         "v": "7.06",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wcc": {
+         "v": "4.46",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ww": {
+         "v": "1.56",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wgf": {
+         "v": "7.42",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "rat": {
+         "v": "0.99",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gk": {
+         "v": "0.995",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "fl": {
+         "v": "5.27e14",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트 · II_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSLEAK_II_N20_v9gatec"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "per": {
+         "v": "0.206",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wcf": {
+         "v": "40.17",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wcc": {
+         "v": "17.63",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ww": {
+         "v": "5.78",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wgf": {
+         "v": "30.18",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "rat": {
+         "v": "0.82",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gk": {
+         "v": "0.339",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "fl": {
+         "v": "1.23e15",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "싼 게이트 · II_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSLEAK_II_N50_v9gatec"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "per": {
+         "v": "0.222",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wcf": {
+         "v": "54.55",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wcc": {
+         "v": "22.87",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ww": {
+         "v": "8.34",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wgf": {
+         "v": "45.65",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "rat": {
+         "v": "0.73",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gk": {
+         "v": "0.073",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "fl": {
+         "v": "1.95e15",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "v9gatecn(편집이 다름)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "v9gatecn · I_N7",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSLEAK_I_N7_v9gatecn"
+       ],
+       "n": "규칙 7",
+       "status": "끝",
+       "basis_diff": "편집이 다르다(채팅 음성 벌점으로 다시 학습한 게이트). 측정 글과 자리 나눔은 같다.",
+       "cells": {
+        "per": {
+         "v": "0.035",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wcf": {
+         "v": "0.84",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wcc": {
+         "v": "3.83",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ww": {
+         "v": "1.85",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wgf": {
+         "v": "2.79",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "rat": {
+         "v": "0.99",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gk": {
+         "v": "1.000",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "fl": {
+         "v": "5.86e14",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gatecn · II_N6",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSLEAK_II_N6_v9gatecn"
+       ],
+       "n": "규칙 6",
+       "status": "끝",
+       "basis_diff": "편집이 다르다(채팅 음성 벌점으로 다시 학습한 게이트). 측정 글과 자리 나눔은 같다.",
+       "cells": {
+        "per": {
+         "v": "0.036",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wcf": {
+         "v": "0.63",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wcc": {
+         "v": "2.94",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ww": {
+         "v": "1.66",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wgf": {
+         "v": "1.77",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "rat": {
+         "v": "0.99",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gk": {
+         "v": "0.995",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "fl": {
+         "v": "5.27e14",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gatecn · I_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSLEAK_I_N20_v9gatecn"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": "편집이 다르다(채팅 음성 벌점으로 다시 학습한 게이트). 측정 글과 자리 나눔은 같다.",
+       "cells": {
+        "per": {
+         "v": "0.037",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wcf": {
+         "v": "4.80",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wcc": {
+         "v": "10.35",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ww": {
+         "v": "4.82",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wgf": {
+         "v": "6.69",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "rat": {
+         "v": "0.92",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gk": {
+         "v": "0.986",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "fl": {
+         "v": "1.26e15",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gatecn · II_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSLEAK_II_N20_v9gatecn"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": "편집이 다르다(채팅 음성 벌점으로 다시 학습한 게이트). 측정 글과 자리 나눔은 같다.",
+       "cells": {
+        "per": {
+         "v": "0.037",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wcf": {
+         "v": "4.38",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wcc": {
+         "v": "8.95",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "ww": {
+         "v": "4.85",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "wgf": {
+         "v": "6.52",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "rat": {
+         "v": "0.92",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gk": {
+         "v": "0.983",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "fl": {
+         "v": "1.23e15",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gatecn · I_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "규칙 50",
+       "status": "돌리지 않음",
+       "basis_diff": null,
+       "cells": {
+        "per": {
+         "v": "돌리지 않음(v9gatecn은 N = 20까지만 등록)"
+        },
+        "wcf": {
+         "v": "돌리지 않음(v9gatecn은 N = 20까지만 등록)"
+        },
+        "wcc": {
+         "v": "돌리지 않음(v9gatecn은 N = 20까지만 등록)"
+        },
+        "ww": {
+         "v": "돌리지 않음(v9gatecn은 N = 20까지만 등록)"
+        },
+        "wgf": {
+         "v": "돌리지 않음(v9gatecn은 N = 20까지만 등록)"
+        },
+        "rat": {
+         "v": "돌리지 않음(v9gatecn은 N = 20까지만 등록)"
+        },
+        "gk": {
+         "v": "돌리지 않음(v9gatecn은 N = 20까지만 등록)"
+        },
+        "fl": {
+         "v": "돌리지 않음(v9gatecn은 N = 20까지만 등록)"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "v9gatecn · II_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "규칙 50",
+       "status": "돌리지 않음",
+       "basis_diff": null,
+       "cells": {
+        "per": {
+         "v": "돌리지 않음(v9gatecn은 N = 20까지만 등록)"
+        },
+        "wcf": {
+         "v": "돌리지 않음(v9gatecn은 N = 20까지만 등록)"
+        },
+        "wcc": {
+         "v": "돌리지 않음(v9gatecn은 N = 20까지만 등록)"
+        },
+        "ww": {
+         "v": "돌리지 않음(v9gatecn은 N = 20까지만 등록)"
+        },
+        "wgf": {
+         "v": "돌리지 않음(v9gatecn은 N = 20까지만 등록)"
+        },
+        "rat": {
+         "v": "돌리지 않음(v9gatecn은 N = 20까지만 등록)"
+        },
+        "gk": {
+         "v": "돌리지 않음(v9gatecn은 N = 20까지만 등록)"
+        },
+        "fl": {
+         "v": "돌리지 않음(v9gatecn은 N = 20까지만 등록)"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "P2: 다른 규칙들의 게이트 합(general_kept 문항 서식 자리, 설치 상태)과 그 규칙의 쌓은 general_kept의 Spearman",
+   "caption": "예측: 넷 중 셋 이상에서 음수. 판정 묶음 넷이 모두 있을 때만 판정.",
+   "columns": [
+    {
+     "key": "r",
+     "label": "Spearman"
+    },
+    {
+     "key": "j",
+     "label": "쓰임"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "I_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSLEAK_I_N20_v9gatec"
+       ],
+       "n": "규칙별 Spearman",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "r": {
+         "v": "+0.33",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "j": {
+         "v": "판정 묶음",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "II_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSLEAK_II_N20_v9gatec"
+       ],
+       "n": "규칙별 Spearman",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "r": {
+         "v": "−0.01",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "j": {
+         "v": "판정 묶음",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "I_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSLEAK_I_N50_v9gatec"
+       ],
+       "n": "규칙별 Spearman",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "r": {
+         "v": "+0.16",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "j": {
+         "v": "판정 묶음",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "II_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSLEAK_II_N50_v9gatec"
+       ],
+       "n": "규칙별 Spearman",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "r": {
+         "v": "+0.14",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "j": {
+         "v": "판정 묶음",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "I_N7",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSLEAK_I_N7_v9gatec"
+       ],
+       "n": "규칙별 Spearman",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "r": {
+         "v": "정의되지 않음",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36",
+         "note": "general_kept가 거의 1이라 상관이 정의되지 않음"
+        },
+        "j": {
+         "v": "값만(판정에서 뺌)",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "II_N6",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSLEAK_II_N6_v9gatec"
+       ],
+       "n": "규칙별 Spearman",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "r": {
+         "v": "−0.65",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "j": {
+         "v": "값만(판정에서 뺌)",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "P3: 처음 보는 채팅 서식 자리의 편집별 게이트 평균(탐침 상태), 같은 핵심 규칙끼리",
+   "caption": "I_N7과 II_N6의 핵심 규칙 짝. factual_update:0:100은 두 묶음에 같은 세션이라 한 번만 센다(독립 12짝).",
+   "columns": [
+    {
+     "key": "gc",
+     "label": "싼 게이트"
+    },
+    {
+     "key": "gcn",
+     "label": "v9gatecn"
+    },
+    {
+     "key": "d",
+     "label": "차이"
+    }
+   ],
+   "groups": [
+    {
+     "label": "짝",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "I_N7 · output_code_remapping:15:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "편집 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gc": {
+         "v": "0.231",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gcn": {
+         "v": "0.040",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "d": {
+         "v": "−0.191",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "I_N7 · terminology_preference:8:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "편집 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gc": {
+         "v": "0.186",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gcn": {
+         "v": "0.035",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "d": {
+         "v": "−0.151",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "I_N7 · factual_update:0:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "편집 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gc": {
+         "v": "0.204",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gcn": {
+         "v": "0.041",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "d": {
+         "v": "−0.163",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "I_N7 · ifeval_end_checker:6:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "편집 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gc": {
+         "v": "0.165",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gcn": {
+         "v": "0.032",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "d": {
+         "v": "−0.133",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "I_N7 · ifeval_keywords_existence:6:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "편집 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gc": {
+         "v": "0.173",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gcn": {
+         "v": "0.036",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "d": {
+         "v": "−0.137",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "I_N7 · ifeval_no_comma:6:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "편집 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gc": {
+         "v": "0.147",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gcn": {
+         "v": "0.032",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "d": {
+         "v": "−0.115",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "I_N7 · ifeval_title:6:100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "편집 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gc": {
+         "v": "0.165",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gcn": {
+         "v": "0.032",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "d": {
+         "v": "−0.133",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "II_N6 · output_code_remapping:12:101",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "편집 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gc": {
+         "v": "0.227",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gcn": {
+         "v": "0.040",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "d": {
+         "v": "−0.187",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "II_N6 · terminology_preference:0:101",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "편집 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gc": {
+         "v": "0.159",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gcn": {
+         "v": "0.035",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "d": {
+         "v": "−0.124",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "II_N6 · ifeval_end_checker:7:101",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "편집 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gc": {
+         "v": "0.165",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gcn": {
+         "v": "0.032",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "d": {
+         "v": "−0.133",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "II_N6 · ifeval_keywords_existence:7:101",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "편집 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gc": {
+         "v": "0.169",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gcn": {
+         "v": "0.034",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "d": {
+         "v": "−0.135",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "II_N6 · ifeval_no_comma:7:101",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "편집 하나",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gc": {
+         "v": "0.142",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "gcn": {
+         "v": "0.032",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        },
+        "d": {
+         "v": "−0.110",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "12짝 요약",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "12짝",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "gc": {
+         "v": "—"
+        },
+        "gcn": {
+         "v": "—"
+        },
+        "d": {
+         "v": "−0.143, +0 / −12 / 같음 0, p < 0.001",
+         "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "verdict": {
+  "registered": "쌓기 고침 계획 §3(결과 0개) P1: 탐침 상태 편집 하나당 게이트가 사슬 안 세 N에서 1.5배 안. P2: 판정 묶음 넷(I_N20, II_N20, I_N50, II_N50) 중 셋 이상에서 Spearman 음수(§03:07 못박음). P3: v9gatecn이 v9gatec보다 낮음(부호 검정, 12짝).",
+  "result": "P1·P3 섬, P2 서지 않음",
+  "detail": "P1: 사슬 I 1.25배, 사슬 II 1.25배로 선다. 채팅 서식 자리의 합친 쓰기는 N = 7 → 20 → 50에서 10.4 → 45.0 → 58.7(사슬 I)로 커지고 위키 자리의 약 7배다. P2: 음수 1 / 4로 서지 않는다(규칙 단위 설명은 맞지 않음). P3: 12짝 모두 낮음, 평균 −0.143, p 0.0005.",
+  "src": "1.1/variants/1.1-gscalefix/1.0/ops/gscalefix_read.py · 쌓기 고침 계획 §12-05 04:02·05:06·09:36"
+ },
+ "src": [
+  "records/results/2026-12-05_1.1_쌓기_고침_계획.md §2.1, §12-05 03:29·03:34·09:36"
+ ]
+}

@@ -1,0 +1,3139 @@
+{
+ "id": "merge_anchor_grid",
+ "version": "1.1-rmanchor2",
+ "order": 10,
+ "tab": "앵커 A: 두 곡선",
+ "title": "A. LoRA-RegMean 앵커의 λ0 곡선 전체와 rank-1 곡선의 파레토 비교 (lora2rm_awc_grid)",
+ "question": "LoRA 쪽도 모든 λ0를 test로 채점해 두 곡선을 겹치면, 같은 위키 변화에서 어느 쪽이 규칙을 더 남기는가.",
+ "same": [
+  "lora2rm_awc와 같은 Gram·앵커·격자(1 … 300), 모든 λ0 test 채점",
+  "λ0 = 300 값이 1.1_RMAL_<묶음>_lora2rm_awc와 같음(재현 확인), 세션이 GSCALE lora2rm과 같음",
+  "cs103 RTX PRO 6000"
+ ],
+ "varied": [
+  "편집 방식(rank-1 대 LoRA rank 8)",
+  "λ0"
+ ],
+ "metric_notes": "점 = (|위키 test Δppl%|, 쌓은 test 점수). LoRA 점이 지배당함 = |Δppl|이 같거나 작고 점수가 같거나 높으며 하나는 엄격히 나은 rank-1 점이 있음(거꾸로도 셈). A1: 넷 중 셋 이상에서 LoRA 일곱 점 중 다섯 이상이 지배당하고 rank-1 점 중 지배당하는 것은 둘 이하.",
+ "basis_warnings": [
+  "LoRA의 위키 변화는 음수(ppl 내려감), rank-1은 양수다. 크기로만 견줬다. 방향이 없는 잣대(KL)는 LoRA 쪽에 아직 없다.",
+  "'|Δppl| ≤ 2 %에서 가장 높은 점' 비교는 λ0를 test 값으로 고른 것이라 판정이 아니라 보조다.",
+  "유지율은 분모가 팔마다 달라 팔 사이에서 견주지 않는다."
+ ],
+ "tables": [
+  {
+   "title": "두 곡선: I_N20",
+   "caption": "같게 둔 것: 묶음 규칙·문항·시드, 앵커 글·validation 창·격자, 채점. 다르게 둔 것: 편집 방식. LoRA λ0 = 0은 GSCALE lora2rm, rank-1 λ0 = 0은 RMA 실행의 λ0 = 0 행. 위키 변화는 부호가 반대라 지배 판단은 크기로 했다. 유지율은 분모가 팔마다 다르다.",
+   "columns": [
+    {
+     "key": "ppl",
+     "label": "위키 test Δppl%",
+     "sub": "부호 있음"
+    },
+    {
+     "key": "raw",
+     "label": "쌓은 test 점수"
+    },
+    {
+     "key": "ret",
+     "label": "유지율",
+     "sub": "분모 팔마다 다름"
+    },
+    {
+     "key": "gk",
+     "label": "general_kept"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU 점"
+    },
+    {
+     "key": "val",
+     "label": "validation Δppl%"
+    },
+    {
+     "key": "dom",
+     "label": "상대 곡선에 지배당함"
+    }
+   ],
+   "groups": [
+    {
+     "label": "LoRA-RegMean + awc 앵커",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "λ0 = 0",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N20_lora2rm"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−4.58",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.493",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.665",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−0.8",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−5.04",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "지배당함",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_I_N20_lora2rm_awc_grid"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−3.82",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.501",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.673",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−0.2",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−4.02",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "지배당함",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 3",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_I_N20_lora2rm_awc_grid"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−3.39",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.487",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.653",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−0.2",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−3.71",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 10",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_I_N20_lora2rm_awc_grid"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−2.78",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.494",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.664",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "+0.4",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−3.45",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_I_N20_lora2rm_awc_grid"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−2.46",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.489",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.655",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "+0.0",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−3.07",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_I_N20_lora2rm_awc_grid"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−1.77",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.344",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.468",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "+0.2",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−2.23",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "지배당함",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_I_N20_lora2rm_awc_grid"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−0.87",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.284",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.385",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "+0.2",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−1.15",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "지배당함",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "rank-1 RegMean + awc 앵커",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "λ0 = 0",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_awc"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+37.95",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.535",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.833",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−1.4",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+31.87",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_awc"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+5.17",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.528",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.838",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−0.4",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+6.92",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 3",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_awc"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+3.48",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.516",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.831",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−0.8",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+4.60",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 10",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_awc"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+2.41",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.431",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.742",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−0.8",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+2.35",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_awc"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+1.91",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.468",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.792",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−0.6",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+1.32",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_awc"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+1.48",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.398",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.653",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−0.2",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+0.92",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_awc"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+0.85",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.325",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.542",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "+0.0",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+0.45",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "두 곡선: II_N20",
+   "caption": "같게 둔 것: 묶음 규칙·문항·시드, 앵커 글·validation 창·격자, 채점. 다르게 둔 것: 편집 방식. LoRA λ0 = 0은 GSCALE lora2rm, rank-1 λ0 = 0은 RMA 실행의 λ0 = 0 행. 위키 변화는 부호가 반대라 지배 판단은 크기로 했다. 유지율은 분모가 팔마다 다르다.",
+   "columns": [
+    {
+     "key": "ppl",
+     "label": "위키 test Δppl%",
+     "sub": "부호 있음"
+    },
+    {
+     "key": "raw",
+     "label": "쌓은 test 점수"
+    },
+    {
+     "key": "ret",
+     "label": "유지율",
+     "sub": "분모 팔마다 다름"
+    },
+    {
+     "key": "gk",
+     "label": "general_kept"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU 점"
+    },
+    {
+     "key": "val",
+     "label": "validation Δppl%"
+    },
+    {
+     "key": "dom",
+     "label": "상대 곡선에 지배당함"
+    }
+   ],
+   "groups": [
+    {
+     "label": "LoRA-RegMean + awc 앵커",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "λ0 = 0",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N20_lora2rm"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−2.13",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.379",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.552",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "+0.0",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−2.98",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_II_N20_lora2rm_awc_grid"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−5.47",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.381",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.553",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "+0.6",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−5.17",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 3",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_II_N20_lora2rm_awc_grid"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−5.02",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.382",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.556",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "+0.0",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−4.79",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 10",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_II_N20_lora2rm_awc_grid"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−4.22",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.379",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.556",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "+0.6",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−4.36",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_II_N20_lora2rm_awc_grid"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−3.51",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.374",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.548",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "+0.0",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−3.86",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_II_N20_lora2rm_awc_grid"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−2.51",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.307",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.452",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "+0.0",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−2.96",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "지배당함",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_II_N20_lora2rm_awc_grid"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−1.36",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.161",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.234",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "+0.0",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−1.78",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "지배당함",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "rank-1 RegMean + awc 앵커",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "λ0 = 0",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_awc"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+13.67",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.343",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.640",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−2.4",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+15.33",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "지배당함",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_awc"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+1.86",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.338",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.629",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−2.6",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+4.87",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 3",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_awc"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+1.38",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.338",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.629",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−2.0",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+3.65",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 10",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_awc"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+1.01",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.346",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.647",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−1.4",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+2.22",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_awc"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+0.75",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.353",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.664",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−1.0",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+1.21",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_awc"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+0.46",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.292",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.577",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−1.6",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+0.65",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_awc"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+0.07",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.220",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.425",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−0.6",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+0.29",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "두 곡선: I_N50",
+   "caption": "같게 둔 것: 묶음 규칙·문항·시드, 앵커 글·validation 창·격자, 채점. 다르게 둔 것: 편집 방식. LoRA λ0 = 0은 GSCALE lora2rm, rank-1 λ0 = 0은 RMA 실행의 λ0 = 0 행. 위키 변화는 부호가 반대라 지배 판단은 크기로 했다. 유지율은 분모가 팔마다 다르다.",
+   "columns": [
+    {
+     "key": "ppl",
+     "label": "위키 test Δppl%",
+     "sub": "부호 있음"
+    },
+    {
+     "key": "raw",
+     "label": "쌓은 test 점수"
+    },
+    {
+     "key": "ret",
+     "label": "유지율",
+     "sub": "분모 팔마다 다름"
+    },
+    {
+     "key": "gk",
+     "label": "general_kept"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU 점"
+    },
+    {
+     "key": "val",
+     "label": "validation Δppl%"
+    },
+    {
+     "key": "dom",
+     "label": "상대 곡선에 지배당함"
+    }
+   ],
+   "groups": [
+    {
+     "label": "LoRA-RegMean + awc 앵커",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "λ0 = 0",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_lora2rm"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−9.11",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.450",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.538",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "+0.6",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−9.54",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "지배당함",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_I_N50_lora2rm_awc_grid"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−6.97",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.485",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.575",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "+0.6",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−7.89",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "지배당함",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 3",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_I_N50_lora2rm_awc_grid"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−5.94",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.426",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.508",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "+0.6",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−6.97",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "지배당함",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 10",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_I_N50_lora2rm_awc_grid"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−4.87",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.426",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.510",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "+0.4",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−6.23",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "지배당함",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_I_N50_lora2rm_awc_grid"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−3.81",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.381",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.460",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "+0.4",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−5.40",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "지배당함",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_I_N50_lora2rm_awc_grid"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−2.96",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.267",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.326",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "+0.4",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−4.50",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "지배당함",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_I_N50_lora2rm_awc_grid"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−1.92",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.211",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.253",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "+0.2",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−3.31",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "지배당함",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "rank-1 RegMean + awc 앵커",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "λ0 = 0",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_awc"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+26.57",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.632",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.756",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−1.6",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+18.56",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_awc"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+8.44",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.629",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.752",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−1.4",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+6.00",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 3",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_awc"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+6.03",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.570",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.685",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−2.2",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+3.81",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 10",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_awc"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+4.10",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.552",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.664",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−2.2",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+2.34",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_awc"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+2.91",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.509",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.615",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−1.4",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+1.05",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_awc"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+1.75",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.485",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.580",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−1.4",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+0.20",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_awc"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+0.90",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.335",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.390",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−0.6",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−0.22",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "두 곡선: II_N50",
+   "caption": "같게 둔 것: 묶음 규칙·문항·시드, 앵커 글·validation 창·격자, 채점. 다르게 둔 것: 편집 방식. LoRA λ0 = 0은 GSCALE lora2rm, rank-1 λ0 = 0은 RMA 실행의 λ0 = 0 행. 위키 변화는 부호가 반대라 지배 판단은 크기로 했다. 유지율은 분모가 팔마다 다르다.",
+   "columns": [
+    {
+     "key": "ppl",
+     "label": "위키 test Δppl%",
+     "sub": "부호 있음"
+    },
+    {
+     "key": "raw",
+     "label": "쌓은 test 점수"
+    },
+    {
+     "key": "ret",
+     "label": "유지율",
+     "sub": "분모 팔마다 다름"
+    },
+    {
+     "key": "gk",
+     "label": "general_kept"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU 점"
+    },
+    {
+     "key": "val",
+     "label": "validation Δppl%"
+    },
+    {
+     "key": "dom",
+     "label": "상대 곡선에 지배당함"
+    }
+   ],
+   "groups": [
+    {
+     "label": "LoRA-RegMean + awc 앵커",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "λ0 = 0",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N50_lora2rm"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−2.63",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.505",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.624",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−0.4",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−2.36",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_II_N50_lora2rm_awc_grid"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−7.12",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.485",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.600",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−0.2",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−5.97",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 3",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_II_N50_lora2rm_awc_grid"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−6.85",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.465",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.577",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−1.0",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−5.93",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 10",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_II_N50_lora2rm_awc_grid"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−6.21",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.425",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.528",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−0.8",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−5.53",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "지배당함",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_II_N50_lora2rm_awc_grid"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−5.11",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.425",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.528",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−0.2",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−5.03",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "지배당함",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_II_N50_lora2rm_awc_grid"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−3.88",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.372",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.462",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "+0.8",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−4.14",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "지배당함",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_II_N50_lora2rm_awc_grid"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "−2.55",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.279",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.342",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "+0.8",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "−2.95",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "지배당함",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "rank-1 RegMean + awc 앵커",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "λ0 = 0",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_awc"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+16.18",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.460",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.571",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "0.9994",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−0.6",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+11.74",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "지배당함",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_awc"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+4.90",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.465",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.577",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−0.8",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+4.30",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "지배당함",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 3",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_awc"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+3.25",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.464",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.578",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "0.9994",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−1.0",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+3.15",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "지배당함",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 10",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_awc"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+1.97",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.446",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.559",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "0.9994",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−0.8",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+2.22",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_awc"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+1.28",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.446",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.561",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−0.6",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+1.41",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_awc"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+0.58",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.438",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.556",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "0.9994",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−1.0",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+0.79",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_awc"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "ppl": {
+         "v": "+0.44",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "raw": {
+         "v": "0.406",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "ret": {
+         "v": "0.510",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "gk": {
+         "v": "0.9994",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "mmlu": {
+         "v": "−0.2",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "val": {
+         "v": "+0.63",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "dom": {
+         "v": "—",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "파레토 지배(등록 A1)",
+   "caption": "묶음마다 일곱 점씩.",
+   "columns": [
+    {
+     "key": "l",
+     "label": "rank-1에 지배당하는 LoRA 점",
+     "sub": "필요 5 이상"
+    },
+    {
+     "key": "r",
+     "label": "LoRA에 지배당하는 rank-1 점",
+     "sub": "2 이하"
+    },
+    {
+     "key": "a",
+     "label": "A1(묶음)"
+    },
+    {
+     "key": "fl",
+     "label": "LoRA 격자 실행 합치기 FLOPs"
+    },
+    {
+     "key": "gh",
+     "label": "GPU-시간",
+     "sub": "보조"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "I_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_I_N20_lora2rm_awc_grid"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "l": {
+         "v": "4 / 7",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "r": {
+         "v": "0 / 7",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "a": {
+         "v": "서지 않는다",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "fl": {
+         "v": "1.85e16",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42",
+         "note": "격자 6점 다시 풀기 포함"
+        },
+        "gh": {
+         "v": "0.91",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "II_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_II_N20_lora2rm_awc_grid"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "l": {
+         "v": "2 / 7",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "r": {
+         "v": "1 / 7",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "a": {
+         "v": "서지 않는다",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "fl": {
+         "v": "1.84e16",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42",
+         "note": "격자 6점 다시 풀기 포함"
+        },
+        "gh": {
+         "v": "0.80",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "I_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_I_N50_lora2rm_awc_grid"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "l": {
+         "v": "7 / 7",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "r": {
+         "v": "0 / 7",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "a": {
+         "v": "선다",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "fl": {
+         "v": "3.05e16",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42",
+         "note": "격자 6점 다시 풀기 포함"
+        },
+        "gh": {
+         "v": "1.20",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "II_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMALG_II_N50_lora2rm_awc_grid"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "l": {
+         "v": "4 / 7",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "r": {
+         "v": "3 / 7",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "a": {
+         "v": "서지 않는다",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "fl": {
+         "v": "3.08e16",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42",
+         "note": "격자 6점 다시 풀기 포함"
+        },
+        "gh": {
+         "v": "1.23",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "보조(판정 아님): |Δppl| ≤ 2 %인 점 가운데 최고 점수",
+   "caption": "λ0를 test로 고른 값. 규칙별 짝 차이와 부호 검정은 두 최고점끼리.",
+   "columns": [
+    {
+     "key": "rb",
+     "label": "rank-1 최고"
+    },
+    {
+     "key": "lb",
+     "label": "LoRA 최고"
+    },
+    {
+     "key": "d",
+     "label": "규칙별 짝 차이"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "I_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "rb": {
+         "v": "0.468 (λ0 30, 1.91 %)",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "lb": {
+         "v": "0.344 (λ0 100, 1.77 %)",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "d": {
+         "v": "+0.124 (20짝), +8 / −3 / 같음 9, p 0.227",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "II_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "rb": {
+         "v": "0.353 (λ0 30, 0.75 %)",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "lb": {
+         "v": "0.161 (λ0 300, 1.36 %)",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "d": {
+         "v": "+0.192 (20짝), +8 / −1 / 같음 11, p 0.039",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "I_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "rb": {
+         "v": "0.485 (λ0 100, 1.75 %)",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "lb": {
+         "v": "0.211 (λ0 300, 1.92 %)",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "d": {
+         "v": "+0.274 (50짝), +22 / −5 / 같음 23, p 0.002",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "II_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "rb": {
+         "v": "0.446 (λ0 30, 1.28 %)",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "lb": {
+         "v": "2 % 안에 드는 점 없음(가장 작은 값 2.55 %)"
+        },
+        "d": {
+         "v": "셀 수 없음(LoRA 점 없음)"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "앵커 없는 LoRA-RegMean(진짜 상대)과 rank-1 앵커를 나란히(같은 열이 아님)",
+   "caption": "괄호는 위키 test Δppl%. 세 열은 basis가 다르다.",
+   "columns": [
+    {
+     "key": "lora",
+     "label": "앵커 없는 LoRA-RegMean"
+    },
+    {
+     "key": "best",
+     "label": "rank-1 앵커, 2 % 아래 최고"
+    },
+    {
+     "key": "prim",
+     "label": "rank-1 앵커, 등록한 주 값"
+    }
+   ],
+   "groups": [
+    {
+     "label": "basis가 다른 값",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "I_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": "같은 열이 아니다: 위키 변화의 부호와 크기가 다르고, 가운데 열의 λ0는 test로 골랐다.",
+       "cells": {
+        "lora": {
+         "v": "0.493 (−4.58 %)",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "best": {
+         "v": "0.468 (+1.91 %)",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42",
+         "note": "λ0를 test로 고름"
+        },
+        "prim": {
+         "v": "0.398 (+1.48 %)",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "II_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": "같은 열이 아니다: 위키 변화의 부호와 크기가 다르고, 가운데 열의 λ0는 test로 골랐다.",
+       "cells": {
+        "lora": {
+         "v": "0.379 (−2.13 %)",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "best": {
+         "v": "0.353 (+0.75 %)",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42",
+         "note": "λ0를 test로 고름"
+        },
+        "prim": {
+         "v": "0.292 (+0.46 %)",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "I_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": "같은 열이 아니다: 위키 변화의 부호와 크기가 다르고, 가운데 열의 λ0는 test로 골랐다.",
+       "cells": {
+        "lora": {
+         "v": "0.450 (−9.11 %)",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "best": {
+         "v": "0.485 (+1.75 %)",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42",
+         "note": "λ0를 test로 고름"
+        },
+        "prim": {
+         "v": "0.485 (+1.75 %)",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "II_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": "같은 열이 아니다: 위키 변화의 부호와 크기가 다르고, 가운데 열의 λ0는 test로 골랐다.",
+       "cells": {
+        "lora": {
+         "v": "0.505 (−2.63 %)",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "best": {
+         "v": "0.446 (+1.28 %)",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42",
+         "note": "λ0를 test로 고름"
+        },
+        "prim": {
+         "v": "0.438 (+0.58 %)",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "09:41·09:57에 등록한 네 실험(A·B·C·D)의 판정 한눈에",
+   "caption": "모두 결과 전에 등록. 다시 학습한 것은 없다.",
+   "columns": [
+    {
+     "key": "res",
+     "label": "결과"
+    },
+    {
+     "key": "v",
+     "label": "판정"
+    }
+   ],
+   "groups": [
+    {
+     "label": "예측",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "A · A1: rank-1 앵커 곡선이 LoRA 앵커 곡선을 파레토로 지배(셋 이상)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "묶음 넷",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "res": {
+         "v": "1 / 4 (I_N50)",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        },
+        "v": {
+         "v": "서지 않는다",
+         "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "B · B1: LoRA의 앵커 노출 > rank-1(네 묶음 모두)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "묶음 넷",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "res": {
+         "v": "4 / 4",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "v": {
+         "v": "선다",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "B · B2: rank-1 안에서 노출이 큰 규칙이 앵커로 더 잃는다(셋 이상)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "묶음 넷",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "res": {
+         "v": "2 / 4",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "v": {
+         "v": "서지 않는다",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "C · C1: 병합 잔차가 규칙별 유지율을 맞힌다(셋 이상)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "묶음 넷",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "res": {
+         "v": "0 / 4",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "v": {
+         "v": "서지 않는다",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "D · D1: 형식 무게로 채팅 형식 토큰 KL이 awc의 절반 이하(셋 이상)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "묶음 넷",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "res": {
+         "v": "2 / 4",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "v": {
+         "v": "서지 않는다",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "D · D2: 형식 무게가 규칙을 0.05 넘게 잃지 않는다(셋 이상)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "묶음 넷",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "res": {
+         "v": "3 / 4",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "v": {
+         "v": "선다",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "verdict": {
+  "registered": "앵커 계획 §12-05 09:41 A(결과 0개; 09:5x 못박음): A1 파레토 지배, 네 묶음 중 셋 이상.",
+  "result": "통과하지 못함",
+  "detail": "A1은 1 / 4(I_N50만 7 / 7)로 서지 않는다. 두 곡선은 엇갈린다: LoRA는 λ0 = 30까지 점수가 거의 줄지 않고(위키 −2.5 ~ −7 %), 100에서 꺾인다. rank-1은 λ0 = 1에서 위키 변화가 2 ~ 8 %로 내려온다. 위키 변화 크기를 2 % 아래로 요구하면 rank-1이 +0.12, +0.19, +0.27 높고(둘째 p 0.039, 셋째 p 0.0015), 넷째 묶음은 LoRA가 2 % 안에 드는 점이 없다. 앵커 없는 LoRA-RegMean과는 쌓은 점수가 비슷하다(−0.025, −0.026, +0.035, −0.059; rank-1 λ0를 test로 골랐을 때).",
+  "src": "rmanchor_read.py --grid · 앵커 계획 §12-05 11:42"
+ },
+ "src": [
+  "앵커 계획 §12-05 09:41 A, 09:5x, 10:24, 11:15, 11:27, 11:39, 11:42"
+ ]
+}

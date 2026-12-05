@@ -1,0 +1,1036 @@
+{
+ "id": "merge_anchor_fmt",
+ "version": "1.1-rmanchor2",
+ "order": 30,
+ "tab": "앵커 D: 서식 무게",
+ "title": "D. 채팅 서식 자리에 무게를 준 앵커 (v9regmean_awf)",
+ "question": "섞은 앵커로도 남는 채팅 변화가 서식 토큰에 몰려 있으므로, 앵커 Gram에서 서식 입력 줄에 무게를 주면 그 변화가 절반 아래로 주는가. 대가로 규칙을 얼마나 잃는가.",
+ "example": "대화 앵커 32,768줄 가운데 서식 입력 줄 910개에 w_f = 35.01을 주어, 서식 줄의 무게 합이 대화 앵커 무게의 절반이 되게 한다. G_text = Σ w x xᵀ ÷ Σ w.",
+ "same": [
+  "awc와 같은 앵커 글·토큰 수, λ0 격자, 주 값 고르는 규칙, 묶음, 측정 글(P3과 같음)",
+  "λ0 = 0 편집이 awc 실행과 같음(sha256)",
+  "cs103 RTX PRO 6000"
+ ],
+ "varied": [
+  "앵커 Gram에서 서식 입력 줄의 무게(awc 1, awf 35.01)",
+  "그 결과로 고른 주 값 λ0(두 묶음에서 다름)"
+ ],
+ "metric_notes": "D1: awf 주 값의 채팅 서식 토큰 KL ≤ 0.5 × awc 주 값의 것(넷 중 셋). D2: 주 값끼리 규칙별 쌓은 점수 차이 평균(awf − awc) ≥ −0.05(넷 중 셋).",
+ "basis_warnings": [
+  "I_N20과 II_N50은 주 값 λ0가 다르다(awf 300, awc 100). 이 두 묶음의 차이는 무게만의 효과가 아니다. 두 팔의 λ0가 같은 II_N20·I_N50이 무게만의 효과다(서식 KL 비 0.52, 0.55).",
+  "λ0 = 0 행의 서식·내용 토큰 KL은 판독기 --awf가 내지 않아 같은 실행의 ood_eval.json에서 직접 읽었다(계획 문서의 D 표는 이 칸을 '재지 않음'으로 적었지만, P3 표(09:57)에 같은 값이 있다)."
+ ],
+ "tables": [
+  {
+   "title": "주 값끼리의 값",
+   "caption": "같게 둔 것: 위 '같게 둔 것'. 다르게 둔 것: 서식 줄 무게와 주 값 λ0.",
+   "columns": [
+    {
+     "key": "l0",
+     "label": "주 값 λ0"
+    },
+    {
+     "key": "fk",
+     "label": "채팅 서식 토큰 KL"
+    },
+    {
+     "key": "ck",
+     "label": "채팅 내용 토큰 KL"
+    },
+    {
+     "key": "fa",
+     "label": "서식 토큰 예측 일치"
+    },
+    {
+     "key": "pc",
+     "label": "채팅 ppl 변화%"
+    },
+    {
+     "key": "kh",
+     "label": "KL 채팅"
+    },
+    {
+     "key": "kw",
+     "label": "KL 위키"
+    },
+    {
+     "key": "kc",
+     "label": "KL 코드"
+    },
+    {
+     "key": "km",
+     "label": "KL 수학"
+    },
+    {
+     "key": "raw",
+     "label": "쌓은 test 점수"
+    },
+    {
+     "key": "ppl",
+     "label": "위키 test Δppl%"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU 점"
+    },
+    {
+     "key": "gk",
+     "label": "general_kept"
+    }
+   ],
+   "groups": [
+    {
+     "label": "팔 · 묶음",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "awc (무게 없음) · I_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_awc",
+        "1.1_RMAOOD_I_N20_v9regmean_awc_pri"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "l0": {
+         "v": "100",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "fk": {
+         "v": "0.456",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "ck": {
+         "v": "0.037",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "fa": {
+         "v": "0.855",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "pc": {
+         "v": "−47.5",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kh": {
+         "v": "0.049",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kw": {
+         "v": "0.019",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kc": {
+         "v": "0.032",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "km": {
+         "v": "0.013",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "raw": {
+         "v": "0.398",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "ppl": {
+         "v": "+1.48",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "mmlu": {
+         "v": "−0.2",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "awf (서식 무게) · I_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAF_I_N20_v9regmean_awf",
+        "1.1_RMAOOD_I_N20_v9regmean_awf_pri"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "l0": {
+         "v": "300",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "fk": {
+         "v": "0.159",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "ck": {
+         "v": "0.017",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "fa": {
+         "v": "0.912",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "pc": {
+         "v": "−22.1",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kh": {
+         "v": "0.022",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kw": {
+         "v": "0.013",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kc": {
+         "v": "0.022",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "km": {
+         "v": "0.011",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "raw": {
+         "v": "0.345",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "ppl": {
+         "v": "+1.40",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "mmlu": {
+         "v": "+0.0",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "(참고) λ0 = 0 · I_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAOOD_I_N20_v9regmean_awc_l0"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "l0": {
+         "v": "0",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "fk": {
+         "v": "1.468",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "ck": {
+         "v": "0.206",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "fa": {
+         "v": "0.718",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "pc": {
+         "v": "−66.4",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kh": {
+         "v": "0.244",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kw": {
+         "v": "0.224",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kc": {
+         "v": "0.167",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "km": {
+         "v": "0.046",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "raw": {
+         "v": "—"
+        },
+        "ppl": {
+         "v": "—"
+        },
+        "mmlu": {
+         "v": "—"
+        },
+        "gk": {
+         "v": "—"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "awc (무게 없음) · II_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_awc",
+        "1.1_RMAOOD_II_N20_v9regmean_awc_pri"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "l0": {
+         "v": "100",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "fk": {
+         "v": "0.490",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "ck": {
+         "v": "0.031",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "fa": {
+         "v": "0.847",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "pc": {
+         "v": "−43.8",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kh": {
+         "v": "0.045",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kw": {
+         "v": "0.017",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kc": {
+         "v": "0.027",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "km": {
+         "v": "0.007",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "raw": {
+         "v": "0.292",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "ppl": {
+         "v": "+0.46",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "mmlu": {
+         "v": "−1.6",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "awf (서식 무게) · II_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAF_II_N20_v9regmean_awf",
+        "1.1_RMAOOD_II_N20_v9regmean_awf_pri"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "l0": {
+         "v": "100",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "fk": {
+         "v": "0.254",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "ck": {
+         "v": "0.028",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "fa": {
+         "v": "0.888",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "pc": {
+         "v": "−22.8",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kh": {
+         "v": "0.035",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kw": {
+         "v": "0.024",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kc": {
+         "v": "0.041",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "km": {
+         "v": "0.011",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "raw": {
+         "v": "0.301",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "ppl": {
+         "v": "+0.19",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "mmlu": {
+         "v": "−1.0",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "(참고) λ0 = 0 · II_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAOOD_II_N20_v9regmean_awc_l0"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "l0": {
+         "v": "0",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "fk": {
+         "v": "1.427",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "ck": {
+         "v": "0.150",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "fa": {
+         "v": "0.705",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "pc": {
+         "v": "−68.2",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kh": {
+         "v": "0.189",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kw": {
+         "v": "0.155",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kc": {
+         "v": "0.130",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "km": {
+         "v": "0.030",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "raw": {
+         "v": "—"
+        },
+        "ppl": {
+         "v": "—"
+        },
+        "mmlu": {
+         "v": "—"
+        },
+        "gk": {
+         "v": "—"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "awc (무게 없음) · I_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_awc",
+        "1.1_RMAOOD_I_N50_v9regmean_awc_pri"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "l0": {
+         "v": "100",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "fk": {
+         "v": "0.624",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "ck": {
+         "v": "0.051",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "fa": {
+         "v": "0.833",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "pc": {
+         "v": "−54.4",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kh": {
+         "v": "0.069",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kw": {
+         "v": "0.029",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kc": {
+         "v": "0.046",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "km": {
+         "v": "0.014",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "raw": {
+         "v": "0.485",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "ppl": {
+         "v": "+1.75",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "mmlu": {
+         "v": "−1.4",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "awf (서식 무게) · I_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAF_I_N50_v9regmean_awf",
+        "1.1_RMAOOD_I_N50_v9regmean_awf_pri"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "l0": {
+         "v": "100",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "fk": {
+         "v": "0.343",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "ck": {
+         "v": "0.040",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "fa": {
+         "v": "0.878",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "pc": {
+         "v": "−36.8",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kh": {
+         "v": "0.049",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kw": {
+         "v": "0.034",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kc": {
+         "v": "0.052",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "km": {
+         "v": "0.015",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "raw": {
+         "v": "0.443",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "ppl": {
+         "v": "+2.54",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "mmlu": {
+         "v": "−0.8",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "gk": {
+         "v": "1.0000",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "(참고) λ0 = 0 · I_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAOOD_I_N50_v9regmean_awc_l0"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "l0": {
+         "v": "0",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "fk": {
+         "v": "1.292",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "ck": {
+         "v": "0.178",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "fa": {
+         "v": "0.705",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "pc": {
+         "v": "−68.6",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kh": {
+         "v": "0.211",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kw": {
+         "v": "0.177",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kc": {
+         "v": "0.144",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "km": {
+         "v": "0.039",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "raw": {
+         "v": "—"
+        },
+        "ppl": {
+         "v": "—"
+        },
+        "mmlu": {
+         "v": "—"
+        },
+        "gk": {
+         "v": "—"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "awc (무게 없음) · II_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_awc",
+        "1.1_RMAOOD_II_N50_v9regmean_awc_pri"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "l0": {
+         "v": "100",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "fk": {
+         "v": "0.614",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "ck": {
+         "v": "0.046",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "fa": {
+         "v": "0.828",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "pc": {
+         "v": "−51.8",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kh": {
+         "v": "0.063",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kw": {
+         "v": "0.028",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kc": {
+         "v": "0.041",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "km": {
+         "v": "0.008",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "raw": {
+         "v": "0.438",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "ppl": {
+         "v": "+0.58",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "mmlu": {
+         "v": "−1.0",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "gk": {
+         "v": "0.9994",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "awf (서식 무게) · II_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAF_II_N50_v9regmean_awf",
+        "1.1_RMAOOD_II_N50_v9regmean_awf_pri"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "l0": {
+         "v": "300",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "fk": {
+         "v": "0.238",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "ck": {
+         "v": "0.023",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "fa": {
+         "v": "0.884",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "pc": {
+         "v": "−28.8",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kh": {
+         "v": "0.029",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kw": {
+         "v": "0.021",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kc": {
+         "v": "0.031",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "km": {
+         "v": "0.007",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "raw": {
+         "v": "0.410",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "ppl": {
+         "v": "+0.43",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "mmlu": {
+         "v": "−0.6",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "gk": {
+         "v": "0.9994",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        }
+       }
+      },
+      {
+       "tag": "ref",
+       "name": "(참고) λ0 = 0 · II_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAOOD_II_N50_v9regmean_awc_l0"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "l0": {
+         "v": "0",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "fk": {
+         "v": "1.605",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "ck": {
+         "v": "0.169",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "fa": {
+         "v": "0.666",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "pc": {
+         "v": "−70.5",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kh": {
+         "v": "0.213",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kw": {
+         "v": "0.146",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "kc": {
+         "v": "0.127",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "km": {
+         "v": "0.029",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "raw": {
+         "v": "—"
+        },
+        "ppl": {
+         "v": "—"
+        },
+        "mmlu": {
+         "v": "—"
+        },
+        "gk": {
+         "v": "—"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "D1·D2 묶음별",
+   "caption": "",
+   "columns": [
+    {
+     "key": "pri",
+     "label": "주 값 λ0"
+    },
+    {
+     "key": "d1",
+     "label": "D1: 서식 KL 비(awf ÷ awc)"
+    },
+    {
+     "key": "d2",
+     "label": "D2: 쌓은 점수 짝 차이(awf − awc)"
+    },
+    {
+     "key": "wf",
+     "label": "w_f"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "I_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAF_I_N20_v9regmean_awf"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "pri": {
+         "v": "awf 300, awc 100 (다름)",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "d1": {
+         "v": "0.349 선다",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "d2": {
+         "v": "−0.053, +1 / −2 / 같음 17, p 1.000 서지 않는다",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "wf": {
+         "v": "35.01",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43",
+         "note": "서식 줄 910개 / 대화 줄 32,768"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "II_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAF_II_N20_v9regmean_awf"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "pri": {
+         "v": "awf 100, awc 100",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "d1": {
+         "v": "0.518 서지 않는다",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "d2": {
+         "v": "+0.009, +2 / −1 / 같음 17, p 1.000 선다",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "wf": {
+         "v": "35.01",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43",
+         "note": "서식 줄 910개 / 대화 줄 32,768"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "I_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAF_I_N50_v9regmean_awf"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "pri": {
+         "v": "awf 100, awc 100",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "d1": {
+         "v": "0.550 서지 않는다",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "d2": {
+         "v": "−0.042, +0 / −6 / 같음 44, p 0.031 선다",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "wf": {
+         "v": "35.01",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43",
+         "note": "서식 줄 910개 / 대화 줄 32,768"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "II_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAF_II_N50_v9regmean_awf"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "pri": {
+         "v": "awf 300, awc 100 (다름)",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "d1": {
+         "v": "0.388 선다",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "d2": {
+         "v": "−0.027, +1 / −6 / 같음 43, p 0.125 선다",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+        },
+        "wf": {
+         "v": "35.01",
+         "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43",
+         "note": "서식 줄 910개 / 대화 줄 32,768"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "verdict": {
+  "registered": "앵커 계획 §12-05 09:57 D(결과 0개; 10:0x·10:3x 못박음): D1, D2 각각 넷 중 셋 이상. D1이 서지 않으면 '서식 자리에 무게를 주면 채팅이 지켜진다'를 접는다.",
+  "result": "D1 서지 않음, D2 섬",
+  "detail": "D1 2 / 4(선 두 묶음은 모두 awf의 λ0가 300으로 더 큰 묶음). 같은 λ0에서 서식 토큰 KL은 45 ~ 48 % 준다. D2 3 / 4(규칙 쪽 값 0.03 ~ 0.05, N = 50 두 묶음에서 내린 규칙 6, 오른 규칙 0 ~ 1). 어느 묶음에서도 채팅 ppl 변화가 −22 % 아래로 줄지 않았다(앵커 없음 −66 ~ −71 %, awc −44 ~ −54 %, awf −22 ~ −37 %).",
+  "src": "rmanchor_read.py --awf · 앵커 계획 §12-05 11:43"
+ },
+ "src": [
+  "앵커 계획 §12-05 09:57 D, 10:0x, 10:1x, 10:37, 11:19, 11:27, 11:32, 11:38, 11:43"
+ ]
+}

@@ -1,0 +1,3465 @@
+{
+ "id": "merge_anchor",
+ "version": "1.1-rmanchor",
+ "order": 10,
+ "tab": "앵커 곡선·판정",
+ "title": "rank-1 RegMean에 일반 글 앵커 항: λ0 곡선과 등록 판정 C1~C4 (N = 20·50, 팔 aw·awc)",
+ "question": "RegMean의 '원래 가중치처럼 동작하라' 항에 맨글 입력을 더하면(무게 λ0), rank-1 RegMean의 위키 흔들림(14 ~ 38 %)이 사라지는가. 그때 규칙을 얼마나 잃고, 앵커 없는 LoRA-RegMean에 뒤지지 않는가.",
+ "example": "G = Σ_i G_i + G_ctrl + λ0 · G_text, 오른쪽 변은 그대로(앵커 자리에서는 W0). G_text는 원래 모델에 WikiText-103 train(aw) 또는 위키 + UltraChat train_sft 반반(awc) 65,536 토큰을 넣었을 때 down_proj 입력의 Gram(줄 수로 나눔). λ0 단위는 '규칙 하나의 무게'.",
+ "same": [
+  "v9 편집(GSCALE v9regmean과 같은 세션), 묶음 I_N20, II_N20, I_N50, II_N50",
+  "ridge = 0.01 · tr(G0)/d(앵커 넣기 전 G로 고정), 통제 항, 풀이·설치 방식",
+  "test 문항·채점기, MMLU 500, 위키 test 49창, general_kept",
+  "cs103 RTX PRO 6000, 다시 학습 없음"
+ ],
+ "varied": [
+  "앵커 글(aw: 위키만, awc: 위키 + 채팅)",
+  "λ0 격자 0, 1, 3, 10, 30, 100, 300"
+ ],
+ "metric_notes": "주 값 = validation 24창(test·앵커와 겹치지 않음) |Δppl| ≤ 1 %인 가장 작은 λ0, 없으면 300. test를 보지 않고 고른 뒤 모든 λ0를 test로 채점했다. C1 general_kept ≥ 0.95, C2 |위키 test Δppl| ≤ 2 %, C3 lora2rm(앵커 없음)과 규칙별 유지율 짝 차이 평균 ≥ −0.05이고 부호 검정이 '낮다'가 아님, C4 유지율(주 값) − 유지율(λ0 = 0) ≥ −0.10(따로 적음). N에서 선다 = 두 사슬 모두 C1~C3.",
+ "basis_warnings": [
+  "유지율의 분모는 rank-1 단독, lora2rm은 LoRA 단독이라 C3는 분모가 다른 값을 짝짓는다. 분모 없는 쌓은 점수 짝 차이를 보조 열로 적었다.",
+  "lora2rm의 위키 변화는 음수(ppl 내려감), rank-1 앵커는 양수다. 같은 열에 있어도 부호가 반대다.",
+  "합치기 FLOPs: '실행한 그대로'는 층마다 앵커를 다시 흘린 값(앵커 forward 약 17.5번), '앵커 한 번'은 모든 층을 한 번에 잡는 구현의 최소다. 앵커 Gram은 묶음과 무관해 한 번 만들어 다시 쓸 수 있다. GSCALE 탭의 합치기 FLOPs(Gram·풀이·우변만)와 셈 범위가 달라 같은 열로 견주지 않는다(여기는 답 생성·포착 forward 포함)."
+ ],
+ "tables": [
+  {
+   "title": "λ0 곡선: I_N20",
+   "caption": "같게 둔 것: 묶음의 v9 편집(GSCALE v9regmean과 sha256 같음), 규칙·문항·시드, ridge 0.01·tr(G0)/d, 통제 항, 앵커 65,536 토큰. 다르게 둔 것: 앵커 글과 λ0. λ0 = 0 행은 1.1_GSCALE_<묶음>_v9regmean을 규칙별로 재현했다.",
+   "columns": [
+    {
+     "key": "val",
+     "label": "validation Δppl%",
+     "sub": "24창, 주 값 고르기에만 씀"
+    },
+    {
+     "key": "ppl",
+     "label": "위키 test Δppl%",
+     "sub": "49창"
+    },
+    {
+     "key": "raw",
+     "label": "쌓은 test 점수",
+     "sub": "규칙 평균, 분모 없음"
+    },
+    {
+     "key": "ret",
+     "label": "유지율",
+     "sub": "분모 = rank-1 단독"
+    },
+    {
+     "key": "gk",
+     "label": "general_kept"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU 점"
+    },
+    {
+     "key": "pri",
+     "label": "주 값"
+    }
+   ],
+   "groups": [
+    {
+     "label": "위키 + 채팅 앵커 (v9regmean_awc)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "λ0 = 0 (앵커 없음 = v9regmean)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_awc"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+31.87",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+37.95",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.535",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.833",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.4",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_awc"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+6.92",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+5.17",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.528",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.838",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.4",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 3",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_awc"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+4.60",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+3.48",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.516",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.831",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.8",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 10",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_awc"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+2.35",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+2.41",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.431",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.742",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.8",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_awc"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+1.32",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+1.91",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.468",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.792",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.6",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_awc"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+0.92",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+1.48",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.398",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.653",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.2",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "주 값",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_awc"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+0.45",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+0.85",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.325",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.542",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "+0.0",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "위키만 앵커 (v9regmean_aw)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "λ0 = 0 (앵커 없음 = v9regmean)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_aw"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+31.87",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+37.95",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.535",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.833",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.4",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_aw"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+6.96",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+5.27",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.527",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.842",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.4",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 3",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_aw"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+4.29",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+3.68",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.469",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.793",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.6",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 10",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_aw"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+2.39",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+2.63",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.423",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.745",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.0",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_aw"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+1.29",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+2.07",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.421",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.741",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.8",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_aw"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+1.01",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+1.67",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.406",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.709",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.2",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_aw"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+0.61",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+1.13",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.323",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.520",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.2",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "주 값",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "기준선(앵커 없음)",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean (lora2rm), C3의 상대",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N20_lora2rm"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": "편집이 LoRA rank 8이다. 유지율 분모가 다르고 위키 변화의 부호가 반대(음수)다.",
+       "cells": {
+        "val": {
+         "v": "−5.04",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35",
+         "note": "lora2rm_awc 실행이 잰 λ0 = 0 validation"
+        },
+        "ppl": {
+         "v": "−4.58",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.493",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.665",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35",
+         "note": "분모 = LoRA 단독(rank-1과 다름)"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.8",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "λ0 곡선: II_N20",
+   "caption": "같게 둔 것: 묶음의 v9 편집(GSCALE v9regmean과 sha256 같음), 규칙·문항·시드, ridge 0.01·tr(G0)/d, 통제 항, 앵커 65,536 토큰. 다르게 둔 것: 앵커 글과 λ0. λ0 = 0 행은 1.1_GSCALE_<묶음>_v9regmean을 규칙별로 재현했다.",
+   "columns": [
+    {
+     "key": "val",
+     "label": "validation Δppl%",
+     "sub": "24창, 주 값 고르기에만 씀"
+    },
+    {
+     "key": "ppl",
+     "label": "위키 test Δppl%",
+     "sub": "49창"
+    },
+    {
+     "key": "raw",
+     "label": "쌓은 test 점수",
+     "sub": "규칙 평균, 분모 없음"
+    },
+    {
+     "key": "ret",
+     "label": "유지율",
+     "sub": "분모 = rank-1 단독"
+    },
+    {
+     "key": "gk",
+     "label": "general_kept"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU 점"
+    },
+    {
+     "key": "pri",
+     "label": "주 값"
+    }
+   ],
+   "groups": [
+    {
+     "label": "위키 + 채팅 앵커 (v9regmean_awc)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "λ0 = 0 (앵커 없음 = v9regmean)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_awc"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+15.33",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+13.67",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.343",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.640",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−2.4",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_awc"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+4.87",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+1.86",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.338",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.629",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−2.6",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 3",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_awc"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+3.65",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+1.38",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.338",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.629",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−2.0",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 10",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_awc"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+2.22",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+1.01",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.346",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.647",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.4",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_awc"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+1.21",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+0.75",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.353",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.664",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.0",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_awc"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+0.65",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+0.46",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.292",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.577",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.6",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "주 값",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_awc"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+0.29",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+0.07",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.220",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.425",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.6",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "위키만 앵커 (v9regmean_aw)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "λ0 = 0 (앵커 없음 = v9regmean)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_aw"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+15.33",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+13.67",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.343",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.640",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−2.4",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_aw"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+3.40",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+1.54",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.341",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.641",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−2.0",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 3",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_aw"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+2.65",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+1.29",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.342",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.638",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.6",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 10",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_aw"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+1.77",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+0.84",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.350",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.659",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.0",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_aw"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+1.29",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+0.53",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.344",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.652",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.6",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_aw"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+0.74",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+0.22",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.301",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.588",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.6",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "주 값",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_aw"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+0.37",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "−0.01",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.222",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.435",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.6",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "기준선(앵커 없음)",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean (lora2rm), C3의 상대",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N20_lora2rm"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": "편집이 LoRA rank 8이다. 유지율 분모가 다르고 위키 변화의 부호가 반대(음수)다.",
+       "cells": {
+        "val": {
+         "v": "−2.98",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35",
+         "note": "lora2rm_awc 실행이 잰 λ0 = 0 validation"
+        },
+        "ppl": {
+         "v": "−2.13",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.379",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.552",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35",
+         "note": "분모 = LoRA 단독(rank-1과 다름)"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "+0.0",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "λ0 곡선: I_N50",
+   "caption": "같게 둔 것: 묶음의 v9 편집(GSCALE v9regmean과 sha256 같음), 규칙·문항·시드, ridge 0.01·tr(G0)/d, 통제 항, 앵커 65,536 토큰. 다르게 둔 것: 앵커 글과 λ0. λ0 = 0 행은 1.1_GSCALE_<묶음>_v9regmean을 규칙별로 재현했다.",
+   "columns": [
+    {
+     "key": "val",
+     "label": "validation Δppl%",
+     "sub": "24창, 주 값 고르기에만 씀"
+    },
+    {
+     "key": "ppl",
+     "label": "위키 test Δppl%",
+     "sub": "49창"
+    },
+    {
+     "key": "raw",
+     "label": "쌓은 test 점수",
+     "sub": "규칙 평균, 분모 없음"
+    },
+    {
+     "key": "ret",
+     "label": "유지율",
+     "sub": "분모 = rank-1 단독"
+    },
+    {
+     "key": "gk",
+     "label": "general_kept"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU 점"
+    },
+    {
+     "key": "pri",
+     "label": "주 값"
+    }
+   ],
+   "groups": [
+    {
+     "label": "위키 + 채팅 앵커 (v9regmean_awc)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "λ0 = 0 (앵커 없음 = v9regmean)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_awc"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+18.56",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+26.57",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.632",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.756",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.6",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_awc"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+6.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+8.44",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.629",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.752",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.4",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 3",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_awc"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+3.81",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+6.03",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.570",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.685",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−2.2",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 10",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_awc"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+2.34",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+4.10",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.552",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.664",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−2.2",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_awc"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+1.05",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+2.91",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.509",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.615",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.4",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_awc"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+0.20",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+1.75",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.485",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.580",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.4",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "주 값",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_awc"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "−0.22",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+0.90",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.335",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.390",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.6",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "위키만 앵커 (v9regmean_aw)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "λ0 = 0 (앵커 없음 = v9regmean)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_aw"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+18.56",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+26.57",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.632",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.756",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.6",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_aw"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+5.39",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+7.54",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.613",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.732",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.0",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 3",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_aw"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+3.76",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+6.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.568",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.679",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.2",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 10",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_aw"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+2.24",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+3.78",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.492",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.600",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−2.4",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_aw"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+1.34",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+2.47",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.508",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.612",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−2.2",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_aw"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+0.48",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+1.19",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.446",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.537",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.0",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "주 값",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_aw"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "−0.02",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+0.51",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.351",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.411",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.6",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "기준선(앵커 없음)",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean (lora2rm), C3의 상대",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_I_N50_lora2rm"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": "편집이 LoRA rank 8이다. 유지율 분모가 다르고 위키 변화의 부호가 반대(음수)다.",
+       "cells": {
+        "val": {
+         "v": "−9.54",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35",
+         "note": "lora2rm_awc 실행이 잰 λ0 = 0 validation"
+        },
+        "ppl": {
+         "v": "−9.11",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.450",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.538",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35",
+         "note": "분모 = LoRA 단독(rank-1과 다름)"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "+0.6",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "λ0 곡선: II_N50",
+   "caption": "같게 둔 것: 묶음의 v9 편집(GSCALE v9regmean과 sha256 같음), 규칙·문항·시드, ridge 0.01·tr(G0)/d, 통제 항, 앵커 65,536 토큰. 다르게 둔 것: 앵커 글과 λ0. λ0 = 0 행은 1.1_GSCALE_<묶음>_v9regmean을 규칙별로 재현했다.",
+   "columns": [
+    {
+     "key": "val",
+     "label": "validation Δppl%",
+     "sub": "24창, 주 값 고르기에만 씀"
+    },
+    {
+     "key": "ppl",
+     "label": "위키 test Δppl%",
+     "sub": "49창"
+    },
+    {
+     "key": "raw",
+     "label": "쌓은 test 점수",
+     "sub": "규칙 평균, 분모 없음"
+    },
+    {
+     "key": "ret",
+     "label": "유지율",
+     "sub": "분모 = rank-1 단독"
+    },
+    {
+     "key": "gk",
+     "label": "general_kept"
+    },
+    {
+     "key": "mmlu",
+     "label": "MMLU 점"
+    },
+    {
+     "key": "pri",
+     "label": "주 값"
+    }
+   ],
+   "groups": [
+    {
+     "label": "위키 + 채팅 앵커 (v9regmean_awc)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "λ0 = 0 (앵커 없음 = v9regmean)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_awc"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+11.74",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+16.18",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.460",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.571",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.6",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_awc"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+4.30",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+4.90",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.465",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.577",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.8",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 3",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_awc"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+3.15",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+3.25",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.464",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.578",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.0",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 10",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_awc"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+2.22",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+1.97",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.446",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.559",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.8",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_awc"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+1.41",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+1.28",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.446",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.561",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.6",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_awc"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+0.79",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+0.58",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.438",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.556",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.0",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "주 값",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_awc"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+0.63",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+0.44",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.406",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.510",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.2",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "위키만 앵커 (v9regmean_aw)",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "λ0 = 0 (앵커 없음 = v9regmean)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_aw"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+11.74",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+16.18",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.460",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.571",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.6",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 1",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_aw"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+3.25",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+4.43",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.466",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.579",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.8",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 3",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_aw"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+2.56",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+3.50",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.464",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.577",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.4",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 10",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_aw"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+1.39",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+1.73",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.448",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.563",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.0",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_aw"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+0.91",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+0.97",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.444",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.562",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.8",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "주 값",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_aw"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+0.71",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+0.48",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.416",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.534",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−1.4",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_aw"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "val": {
+         "v": "+0.53",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ppl": {
+         "v": "+0.27",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.350",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.460",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.8",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "기준선(앵커 없음)",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean (lora2rm), C3의 상대",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_GSCALE_II_N50_lora2rm"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": "편집이 LoRA rank 8이다. 유지율 분모가 다르고 위키 변화의 부호가 반대(음수)다.",
+       "cells": {
+        "val": {
+         "v": "−2.36",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35",
+         "note": "lora2rm_awc 실행이 잰 λ0 = 0 validation"
+        },
+        "ppl": {
+         "v": "−2.63",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "raw": {
+         "v": "0.505",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "ret": {
+         "v": "0.624",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35",
+         "note": "분모 = LoRA 단독(rank-1과 다름)"
+        },
+        "gk": {
+         "v": "1.00",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mmlu": {
+         "v": "−0.4",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pri": {
+         "v": "—"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "등록 판정(주 값 기준)",
+   "caption": "같게 둔 것과 다르게 둔 것은 위 곡선 표와 같다.",
+   "columns": [
+    {
+     "key": "pri",
+     "label": "주 값 λ0"
+    },
+    {
+     "key": "c1",
+     "label": "C1 general_kept ≥ 0.95"
+    },
+    {
+     "key": "c2",
+     "label": "C2 |위키| ≤ 2 %"
+    },
+    {
+     "key": "c3",
+     "label": "C3 lora2rm과 유지율 짝 차이",
+     "sub": "평균 ≥ −0.05, 부호 검정"
+    },
+    {
+     "key": "c3a",
+     "label": "보조: 쌓은 점수 짝 차이",
+     "sub": "분모 없음"
+    },
+    {
+     "key": "c4",
+     "label": "C4 앵커로 잃은 유지율",
+     "sub": "≥ −0.10, 따로 적음"
+    },
+    {
+     "key": "pass",
+     "label": "C1~C3(이 묶음)"
+    },
+    {
+     "key": "mfl",
+     "label": "합치기 FLOPs, λ0 하나",
+     "sub": "실행한 그대로"
+    },
+    {
+     "key": "mfl1",
+     "label": "합치기 FLOPs, 앵커 한 번",
+     "sub": "구현 최소"
+    },
+    {
+     "key": "rfl",
+     "label": "실행 forward FLOPs",
+     "sub": "격자 7점 채점 포함"
+    },
+    {
+     "key": "gh",
+     "label": "GPU-시간",
+     "sub": "보조"
+    }
+   ],
+   "groups": [
+    {
+     "label": "팔 · 묶음",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "awc · I_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_awc"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "pri": {
+         "v": "100",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c1": {
+         "v": "1.00 통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c2": {
+         "v": "+1.48 통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c3": {
+         "v": "−0.157 (15짝), +4 / −6 / 같음 5, p 0.754 실패",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35",
+         "note": "뺀 규칙: ifeval_keywords_existence:6:100"
+        },
+        "c3a": {
+         "v": "−0.100 (19짝)",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c4": {
+         "v": "−0.180 실패",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pass": {
+         "v": "실패",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mfl": {
+         "v": "1.76e16",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35",
+         "note": "층마다 앵커를 다시 흘림(약 17.5번)"
+        },
+        "mfl1": {
+         "v": "9.21e15",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "rfl": {
+         "v": "4.68e16",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gh": {
+         "v": "0.57",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "awc · II_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_awc"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "pri": {
+         "v": "100",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c1": {
+         "v": "1.00 통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c2": {
+         "v": "+0.46 통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c3": {
+         "v": "−0.168 (14짝), +3 / −4 / 같음 7, p 1.000 실패",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c3a": {
+         "v": "−0.087 (20짝)",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c4": {
+         "v": "−0.063 통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pass": {
+         "v": "실패",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mfl": {
+         "v": "1.74e16",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35",
+         "note": "층마다 앵커를 다시 흘림(약 17.5번)"
+        },
+        "mfl1": {
+         "v": "9.04e15",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "rfl": {
+         "v": "4.64e16",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gh": {
+         "v": "0.62",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "awc · I_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_awc"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "pri": {
+         "v": "100",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c1": {
+         "v": "1.00 통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c2": {
+         "v": "+1.75 통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c3": {
+         "v": "−0.008 (43짝), +14 / −10 / 같음 19, p 0.541 통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35",
+         "note": "뺀 규칙: ifeval_keywords_existence:6:100"
+        },
+        "c3a": {
+         "v": "+0.036 (49짝)",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c4": {
+         "v": "−0.176 실패",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pass": {
+         "v": "통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mfl": {
+         "v": "2.97e16",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35",
+         "note": "층마다 앵커를 다시 흘림(약 17.5번)"
+        },
+        "mfl1": {
+         "v": "2.13e16",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "rfl": {
+         "v": "6.29e16",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gh": {
+         "v": "1.56",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "awc · II_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_awc"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "pri": {
+         "v": "100",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c1": {
+         "v": "1.00 통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c2": {
+         "v": "+0.58 통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c3": {
+         "v": "−0.100 (41짝), +7 / −11 / 같음 23, p 0.481 실패",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c3a": {
+         "v": "−0.067 (50짝)",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c4": {
+         "v": "−0.015 통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pass": {
+         "v": "실패",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mfl": {
+         "v": "2.97e16",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35",
+         "note": "층마다 앵커를 다시 흘림(약 17.5번)"
+        },
+        "mfl1": {
+         "v": "2.13e16",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "rfl": {
+         "v": "6.27e16",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gh": {
+         "v": "1.10",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "aw · I_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N20_v9regmean_aw"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "pri": {
+         "v": "300",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c1": {
+         "v": "1.00 통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c2": {
+         "v": "+1.13 통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c3": {
+         "v": "−0.266 (15짝), +3 / −7 / 같음 5, p 0.344 실패",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35",
+         "note": "뺀 규칙: ifeval_keywords_existence:6:100"
+        },
+        "c3a": {
+         "v": "−0.180 (19짝)",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c4": {
+         "v": "−0.313 실패",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pass": {
+         "v": "실패",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mfl": {
+         "v": "1.76e16",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35",
+         "note": "층마다 앵커를 다시 흘림(약 17.5번)"
+        },
+        "mfl1": {
+         "v": "9.21e15",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "rfl": {
+         "v": "4.68e16",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gh": {
+         "v": "0.53",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "aw · II_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N20_v9regmean_aw"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "pri": {
+         "v": "100",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c1": {
+         "v": "1.00 통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c2": {
+         "v": "+0.22 통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c3": {
+         "v": "−0.155 (14짝), +2 / −4 / 같음 8, p 0.688 실패",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c3a": {
+         "v": "−0.078 (20짝)",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c4": {
+         "v": "−0.053 통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pass": {
+         "v": "실패",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mfl": {
+         "v": "1.74e16",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35",
+         "note": "층마다 앵커를 다시 흘림(약 17.5번)"
+        },
+        "mfl1": {
+         "v": "9.04e15",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "rfl": {
+         "v": "4.64e16",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gh": {
+         "v": "0.56",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "aw · I_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_I_N50_v9regmean_aw"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "pri": {
+         "v": "100",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c1": {
+         "v": "1.00 통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c2": {
+         "v": "+1.19 통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c3": {
+         "v": "−0.035 (43짝), +11 / −10 / 같음 22, p 1.000 통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35",
+         "note": "뺀 규칙: ifeval_keywords_existence:6:100"
+        },
+        "c3a": {
+         "v": "−0.004 (49짝)",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c4": {
+         "v": "−0.219 실패",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pass": {
+         "v": "통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mfl": {
+         "v": "2.97e16",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35",
+         "note": "층마다 앵커를 다시 흘림(약 17.5번)"
+        },
+        "mfl1": {
+         "v": "2.13e16",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "rfl": {
+         "v": "6.29e16",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gh": {
+         "v": "1.18",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "aw · II_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMA_II_N50_v9regmean_aw"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "pri": {
+         "v": "30",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c1": {
+         "v": "1.00 통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c2": {
+         "v": "+0.97 통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c3": {
+         "v": "−0.093 (41짝), +9 / −9 / 같음 23, p 1.000 실패",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c3a": {
+         "v": "−0.060 (50짝)",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "c4": {
+         "v": "−0.010 통과",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "pass": {
+         "v": "실패",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "mfl": {
+         "v": "2.97e16",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35",
+         "note": "층마다 앵커를 다시 흘림(약 17.5번)"
+        },
+        "mfl1": {
+         "v": "2.13e16",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "rfl": {
+         "v": "6.27e16",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        },
+        "gh": {
+         "v": "1.15",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "예측 P1·P2와 반증 조건",
+   "caption": "앵커 계획 §5.",
+   "columns": [
+    {
+     "key": "res",
+     "label": "결과"
+    }
+   ],
+   "groups": [
+    {
+     "label": "예측",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "awc: P1 (C1·C2를 두 사슬에서 함께 채우는 λ0가 있다)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "N = 20·50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "res": {
+         "v": "선다 — N = 20: 30, 100, 300; N = 50: 100, 300",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "awc: P2 (주 값에서 C3가 N = 20 두 사슬에서 선다)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "N = 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "res": {
+         "v": "서지 않는다",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "awc: N에서 선다(두 사슬 C1~C3)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "res": {
+         "v": "N = 20 서지 않는다, N = 50 서지 않는다",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "awc: 반증 조건(격자 어디에서도 N = 20 두 사슬 C1~C3가 함께 서지 않음)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "N = 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "res": {
+         "v": "걸린다(이 꼴은 접음)",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "aw: P1 (C1·C2를 두 사슬에서 함께 채우는 λ0가 있다)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "N = 20·50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "res": {
+         "v": "선다 — N = 20: 100, 300; N = 50: 100, 300",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "aw: P2 (주 값에서 C3가 N = 20 두 사슬에서 선다)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "N = 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "res": {
+         "v": "서지 않는다",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "aw: N에서 선다(두 사슬 C1~C3)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "res": {
+         "v": "N = 20 서지 않는다, N = 50 서지 않는다",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "aw: 반증 조건(격자 어디에서도 N = 20 두 사슬 C1~C3가 함께 서지 않음)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "N = 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "res": {
+         "v": "걸린다(이 꼴은 접음)",
+         "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "verdict": {
+  "registered": "앵커 계획 §5(12-05 04:3x, 결과 0개; 05:00 동결): 주 값에서 C1~C3를 두 사슬 모두 채우면 그 N에서 '선다'. 반증: 격자 어디에서도 N = 20 두 사슬 C1~C3가 함께 서지 않으면 '일반 글 앵커 항 하나'의 꼴을 접는다.",
+  "result": "통과하지 못함",
+  "detail": "두 팔 모두 N = 20, N = 50에서 서지 않는다(C3가 사슬 II에서 실패; awc I_N50만 C3 통과 −0.008). 반증 조건에 걸린다. P1은 선다: λ0 = 1만으로 위키 변화가 37.9 % → 5.2 %(I_N20), 13.7 % → 1.9 %(II_N20)로 줄고 쌓은 점수는 그대로(0.535 → 0.528, 0.343 → 0.338). 사슬 II에서는 λ0 = 0에서 이미 lora2rm에 못 미친다(유지율 짝 −0.098).",
+  "src": "1.1/variants/1.1-rmanchor/1.0/ops/rmanchor_read.py · 앵커 계획 §12-05 05:46·09:35"
+ },
+ "src": [
+  "records/results/2026-12-05_1.1_RegMean_앵커_계획.md §1~8, §12-05 04:3x 못박음, §05:00 동결, §05:46, §09:35"
+ ]
+}

@@ -1,0 +1,1426 @@
+{
+ "id": "merge_anchor_ood",
+ "version": "1.1-rmanchor",
+ "order": 30,
+ "tab": "앵커 위키 밖",
+ "title": "P3 위키 밖: 위키만 넣은 앵커는 위키만, 섞은 앵커는 채팅도 지킨다. 채팅 서식 토큰 변화는 남는다",
+ "question": "앵커가 지키는 범위가 앵커에 넣은 글의 종류에 묶이는가(위키 착시가 다시 생기는가). 코드·수학·채팅에서 원래 모델과의 KL로 잰다.",
+ "same": [
+  "묶음과 편집, 측정 글(영역마다 49 × 1,024 토큰: WikiText-103 test, codeparrot, GSM8K, UltraChat test_sft), 두 팔의 λ0 = 0 편집은 같은 파일(sha256 확인)",
+  "cs103 RTX PRO 6000"
+ ],
+ "varied": [
+  "앵커 글(aw 위키만 / awc 위키 + 채팅)",
+  "λ0(0 대 주 값)"
+ ],
+ "metric_notes": "KL = 원래 모델 대비 다음 토큰 분포 KL의 자리 평균(낮을수록 원래와 같음). r = 1 − KL(주 값) ÷ KL(λ0 = 0). 서식 토큰 = 채팅의 역할 표시·줄바꿈 등 1,513개, 내용 토큰 48,663개.",
+ "basis_warnings": [
+  "LoRA-RegMean 쪽은 이 측정을 하지 않았다(아직 없음, 준비 중). 위키 ppl 변화의 부호가 두 방법에서 반대라, 방향이 없는 잣대(KL)로 LoRA 쪽을 재야 A 탭의 비교가 닫힌다.",
+  "두 팔의 주 값 λ0가 다른 묶음이 있다(I_N20: aw 300, awc 100; II_N50: aw 30, awc 100)."
+ ],
+ "tables": [
+  {
+   "title": "영역별 KL, 채팅 ppl, 서식·내용 토큰 KL",
+   "caption": "같게 둔 것: 측정 글, 묶음, 편집. 다르게 둔 것: 앵커 글과 λ0. LoRA 행은 같은 측정을 아직 하지 않았다.",
+   "columns": [
+    {
+     "key": "kw",
+     "label": "KL 위키"
+    },
+    {
+     "key": "kc",
+     "label": "KL 코드"
+    },
+    {
+     "key": "km",
+     "label": "KL 수학"
+    },
+    {
+     "key": "kh",
+     "label": "KL 채팅"
+    },
+    {
+     "key": "pc",
+     "label": "채팅 ppl 변화%"
+    },
+    {
+     "key": "ff",
+     "label": "채팅 서식 토큰 KL"
+    },
+    {
+     "key": "fc",
+     "label": "채팅 내용 토큰 KL"
+    },
+    {
+     "key": "r",
+     "label": "줄어든 몫 r"
+    },
+    {
+     "key": "fl",
+     "label": "측정 FLOPs",
+     "sub": "2N × forward 토큰"
+    }
+   ],
+   "groups": [
+    {
+     "label": "I_N20",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "λ0 = 0 (앵커 없음)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAOOD_I_N20_v9regmean_awc_l0"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.2240",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kc": {
+         "v": "0.1675",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "km": {
+         "v": "0.0460",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kh": {
+         "v": "0.2442",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "pc": {
+         "v": "−66.4",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "ff": {
+         "v": "1.468",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "fc": {
+         "v": "0.206",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "r": {
+         "v": "—"
+        },
+        "fl": {
+         "v": "3.12e15",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "aw (위키만), 주 값 λ0 = 300",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAOOD_I_N20_v9regmean_aw_pri"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0092",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kc": {
+         "v": "0.0205",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "km": {
+         "v": "0.0100",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kh": {
+         "v": "0.1042",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "pc": {
+         "v": "−68.9",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "ff": {
+         "v": "0.850",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "fc": {
+         "v": "0.081",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "r": {
+         "v": "0.96 / 0.88 / 0.78 / 0.57",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57",
+         "note": "위키 / 코드 / 수학 / 채팅"
+        },
+        "fl": {
+         "v": "3.12e15",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "awc (위키 + 채팅), 주 값 λ0 = 100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAOOD_I_N20_v9regmean_awc_pri"
+       ],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0189",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kc": {
+         "v": "0.0317",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "km": {
+         "v": "0.0131",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kh": {
+         "v": "0.0491",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "pc": {
+         "v": "−47.5",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "ff": {
+         "v": "0.456",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "fc": {
+         "v": "0.037",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "r": {
+         "v": "0.92 / 0.81 / 0.71 / 0.80",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57",
+         "note": "위키 / 코드 / 수학 / 채팅"
+        },
+        "fl": {
+         "v": "3.12e15",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean λ0 = 0 (같은 측정)",
+       "desc": "decisions 12-05 11:47: 같은 측정을 LoRA-RegMean에 하는 줄을 준비 중(등록 E1·E2, 독립 검증 전)",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "I_N20",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "km": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kh": {
+         "v": "아직 없음(준비 중)"
+        },
+        "pc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "ff": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "r": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fl": {
+         "v": "아직 없음(준비 중)"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean λ0 = 1 (같은 측정)",
+       "desc": "decisions 12-05 11:47: 같은 측정을 LoRA-RegMean에 하는 줄을 준비 중(등록 E1·E2, 독립 검증 전)",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "I_N20",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "km": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kh": {
+         "v": "아직 없음(준비 중)"
+        },
+        "pc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "ff": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "r": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fl": {
+         "v": "아직 없음(준비 중)"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean λ0 = 30 (같은 측정)",
+       "desc": "decisions 12-05 11:47: 같은 측정을 LoRA-RegMean에 하는 줄을 준비 중(등록 E1·E2, 독립 검증 전)",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "I_N20",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "km": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kh": {
+         "v": "아직 없음(준비 중)"
+        },
+        "pc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "ff": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "r": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fl": {
+         "v": "아직 없음(준비 중)"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean λ0 = 300 (같은 측정)",
+       "desc": "decisions 12-05 11:47: 같은 측정을 LoRA-RegMean에 하는 줄을 준비 중(등록 E1·E2, 독립 검증 전)",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "I_N20",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "km": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kh": {
+         "v": "아직 없음(준비 중)"
+        },
+        "pc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "ff": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "r": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fl": {
+         "v": "아직 없음(준비 중)"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "II_N20",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "λ0 = 0 (앵커 없음)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAOOD_II_N20_v9regmean_awc_l0"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.1546",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kc": {
+         "v": "0.1300",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "km": {
+         "v": "0.0301",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kh": {
+         "v": "0.1888",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "pc": {
+         "v": "−68.2",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "ff": {
+         "v": "1.427",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "fc": {
+         "v": "0.150",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "r": {
+         "v": "—"
+        },
+        "fl": {
+         "v": "3.12e15",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "aw (위키만), 주 값 λ0 = 100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAOOD_II_N20_v9regmean_aw_pri"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0147",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kc": {
+         "v": "0.0276",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "km": {
+         "v": "0.0068",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kh": {
+         "v": "0.0997",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "pc": {
+         "v": "−68.4",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "ff": {
+         "v": "0.990",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "fc": {
+         "v": "0.072",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "r": {
+         "v": "0.91 / 0.79 / 0.77 / 0.47",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57",
+         "note": "위키 / 코드 / 수학 / 채팅"
+        },
+        "fl": {
+         "v": "3.12e15",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "awc (위키 + 채팅), 주 값 λ0 = 100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAOOD_II_N20_v9regmean_awc_pri"
+       ],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0173",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kc": {
+         "v": "0.0267",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "km": {
+         "v": "0.0068",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kh": {
+         "v": "0.0452",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "pc": {
+         "v": "−43.8",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "ff": {
+         "v": "0.490",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "fc": {
+         "v": "0.031",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "r": {
+         "v": "0.89 / 0.79 / 0.77 / 0.76",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57",
+         "note": "위키 / 코드 / 수학 / 채팅"
+        },
+        "fl": {
+         "v": "3.12e15",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean λ0 = 0 (같은 측정)",
+       "desc": "decisions 12-05 11:47: 같은 측정을 LoRA-RegMean에 하는 줄을 준비 중(등록 E1·E2, 독립 검증 전)",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "II_N20",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "km": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kh": {
+         "v": "아직 없음(준비 중)"
+        },
+        "pc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "ff": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "r": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fl": {
+         "v": "아직 없음(준비 중)"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean λ0 = 1 (같은 측정)",
+       "desc": "decisions 12-05 11:47: 같은 측정을 LoRA-RegMean에 하는 줄을 준비 중(등록 E1·E2, 독립 검증 전)",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "II_N20",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "km": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kh": {
+         "v": "아직 없음(준비 중)"
+        },
+        "pc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "ff": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "r": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fl": {
+         "v": "아직 없음(준비 중)"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean λ0 = 30 (같은 측정)",
+       "desc": "decisions 12-05 11:47: 같은 측정을 LoRA-RegMean에 하는 줄을 준비 중(등록 E1·E2, 독립 검증 전)",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "II_N20",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "km": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kh": {
+         "v": "아직 없음(준비 중)"
+        },
+        "pc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "ff": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "r": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fl": {
+         "v": "아직 없음(준비 중)"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean λ0 = 300 (같은 측정)",
+       "desc": "decisions 12-05 11:47: 같은 측정을 LoRA-RegMean에 하는 줄을 준비 중(등록 E1·E2, 독립 검증 전)",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "II_N20",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "km": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kh": {
+         "v": "아직 없음(준비 중)"
+        },
+        "pc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "ff": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "r": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fl": {
+         "v": "아직 없음(준비 중)"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "I_N50",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "λ0 = 0 (앵커 없음)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAOOD_I_N50_v9regmean_awc_l0"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.1768",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kc": {
+         "v": "0.1444",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "km": {
+         "v": "0.0388",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kh": {
+         "v": "0.2114",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "pc": {
+         "v": "−68.6",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "ff": {
+         "v": "1.292",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "fc": {
+         "v": "0.178",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "r": {
+         "v": "—"
+        },
+        "fl": {
+         "v": "3.12e15",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "aw (위키만), 주 값 λ0 = 100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAOOD_I_N50_v9regmean_aw_pri"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0247",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kc": {
+         "v": "0.0495",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "km": {
+         "v": "0.0143",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kh": {
+         "v": "0.1266",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "pc": {
+         "v": "−70.9",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "ff": {
+         "v": "1.006",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "fc": {
+         "v": "0.099",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "r": {
+         "v": "0.86 / 0.66 / 0.63 / 0.40",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57",
+         "note": "위키 / 코드 / 수학 / 채팅"
+        },
+        "fl": {
+         "v": "3.12e15",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "awc (위키 + 채팅), 주 값 λ0 = 100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAOOD_I_N50_v9regmean_awc_pri"
+       ],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0290",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kc": {
+         "v": "0.0459",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "km": {
+         "v": "0.0140",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kh": {
+         "v": "0.0686",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "pc": {
+         "v": "−54.4",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "ff": {
+         "v": "0.624",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "fc": {
+         "v": "0.051",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "r": {
+         "v": "0.84 / 0.68 / 0.64 / 0.68",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57",
+         "note": "위키 / 코드 / 수학 / 채팅"
+        },
+        "fl": {
+         "v": "3.12e15",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean λ0 = 0 (같은 측정)",
+       "desc": "decisions 12-05 11:47: 같은 측정을 LoRA-RegMean에 하는 줄을 준비 중(등록 E1·E2, 독립 검증 전)",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "I_N50",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "km": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kh": {
+         "v": "아직 없음(준비 중)"
+        },
+        "pc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "ff": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "r": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fl": {
+         "v": "아직 없음(준비 중)"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean λ0 = 1 (같은 측정)",
+       "desc": "decisions 12-05 11:47: 같은 측정을 LoRA-RegMean에 하는 줄을 준비 중(등록 E1·E2, 독립 검증 전)",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "I_N50",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "km": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kh": {
+         "v": "아직 없음(준비 중)"
+        },
+        "pc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "ff": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "r": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fl": {
+         "v": "아직 없음(준비 중)"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean λ0 = 30 (같은 측정)",
+       "desc": "decisions 12-05 11:47: 같은 측정을 LoRA-RegMean에 하는 줄을 준비 중(등록 E1·E2, 독립 검증 전)",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "I_N50",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "km": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kh": {
+         "v": "아직 없음(준비 중)"
+        },
+        "pc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "ff": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "r": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fl": {
+         "v": "아직 없음(준비 중)"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean λ0 = 300 (같은 측정)",
+       "desc": "decisions 12-05 11:47: 같은 측정을 LoRA-RegMean에 하는 줄을 준비 중(등록 E1·E2, 독립 검증 전)",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "I_N50",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "km": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kh": {
+         "v": "아직 없음(준비 중)"
+        },
+        "pc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "ff": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "r": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fl": {
+         "v": "아직 없음(준비 중)"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "label": "II_N50",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "λ0 = 0 (앵커 없음)",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAOOD_II_N50_v9regmean_awc_l0"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.1458",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kc": {
+         "v": "0.1274",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "km": {
+         "v": "0.0286",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kh": {
+         "v": "0.2127",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "pc": {
+         "v": "−70.5",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "ff": {
+         "v": "1.605",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "fc": {
+         "v": "0.169",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "r": {
+         "v": "—"
+        },
+        "fl": {
+         "v": "3.12e15",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "aw (위키만), 주 값 λ0 = 30",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAOOD_II_N50_v9regmean_aw_pri"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0388",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kc": {
+         "v": "0.0665",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "km": {
+         "v": "0.0125",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kh": {
+         "v": "0.1451",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "pc": {
+         "v": "−70.5",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "ff": {
+         "v": "1.213",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "fc": {
+         "v": "0.112",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "r": {
+         "v": "0.73 / 0.48 / 0.56 / 0.32",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57",
+         "note": "위키 / 코드 / 수학 / 채팅"
+        },
+        "fl": {
+         "v": "3.12e15",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "awc (위키 + 채팅), 주 값 λ0 = 100",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAOOD_II_N50_v9regmean_awc_pri"
+       ],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "0.0278",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kc": {
+         "v": "0.0406",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "km": {
+         "v": "0.0079",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "kh": {
+         "v": "0.0627",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "pc": {
+         "v": "−51.8",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "ff": {
+         "v": "0.614",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "fc": {
+         "v": "0.046",
+         "src": "cs103 1.1_RMAOOD_<묶음>_v9regmean_<팔>_<l0|pri>/sessions/*/ood_eval.json measure.chat.by_target"
+        },
+        "r": {
+         "v": "0.81 / 0.68 / 0.72 / 0.71",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57",
+         "note": "위키 / 코드 / 수학 / 채팅"
+        },
+        "fl": {
+         "v": "3.12e15",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean λ0 = 0 (같은 측정)",
+       "desc": "decisions 12-05 11:47: 같은 측정을 LoRA-RegMean에 하는 줄을 준비 중(등록 E1·E2, 독립 검증 전)",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "II_N50",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "km": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kh": {
+         "v": "아직 없음(준비 중)"
+        },
+        "pc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "ff": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "r": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fl": {
+         "v": "아직 없음(준비 중)"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean λ0 = 1 (같은 측정)",
+       "desc": "decisions 12-05 11:47: 같은 측정을 LoRA-RegMean에 하는 줄을 준비 중(등록 E1·E2, 독립 검증 전)",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "II_N50",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "km": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kh": {
+         "v": "아직 없음(준비 중)"
+        },
+        "pc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "ff": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "r": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fl": {
+         "v": "아직 없음(준비 중)"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean λ0 = 30 (같은 측정)",
+       "desc": "decisions 12-05 11:47: 같은 측정을 LoRA-RegMean에 하는 줄을 준비 중(등록 E1·E2, 독립 검증 전)",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "II_N50",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "km": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kh": {
+         "v": "아직 없음(준비 중)"
+        },
+        "pc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "ff": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "r": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fl": {
+         "v": "아직 없음(준비 중)"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "LoRA-RegMean λ0 = 300 (같은 측정)",
+       "desc": "decisions 12-05 11:47: 같은 측정을 LoRA-RegMean에 하는 줄을 준비 중(등록 E1·E2, 독립 검증 전)",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "II_N50",
+       "status": "아직 없음",
+       "basis_diff": null,
+       "cells": {
+        "kw": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "km": {
+         "v": "아직 없음(준비 중)"
+        },
+        "kh": {
+         "v": "아직 없음(준비 중)"
+        },
+        "pc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "ff": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fc": {
+         "v": "아직 없음(준비 중)"
+        },
+        "r": {
+         "v": "아직 없음(준비 중)"
+        },
+        "fl": {
+         "v": "아직 없음(준비 중)"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "P3a·P3b 묶음별 값",
+   "caption": "P3a: r_위키(aw) − r_채팅(aw) ≥ 0.2. P3b: r_채팅(awc) − r_채팅(aw) ≥ 0.1. 넷 중 셋 이상이면 선다.",
+   "columns": [
+    {
+     "key": "a",
+     "label": "P3a 값"
+    },
+    {
+     "key": "bb",
+     "label": "P3b 값"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "I_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "I_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "a": {
+         "v": "+0.39",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "bb": {
+         "v": "+0.23",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "II_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "II_N20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "a": {
+         "v": "+0.43",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "bb": {
+         "v": "+0.29",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "I_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "I_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "a": {
+         "v": "+0.46",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "bb": {
+         "v": "+0.27",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "II_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [],
+       "n": "II_N50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "a": {
+         "v": "+0.42",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        },
+        "bb": {
+         "v": "+0.39",
+         "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "verdict": {
+  "registered": "앵커 계획 §12-05 05:00(결과 0개): P3a 위키만 넣은 앵커는 위키만 지킨다, P3b 섞은 앵커는 채팅도 지킨다(각각 묶음 넷 중 셋 이상).",
+  "result": "통과(P3a·P3b 모두 섬)",
+  "detail": "P3a 4 / 4(0.39, 0.43, 0.46, 0.42), P3b 4 / 4(0.23, 0.29, 0.27, 0.39). 코드·수학은 앵커에 넣지 않았는데도 KL이 48 ~ 88 % 줄었다. 섞은 앵커 주 값에서도 채팅 ppl은 44 ~ 54 % 내려가고, 남은 변화는 서식 토큰에 몰려 있다(서식 KL 0.46 ~ 0.62 대 내용 0.03 ~ 0.05). 이 결과로 등록 조건('채팅 ppl 변화 5 % 초과')에 걸려 D(형식 무게 앵커)를 열었다.",
+  "src": "rmanchor_read.py (P3_off_wiki) · 앵커 계획 §12-05 09:57"
+ },
+ "src": [
+  "앵커 계획 §12-05 05:00, 05:1x, 09:57"
+ ]
+}

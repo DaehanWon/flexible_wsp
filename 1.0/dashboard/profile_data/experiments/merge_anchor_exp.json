@@ -1,0 +1,565 @@
+{
+ "id": "merge_anchor_exp",
+ "version": "1.1-rmanchor2",
+ "order": 20,
+ "tab": "앵커 B·C: 노출·잔차",
+ "title": "B. 앵커가 LoRA에 비싼 까닭(앵커 노출)과 C. 합치기 전에 손실을 맞히는 지표(병합 잔차) (1.1_RMAEXP)",
+ "question": "같은 앵커가 왜 rank-1에는 싸고 LoRA에는 비싼가. 편집이 일반 글 입력에서 내는 출력 변화의 크기로 설명되는가. 합치기 전에 Gram과 편집만으로 규칙별 손실을 맞힐 수 있는가.",
+ "example": "앵커 노출 e = tr(Δ G_text Δᵀ) ÷ tr(Δ G_i Δᵀ). 분자는 편집이 앵커 글 입력에서 내는 출력 변화, 분모는 자기 규칙 입력에서 내는 출력 변화. 병합 잔차 r_i = tr((Δ* − Δ_i) G_i (Δ* − Δ_i)ᵀ) ÷ tr(Δ_i G_i Δ_iᵀ), Δ*는 λ0 = 0으로 합친 변화.",
+ "same": [
+  "묶음과 규칙, 질문(같은 v9 세션), 앵커 글 65,536 토큰(위키 + 대화, ids 해시 같음), 식",
+  "cs103 RTX PRO 6000, forward만"
+ ],
+ "varied": [
+  "편집 방식(rank-1은 down_proj 하나, LoRA rank 8은 일곱 모듈)",
+  "G_i에 쓴 답(팔마다 자기 전문가의 답)"
+ ],
+ "metric_notes": "노출은 비라서 단위가 지워지지만, LoRA 값은 서로 다른 모듈의 분자·분모를 더한 것이다. 노출은 모듈 출력의 변화이지 모델 답의 변화가 아니다. 네 묶음은 규칙을 일부 함께 쓰므로(N50은 N20을 포함) 독립인 네 번의 확인이 아니다.",
+ "basis_warnings": [
+  "입력별 표는 등록한 예측이 아닌 탐색이다.",
+  "rank와 자리를 실험으로 가른 것은 아니다(down_proj에만 건 rank 8 LoRA를 훈련해 합쳐 봐야 한다; 새 학습이라 사용자가 정할 일)."
+ ],
+ "tables": [
+  {
+   "title": "B1: 같은 규칙끼리 견준 앵커 노출",
+   "caption": "예측: 네 묶음 모두 LoRA가 크다(log 비 중앙값 > 0, 부호 검정 p < 0.05).",
+   "columns": [
+    {
+     "key": "r1",
+     "label": "rank-1 노출 중앙값(범위)"
+    },
+    {
+     "key": "lo",
+     "label": "LoRA 노출 중앙값(범위)"
+    },
+    {
+     "key": "n",
+     "label": "LoRA가 큰 규칙"
+    },
+    {
+     "key": "lr",
+     "label": "log 비 중앙값"
+    },
+    {
+     "key": "p",
+     "label": "부호 검정"
+    },
+    {
+     "key": "v",
+     "label": "B1(묶음)"
+    },
+    {
+     "key": "t",
+     "label": "진단 시간",
+     "sub": "보조, FLOPs는 각 result.json"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음",
+     "rows": [
+      {
+       "tag": "mixed",
+       "name": "I_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAEXP_I_N20_rank1",
+        "1.1_RMAEXP_I_N20_lora"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "r1": {
+         "v": "0.063 (0.037 ~ 0.155)",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "lo": {
+         "v": "0.376 (0.206 ~ 0.608)",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "n": {
+         "v": "20 / 20",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "lr": {
+         "v": "1.745 (5.7배)",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "p": {
+         "v": "+20 / −0 / 같음 0, p < 0.001",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "v": {
+         "v": "선다",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "t": {
+         "v": "rank-1 541.6 s, LoRA 1362.5 s",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "II_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAEXP_II_N20_rank1",
+        "1.1_RMAEXP_II_N20_lora"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "r1": {
+         "v": "0.056 (0.032 ~ 0.155)",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "lo": {
+         "v": "0.354 (0.219 ~ 0.608)",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "n": {
+         "v": "20 / 20",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "lr": {
+         "v": "1.779 (5.9배)",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "p": {
+         "v": "+20 / −0 / 같음 0, p < 0.001",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "v": {
+         "v": "선다",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "t": {
+         "v": "rank-1 647.1 s, LoRA 1460.2 s",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "I_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAEXP_I_N50_rank1",
+        "1.1_RMAEXP_I_N50_lora"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "r1": {
+         "v": "0.056 (0.030 ~ 0.155)",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "lo": {
+         "v": "0.294 (0.128 ~ 0.608)",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "n": {
+         "v": "50 / 50",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "lr": {
+         "v": "1.646 (5.2배)",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "p": {
+         "v": "+50 / −0 / 같음 0, p < 0.001",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "v": {
+         "v": "선다",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "t": {
+         "v": "rank-1 852.8 s, LoRA 1519.0 s",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        }
+       }
+      },
+      {
+       "tag": "mixed",
+       "name": "II_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAEXP_II_N50_rank1",
+        "1.1_RMAEXP_II_N50_lora"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "r1": {
+         "v": "0.055 (0.032 ~ 0.155)",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "lo": {
+         "v": "0.282 (0.193 ~ 0.608)",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "n": {
+         "v": "50 / 50",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "lr": {
+         "v": "1.719 (5.6배)",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "p": {
+         "v": "+50 / −0 / 같음 0, p < 0.001",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "v": {
+         "v": "선다",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "t": {
+         "v": "rank-1 669.0 s, LoRA 1460.7 s",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "탐색(등록 안 함): LoRA 노출을 어댑터의 입력별로 나눔(규칙 중앙값)",
+   "caption": "down_proj 입력에 놓인 부분은 rank-1과 같은 크기다.",
+   "columns": [
+    {
+     "key": "attn_in",
+     "label": "attention q·k·v 입력"
+    },
+    {
+     "key": "o_in",
+     "label": "o_proj 입력"
+    },
+    {
+     "key": "mlp_in",
+     "label": "MLP gate·up 입력"
+    },
+    {
+     "key": "down_in",
+     "label": "down_proj 입력"
+    },
+    {
+     "key": "r1",
+     "label": "(견줌) rank-1, down_proj 입력"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음",
+     "rows": [
+      {
+       "tag": "paper",
+       "name": "I_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAEXP_I_N20_lora"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "attn_in": {
+         "v": "0.404",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "o_in": {
+         "v": "0.606",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "mlp_in": {
+         "v": "0.346",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "down_in": {
+         "v": "0.064",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "r1": {
+         "v": "0.063",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "II_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAEXP_II_N20_lora"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "attn_in": {
+         "v": "0.385",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "o_in": {
+         "v": "0.596",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "mlp_in": {
+         "v": "0.329",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "down_in": {
+         "v": "0.060",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "r1": {
+         "v": "0.056",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "I_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAEXP_I_N50_lora"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "attn_in": {
+         "v": "0.310",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "o_in": {
+         "v": "0.553",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "mlp_in": {
+         "v": "0.283",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "down_in": {
+         "v": "0.055",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "r1": {
+         "v": "0.056",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        }
+       }
+      },
+      {
+       "tag": "paper",
+       "name": "II_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAEXP_II_N50_lora"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "attn_in": {
+         "v": "0.326",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "o_in": {
+         "v": "0.563",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "mlp_in": {
+         "v": "0.292",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "down_in": {
+         "v": "0.055",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "r1": {
+         "v": "0.055",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "B2와 C1: rank-1 안에서 규칙별 손실을 맞히는가",
+   "caption": "B2: Spearman(노출, λ0 = 100에서 잃은 쌓은 점수) < 0, 넷 중 셋. C1: Spearman(병합 잔차, 유지율) < −0.3, 넷 중 셋. 단독 0인 규칙은 C1에서 뺐다.",
+   "columns": [
+    {
+     "key": "b2",
+     "label": "B2 Spearman"
+    },
+    {
+     "key": "c1",
+     "label": "C1 Spearman"
+    },
+    {
+     "key": "c1a",
+     "label": "C1 보조: 잔차 대 (쌓은 − 단독)"
+    },
+    {
+     "key": "res",
+     "label": "잔차 중앙값"
+    }
+   ],
+   "groups": [
+    {
+     "label": "묶음",
+     "rows": [
+      {
+       "tag": "ours",
+       "name": "I_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAEXP_I_N20_rank1"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "b2": {
+         "v": "+0.11 (20규칙)",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "c1": {
+         "v": "−0.14 (18규칙)",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "c1a": {
+         "v": "−0.01",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "res": {
+         "v": "0.86",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "II_N20",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAEXP_II_N20_rank1"
+       ],
+       "n": "규칙 20",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "b2": {
+         "v": "+0.03 (20규칙)",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "c1": {
+         "v": "+0.12 (17규칙)",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "c1a": {
+         "v": "+0.15",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "res": {
+         "v": "1.02",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "I_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAEXP_I_N50_rank1"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "b2": {
+         "v": "−0.08 (50규칙)",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "c1": {
+         "v": "+0.02 (48규칙)",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "c1a": {
+         "v": "+0.06",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "res": {
+         "v": "0.90",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        }
+       }
+      },
+      {
+       "tag": "ours",
+       "name": "II_N50",
+       "desc": "",
+       "gpu": "RTX PRO 6000",
+       "runs": [
+        "1.1_RMAEXP_II_N50_rank1"
+       ],
+       "n": "규칙 50",
+       "status": "끝",
+       "basis_diff": null,
+       "cells": {
+        "b2": {
+         "v": "−0.14 (50규칙)",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "c1": {
+         "v": "+0.01 (47규칙)",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "c1a": {
+         "v": "+0.06",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        },
+        "res": {
+         "v": "0.96",
+         "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "verdict": {
+  "registered": "앵커 계획 §12-05 09:41 B·C(결과 0개; 10:1x·10:3x 못박음): B1 네 묶음 모두, B2 셋 이상, C1 셋 이상.",
+  "result": "B1 섬, B2·C1 서지 않음",
+  "detail": "B1 4 / 4: LoRA 노출이 rank-1의 5.2 ~ 5.9배(같은 규칙 140쌍 모두 LoRA가 큼). 탐색: down_proj 입력에 놓인 LoRA 부분은 0.055 ~ 0.064로 rank-1(0.055 ~ 0.063)과 같고, residual stream을 받는 모듈은 0.28 ~ 0.61이다. B2 2 / 4(+0.11, +0.03, −0.08, −0.14), C1 0 / 4(−0.14, +0.12, +0.02, +0.01): 합치기 전에 충돌을 미리 알리는 지표는 얻지 못했다.",
+  "src": "rmanchor_read.py --exp · 앵커 계획 §12-05 11:20"
+ },
+ "src": [
+  "앵커 계획 §12-05 09:41 B·C, 10:54, 10:59, 11:05, 11:09, 11:10, 11:20"
+ ]
+}
