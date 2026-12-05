@@ -65,6 +65,7 @@ def singles(tag, bundles):
                     continue
                 row = {d: kl(m, d) for d in D4}
                 row["chat_ppl"] = m["headline"]["chat"]["ppl_pct"]
+                row["session"] = m.get("session")
                 tgt = hooks if t.endswith("_hooks") else out
                 k = m["rule"]
                 if k in tgt and tgt is out:
@@ -72,6 +73,46 @@ def singles(tag, bundles):
                     continue
                 tgt[k] = row
     return out, hooks, notes, dup
+
+
+def l_hard_checks(la, b, args):
+    """L run reading conditions added after the independent check (12-05 15:1x): install ok, the teacher-forced base NLL
+    sum equal to ood_base's (1e-9), and for L0 / R0 / R100 the teacher-forced mean chat KL equal to the reference
+    measurement (1e-6 relative): L0 = this run's l_full, R0 = 1.1_RMAROOD_<b>_v9regmean_awc/ood_l0.json, R100 = its
+    ood_l<primary>.json; the primary must be l0 = 100 in the main runs (the smoke's saved primary is 300: --smoke reads
+    ood_l300.json of the smoke's own rank-1 run instead)"""
+    why = []
+    if not (la.get("install") or {}).get("ok"):
+        why.append("install not ok")
+    tfq = la.get("q2_teacher_forced") or {}
+    chk = tfq.get("base_nll_sum_check") or {}
+    if not chk or max(chk.values()) > 1e-9:
+        why.append(f"teacher-forced base NLL sum check {chk}")
+    rm = la.get("rank1_merges") or {}
+    lp = (rm.get("primary") or {}).get("lambda0")
+    if not SMOKE and lp != 100:
+        why.append(f"rank-1 primary lambda0 {lp} != 100")
+    refrun = (args or {}).get("kld_rank1_run") if SMOKE else f"1.1_RMAROOD_{b}_v9regmean_awc"
+    refs = {"L0": ("self", None)}
+    try:
+        refs["L0"] = ("l_full", la["measurements"]["l_full"]["headline"]["chat"]["kl_mean"])
+        refs["R0"] = (f"{refrun}/ood_l0.json", json.load(open(f"{refrun}/ood_l0.json"))["headline"]["chat"]["kl_mean"])
+        f100 = f"{refrun}/ood_l{lp:g}.json"
+        refs["R100"] = (f100, json.load(open(f100))["headline"]["chat"]["kl_mean"])
+    except Exception as ex:                                           # noqa: BLE001
+        why.append(f"reference chat KL unreadable: {type(ex).__name__}: {ex}")
+        return why
+    out = {}
+    for m, (src, ref) in refs.items():
+        bc = (((tfq.get("by_model") or {}).get(m) or {}).get("by_class") or {})
+        n = sum(x["n"] for x in bc.values())
+        v = sum(x["kl"] for x in bc.values()) / n if n else None
+        r = abs(v - ref) / ref if (v is not None and ref) else None
+        out[m] = {"tf_chat_kl": v, "ref": ref, "ref_src": src, "rel_diff": r}
+        if r is None or r > 1e-6:
+            why.append(f"{m}: teacher-forced chat KL {v} vs {src} {ref}")
+    la["_tf_identity"] = out
+    return why
 
 
 def med(xs):
@@ -91,7 +132,7 @@ def main():
                 nn.append(f"smoke S {tag}: {why or r['why']}")
                 continue
             for t, m in r["a"]["measurements"].items():
-                (hk if t.endswith("_hooks") else tgt)[m["rule"]] = {d: kl(m, d) for d in D4}
+                (hk if t.endswith("_hooks") else tgt)[m["rule"]] = dict({d: kl(m, d) for d in D4}, session=m.get("session"))
             res[f"smoke_S_{tag}"] = {"fastlora": r["a"].get("fastlora_vs_dense_install"), "seconds": r["a"].get("seconds"),
                                      "max_mem": r["a"].get("max_memory_allocated_gib"), "flops_lm": r["a"].get("flops_lm", {}).get("total"),
                                      "per_measurement_s": [m["seconds"] for m in r["a"]["measurements"].values()]}
@@ -110,6 +151,8 @@ def main():
             row["M"] = ["identity"]
         if L and not L["why"] and not ((L["a"].get("identity_l0") or {}).get("ok") and (L["a"].get("identity_ppl") or {}).get("ok")):
             row["L"] = ["identity"]
+        if L and not row["L"]:                                         # verifier 12-05 15:1x: hard reading conditions
+            row["L"] = l_hard_checks(L["a"], b, L["d"].get("args"))
         rules = (M or L)["d"]["bundle"]["rules"] if (M or L) else []
         row["n_rules"] = len(rules)
         if M and not row["M"]:
@@ -142,13 +185,21 @@ def main():
                                              for c, x in v["by_class"].items()},
                                 "assistant_content": v["assistant_content"], "eot_targets": v["eot_targets"]}
                             for m, v in tf.items()}
-            row["identity_L"] = {"l0": la.get("identity_l0"), "ppl": la.get("identity_ppl")}
+            row["identity_L"] = {"l0": la.get("identity_l0"), "ppl": la.get("identity_ppl"), "tf_chat_kl": la.get("_tf_identity")}
             row["L_seconds"], row["L_max_mem"], row["L_flops_lm"] = la.get("seconds"), la.get("max_memory_allocated_gib"), (la.get("flops_lm") or {}).get("total")
         if M:
             row["M_seconds"], row["M_max_mem"], row["M_flops_lm"] = M["a"].get("seconds"), M["a"].get("max_memory_allocated_gib"), (M["a"].get("flops_lm") or {}).get("total")
         cov = [k for k in rules if k in s1 and k in sl]
         row["singles_covered"] = f"{len(cov)} / {len(rules)}"
-        if rules and len(cov) == len(rules):
+        # the single values must come from the same sessions this bundle merged (rule key AND session id)
+        sess_r1 = {x["rule"]: x["session_id"] for x in ((M["d"].get("sessions") or {}).get("v9_kld_merged") or [])} if M else {}
+        sess_lo = {x["rule"]: x["session_id"] for x in ((L["d"].get("sessions") or {}).get("lora2rm_kld") or [])} if L else {}
+        bad_s = [k for k in cov if (k not in sess_r1 or s1[k].get("session") != sess_r1[k])
+                 or (k not in sess_lo or sl[k].get("session") != sess_lo[k])]
+        row["singles_session_mismatch"] = bad_s
+        if bad_s:
+            row["singles_not_read"] = f"session differs or bundle session list missing for {len(bad_s)} rules (M / L run needed)"
+        if rules and len(cov) == len(rules) and not bad_s:
             for d in D4:
                 a_ = [s1[k][d] for k in rules]
                 b_ = [sl[k][d] for k in rules]
@@ -234,23 +285,36 @@ def main():
                     "ended_diff": e, "n_ended_ok": sum(1 for x in e.values() if abs(x) <= 0.05),
                     "boundary_share": bs, "n_bs_le_04": sum(1 for x in bs.values() if x <= 0.4),
                     "n_bs_ge_06": sum(1 for x in bs.values() if x >= 0.6)}
+        # per model (L0, R0 separately; registration "L0와 R0 각각"); the registered verdict holds only if both hold
+        def v1(x):
+            return "선다" if x["n_in"] >= 3 else ("반대(일찍 끝냄)" if x["n_short"] >= 3 else
+                                                ("반대(길게 씀)" if x["n_long"] >= 3 else "서지 않는다"))
+
+        def v4(x):
+            return "선다" if x["n_bs_le_04"] >= 3 else ("반대(차례 경계에 몰림)" if x["n_bs_ge_06"] >= 3 else "서지 않는다")
+        pm1 = {m: v1(q[m]) for m in q}
+        pm2 = {m: ("선다" if q[m]["n_ended_ok"] >= 3 else "서지 않는다") for m in q}
+        pm4 = {m: v4(q[m]) for m in q}
+
+        def overall(pm):
+            return "선다" if all(x == "선다" for x in pm.values()) else "서지 않는다"
         V["Q2-1"] = {"metric": "p_short = shorter / (shorter + longer), censoring-aware pairs with the base (budget 1024)",
-                     "by_model": {m: {k: q[m][k] for k in ("ratio", "n_in", "n_short", "n_long", "median_len_ratio")} for m in q},
-                     "verdict": "선다" if all(q[m]["n_in"] >= 3 for m in q) else
-                     ("반대(일찍 끝냄)" if any(q[m]["n_short"] >= 3 for m in q) else
-                      ("반대(길게 씀)" if any(q[m]["n_long"] >= 3 for m in q) else "서지 않는다"))}
-        V["Q2-2"] = {"by_model": {m: {k: q[m][k] for k in ("ended_diff", "n_ended_ok")} for m in q},
-                     "verdict": "선다" if all(q[m]["n_ended_ok"] >= 3 for m in q) else "서지 않는다"}
+                     "by_model": {m: dict({k: q[m][k] for k in ("ratio", "n_in", "n_short", "n_long", "median_len_ratio")},
+                                          verdict=pm1[m]) for m in q},
+                     "verdict": overall(pm1)}
+        V["Q2-2"] = {"by_model": {m: dict({k: q[m][k] for k in ("ended_diff", "n_ended_ok")}, verdict=pm2[m]) for m in q},
+                     "verdict": overall(pm2)}
         f = {b: {m: per[b]["q2"][m]["malformed_share"] for m in per[b]["q2"]} for b in BUNDLES}
         worst = [m for m in ("L0", "R0", "R100") if sum(1 for b in BUNDLES if f[b][m] > 0.05) >= 2]
         V["Q2-3"] = {"malformed": f, "verdict": "선다" if all(v <= 0.02 for b in BUNDLES for v in f[b].values()) else
                      ("반대(구조가 깨진다: " + ", ".join(worst) + ")" if worst else "서지 않는다")}
-        V["Q2-4"] = {"by_model": {m: {k: q[m][k] for k in ("boundary_share", "n_bs_le_04", "n_bs_ge_06")} for m in q},
-                     "verdict": "선다" if all(q[m]["n_bs_le_04"] >= 3 for m in q) else
-                     ("반대(차례 경계에 몰림)" if all(q[m]["n_bs_ge_06"] >= 3 for m in q) else "서지 않는다")}
+        V["Q2-4"] = {"by_model": {m: dict({k: q[m][k] for k in ("boundary_share", "n_bs_le_04", "n_bs_ge_06")}, verdict=pm4[m])
+                                  for m in q}, "verdict": overall(pm4)}
     else:
         for k in ("Q2-1", "Q2-2", "Q2-3", "Q2-4"):
             V[k] = {"verdict": "판정 안 됨", "bundles_ready": lb}
+        for k in ("Q2-1", "Q2-2", "Q2-4"):
+            V[k]["by_model"] = {"L0": {"verdict": "판정 안 됨"}, "R0": {"verdict": "판정 안 됨"}}
     res["verdicts"] = V
     print(json.dumps(res, indent=1, default=str))
 
