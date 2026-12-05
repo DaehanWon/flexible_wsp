@@ -4,6 +4,7 @@
 Usage: python3 make_notebook.py <data.json from extract_results.py> <out.ipynb> [src_bundle.tar.xz] [requirements.json]
 With the bundle, Section 3 carries the original code (base64 in a hidden form cell), so the notebook alone is complete.
 """
+import ast
 import base64
 import json
 import sys
@@ -493,7 +494,7 @@ print(f"Minimum to run every stage: main memory {REQ['minimum']['host_ram_gib']}
       f"accelerator memory; disk {REQ['minimum']['disk_gb']} GB free. Original compute: {REQ['compute']}")
 print("Section 3 will run now." if RUN_FULL_PIPELINE else "RUN_FULL_PIPELINE = False: Section 3 stops here.")'''
 
-S3_BUNDLE = "#@title Original experiment code (compressed, base64; unpacked by the next cell only when RUN_FULL_PIPELINE = True)\n" \
+S3_BUNDLE = "#@title Bundled source code\n" \
             "SRC_BUNDLE_B64 = (\n" + "__BUNDLE__" + ")\nprint(f'bundled code: {len(SRC_BUNDLE_B64) * 3 // 4 / 1e6:.1f} MB compressed')"
 
 S3_RUN = r'''# Run the original pipeline (only with RUN_FULL_PIPELINE = True).
@@ -537,6 +538,26 @@ else:
 
 S2_END = r'''print(f"All cells finished in {time.time() - T_START:.1f} s.")'''
 
+sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
+from strip_comments import strip_py, expected_tree  # noqa: E402
+
+
+def no_comments(src):
+    """code cell without comments; shell lines (!...) kept as they are; the syntax tree must not change"""
+    shell = {}
+    lines = src.split("\n")
+    for i, line in enumerate(lines):
+        if line.lstrip().startswith(("!", "%")):
+            shell[f"__shell_{i}__()"] = line
+            lines[i] = line[:len(line) - len(line.lstrip())] + f"__shell_{i}__()"
+    masked = "\n".join(lines)
+    new, tree, removed = strip_py(masked)
+    assert ast.dump(ast.parse(new)) == ast.dump(expected_tree(tree, removed)), "cell changed"
+    for k, v in shell.items():
+        new = new.replace(" " * (len(v) - len(v.lstrip())) + k, v)
+    return new.strip("\n")
+
+
 nb = nbf.v4.new_notebook()
 nb.metadata = {"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"},
                "language_info": {"name": "python"}, "colab": {"provenance": []}}
@@ -555,5 +576,8 @@ if BUNDLE:
     nb.cells += [nbf.v4.new_markdown_cell(S3_HEAD), nbf.v4.new_code_cell(S3_REQ.replace("__REQ__", json.dumps(REQ, indent=1))),
                  cell_b, nbf.v4.new_code_cell(S3_RUN)]
 nb.cells.append(nbf.v4.new_code_cell(S2_END))
+for c in nb.cells:
+    if c.cell_type == "code" and not c.source.startswith("#@title"):
+        c.source = no_comments(c.source)
 nbf.write(nb, OUT)
 print("wrote", OUT)

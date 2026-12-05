@@ -41,7 +41,9 @@ python3 submission/tools/extract_results.py "$RD" "$WORK/data.json"
 
 # the code bundle carried by the notebook (= the zip's src/, compressed)
 PKG="$WORK/package"
-cp submission/tools/run_pipeline.py "$PKG/src/run_pipeline.py"
+SD="$(mktemp -d)"; cp submission/tools/run_pipeline.py "$SD/" && python3 submission/tools/strip_comments.py "$SD" >/dev/null \
+  && cp "$SD/run_pipeline.py" "$PKG/src/run_pipeline.py"; rm -rf "$SD"
+cp submission/pipeline_jobs.json "$PKG/src/pipeline_jobs.json"
 (cd "$PKG" && tar -cf - src | xz -9e -T4 > "$WORK/src_bundle.tar.xz")
 
 EX="$(mktemp -d "$WORK/exec.XXXX")"

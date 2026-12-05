@@ -11,7 +11,7 @@ Reproduction package for the course project (AIC.30300). Everything needed is in
 | `results/run_values.json` | The per-run values the experiments recorded (also embedded in the notebook). Every table and ratio in Section 2 is computed from these. |
 | `src/run_pipeline.py` | Driver that re-runs every experiment with the original code, in the original order. |
 | `src/pipeline_jobs.json` | One entry per run behind the reported numbers (355 runs): stage, code version, code hash, exact arguments. |
-| `src/code/` | The original code, byte for byte: 23 code versions, as they ran. Each matches its recorded code hash (checked by `run_pipeline.py setup`, and again by every job). |
+| `src/code/` | The code of the 23 versions that produced the results, with comments and docstrings removed (every Python file has the same syntax tree as the code that ran) and server-operation scripts left out. Each version is checked against its code hash by `run_pipeline.py setup` and again by every job. |
 | `src/prereg/` | The registered rule bundles (which rules are stacked, which trained edits are merged). |
 | `src/data/ext/iwibench/` | Task sources of IWIBench read by the code (MIT licence). |
 | `src/requirements.txt` | Package versions of the original environment (Python 3.12). |
@@ -41,7 +41,8 @@ python src/run_pipeline.py --root work run --stage 1 --gpus 0    # then stages 2
 ```
 
 Jobs run one at a time; a finished job is skipped, so the command can be re-run after an interruption. `list` shows
-the jobs and `run --dry-run` prints the exact commands.
+the jobs and `run --dry-run` prints the exact commands. In a re-run with the submitted code, a stacking job (Chain II,
+N = 6, rank-1 edits merged with RegMean) reproduced its recorded values exactly; see Notes.
 
 | Stage | Jobs | What runs |
 |---|---|---|
@@ -54,9 +55,20 @@ the jobs and `run --dry-run` prints the exact commands.
 
 ## Computing resources
 
-**GPU use.** The notebook (Sections 1-2) uses no GPU. The reported experiments ran with one GPU per run, on NVIDIA
-RTX PRO 6000 Blackwell (98 GB) cards; independent runs were executed in parallel on a shared server. Recorded compute
-of the 355 runs: __GPU_HOURS__ GPU-hours (wall clock x GPUs, from the runs' cost records).
+**GPU use.** The notebook (Sections 1-2) uses no GPU. The reported experiments used one GPU per run; independent runs
+were executed in parallel on a shared server. Any GPU with the memory below runs the pipeline; slower hardware only
+takes longer.
+
+**Running time.**
+
+| Part | Time |
+|---|---|
+| Notebook, Sections 1-2 (free Colab CPU) | under a minute (about 3 s of computation plus package checks) |
+| Notebook, Section 3 with `RUN_FULL_PIPELINE = False` | instant (prints the requirements only) |
+| Full pipeline, all 355 jobs on one GPU, one after another | about 150 GPU-hours, i.e. about 6 days (measured on the original runs) |
+| Full pipeline spread over several GPUs | the jobs of a stage are independent, so the stage time divides by the number of GPUs |
+
+GPU-hours per stage are in the table below; they come from the original runs' cost records (wall clock x GPUs).
 
 **Main memory and storage needed by the full pipeline** (peak per job, measured on the original runs unless marked):
 
@@ -82,8 +94,14 @@ __REQ_TABLE__
 ## Notes
 
 - Free Colab cannot run Section 3: the full pipeline needs the memory above and about __GPU_HOURS__ GPU-hours.
-- The code in `src/code/` is kept exactly as it ran (so that its code hash matches the record); some comments in it
-  are in Korean. The notebook, this README and the driver are in English.
+- Check of this package before submission: all 23 code versions match their code hashes; the stacking job of Chain II,
+  N = 6 (rank-1 edits merged with RegMean) was re-run end to end from `src/` and gave exactly the recorded values (rule
+  retention 0.4291, general questions kept 1.0, wiki perplexity change +17.933836 %, MMLU -1.8 points, the same stacked
+  score for every rule); one job of every other stage was started and ran normally until stopped. The full pipeline was
+  not re-run end to end.
+- `src/pipeline_jobs.json` keeps, for every run, both the hash of the submitted code (`code_hash`) and the hash recorded
+  when the run was launched (`original_code_hash`). A few string constants and data files in `src/code/` are in Korean
+  (the edit tool's position syntax and some prompts); they are inputs to the code, not documentation.
 - Values marked "Not finished by the submission deadline" in the notebook belong to runs that had not finished when
   the package was built.
 
