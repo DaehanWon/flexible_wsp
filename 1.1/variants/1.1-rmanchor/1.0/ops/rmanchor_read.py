@@ -84,6 +84,16 @@ sha256; primary l0; sessions; anchor / validation ids) and, at l0 = 0 and the pr
 Points (wiki KL, stacked test score) against the LoRA points of E (KL 1.1_RMALOOD, scores 1.1_RMALG / GSCALE lora2rm).
 F1: >= 3 of the 4 LoRA points not dominated by any rank-1 point, in >= 3 of 4 bundles. F2: I_N20 and I_N50: every rank-1
 point above the highest LoRA score has wiki KL >= 2 x LoRA l0 = 0 wiki KL (none above -> fails).
+G (registered 12-05 14:2x, python3 - --strat; --strat-smoke for 1.1_RMAG_smoke_I_N7): runs 1.1_RMAG_<bundle>_<arm> (arms
+lora2rm_strat_tgt (primary), lora2rm_strat_in: LoRA-RegMean with the awc anchor split into format / content strata). Validity:
+errors 0, not smoke, not partial, base, the protocol (strat grid 1,3,10,30,100,300, lambda_cont 1, repro l0 30, 24 validation
+windows, 65,536 anchor tokens, the registered |F| / |C|), titles, anchor / validation ids = 1.1_RMALOOD_<bundle>_lora2rm's,
+sessions = 1.1_GSCALE_<bundle>_lora2rm's, unedited off-wiki pass with texts = the rank-1 P3 base, per point install / restore
+(and base reproduced / chat sums / ood wiki = general_eval wiki where measured), all rules graded, and identity: plain point
+validation ppl vs RMALG l0 = 0 and wiki test ppl vs GSCALE lora2rm; repro point (uniform l0 30 equivalent) validation / wiki
+test ppl vs RMALG l0 = 30 and every off-wiki headline value vs 1.1_RMALOOD l0 = 30, all relative 1e-6. Uniform references
+(l0 0, 1, 30, 300) counted only when RMALOOD (E's validity), RMALG (A's validity) and GSCALE lora2rm are valid. G1-G4 as
+registered (see strat_main's "rule").
 """
 import json
 import math
@@ -1418,8 +1428,322 @@ def exp_main(smoke=False):
     return 0
 
 
+# ---------------------------------------------------------------- G: LoRA-RegMean with a format / content stratified anchor (registered 12-05 14:2x)
+
+STRAT_ARMS = ("lora2rm_strat_tgt", "lora2rm_strat_in")
+STRAT_FGRID, STRAT_CONT, STRAT_REPRO, STRAT_ROWS = [1.0, 3.0, 10.0, 30.0, 100.0, 300.0], 1.0, 30.0, 65536
+STRAT_SIZES = {"lora2rm_strat_tgt": {"F": 873, "C": 64663}, "lora2rm_strat_in": {"F": 910, "C": 64626}}   # registration
+STRAT_SMOKE = {"run": "1.1_RMAG_smoke_I_N7", "bundle": "I_N7", "fgrid": [1.0, 300.0], "repro": 300.0,
+               "lg": "1.1_RMALG_smoke2_I_N7", "lo": "1.1_RMALOOD_smoke_I_N7"}
+STRAT_OOD_KEYS = ("kl", "ppl_pct", "agree", "chat_format_kl", "chat_content_kl", "chat_format_agree", "chat_content_agree",
+                  "chat_format_ppl_pct", "chat_content_ppl_pct")
+
+
+def ood_flat(v):
+    """the compared off-wiki numbers of ood_values as one flat dict"""
+    out = {}
+    for k in STRAT_OOD_KEYS:
+        x = v.get(k)
+        if isinstance(x, dict):
+            out.update({f"{k}.{d}": y for d, y in x.items()})
+        else:
+            out[k] = x
+    return out
+
+
+def strat_run(b, arm, smoke=False):
+    """one 1.1_RMAG run (or the smoke run's arm): validity, identity checks, values per point"""
+    run = STRAT_SMOKE["run"] if smoke else f"1.1_RMAG_{b}_{arm}"
+    d = load(run)
+    if d is None:
+        return {"run": run, "arm": arm, "state": "not run", "judged": False}
+    if d.get("unreadable"):
+        return {"run": run, "arm": arm, "state": "unreadable", "judged": False, "why_not_judged": ["result.json unreadable"]}
+    a = (d.get("by_arm") or {}).get(arm)
+    if a is None:
+        return {"run": run, "arm": arm, "state": "partial" if d.get("partial") else "done", "judged": False,
+                "why_not_judged": [f"no by_arm[{arm}]"]}
+    why = common_why(d, smoke_ok=smoke)
+    if d.get("partial"):
+        why.append("partial (still running or stopped)")
+    args_ = d.get("args") or {}
+    fgrid = STRAT_SMOKE["fgrid"] if smoke else STRAT_FGRID
+    r0 = STRAT_SMOKE["repro"] if smoke else STRAT_REPRO
+    try:
+        g_args = [float(x) for x in str(args_.get("strat_grid")).split(",") if x.strip()]
+    except ValueError:
+        g_args = None
+    if g_args != fgrid or args_.get("strat_cont") != STRAT_CONT or args_.get("strat_repro") != r0:
+        why.append(f"strat args grid {args_.get('strat_grid')!r}, cont {args_.get('strat_cont')!r}, repro {args_.get('strat_repro')!r} "
+                   f"(registered {fgrid}, {STRAT_CONT}, {r0})")
+    if args_.get("val_windows") != 24:
+        why.append(f"val_windows {args_.get('val_windows')!r} (24)")
+    if args_.get("anchor_tokens") != STRAT_ROWS or (a.get("anchor") or {}).get("n_tokens") != STRAT_ROWS:
+        why.append(f"anchor tokens {args_.get('anchor_tokens')!r} / {(a.get('anchor') or {}).get('n_tokens')!r}")
+    if not (a.get("titles_check") or {}).get("disjoint"):
+        why.append("titles check")
+    sr = a.get("strata") or {}
+    want = STRAT_SIZES[arm]
+    if sr.get("kind") != ARMS_STRAT_KIND[arm] or sr.get("rows_F") != want["F"] or sr.get("rows_C") != want["C"]:
+        why.append(f"strata {sr.get('kind')} |F| {sr.get('rows_F')} |C| {sr.get('rows_C')} (registered {want})")
+    lo_run = STRAT_SMOKE["lo"] if smoke else f"1.1_RMALOOD_{b}_lora2rm"
+    lg_run = STRAT_SMOKE["lg"] if smoke else f"1.1_RMALG_{b}_lora2rm_awc_grid"
+    gs_run = f"1.1_GSCALE_{b}_lora2rm"
+    lo_d, lg_d, gs = load(lo_run) or {}, load(lg_run) or {}, load(gs_run) or {}
+    lo = (lo_d.get("by_arm") or {}).get(OOD_ARM) or {}
+    lg = (lg_d.get("by_arm") or {}).get(GRID_ARM) or {}
+    gsa = (gs.get("by_arm") or {}).get("lora2rm") or {}
+    ids = {"anchor_here": (a.get("anchor") or {}).get("ids_sha256"), "anchor_uniform": (lo.get("anchor") or {}).get("ids_sha256"),
+           "validation_here": (a.get("validation_windows") or {}).get("ids_sha256"),
+           "validation_uniform": (lo.get("validation_windows") or {}).get("ids_sha256")}
+    if not ids["anchor_here"] or ids["anchor_here"] != ids["anchor_uniform"]:
+        why.append(f"anchor ids_sha256 differs from (or missing in) {lo_run}")
+    if not ids["validation_here"] or ids["validation_here"] != ids["validation_uniform"]:
+        why.append(f"validation ids_sha256 differs from (or missing in) {lo_run}")
+    x, y = session_sha(d, arm), session_sha(gs, "lora2rm")
+    sess = {"reference": gs_run, "n": len(x), "n_reference": len(y), "same": bool(x) and x == y,
+            "mismatches": {k: (x.get(k), y.get(k)) for k in set(x) | set(y) if x.get(k) != y.get(k)}}
+    if not sess["same"]:
+        why.append(f"sessions differ from {gs_run}")
+    ob = a.get("ood_base") or {}
+    if not (ob.get("null_check") or {}).get("ok") or not (ob.get("wiki_regression") or {}).get("ok"):
+        why.append(f"unedited off-wiki pass: null {ob.get('null_check')}, wiki {ob.get('wiki_regression')}")
+    rb_run = "1.1_RMAOOD_I_N20_v9regmean_awc_pri" if smoke else f"1.1_RMAOOD_{b}_v9regmean_awc_pri"
+    rb = json.load(open(f"{rb_run}/base.json")) if os.path.exists(f"{rb_run}/base.json") else None
+    data_check = {"state": "rank-1 base.json missing", "same": None}
+    if rb:
+        ids_r = {k: (v or {}).get("ids_sha256") for k, v in (rb.get("data") or {}).items()}
+        data_check = {"state": "checked", "rank1_base": rb_run,
+                      "same": ids_r == ob.get("ids_sha256") and rb.get("fingerprint") == ob.get("fingerprint"),
+                      "fingerprint_here": ob.get("fingerprint"), "fingerprint_rank1": rb.get("fingerprint"),
+                      "unedited_ppl_rel_diff_vs_rank1_base": {k: rel(((ob.get("headline") or {}).get(k) or {}).get("ppl_base"),
+                                                                     (v or {}).get("ppl_base"))
+                                                              for k, v in (rb.get("headline") or {}).items()}}
+    if not data_check["same"]:
+        why.append(f"off-wiki texts (ids sha256 / fingerprint) differ from the rank-1 P3 base ({data_check['state']})")
+    lg_val = {float(r["lambda0"]): r.get("val_ppl") for r in (lg.get("selection") or {}).get("table") or []}
+    grid = a.get("grid") or {}
+    want_pts = ["plain", "repro"] + [f"f{f:g}" for f in fgrid]
+    if sorted(grid) != sorted(want_pts):
+        why.append(f"points {sorted(grid)} != {want_pts}")
+    per, ident = {}, {}
+    for pn in want_pts:
+        g = grid.get(pn)
+        if g is None:
+            continue
+        chk = [("install", (g.get("install") or {}).get("ok")), ("restore", (g.get("restore") or {}).get("ok"))]
+        if pn != "plain":
+            san = (g.get("ood") or {}).get("sanity") or {}
+            chk += [("base_reproduced", (san.get("base_reproduced") or {}).get("ok")),
+                    ("chat sums", all((san.get("chat_sums_ok") or {}).values()) if san.get("chat_sums_ok") else False),
+                    ("ood wiki ppl = general_eval wiki ppl", (san.get("wiki_vs_general_eval") or {}).get("ok"))]
+        if pn.startswith("f"):
+            s_ = g.get("summary") or {}
+            chk.append(("all rules graded", s_.get("n_graded") == s_.get("n_rules")))
+        for nm, ok in chk:
+            if not ok:
+                why.append(f"{pn}: {nm}")
+        st = g.get("stacked") or {}
+        raw = [v.get("test_reward") for v in st.values() if (v or {}).get("test_reward") is not None]
+        s_, gen, val = g.get("summary") or {}, g.get("general") or {}, g.get("validation") or {}
+        ov = ood_values((g.get("ood") or {}).get("headline") or {}) if g.get("ood") else None
+        per[pn] = {"lambda_cont": g.get("lambda_cont"), "lambda_fmt": g.get("lambda_fmt"),
+                   "score": s_.get("test_reward_mean"), "score_unrounded": mean(raw) if raw else None,
+                   "retention": s_.get("retention_test_mean"), "general_kept": s_.get("general_kept_mean"),
+                   "mmlu_points": gen.get("mmlu_points"), "wiki_test_ppl_pct": gen.get("ppl_pct"),
+                   "val_ppl_pct": val.get("val_ppl_pct"), "inputs_with_jitter": g.get("inputs_with_jitter"),
+                   "ood": ov, "seconds": g.get("seconds"), "max_memory_allocated_gib": g.get("max_memory_allocated_gib")}
+    # identity: plain vs RMALG l0 = 0 validation and GSCALE lora2rm wiki test; repro vs RMALG / RMALOOD at the uniform l0
+    if "plain" in grid:
+        g = grid["plain"]
+        hv, ht = (g.get("validation") or {}).get("val_ppl"), (g.get("general") or {}).get("ppl")
+        rv, rt = lg_val.get(0.0), (gsa.get("general") or {}).get("ppl")
+        ident["plain"] = {"validation_ppl": (hv, rv), "validation_rel_diff": rel(hv, rv), "validation_bit_equal": hv is not None and hv == rv,
+                          "wiki_test_ppl": (ht, rt), "wiki_test_source": f"{gs_run} by_arm.lora2rm.general.ppl",
+                          "wiki_test_rel_diff": rel(ht, rt), "wiki_test_bit_equal": ht is not None and ht == rt,
+                          "mmlu_correct": ((g.get("general") or {}).get("mmlu_correct"), (gsa.get("general") or {}).get("mmlu_correct"))}
+        ident["plain"]["ok"] = (ident["plain"]["validation_rel_diff"] is not None and ident["plain"]["validation_rel_diff"] <= TOL_ID
+                                and ident["plain"]["wiki_test_rel_diff"] is not None and ident["plain"]["wiki_test_rel_diff"] <= TOL_ID)
+        if not ident["plain"]["ok"]:
+            why.append(f"plain point not identical to RMALG l0 = 0 / GSCALE lora2rm ({ident['plain']['validation_rel_diff']}, "
+                       f"{ident['plain']['wiki_test_rel_diff']})")
+    else:
+        why.append("plain point missing")
+    if "repro" in grid:
+        g = grid["repro"]
+        sr_lc, sr_lf = g.get("lambda_cont"), g.get("lambda_fmt")
+        exp_lc, exp_lf = r0 * want["C"] / STRAT_ROWS, r0 * want["F"] / STRAT_ROWS
+        gk = str(r0) if str(r0) in (lg.get("grid") or {}) else f"{r0:g}"
+        hv, ht = (g.get("validation") or {}).get("val_ppl"), (g.get("general") or {}).get("ppl")
+        rv = lg_val.get(r0)
+        lgg = ((lg.get("grid") or {}).get(gk) or {}).get("general") or {}
+        rt = lgg.get("ppl")
+        lo_g = (lo.get("ood") or {}).get(f"{r0:g}") or {}
+        here_o = ood_flat(ood_values((g.get("ood") or {}).get("headline") or {}))
+        ref_o = ood_flat(ood_values((lo_g.get("ood") or {}).get("headline") or {}))
+        o_rel = {k: rel(v, ref_o.get(k)) for k, v in here_o.items()}
+        o_max = max([v for v in o_rel.values() if v is not None], default=None)
+        o_ok = bool(ref_o) and all(v is not None for v in o_rel.values()) and o_max is not None and o_max <= TOL_ID
+        ident["repro"] = {"uniform_lambda0": r0, "lambda_cont": sr_lc, "lambda_fmt": sr_lf, "expected": (exp_lc, exp_lf),
+                          "validation_ppl": (hv, rv), "validation_rel_diff": rel(hv, rv),
+                          "wiki_test_ppl": (ht, rt), "wiki_test_source": f"{lg_run} grid[{gk}].general.ppl",
+                          "wiki_test_rel_diff": rel(ht, rt),
+                          "mmlu_correct": ((g.get("general") or {}).get("mmlu_correct"), lgg.get("mmlu_correct")),
+                          "ood_source": f"{lo_run} ood[{r0:g}]", "ood_max_rel_diff": o_max, "ood_rel_diff": o_rel,
+                          "ood_bit_equal": bool(ref_o) and here_o == ref_o}
+        ident["repro"]["ok"] = (sr_lc == exp_lc and sr_lf == exp_lf and ident["repro"]["validation_rel_diff"] is not None
+                                and ident["repro"]["validation_rel_diff"] <= TOL_ID and ident["repro"]["wiki_test_rel_diff"] is not None
+                                and ident["repro"]["wiki_test_rel_diff"] <= TOL_ID and o_ok)
+        if not ident["repro"]["ok"]:
+            why.append(f"repro point does not reproduce the uniform l0 {r0:g} (validation {ident['repro']['validation_rel_diff']}, "
+                       f"wiki test {ident['repro']['wiki_test_rel_diff']}, off-wiki max {o_max})")
+    else:
+        why.append("repro point missing")
+    return {"run": run, "arm": arm, "state": "partial" if d.get("partial") else "done", "judged": not why, "why_not_judged": why,
+            "strata": {k: sr.get(k) for k in ("kind", "rows_C", "rows_F", "F_in", "F_tgt", "F_both", "F_in_only", "F_tgt_only",
+                                              "chat_last_rows_without_next", "rows_chat", "rows_wiki", "trace_F_over_trace_C")},
+            "points": per, "identity": ident, "sessions_check": sess, "same_text_check": ids, "ood_text_check": data_check,
+            "flops_lm": a.get("flops_lm"), "merge_flops": a.get("merge_flops"),
+            "max_memory_allocated_gib": d.get("max_memory_allocated_gib"), "gpu_hours": d.get("gpu_hours"),
+            "timing_s": d.get("timing_s"), "seconds_arm": a.get("seconds")}
+
+
+ARMS_STRAT_KIND = {"lora2rm_strat_tgt": "tgt", "lora2rm_strat_in": "in"}
+
+
+def strat_uniform(b):
+    """the uniform-anchor reference points of a bundle: (format KL, score) and the other values at l0 0, 1, 30, 300;
+    valid only when 1.1_RMALOOD (E's reading) and 1.1_RMALG (A's reading) are both valid"""
+    lo = loraood_run(b)
+    lg = lora_grid_run(f"1.1_RMALG_{b}_lora2rm_awc_grid", b)
+    gs = ref_run(f"1.1_GSCALE_{b}_lora2rm", "lora2rm", lora=True)
+    why = []
+    if not lo.get("judged"):
+        why.append(f"1.1_RMALOOD_{b}_lora2rm not valid: {lo.get('why_not_judged')}")
+    if lg is None or not lg.get("judged"):
+        why.append(f"1.1_RMALG_{b}_lora2rm_awc_grid not valid: {(lg or {}).get('why_not_judged')}")
+    if gs is None or not gs.get("judged"):
+        why.append(f"1.1_GSCALE_{b}_lora2rm not valid: {(gs or {}).get('why_not_judged')}")
+    pts = {}
+    for l0 in (0.0, 1.0, 30.0, 300.0):
+        v = (lo.get("values") or {}).get(f"{l0:g}") or {}
+        if l0 == 0.0:
+            raw = [x for x in ((gs or {}).get("raw_per_rule") or {}).values() if x is not None]
+            sc, sc_u = (mean(raw) if raw else None), (mean(raw) if raw else None)
+            src = f"1.1_GSCALE_{b}_lora2rm per-rule stacked test_reward mean (unrounded)"
+        else:
+            c = ((lg or {}).get("curve") or {}).get(l0) or {}
+            sc = c.get("raw_test")
+            rr = [x for x in (c.get("raw_per_rule") or {}).values() if x is not None]
+            sc_u = mean(rr) if rr else None
+            src = f"1.1_RMALG_{b}_lora2rm_awc_grid grid[{l0:g}].summary.test_reward_mean (4 decimals)"
+        pts[f"{l0:g}"] = {"format_kl": v.get("chat_format_kl"), "score": sc, "score_unrounded": sc_u, "score_source": src,
+                          "ood": {k: v.get(k) for k in ("kl", "ppl_pct", "agree", "chat_format_kl", "chat_content_kl",
+                                                        "chat_format_agree", "chat_content_agree")} if v else None,
+                          "wiki_test_ppl_pct": v.get("wiki_test_ppl_pct")}
+    return {"valid": not why, "why_not_valid": why, "points": pts}
+
+
+def strat_bundle(b):
+    uni = strat_uniform(b)
+    arms = {arm: strat_run(b, arm) for arm in STRAT_ARMS}
+    out = {"uniform": uni, "arms": arms, "G1_bundle": None, "G2_bundle": None, "G3_bundle": None}
+    try:
+        awf = awf_bundle(b)
+        out["rank1_awf_primary_reference"] = {"run": awf.get("run"), "valid": awf.get("judged"), "lambda0": awf.get("primary_awf"),
+                                              "ood": awf.get("ood_awf_primary"), "values": awf.get("awf_primary_values")}
+    except Exception as ex:                                            # noqa: BLE001
+        out["rank1_awf_primary_reference"] = {"error": f"{type(ex).__name__}: {ex}"}
+    t = arms["lora2rm_strat_tgt"]
+    if uni["valid"] and t.get("judged"):
+        p0, u30 = uni["points"]["0"], uni["points"]["30"]
+        grid = {k: v for k, v in t["points"].items() if k.startswith("f")}
+
+        def fk(v):
+            return ((v.get("ood") or {}).get("chat_format_kl"))
+        half = 0.5 * p0["format_kl"]
+        g1 = [k for k, v in grid.items() if fk(v) is not None and v["score"] is not None
+              and fk(v) <= half and v["score"] >= p0["score"] - 0.05]
+        g2 = [k for k, v in grid.items() if fk(v) is not None and v["score"] is not None
+              and fk(v) <= u30["format_kl"] and v["score"] >= u30["score"] and (fk(v) < u30["format_kl"] or v["score"] > u30["score"])]
+        low = [k for k, v in grid.items() if fk(v) is not None and fk(v) <= half]
+        g3 = all(grid[k]["score"] is not None and grid[k]["score"] <= p0["score"] - 0.10 for k in low)
+        out.update(G1_bundle=bool(g1), G1_points=g1, G2_bundle=bool(g2), G2_points=g2, G3_bundle=g3, G3_points_halving=low,
+                   thresholds={"plain_format_kl": p0["format_kl"], "half": half, "plain_score": p0["score"],
+                               "plain_minus_0.05": p0["score"] - 0.05, "plain_minus_0.10": p0["score"] - 0.10,
+                               "uniform30_format_kl": u30["format_kl"], "uniform30_score": u30["score"]})
+        # the same with unrounded scores (written beside; not the judgement)
+        g1u = [k for k, v in grid.items() if fk(v) is not None and v["score_unrounded"] is not None
+               and fk(v) <= half and v["score_unrounded"] >= p0["score_unrounded"] - 0.05]
+        g2u = [k for k, v in grid.items() if fk(v) is not None and v["score_unrounded"] is not None and u30["score_unrounded"] is not None
+               and fk(v) <= u30["format_kl"] and v["score_unrounded"] >= u30["score_unrounded"]
+               and (fk(v) < u30["format_kl"] or v["score_unrounded"] > u30["score_unrounded"])]
+        g3u = all(grid[k]["score_unrounded"] is not None and grid[k]["score_unrounded"] <= p0["score_unrounded"] - 0.10 for k in low)
+        out["unrounded_reading"] = {"G1_points": g1u, "G2_points": g2u, "G3_bundle": g3u}
+    i_ = arms["lora2rm_strat_in"]
+    if t.get("judged") and i_.get("judged"):
+        pairs_ = {}
+        for f in STRAT_FGRID:
+            k = f"f{f:g}"
+            a_, b_ = ((t["points"].get(k) or {}).get("ood") or {}).get("chat_format_kl"), \
+                ((i_["points"].get(k) or {}).get("ood") or {}).get("chat_format_kl")
+            if a_ is not None and b_ is not None:
+                pairs_[k] = {"tgt": a_, "in": b_, "tgt_lower": a_ < b_}
+        out["G4_pairs"] = pairs_
+    return out
+
+
+def strat_main(smoke=False):
+    if smoke:
+        res = {"smoke": True, "run": STRAT_SMOKE["run"],
+               "readings": {arm: strat_run(STRAT_SMOKE["bundle"], arm, smoke=True) for arm in STRAT_ARMS}}
+        print(json.dumps(res, ensure_ascii=False, indent=1, default=str))
+        return 0
+    per = {b: strat_bundle(b) for b in BUNDLES}
+
+    def verdict(key):
+        got = [per[b].get(key) for b in BUNDLES if per[b].get(key) is not None]
+        meet, missing = sum(1 for v in got if v), len(BUNDLES) - len(got)
+        return {"holds": True if meet >= 3 else (False if meet + missing < 3 else None), "n_meeting": meet,
+                "n_bundles": len(got), "n_missing": missing}
+    pr = [p for b in BUNDLES for p in (per[b].get("G4_pairs") or {}).values()]
+    meet4, miss4 = sum(1 for p in pr if p["tgt_lower"]), 24 - len(pr)
+    g4 = {"holds": True if meet4 >= 18 else (False if meet4 + miss4 < 18 else None), "n_tgt_lower": meet4, "n_pairs": len(pr),
+          "n_missing": miss4}
+    v = {"G1": verdict("G1_bundle"), "G2": verdict("G2_bundle"), "G3": verdict("G3_bundle"), "G4": g4}
+    if v["G1"]["holds"] and v["G2"]["holds"]:
+        reading = "G1 and G2 hold: the stratified anchor is a merge-stage fix that improves LoRA-RegMean"
+    elif v["G1"]["holds"] and v["G2"]["holds"] is False:
+        reading = "G1 holds, G2 fails: the improvement is the uniform anchor's, not the stratification's"
+    elif v["G3"]["holds"]:
+        reading = "G3 holds: post-hoc merging cannot remove the format shift without losing the rules (training-stage fix)"
+    elif any(x["holds"] is None for x in (v["G1"], v["G2"], v["G3"])):
+        reading = "not decidable yet"
+    else:
+        reading = "mixed: report per bundle"
+    print(json.dumps({"tool": "rmanchor_read --strat", "plan": "records/results/2026-12-05_1.1_RegMean_앵커_계획.md 14:2x G",
+                      **v, "reading_rule": reading, "bundles": per,
+                      "same": "bundle rules and sessions (= GSCALE lora2rm), LoRA experts and RegMean data, G0 / rhs / ridge, the "
+                              "awc anchor text and rows (ids sha256), install form (DENSE bf16(W0 + Delta)), grading, general eval, "
+                              "off-wiki texts and code (ood_eval 056e01d; fingerprint = the P3 base), card type RTX PRO 6000",
+                      "different": "only the anchor Gram: lambda_cont G_C + lambda_fmt G_F (each stratum divided by its rows) instead "
+                                   "of one l0 G_text; the uniform points come from the finished GSCALE / RMALG / RMALOOD runs, tied by "
+                                   "the plain and repro points (relative 1e-6); the rank-1 awf primary is another method (reference "
+                                   "only)",
+                      "rule": "format KL = headline chat.chat_groups.by_target.format.kl_mean (unrounded); score = grid point "
+                              "summary.test_reward_mean (4 decimals; RMALG likewise), plain = GSCALE lora2rm per-rule mean "
+                              "(unrounded). G1: a grid point with format KL <= 0.5 x plain and score >= plain - 0.05, >= 3 of 4 "
+                              "read bundles (strat_tgt); G2: a grid point dominating uniform l0 = 30 (<=, >=, one strict), >= 3 of "
+                              "4; G3: every grid point with format KL <= 0.5 x plain has score <= plain - 0.10 (none counts), >= 3 "
+                              "of 4; G4: strat_tgt format KL < strat_in at the same lambda_fmt in >= 18 of 24 pairs. holds None "
+                              "= not decidable yet"}, ensure_ascii=False, indent=1, default=str))
+    return 0
+
+
 def main():
     global SMOKE_MODE
+    if "--strat" in sys.argv or "--strat-smoke" in sys.argv:          # 1.1-rmanchor G
+        return strat_main(smoke="--strat-smoke" in sys.argv)
     if "--exp" in sys.argv or "--exp-smoke" in sys.argv:              # 1.1-rmanchor B, C
         return exp_main(smoke="--exp-smoke" in sys.argv)
     if "--rank1ood" in sys.argv or "--rank1ood-smoke" in sys.argv:    # 1.1-rmanchor F
